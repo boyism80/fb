@@ -72,10 +72,22 @@ local function hemmed(snap, query)
             return nil
         end
     end
+    -- Hemmed in is not a jump out for sure (user 11-18): a mob I break out past by killing it alone costs its fight's
+    -- time and the death it may deal, and is cleared when that costs less than the jump's cast and transfer among
+    -- the mobs beside me; one I jump past by the ambush toward where the walk was going is jumped by the walk.
+    local worth = value.baseline(snap, query)
+    local death = party.raised_death(snap, query, snap, worth)
+    local leap  = (combat.cast(snap) + data.transfer) / 1000 * worth.value +
+        value.stay(snap, query, combat.cast(snap), worth)
+    local aim   = type(blocked.dest) == "table" and blocked.dest.x ~= nil and blocked.dest or nil
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 and
-            snap.now - blocked.at < combat.outcome(snap, query, mob).time and detours(snap, query, plan) then
-            return mob
+        if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 then
+            local fight   = combat.outcome(snap, query, mob)
+            local through = fight.time / 1000 * worth.value + fight.p_die * death
+            local over    = aim ~= nil and battle.vault_toward(snap, query, mob.x, mob.y, aim.x, aim.y) or nil
+            if snap.now - blocked.at < fight.time and over == nil and through > leap and detours(snap, query, plan) then
+                return mob
+            end
         end
     end
     return nil
@@ -310,7 +322,10 @@ function M.flee(snap, query, mob, cause)
             danger.winnable(score.rested(snap, "REFILL"), query, mob, danger.company(snap, query)) == false) or cause == "HEMMED" or again),
         hemmed = cause == "HEMMED" or again,
         revive = survival.respawn(mob),
-        dest = meet or (cause ~= "HEMMED" and cause ~= "DOOMED" and cause ~= "CREW" and regroup(snap, query)) or
+        -- A crewmate's flight sends me out to where the group meets, the entrance (party.regrouping), as my own does:
+        -- sent to any town of my nation in haste, the crew took 귀환 to towns of their own and walked back from
+        -- each, and a crew one step from the door leapt instead of walking out (offline 131343 seed 1).
+        dest = meet or (cause ~= "HEMMED" and cause ~= "DOOMED" and regroup(snap, query)) or
             {
                 maps = teleport.returns[snap.self.nation],
                 urgent = cause == "IMMINENT" or cause == "HEMMED" or cause == "DOOMED" or cause == "CREW" or
@@ -330,7 +345,7 @@ function M.worth(snap, query, mob, chance, cause)
         return math.huge
     end
     local worth = value.baseline(snap, query)
-    local stay  = chance * party.death(snap, query, snap, worth)
+    local stay  = chance * party.raised_death(snap, query, snap, worth)
     if cause == "HEMMED" then
         stay = math.max(0, snap.now - (snap.record.memory.blocked.since or snap.now)) / 1000 * worth.value
     end
@@ -338,7 +353,20 @@ function M.worth(snap, query, mob, chance, cause)
     if trip == nil then
         return -math.huge
     end
-    return stay - (cause == "STRANDED" and trip.risk or trip.cost) - party.alone(snap, snap, trip.time or 0, worth)
+    -- A crewmate that can raise me where I fall and heal me right after turns my death into a short wait on the
+    -- ground, while my flight takes the whole crew off it (a fleeing crewmate sends the crew after it, user 11-06):
+    -- counted as mine alone, a raised 진인 fled with 50 hp and its warrior and rogue at full hp ran with it (online
+    -- 04:59, user 11-18: with a raiser near the crew does not flee unless it lacks the mana to heal the raised).
+    local crew = 0
+    if raise.reviver(snap) ~= nil then
+        for _, member in ipairs(party.members(snap)) do
+            if member.self.ghost == false and member.world.map == snap.world.map then
+                crew = crew + 1
+            end
+        end
+    end
+    local cost = (cause == "STRANDED" and trip.risk or trip.cost) * (1 + crew)
+    return stay - cost - party.alone(snap, snap, trip.time or 0, worth)
 end
 
 return M

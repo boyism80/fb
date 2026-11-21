@@ -46,10 +46,15 @@ end
 -- of poets with 건곤대나이 warriors, run 21:08). It heals and is freed by its crew instead (hunt free_member).
 function M.clear_path(snap, query)
     local found = barring(snap, query)
-    if aid.outweighs(snap, query, found) == false then
+    if aid.net(snap, query, found) < 0 then
         return nil
     end
     return battle.propose(found)
+end
+
+function M.clear_worth(snap, query)
+    local found = barring(snap, query)
+    return found ~= nil and found.choice.value or nil
 end
 
 local function passing(snap, query, mob, fight)
@@ -118,8 +123,7 @@ function M.value(snap, query)
     -- 1455 over heals of 122-2293 (online group, 05:57, 58 of 83 strikes).
     local gain    = found.choice.value
     if shared then
-        local price = math.max(value.spend(snap, query, found.mob), aid.fueling(snap, query, found.mob))
-        gain        = math.min(gain, battle.marginal(snap, found) - (found.choice.mp or 0) * price - hold)
+        gain = math.min(gain, aid.net(snap, query, found))
         return gain + ignored * ended * party.death(snap, query, snap, worth)
     end
     return math.max(-hold, gain + ignored * ended * party.death(snap, query, snap, worth))

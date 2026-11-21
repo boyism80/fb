@@ -14,6 +14,7 @@ local survival = require("brain.policies.survival")
 local value    = require("brain.policies.value")
 local query    = require("brain.query")
 local snapshot = require("brain.snapshot")
+local ledger   = require("brain.ledger")
 local trace    = require("brain.trace")
 
 local M = {}
@@ -91,17 +92,6 @@ local function blocked(snap, facts, mob, depth, from)
     return false
 end
 
-local function around(snap, except)
-    local found = {}
-    for _, other in ipairs(snap.world.mobs or {}) do
-        if other.x ~= nil and other.oid ~= except and
-            math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y) == 1 then
-            table.insert(found, other)
-        end
-    end
-    return found
-end
-
 -- A swing splashes the tiles at my sides and my back as I face the mob it hits, each blow 8 times under 투명, as the
 -- server's swing does (interaction on_attack, lib.interaction damage); only a swing from beside the mob has those
 -- tiles known. Counted round the mob, the splash was credited on tiles the server never hits.
@@ -147,28 +137,89 @@ local function beside(snap, mob)
     return mob.x ~= nil and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 and combat.hits(mob)
 end
 
--- A mob beside me attacks me when it attacks by itself, or when it only hits back and the fight is with it:
--- my target, already wounded, or the only one beside me that could have dealt the blow I just took.
--- Counting every retaliating neighbour made a 43 hp commoner flee from a stag and a squirrel that stood still
--- beside it (job gather_offering, online 03:16:55); counting only my target left a commoner hit 100ms ago by
--- the one squirrel beside it walking off instead of hitting back (state pure 6).
-function M.attacking(snap, mob)
-    if beside(snap, mob) == false then
-        return false
-    end
-    local fight = snap.record.memory.battle
-    if mob.attack ~= "RETALIATE" or (fight ~= nil and fight.oid == mob.oid) or (mob.ratio or 1) < 1 then
-        return true
-    end
-    if M.struck(snap, mob) == false then
-        return false
-    end
+local function margin(world, mob)
+    return math.abs(mob.x - world.x) + math.abs(mob.y - world.y) == 1 and data.aggro.melee or data.aggro.ranged
+end
+
+local function alone(snap, mob)
     for _, other in ipairs(snap.world.mobs or {}) do
         if other.oid ~= mob.oid and other.attack ~= "RETALIATE" and beside(snap, other) then
             return false
         end
     end
     return true
+end
+
+local aims = setmetatable({}, { __mode = "k" })
+
+-- Whom a mob strikes, a member of my crew or me: "ME" for the member, "OTHER" for someone else, "UNKNOWN" where the
+-- records cannot tell. The server keeps a mob on its target and turns it only to whoever dealt it most once that one
+-- is ahead by the margin a switch takes (ai::retarget, data.aggro: melee from beside the mob, ranged from afar), and
+-- what each dealt it never fades while the dealer stays on its floor (threat). Short of that margin it may strike
+-- either, and one whose target is not beside it walks to it and, where it cannot get through, strikes whoever stands
+-- beside it (ai::chase): counted on its target, a 흉노전사 its 검황 led on but could not reach struck a poet that had
+-- charged to 1,250 hp for it, and the poet died (offline profile wppp seed 0, 219.9s, run 20261120-101719). A mob nobody dealt anything is mine if I fight it, as my first blow makes it so; otherwise it strikes nobody
+-- if it only hits back, and the nearest it saw when it woke if it seeks: me, if no crewmate is in its sight. A blow I
+-- just took with no other striker beside me names the one beside me. Counted on me for standing beside me, a 흉노 its
+-- 검황 held made a poet strike back with 지진 142 times and weigh its blows as if the mob were its own (offline profile
+-- wppp, run 20261120-071051; user 11-20: a mob beside me is not a mob on me).
+function M.aim(snap, mob, member)
+    local known = aims[snap]
+    if known == nil then
+        known      = {}
+        aims[snap] = known
+    end
+    local key = member.self.name .. "|" .. tostring(mob.oid)
+    if known[key] ~= nil then
+        return known[key]
+    end
+    local oid  = tostring(mob.oid)
+    local crew = { snap }
+    for _, other in ipairs(party.members(snap)) do
+        table.insert(crew, other)
+    end
+    local mine, most, lead, near = 0, 0, nil, false
+    for _, other in ipairs(crew) do
+        local world = other.world
+        if other.self.ghost ~= true and world.map == snap.world.map and world.x ~= nil then
+            local entry = other == snap and (snap.record.memory.dealt or {})[oid] or (other.dealt or {})[oid]
+            local hurt  = entry ~= nil and (other ~= snap or entry.map == snap.world.map) and entry.damage or 0
+            if other.self.name == member.self.name then
+                mine = hurt
+            else
+                if hurt > most then
+                    most, lead = hurt, other
+                end
+                near = near or (math.abs(world.x - mob.x) <= data.sight.x and math.abs(world.y - mob.y) <= data.sight.y)
+            end
+        end
+    end
+    local found = nil
+    if mine > 0 and mine > most * margin(member.world, mob) then
+        found = "ME"
+    elseif lead ~= nil and most > mine * margin(lead.world, mob) then
+        found = margin(lead.world, mob) == data.aggro.melee and "OTHER" or "UNKNOWN"
+    elseif member.self.name == snap.self.name and beside(snap, mob) and M.struck(snap, mob) and alone(snap, mob) then
+        found = "ME"
+    elseif mine > 0 or most > 0 then
+        found = "UNKNOWN"
+    elseif member.self.name == snap.self.name and (snap.record.memory.battle or {}).oid == mob.oid then
+        found = "ME"
+    elseif mob.attack == "RETALIATE" then
+        found = "OTHER"
+    else
+        found = near and "UNKNOWN" or "ME"
+    end
+    known[key] = found
+    return found
+end
+
+-- A mob beside me attacks me unless it strikes someone else (aim). Counting every retaliating neighbour made a 43 hp
+-- commoner flee from a stag and a squirrel that stood still beside it (job gather_offering, online 03:16:55);
+-- counting only my target left a commoner hit 100ms ago by the one squirrel beside it walking off instead of hitting
+-- back (state pure 6).
+function M.attacking(snap, mob)
+    return beside(snap, mob) and M.aim(snap, mob, snap) ~= "OTHER"
 end
 
 -- Struck means struck by a mob beside me within its own attack interval, not struck at any time before:
@@ -188,20 +239,29 @@ end
 
 local bursts = setmetatable({}, { __mode = "k" })
 
-function M.burst(snap)
+-- Asked whether my life is at stake (all), a mob beside me while I am being struck counts as striking me whomever it
+-- is held on, as one that cannot reach its own target strikes whoever stands beside it (aim): counted by aim alone,
+-- two 진선 at 0% to 12% of their bars under the 흉노 their 검황 had hurt most never weighed flight or 금강불체 and healed
+-- on until they died (online 20261120-203417, 20:38:07-20:38:13).
+function M.burst(snap, all)
     local known = bursts[snap]
-    if known ~= nil then
-        return known
+    if known == nil then
+        known        = {}
+        bursts[snap] = known
+    end
+    local key = all == true and "all" or "mine"
+    if known[key] ~= nil then
+        return known[key]
     end
     local attackers = {}
     for _, other in ipairs(snap.world.mobs or {}) do
-        if M.attacking(snap, other) then
+        if M.attacking(snap, other) or
+            (all == true and beside(snap, other) and combat.hits(other) and M.struck(snap, other)) then
             table.insert(attackers, { mob = other, count = 1 })
         end
     end
-    known = #attackers > 0 and combat.imminent(snap, attackers) or 0
-    bursts[snap] = known
-    return known
+    known[key] = #attackers > 0 and combat.imminent(snap, attackers) or 0
+    return known[key]
 end
 
 local reaches = setmetatable({}, { __mode = "k" })
@@ -237,86 +297,55 @@ local function bears(snap, facts, mob, choice)
     return danger.fatal(after, facts) == nil
 end
 
-function M.closing(snap)
-    local window    = 2 * combat.cast(snap)
-    local attackers = {}
-    for _, other in ipairs(snap.world.mobs or {}) do
-        if other.x ~= nil and combat.hits(other) and (combat.seeks(other) or M.attacking(snap, other)) then
-            local gap = math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y) - 1
-            if gap * (other.speed or math.huge) <= window then
-                table.insert(attackers, { mob = other, count = 1 })
+local closings = setmetatable({}, { __mode = "k" })
+local comings  = setmetatable({}, { __mode = "k" })
+
+function M.arrivals(snap, all)
+    local known = comings[snap]
+    if known == nil then
+        known         = {}
+        comings[snap] = known
+    end
+    local key = all == true and "all" or "mine"
+    if known[key] == nil then
+        local found = {}
+        for _, other in ipairs(snap.world.mobs or {}) do
+            if other.x ~= nil and combat.hits(other) and (all == true or M.aim(snap, other, snap) ~= "OTHER") and
+                (combat.seeks(other) or M.attacking(snap, other)) then
+                local gap = math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y) - 1
+                local at  = gap * (other.speed or math.huge)
+                if at == at and at < math.huge then
+                    table.insert(found, { mob = other, at = at })
+                end
             end
         end
+        table.sort(found, function(left, right)
+            return left.at < right.at
+        end)
+        known[key] = found
     end
-    return #attackers > 0 and combat.imminent(snap, attackers) or 0
+    return known[key]
 end
 
--- How long the hp a strike spends stays off me. A crewmate that heals the others heals one of us a cast, the hurt by
--- turns, so the hp is back after as many of its rounds as heals it takes, while its mana pays for them; else my own
--- doses or heal bring it back a cast at a time, and with neither it stays off for the rest of the fight. Counted as
--- the crew's whole heal on me, the hp was back within a cast and a warrior at a third of its hp struck again (online
--- trio 113100); counted for a poet out of mana, a warrior under blows struck down to 471 (fighter_awaits_dry_healer).
-local function restored(snap, facts, mob, cost)
-    local crew = escort.present(snap, facts)
-    local rate = 0
-    local most = 0
-    local hurt = 1
-    for _, member in ipairs(crew ~= nil and crew.members or {}) do
-        if score.healer(member, facts) then
-            rate = rate + 1 / combat.cast(member)
-            most = math.max(most, score.capability(member, facts).blow.heal)
-        end
-        if member.self.hp < member.self.max_hp then
-            hurt = hurt + 1
+function M.closing(snap, all)
+    local known = closings[snap]
+    if known == nil then
+        known          = {}
+        closings[snap] = known
+    end
+    local key = all == true and "all" or "mine"
+    if known[key] ~= nil then
+        return known[key]
+    end
+    local window    = 2 * combat.cast(snap)
+    local attackers = {}
+    for _, arrival in ipairs(M.arrivals(snap, all)) do
+        if arrival.at <= window then
+            table.insert(attackers, { mob = arrival.mob, count = 1 })
         end
     end
-    if rate > 0 and most > 0 and crew.stock >= cost then
-        return math.ceil(cost / most) * hurt / rate
-    end
-    local own  = recovery.heal(snap)
-    local dose = 0
-    for _, entry in ipairs(recovery.doses(snap, "hp")) do
-        dose = math.max(dose, entry.amount)
-    end
-    local each = math.max(dose, own ~= nil and own.mp <= (snap.self.mp or 0) and own.hp or 0)
-    if each > 0 then
-        return math.ceil(cost / each) * combat.cast(snap)
-    end
-    return combat.outcome(snap, facts, mob).time
-end
-
--- A strike that spends my hp is cast when the share of the mob's life it takes is more than the share of my own life it
--- puts at stake (user 11-14: both scored, no line between safe and not). At stake is what the mobs on me deal before the
--- hp is back (restored), against the hp the strike leaves me, net of what it is against the hp I have: from a third of
--- its hp the strike deals a third of the damage and leaves the blows a third of the room. Weighed by the chance to die
--- alone, that chance was nil beside one skeleton and a warrior struck again from a third of its hp 22 times, left at
--- 700-780 each time, and once fled at 522 with its poet beset five tiles off (online trio 123340). The mob's share is of
--- its whole life: of what its crew had left of it, a blow from a third of the hp came out a big share and the warrior
--- struck again from there 68 times (online trio 130022; user 11-14).
-local function pays(snap, facts, mob, choice)
-    if choice.hp <= 0 then
-        return true
-    end
-    local wait  = combat.cast(snap) + restored(snap, facts, mob, choice.hp)
-    local blows = 0
-    local crit  = 1 + data.critical.chance * (data.critical.factor - 1)
-    for _, other in ipairs(snap.world.mobs or {}) do
-        if other.x ~= nil and combat.hits(other) and (other.speed or 0) > 0 and
-            (other.oid == mob.oid or M.attacking(snap, other)) then
-            local least, most = combat.spread(snap, other)
-            blows             = blows + (least + most) / 2 * crit / other.speed
-        end
-    end
-    local stake = 0
-    if blows > 0 and wait == math.huge then
-        stake = math.huge
-    elseif blows > 0 then
-        local taken = blows * wait
-        stake       = taken / math.max(snap.self.hp - choice.hp, 1) - taken / math.max(snap.self.hp, 1)
-    end
-    local left = (mob.hp or 0) * (mob.ratio or 1)
-    local take = (mob.hp or 0) > 0 and math.min(choice.damage, left) / mob.hp or 0
-    return take > stake
+    known[key] = #attackers > 0 and combat.imminent(snap, attackers) or 0
+    return known[key]
 end
 
 local function gated(snap, facts, mob)
@@ -444,16 +473,25 @@ function M.vault(snap, facts, x, y)
     return nil
 end
 
--- A walk stopped at a character in front of me goes on past it by the ambush when the landing is nearer the place
--- the walk is for than I stand (vault). Returns whether I moved.
+-- A walk stopped at whatever stands in front of me, mob, character or npc, goes on past it by the ambush before any
+-- way round when the landing is nearer the place the walk is for than I stand (user 11-18: the ambush passes all of
+-- them and is tried first). A landing no nearer is no jump, so two tiles are never jumped between.
+function M.vault_toward(snap, facts, x, y, gx, gy)
+    local over = M.vault(snap, facts, x, y)
+    if over == nil then
+        return nil
+    end
+    local here = math.abs(gx - snap.world.x) + math.abs(gy - snap.world.y)
+    return math.abs(gx - over.x) + math.abs(gy - over.y) < here and over or nil
+end
+
 function M.vault_past(brain, bot, event, x, y)
-    if event.type ~= "OCCUPIED" or event.detail ~= "CHARACTER" or event.x == nil or event.oid == nil then
+    if event.type ~= "OCCUPIED" or event.x == nil or event.oid == nil then
         return false
     end
     local snap = snapshot.take(brain, bot)
-    local over = M.vault(snap, query.bind(brain, bot, snap), event.x, event.y)
-    local here = math.abs(x - snap.world.x) + math.abs(y - snap.world.y)
-    if over == nil or math.abs(x - over.x) + math.abs(y - over.y) >= here then
+    local over = M.vault_toward(snap, query.bind(brain, bot, snap), event.x, event.y, x, y)
+    if over == nil then
         return false
     end
     local before = bot:position()
@@ -524,7 +562,8 @@ local function candidates(snap, facts, mob, state, reachable)
     -- restore.refuel) is what its mana costs, the price a point of mana already carries (value.spend).
     for _, choice in ipairs(options.offense) do
         local spell = magic.spells[choice.name]
-        local area  = spell ~= nil and spell.role == "AREA" and spell.type == "NORMAL"
+        local area  = spell ~= nil and spell.role == "AREA"
+        local close = area and spell.type == "NORMAL" and spell.sight ~= true
         local drain = spell ~= nil and spell.drain == true
         local dose  = nil
         if drain == false and choice.mp + reserve > mp then
@@ -535,10 +574,10 @@ local function candidates(snap, facts, mob, state, reachable)
         end
         local usable = drain and mp > 0 or drain == false and (choice.mp + reserve <= mp or dose ~= nil)
         if choice.damage > 0 and known[choice.name] ~= nil and usable and
-            (choice.hp >= 0 or snap.self.hp + choice.hp > burst) and ((area or choice.front) == false or adjacent) then
+            (choice.hp >= 0 or snap.self.hp + choice.hp > burst) and ((close or choice.front) == false or adjacent) then
             local extra = {}
             if area then
-                for _, other in ipairs(around(snap, mob.oid)) do
+                for _, other in ipairs(combat.caught(snap, mob, spell)) do
                     table.insert(extra, { mob = other, damage = choice.damage })
                 end
             end
@@ -551,6 +590,7 @@ local function candidates(snap, facts, mob, state, reachable)
                 damage = choice.damage,
                 mp = choice.mp - drunk,
                 hp = choice.hp,
+                delay = choice.delay,
                 drain = drain or nil,
                 price = dose ~= nil and model ~= nil and model.price or nil,
                 extra = extra,
@@ -579,7 +619,7 @@ local function candidates(snap, facts, mob, state, reachable)
             choice.clear == nil and (reach <= 1 and adjacent or
                 (choice.dash == true and span ~= nil and span >= 1 and span <= reach) or span == reach)
         if known[choice.name] ~= nil and (choice.mp <= mp or dose ~= nil) and placed and
-            pays(snap, facts, mob, choice) and bears(snap, facts, mob, choice) then
+            bears(snap, facts, mob, choice) then
             local spell = magic.spells[choice.name]
             local model = dose ~= nil and facts.item(dose.name) or nil
             add({
@@ -590,6 +630,7 @@ local function candidates(snap, facts, mob, state, reachable)
                 mp = choice.mp - drunk,
                 spend = spell ~= nil and (spell.damage_mp or 0) > 0 and (recovery.opening(snap) or choice.mp) or nil,
                 hp = -choice.hp,
+                delay = choice.delay,
                 price = dose ~= nil and model ~= nil and model.price or nil,
                 opener = true,
                 spared = reach > 1 and span ~= nil and reachable ~= false and span - 1 or nil,
@@ -639,6 +680,7 @@ local function candidates(snap, facts, mob, state, reachable)
             local mp    = restore({ full = effect.mp_full, ratio = effect.mp_ratio, amount = effect.mp },
                 snap.self.max_mp or 0)
             local model = facts.item(name)
+            local dose  = { hp = math.max(0, hp), mp = math.max(0, mp) }
             if hp <= 0 and mp > 0 and charge ~= nil and (snap.self.mp or 0) >= charge.mp then
                 mp = 0
             end
@@ -651,6 +693,7 @@ local function candidates(snap, facts, mob, state, reachable)
                     time = cast,
                     hp = hp,
                     mp = -mp,
+                    dose = dose,
                     price = model ~= nil and model.price or 0,
                     maneuver = { kind = MANEUVER.USE, item = name }
                 })
@@ -658,7 +701,8 @@ local function candidates(snap, facts, mob, state, reachable)
         end
     end
     local charging = combat.buffs(snap).charge
-    if charge ~= nil and charging ~= nil and (snap.self.mp or 0) >= charge.mp and free < recovery.prime(snap) then
+    if charge ~= nil and charging ~= nil and (snap.self.mp or 0) >= charge.mp and
+        free < recovery.prime(snap) + escort.margin(snap, facts) then
         local change = recovery.charged(snap) - snap.self.hp
         local refill = (snap.self.max_mp or 0) - (snap.self.mp or 0) + charge.mp
         add({
@@ -732,78 +776,153 @@ local function candidates(snap, facts, mob, state, reachable)
     return found
 end
 
--- A strike that spends hp is cast now or once the heals have filled the hp it is made of: from less hp it deals less
--- for the same mana, and the blows while that hp comes back take a larger share of what it left, so the same cast is
--- worth more after the heals (user 11-16). Toll is the mana's price as time. Weighed by the rate alone, a warrior cast
--- 건곤대나이 from 42% of its hp; with the stake of the blows too it waits while doses are dear and heals are few, and
--- still strikes when 공력증강 or many heals make the mana and the stake nothing (user 11-16).
-local function delay(snap, mob, entry, regen, taken, toll, loss, worth)
+-- The chance the blows that land before the heals catch up (hurt) take the hp left.
+local function overrun(left, hurt)
+    if left <= 0 then
+        return hurt > 0 and 1 or 0
+    end
+    return hurt == math.huge and 1 or (hurt > 0 and math.exp(-left / hurt) or 0)
+end
+
+-- A strike that spends hp is cast at once unless the heals bring back within a cast what a strike from my full bar
+-- spends: there the strike from the full bar deals more for the same cast, so it waits that short refill (user 11-16:
+-- the same mana deals more after the heals; 11-18: a low warrior strikes from full hp). Where the heals take longer, a
+-- strike from any part of the bar deals the same a second, twice the heals' flow, and waiting only holds the fuel back
+-- (user 11-19: strike at once, wait only where the cost is great), so its cost is the stake of the blows and its mana.
+-- Weighed instead by the rate of the whole fight struck now and from full, the two came out level, one term turned
+-- them either way, and a 검황 beside its poets swung at 90% of its hp (brain unit probes, 11-19). From full hp there
+-- is nothing to wait for, but the stake is still there: skipped there alone, a strike from just below full hp paid a
+-- stake the one from full hp did not, and a 검황 struck only from full hp.
+local function delay(snap, facts, mob, entry, regen, taken, loss, worth)
     local spent = -math.min(entry.hp or 0, 0)
     local heal  = regen - taken * 1000 / entry.time
     local top   = snap.self.max_hp
     local hp    = snap.self.hp
-    if spent <= 0 or hp >= top then
+    if spent <= 0 then
         return 0
     end
-    local debt = spent * top / hp
-    local hits = 0
-    local crit = 1 + data.critical.chance * (data.critical.factor - 1)
+    -- What a strike deals past the hp its mob has left kills nothing more, so the hp the heals would add to it is worth
+    -- nothing to that kill, and a mob it kills deals no blows while that hp comes back: counted whole and still
+    -- striking, a 검황 at 70% swung beside a 흉노평민 its 백호참 would have killed, waiting to strike from full hp
+    -- (user 11-18, brain unit test).
+    local left  = (mob.hp or 0) * (mob.ratio or 1)
+    local kills = left > 0 and (entry.damage or 0) >= left
+    local land  = function(damage)
+        return left > 0 and math.min(damage, left) or damage
+    end
+    local debt  = spent * top / hp
+    local hits  = 0
+    local own   = 0
+    local shed  = 0
+    local crit  = 1 + data.critical.chance * (data.critical.factor - 1)
+    local beset = {}
     for _, other in ipairs(snap.world.mobs or {}) do
         if other.x ~= nil and combat.hits(other) and (other.speed or 0) > 0 and
-            (other.oid == mob.oid or M.attacking(snap, other)) then
+            (other.oid ~= mob.oid or kills == false) and (other.oid == mob.oid or M.attacking(snap, other)) then
             local least, most = combat.spread(snap, other)
-            hits              = hits + (least + most) / 2 * crit / other.speed
+            local rate        = (least + most) / 2 * crit / other.speed
+            hits              = hits + rate
+            own               = other.oid == mob.oid and rate or own
+            shed              = shed + (other.speed > (snap.pace.step or data.walk) and rate or 0)
+            if M.attacking(snap, other) or
+                (other.oid == mob.oid and math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y) == 1) then
+                table.insert(beset, { mob = other, count = 1 })
+            end
         end
     end
-    local thin  = math.max(hp - spent, 0)
-    local thick = math.max(top - debt, 0)
-    local climb = heal > 0 and math.max(0, thick - thin) / heal or math.huge
-    local hurt  = hits > 0 and climb < math.huge and hits * climb * 1000 or (hits > 0 and math.huge or 0)
-    local risk  = thin <= 0 and (hurt > 0 and 1 or 0) or
-        (hurt == math.huge and 1 or math.min(1, hurt / math.max(thin, 1)))
-    local dear  = worth > 0 and loss > 0 and risk * loss / worth or 0
-    if recovery.spells(snap).charge ~= nil then
+    local span    = own > 0 and combat.kiting(snap, facts, mob) or 0
+    local thin    = math.max(hp - spent, 0)
+    local thick   = math.max(top - debt, 0)
+    local climb   = heal > 0 and math.max(0, thick - thin) / heal * 1000 or math.huge
+    -- The blows wear me down while the crew's heals climb back what the strike spent, a heal on a cooldown at its pace
+    -- (escort.crew). The death they risk is the one the rest of the brain counts, the hp left against the blows (aid
+    -- rescue, guard), not the share of it they take.
+    -- Stepping off as they act sheds the blows of every mob slower than my steps for as long as the steps last, as the
+    -- fight after the strike weighs it (combat.outcome): shed for one action of the mob I strike alone, a 검황 beside its
+    -- poets weighed a 백호참 at a third of its hp as the blows of the others would all land (user 11-19: stepping off,
+    -- none of them lands a blow).
+    local exposed = climb
+    local kited   = math.min(exposed, span)
+    local hurt    = 0
+    if hits > 0 and exposed == math.huge then
+        hurt = math.huge
+    elseif hits > 0 then
+        hurt = math.max(0, hits * exposed - shed * kited)
+    end
+    -- The death at stake is the one the strike adds, net of the one the same blows put on the hp I have (user 11-14):
+    -- counted whole, blows the crew's flow never caught up with staked the whole death on every strike below full hp,
+    -- though a swing left me under the same blows, and a 검황 struck from 94% of its hp at the median, drinking a
+    -- 빨간시약 after each (offline wrpp seed 0, run 20261118-152205; online 20261118-145646). This stake is what holds
+    -- a strike from a thin bar, where a gate on the strike's share of the mob against the blows until the heals came
+    -- back once did (a warrior struck again from a third of its hp down to 700-780, online trio 123340 and 130022):
+    -- that gate also kept a 검황 at full hp from 백호참 while its poet's 백호의희원 waited (user 11-19).
+    local risk   = overrun(thin, hurt) - overrun(hp, hurt)
+    -- The step off begins only once the strike is cast, so the blows already on their way as it lands, the worst of them
+    -- and those within a cast (battle.burst), fall on the hp it leaves whatever the steps then shed, and two of them on
+    -- what it leaves and the heals ready by then are the flight they call for (flee DOOMED): the strike stakes the share
+    -- of that it adds to what my bar holds now. Shed from the first moment, a 귀검 beside two 흉노 cast 백호검무 from 70%
+    -- down to 13% of its bar, staking nothing for it, and fled at 7% (offline profile wrpp seed 0, run
+    -- 20261119-172855); a 검황 cast 동귀어진 beside a 흉노 that ended its 10 hp a second later (offline profile wmpp
+    -- seeds 0 and 1, run 20261119-165212). The mob I strike and leave alive strikes back at once.
+    local sudden = #beset > 0 and combat.imminent(snap, beset) or 0
+    if sudden > 0 then
+        local ready = escort.ready(escort.present(snap, facts), combat.cast(snap))
+        local after = math.max(0, math.min(1, (2 * sudden - thin - ready) / sudden))
+        local now   = math.max(0, math.min(1, (2 * sudden - hp - ready) / sudden))
+        risk        = 1 - (1 - risk) * (1 - math.max(0, after - now))
+    end
+    local dear = worth > 0 and loss > 0 and risk * loss / worth or 0
+    if recovery.spells(snap).charge ~= nil or heal <= 0 or debt / heal > entry.time / 1000 then
         return dear
     end
-    if heal <= 0 then
-        return dear
+    -- From full hp the strike deals what it deals a point now for every point it has then: counted a point of damage
+    -- for each point of hp, a 백호참 that a 흉노전사's defense held to 0.42 a point came out 13% the faster from full hp,
+    -- and a 검황 beside its poets waited nine seconds a strike (brain unit probe, 11-19).
+    local wait   = (top - hp) / heal
+    local fuller = land(entry.damage * top / hp) - land(entry.damage) - entry.melee * wait
+    return (fuller > 0 and wait or 0) + dear
+end
+
+-- The fight ahead of a blow is weighed with what I can do in it and what it leaves me after (combat.outcome): the step
+-- off its mob where a tile is free, the hunt's time a death costs, and the wait for the hp the next fight needs.
+-- Striking and fleeing weigh the same fight so: weighed apart, a 검황 struck its 백호참 from 29% of its hp beside its
+-- poets on a fight its strike weighed as won, and fled it the next moment on one weighed without the step off and the
+-- crew's heals (offline wrpp seed 1, run 20261119-101411; user 11-19: one count for the fight).
+function M.ahead(snap, facts, mob, worth, loss)
+    worth          = worth or value.baseline(snap, facts)
+    loss           = loss or party.death(snap, facts, snap, worth)
+    local ready    = ground.need(snap, facts)
+    local charging = combat.buffs(snap).charge
+    if charging ~= nil then
+        ready = math.max(ready, charging.cost + math.max(2 * M.burst(snap), M.closing(snap)))
     end
-    local cast = entry.time / 1000 + toll
-    local rate = function(damage, debt)
-        local mend = debt / heal
-        return (damage + entry.melee * mend) / (cast + mend)
-    end
-    local now = rate(entry.damage, spent)
-    if now <= 0 then
-        return dear
-    end
-    local full = rate(entry.damage + top - hp, debt)
-    local wait = (top - hp) / heal
-    local left = (mob.hp or 0) * (mob.ratio or 1)
-    local pace = math.max(0, (full - now) * left / now - (now - entry.melee) * wait) / now
-    return pace + dear
+    return {
+        kite = combat.kiting(snap, facts, mob),
+        stake = worth.value > 0 and loss / worth.value * 1000 or math.huge,
+        ready = ready,
+        regen = party.regained(snap, facts)
+    }
 end
 
 local function estimate(snap, facts, mob, entry, worth, loss, mana)
-    local hits   = combat.hits(mob) and mob.speed ~= nil and mob.speed > 0
-    local taken  = (hits and entry.time / mob.speed * combat.blow(snap, mob) or 0) +
+    local hits    = combat.hits(mob) and mob.speed ~= nil and mob.speed > 0
+    local taken   = (hits and entry.time / mob.speed * combat.blow(snap, mob) or 0) +
         survival.contact(snap, mob, entry.time).pressure * entry.time
-    local now    = combat.lethal(snap, mob, entry.time, snap.self.hp)
-    local left   = (mob.hp or 0) * (mob.ratio or 1) - (entry.damage or 0)
-    local hp     = math.min(snap.self.max_hp, math.max(0, snap.self.hp - taken) + math.max(0, entry.hp or 0)) +
+    local now     = combat.lethal(snap, mob, entry.time, snap.self.hp)
+    local left    = (mob.hp or 0) * (mob.ratio or 1) - (entry.damage or 0)
+    local hp      = math.min(snap.self.max_hp, math.max(0, snap.self.hp - taken) + math.max(0, entry.hp or 0)) +
         math.min(0, entry.hp or 0)
-    local mp     = math.min(snap.self.max_mp or 0, math.max(0, (snap.self.mp or 0) - (entry.mp or 0)))
-    local rest   = { time = 0, p_die = 0 }
-    local ending = hp
-    local refill = 0
+    local mp      = math.min(snap.self.max_mp or 0, math.max(0, (snap.self.mp or 0) - (entry.mp or 0)))
+    local rest    = { time = 0, p_die = 0 }
+    local ending  = hp
+    local refill  = 0
+    local outlook = M.ahead(snap, facts, mob, worth, loss)
+    local ready   = outlook.ready
+    local regen   = outlook.regen
     if left > 0 and hp > 0 then
         local plenty = combat.buffs(snap).charge
         local ahead  = recovery.heal(snap)
         local fresh  = { hp = hp, mp = mp }
-        local mender = escort.present(snap, facts)
-        if entry.kind == "STRIKE" and mender ~= nil and mender.heal > 0 then
-            fresh.hp = math.min(snap.self.max_hp, hp + math.min(-entry.hp, mender.stock))
-        end
         if entry.kind == "HEAL" and plenty ~= nil and ahead ~= nil and mp >= plenty.mp and mp < ahead.mp + plenty.mp and
             hp > plenty.cost + 2 * M.burst(snap) then
             fresh  = {
@@ -812,7 +931,11 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
             }
             refill = combat.cast(snap)
         end
-        local after   = copy(snap, { self = copy(snap.self, fresh) })
+        local cooling = snap.buff_left
+        if (entry.delay or 0) > 0 and entry.maneuver.kind == MANEUVER.CAST then
+            cooling = copy(snap.buff_left or {}, { [entry.key] = entry.delay * 1000 })
+        end
+        local after   = copy(snap, { self = copy(snap.self, fresh), buff_left = cooling })
         local applied = {}
         for name in pairs(entry.applied or {}) do
             applied[name] = true
@@ -821,8 +944,8 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
             applied[entry.debuff] = true
         end
         local prey            = copy(mob, { ratio = left / math.max(mob.hp or 1, 1), applied = applied })
-        local context, fought = escort.context(after, facts, prey, escort.present(snap, facts), nil,
-            recovery.rates(after).hp)
+        local context, fought = escort.context(after, facts, prey, escort.backing(snap, facts), nil,
+            recovery.rates(after).hp, outlook)
         rest                  = survival.joined(after, facts, prey, context,
             fought or survival.fight(after, facts, prey, context))
         ending                = rest.ending
@@ -830,10 +953,32 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
         rest = { time = 0, p_die = 1 }
     end
     local p_die = 1 - (1 - now) * (1 - rest.p_die)
+    -- A blow that ends its mob leaves me to the next one closing in, so what it left of my bar must hold that one's
+    -- first blows, with what the heals ready beside me give back before it is at my side: weighed as the end of the
+    -- fight, a 검황 cast 동귀어진 from its full bar on the first 흉노 of a floor it had just stepped onto, ahead of its
+    -- poets, and the next 흉노 ended its 10 hp (offline profile wmpp seeds 1 and 2, run 20261119-152424). Those already
+    -- striking me beside it are staked with the hp the blow spends (delay).
+    if left <= 0 and hp > 0 then
+        local crew = escort.backing(snap, facts)
+        local worst = 0
+        for _, other in ipairs(snap.world.mobs or {}) do
+            if other.oid ~= mob.oid and other.x ~= nil and combat.hits(other) and combat.seeks(other) and
+                (other.speed or 0) > 0 and M.attacking(snap, other) == false then
+                local gap    = math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y)
+                local cover  = hp + escort.ready(crew, math.max(0, gap - 1) * other.speed)
+                local volley = combat.blow(snap, other)
+                worst        = volley > 0 and math.max(worst, math.max(0, math.min(1, (2 * volley - cover) / volley))) or
+                    worst
+            end
+        end
+        p_die = 1 - (1 - p_die) * (1 - worst)
+    end
     local blows = M.burst(snap)
     local near  = 0
-    if blows > 0 and left > 0 then
-        local cover = (entry.hp or 0) < 0 and hp or hp + escort.ready(escort.present(snap, facts), combat.cast(snap))
+    -- A strike made of hp stakes its death in delay, over the blows until the heals come back and the step off after
+    -- it; staked again here on the next blow alone, the same death was counted twice (user 11-19).
+    if blows > 0 and left > 0 and (entry.melee == nil or (entry.hp or 0) >= 0) then
+        local cover = hp + escort.ready(escort.backing(snap, facts), combat.cast(snap))
         near        = math.max(0, math.min(1, (2 * blows - cover) / blows))
         p_die       = 1 - (1 - p_die) * (1 - near)
     end
@@ -843,15 +988,9 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
         local exposed = 1 - math.min(1, M.burst(snap) / hp)
         p_die = 1 - (1 - p_die) * (mp < combat.buffs(snap).charge.mp and exposed * exposed or exposed)
     end
-    local time     = (entry.time - (entry.overlap or 0) + refill + rest.time) / 1000
-    local ready    = ground.need(snap, facts)
-    local charging = combat.buffs(snap).charge
-    if charging ~= nil then
-        ready = math.max(ready, charging.cost + math.max(2 * M.burst(snap), M.closing(snap)))
-    end
+    local time  = (entry.time - (entry.overlap or 0) + refill + rest.time) / 1000
     local short = math.max(0, ready - math.max(ending, 0))
     local crew  = escort.present(snap, facts)
-    local regen = recovery.rates(snap).hp + recovery.refilling(snap, "hp") + (crew ~= nil and crew.heal or 0)
     if short > 0 and regen > 0 then
         time = time + short / regen
     end
@@ -859,8 +998,7 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
     -- free beside a healer, 금강퇴 filled the cast between every two swings once its time overlapped the swing's
     -- cooldown, 1962 to 4119 casts a run, and 홍주 went 1555 to 1835 (offline WA+PO 흉가, runs 11:55 and 17:32).
     if entry.melee ~= nil then
-        time = time + delay(snap, mob, entry, regen, taken,
-            worth.value > 0 and (entry.mp or 0) * mana / worth.value or 0, loss, worth.value)
+        time = time + delay(snap, facts, mob, entry, regen, taken, loss, worth.value)
     elseif (entry.hp or 0) < 0 and regen > 0 then
         time = time - entry.hp / regen
     end
@@ -870,13 +1008,26 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
     end
     local bonus  = aside_gain(snap, entry.extra)
     local risk   = (1 - p_die) * (combat.gain(mob, snap) + bonus) - (p_die + near) * loss
+    local backer = escort.backing(snap, facts)
+    local drain  = combat.pressure(snap, snap, 1000)
+    local wait   = backer ~= nil and (backer.delay or 0) or math.huge
+    local lasts  = 0
+    if hp > 0 and drain <= 0 then
+        lasts = math.huge
+    elseif hp > 0 and hp <= drain * wait / 1000 then
+        lasts = hp / drain * 1000
+    elseif hp > 0 then
+        local net = drain - backer.heal
+        lasts     = net > 0 and wait + (hp - drain * wait / 1000) / net * 1000 or math.huge
+    end
     local plan   = {
         time = time * 1000,
         p_die = p_die,
         ending = ending,
         rest = rest.time,
         extra = #(entry.extra or {}),
-        drained = rest.drained or 0
+        drained = rest.drained or 0,
+        lasts = lasts
     }
     -- Hp is the fuel of a strike that spends it (value.convertible), and the heals that come in while I do anything else
     -- past my full bar are fuel thrown away: at full hp the strike goes first and the swing waits for the hp it is made
@@ -892,8 +1043,21 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
     -- costs (value.strike), not what a strike would make of it: priced so, a swing beside a 3rd promotion crew paid
     -- for the 백호참 after it twice, came out at -40M against +9.6M before it, and a warrior with no 백호참 ready stood
     -- beside its mob (online 001330; brain unit probe, 흉노전사 at 흉노족5).
+    -- A dose drunk now is one the lap no longer has, all of it however little I lack, so the hp it holds is hp the
+    -- heals and the rest of the bag would bring back later, at the rate they do (regen), and what of its mana I have
+    -- no room for is lost: it costs that wait and that mana, and pays only where the fight it changes is worth more.
+    -- Priced at the shop alone, a 검황 drank a 빨간시약 for every 백호참 and emptied its bag in two minutes, and drank
+    -- its 50 팔과탕 at full mana between swings for 1000 hp each (offline profile wrpp; online 134148, user 11-17).
+    -- Its mana is lost at the price a point of mana has for the lap (value.spend), not at what this fight would make of
+    -- it: at what the fight makes of it, mana above the strike's floor was worth nothing, and a 검황 at 3816 of 3916
+    -- mana drank 팔과탕 between swings for its 1000 hp (online 185623).
+    local dose    = entry.kind == "USE" and entry.dose or nil
+    local wasted  = dose ~= nil and math.max(0, dose.mp + (entry.mp or 0)) or 0
+    local stocked = dose ~= nil and
+        ((regen > 0 and dose.hp / regen * worth.value or 0) +
+            (wasted > 0 and wasted * value.spend(snap, facts, mob) or 0)) or 0
     return
-        risk - time * worth.value - (entry.price or 0) * worth.exchange -
+        risk - time * worth.value - (entry.price or 0) * worth.exchange - stocked -
         (entry.spend or entry.mp or 0) * mana - (rest.drained or 0) * value.strike(snap, facts, worth),
         ending > 0 and (entry.kind == "CHARGE" or
             entry.kind ~= "CHARGE" and hp > M.burst(snap) and hp > combat.spike(snap, { { mob = mob, count = 1 } })),
@@ -908,7 +1072,7 @@ local function gamble(snap, facts, mob, entry, worth, loss, mana)
     local value    = 0
     local ending   = 0
     local survives = true
-    local plan     = { time = 0, p_die = 0, ending = 0, rest = 0, extra = 0, drained = 0 }
+    local plan     = { time = 0, p_die = 0, ending = 0, rest = 0, extra = 0, drained = 0, lasts = 0 }
     for _, outcome in ipairs(entry.outcomes) do
         local found, safe, left, planned = estimate(snap, facts, mob, copy(entry, { hp = outcome.hp, mp = outcome.mp }),
             worth, loss, mana)
@@ -916,7 +1080,7 @@ local function gamble(snap, facts, mob, entry, worth, loss, mana)
         ending                           = ending + outcome.share * left
         survives                         = survives and (outcome.share <= 0 or safe)
         for key in pairs(plan) do
-            plan[key] = plan[key] + outcome.share * (planned[key] or 0)
+            plan[key] = plan[key] + (outcome.share > 0 and outcome.share * (planned[key] or 0) or 0)
         end
     end
     return value, survives, ending, plan
@@ -963,6 +1127,28 @@ local function remembered(snap, mob)
     return state
 end
 
+-- What fighting from a mob's side deals a second that a step off it gives up: the swing, and the casts struck from
+-- its side (투명, 비영승보) past the best spell cast from afar instead; and the damage a strike made of hp deals for each
+-- point of it, which the blows spared stay as (user 11-19: a step off weighs the blows it spares against the swing
+-- family it gives up, whatever the level).
+function M.sided(snap, facts, mob)
+    local swing = combat.strike(snap, facts, mob) * 1000 / data.swing
+    local close = 0
+    local far   = 0
+    local fuel  = 0
+    for _, entry in ipairs(candidates(snap, facts, mob, remembered(snap, mob), true)) do
+        local rate = (entry.damage or 0) * 1000 / math.max(entry.time or 0, 1)
+        if entry.kind == "STRIKE" and (entry.hp or 0) < 0 then
+            fuel = math.max(fuel, (entry.damage or 0) / -entry.hp)
+        elseif entry.kind == "CAST" and (entry.moves == true or (magic.multipliers or {})[entry.key] ~= nil) then
+            close = math.max(close, rate)
+        elseif entry.kind == "CAST" and entry.maneuver.self ~= true then
+            far = math.max(far, rate)
+        end
+    end
+    return swing + math.max(0, close - far), fuel
+end
+
 local evaluate = nil
 local endings  = setmetatable({}, { __mode = "k" })
 
@@ -978,8 +1164,8 @@ local SAMPLE  = 5
 local chosen = setmetatable({}, { __mode = "k" })
 
 local function lined(snap, facts, mob)
-    for _, choice in ipairs(combat.options(snap, mob).strike) do
-        if choice.clear ~= nil and blocked(snap, facts, mob, choice.clear) == false then
+    for _, choice in ipairs(combat.options(snap, mob).lane) do
+        if blocked(snap, facts, mob, choice.clear) == false then
             return true
         end
     end
@@ -1141,8 +1327,94 @@ function M.holding(snap, facts, mob, damage)
     return damage / math.max(strong.blow.adjacent, 1e-9) * swing * worth.value
 end
 
--- The same order picks the plan when none survives: taking the first listed of equal values, a solo warrior beaten
--- by a crab cast 백열장 rather than the swing it tied with (offline solo seed 201, run 06:06).
+-- A blow of mine that puts me ahead of all a mob was dealt by its margin turns the mob on me (data.aggro), off the
+-- crewmate the crew fights behind (vanguard), so it costs the blows the mob lands on me until the crew ends it, priced
+-- as hp of mine is (value.vigor), and the death they risk past the heals coming in, as two volleys weigh it (rest.mend
+-- itself asks this fight for my need). A mob already on me stays on me the longer for each blow of mine, as the vanguard
+-- must outdo it to draw the mob off (user 11-20: a poet striking back keeps the mob on itself and heals nobody
+-- meanwhile; a poet at full hp struck a 흉노 on it with 지진 142 times, offline profile wppp, run 20261120-071051).
+-- The vanguard pays nothing for it, nor does a crewmate the leader sent to draw the mob, nor anyone with no vanguard on
+-- the floor. Uncounted, three 진인 cast 지진 at 흉노 their 검황 had
+-- not touched, 232 of the 256 mobs that came for a poet were drawn by its own damage, and a poet struck to a third
+-- of its bar fled the floor while its crew waited 230s at the entrance (offline profile wppp, runs 20261120-044953 and
+-- 052842; user 11-20: a poet's strike next to nothing beside its striker's must not take the mob from it).
+-- Those blows are weighed against the ones the vanguard takes for the fight left without my blow, the same blows priced
+-- the same on whoever takes them: my damage ends the fight the sooner by what I deal a second at my main attack beside
+-- the crew's (score.expected), so the mob costs me only what it lands on me past what the vanguard would have taken.
+-- The weak pay and the strong do not, with no line drawn between them (user 11-21: only a bot whose damage is nothing
+-- beside its crew's leaves a mob alone for the aggro; 진인 holds back and 검황, 귀검 and 현인 strike as usual). Charged
+-- the whole fight with no such fight to weigh it against, a 검황 striking beside its 귀검 paid 3,112,394 for 백호참 and
+-- swung or drank, its penalty above zero in 3,516 of its 4,955 attacks; weighed so, none was, and it chose 807 attacks
+-- in the place of 287 while its 진인, at 0.8% of the crew's damage a second, kept every choice and struck nothing
+-- (offline profiles wrpp and wmpp, run 20261120-141311 replayed).
+local function struck(snap, facts, who, mob, span, price, death)
+    local blow = combat.hits(mob) and (mob.speed or 0) > 0 and combat.blow(who, mob) or 0
+    local pace = blow * 1000 / math.max(mob.speed or 1, 1)
+    if span <= 0 or pace <= 0 then
+        return 0
+    end
+    local inflow = escort.healing(snap, facts) + recovery.natural(who)
+    local net    = math.max(0, pace - inflow) * span
+    local risk   = math.max(0, math.min(1, (net + 2 * blow - who.self.hp) / math.max(who.self.hp, 1)))
+    return pace * span * price + risk * death
+end
+
+local function stealing(snap, facts, mob, damage)
+    if (damage or 0) <= 0 or mob.oid == nil or mob.x == nil then
+        return 0
+    end
+    local front = party.vanguard(snap, facts)
+    if front == nil or front.self.ghost or front.world.map ~= snap.world.map then
+        return 0
+    end
+    local key       = tostring(mob.oid)
+    local _, rescue = party.rescued(snap, facts)
+    if rescue ~= nil and (rescue.shares or {})[key] ~= nil then
+        return 0
+    end
+    local mine   = (M.threat(snap.record.memory.dealt, snap.world.map)[key] or {}).damage or 0
+    local healed = escort.healing(snap, facts)
+    local ahead  = score.expected(front, facts, mob, healed)
+    local crew   = ahead
+    local most   = 0
+    for _, member in ipairs(party.members(snap)) do
+        local entry = (member.dealt or {})[key]
+        most        = math.max(most, entry ~= nil and entry.damage or 0)
+        if member.self.name ~= front.self.name and member.world.map == snap.world.map and not member.self.ghost and
+            entry ~= nil and entry.damage > 0 then
+            crew = crew + score.expected(member, facts, mob, healed)
+        end
+    end
+    local left   = (mob.hp or 0) * (mob.ratio or 1)
+    local alone  = left / math.max(crew, 1e-9)
+    local joined = left / math.max(crew + score.expected(snap, facts, mob, healed), 1e-9)
+    local beside = math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) <= 1
+    local span   = 0
+    if M.aim(snap, mob, snap) == "ME" then
+        span = math.min(joined, damage * data.aggro.melee / math.max(ahead, 1e-9))
+    elseif mine + damage > most * (beside and data.aggro.melee or data.aggro.ranged) then
+        span = joined
+    end
+    if span <= 0 then
+        return 0
+    end
+    local worth = value.baseline(snap, facts)
+    local mana  = math.max(value.spend(snap, facts, nil), value.held(snap, facts, mob))
+    local price = value.vigor(snap, facts, worth, mana)
+    local death = party.death(snap, facts, snap, worth)
+    local with  = struck(snap, facts, snap, mob, span, price, death) +
+        struck(snap, facts, front, mob, joined - span, price, death)
+    return math.max(0, with - struck(snap, facts, front, mob, alone, price, death))
+end
+
+function M.stolen(snap, facts, mob, entry)
+    local total = stealing(snap, facts, mob, entry.damage)
+    for _, hit in ipairs(entry.extra or {}) do
+        total = total + stealing(snap, facts, hit.mob, hit.damage)
+    end
+    return total
+end
+
 -- A strike cast from afar (초혼비무, 쇄혼비무) is a bonus taken only where it beats walking up: the blows struck beside
 -- the mob are weighed as if I stood there (the walk is priced once a mob is picked, battle.target), so it is ranked
 -- with the walk it spares. Only its rank holds the walk, never its worth: priced into every blow struck beside the mob,
@@ -1154,6 +1426,21 @@ local function ahead(entry, other)
     end
     return other == nil or entry.value > other.value or (entry.value == other.value and
         ((entry.damage or 0) > (other.damage or 0) or ((entry.damage or 0) == (other.damage or 0) and entry.key < other.key)))
+end
+
+-- When none survives, the plan that keeps me alive longest is taken, as something may still come before the end (a
+-- crewmate, a heal, a way out), and the same order picks among equal ones: taken by its value, a 검황 a second ahead
+-- of its poets cast 동귀어진 from its full bar, the least loss of three sure deaths, and died of it (offline profile
+-- wmpp seed 2, 192.79s, run 20261119-190721; user 11-20: alone it spends as little hp as it can until the crew
+-- comes). Taking the first listed of equal values, a solo warrior beaten by a crab cast 백열장 rather than the swing it
+-- tied with (offline solo seed 201, run 06:06).
+local function longer(entry, other)
+    local mine   = entry.plan.lasts or 0
+    local theirs = other ~= nil and (other.plan.lasts or 0) or nil
+    if theirs == nil or mine ~= theirs then
+        return theirs == nil or mine > theirs
+    end
+    return ahead(entry, other)
 end
 
 function evaluate(snap, facts, mob, reachable)
@@ -1205,8 +1492,9 @@ function evaluate(snap, facts, mob, reachable)
         -- Both count every mob they hit: counted on the mob aimed at alone, 극진화열참주'첨 among four skeletons was
         -- worth 133 less than 극진화열참주 and was never cast (online WA+MA 152615, 127 casts among four).
         if entry.kind == "CAST" and melee ~= nil and hemmed == false and (entry.mp or 0) > 0 then
-            local direct = math.max(0, (entry.damage or 0) * share + aside_gain(snap, entry.extra) -
-                (melee.damage or 0) * share - aside_gain(snap, melee.extra))
+            local whole  = (mob.hp or 0) * (mob.ratio or 1)
+            local direct = math.max(0, math.min(entry.damage or 0, whole) * share + aside_gain(snap, entry.extra) -
+                math.min(melee.damage or 0, whole) * share - aside_gain(snap, melee.extra))
             local empty  = 1 - (snap.self.mp or 0) / math.max(snap.self.max_mp or 1, 1)
             local held   = value.held(snap, facts, mob)
             -- A spell that spends all the mana is refilled at once after it (a dose for 공력증강, then 공력증강), as
@@ -1226,8 +1514,14 @@ function evaluate(snap, facts, mob, reachable)
                 math.min(entry.value, melee.value - (entry.drain and spent or
                     entry.mp * math.max(held, empty * value.sip(snap, facts, mob))))
         elseif entry.kind == "USE" and melee ~= nil and (entry.hp or 0) <= 0 then
+            -- A drink holds the fight back for the part of its cast my swing does not cool through, at the time my hunt
+            -- is worth: worth the swing and the mana alone, any dose beat the swing while a point of mana was missing,
+            -- a 검황 drank 동동주 at 7,921,197 against its swing's 7,918,601 ten times a second beside a 흉노 (offline
+            -- profile wrpp seed 0, 79.8-80.7s, run 20261120-152239), and a 귀검 at full hp drank 동동주 under the 흉노
+            -- from 15:09:09 until it died at 15:09:52 without a strike (online 20261120-150550).
             local gain  = entry.survives and -(entry.mp or 0) * value.restock(snap, facts, mob, -(entry.mp or 0)) or 0
-            entry.value = math.min(entry.value, melee.value + gain)
+            local held  = math.max(0, (entry.time or 0) - (entry.overlap or 0)) / 1000 * baseline.value
+            entry.value = math.min(entry.value, melee.value + gain - held)
         end
         -- Only a spell aimed at the mob from here draws it: 투명 counts the blows it makes harder as its damage, and
         -- counted as a draw it was a rogue's best answer to the mobs on its poet three tiles off, which it never
@@ -1235,10 +1529,10 @@ function evaluate(snap, facts, mob, reachable)
         if entry.kind == "CAST" and (entry.damage or 0) > 0 and entry.maneuver.self ~= true and entry.moves ~= true then
             entry.value = entry.value + drawing(snap, facts, mob, entry.damage)
         end
-        entry.value = entry.value - M.holding(snap, facts, mob, entry.damage)
+        entry.value = entry.value - M.holding(snap, facts, mob, entry.damage) - M.stolen(snap, facts, mob, entry)
         entry.rank  = entry.spared ~= nil and
             entry.value + entry.spared * (snap.pace.step or data.walk) / 1000 * baseline.value or nil
-        if ahead(entry, last) then
+        if longer(entry, last) then
             last = entry
         end
         ending = math.max(ending, left)
@@ -1326,11 +1620,15 @@ local function waypoint(snap, facts, found, net, step, worth)
     if facts.steps == nil or mob.x == nil or snap.world.x == nil or (found.steps or 0) <= 0 then
         return nil
     end
+    -- A lane tile farther from the mob than I stand is a step back from it, which a bonus strike never earns (user
+    -- 11-17: no backing off to make room for 초혼비무): with the walk up valued without the lane strikes, a 검황 two
+    -- tiles from its 흉노전사 walked two tiles away to strike it (brain unit test).
     local lanes = {}
     local tiles = {}
     local goals = {}
-    for _, choice in ipairs(combat.options(snap, mob).strike) do
-        if choice.clear ~= nil and choice.reach > 1 and choice.mp <= (snap.self.mp or 0) then
+    local apart = math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y)
+    for _, choice in ipairs(combat.options(snap, mob).lane) do
+        if choice.reach > 1 and choice.reach <= apart and choice.mp <= (snap.self.mp or 0) then
             lanes[choice.name] = true
             for _, way in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
                 local tile  = { x = mob.x + way[1] * choice.reach, y = mob.y + way[2] * choice.reach }
@@ -1367,10 +1665,10 @@ local function waypoint(snap, facts, found, net, step, worth)
     if choice == nil or lanes[choice.key] ~= true then
         return nil
     end
-    local gaps  = spacing.costs(snap, facts, { { x = snap.world.x, y = snap.world.y }, nearest })
-    local apart = gaps ~= nil and gaps[2] - gaps[1] or 0
-    local guard = party.rescue_share(snap, facts, mob)
-    if choice.value + guard - least * step / 1000 * worth - apart > net then
+    local gaps   = spacing.costs(snap, facts, { { x = snap.world.x, y = snap.world.y }, nearest })
+    local spread = gaps ~= nil and gaps[2] - gaps[1] or 0
+    local guard  = party.rescue_share(snap, facts, mob)
+    if choice.value + guard - least * step / 1000 * worth - spread > net then
         return nearest
     end
     return nil
@@ -1414,9 +1712,15 @@ function M.target(snap, facts, accept)
     -- crewmate is worth its kill and the draw: bounded by the kill alone, the 백열장 at a skeleton on its poet, worth
     -- 2.59M with the draw, was never weighed against the 1.6M of a warrior's own 건곤대나이 (offline profile 63+65, run
     -- 23:21).
+    -- Ending a mob on a crewmate spares it the blows the mob would land meanwhile, worth what a heal of that hp is to it
+    -- (aid.relief), for the striker the leader sent or any other (user 11-20: the kill saves the crewmate as a heal
+    -- does). Counted for the sent one alone, 232 of the 256 mobs that came for a poet were ones it had drawn itself and
+    -- nobody else was worth anything for ending (offline profile wppp, run 20261120-044953).
+    local aid = require("brain.tasks.aid")
     for index, entry in ipairs(near) do
         local travel = entry.reachable and entry.steps * step / 1000 * worth or 0
-        local guard  = party.rescue_share(snap, facts, entry.mob)
+        local guard  = math.max(party.rescue_share(snap, facts, entry.mob),
+            aid.relief(snap, facts, entry.mob, aid.shortened(snap, facts, entry.mob, math.huge)))
         local apart  = gaps ~= nil and gaps[index + 1] - gaps[1] or 0
         local most   = combat.gain(entry.mob, snap) + guard + drawable(snap, facts, entry.mob) - math.min(apart, 0)
         if best == nil or most > best then
@@ -1645,9 +1949,25 @@ end
 -- held back the next swing as if it had swung.
 function M.step(brain, bot, oid, action)
     local swing = action.maneuver.kind == MANEUVER.SWING
-    local pause = swing and combat.backswing(snapshot.take(brain, bot)) or 0
+    local snap  = swing and snapshot.take(brain, bot) or nil
+    local pause = swing and combat.backswing(snap) or 0
     if pause > 0 and brain:active(bot) then
         brain:watch(bot, oid, pause // 1 | 0)
+    end
+    -- A mob that comes for me is waited for where I stand and struck as it steps beside me, so it spends its action on
+    -- the walk (user 11-21: strike, step off, wait for it to come, strike again): walked to, a 검황 that had stepped
+    -- off the 흉노 on it met it a step sooner and was struck there on the mob's next action, every 0.25-0.5s (offline
+    -- profile wrpp seed 1, 76.9-79.8s, run 20261120-184458).
+    local coming = nil
+    for _, mob in ipairs(snap ~= nil and snap.world.mobs or {}) do
+        if mob.oid == oid and mob.x ~= nil and (mob.speed or 0) > 0 then
+            local chaser = party.chaser(snap, mob, snap.world)
+            coming       = chaser ~= nil and chaser.name == snap.self.name and mob or nil
+        end
+    end
+    local waits = coming ~= nil and math.abs(coming.x - snap.world.x) + math.abs(coming.y - snap.world.y) - 1 or 0
+    while waits > 0 and brain:watch(bot, oid, coming.speed // 1 | 0) do
+        waits = waits - 1
     end
     local seen   = brain:observe(bot)
     local before = bot:position()
@@ -1679,6 +1999,7 @@ function M.step(brain, bot, oid, action)
         visible[tostring(mob.oid)] = mob
     end
     trace.engage(brain, bot, oid, action, event.type)
+    ledger.engage(brain, bot, action, event, seen, struck, target)
     local memory, blocked = M.settle(brain:recall(bot, "battle"), brain:recall(bot, "unreachable"), oid, seen.map,
         action, event, brain:observe(bot).now, visible, before[1] ~= after[1] or before[2] ~= after[2],
         { x = after[1], y = after[2] })
@@ -1694,6 +2015,9 @@ function M.step(brain, bot, oid, action)
     brain:remember(bot, "unreachable", blocked)
     brain:remember(bot, "dealt",
         M.tally(brain:recall(bot, "dealt"), oid, action, event.type, brain:observe(bot).now, seen.map))
+    if event.type == "DONE" and action.maneuver.kind == MANEUVER.CAST then
+        brain:remember(bot, "cooled", combat.cooled(brain:recall(bot, "cooled"), action.key, brain:observe(bot).now))
+    end
     return event
 end
 

@@ -3,6 +3,7 @@ local alert    = require("brain.policies.alert")
 local battle   = require("brain.policies.battle")
 local combat   = require("brain.policies.combat")
 local danger   = require("brain.policies.danger")
+local defend   = require("brain.tasks.defend")
 local escort   = require("brain.policies.escort")
 local failure  = require("brain.policies.failure")
 local ground   = require("brain.policies.ground")
@@ -18,6 +19,7 @@ local traffic  = require("brain.policies.traffic")
 local value    = require("brain.policies.value")
 local tree     = require("brain.tree")
 local main     = require("brain.trees.main")
+local hunt     = require("brain.trees.hunt")
 local spare    = require("brain.trees.idle")
 local together = require("brain.trees.together")
 
@@ -53,6 +55,28 @@ local function idle(snap, facts, casting, gap)
     if closer ~= nil then
         return closer, "FIELD"
     end
+    -- Off the ground the gap walks the steps of my own way on that fit in it, the walk the hunt gives me (after the
+    -- crew, to the entrance), and stands where the hunt waits (user 11-20: healing goes on while walking, the crew is
+    -- never left for it). Held still, a poet cast 신령의기원 30 times by the entrance after its crew had gone in and
+    -- stood 12s (offline profile wppp seed 1, 66-78s, run 20261119-190721).
+    local steps = math.floor(gap / (snap.pace.step or data.walk) + 0.5)
+    if steps > 0 and together.grouped(snap) and together.on_ground(snap, facts) == false then
+        local onward = tree.run(hunt, snap, facts)
+        local walk   = onward ~= nil and onward.action or nil
+        if walk ~= nil and walk.kind == ACTION.MOVE and walk.dest ~= nil then
+            local dest = {}
+            for key, entry in pairs(walk.dest) do
+                dest[key] = entry
+            end
+            dest.steps = math.min((dest.steps or 0) > 0 and dest.steps or steps, steps)
+            local move = {}
+            for key, entry in pairs(walk) do
+                move[key] = entry
+            end
+            move.dest = dest
+            return move, onward.name
+        end
+    end
     return nil, nil
 end
 
@@ -84,6 +108,11 @@ local function decision(snap, facts, found, revisit)
         else
             result  = { kind = ACTION.HOLD, pause = cooldown }
             revisit = math.min(revisit or cooldown, cooldown)
+        end
+    elseif casting then
+        local step = together.step_first(snap, facts)
+        if step ~= nil then
+            result, name, task = step, "FIELD", module("FIELD")
         end
     end
     if data.journal then
@@ -133,6 +162,11 @@ local function decision(snap, facts, found, revisit)
     -- is never held back either: the bots of the plan wait on it, so a crewmate held by the plan cannot close in.
     -- Held, the warrior waited for its rogue 7 steps off while the rogue waited for the warrior's next step, and
     -- the crew of four stood 145s on 국내백륜동 (online 20261115-125736, 13:00:41-13:03:06).
+    -- The reach held is a healer's: a crewmate that heals keeps me in its heals while one of them stays within reach,
+    -- and a striker fends for itself. Held to every crewmate within reach, a 검황 among five 진선 healing as they
+    -- walked took a step at a time to the next floor, waiting between steps, 27% of its time on the floor, and struck in
+    -- 10% of it (online 20261120-205544; user 11-21: the wait for the crew is a shackle, strikers kill what they see
+    -- and go on).
     if result.kind == ACTION.MOVE and result.dest ~= nil and result.dest.x ~= nil and result.dest.map == snap.world.map and
         result.dest.traffic == nil and name ~= "ESCAPE" and party.vanguard_name(snap, facts) == snap.self.name and
         ground.floor_at(snap.world.map) ~= nil then
@@ -140,16 +174,20 @@ local function decision(snap, facts, found, revisit)
         local there = { x = result.dest.x, y = result.dest.y }
         local leg   = nil
         for _, member in ipairs(party.members(snap)) do
-            if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil then
+            if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and
+                require("brain.policies.score").healer(member, facts) then
                 local ally  = facts.ally(member.self.name)
                 local spot  = ally ~= nil and ally.x ~= nil and ally or member.world
                 local mate  = { self = member.self, world = { map = snap.world.map, x = spot.x, y = spot.y } }
                 local steps = escort.steps(snap, facts, mate, { here, there })
+                local held  = math.huge
                 if type(steps[1]) == "number" and type(steps[2]) == "number" and steps[2] > steps[1] then
-                    leg = math.min(leg or math.huge, escort.reach() - steps[1])
+                    held = escort.reach() - steps[1]
                 end
+                leg = math.max(leg or -math.huge, held)
             end
         end
+        leg = leg ~= math.huge and leg or nil
         if leg ~= nil and leg <= 0 then
             result = { kind = ACTION.HOLD, leashed = true }
         elseif leg ~= nil then
@@ -209,17 +247,26 @@ function M.choose(snap, facts, current, sink)
     local result  = nil
     local awaited = planner.stale(snap)
     if current == nil or (found.name ~= current and states.required[current] == nil) then
+        result = decision(snap, facts, found, revisit)
+        -- A plan made for another state holds what goes where the plan says (planner), not what I do under blows on a
+        -- floor of the hunt without leaving it: held there too, a 검황 shut in by four 흉노 stood on the plan its
+        -- crew's deaths kept outdating, 22s without a blow back, and died (online 20261120-214242, 21:53:33-55; the
+        -- plan of its seven took 7.5s and 8.9s to make).
         if awaited ~= nil and states.planned[found.name] then
-            result = {
-                state = found.state,
-                task = found.name,
-                step = 0,
-                reason = "plan",
-                kind = ACTION.HOLD,
-                awaits = awaited
-            }
-        else
-            result = decision(snap, facts, found, revisit)
+            local dest  = result.dest
+            local stays = found.name == "FIELD" and result.kind ~= ACTION.TASK and
+                (dest == nil or (dest.maps == nil and (dest.map == nil or dest.map == snap.world.map))) and
+                together.on_ground(snap, facts) and defend.attacked(snap, facts)
+            if stays == false then
+                result = {
+                    state = found.state,
+                    task = found.name,
+                    step = 0,
+                    reason = "plan",
+                    kind = ACTION.HOLD,
+                    awaits = awaited
+                }
+            end
         end
     end
     if sink ~= nil and sink.alarm ~= nil then

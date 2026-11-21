@@ -96,6 +96,28 @@ def drops(drop, items):
     return found
 
 
+def passages(result):
+    warps = json.loads((JSON / 'warp.json').read_text(encoding='utf-8'))
+    incoming = {}
+    for source, rows in warps.items():
+        for row in rows:
+            dest = row.get('dest') or {}
+            params = dest.get('Params') or []
+            if dest.get('Header') == 'map' and params:
+                incoming.setdefault(int(params[0]), set()).add(int(source))
+    floors = {}
+    for bundle in result:
+        for found in bundle['floors']:
+            floors.setdefault(found['map'], found)
+    for bundle in result:
+        own = {found['map'] for found in bundle['floors']}
+        sources = set()
+        for key in own:
+            sources |= {source for source in incoming.get(key, ()) if source not in own}
+        if sources and all(source in floors for source in sources):
+            bundle['floors'] = [dict(floors[source], number=0) for source in sorted(sources)] + bundle['floors']
+
+
 def bundles():
     mobs = json.loads((JSON / 'mob.json').read_text(encoding='utf-8'))
     maps = json.loads((JSON / 'map.json').read_text(encoding='utf-8'))
@@ -115,7 +137,10 @@ def bundles():
     result = []
     for name, floors in series.items():
         floors.sort(key=lambda found: (found['number'], found['map']))
-        result.append({'name': name, 'floors': floors, 'rank': floors[0]['rank']})
+        result.append({'name': name, 'floors': floors})
+    passages(result)
+    for bundle in result:
+        bundle['rank'] = bundle['floors'][0]['rank']
     result.sort(key=lambda bundle: (bundle['rank'], bundle['floors'][0]['map']))
 
     used = set()

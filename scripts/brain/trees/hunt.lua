@@ -9,6 +9,7 @@ local aid      = require("brain.tasks.aid")
 local field    = require("brain.tasks.field")
 local rest     = require("brain.tasks.rest")
 local recovery = require("brain.policies.recovery")
+local thirst   = require("brain.policies.thirst")
 local together = require("brain.trees.together")
 
 local choose, when, act = tree.select, tree.when, tree.act
@@ -76,11 +77,31 @@ local function stride(snap, x, y, range)
     return math.max(range, math.abs(x - snap.world.x) + math.abs(y - snap.world.y) - leg())
 end
 
+-- From floor to floor of a ground the crew waits only for those that heal it, as the vanguard's walk does (decide):
+-- a striker left behind follows on its own. Waited for one and all at each exit, a 검황 among five 진선 spent 27% of its
+-- time on the floor taking the way to the next one (online 20261120-205544). The crew comes in from outside all together.
+local function gathered(snap, facts, maps, spot, hunting)
+    local team = {}
+    for _, member in ipairs(party.members(snap)) do
+        if hunting ~= true or require("brain.policies.score").healer(member, facts) then
+            table.insert(team, member)
+        end
+    end
+    return party.gathered(snap, facts, team, maps, spot, hunting)
+end
+
+-- The vanguard does not judge the crew ready to go in: the leader does, and orders the crossing by moving the rally
+-- inside onto the vanguard (party.entry).
+local function ordered(snap, _facts, maps)
+    local rally = (party.leader(snap) or {}).rally
+    return rally ~= nil and rally.name == snap.self.name and rally.map == maps[1]
+end
+
 -- A hunting walk goes a leg along its way and looks again, the leg counted in steps toward a goal that stays put.
 -- Counted as a straight line nearer the goal, the goal changed with every look: a rogue walked five steps east round
 -- a wall to its exit and five back west for 480s (offline RO+PO 흉가 seed 1, 180-660s, run 17:35), and a warrior
 -- walked up beside a wall, nearest its exit in a straight line, and stood there for 700s (WA+PO 흉가 seed 2).
-local function stage(snap, facts, maps, hunting)
+local function stage(snap, facts, maps, hunting, ready)
     local route = facts.route(maps)
     local exit  = route ~= nil and route.path ~= nil and route.path[1] or nil
     if exit == nil or exit.x == nil then
@@ -92,6 +113,10 @@ local function stage(snap, facts, maps, hunting)
     -- crossing from the passage. Each took its own way through the one-tile necks, a skeleton in a neck sent whoever
     -- looked then round the floor the other way, and the three were apart 11-32s seven times (offline profile trio
     -- seeds 3, 4 and 7 and profile trio rooted seed 3, run 22:02).
+    -- The walk toward it goes the same way and stops as many steps short, not on reaching a tile beside it: let end
+    -- beside it, a mage one tile north of the door of 천상계제이계 at 632 (11,29), which is entered from the other
+    -- side, counted itself far, walked, was already there, and did so 14,000 times in ten minutes (online 184023), and
+    -- its crewmate following it did the same at the tile west of it (follow_entry, online 192020).
     local far = together.walk(snap, facts, snap, exit)
     if far > data.adjacent then
         return {
@@ -100,47 +125,15 @@ local function stage(snap, facts, maps, hunting)
                 map = snap.world.map,
                 x = exit.x,
                 y = exit.y,
-                range = 1,
+                range = 0,
                 steps = math.min(hunting and leg() or far, far - data.adjacent)
             }
         }
     end
-    -- At the exit the group crosses together; a member busy with something else on this spot is waited
-    -- for. Entering from outside, the exit is the meeting point: every member walks here on its own after
-    -- its own servicing, so the leader waits instead of walking off to fetch anyone, a member that cannot
-    -- come included: fetching is for the hunting floors, and a leader that left the entrance for a member
-    -- drinking in a shop found it gone (online group, 14:44:52). That member walks here once it can and the
-    -- wait lasts as long as it cannot (user, 11-11). A member already inside the ground is not waited for;
-    -- the leader goes in to it. A member on the floor I am leaving is not inside yet: counted so, a vanguard
-    -- crossed to the next floor without a rogue that was rooted on its own floor, and a rogue went on and
-    -- came back for a poet held at the exit (offline profile trio rooted seed 2, 244-250s; RO+PO 흉가 seed 1,
-    -- 219-222s).
-    -- Entering from outside, a member waits for the crossing within its steps of the door, on whichever side of it
-    -- it came to (together.waiting), so it is gathered by its walk to the door, not to me: counted by its walk to me,
-    -- a mage four steps south of the door of 개주비밀세작의집 was eleven steps round the wall from its mage leader two
-    -- steps north, and each waited for the other for good (online 024320, 02:45:10). On the hunting floors the crew
-    -- gathers on the vanguard (together.cross_after), and is counted by its walk to me.
-    -- A member that died outside is waited for at the door as one still servicing is: it revives at its shrine and walks
-    -- here. Left out, a rogue vanguard led two poets into 평양성흉가 while their warrior leader lay dead at 흉노족2, and
-    -- the three stood four minutes under ghosts at the first floor's door while it walked back (online 015836, 02:05).
-    local gathered = hunting == true and snap.world or exit
-    local plan     = party.plan(snap, facts)
-    for _, member in ipairs(party.members(snap)) do
-        local world   = member.world
-        local through = false
-        for _, map in ipairs(maps) do
-            through = through or map == world.map
-        end
-        for _, floor in ipairs(plan ~= nil and plan.floors or {}) do
-            through = through or (floor.map == world.map and world.map ~= snap.world.map)
-        end
-        local alive = member.self.ghost == false
-        if (alive or hunting ~= true) and through == false and (world.map ~= snap.world.map or world.x == nil or
-                alive == false or party.held(member) or (member.task ~= "FIELD" and member.task ~= "NOTHING") or
-                together.walk(snap, facts, member, gathered) > 2 * data.adjacent) then
-            return (hunting == true and together.to_rally(snap, facts)) or together.waiting(snap, facts, exit) or
-                { kind = ACTION.HOLD }
-        end
+    local spot = hunting == true and snap.world or exit
+    if ready(snap, facts, maps, { map = snap.world.map, x = spot.x, y = spot.y }, hunting) == false then
+        return (hunting == true and together.to_rally(snap, facts)) or together.waiting(snap, facts, exit) or
+            { kind = ACTION.HOLD }
     end
     return { kind = ACTION.MOVE, dest = { maps = maps } }
 end
@@ -174,7 +167,7 @@ local function lead_gate(snap, facts)
     if snap.world.map ~= gate then
         return { kind = ACTION.MOVE, dest = { maps = { gate } } }
     end
-    return stage(snap, facts, { plan.floors[1].map })
+    return stage(snap, facts, { plan.floors[1].map }, nil, leader(snap) and gathered or ordered)
 end
 
 local function doorway(facts, floor, map, from)
@@ -258,8 +251,10 @@ local function follow_entry(snap, facts)
         local from = lead.world.map == regate and
             { map = lead.world.map, x = lead.world.x, y = lead.world.y, level = lead.self.level } or nil
         local door = doorway(facts, plan.floors[1].map, regate, from)
+        -- Gone from sight, the vanguard is over, and the crew goes in on what it posts from the landing (party.crossable,
+        -- below) rather than on the profile it left at the door.
         if door ~= nil and crossed(snap, facts, lead, door) then
-            return { kind = ACTION.MOVE, dest = { maps = lead.heading } }
+            return wait_entry(snap, lead, "crossed")
         end
         if door == nil then
             if lead.world.map ~= regate or
@@ -283,9 +278,25 @@ local function follow_entry(snap, facts)
         end
         return {
             kind = ACTION.MOVE,
-            dest = { map = regate, x = door.x, y = door.y, range = 1, steps = far - data.adjacent }
+            dest = { map = regate, x = door.x, y = door.y, range = 0, steps = far - data.adjacent }
         }
     else
+        local first = plan.floors[1].map
+        local door  = snap.world.map == regate and lead.world.map == first and doorway(facts, first, regate, nil) or nil
+        if door ~= nil and party.crossable(snap, facts, lead, { map = first, x = door.ax, y = door.ay }) == false then
+            local spot = together.waiting(snap, facts, door)
+            if spot ~= nil then
+                return spot
+            end
+            local far = together.walk(snap, facts, snap, door)
+            if far > data.adjacent then
+                return {
+                    kind = ACTION.MOVE,
+                    dest = { map = regate, x = door.x, y = door.y, range = 0, steps = far - data.adjacent }
+                }
+            end
+            return wait_entry(snap, lead, "landing")
+        end
         -- While the group is scattered the member goes where the leader's rally point says, not to wherever
         -- the leader happens to be: walking to the leader crossed the leader coming to fetch it.
         local rallied = together.to_rally(snap, facts)
@@ -334,16 +345,47 @@ local function short_of_mana(snap, facts)
     return rest.outside(snap, facts) and (snap.self.mp or 0) < rest.mana_need(snap, facts)
 end
 
+-- The bar is topped up with a 공력증강 only where its mana comes cheaper than a drink of it and than what a point of
+-- mana is worth (value.spend). Cast whenever the bar was short, a 현인 at 87% and then 85% of its bar charged twice by
+-- the town, down to 1.5% of its hp, and healed itself for four minutes while its partner waited (online
+-- 20261120-214242, 21:43:28-21:48:35).
 local function top_up(snap, facts)
-    local charge = recovery.spells(snap).charge
-    if charge ~= nil and combat.can_cast(snap) and (snap.self.mp or 0) >= charge.mp then
-        return { kind = ACTION.CAST, slot = charge.slot }
-    end
+    local value = require("brain.policies.value")
     local doses = recovery.doses(snap, "mp")
-    if #doses > 0 then
-        return { kind = ACTION.USE, item = rest.dose(doses, rest.mana_need(snap, facts) - (snap.self.mp or 0)) }
+    local drink = #doses > 0 and
+        { kind = ACTION.USE, item = rest.dose(doses, rest.mana_need(snap, facts) - (snap.self.mp or 0)) } or nil
+    local each  = thirst.price(snap, facts)
+    if each < value.spend(snap, facts, nil) and
+        (drink == nil or each < value.refill(snap, facts, value.baseline(snap, facts))) then
+        return { kind = ACTION.CAST, slot = recovery.spells(snap).charge.slot }
     end
-    return nil
+    return drink
+end
+
+-- On a floor the bar is charged back while no blow after the charge could end me (recovery.exposed), whenever its mana
+-- comes cheaper than what a point of it is worth, spent on a strike or on the heals it turns into a crewmate's (as a
+-- cure weighs it, restore), before I walk on with the crew: the walk waits a cast, and the crew
+-- waits for a healer resting (party.gathered). Left to the empty bar's charge after the hunt (restore.recuperate), three
+-- 진선 at 1-2% of their bars walked 18s behind their 검황 to the next floor with no mob about, came onto fourteen 흉노
+-- where a charge would have ended them, and two died (online 20261121-021747, 02:26:14-02:26:48; user 11-21: a 공력증강
+-- can be cast at any time).
+local function recharge(snap, facts)
+    local value = require("brain.policies.value")
+    local mana  = math.max(value.spend(snap, facts, nil), value.held(snap, facts, nil))
+    if recovery.exposed(snap, facts) or thirst.price(snap, facts) >= mana then
+        return nil
+    end
+    return { kind = ACTION.CAST, slot = recovery.spells(snap).charge.slot }
+end
+
+-- One that leads the hunt goes on along its leg while it crosses the ground between two floors (party.crossing), as the
+-- walk it set off on from the floor's exit went (next_floor): the entrance is where a group gathers coming in from
+-- outside (lead_gate), and a crewmate crossing with it follows it to where it heads (follow_entry). Staged at the exit
+-- for the crew to gather as on a floor, the leader waited on 애팬시아 for its mage, which waited beside it in turn, for
+-- nine minutes (online 20261118-190122).
+local function cross_on(snap, facts)
+    local leg = snap.record.memory.leg
+    return { kind = ACTION.MOVE, dest = { maps = { leg.map } }, leg = leg }
 end
 
 local enter = choose({
@@ -351,7 +393,10 @@ local enter = choose({
     when(function(snap)
         return together.grouped(snap) == false
     end, act("FIELD", claimed(solo_entry), "solo_entry")),
-    when(leads_entry, act("FIELD", claimed(lead_gate), "lead_gate")),
+    when(leads_entry, choose({
+        when(party.crossing, act("FIELD", claimed(cross_on), "cross_on")),
+        act("FIELD", claimed(lead_gate), "lead_gate"),
+    })),
     act("FIELD", claimed(follow_entry), "follow_entry"),
 }, "enter_ground")
 
@@ -372,7 +417,7 @@ end
 
 -- The crewmate the leader sent me to save comes before my own prey: the mob in my way to it first, then the
 -- ones on it (party.rescue_share), and with none in sight I walk to it. The strike is priced like any other
--- (aid.outweighs); one its mana does not pay for leaves the crewmate to my heals and the crew.
+-- (aid.net); one its mana does not pay for leaves the crewmate to my heals and the crew.
 local function rescue(snap, facts)
     local victim = together.on_ground(snap, facts) and party.rescued(snap, facts) or nil
     if victim == nil or victim.world.map ~= snap.world.map or victim.world.x == nil or
@@ -384,7 +429,7 @@ local function rescue(snap, facts)
     end)
     if found == nil then
         return { kind = ACTION.MOVE, dest = { map = victim.world.map, x = victim.world.x, y = victim.world.y, range = 1 } }
-    elseif aid.outweighs(snap, facts, found) == false then
+    elseif aid.net(snap, facts, found) < 0 then
         return nil
     end
     return close_on(snap, found)
@@ -403,7 +448,7 @@ local function free_member(snap, facts)
                 return math.abs(mob.x - world.x) + math.abs(mob.y - world.y) <= 1 and combat.hits(mob) and
                     field.castable(snap, facts, mob)
             end)
-            if found ~= nil and aid.outweighs(snap, facts, found) then
+            if found ~= nil and aid.net(snap, facts, found) >= 0 then
                 return battle.propose(found)
             end
         end
@@ -423,7 +468,7 @@ local function strike(snap, facts)
     -- heal (online group, 16:23, 14 of 66 화염주). A vanguard that holds back still has prey here for its crew,
     -- so it stays instead of moving on: falling through to the next floor, the one in front left its warrior
     -- fighting on 국내해골굴1 (online group, 16:47).
-    if aid.outweighs(snap, facts, found) == false then
+    if aid.net(snap, facts, found) < 0 then
         return vanguard(snap, facts) and { kind = ACTION.HOLD } or nil
     else
         return close_on(snap, found)
@@ -476,7 +521,7 @@ local function next_floor(snap, facts)
             end
         end
     end
-    local action = stage(snap, facts, { nxt.map }, true)
+    local action = stage(snap, facts, { nxt.map }, true, gathered)
     action.leg = { name = plan.name, map = nxt.map, left = left_floors(snap, leg) }
     return action
 end
@@ -584,19 +629,27 @@ local function searching(propose)
     end
 end
 
+-- How long the search of this floor has left: its mobs spread at its density, swept a sight wide at a walk, from when
+-- the search began here (now if it begins with this decision).
+local function sweep_left(snap, facts)
+    local plan  = party.plan(snap, facts)
+    local floor = plan.floors[position(snap, plan.floors)]
+    if (floor.density or 0) <= 0 or (floor.mobs or 0) <= 0 then
+        return nil
+    end
+    local search = snap.record.memory.search
+    local from   = search ~= nil and search.map == snap.world.map and search.from or snap.now
+    local swath  = 2 * data.sight.y + 1
+    return from + floor.mobs / floor.density / swath * (snap.pace.step or data.walk) - snap.now
+end
+
 local function lap_finished(snap, facts)
     local search = snap.record.memory.search
     if search == nil or search.map ~= snap.world.map or other_floor_ready(snap, facts) then
         return false
     end
-    local plan  = party.plan(snap, facts)
-    local floor = plan.floors[position(snap, plan.floors)]
-    if (floor.density or 0) <= 0 or (floor.mobs or 0) <= 0 then
-        return false
-    end
-    local swath = 2 * data.sight.y + 1
-    return #unseen(snap, facts) == 0 or
-        snap.now - search.from >= floor.mobs / floor.density / swath * (snap.pace.step or data.walk)
+    local left = sweep_left(snap, facts)
+    return left ~= nil and (#unseen(snap, facts) == 0 or left <= 0)
 end
 
 local function finish_lap(snap, facts)
@@ -624,11 +677,16 @@ local function seen_prey(snap, facts)
     return spot ~= nil and roam_to(snap, spot) or nil
 end
 
-local function idle(_snap, _facts)
-    return { kind = ACTION.HOLD }
+-- A floor with nothing on it sends nothing to decide on, so the hold looks again when its search is over (lap_finished):
+-- held without that, a mage on the empty last floor of 천상계제이계 decided again only as its buffs ran out, every three
+-- minutes, and stood there for six (online 20261118-183846). A search already over waits for what comes, as before.
+local function idle(snap, facts)
+    local left = sweep_left(snap, facts)
+    return { kind = ACTION.HOLD, revisit = left ~= nil and left > 0 and left or nil }
 end
 
 local on_ground = choose({
+    act("REST", recharge, "recharge"),
     act("FIELD", occupied(free_member), "free_member"),
     act("FIELD", occupied(strike), "strike"),
     when(several, choose({

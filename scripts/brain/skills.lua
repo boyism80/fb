@@ -2,6 +2,7 @@ local protocol = require("integration.protocol")
 local resp     = require("integration.response")
 local battle   = require("brain.policies.battle")
 local combat   = require("brain.policies.combat")
+local ledger   = require("brain.ledger")
 local trace    = require("brain.trace")
 local dialog   = require("brain.policies.dialog")
 local travel   = require("brain.policies.travel")
@@ -242,10 +243,20 @@ function M.run(brain, bot, action)
     if action.occupy ~= nil then
         brain:occupy(bot, action.occupy.map, action.occupy.load)
     end
+    local mp           = bot:mp()
     local done, reason = skill(brain, bot, action)
     trace.act(brain, bot, action, done, reason)
+    ledger.act(brain, bot, action, done, mp)
     if done and action.clear ~= nil and brain:active(bot) then
         brain:remember(bot, action.clear, nil)
+    end
+    if done and action.kind == ACTION.CAST and brain:active(bot) then
+        local seen = brain:observe(bot)
+        for _, learned in ipairs(seen.spells or {}) do
+            if learned.slot == action.slot then
+                brain:remember(bot, "cooled", combat.cooled(brain:recall(bot, "cooled"), learned.name, seen.now))
+            end
+        end
     end
     if done and reason == "KILLED" and action.tally ~= nil and brain:active(bot) then
         local record = brain:recall(bot, action.tally)

@@ -11,6 +11,7 @@ SPELL_JSON = ROOT / 'server' / 'game' / 'json' / 'spell.json'
 ITEM_JSON = ROOT / 'server' / 'game' / 'json' / 'item.json'
 OUTPUT = ROOT / 'server' / 'bot' / 'config' / 'load-spells.json'
 BRAIN = ROOT / 'scripts' / 'brain' / 'data' / 'spells.lua'
+AI = ROOT / 'include' / 'fb' / 'game' / 'ai.h'
 
 KEY = re.compile(r"^\s*\[(?:'(?P<name>[^']+)'|spell\.(?P<helper>divine_beast_\w*spell)\(me:divine_beast\(\),\s*(?P<beast>\d+)\))\]\s*=\s*\{\s*$")
 LEVEL = re.compile(r"\['level'\]\s*=\s*(\d+)")
@@ -263,6 +264,8 @@ def effect(text, weapons):
         info['role'] = 'ESCAPE'
     elif 'you:target(me)' in text:
         info['role'] = 'TAUNT'
+        lock = re.search(r"TARGET_LOCK_DURATION\s*=\s*std::chrono::seconds\((\d+)\)", AI.read_text(encoding='utf-8'))
+        info['buff_time'] = int(lock.group(1)) if lock else 0
     elif 'me:gain(' in text:
         info['role'] = 'LOOT'
     elif 'spell.teleport_lookup' in text:

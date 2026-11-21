@@ -19,6 +19,7 @@ return {
     reach         = 1,
     rezen         = 1,
     rerank        = 5000,
+    restocked     = { mp = true },
     aggro         = { melee = 1.1, ranged = 1.3 },
     defense_limit = 127,
     exp_limit     = 3.3,

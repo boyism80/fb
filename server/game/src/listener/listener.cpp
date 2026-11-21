@@ -221,58 +221,34 @@ void listener_impl::send_non_character_external(object& me)
     }
 }
 
-void listener_impl::send_non_character_external(object& me, character& you)
+void listener_impl::send_non_character_external(const std::vector<object*>& objects, character& you)
 {
-    switch (me.what())
+    auto plain = std::vector<object*>();
+    for (auto obj : objects)
     {
-    case OBJECT_TYPE::NPC:
-    {
-        auto& npc   = static_cast<fb::game::npc&>(me);
-        auto& model = npc.model();
-        if (model.appearance.has_value())
+        auto appearance = std::optional<uint32_t>();
+        if (obj->what() == OBJECT_TYPE::NPC)
+            appearance = static_cast<fb::game::npc*>(obj)->model().appearance;
+        else if (obj->what() == OBJECT_TYPE::MOB)
+            appearance = static_cast<fb::game::mob*>(obj)->model().appearance;
+
+        if (appearance.has_value())
         {
-            auto  appearance_table3 = table::appearance;
-            auto& app               = appearance_table3[model.appearance.value()];
-            this->send_update_appearance(npc, you, app);
+            auto  appearance_table = table::appearance;
+            auto& app              = appearance_table[appearance.value()];
+            this->send_update_appearance(*obj, you, app);
         }
         else
         {
-            fb::protocol::visit_client_version(you.client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
-                you.send(game_resp::update<Ver>(me));
-            });
+            plain.push_back(obj);
         }
     }
 
-    break;
-
-    case OBJECT_TYPE::MOB:
-    {
-        auto& mob   = static_cast<fb::game::mob&>(me);
-        auto& model = mob.model();
-        if (model.appearance.has_value())
-        {
-            auto  appearance_table4 = table::appearance;
-            auto& app               = appearance_table4[model.appearance.value()];
-            this->send_update_appearance(mob, you, app);
-        }
-        else
-        {
-            fb::protocol::visit_client_version(you.client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
-                you.send(game_resp::update<Ver>(me));
-            });
-        }
-    }
-
-    break;
-
-    default:
+    if (plain.empty() == false)
     {
         fb::protocol::visit_client_version(you.client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
-            you.send(game_resp::update<Ver>(me));
+            you.send(game_resp::update<Ver>(plain));
         });
-    }
-
-    break;
     }
 }
 
@@ -315,8 +291,26 @@ void listener_impl::on_show(object& me, object& you)
     }
     else
     {
-        this->send_non_character_external(me, ch);
+        this->send_non_character_external({&me}, ch);
     }
+}
+
+void listener_impl::on_show(const std::vector<object*>& objects, object& you)
+{
+    if (you.is(OBJECT_TYPE::CHARACTER) == false)
+        return;
+
+    auto& ch     = static_cast<character&>(you);
+    auto  others = std::vector<object*>();
+    for (auto obj : objects)
+    {
+        if (obj->what() == OBJECT_TYPE::CHARACTER)
+            this->on_show(*obj, you);
+        else
+            others.push_back(obj);
+    }
+
+    this->send_non_character_external(others, ch);
 }
 
 void listener_impl::on_update_external(object& me)
@@ -361,7 +355,7 @@ void listener_impl::on_update_external(object& me, object& you)
     }
     else
     {
-        this->send_non_character_external(me, ch);
+        this->send_non_character_external({&me}, ch);
     }
 }
 

@@ -440,39 +440,71 @@ double brain::seconds(time_point value)
 
 async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
 {
-    [[maybe_unused]] auto self = this->shared_from_this_as<brain>();
+    [[maybe_unused]] auto self     = this->shared_from_this_as<brain>();
+    auto                  informed = false;
+    auto                  counted  = std::optional<clock::time_point>{};
     while (bot->aborted() == false)
     {
         co_await bot->yield();
         if (bot->inited() == false || bot->map() == 0xFFFF)
         {
+            informed    = false;
             std::ignore = co_await bot->changed();
             continue;
         }
 
-        if (bot->level() > 0 && bot->class_name().empty())
+        if (informed == false || (bot->level() > 0 && bot->class_name().empty()))
         {
-            try
+            auto asks = informed ? 1 : 2;
+            for (auto ask = 0; ask < asks; ask++)
             {
-                std::ignore = co_await bot->request_by_opcode(
-                    game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode,
-                    bot->make<game_reqs::self_info>().get(),
-                    [](const fb::protocol::header&) {
-                        return true;
-                    },
-                    OBSERVE_TIMEOUT);
+                try
+                {
+                    std::ignore = co_await bot->request_by_opcode(
+                        game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode,
+                        bot->make<game_reqs::self_info>().get(),
+                        [](const fb::protocol::header&) {
+                            return true;
+                        },
+                        OBSERVE_TIMEOUT);
+                }
+                catch (const std::exception&)
+                { }
             }
-            catch (const std::exception&)
-            { }
+
+            informed = true;
         }
 
+        co_await this->enter(bot);
         {
             auto lock  = std::lock_guard(this->_mutex);
             auto found = this->_minds.find(bot->id);
             if (found != this->_minds.end())
                 found->second.missed.clear();
         }
-        auto next = bot->level() > 0 && bot->class_name().empty() == false ? co_await this->think(bot) : std::nullopt;
+        auto next = std::optional<decision>{};
+        if (bot->level() > 0 && bot->class_name().empty() == false)
+        {
+            auto thinking = clock::now();
+            auto casted   = std::optional<clock::time_point>{};
+            {
+                auto lock  = std::lock_guard(this->_mutex);
+                auto found = this->_minds.find(bot->id);
+                if (found != this->_minds.end())
+                    casted = found->second.casted;
+            }
+
+            if (casted.has_value() && casted != counted)
+            {
+                this->measure(bot->id,
+                              "turn",
+                              std::chrono::duration_cast<std::chrono::milliseconds>(thinking - casted.value()));
+                counted = casted;
+            }
+
+            next = co_await this->think(bot);
+        }
+
         if (this->update(bot->id, session, next) == false)
             break;
 
@@ -524,6 +556,14 @@ async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
             }
         }
 
+        if (progressed == false)
+        {
+            auto lock  = std::lock_guard(this->_mutex);
+            auto found = this->_minds.find(bot->id);
+            if (found != this->_minds.end())
+                counted = found->second.casted;
+        }
+
         if (progressed == false && next.has_value() && next->awaits.empty() == false)
             std::ignore = co_await this->await_change(bot, next->awaits);
         else if (progressed == false)
@@ -568,6 +608,29 @@ async::task<bool> brain::synced(std::shared_ptr<game_bot> bot)
     catch (const std::exception&)
     {
         co_return false;
+    }
+}
+
+async::task<void> brain::enter(std::shared_ptr<game_bot> bot)
+{
+    auto pending = true;
+    while (pending)
+    {
+        auto map = bot->map();
+        {
+            auto lock  = std::lock_guard(this->_mutex);
+            auto found = this->_minds.find(bot->id);
+            pending    = found != this->_minds.end() && found->second.entered != map;
+        }
+
+        if (pending)
+        {
+            std::ignore = co_await this->synced(bot);
+            auto lock   = std::lock_guard(this->_mutex);
+            auto found  = this->_minds.find(bot->id);
+            if (found != this->_minds.end() && bot->map() == map)
+                found->second.entered = map;
+        }
     }
 }
 
@@ -928,7 +991,11 @@ void brain::notice(game_bot& bot, std::string_view kind, uint32_t oid)
         if (kind == "hurt")
         {
             auto entry = bot.sight.entries().find(oid);
-            if (entry == bot.sight.entries().end() || mind.concern.crew.contains(entry->second.name) == false)
+            if (entry == bot.sight.entries().end())
+                return;
+
+            auto floor = mind.concern.crew.find(entry->second.name);
+            if (floor == mind.concern.crew.end() || entry->second.percent > floor->second)
                 return;
         }
 
@@ -974,6 +1041,7 @@ void brain::notice(game_bot& bot, std::string_view kind, uint32_t oid)
 
 async::task<void> brain::alarm(std::shared_ptr<game_bot> bot, std::string task, std::string kind)
 {
+    co_await this->enter(bot);
     auto  reason = std::string{};
     auto* raw    = this->scripts(*bot).pop();
     if (raw != nullptr)
@@ -1392,8 +1460,8 @@ void brain::settle(const game_bot&           bot,
     }
 
     auto& entry    = records[task];
-    auto  grown    = entry.failures > 0 && entry.level != bot.level();
-    entry.failures = grown ? 1 : entry.failures + 1;
+    auto  fresh    = entry.failures > 0 && (entry.level != bot.level() || entry.map != bot.map());
+    entry.failures = fresh ? 1 : entry.failures + 1;
     fb::logger::debug("brain: bot_id={} {} failed ({}) x{}", bot.id, task, result.reason, entry.failures);
     entry.reason   = result.reason;
     entry.at       = clock::now();

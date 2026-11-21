@@ -2076,8 +2076,12 @@ int builtin::brain::builtin_concern(lua_State* L)
             lua_pushnil(L);
             while (lua_next(L, -2) != 0)
             {
-                if (lua_type(L, -2) == LUA_TSTRING && lua_toboolean(L, -1))
-                    value.crew.insert(lua->tostring(-2));
+                if (lua_type(L, -2) == LUA_TSTRING && lua_isnumber(L, -1))
+                    value.crew.insert_or_assign(
+                        lua->tostring(-2),
+                        static_cast<uint8_t>(std::clamp<lua_Integer>(lua_tointeger(L, -1), 0, 100)));
+                else if (lua_type(L, -2) == LUA_TSTRING && lua_toboolean(L, -1))
+                    value.crew.insert_or_assign(lua->tostring(-2), uint8_t{100});
                 lua_pop(L, 1);
             }
         }
@@ -2924,8 +2928,13 @@ int builtin::brain::builtin_grid(lua_State* L)
         return 0;
 
     auto blocked = std::string(grid->blocked.size(), char{0});
+    auto warped  = std::string(grid->blocked.size(), char{0});
     for (auto i = size_t{0}; i < grid->blocked.size(); i++)
+    {
+        auto at    = atlas::position(static_cast<uint16_t>(i % grid->width), static_cast<uint16_t>(i / grid->width));
         blocked[i] = grid->blocked[i] ? 1 : 0;
+        warped[i]  = world.warp_at(map, at) ? 1 : 0;
+    }
 
     lua->new_table();
     lua->pushstring("width");
@@ -2939,6 +2948,42 @@ int builtin::brain::builtin_grid(lua_State* L)
     lua->settable(-3);
     lua->pushstring("collisions");
     lua_pushlstring(L, reinterpret_cast<const char*>(grid->collisions.data()), grid->collisions.size());
+    lua->settable(-3);
+    lua->pushstring("warped");
+    lua_pushlstring(L, warped.data(), warped.size());
+    lua->settable(-3);
+    lua->pushstring("warps");
+    lua->new_table();
+    auto hop = lua_Integer{1};
+    for (auto& warp : world.warps(map))
+    {
+        if (warp.world != atlas::NO_WORLD)
+            continue;
+
+        lua->new_table();
+        lua->pushstring("x");
+        lua->pushinteger(warp.before.x);
+        lua->settable(-3);
+        lua->pushstring("y");
+        lua->pushinteger(warp.before.y);
+        lua->settable(-3);
+        lua->pushstring("dest");
+        lua->pushinteger(warp.dest);
+        lua->settable(-3);
+        lua->pushstring("ax");
+        lua->pushinteger(warp.after.x);
+        lua->settable(-3);
+        lua->pushstring("ay");
+        lua->pushinteger(warp.after.y);
+        lua->settable(-3);
+        lua->pushstring("min");
+        lua->pushinteger(warp.min_level);
+        lua->settable(-3);
+        lua->pushstring("max");
+        lua->pushinteger(warp.max_level);
+        lua->settable(-3);
+        lua_rawseti(L, -2, hop++);
+    }
     lua->settable(-3);
     auto model = fb::model::table::map->find(map);
     lua->pushstring("option");

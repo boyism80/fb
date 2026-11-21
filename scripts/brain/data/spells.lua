@@ -38,7 +38,7 @@ return {
         ["금강불체"] = { role = "BUFF", type = "NORMAL", mp = 600, self = true, others = false, buff_time = 12, chance = 0.3, trigger = "EMERGENCY" },
         ["금강퇴"] = { role = "ATTACK", type = "NORMAL", mp = 0, damage = 120, front = true, hp_spend = 120 },
         ["금수"] = { role = "DISGUISE", type = "INPUT", mp = 30 },
-        ["노도성황"] = { role = "DEBUFF", type = "TARGET", mp = 30, buff_time = 30, paralysis = false, blind = false },
+        ["노도성황"] = { role = "DEBUFF", type = "TARGET", mp = 30, buff_time = 30, delay = 255, paralysis = false, blind = false },
         ["노획"] = { role = "LOOT", type = "NORMAL", mp = 30 },
         ["누리의기원"] = { role = "HEAL", type = "NORMAL", mp = 30, hp = 50, self = true, group = false },
         ["누리의빛"] = { role = "INSPECT", type = "NORMAL", mp = 30 },
@@ -77,6 +77,7 @@ return {
             type = "NORMAL",
             mp = 180,
             front = true,
+            delay = 60,
             hp_cost = 0.5,
             damage_hp = 1,
             hp = function(me) return me.hp // 2 end,
@@ -157,6 +158,13 @@ return {
                 end
                 return count > 0 and total // count or 0
             end,
+            share = function(me, index)
+                local left = me.mp
+                for _ = 2, index do
+                    left = left // 2
+                end
+                return left * 3 // 2
+            end,
             mp = function(me)
                 local left = me.mp
                 for _ = 1, math.max(me.crew or 0, 1) do
@@ -177,6 +185,7 @@ return {
             end
         },
         ["보호"] = { role = "BUFF", type = "TARGET", mp = 30, self = false, others = true, buff_time = 180, boost = { damage_derate = 1000 }, stats = { damage_derate = 1000 } },
+        ["봉황의기원"] = { role = "HEAL", type = "TARGET", mp = 10000, hp = 30000, self = false, group = false },
         ["부활"] = { role = "REVIVE", type = "TARGET", mp = 300 },
         ["분신"] = { role = "BUFF", type = "NORMAL", mp = 0, self = true, others = false, buff_time = 625 },
         ["비영사천문"] = { role = "TRAVEL", type = "INPUT", mp = 30 },
@@ -186,7 +195,15 @@ return {
         ["사자후술사"] = { role = "SHOUT", type = "INPUT", mp = 0 },
         ["사자후전사"] = { role = "SHOUT", type = "INPUT", mp = 0 },
         ["사중공격"] = { role = "BUFF", type = "NORMAL", mp = 150, self = true, others = false, buff_time = 600, boost = { damage_rate = 3000 }, excludes = { "삼중공격", "오중공격", "이중공격" }, stats = { damage_rate = 3000 } },
-        ["삼매진화"] = { role = "BUFF", type = "NORMAL", mp = 30, self = true, others = false, buff_time = 180 },
+        ["삼매진화"] = {
+            role = "AREA",
+            type = "TARGET",
+            damage_mp = 1.5,
+            drain = true,
+            delay = 60,
+            damage = function(me) return math.floor(me.mp * 1.5) end,
+            mp = function(me) return me.mp end
+        },
         ["삼중공격"] = { role = "BUFF", type = "NORMAL", mp = 60, self = true, others = false, buff_time = 600, boost = { damage_rate = 2000 }, excludes = { "사중공격", "오중공격", "이중공격" }, stats = { damage_rate = 2000 } },
         ["생명의기원"] = { role = "HEAL", type = "TARGET", mp = 300, hp = 5000, self = false, group = false },
         ["선풍각"] = { role = "NONE", type = "TARGET", mp = 0 },
@@ -200,6 +217,7 @@ return {
             reach = 4,
             clear = 3,
             dash = 3,
+            delay = 30,
             hp_cost = 0.6666666666666666,
             damage_hp = 3,
             hp = function(me) return me.hp * 2 // 3 end,
@@ -208,7 +226,8 @@ return {
         ["시력회복"] = { role = "CURE", type = "TARGET", mp = 40 },
         ["신검합일"] = { role = "ENCHANT", type = "INPUT", mp = 60, damage = 10 },
         ["신령의기원"] = { role = "HEAL", type = "TARGET", mp = 1000, hp = 10000, self = false, group = false },
-        ["신령지익"] = { role = "BUFF", type = "NORMAL", mp = 30, self = true, others = false, buff_time = 180 },
+        ["신령지익"] = { role = "BUFF", type = "NORMAL", mp = 0, self = true, others = false, buff_time = 45, delay = 120, aura = "신령지익진", radius = 3 },
+        ["신령지익진"] = { role = "AURA", type = "NORMAL", mp = 0, boost = { damage_derate = 1000 } },
         ["신의축복"] = { role = "BUFF", type = "NORMAL", mp = 30, self = true, others = false, buff_time = 600, boost = { buff_hit = 3 }, stats = { buff_hit = 3 } },
         ["심안투영"] = { role = "BUFF", type = "NORMAL", mp = 30, self = true, others = false, buff_time = 600 },
         ["야수"] = { role = "DISGUISE", type = "INPUT", mp = 30 },
@@ -217,6 +236,7 @@ return {
             type = "NORMAL",
             mp = 40,
             front = true,
+            delay = 20,
             hp_cost = 0.6666666666666666,
             damage_hp = 1,
             hp = function(me) return me.hp * 2 // 3 end,
@@ -224,7 +244,7 @@ return {
         },
         ["오중공격"] = { role = "BUFF", type = "NORMAL", mp = 200, self = true, others = false, buff_time = 600, boost = { damage_rate = 4000 }, excludes = { "사중공격", "삼중공격", "이중공격" }, stats = { damage_rate = 4000 } },
         ["운기"] = { role = "BUFF", type = "NORMAL", mp = 30, self = true, others = false, buff_time = 11, trigger = "MANA", surge = 0.1 },
-        ["유인"] = { role = "TAUNT", type = "TARGET", mp = 50 },
+        ["유인"] = { role = "TAUNT", type = "TARGET", mp = 50, buff_time = 5 },
         ["이기어검"] = { role = "BUFF", type = "NORMAL", mp = 30, self = true, others = false, buff_time = 180 },
         ["이중공격"] = { role = "BUFF", type = "NORMAL", mp = 60, self = true, others = false, buff_time = 600, boost = { damage_rate = 1000 }, excludes = { "사중공격", "삼중공격", "오중공격" }, stats = { damage_rate = 1000 } },
         ["자무주"] = { role = "ATTACK", type = "TARGET", mp = 120, damage = 320 },
@@ -240,7 +260,9 @@ return {
         ["지폭지술"] = {
             role = "AREA",
             type = "NORMAL",
+            sight = true,
             drain = true,
+            delay = 255,
             damage = function(me) return (me.mp * 3) // 2 end,
             mp = function(me) return math.max(me.mp, 30) end
         },
@@ -248,7 +270,7 @@ return {
         ["진뢰격참주'첨"] = { role = "AREA", type = "NORMAL", mp = 400, damage = 1930 },
         ["진백열참주"] = { role = "ATTACK", type = "TARGET", mp = 330, damage = 1950 },
         ["진백열참주'첨"] = { role = "AREA", type = "NORMAL", mp = 400, damage = 1930 },
-        ["진백호령"] = { role = "BUFF", type = "NORMAL", mp = 30, self = true, others = false, buff_time = 600, boost = { buff_dam = 5 }, stats = { buff_dam = 5 } },
+        ["진백호령"] = { role = "BUFF", type = "NORMAL", mp = 30, self = true, others = false, buff_time = 60, boost = { skill_damage_rate = 500 } },
         ["진자천무주"] = { role = "ATTACK", type = "TARGET", mp = 330, damage = 1950 },
         ["진자천무주'첨"] = { role = "AREA", type = "NORMAL", mp = 400, damage = 1930 },
         ["진화열참주"] = { role = "ATTACK", type = "TARGET", mp = 330, damage = 1950 },
@@ -263,6 +285,7 @@ return {
             reach = 4,
             clear = 3,
             pull = 1,
+            delay = 30,
             hp_cost = 0.6666666666666666,
             damage_hp = 3,
             hp = function(me) return me.hp * 2 // 3 end,
@@ -274,12 +297,15 @@ return {
         ["태양의희원"] = { role = "HEAL", type = "TARGET", mp = 960, hp = 1000, self = false, group = false },
         ["퇴마주"] = { role = "CURE", type = "TARGET", mp = 30 },
         ["투명"] = { role = "BUFF", type = "NORMAL", mp = 0, self = true, others = false, buff_time = 180 },
-        ["파력무참"] = { role = "BUFF", type = "NORMAL", mp = 0, self = true, others = false, buff_time = 45 },
+        ["파력무참"] = { role = "BUFF", type = "NORMAL", mp = 0, self = true, others = false, buff_time = 45, delay = 120, aura = "파력무참진", radius = 3 },
+        ["파력무참진"] = { role = "AURA", type = "NORMAL", mp = 0, boost = { damage_rate = 1000, skill_damage_rate = 1000 } },
         ["파혼술"] = { role = "CURE", type = "TARGET", mp = 30 },
         ["포효검황"] = {
             role = "AREA",
             type = "NORMAL",
+            sight = true,
             mp = 600,
+            delay = 180,
             damage = function(me) return (me.hp * 11) // 10 end,
             hp_spend = function(me) return me.hp // 2 end
         },

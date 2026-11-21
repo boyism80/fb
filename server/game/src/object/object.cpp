@@ -749,13 +749,15 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
 
         if (notify)
         {
-            for (auto& obj : map->nears(this->_position))
+            auto nears = map->nears(this->_position);
+            auto shown = std::vector<object*>();
+            for (auto& obj : nears)
             {
-                if (obj.get() == this)
-                    continue;
-
-                obj->show(*this);
+                if (obj.get() != this && obj->visible(*this))
+                    shown.push_back(obj.get());
             }
+
+            this->listener.on_show(shown, *this);
         }
 
         co_return true;

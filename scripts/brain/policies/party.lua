@@ -1,9 +1,10 @@
-local combat = require("brain.data.combat")
-local danger = require("brain.policies.danger")
-local fight  = require("brain.policies.combat")
-local escort = require("brain.policies.escort")
-local ground = require("brain.policies.ground")
-local score  = require("brain.policies.score")
+local combat   = require("brain.data.combat")
+local danger   = require("brain.policies.danger")
+local fight    = require("brain.policies.combat")
+local escort   = require("brain.policies.escort")
+local ground   = require("brain.policies.ground")
+local recovery = require("brain.policies.recovery")
+local score    = require("brain.policies.score")
 
 local M = {}
 
@@ -144,7 +145,7 @@ local function prey(snap, query, decision)
     -- was not worth its mana there, so it held back, while the skeleton kept its leader on the floor and both waited
     -- for good (online 024320, 02:47:33).
     local found = here ~= nil and require("brain.tasks.field").target(snap, query, here.targets) or nil
-    if found == nil or require("brain.tasks.aid").outweighs(snap, query, found) == false then
+    if found == nil or require("brain.tasks.aid").net(snap, query, found) < 0 then
         return nil
     end
     local fight = (found.forecast or {}).fight or {}
@@ -226,12 +227,13 @@ function M.profile(snap, query, decision)
                 tostring(snap.world.map), tostring(stay), why, rate))
         end
     end
-    return {
+    local posted = {
         self      = base.self,
         spells    = snap.spells,
         kept      = grouped and fight.kept(snap) or nil,
         gear      = base.gear,
         buffs     = snap.buffs,
+        buff_left = grouped and snap.buff_left or nil,
         bag       = base.bag,
         pace      = snap.pace,
         world     = { map = snap.world.map, x = snap.world.x, y = snap.world.y },
@@ -272,10 +274,16 @@ function M.profile(snap, query, decision)
             nil,
         marks     = grouped and snap.record.memory.marks or nil,
         plan      = grouped and M.known(snap) and snap.leader == snap.self.name and summary(M.plan(base, query)) or nil,
-        rally     = grouped and snap.leader == snap.self.name and M.rally(snap, query) or nil,
         vanguard  = grouped and snap.leader == snap.self.name and M.vanguard_name(snap, query) or nil,
         rescue    = grouped and snap.leader == snap.self.name and M.rescue(snap, query) or nil,
+        healed    = grouped and escort.healing(snap, query) or nil,
+        landing   = grouped and M.landing(snap, query) or nil,
+        spare     = grouped and escort.spare(snap, query) or nil,
+        need      = grouped and require("brain.tasks.rest").need(snap, query) or nil,
     }
+    posted.rally = grouped and snap.leader == snap.self.name and (M.entry(snap, query, posted) or M.rally(snap, query)) or
+        nil
+    return posted
 end
 
 local function hazards(team, query)
@@ -305,6 +313,14 @@ function M.perilous(snap, query)
     return list
 end
 
+-- The entrance the crew meets at is the map nearest the ground on the way in where no mob comes at whoever it sees
+-- (ground.hostile), short of any mob that is a hazard to the crew: a floor of any ground with such mobs, this one's or
+-- another's, is walked through behind the vanguard, never waited on. Stopped short only of the hazards, a crew bound for
+-- 선비족1-1 met on 선비족1, the first floor of 선비족, where 24 선비평민 too weak to be a hazard pinned the poet that came
+-- first, and its leader and crew waited on each other for 150s (offline profile wppp seed 2, 319-480s, run
+-- 20261120-111353; user 11-20: an entrance has no mobs). It is counted back from the ground, so crewmates coming in from
+-- different towns meet at the same map: counted forward from where each stood, a warrior waited on 927 and its poet on
+-- 906 and 908 (offline WA+PO seed 1, run 20261120-122237), and a rogue fleeing 흉가 93 took that floor for the entrance.
 function M.gate(snap, query, plan, team)
     local first  = plan.floors[1].map
     local others = {}
@@ -332,17 +348,21 @@ function M.gate(snap, query, plan, team)
             door = maps[index]
         end
     end
-    local ids      = hazards(team, query)
-    local previous = nil
-    for _, map in ipairs(maps) do
+    local ids   = hazards(team, query)
+    local limit = #maps
+    for index, map in ipairs(maps) do
         for id in pairs(ids) do
-            if query.native(map, id) then
-                return previous or map, door
+            if index < limit and query.native(map, id) then
+                limit = index
             end
         end
-        previous = map
     end
-    return maps[#maps - 1] or first, door
+    for index = limit - 1, 1, -1 do
+        if ground.hostile(maps[index]) == false then
+            return maps[index], door, true
+        end
+    end
+    return maps[math.max(limit - 1, 1)] or first, door, false
 end
 
 function M.feasible(snap, query, plan, team)
@@ -609,16 +629,20 @@ function M.plan(snap, query)
             if inside and kept ~= nil and kept.name == plan.name then
                 copy.gate = kept.map
             else
-                local gate, first = M.gate(snap, query, plan, team)
-                local floored     = false
+                -- Worked out from a map the mobs come at me on, with none free of them behind it on the way, the entrance
+                -- came out as that map itself: a 검황 in 선비족5 took it for the entrance of 선비족5-2() and waited
+                -- there 70s for its poets, which fought the 선비 on them where they stood (offline profile wppp seed
+                -- 2, 360-430s, run 20261120-154649). The entrance taken from where the way was safe stays then.
+                local gate, first, safe = M.gate(snap, query, plan, team)
+                local floored           = false
                 for _, floor in ipairs(plan.floors) do
                     floored = floored or floor.map == gate
                 end
-                if floored and kept ~= nil and kept.name == plan.name then
+                if (floored or safe == false) and kept ~= nil and kept.name == plan.name then
                     copy.gate = kept.map
                 else
                     copy.gate = gate or plan.floors[1].map
-                    if inside == false and floored == false then
+                    if inside == false and floored == false and safe ~= false then
                         gates[snap.self.name] = { name = plan.name, map = copy.gate, first = first or plan.floors[1].map }
                     end
                 end
@@ -646,13 +670,6 @@ function M.alone(snap, member, seconds, worth)
         end
     end
     return left * seconds * worth.value
-end
-
--- A death costs what the dead member loses and what its crew on that floor goes without until it is back, whoever
--- dies. Priced with the crew for my own death only, a poet healed itself before its warrior, and the warrior, short
--- of the heals that kept it up, fled doomed 7 times against 3 (offline 15-minute 9 seeds, run 090652).
-function M.death(snap, query, member, worth)
-    return danger.loss(member, query, worth) + M.alone(snap, member, danger.revival(member, query), worth)
 end
 
 function M.leader(snap)
@@ -785,7 +802,7 @@ end
 -- gives up meanwhile, priced by the crew's one plan. A rogue that kills its attackers itself is worth little and a
 -- poet that cannot is worth its life: a poet under blows waited a minute for a warrior held by its own attackers
 -- (offline stage supply seed 2, 165-210s).
--- A helper's spells count only where they pay for their mana as the helper prices its own strikes (aid.outweighs):
+-- A helper's spells count only where they pay for their mana as the helper prices its own strikes (aid.net):
 -- counted in full, the poet beside a 건곤대나이 warrior was the one sent and then kept its mana for heals, so the
 -- warrior was never sent (offline profile trio rooted seed 2, 516.8s, run 21:55).
 local rescues = setmetatable({}, { __mode = "k" })
@@ -820,11 +837,16 @@ end
 -- The crewmate a mob comes for, as the server picks its target (ai::find_target_in_sight): the one that dealt it
 -- most within its memory of blows, else the nearest in its sight. I am counted where I would stand. A heal makes
 -- no aggro, so a poet that only healed is chased only for being nearest.
-function M.chaser(snap, mob, at)
-    local crew = { { name = snap.self.name, world = at, dealt = dealt_by(snap, snap) } }
+function M.chaser(snap, mob, at, without)
+    local crew = {}
+    if snap.self.name ~= without then
+        table.insert(crew, { name = snap.self.name, world = at, dealt = dealt_by(snap, snap), member = snap })
+    end
     for _, member in ipairs(M.members(snap)) do
-        if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil then
-            table.insert(crew, { name = member.self.name, world = member.world, dealt = dealt_by(snap, member) })
+        if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and
+            member.self.name ~= without then
+            table.insert(crew,
+                { name = member.self.name, world = member.world, dealt = dealt_by(snap, member), member = member })
         end
     end
     local best, most = nil, 0
@@ -842,6 +864,98 @@ function M.chaser(snap, mob, at)
         end
     end
     return best
+end
+
+-- The mobs on a member that falls, as they stand beside it now, and the pace the crew left on its floor ends them at.
+local function stranded(snap, query, member)
+    local world = member.world
+    local found = { mobs = {}, rate = 0 }
+    if world.map ~= snap.world.map or world.x == nil then
+        return found
+    end
+    local battle = require("brain.policies.battle")
+    local crew   = { snap }
+    for _, other in ipairs(M.members(snap)) do
+        table.insert(crew, other)
+    end
+    for _, other in ipairs(crew) do
+        if other.self.name ~= member.self.name and other.self.ghost ~= true and other.world.map == world.map then
+            found.rate = found.rate + score.capability(other, query).dps.single
+        end
+    end
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x ~= nil and fight.hits(mob) and (mob.speed or 0) > 0 and
+            math.abs(mob.x - world.x) + math.abs(mob.y - world.y) == 1 and battle.aim(snap, mob, member) ~= "OTHER" then
+            table.insert(found.mobs, mob)
+        end
+    end
+    return found
+end
+
+-- The mobs on a member that falls turn to whoever they reach next (chaser) and strike it until the crew left ends them,
+-- that hp priced as the one struck prices it (value.vigor): with the walk from the shrine gone from a death 부활 mends,
+-- the fight a fallen vanguard leaves its healers is what its death still costs them (user 11-20).
+local function bequeathed(snap, query, member, worth, left)
+    local value = require("brain.policies.value")
+    local total = 0
+    for _, mob in ipairs(left.mobs) do
+        local heir = M.chaser(snap, mob, snap.world, member.self.name)
+        if heir ~= nil then
+            local life  = (mob.hp or 0) * (mob.ratio or 1) / math.max(left.rate, 1e-9)
+            local taken = math.min(heir.member.self.hp, fight.blow(heir.member, mob) * life * 1000 / mob.speed)
+            total       = total + taken * value.vigor(heir.member, query, worth, value.spend(snap, query, nil))
+        end
+    end
+    return total
+end
+
+local deaths = { [false] = setmetatable({}, { __mode = "k" }), [true] = setmetatable({}, { __mode = "k" }) }
+
+-- A death costs what the dead member loses and what its crew on that floor goes without until it is back, whoever
+-- dies. Priced with the crew for my own death only, a poet healed itself before its warrior, and the warrior, short
+-- of the heals that kept it up, fled doomed 7 times against 3 (offline 15-minute 9 seeds, run 090652).
+local function priced(snap, query, member, worth, raised)
+    local store  = deaths[raised]
+    local bysnap = store[snap]
+    if bysnap == nil then
+        bysnap      = setmetatable({}, { __mode = "k" })
+        store[snap] = bysnap
+    end
+    local known = bysnap[member]
+    if known == nil then
+        known          = setmetatable({}, { __mode = "k" })
+        bysnap[member] = known
+    end
+    if known[worth] == nil then
+        local left = stranded(snap, query, member)
+        local away = danger.revival(member, query)
+        local back = raised and require("brain.policies.raise").soonest(snap, member) or nil
+        if back ~= nil then
+            away = math.min(away, back)
+        end
+        known[worth] = danger.loss(member, query, worth, away) + M.alone(snap, member, away, worth) +
+            bequeathed(snap, query, member, worth, left)
+    end
+    return known[worth]
+end
+
+-- A death is priced by the walk back from the shrine wherever it can be kept off: priced by the 부활 that brings the
+-- member back where it falls, every guard, step off a mob and heal that keeps it alive was worth next to nothing, and
+-- 진선 healed on beside the 흉노 coming for them and charged down to 100 hp until they died (online 20261121-030327;
+-- user 11-21: with 부활 a death beats a flight, but what need not die does not).
+function M.death(snap, query, member, worth)
+    return priced(snap, query, member, worth, false)
+end
+
+-- Against a flight the death is priced by the wait for the 부활 that brings the member back where it falls
+-- (raise.soonest), not by the walk from the shrine: priced by the walk, a poet its 공력증강 had left at 44k fled the
+-- floor from a 흉노 beside two poets that could raise it, while its crew waited 257s at the entrance (offline profile
+-- wppp seed 15, run 20261120-071051; user 11-20: with 부활 there is no reason to flee). The raise counts only where the
+-- heals ready then keep the raised one from dying again at once (raise.soonest): counted whatever the heals, a 검황 at
+-- a tenth of its bar under four 흉노 fought on beside poets whose 백호의희원 waited out its delay, and died (offline
+-- profile wppp seeds 0 and 1, run 20261120-104558).
+function M.raised_death(snap, query, member, worth)
+    return priced(snap, query, member, worth, true)
 end
 
 -- The time a helper takes to draw the attackers, and whether it walks for any of them. A spell draws from where the
@@ -1322,6 +1436,33 @@ function M.regrouping(snap)
     return latest ~= nil and (joined == nil or latest > joined) and led == false
 end
 
+-- Off the plan's floors I am crossing my ground, not outside it, while I walk between two of its floors: I have stood
+-- on hunting maps ever since I came into this ground (decide.entered keeps the entry over the grounds crossed), my leg
+-- is to one of its floors, and neither a servicing nor a flight since then calls the group out. 애팬시아 lies between
+-- 천상계제이계6 and 8 and is a ground of its own; taken for outside, a mage struck there on its way to the 8th floor
+-- went back to the entrance by 비영사천문 and walked in again, every minute for ten, and its crewmate followed it
+-- (online 20261118-145646, mage pair).
+function M.crossing(snap, query)
+    local plan      = M.plan(snap, query)
+    local memory    = snap.record.memory
+    local entry     = memory.entry
+    local leg       = memory.leg
+    local servicing = memory.servicing
+    if plan == nil or entry == nil or entry.at == nil or entry.map == nil or leg == nil or leg.name ~= plan.name or
+        ground.same_ground(entry.map, plan.floors[1].map) == false or M.regrouping(snap) or
+        (servicing ~= nil and servicing.at >= entry.at) then
+        return false
+    end
+    local onto = false
+    for _, floor in ipairs(plan.floors) do
+        if floor.map == snap.world.map then
+            return false
+        end
+        onto = onto or floor.map == leg.map
+    end
+    return onto and query.route({ leg.map }) ~= nil
+end
+
 -- A leader on a hunting floor is not always leading the hunt there. One that holds a servicing begun after it last
 -- came in is about to leave as its crew did, and one walking to the entrance is on its way to gather there. Taken
 -- as leading in, a warrior four seconds from walking out to the shop drew its poet, back at the entrance from its own
@@ -1357,6 +1498,197 @@ function M.entry_gate(snap, query, plan)
     return plan.gate or plan.floors[1].map
 end
 
+function M.walk(snap, query, member, spot)
+    local world = member.world
+    local walk  = escort.steps(snap, query, member, { { x = spot.x, y = spot.y } })[1]
+    return type(walk) == "number" and walk or math.abs(spot.x - world.x) + math.abs(spot.y - world.y)
+end
+
+-- At the exit the group crosses together; a member busy with something else on this spot is waited
+-- for. Entering from outside, the exit is the meeting point: every member walks here on its own after
+-- its own servicing, so the leader waits instead of walking off to fetch anyone, a member that cannot
+-- come included: fetching is for the hunting floors, and a leader that left the entrance for a member
+-- drinking in a shop found it gone (online group, 14:44:52). That member walks here once it can and the
+-- wait lasts as long as it cannot (user, 11-11). A member already inside the ground is not waited for;
+-- the leader goes in to it. A member on the floor I am leaving is not inside yet: counted so, a vanguard
+-- crossed to the next floor without a rogue that was rooted on its own floor, and a rogue went on and
+-- came back for a poet held at the exit (offline profile trio rooted seed 2, 244-250s; RO+PO 흉가 seed 1,
+-- 219-222s).
+-- Entering from outside, a member waits for the crossing within its steps of the door, on whichever side of it
+-- it came to (together.waiting), so it is gathered by its walk to the door, not to me: counted by its walk to me,
+-- a mage four steps south of the door of 개주비밀세작의집 was eleven steps round the wall from its mage leader two
+-- steps north, and each waited for the other for good (online 024320, 02:45:10). On the hunting floors the crew
+-- gathers on the vanguard (together.cross_after), and is counted by its walk to me.
+-- A member that died outside is waited for at the door as one still servicing is: it revives at its shrine and walks
+-- here. Left out, a rogue vanguard led two poets into 평양성흉가 while their warrior leader lay dead at 흉노족2, and
+-- the three stood four minutes under ghosts at the first floor's door while it walked back (online 015836, 02:05).
+function M.gathered(snap, query, team, maps, spot, hunting)
+    local plan = M.plan(snap, query)
+    for _, member in ipairs(team) do
+        local world   = member.world
+        local through = false
+        for _, map in ipairs(maps) do
+            through = through or map == world.map
+        end
+        for _, floor in ipairs(plan ~= nil and plan.floors or {}) do
+            through = through or (floor.map == world.map and world.map ~= spot.map)
+        end
+        local alive = member.self.ghost == false
+        if (alive or hunting ~= true) and through == false and (world.map ~= spot.map or world.x == nil or
+                alive == false or M.held(member) or (member.task ~= "FIELD" and member.task ~= "NOTHING") or
+                M.walk(snap, query, member, spot) > 2 * combat.adjacent) then
+            return false
+        end
+    end
+    return true
+end
+
+-- The leader orders the crew in from the entrance: once the crew outside the ground is gathered at the door the vanguard
+-- stands by, the rally moves inside, onto the vanguard at the first floor's landing, and the vanguard crosses on that
+-- order alone (hunt.ordered); the rest follow it in as they can. The leader counts itself by what it posts, as the crew
+-- counts it. Judged by the vanguard from the crew's profiles, a rogue crossed into 흉노족5- while its warrior leader was
+-- held in one blocked walk and had last posted a rally outside, from before the crossing; the rogue walked back out to
+-- it, and the trio went round 1575, 862, 858 and 1489 for 70s at a time (offline trio3 seed 0, 131-201s, run 114925;
+-- user 11-18: the vanguard does not decide, it follows the leader's order).
+function M.entry(snap, query, me)
+    local plan = M.plan(snap, query)
+    local name = M.vanguard_name(snap, query)
+    if plan == nil or name == nil then
+        return nil
+    end
+    local team  = { me }
+    local front = name == snap.self.name and me or nil
+    for _, member in ipairs(M.members(snap)) do
+        table.insert(team, member)
+        if member.self.name == name then
+            front = member
+        end
+    end
+    local world = front ~= nil and front.world or nil
+    if world == nil or world.x == nil or front.self.ghost or world.map ~= M.entry_gate(snap, query, plan) then
+        return nil
+    end
+    for _, floor in ipairs(plan.floors) do
+        if floor.map == world.map then
+            return nil
+        end
+    end
+    local floor   = plan.floors[1].map
+    local route   = query.path({ maps = { floor } }, nil, nil,
+        { map = world.map, x = world.x, y = world.y, level = front.self.level })
+    local path    = route ~= nil and route.path or {}
+    local exit    = path[1]
+    local landing = nil
+    for _, hop in ipairs(path) do
+        if hop.dest == floor then
+            landing = hop
+        end
+    end
+    if exit == nil or exit.x == nil or landing == nil or
+        M.gathered(snap, query, team, { floor }, { map = world.map, x = exit.x, y = exit.y }) == false then
+        return nil
+    end
+    return { name = name, map = floor, x = landing.ax, y = landing.ay }
+end
+
+-- What a crewmate at the door weighs going in by: the mobs on the first floor no crewmate inside holds, posted by
+-- whoever is on it while some crewmate is still outside. Followed in as soon as the vanguard was out of sight, five
+-- poets of seven landed within 1.2s in the 6x2 pocket of 흉노족4-2 (1554) under eight 흉노 and healed there with mobs
+-- on them until their mana ran out, and one died (online 20261120-223540, 22:38:24-22:39:12).
+function M.landing(snap, query)
+    local plan  = M.plan(snap, query)
+    local first = plan ~= nil and plan.floors[1] or nil
+    if first == nil or first.map ~= snap.world.map or snap.world.x == nil then
+        return nil
+    end
+    local inside  = { snap.world }
+    local outside = false
+    for _, member in ipairs(M.members(snap)) do
+        if member.world.map == snap.world.map and member.world.x ~= nil then
+            table.insert(inside, member.world)
+        elseif member.self.ghost == false then
+            outside = true
+        end
+    end
+    if outside == false then
+        return nil
+    end
+    local free = {}
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        local held = false
+        for _, spot in ipairs(inside) do
+            held = held or (mob.x ~= nil and math.abs(mob.x - spot.x) + math.abs(mob.y - spot.y) <= combat.adjacent)
+        end
+        if mob.x ~= nil and held == false and fight.seeks(mob) then
+            local copy = {}
+            for key, entry in pairs(mob) do
+                local kind = type(entry)
+                if kind == "string" or kind == "number" or kind == "boolean" then
+                    copy[key] = entry
+                end
+            end
+            table.insert(free, copy)
+        end
+    end
+    return { map = snap.world.map, mobs = free }
+end
+
+-- A crewmate at the door goes in once going costs no more than waiting one more look: waiting leaves the vanguard, for a
+-- look, the blows on it past the heals it gets inside, and gives up that look of my hunt (value.baseline); going stands
+-- me under the blows of the mobs on the landing no crewmate holds (landing), all of them together, each until the
+-- vanguard has struck the ones nearer the landing and walked up to it and struck it: each point of them is one I heal
+-- back at its price (value.vigor), and what my own heals do not keep up with meanwhile is my death there. Weighed by
+-- the death alone, a poet whose heals kept up with eight 흉노 for the 3.3s its vanguard took to draw them went in under
+-- all of them (brain unit test; user 11-20: a poet is struck as little as it can be). Priced one mob at a time
+-- for the walk past a spot (value.peril), each 흉노 was one a poet beats alone and eight of them cost nothing; timed
+-- until the vanguard had ended them all (combat.outcome), the wait came to an hour and every poet went in (brain unit
+-- test; online 20261121-014223). A death there is priced from the landing. A landing with no such mobs costs nothing,
+-- and the crew follows the vanguard in as before.
+function M.crossable(snap, query, lead, arrival)
+    local landing = lead ~= nil and lead.landing or nil
+    if landing == nil or landing.map ~= arrival.map or arrival.x == nil or #(landing.mobs or {}) == 0 then
+        return true
+    end
+    local value  = require("brain.policies.value")
+    local worth  = value.baseline(snap, query)
+    local look   = fight.cast(snap)
+    local stride = (lead.pace or {}).step or combat.walk
+    local strike = fight.cast(lead)
+    local near   = {}
+    for _, mob in ipairs(landing.mobs) do
+        if mob.x ~= nil and (mob.speed or 0) > 0 then
+            table.insert(near, { mob = mob, distance = math.abs(mob.x - arrival.x) + math.abs(mob.y - arrival.y) })
+        end
+    end
+    table.sort(near, function(left, right)
+        return left.distance < right.distance
+    end)
+    local blows   = 0
+    local longest = 0
+    local struck  = 0
+    for _, entry in ipairs(near) do
+        local mob     = entry.mob
+        local _, high = fight.spread(snap, mob)
+        local away    = math.abs(mob.x - lead.world.x) + math.abs(mob.y - lead.world.y)
+        struck        = struck + strike
+        local drawn   = struck + math.max(0, away - combat.reach) * stride
+        local coming  = math.max(0, entry.distance - combat.reach) * mob.speed
+        blows         = blows + high * math.max(0, drawn - coming) / mob.speed
+        longest       = math.max(longest, drawn)
+    end
+    local mend  = score.capability(snap, query).hps
+    local kept  = math.min(mend.self * longest / 1000, mend.stock)
+    local world = setmetatable({ map = arrival.map, x = arrival.x, y = arrival.y, mobs = landing.mobs },
+        { __index = snap.world })
+    local view  = setmetatable({ world = world }, { __index = snap })
+    local mine  = math.min(1, math.max(0, blows - kept) / math.max(snap.self.hp or 1, 1)) *
+        M.death(view, query, view, worth) + blows * value.vigor(snap, query, worth, value.spend(snap, query, nil))
+    local peril = lead.peril
+    local net   = math.max(0, (peril ~= nil and peril.drain or 0) - (lead.healed or 0))
+    local risk  = math.min(1, net * look / 1000 / math.max(lead.self.hp or 1, 1))
+    return mine <= risk * M.death(view, query, lead, worth) + look / 1000 * worth.value
+end
+
 -- A group needs a rally point when it is scattered, and also while a member is held where it stands
 -- (fighting, or its moves keep failing): the group gathers on it instead of walking off, even if it is
 -- near enough to count as together. Without this a leader left the map while a crewmate fought.
@@ -1376,6 +1708,13 @@ function M.rally(snap, query)
         rallies[snap] = compute_rally(snap, query) or false
     end
     return rallies[snap] or nil
+end
+
+function M.regained(snap, query)
+    local crew = escort.present(snap, query)
+    local lap  = ground.lap(M.plan(snap, query))
+    return recovery.rates(snap).hp + recovery.refilling(snap, "hp", lap) + (crew ~= nil and crew.heal or 0) +
+        recovery.natural(snap)
 end
 
 return M

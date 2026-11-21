@@ -328,12 +328,17 @@ function M.teams(options)
                 for key, entry in pairs(snap) do
                     ready[key] = entry
                 end
-                ready.bag = driver.stocked(snap.bag.capacity)
+                ready.bag = driver.stocked(snap.bag.capacity, team.stock)
                 ready.spells = driver.versed(snap.spells or {})
                 snap = ready
             end
-            table.insert(profiles,
-                { profile = snap, overrides = { grouping = true }, prepared = team.prepared, rooted = want.rooted })
+            table.insert(profiles, {
+                profile = snap,
+                overrides = { grouping = true },
+                prepared = team.prepared,
+                rooted = want.rooted,
+                stock = team.stock
+            })
         end
         if options.only ~= nil and options.only[team.name] == nil then
             goto continue
@@ -344,9 +349,10 @@ function M.teams(options)
             local settings   = setmetatable(
                 { seed = index + (options.seed_base or 0) * 100, output = output, scene = team.name, drops = team.drops },
                 { __index = options })
-            local ok, result = pcall(driver.team, mind, profiles, settings, team.ground)
+            local ok, result = xpcall(driver.team, debug.traceback, mind, profiles, settings, team.ground)
             if ok == false then
-                log("warn", string.format("[sim:team] %s failed: %s", team.name, tostring(result)))
+                log("warn", string.format("[sim:team] %s failed: %s", team.name,
+                    (string.gsub(tostring(result), "\n", " | "))))
                 if options.record ~= nil then
                     options.record({ failed = tostring(result) })
                 end

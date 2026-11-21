@@ -65,6 +65,8 @@ function M.compute(snap, query)
         mana     = value.mana(snap, query),
         exchange = value.exchange(snap, query),
         chosen   = ground.choose(snap, query),
+        needs    = require("brain.tasks.supply").needs(snap, query),
+        learned  = require("brain.tasks.learn").learned(snap, query),
     }
 end
 

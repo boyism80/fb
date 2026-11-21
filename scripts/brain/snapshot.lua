@@ -1,6 +1,7 @@
 local combat = require("brain.data.combat")
 local magic  = require("brain.data.spells")
 local states = require("brain.data.states")
+local fight  = require("brain.policies.combat")
 
 local M = {}
 
@@ -83,6 +84,19 @@ function M.prowess(seen)
     return result
 end
 
+function M.cooling(seen, cooled)
+    local left = {}
+    for name, ms in pairs(seen.buff_left or {}) do
+        left[name] = ms
+    end
+    for name, ends in pairs(type(cooled) == "table" and cooled or {}) do
+        if ends > (seen.now or 0) then
+            left[name] = math.max(left[name] or 0, ends - seen.now)
+        end
+    end
+    return left
+end
+
 function M.take(brain, bot)
     local seen           = brain:observe(bot)
     local position       = bot:position()
@@ -94,7 +108,7 @@ function M.take(brain, bot)
             table.insert(names, name)
         end
     end
-    return {
+    return fight.cover({
         self      = {
             name      = bot:name(),
             level     = seen.level,
@@ -124,7 +138,7 @@ function M.take(brain, bot)
             riding    = seen.riding,
         },
         buffs     = seen.buffs,
-        buff_left = seen.buff_left or {},
+        buff_left = M.cooling(seen, brain:recall(bot, "cooled")),
         spells    = seen.spells,
         gear      = brain:worn(bot),
         bag       = { items = brain:inventory(bot), used = seen.bag, capacity = seen.capacity },
@@ -152,7 +166,7 @@ function M.take(brain, bot)
         group     = names,
         leader    = leader,
         party     = party(brain, bot, names),
-    }
+    })
 end
 
 return M

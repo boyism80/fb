@@ -25,7 +25,7 @@ local function fuel(entry, ctx)
 end
 
 local function jump_of(entry, snap, urgent, leaving)
-    local cost = leaving and 0 or (urgent or snap.self.ghost) and 1 or
+    local cost = (urgent or leaving or snap.self.ghost) and 1 or
         math.ceil(combat.transfer / ((snap.pace or {}).step or combat.walk))
     return {
         spell  = entry.spell ~= nil and entry.name or nil,
@@ -82,34 +82,42 @@ local function unspent(name)
     end
 end
 
+-- Out of a ground a jump is taken when it costs less than the walk out, both priced the way a trip is (value.trip):
+-- the time at the hunt's worth and the death the mobs that keep up with me may deal meanwhile. The jump is cast
+-- among them, takes a map's transfer and then walks from where it lands; the walk out is walked among them, and when
+-- they have me stuck it first fights the one of them it breaks out past at least cost. The leap is offered at one
+-- step (jump_of) so that a stuck bot two steps from the door still has it, and is priced here at its transfer.
+-- Taken first whatever the walk, 비영사천문 set a rogue two steps from its crew's spot down at 862 and the crew walked
+-- 70s back to the door, again and again (offline trio3 seed 0, 132s and 201s, runs 081223 and 111300; user 11-18:
+-- weigh the two, and a mob I kill alone is a way out).
 local function preferred(ctx, jump, option)
     if ctx.go.walk == nil then
         return true
     end
-    if ctx.go.leaving ~= true then
-        return option.cost < ctx.go.walk
+    if ctx.go.leaving ~= true or ctx.go.urgent then
+        return option.cost < ctx.go.walk + ctx.go.stuck
     end
-    return jump.via == "CARDINAL" or ctx.go.trapped or
-        ctx.go.walk > math.ceil(combat.transfer / ((ctx.pace or {}).step or combat.walk))
+    local leap = option.cost - jump.cost + ctx.go.transfer
+    if ctx.go.worth <= 0 then
+        return leap < ctx.go.walk + ctx.go.stuck
+    end
+    return ctx.go.priced(leap) + ctx.go.cast < ctx.go.priced(ctx.go.walk) + ctx.go.out
 end
 
 local function faster_option(name)
     return function(ctx)
         local best = nil
-        local via  = nil
         for _, option in ipairs(ctx.go.options) do
             local jump = ctx.go.jumps[option.index]
             if (jump.spell == name or jump.item == name) and preferred(ctx, jump, option) and
                 (best == nil or option.cost < best.cost) then
                 best = option
-                via  = jump.via
             end
         end
         if best == nil then
             return nil
         end
         return {
-            first = ctx.go.leaving == true and via == "CARDINAL",
             name = name,
             index = best.index,
             side = best.side,
@@ -142,7 +150,7 @@ for _, item in ipairs(teleport.items) do
 end
 
 local choice = tree.pick(nodes, function(_, _, found)
-    return found.first and math.huge or -found.cost
+    return -found.cost
 end, "go_leap")
 
 local function leaving(snap, facts, destination)
@@ -190,6 +198,23 @@ function M.jumps(snap, urgent, leaving)
     return jumps
 end
 
+-- The least a stuck walk costs to break out past one of the mobs beside me that hit: the fight's time at the hunt's
+-- worth and the death it may deal. Nothing to break past (walls, characters) leaves the walk no way out.
+local function breakout(snap, facts, worth, death)
+    local best = { value = math.huge, time = math.huge }
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x ~= nil and castable.hits(mob) and
+            math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 then
+            local fight = castable.outcome(snap, facts, mob)
+            local value = fight.time / 1000 * worth + fight.p_die * death
+            if value < best.value or (worth <= 0 and fight.time < best.time) then
+                best = { value = value, time = fight.time }
+            end
+        end
+    end
+    return best
+end
+
 -- A walk of a few steps is never a trip: a jump lands at its own spot, not the steps closer. Taken for the
 -- one step a poet closed in between casts, it cast 비영사천문 twice (online group, 16:22). A walk counted in more steps
 -- than a jump takes is one all the same: barred from jumps, every walk to the entrance of a ground went on foot, 136-281
@@ -208,11 +233,32 @@ function M.choose(snap, facts, destination, detour)
     if #detour.jumps == 0 then
         return nil
     end
-    local found = facts.leaps(destination, detour,
-        { map = snap.world.map, x = snap.world.x, y = snap.world.y, level = snap.self.level })
+    local party   = require("brain.policies.party")
+    local value   = require("brain.policies.value")
+    local step    = (snap.pace or {}).step or combat.walk
+    local trapped = party.stalled(snap, (snap.pace or {}).swing or combat.swing)
+    local blocked = snap.record.memory.blocked
+    -- A walk stuck behind a character since it failed goes round it or not at all, as no fight clears it: weighed
+    -- as the step through it, a walk of one step was too short to offer any jump, and a warrior at 243 hp walked
+    -- into its rooted crewmate in the door for 20s (brain unit test, dead member shown as a ghost).
+    local around  = trapped and type(blocked) == "table" and blocked.map == snap.world.map and
+        blocked.detail == "CHARACTER" and blocked.by ~= nil
+    if around then
+        detour.closed = detour.closed or {}
+        table.insert(detour.closed, { map = blocked.map, x = blocked.by.x, y = blocked.by.y })
+    end
+    local from  = { map = snap.world.map, x = snap.world.x, y = snap.world.y, level = snap.self.level }
+    local found = facts.leaps(destination, detour, from)
     if found == nil then
         return nil
     end
+    local worth = { value = 0 }
+    local death = 0
+    if detour.leaving and snap.self.ghost ~= true then
+        worth = value.baseline(snap, facts)
+        death = party.death(snap, facts, snap, worth)
+    end
+    local out    = trapped and around == false and breakout(snap, facts, worth.value, death) or { value = 0, time = 0 }
     local ctx    = setmetatable({
         go = {
             spent = detour.spent,
@@ -220,7 +266,16 @@ function M.choose(snap, facts, destination, detour)
             options = found.options,
             walk = found.walk,
             leaving = detour.leaving,
-            trapped = require("brain.policies.party").stalled(snap, (snap.pace or {}).swing or combat.swing)
+            urgent = destination.urgent == true or snap.self.ghost == true,
+            transfer = math.ceil(combat.transfer / step),
+            worth = worth.value,
+            stuck = out.time / step,
+            priced = function(steps)
+                return steps * step / 1000 * worth.value
+            end,
+            cast = worth.value > 0 and value.stay(snap, facts, castable.cast(snap), worth) or 0,
+            out = worth.value > 0 and found.walk ~= nil and
+                value.stay(snap, facts, found.walk * step, worth) + out.value or 0,
         },
     }, { __index = snap })
     local chosen = tree.run(choice, ctx, facts)

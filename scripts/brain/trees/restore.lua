@@ -1,8 +1,13 @@
+local buyers   = require("brain.data.buyers")
 local data     = require("brain.data.combat")
 local combat   = require("brain.policies.combat")
+local escort   = require("brain.policies.escort")
 local recovery = require("brain.policies.recovery")
+local thirst   = require("brain.policies.thirst")
+local value    = require("brain.policies.value")
 local tree     = require("brain.tree")
 local rest     = require("brain.tasks.rest")
+local guard    = require("brain.tasks.guard")
 
 local choose, when, act, pick = tree.select, tree.when, tree.act, tree.pick
 
@@ -43,11 +48,18 @@ local function cure_helps(snap, facts)
 end
 
 local function cure_beats_food(snap, facts)
-    local most = 0
+    local cure     = cure_of(snap)
+    local deficit  = math.max(1, snap.self.max_hp - snap.self.hp)
+    local exchange = value.baseline(snap, facts).exchange
+    local most     = 0
+    local cheapest = math.huge
     for _, dose in ipairs(rest.edible(snap, facts)) do
-        most = math.max(most, dose.amount)
+        local sale = buyers[dose.name] ~= nil and buyers[dose.name].price or 0
+        most       = math.max(most, dose.amount)
+        cheapest   = math.min(cheapest, sale * exchange / math.min(dose.amount, deficit))
     end
-    return cure_of(snap).hp >= most
+    local mana = math.max(value.spend(snap, facts, nil), value.held(snap, facts, nil))
+    return cure.hp >= most and cure.mp * mana / math.min(cure.hp, deficit) <= cheapest
 end
 
 local function cure_leaves_prime(snap)
@@ -70,8 +82,28 @@ local function below_charge_cost(snap)
     return (snap.self.mp or 0) < recovery.spells(snap).charge.mp
 end
 
-local function lacks_prime(snap)
-    return recovery.free(snap) < recovery.prime(snap)
+local function lacks_prime(snap, facts)
+    return recovery.free(snap) < recovery.prime(snap) + escort.margin(snap, facts)
+end
+
+-- A 공력증강 that leaves me under the blows is cast under a 금강불체 when the guard is worth the death it keeps off at
+-- the hp the charge leaves (user 11-18: the poet knows the charge is dangerous before it casts it).
+local function exposed(snap)
+    return setmetatable({ self = setmetatable({ hp = recovery.charged(snap) }, { __index = snap.self }) },
+        { __index = snap })
+end
+
+local function guarding(snap, facts, action)
+    return guard.worth(exposed(snap), facts, action)
+end
+
+local function sheltered(snap, facts)
+    return recovery.exposed(snap, facts) == false
+end
+
+local function guard_pays(snap, facts)
+    local value = guarding(snap, facts, nil)
+    return value ~= nil and value > 0
 end
 
 local function can_heal(snap)
@@ -108,8 +140,11 @@ local refuel = when(can_cast_mana, choose({
         when(below_charge_cost, when(has_mana_dose, act("REST", drink, "drink", refueling))),
         when(lacks_prime, choose({
             when(combat.can_cast, choose({
-                when(can_heal, act("REST", cast_charge, "charge_to_heal", refueling)),
-                act("REST", cast_charge, "charge", refueling),
+                when(guard_pays, act("GUARD", guard.cast, "guard_charge", guarding)),
+                when(sheltered, choose({
+                    when(can_heal, act("REST", cast_charge, "charge_to_heal", refueling)),
+                    act("REST", cast_charge, "charge", refueling),
+                })),
             })),
         })),
 
@@ -179,7 +214,7 @@ local M = {}
 M.recuperate = when(alive, when(rest.low, pick({ cure, food, shrine }, best, "recuperate")), "recuperate")
 
 function M.mendable(snap, facts)
-    return rest.low(snap, facts) and tree.run(mend, snap, facts) ~= nil
+    return rest.holds(snap, facts) and tree.run(mend, snap, facts) ~= nil
 end
 
 function M.awaiting(snap, facts)
@@ -189,7 +224,7 @@ end
 local function restoring(mending)
     return when(alive, choose({
         when(below_shrine_limit, when(wounded, when(near_shrine, act("REST", rest.thank, "thank", healing)))),
-        when(rest.low, choose({
+        when(rest.holds, choose({
             when(combat.can_cast,
                 when(cure_helps,
                     when(cure_beats_food, when(cure_leaves_prime, act("REST", cast_cure, "cure_first", healing))))),
@@ -203,11 +238,34 @@ local function restoring(mending)
                 pick({ act("REST", cast_cure, "cure_over_refuel", healing), refuel }, tree.compared, "cure_or_refuel")))),
         })),
         refuel,
-        when(rest.low, mending),
+        when(rest.holds, mending),
     }), "restore")
 end
 
 M.restore = restoring(mend)
+
+-- A 공력증강 cast before the bar runs out, for the skills that wait on the bar (thirst): weighed against what else I
+-- would do now, as the empty bar's charge (refuel) is not.
+local function thirsty(snap, facts)
+    local found = thirst.charge(snap, facts)
+    return found ~= nil and found > 0
+end
+
+local function quenching(snap, facts, action)
+    return thirst.charge(snap, facts) or 0
+end
+
+M.thirst = when(combat.can_cast, when(thirsty, act("REST", cast_charge, "charge_thirst", quenching)), "thirst")
+
+local function refilling(snap, facts)
+    return thirst.refill(snap, facts) ~= nil
+end
+
+local function refilled(snap, facts, action)
+    return thirst.refill(snap, facts)
+end
+
+M.refill = when(combat.can_cast, when(refilling, act("REST", cast_charge, "refill", refilled)), "refill")
 
 M.recover = restoring(self_mend)
 

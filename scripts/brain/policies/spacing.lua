@@ -50,6 +50,15 @@ local function crew(snap)
     return found
 end
 
+-- A tile is stood on until I can step off it again: from a cast there to my next decision (measured, turn), and the
+-- step off. Weighed over the cast alone (333ms), a 흉노 two tiles off, 750ms from my side, cost nothing where I stood,
+-- so in the moments they had a mob within a tile, poets of seven never stepped off once, 154 and 375 times; their
+-- next decision after a cast came at a median of 0.24s but past 0.8s a quarter of the time (online 20261121-021747,
+-- 045404; user 11-21: a poet keeps itself out of danger at all times).
+local function stay(snap)
+    return math.max(combat.cast(snap), (snap.pace or {}).turn or 0) + (snap.pace.step or data.walk)
+end
+
 function M.weight(snap, steps)
     local stride = math.max(combat.cast(snap) / (snap.pace.step or data.walk), 1e-9)
     local over   = (steps - escort.reach()) / stride
@@ -65,7 +74,7 @@ function M.costs(snap, query, tiles)
     if #members == 0 or ground.floor_at(snap.world.map) == nil then
         return nil
     end
-    local horizon = combat.cast(snap) / 1000
+    local horizon = stay(snap) / 1000
     local own     = scale(snap, query, snap)
     local fields  = {}
     local sizes   = {}
@@ -98,16 +107,44 @@ end
 
 local OFFSETS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }
 
+local function stuck(snap, query, mob, target, tile, taken)
+    local gap = math.abs(mob.x - target.x) + math.abs(mob.y - target.y)
+    if gap <= 1 then
+        return false
+    end
+    for _, offset in ipairs(OFFSETS) do
+        local x, y = mob.x + offset[1], mob.y + offset[2]
+        if math.abs(x - target.x) + math.abs(y - target.y) < gap and taken[x .. "," .. y] == nil and
+            (x ~= tile.x or y ~= tile.y) and (query.floor == nil or query.floor(snap.world.map, x, y)) then
+            return false
+        end
+    end
+    return true
+end
+
+-- Whether a mob comes for whoever stands at a tile: one that comes for me there (party.chaser), or one beside it that
+-- comes for a crewmate it cannot step toward and strikes whoever stands beside it, as the server's mobs do
+-- (aggressive_ai). The tiles taken are those a mob cannot step on.
+function M.comes(snap, query, mob, tile, taken)
+    local chaser = require("brain.policies.party").chaser(snap, mob, tile)
+    if chaser == nil then
+        return false
+    elseif chaser.name == snap.self.name then
+        return true
+    else
+        return math.abs(mob.x - tile.x) + math.abs(mob.y - tile.y) == 1 and
+            stuck(snap, query, mob, chaser.world, tile, taken)
+    end
+end
+
 -- A tile costs the blows I take there over one action of mine, priced by what my hp costs to win back: a mob that
 -- comes for me strikes once it has walked to my side, and one beside the tile that comes for a crewmate it cannot
 -- step toward strikes whoever stands beside it, as the server's mobs do (aggressive_ai). The walk there costs the
 -- blows of the steps beside a mob that comes for me. With the tiles beside a striking mob only left out, a poet
 -- the skeleton beside it had come for healed and swung where it stood (user 11-12: poets and mages keep off the
 -- mobs and keep the crew's order).
-local function blows(snap, query, tiles, routes, taken)
+local function blows(snap, query, tiles, routes, taken, price, horizon)
     local party    = require("brain.policies.party")
-    local value    = require("brain.policies.value")
-    local horizon  = combat.cast(snap)
     local step     = snap.pace.step or data.walk
     local strikers = {}
     for _, mob in ipairs(snap.world.mobs or {}) do
@@ -123,32 +160,13 @@ local function blows(snap, query, tiles, routes, taken)
         end
         return result
     end
-    local worth = value.baseline(snap, query)
-    local price = value.vigor(snap, query, worth, value.spend(snap, query, nil))
-    local function stuck(mob, target, tile)
-        local gap = math.abs(mob.x - target.x) + math.abs(mob.y - target.y)
-        if gap <= 1 then
-            return false
-        end
-        for _, offset in ipairs(OFFSETS) do
-            local x, y = mob.x + offset[1], mob.y + offset[2]
-            if math.abs(x - target.x) + math.abs(y - target.y) < gap and taken[x .. "," .. y] == nil and
-                (x ~= tile.x or y ~= tile.y) and (query.floor == nil or query.floor(snap.world.map, x, y)) then
-                return false
-            end
-        end
-        return true
-    end
     for index, tile in ipairs(tiles) do
         local damage = 0
         for _, striker in ipairs(strikers) do
-            local mob    = striker.mob
-            local chaser = party.chaser(snap, mob, tile)
-            local gap    = math.abs(mob.x - tile.x) + math.abs(mob.y - tile.y)
-            if chaser ~= nil and chaser.name == snap.self.name then
+            local mob = striker.mob
+            local gap = math.abs(mob.x - tile.x) + math.abs(mob.y - tile.y)
+            if M.comes(snap, query, mob, tile, taken) then
                 damage = damage + striker.rate * math.max(0, horizon - math.max(0, gap - 1) * mob.speed)
-            elseif chaser ~= nil and gap == 1 and stuck(mob, chaser.world, tile) then
-                damage = damage + striker.rate * horizon
             end
             if striker.now ~= nil and striker.now.name == snap.self.name then
                 for _, at in ipairs(routes ~= nil and routes[index] or {}) do
@@ -262,11 +280,43 @@ function M.place(snap, query, budget)
                 end
             end
         end
+        -- A bot whose strongest blow is struck from a mob's side gives that blow up by stepping off: weighed with the
+        -- crew's gaps alone, a warrior whose poet stood six tiles off stepped off the skeleton it fought, as a step
+        -- nearer was worth 80 times its swing (unit: a mob beside me keeps a striker), and held beside every mob a poet
+        -- healed where the skeleton beside it struck it (user 11-12: poets and mages keep off the mobs). Beside the mob
+        -- it fights, the step spares the blows of the steps the mob takes after it, a mob acting once a speed, and gives
+        -- up the swing family until the mob is back (user 11-19: one step off at once trades the swings for the blows,
+        -- worth it when the blows cost more than the swings, as they do once heals fall short or the hp is a strike's
+        -- fuel). The crew's gap only bounds that step, never pays for it, so the old step toward the poet stays out.
+        -- Away from its fight it takes no tile for the blows: the mob it steps from follows before it ever struck, and
+        -- weighed so, warriors and rogues alone stepped back from the mobs their 백열장 had called and killed 38,428 for
+        -- 40,736 (offline 120 solos, runs 21:06 and 19:16).
+        local melee  = score.melee(snap, query)
+        local fought = nil
+        local memory = snap.record.memory.battle
+        for _, mob in ipairs(melee and snap.world.mobs or {}) do
+            if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 and
+                (fought == nil or (memory ~= nil and memory.oid == mob.oid)) then
+                fought = mob
+            end
+        end
+        -- Only a mob that comes for me walks after me, so a mob I fight that comes for a crewmate is fought where it
+        -- stands, as one away from my fight is: weighed as if it followed, a 검황 stepped off the 흉노 on its 귀검 and
+        -- walked back to it under the one on itself, out and back every 0.25-0.5s, 42 of its 101 steps off in five
+        -- minutes (offline profile wrpp seed 1, 76.9-79.8s, run 20261120-184458).
+        local chaser = fought ~= nil and require("brain.policies.party").chaser(snap, fought, snap.world) or nil
+        if chaser ~= nil and chaser.name ~= snap.self.name then
+            fought = nil
+        end
+        -- Beside the mob I fight, a step lasts while the mob walks after me, so the steps I take before it acts again are
+        -- within one step off (user 11-19: kite so as never to be shut in, more than one tile at a time if need be).
+        local step   = snap.pace.step or data.walk
+        local extent = fought ~= nil and math.max(budget, math.floor((fought.speed or 0) / step)) or budget
         -- A tile that warps leaves the floor: a poet closing in on its rogue by the stairs of 흉가 93 stepped on
         -- the warp to 92, and the rally sent it back, five times in 10s (online team, 19:53).
-        local tiles = { { x = snap.world.x, y = snap.world.y } }
-        for dx = -budget, budget do
-            for dy = -(budget - math.abs(dx)), budget - math.abs(dx) do
+        local tiles  = { { x = snap.world.x, y = snap.world.y } }
+        for dx = -extent, extent do
+            for dy = -(extent - math.abs(dx)), extent - math.abs(dx) do
                 local x, y = snap.world.x + dx, snap.world.y + dy
                 if (dx ~= 0 or dy ~= 0) and x >= 0 and y >= 0 and taken[x .. "," .. y] == nil and
                     (query.floor == nil or query.floor(snap.world.map, x, y)) and
@@ -275,20 +325,44 @@ function M.place(snap, query, budget)
                 end
             end
         end
-        -- Beside a mob I stay when my strongest blow is struck from its side. Weighed with the crew's gaps, a warrior
-        -- whose poet stood six tiles off stepped off the skeleton it fought, as a step nearer was worth 80 times its
-        -- swing (unit: a mob beside me keeps a striker); held beside every mob, a poet healed where the skeleton beside
-        -- it struck it (user 11-12: poets and mages keep off the mobs). Such a bot takes no tile for the blows either:
-        -- the mob it steps from follows, so the blow is put off, not spared. Weighed for them, warriors and rogues
-        -- alone stepped back from the mobs their 백열장 had called and killed 38,428 for 40,736 (offline 120 solos,
-        -- runs 21:06 and 19:16).
-        local melee      = score.melee(snap, query)
         local costs, far = nil, nil
-        if melee == false or beside(snap) == false then
+        if melee == false or beside(snap) == false or fought ~= nil then
             costs, far = M.costs(snap, query, tiles)
         end
-        if costs ~= nil or melee == false then
-            costs       = costs or nothing(#tiles)
+        if costs ~= nil or melee == false or fought ~= nil then
+            costs         = costs or nothing(#tiles)
+            local value   = require("brain.policies.value")
+            local price   = value.vigor(snap, query, value.baseline(snap, query), value.spend(snap, query, nil))
+            -- Beside the mob I fight a step off pays over one action of that mob, as the fight after the blow weighs it
+            -- (combat.outcome): the mob spends the action walking after me, so its blows and those of every mob my
+            -- steps outpace are spared for the whole action, and the swings are given up only for the walk (user 11-19:
+            -- strike, step off, strike again as it comes back). Weighed over one cast of mine, the swings of the cast
+            -- outweighed a third of a 칼든해골's blow, and a warrior at a third of its hp swung under two of them while
+            -- its poet had no mana (brain unit test, once hp was no longer sold).
+            local horizon = (fought ~= nil and (fought.speed or 0) > step) and fought.speed or stay(snap)
+            local forgone = 0
+            local kill    = math.huge
+            -- The hp a blow spared stays only while the heals have room for it: with my bar full and the heals coming
+            -- past it, it was hp they would have brought back. Below that, for a strike made of hp, it is the damage
+            -- the strike makes of it. A point of damage on the mob I fight is worth the time it takes off the kill, so
+            -- the swings given up and the fuel kept are priced by the time my hunt is worth.
+            if fought ~= nil then
+                local battle      = require("brain.policies.battle")
+                local sided, fuel = battle.sided(snap, query, fought)
+                local plan        = battle.choose(snap, query, fought, true)
+                local left        = (fought.hp or 0) * (fought.ratio or 1)
+                kill              = plan ~= nil and plan.plan ~= nil and plan.plan.time or math.huge
+                local each        = left > 0 and kill < math.huge and
+                    value.baseline(snap, query).value * kill / 1000 / left or 0
+                local inflow      = escort.ready(escort.present(snap, query), horizon) +
+                    require("brain.policies.recovery").rates(snap).hp * horizon / 1000
+                if inflow >= snap.self.max_hp - snap.self.hp + combat.pressure(snap, snap, horizon) then
+                    price = 0
+                else
+                    price = math.max(price, fuel * each)
+                end
+                forgone = sided * each * step / 1000
+            end
             local goals = {}
             for _, tile in ipairs(tiles) do
                 table.insert(goals, { x = tile.x, y = tile.y, range = 0 })
@@ -299,9 +373,56 @@ function M.place(snap, query, budget)
             else
                 walks = escort.steps(snap, query, snap, tiles)
             end
-            local struck = melee and nothing(#tiles) or blows(snap, query, tiles, routes, taken)
-            local reach  = escort.reach()
-            local kept   = far == nil or far[1] <= reach
+            local struck = (melee and fought == nil) and nothing(#tiles) or
+                blows(snap, query, tiles, routes, taken, price, horizon)
+            local lost   = nothing(#tiles)
+            for index = 2, #tiles do
+                if fought ~= nil and math.abs(fought.x - tiles[index].x) + math.abs(fought.y - tiles[index].y) ~= 1 then
+                    lost[index] = forgone * (type(walks[index]) == "number" and walks[index] or 1)
+                end
+            end
+            -- Where the steps off the mob run out the blows of the mobs that come for me land till the fight is over, so
+            -- a tile is worth the room its steps keep (combat.room), and standing keeps the room of my freest side tile
+            -- (combat.kiting): weighed by the next blow alone, a 검황 stepped tile by tile into a pocket of six 흉노 and
+            -- fled from it at 41% of its hp (offline profile trio3 seed 2, 143s, run 20261119-111305).
+            local trap = nothing(#tiles)
+            if fought ~= nil and kill < math.huge and price > 0 then
+                local party  = require("brain.policies.party")
+                local coming = 0
+                for _, mob in ipairs(snap.world.mobs or {}) do
+                    if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 then
+                        local chaser = party.chaser(snap, mob, snap.world)
+                        coming       = coming +
+                            ((chaser ~= nil and chaser.name == snap.self.name) and combat.blow(snap, mob) / mob.speed or 0)
+                    end
+                end
+                for index, tile in ipairs(tiles) do
+                    local span  = index == 1 and combat.kiting(snap, query, fought) or
+                        combat.room(snap, query, tile) * fought.speed
+                    trap[index] = coming * math.max(0, kill - span) * price
+                end
+            end
+            -- A bot that refills its bar with 공력증강 pays for a tile in the mobs' reach in the charge it cannot cast
+            -- there, as the charge costs the hp a blow then ends (recovery.strain): its hp is cheap only out of reach. The
+            -- emptier the bar the sooner that charge is cast. Priced by the hp the blows take, which a 진선's own heal
+            -- wins back for next to nothing, a 흉노 beside it spared 263,463 by a step that cost 1,170,748 of hunting, and
+            -- the poet charged there instead (online 20261121-045404, 04:58:16; user 11-21: a poet keeps out of danger,
+            -- priced by the risk of its charge where it stands).
+            local risk   = nothing(#tiles)
+            local charge = combat.buffs(snap).charge
+            local top    = snap.self.max_mp or 0
+            local need   = (charge ~= nil and top > 0) and math.max(0, 1 - (snap.self.mp or 0) / top) or 0
+            if need > 0 then
+                local recovery = require("brain.policies.recovery")
+                local death    = require("brain.policies.party").death(snap, query, snap, value.baseline(snap, query))
+                for index, tile in ipairs(tiles) do
+                    local world = setmetatable({ x = tile.x, y = tile.y }, { __index = snap.world })
+                    local view  = setmetatable({ world = world }, { __index = snap })
+                    risk[index] = need * recovery.strain(view, query) * death
+                end
+            end
+            local reach = escort.reach()
+            local kept  = far == nil or far[1] <= reach
             for index = 2, #tiles do
                 local steps = type(walks[index]) == "number" and walks[index] or false
                 -- A step off is walked in the gap between casts, so a tile reached only through a crewmate's tile is
@@ -320,11 +441,12 @@ function M.place(snap, query, budget)
                         (walled(snap, query, tiles[index]) == false or
                             query.detour(snap.world.map, member.world, snap.world, tiles[index]) ~= math.huge) and steps
                 end
-                local spared = struck[1] - struck[index]
-                local closer = costs[1] - costs[index]
-                local gain   = costs[1] + struck[1] - costs[index] - struck[index]
+                local eased  = risk[1] - risk[index]
+                local spared = struck[1] - struck[index] - lost[index] + trap[1] - trap[index] + eased
+                local closer = fought == nil and costs[1] - costs[index] or 0
+                local gain   = fought == nil and costs[1] + struck[1] - costs[index] - struck[index] + eased or spared
                 local ahead  = false
-                if steps ~= false and steps <= budget and kept then
+                if steps ~= false and steps <= extent and kept then
                     ahead = (far == nil or far[index] <= reach) and (spared > 0 or (spared == 0 and closer > 0)) and
                         (found == nil or spared > found.spared or (spared == found.spared and closer > found.closer))
                     -- Within the reach the crew's order holds wherever I stand, so the step is worth what it spares and
@@ -332,8 +454,9 @@ function M.place(snap, query, budget)
                     -- farther from the warrior cost 1,360-3,082 against 135-747 of blows spared, and the poet swung
                     -- where it stood in 40 of the 46 moments a better tile was there (online team, run 03:11, rebuilt).
                     gain  = spared + math.max(closer, 0)
-                elseif steps ~= false and steps <= budget then
-                    ahead = gain > 0 and (found == nil or gain > found.gain)
+                elseif steps ~= false and steps <= extent then
+                    ahead = gain > 0 and (fought == nil or far == nil or far[index] <= far[1]) and
+                        (found == nil or gain > found.gain)
                 end
                 if ahead then
                     found = {
@@ -342,7 +465,8 @@ function M.place(snap, query, budget)
                         steps = steps,
                         gain = gain,
                         spared = spared,
-                        closer = closer
+                        closer = closer,
+                        engaged = fought ~= nil
                     }
                 end
             end

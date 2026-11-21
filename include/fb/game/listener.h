@@ -62,7 +62,7 @@ private:
     void        send_update_appearance(fb::game::object& obj, const fb::model::appearance& appearance);
     void        send_update_appearance(fb::game::object& obj, fb::game::character& to, const fb::model::appearance& appearance);
     void        send_non_character_external(fb::game::object& me);
-    void        send_non_character_external(fb::game::object& me, fb::game::character& you);
+    void        send_non_character_external(const std::vector<fb::game::object*>& objects, fb::game::character& you);
     void        send_equipment_on(character& me, const item& item, EQUIPMENT_PARTS parts);
     // clang-format on
 
@@ -74,6 +74,7 @@ public:
     void                            on_direction(fb::game::object& me) override final;
     void                            on_show(fb::game::object& me) override final;
     void                            on_show(fb::game::object& me, fb::game::object& you) override final;
+    void                            on_show(const std::vector<fb::game::object*>& objects, fb::game::object& you) override final;
     void                            on_update_external(fb::game::object& me) override final;
     void                            on_update_external(fb::game::object& me, fb::game::object& you) override final;
     void                            on_hide(fb::game::object& me, DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT) override final;

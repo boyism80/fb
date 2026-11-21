@@ -54,6 +54,7 @@
         <button role="tab" data-tab="agents" aria-selected="false">Agent<em id="i-tab-agents"></em></button>
         <button role="tab" data-tab="results" aria-selected="false">요청 통계<em id="i-tab-results"></em></button>
         <button role="tab" data-tab="errors" aria-selected="false">오류<em class="bad" id="i-tab-errors"></em></button>
+        <button role="tab" data-tab="bots" aria-selected="false">봇 현황<em id="i-tab-bots"></em></button>
       </div>
       <div class="panel" data-panel="itab:pick">
         <div class="tools"><button class="btn sm" id="i-all">전체 선택</button><button class="btn sm" id="i-none">선택 해제</button><button class="btn sm" id="i-failed">실패만 다시 선택</button><input class="search" id="i-search" placeholder="스위트 이름 검색" aria-label="스위트 검색"></div>
@@ -73,6 +74,44 @@
         <div class="foot"><span>누적 · ms · 모든 Agent의 응답 시간 분포를 합친 값</span></div>
       </div>
       <div class="panel errs" data-panel="itab:errors" hidden id="i-errors"></div>
+      <div class="panel" data-panel="itab:bots" hidden>
+        <div class="empty" id="i-bots-empty">관찰 중인 그룹·솔로가 없습니다</div>
+        <div class="split units" id="i-bots" hidden>
+          <div class="side" role="tablist" aria-orientation="vertical" id="i-units"></div>
+          <div class="main">
+            <div class="u-top" id="i-unit-top"></div>
+            <div class="u-sum" id="i-unit-sum"></div>
+            <div class="tabs sm" role="tablist" data-tabs="ibot">
+              <button role="tab" data-tab="graph" aria-selected="true">그래프</button>
+              <button role="tab" data-tab="members" aria-selected="false">캐릭터<em id="i-unit-members-n"></em></button>
+              <button role="tab" data-tab="skills" aria-selected="false">기술 사용<em id="i-unit-skills-n"></em></button>
+              <button role="tab" data-tab="events" aria-selected="false">사건<em class="bad" id="i-unit-events-n"></em></button>
+            </div>
+            <div class="panel" data-panel="ibot:graph">
+              <div class="legend" id="i-unit-legend"></div>
+              <div class="chart-grid live">
+                <div><h3>분당 처치<b id="b1-v">-</b></h3><div class="chart" id="b1"></div></div>
+                <div><h3>분당 경험치<b id="b2-v">-</b></h3><div class="chart" id="b2"></div></div>
+                <div><h3>분당 필살기<b id="b3-v">-</b></h3><div class="chart" id="b3"></div></div>
+                <div><h3>분당 받은 회복 · 시전량 대비<b id="b4-v">-</b></h3><div class="chart" id="b4"></div></div>
+                <div><h3>분당 피해<b id="b5-v">-</b></h3><div class="chart" id="b5"></div></div>
+                <div><h3>필살기 시전 체력 · 체력 최저<b id="b6-v">-</b></h3><div class="chart" id="b6"></div></div>
+              </div>
+              <div class="band" id="i-unit-band"></div>
+            </div>
+            <div class="panel" data-panel="ibot:members" hidden>
+              <div class="mcards" id="i-unit-members"></div>
+            </div>
+            <div class="panel" data-panel="ibot:skills" hidden>
+              <div class="labels" id="i-unit-pick"></div>
+              <div class="lead2" id="i-unit-skill-note"></div>
+              <div class="tbl"><table class="skillmx"><thead><tr><th>기술 · 물약</th><th>종류</th><th class="num">누적</th><th class="num">분당</th><th></th></tr></thead><tbody id="i-unit-skills"></tbody></table></div>
+            </div>
+            <div class="panel" data-panel="ibot:events" hidden><div class="evlist" id="i-unit-events"></div></div>
+            <div class="foot"><span>2초마다 갱신 · 5초 표본 · 분당 값은 최근 60초 · 그룹은 캐릭터별 선과 합계 점선 · 받은 회복은 물약·자연 회복 포함, 시전량은 회복 기술의 공식 값</span><span>왼쪽 목록에서 하나를 고르면 그 그룹·솔로만 그림</span></div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>

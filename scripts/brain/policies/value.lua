@@ -2,6 +2,7 @@ local buyers   = require("brain.data.buyers")
 local data     = require("brain.data.combat")
 local hunting  = require("brain.data.hunting")
 local items    = require("brain.data.items")
+local magic    = require("brain.data.spells")
 local shops    = require("brain.data.shops")
 local teleport = require("brain.data.teleport")
 local combat   = require("brain.policies.combat")
@@ -15,6 +16,8 @@ local recovery = require("brain.policies.recovery")
 local score    = require("brain.policies.score")
 
 local M = {}
+
+local NEUTRAL = { defense = 0, ward = 0, resists = {}, size = "SMALL" }
 
 local sighted = setmetatable({}, { __mode = "k" })
 
@@ -157,12 +160,12 @@ end
 
 local stocks = setmetatable({}, { __mode = "k" })
 
-local function restock(snap, query, worth, kind)
+local function restock(snap, query, worth, kind, regen)
     local known = stocks[snap] or {}
     if known[kind] == nil then
-        local price = math.huge
+        local price = regen > 0 and worth.value / regen or math.huge
         local crew  = 1 + #party.members(snap)
-        for name, shop in pairs(shops) do
+        for name, shop in pairs(data.restocked[kind] and shops or {}) do
             local effect   = items[name]
             local restored = effect ~= nil and recovery.restored(snap, effect, kind) or 0
             if restored > 0 then
@@ -186,8 +189,7 @@ local function refilled(snap, query)
         return refills[snap]
     end
     local worth = M.baseline(snap, query)
-    local regen = recovery.rates(snap).mp
-    local price = math.min(regen > 0 and worth.value / regen or math.huge, restock(snap, query, worth, "mp"))
+    local price = restock(snap, query, worth, "mp", recovery.rates(snap).mp)
     refills[snap] = price
     return price
 end
@@ -334,23 +336,39 @@ function M.power(snap, query, extra)
     end)
 end
 
--- What one hit point costs to get back: the heal I cast, or else food bought, eaten and fetched like any
--- supply, at its shop price whether or not I can pay it now (money is made by hunting). Natural regeneration
--- is not a way to get it back: it is a bonus of the server, and waiting for it stalled bots for minutes.
--- The heal takes its cast as eating takes its bite, and the cheaper of the two is the price: priced by its mana
--- alone, a warrior's hp came out at 2.48 a point from its own small heal, and its poet cast 자무주 over 태양의기원
--- with the warrior at 37% (offline WA63+PO65, run 02:05).
-function M.vigor(snap, query, worth, mana)
-    local mend = recovery.heal(snap)
-    local food = restock(snap, query, worth, "hp")
-    if mend ~= nil and mend.hp > 0 then
-        return math.min(food, mend.mp / mend.hp * mana + combat.cast(snap) / 1000 * worth.value / mend.hp)
-    end
-    return food
+-- What a hit point I lack costs when I wait for it: no shop sells hp to bots (user 11-19: hunting goes on without
+-- hp supplies), so it comes back at what the crew's heals here leave over once the blows on me are covered, and the
+-- server's own recovery (recovery.natural), and a dose in my bag is worth the wait it spares. Priced at the shop, a
+-- 검황's hp cost what a 빨간시약 did, and it drank one after every 백호참 it struck from a thin bar (offline profile
+-- wrpp, user 11-17). Priced at the crew's whole heals, a 검황 under 흉노 striking for 168k a second beside three poets
+-- healing 110k took the blows where it stood instead of stepping off them, and fled at a third of its hp 17s in
+-- (offline profile wppp seed 0, run 20261119-152424).
+function M.food(snap, query, worth)
+    return restock(snap, query, worth, "hp", escort.spare(snap, query) + recovery.natural(snap))
 end
 
-function M.food(snap, query, worth)
-    return restock(snap, query, worth, "hp")
+-- What one hit point costs to get back: the heal I cast, or else the wait for it (food). The heal takes its cast as
+-- the wait takes its time, and the cheaper of the two is the price: priced by its mana alone, a warrior's hp came out
+-- at 2.48 a point from its own small heal, and its poet cast 자무주 over 태양의기원 with the warrior at 37% (offline
+-- WA63+PO65, run 02:05).
+-- The heal is the one that brings the most hp back over the time it takes, its cast or the delay before it comes
+-- back, whichever is longer: priced by 백호의희원 as if it came back every cast, a 3rd promotion poet's hp cost a third
+-- of a point of mana and the blows a 흉노 it drew off its 검황 landed on it next to nothing (user 11-20).
+function M.vigor(snap, query, worth, mana)
+    local food = M.food(snap, query, worth)
+    local cast = combat.cast(snap)
+    local mend = nil
+    local rate = 0
+    for _, heal in ipairs(combat.options(snap, NEUTRAL).heal) do
+        local time = math.max(cast, (heal.delay or 0) * 1000)
+        if heal.hp > 0 and heal.hp / time > rate then
+            mend, rate = { hp = heal.hp, mp = heal.mp, time = time }, heal.hp / time
+        end
+    end
+    if mend ~= nil then
+        return math.min(food, mend.mp / mend.hp * mana + mend.time / 1000 * worth.value / mend.hp)
+    end
+    return food
 end
 
 local plains = setmetatable({}, { __mode = "k" })
@@ -379,17 +397,35 @@ end
 -- to a warrior of 1516: it cast 건곤대나이 97 times and drank 174 doses in 100 seconds (online 061552; user 11-16: a
 -- warrior or rogue spends its strike whenever it beats a swing).
 function M.strike(snap, query, worth)
-    local base  = M.refill(snap, query, worth)
-    local doses = recovery.doses(snap, "mp")
-    local dose  = #doses > 0 and doses[#doses].amount or recovery.purchasable(snap, "mp")
-    if recovery.spells(snap).charge ~= nil or dose <= 0 then
+    local base   = M.refill(snap, query, worth)
+    local doses  = recovery.doses(snap, "mp")
+    local dose   = #doses > 0 and doses[#doses].amount or recovery.purchasable(snap, "mp")
+    -- A crewmate here that pours its mana into mine (공력주입) fills my bar for the casts of its own refill, 공력증강
+    -- until it lands, so a point of mine costs no more than that refill spread over my bar (user 11-19: with 공력주입
+    -- the striker's mana is free to spend). A strike that drains its bar is poured nothing (aid.transfers).
+    local poured = math.huge
+    for _, member in ipairs(recovery.draining(snap) and {} or party.members(snap)) do
+        local charge = member.self.ghost == false and member.world.map == snap.world.map and combat.buffs(member).charge or
+            nil
+        for _, learned in ipairs(charge ~= nil and charge.chance > 0 and member.spells or {}) do
+            local spell = magic.spells[learned.name]
+            if spell ~= nil and spell.role == "TRANSFER" then
+                poured = math.min(poured, (1 + 1 / charge.chance) * combat.cast(member) / 1000 * worth.value /
+                    math.max(snap.self.max_mp or 0, 1))
+            end
+        end
+    end
+    if recovery.spells(snap).charge ~= nil then
         return base
+    end
+    if dose <= 0 then
+        return math.min(base, poured)
     end
     local drink = ((snap.pace or {}).use or 0) / 1000 * worth.value / dose
     local bag   = ((snap.bag.capacity or 0) - 2) * recovery.carriable(snap, "mp")
     local plan  = party.plan(snap, query)
     local trip  = plan ~= nil and #plan.floors > 0 and ground.servicing(snap, query, plan.floors[1]) or 0
-    return base + drink + (bag > 0 and trip * worth.value / bag or 0)
+    return math.min(base + drink + (bag > 0 and trip * worth.value / bag or 0), poured)
 end
 
 local manas = {}

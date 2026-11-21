@@ -99,18 +99,20 @@ function M.widen(raw_reach, perilous, shunned, origin)
     return base
 end
 
+-- A crossing costs its wait and sail at least, more than most walks, so a ferry is only walked to where the walk
+-- that way can still come out cheaper: asked of every crossing, each route asked three walks for one, and the walks a
+-- crossing could never beat took a quarter of the decisions' time (offline profile trio3 and wrpp, run 20261119-133022).
 function M.bridge(raw_route, dest, perilous, shunned, origin)
-    local direct = raw_route(dest, perilous, shunned, origin)
-    local best = direct
+    local best = raw_route(dest, perilous, shunned, origin)
     local rank = level_of(origin)
     for _, route in ipairs(data.routes) do
-        if rank >= route.min_level then
+        if rank >= route.min_level and (best == nil or route.cost < best.cost) then
             local to_board = raw_route({
                 map = route.board.map,
                 x = route.board.x,
                 y = route.board.y,
             }, perilous, shunned, origin)
-            if to_board ~= nil then
+            if to_board ~= nil and (best == nil or (to_board.cost or 0) + route.cost < best.cost) then
                 local from_land = raw_route(dest, perilous, shunned, {
                     map = route.land.map,
                     x = route.land.x,

@@ -1,24 +1,40 @@
-local tree     = require("brain.tree")
-local raise    = require("brain.policies.raise")
-local aid      = require("brain.tasks.aid")
-local together = require("brain.trees.together")
+local tree    = require("brain.tree")
+local raise   = require("brain.policies.raise")
+local aid     = require("brain.tasks.aid")
+local restore = require("brain.trees.restore")
 
-local act, pick, when = tree.act, tree.pick, tree.when
+local act, pick = tree.act, tree.pick
 
 local M = {}
 
 M.rescue = act("AID", aid.urgent, "rescue", aid.worth("urgent"))
 
+-- A heal a crewmate cannot wait for is weighed against the 공력증강 that fills the bar it would come from
+-- (restore.refill): put first, three 진선 at 3,000-30,000 mana with no mob beside them healed their dying 검황 1,000 at a
+-- time for 15s and never charged (online 20261121-030327, 03:08:35-50; user 11-21: a bar emptied by 백호의희원 is
+-- charged at once).
+local function wanted(snap, facts)
+    return aid.urgent(snap, facts) ~= nil
+end
+
+M.urgent = tree.when(wanted, pick({ M.rescue, restore.refill }, tree.compared, "urgent"), "urgent")
+
 M.save = act("AID", aid.save, "save", aid.saved)
 
 M.raise = act("AID", raise.cast, "raise", raise.raised)
 
+-- A heal comes before a walk: the walk toward the crew is walked in the gap between casts (decide.idle), and when
+-- nothing is left to heal, after the leader (hunt). Weighed as one more answer beside the heals, the walk took the cast,
+-- and five 진선 following their 검황 19 tiles across 흉노족4 healed 0 to 5 times in 20s each while two of them stood at
+-- 21% and 46% of their bars (online 20261120-203417, 20:37:45-20:38:05; user 11-21: healing comes before walking).
 M.care = pick({
     M.raise,
     act("AID", aid.offer("heal"), "heal", aid.worth("heal")),
     act("AID", aid.offer("debuff"), "debuff", aid.worth("debuff")),
     act("AID", aid.offer("ward"), "ward", aid.worth("ward")),
-    when(together.supporting, act("FIELD", together.close, "close", together.close_worth)),
+    act("AID", aid.offer("aura"), "aura", aid.worth("aura")),
+    act("AID", aid.offer("taunt"), "taunt", aid.worth("taunt")),
+    act("AID", aid.offer("transfer"), "transfer", aid.worth("transfer")),
 }, tree.compared, "care")
 
 M.tend = pick({
@@ -26,7 +42,9 @@ M.tend = pick({
     act("AID", aid.offer("heal"), "heal", aid.spared("heal")),
     act("AID", aid.offer("debuff"), "debuff", aid.spared("debuff")),
     act("AID", aid.offer("ward"), "ward", aid.spared("ward")),
-    when(together.supporting, act("FIELD", together.close, "close", together.close_worth)),
+    act("AID", aid.offer("aura"), "aura", aid.spared("aura")),
+    act("AID", aid.offer("taunt"), "taunt", aid.spared("taunt")),
+    act("AID", aid.offer("transfer"), "transfer", aid.spared("transfer")),
 }, tree.compared, "tend")
 
 return M

@@ -41,6 +41,56 @@ local function affordable(snap, query, entry)
         (snap.self.money or 0) >= entry.money + missing.price and stocked(snap, query, missing), missing
 end
 
+local function unknown(snap)
+    local known = {}
+    for _, learned in ipairs(snap.spells or {}) do
+        known[learned.name] = true
+    end
+    for name in pairs(snap.record.memory.untaught or {}) do
+        known[name] = true
+    end
+    return known
+end
+
+local function standing(snap, query)
+    local rate = 0
+    for _, entry in ipairs(ground.standing(snap, query)) do
+        if ground.reachable(snap, query, entry.candidate) then
+            rate = math.max(rate, entry.rate)
+        end
+    end
+    return rate
+end
+
+local function taught(snap, query, name, entry)
+    -- Always measured: a per-decision budget used to skip this, so the same state planned a lesson on one tick and
+    -- dropped it on the next.
+    return memo.get(taughts, snap.self.name, score.signature(snap, ""), name, function()
+        local after = ground.choose(lessons.taught(snap, name, entry), query)
+        return after ~= nil and after.rate or 0
+    end)
+end
+
+-- The grounds that set what a lesson is worth, the best I stand on now and the best each lesson I may take opens, are
+-- worked out on the planning thread with the plan (supply.needs): ranked in the decision, they held the bot's thread
+-- for seconds at a time (online 20261121-102558).
+function M.learned(snap, query)
+    local found = { rate = standing(snap, query), taught = {} }
+    if snap.self.ghost == false and job.masters[snap.self.class] ~= nil then
+        local known = unknown(snap)
+        for _, entry in ipairs(learning[snap.self.class] or {}) do
+            if entry.level <= snap.self.level then
+                for _, name in ipairs(entry.names) do
+                    if known[name] == nil then
+                        found.taught[name] = taught(snap, query, name, entry)
+                    end
+                end
+            end
+        end
+    end
+    return found
+end
+
 local function plan(snap, query)
     if plans[snap] ~= nil then
         return plans[snap] or nil
@@ -48,19 +98,10 @@ local function plan(snap, query)
     local best   = nil
     local basket = {}
     if snap.self.ghost == false and job.masters[snap.self.class] ~= nil then
-        local known = {}
-        for _, learned in ipairs(snap.spells or {}) do
-            known[learned.name] = true
-        end
-        for name in pairs(snap.record.memory.untaught or {}) do
-            known[name] = true
-        end
-        local rate = 0
-        for _, entry in ipairs(ground.standing(snap, query)) do
-            if ground.reachable(snap, query, entry.candidate) then
-                rate = math.max(rate, entry.rate)
-            end
-        end
+        local known   = unknown(snap)
+        local made    = party.pin(snap) == nil and require("brain.planner").latest(snap, query) or nil
+        local learned = made ~= nil and made.learned or nil
+        local rate    = learned ~= nil and learned.rate or standing(snap, query)
         for _, entry in ipairs(learning[snap.self.class] or {}) do
             local ready, missing = affordable(snap, query, entry)
             if ready then
@@ -71,12 +112,8 @@ local function plan(snap, query)
                 end
                 for _, name in ipairs(entry.names) do
                     if known[name] == nil then
-                        -- Always measured: a per-decision budget used to skip this, so the same state planned
-                        -- a lesson on one tick and dropped it on the next.
-                        local reached = memo.get(taughts, snap.self.name, score.signature(snap, ""), name, function()
-                            local after = ground.choose(lessons.taught(snap, name, entry), query)
-                            return after ~= nil and after.rate or 0
-                        end)
+                        local reached = learned ~= nil and (learned.taught[name] or 0) or
+                        taught(snap, query, name, entry)
                         -- Affordable already (affordable), a lasting gain pays its price in the end: the biggest
                         -- gain first, and when to walk for it is weighed apart (worth), as gear is (outfit).
                         local gain    = math.max(0, reached - rate)

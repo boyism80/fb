@@ -1,5 +1,9 @@
 local M = {}
 
+local combat = require("brain.data.combat")
+
+local SCREEN = { width = 2 * combat.sight.x + 1, height = 2 * combat.sight.y + 1 }
+
 local State = {}
 State.__index = State
 
@@ -142,6 +146,11 @@ function Life:clan()
     return nil
 end
 
+function Life:group()
+    local finder = self.inner.world.group
+    return finder ~= nil and finder(self.inner) or nil
+end
+
 function Life:weapon()
     local inner = self.inner
     if inner.arm == nil then
@@ -195,14 +204,39 @@ function Life:gain(...)
     end
 end
 
-function Life:nears(kind, points)
+function Life:nears(kind, points, height)
     local inner = self.inner
     local found = {}
-    if points == nil then
-        points = {}
-        for _, offset in ipairs({ { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }) do
-            table.insert(points, { inner.x + offset[1], inner.y + offset[2] })
+    if type(points) == "number" then
+        for object in pairs(inner.world.map.objects) do
+            if object ~= inner and (kind == nil or object:is(kind)) and math.abs(object.x - inner.x) <= points and
+                math.abs(object.y - inner.y) <= height then
+                table.insert(found, object)
+            end
         end
+        table.sort(found, function(left, right)
+            return (left.oid or 0) < (right.oid or 0)
+        end)
+        for index, object in ipairs(found) do
+            found[index] = object.facade
+        end
+        return found
+    end
+    if points == nil then
+        for object in pairs(inner.world.map.objects) do
+            if object ~= inner and (kind == nil or object:is(kind)) and
+                math.abs(object.x // SCREEN.width - inner.x // SCREEN.width) <= 1 and
+                math.abs(object.y // SCREEN.height - inner.y // SCREEN.height) <= 1 then
+                table.insert(found, object)
+            end
+        end
+        table.sort(found, function(left, right)
+            return (left.oid or 0) < (right.oid or 0)
+        end)
+        for index, object in ipairs(found) do
+            found[index] = object.facade
+        end
+        return found
     end
     for _, point in ipairs(points) do
         for _, object in ipairs(inner.world.map:at(point[1], point[2], kind)) do
@@ -226,7 +260,8 @@ function Life:target(...)
 end
 
 function Life:isbuff(...)
-    for _, name in ipairs({ ... }) do
+    for _, entry in ipairs({ ... }) do
+        local name = type(entry) == "table" and entry.label or entry
         if self.inner.buffs[name] ~= nil then
             return true
         end
@@ -234,8 +269,8 @@ function Life:isbuff(...)
     return false
 end
 
-function Life:buff(spell, seconds)
-    return self.inner.world:buff(self.inner, spell, seconds)
+function Life:buff(spell, seconds, caster)
+    return self.inner.world:buff(self.inner, spell, seconds, caster ~= nil and caster.inner or nil)
 end
 
 function Life:unbuff(name)
@@ -400,7 +435,7 @@ end
 
 local function stat(object, field)
     local inner = object.inner
-    return ((inner.stats or {})[field] or 0) + ((inner.buffed or {})[field] or 0)
+    return ((inner.abilities or {})[field] or 0) + ((inner.grown or {})[field] or 0) + ((inner.buffed or {})[field] or 0)
 end
 
 function Life:str()

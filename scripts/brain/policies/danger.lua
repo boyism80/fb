@@ -62,7 +62,7 @@ function M.revival(snap, query, map)
     return revivals[key] * (snap.pace.step or data.walk) * 2 / 1000
 end
 
-function M.loss(snap, query, worth)
+function M.loss(snap, query, worth, away)
     local levels = growth[snap.self.class]
     local now    = levels ~= nil and levels[snap.self.level] or nil
     local after  = levels ~= nil and levels[snap.self.level + 1] or nil
@@ -77,7 +77,7 @@ function M.loss(snap, query, worth)
             wear = wear + (item ~= nil and item.price or 0) * data.penalty.durability
         end
     end
-    return exp + M.revival(snap, query) * worth.value + wear * worth.exchange
+    return exp + away * worth.value + wear * worth.exchange
 end
 
 function M.combine(chances)
@@ -97,7 +97,7 @@ local function team(snap, query, crew)
     return crew or escort.present(snap, query)
 end
 
-function M.winnable(snap, query, mob, crew)
+function M.fought(snap, query, mob, crew)
     local helpers       = team(snap, query, crew)
     local key           = helpers ~= nil and helpers.key or ""
     verdicts[snap]      = verdicts[snap] or {}
@@ -109,14 +109,23 @@ function M.winnable(snap, query, mob, crew)
             math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) }, "|")
     end
     if cached[slot] == nil then
-        local context, fought = escort.context(snap, query, mob, helpers, nil, recovery.rates(snap).hp)
+        -- A mob in sight is fought as a strike at it would weigh the fight (battle.ahead), stepping off the blows of
+        -- all that cannot keep up with me: weighed without the step off, a 검황 beside its poets at 13% of its hp fled
+        -- the 흉노전사 crowding it with a free tile to step to (brain unit test; user 11-19: stepping off, none of them
+        -- lands a blow). The kinds a plan weighs from afar are weighed as before.
+        local ahead           = mob.x ~= nil and require("brain.policies.battle").ahead(snap, query, mob) or nil
+        local context, fought = escort.context(snap, query, mob, helpers, nil, recovery.rates(snap).hp, ahead)
         local result          = fought or survival.fight(snap, query, mob, context)
         if mob.oid ~= nil then
             result = survival.joined(snap, query, mob, context, result)
         end
-        cached[slot] = result.ending > 0
+        cached[slot] = result
     end
     return cached[slot]
+end
+
+function M.winnable(snap, query, mob, crew)
+    return M.fought(snap, query, mob, crew).ending > 0
 end
 
 function M.penalty(snap)
@@ -129,8 +138,19 @@ function M.penalty(snap)
     return (after.exp - now.exp) * data.penalty.exp
 end
 
+-- A walk keeps off a kind that seeks me where I cannot beat it, and where beating it takes more of the hunt's time
+-- than its kill brings: the walk is not the hunt (user 11-19: won only over a long time, it is walked around where the
+-- hunt is not the goal; stepping off its blows, a level 10 warrior beat a 까만소 of 30,000 hp in minutes).
 function M.hostile(snap, query, mob)
-    return combat.seeks(mob) and M.winnable(snap, query, mob) == false
+    if not combat.seeks(mob) then
+        return false
+    end
+    local fight = M.fought(snap, query, mob)
+    if fight.ending <= 0 then
+        return true
+    end
+    local worth = require("brain.policies.value").baseline(snap, query)
+    return combat.gain(mob, snap) < fight.time / 1000 * worth.value
 end
 
 -- The walker keeps off the tiles beside these mobs at every step, wherever they stand by then. They are

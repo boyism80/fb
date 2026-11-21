@@ -152,6 +152,125 @@ local function seen(actor, mate)
         math.abs(mate.me.y - actor.me.y) <= data.sight.y
 end
 
+local function cheapest(spells, test)
+    local found = nil
+    for _, learned in ipairs(spells or {}) do
+        local spell = magic.spells[learned.name]
+        if spell ~= nil and test(spell) and type(spell.mp or 0) == "number" then
+            found = math.min(found or math.huge, spell.mp or 0)
+        end
+    end
+    return found
+end
+
+local function heals_others(spell)
+    return spell.role == "HEAL" and spell.self ~= true and type(spell.hp) == "number"
+end
+
+local function weakens(spell)
+    return spell.role == "DEBUFF" and spell.stats ~= nil and spell.paralysis ~= true and spell.blind ~= true
+end
+
+local function guards(spell)
+    return spell.role == "BUFF" and spell.trigger == "EMERGENCY" and spell.self ~= false
+end
+
+local function casting(decision)
+    return decision ~= nil and (decision.kind == ACTION.CAST or
+        (decision.kind == ACTION.ATTACK and decision.maneuver ~= nil and decision.maneuver.kind == MANEUVER.CAST))
+end
+
+local function marked(snap, oid)
+    local names = require("brain.policies.combat").marks(snap, oid)
+    for _, profile in ipairs(snap.party or {}) do
+        local shared = profile.battle
+        if type(shared) == "table" and shared.oid == oid then
+            for name in pairs(shared.applied or {}) do
+                names[name] = true
+            end
+        end
+    end
+    return names
+end
+
+local function bare(actor, snap, crew)
+    for _, learned in ipairs(actor.spells or {}) do
+        local spell = magic.spells[learned.name]
+        if spell ~= nil and weakens(spell) and (spell.mp or 0) <= (actor.me.mp or 0) then
+            for _, mate in ipairs(crew) do
+                for _, mob in pairs(seen(actor, mate) and actor.active.mobs or {}) do
+                    if mob.dead ~= true and mob.locked == mate.me and
+                        math.abs(mob.x - mate.me.x) + math.abs(mob.y - mate.me.y) == 1 and
+                        marked(snap, mob.oid)[learned.name] == nil then
+                        return true
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function free_tile(actor)
+    local me  = actor.me
+    local map = actor.active.map
+    if map.vacant == nil then
+        return nil
+    end
+    for _, offset in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+        local x, y = me.x + offset[1], me.y + offset[2]
+        if map:vacant(x, y) then
+            local near = false
+            for _, mob in pairs(actor.active.mobs) do
+                near = near or (mob.dead ~= true and math.abs(mob.x - x) + math.abs(mob.y - y) <= 1)
+            end
+            if near == false then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function struck_by(actor, snap, crew, state)
+    local me    = actor.me
+    local now   = {}
+    local guard = cheapest(actor.spells, guards)
+    for _, mob in pairs(actor.active.mobs) do
+        if mob.dead ~= true and mob.locked == me and math.abs(mob.x - me.x) + math.abs(mob.y - me.y) == 1 then
+            now[mob] = true
+            if state.struck_by[mob] == nil then
+                local damaged = mob.damaged or {}
+                local mine, hitter, gap = (damaged[me] or { damage = 0 }).damage, 0, nil
+                for _, mate in ipairs(crew) do
+                    if mend(mate.spells) < mend(actor.spells) then
+                        hitter = math.max(hitter, (damaged[mate.me] or { damage = 0 }).damage)
+                        if mate.active == actor.active then
+                            local steps = math.abs(mate.me.x - me.x) + math.abs(mate.me.y - me.y)
+                            gap = math.min(gap or steps, steps)
+                        end
+                    end
+                end
+                actor:emit({
+                    kind   = "struck",
+                    mob    = mob.label,
+                    oid    = mob.oid,
+                    map    = actor.active.map.id,
+                    mine   = mine,
+                    hitter = hitter,
+                    cause  = mine > 0 and mine >= hitter and "mine" or (hitter > 0 and "switched" or "untouched"),
+                    gap    = gap,
+                    free   = free_tile(actor),
+                    guard  = guard ~= nil and guard <= (me.mp or 0) and
+                        require("brain.policies.combat").invincible(snap) <= 0,
+                    hp     = me.hp,
+                })
+            end
+        end
+    end
+    state.struck_by = now
+end
+
 function M.check(actor, snap, decision)
     local state  = actor.rules or { open = {}, worst = {} }
     actor.rules  = state
@@ -182,9 +301,9 @@ function M.check(actor, snap, decision)
     end
 
     local mine   = alive and mend(actor.spells) or 0
-    local healer = #crew > 0 and mine > hurt(actor.spells)
+    local healer = #crew > 0 and mine > 0 and mine > hurt(actor.spells)
     for _, mate in ipairs(crew) do
-        healer = healer and mine > mend(mate.spells)
+        healer = healer and mine >= mend(mate.spells)
     end
     local striker = alive and knows(snap.spells, strikes)
     local hunting = alive and ground.floor_at(actor.active.map.id) ~= nil
@@ -204,7 +323,22 @@ function M.check(actor, snap, decision)
         drawn         = drawn or (target ~= nil and target.locked == mate.me)
     end
 
+    local idle = false
+    if healer then
+        state.struck_by = state.struck_by or {}
+        struck_by(actor, snap, crew, state)
+        local fight = require("brain.policies.combat")
+        local least = cheapest(actor.spells, heals_others)
+        local ready = least ~= nil and least <= (me.mp or 0) and fight.can_cast(snap) and fight.cooldown(snap) <= 0
+        local hurt_crew = (me.hp or 0) < (me.max_hp or 0)
+        for _, mate in ipairs(crew) do
+            hurt_crew = hurt_crew or (seen(actor, mate) and (mate.me.hp or 0) < (mate.me.max_hp or 0))
+        end
+        idle = ready and casting(decision) == false and (hurt_crew or (hunting and bare(actor, snap, crew)))
+    end
+
     local swing = snap.pace.swing or data.swing
+    M.note(actor, "cast_idle", idle, kind)
     M.note(actor, "apart", apart)
     M.note(actor, "rooted_left", rooted)
     M.note(actor, "healer_struck", healer and struck > 0 and hitter, struck)

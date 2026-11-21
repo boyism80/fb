@@ -93,8 +93,17 @@ local function assisted(mob, assist)
 end
 
 function M.core(snap, query, mob, context)
+    local ahead  = context.ahead and {
+        crew = (context.support or 0) / 1000,
+        crowd = context.crowd ~= nil and context.crowd.pressure or 0,
+        chase = context.crowd ~= nil and context.crowd.chase or 0,
+        kite = context.ahead.kite,
+        stake = context.ahead.stake,
+        ready = context.ahead.ready,
+        regen = context.ahead.regen
+    } or nil
     local result = combat.outcome(snap, query, assisted(mob, context.assist), context.density, context.aid,
-        context.crowd ~= nil and context.crowd.extra or nil)
+        context.crowd ~= nil and context.crowd.extra or nil, ahead)
     local spent  = result.spent or 0
     if (context.speed or 0) > 0 then
         local own   = result.time < math.huge and 1 / result.time or 0
@@ -104,6 +113,9 @@ function M.core(snap, query, mob, context)
         if own == 0 and combat.hits(mob) and (mob.speed or 0) > 0 then
             hurt = combat.blow(snap, mob) / mob.speed * kill
         end
+        -- The strikes I repeat through my fight are cast for the share of it I fight, as the blows land: the one I
+        -- open with is cast whatever my crew ends.
+        spent = spent - (result.cycled or 0) * (1 - share)
         result = { time = kill, taken = hurt + spent, healed = result.healed * share, drained = result.drained * share }
     end
     return { time = result.time, taken = result.taken, healed = result.healed, drained = result.drained, spent = spent }
@@ -124,16 +136,20 @@ function M.settle(snap, mob, context, result)
             p_die = 1
         }
     end
-    local taken  = result.taken + crowd.pressure * time
-    local healed = math.min(taken, result.healed + (context.support or 0) * time / 1000)
-    local left   = (snap.self.mp or 0) - (result.drained or 0)
-    local mend   = nil
+    -- The fight ahead of the blow I strike now already holds the crew's heals, the blows of those closing in and my
+    -- own heals in the order they come (combat.outcome): counted here again, the crew's heals paid for its strikes
+    -- and its blows twice (user 11-19: one count of the heals).
+    local counted = context.ahead ~= nil
+    local taken   = result.taken + (counted and 0 or crowd.pressure * time)
+    local healed  = math.min(taken, result.healed + (counted and 0 or (context.support or 0) * time / 1000))
+    local left    = (snap.self.mp or 0) - (result.drained or 0)
+    local mend    = nil
     for _, choice in ipairs(combat.options(snap, NEUTRAL).heal) do
         if choice.hp > 0 and choice.mp > 0 and (mend == nil or choice.hp / choice.mp > mend.hp / mend.mp) then
             mend = choice
         end
     end
-    while mend ~= nil and taken - healed >= snap.self.hp and left >= mend.mp do
+    while not counted and mend ~= nil and taken - healed >= snap.self.hp and left >= mend.mp do
         healed = healed + mend.hp
         left   = left - mend.mp
     end
@@ -152,8 +168,11 @@ function M.settle(snap, mob, context, result)
     end
     healed          = math.min(taken, healed)
     local low, high = combat.spread(snap, mob)
-    local average   = (low + high) / 2
-    local hits      = average > 0 and (taken - spent) / average or 0
+    -- The blows are counted at a blow's mean with its criticals (combat.blow), which combat.reaches weighs again: counted
+    -- at the mean without them, a fight's blows came out a fifth more, and a death was seen in fights a warrior swung
+    -- through with 99 hp to spare (brain unit probe, 11-19; user 11-19: a bug).
+    local blow      = combat.blow(snap, mob)
+    local hits      = blow > 0 and (taken - spent) / blow or 0
     return {
         time    = time,
         taken   = taken,
@@ -228,7 +247,8 @@ local function approach(snap)
                 table.insert(found, {
                     oid = seen.oid,
                     reached = math.max(0, distance - data.reach) * seen.speed,
-                    pressure = pressure(snap, seen)
+                    pressure = pressure(snap, seen),
+                    keeps = seen.speed <= (snap.pace.step or data.walk)
                 })
             end
         end
@@ -237,22 +257,27 @@ local function approach(snap)
     return found
 end
 
+-- What those closing in deal while the fight lasts, and the part of it from those that keep up with my steps (chase),
+-- which no step off sheds (combat.outcome).
 function M.contact(snap, mob, time)
     local burden = 0
     local extra  = 0
+    local chase  = 0
     for _, seen in ipairs(approach(snap)) do
         if seen.oid ~= mob.oid then
             local share = time == math.huge and 1 or time > 0 and math.max(0, time - seen.reached) / time or 0
             extra       = extra + share
             burden      = burden + share * seen.pressure
+            chase       = chase + (seen.keeps and share * seen.pressure or 0)
         end
     end
     local room = data.adjacent - 1
     if extra > room then
         burden = burden * room / extra
+        chase  = chase * room / extra
         extra  = room
     end
-    return { extra = extra, pressure = burden }
+    return { extra = extra, pressure = burden, chase = chase }
 end
 
 -- The fight again with those that close in while it lasts. With no one closing in it is the fight already worked

@@ -30,7 +30,7 @@ end
 
 local function offers(snap, kind)
     local found = {}
-    for name, shop in pairs(shops) do
+    for name, shop in pairs(data.restocked[kind] and shops or {}) do
         local effect = items[name]
         local amount = effect ~= nil and recovery.restored(snap, effect, kind) or 0
         if amount > 0 and shop.price <= (snap.self.money or 0) then
@@ -234,12 +234,24 @@ local function evaluate(snap, query, kind)
     }
 end
 
+-- What the stock is worth to the hunt, worked out on the planning thread with the plan: weighed in the decision, the
+-- grounds a refilled, a dry and a broke crew of seven would choose took the rogue of the crew 4 to 10s on its bot's
+-- thread at the rally of 흉노족3-2, every bot of that thread unanswered meanwhile, and the server cut a 검황 sharing it
+-- for no answer within 5s (online 20261121-083555 and 102558; planner: a decision never works a plan out itself).
+function M.needs(snap, query)
+    return { mp = evaluate(snap, query, "mp") or false, hp = evaluate(snap, query, "hp") or false }
+end
+
 local function demand(snap, query, kind)
     if kind == "mp" and (recovery.least(snap) == nil or (recovery.rates(snap).mp > 0 and recovery.spare(snap) <= 0)) then
         return nil
     end
     if kind == "hp" and healed(snap) then
         return nil
+    end
+    local made = party.pin(snap) == nil and require("brain.planner").latest(snap, query) or nil
+    if made ~= nil and made.needs ~= nil then
+        return made.needs[kind] or nil
     end
     local base = table.concat({ score.signature(snap, ""), snap.world.map }, "|")
     local team = {}

@@ -72,6 +72,8 @@ function M.new(globals)
     env.debug = function()
         return false
     end
+    env.broadcast = function()
+    end
     for name, value in pairs(globals or {}) do
         env[name] = value
     end

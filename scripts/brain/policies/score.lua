@@ -42,6 +42,40 @@ local function fastest(choices, regen, rate, accept)
     return best
 end
 
+-- The heals a poet keeps up on its crew are its quickest heal with no wait between casts, cast every cast, and each heal
+-- with a wait cast once the wait is over in the place of one of those casts, at the pace its wait allows: with
+-- 공력증강 refilling the mana, a heal with a wait comes back each time it is ready (user 11-20). Kept up by its quickest
+-- heal alone, three 진인 healed their 검황 90k a second by 신령의기원 and none of their 백호의희원, a fight with one
+-- 흉노평민 came out 165s long, and the 검황 fled its first fight on every seed (offline profile wppp, run
+-- 20261119-180713).
+local function mixed(choices, field, regen, rate, recovered)
+    local best = 0
+    for _, choice in ipairs(choices) do
+        if (choice.delay or 0) <= 0 then
+            best = math.max(best, sustained(choice, field, regen, rate, recovered))
+        end
+    end
+    local each  = best / rate
+    local total = best
+    for _, choice in ipairs(choices) do
+        if (choice.delay or 0) > 0 then
+            total = total + math.max(0, sustained(choice, field, regen, rate, recovered) -
+                each * math.min(rate, 1 / choice.delay))
+        end
+    end
+    return total
+end
+
+local function kept_up(choices, regen, rate)
+    local others = {}
+    for _, choice in ipairs(choices) do
+        if choice.others then
+            table.insert(others, choice)
+        end
+    end
+    return mixed(others, "hp", regen, rate)
+end
+
 local function affordable(choice, mp)
     if choice == nil then
         return 0
@@ -191,12 +225,60 @@ local function kept(snap)
     return byself[key]
 end
 
+local lapses = setmetatable({}, { __mode = "k" })
+
+local function waits(name)
+    local data = magic.spells[name]
+    return data ~= nil and data.delay ~= nil
+end
+
+local function lapsed(source, listed)
+    if source == nil then
+        return nil
+    end
+    local found = lapses[source]
+    if found ~= nil then
+        return found
+    end
+    found = source
+    for key, value in pairs(source) do
+        if waits(listed and value or key) then
+            found = {}
+            break
+        end
+    end
+    if found ~= source and listed then
+        for _, name in ipairs(source) do
+            if not waits(name) then
+                table.insert(found, name)
+            end
+        end
+    elseif found ~= source then
+        for name, ms in pairs(source) do
+            if not waits(name) then
+                found[name] = ms
+            end
+        end
+    end
+    lapses[source] = found
+    return found
+end
+
+-- Rested is the bot after a rest, and the reuse waits running now are over by then. Kept in it, a ground swept while
+-- the poets' 백호의희원 were on their delays barred 1576 for good, for the sweeps are kept by the crew's builds and not
+-- by their waits, and a crew of four stood on an emptied 1575 for 250s (offline wrpp seed 2, 20261118-110556).
 function M.rested(snap, mode)
     local state  = mode or recovery.reserve(snap)
     local mp     = state == "REFILL" and recovery.ceiling(snap) or 0
     local full   = setmetatable({ hp = snap.self.max_hp, mp = mp }, { __index = snap.self })
     local spells = mode == "DRY" and kept(snap) or snap.spells
-    return setmetatable({ self = full, mode = state, spells = spells }, { __index = snap })
+    return setmetatable({
+        self = full,
+        mode = state,
+        spells = spells,
+        buffs = lapsed(snap.buffs, true),
+        buff_left = lapsed(snap.buff_left, false),
+    }, { __index = snap })
 end
 
 local signatures = setmetatable({}, { __mode = "k" })
@@ -261,10 +343,13 @@ function M.capability(snap, query, extra)
     local single    = strongest(options.offense, "damage", function(choice)
         return magic.spells[choice.name].role == "ATTACK" and magic.spells[choice.name].drain ~= true
     end)
-    local area      = strongest(options.offense, "damage", function(choice)
-        return magic.spells[choice.name].role == "AREA"
-    end)
-    local mends     = { table.unpack(options.heal) }
+    local area      = 0
+    for _, choice in ipairs(options.offense) do
+        if magic.spells[choice.name].role == "AREA" then
+            area = math.max(area, sustained(choice, "damage", regen, rate, recovered))
+        end
+    end
+    local mends = { table.unpack(options.heal) }
     for _, choice in ipairs(options.group) do
         table.insert(mends, choice)
     end
@@ -281,7 +366,7 @@ function M.capability(snap, query, extra)
     return {
         dps      = {
             single = melee + sustained(single, "damage", regen, rate, recovered),
-            area   = sustained(area, "damage", regen, rate, recovered),
+            area   = area,
             melee  = melee,
         },
         burst    = math.max(opener ~= nil and opener.damage or 0, nuke),
@@ -295,13 +380,41 @@ function M.capability(snap, query, extra)
         ehp      = snap.self.hp / guard,
         hps      = {
             self   = fastest(options.heal, regen, rate, function() return true end),
-            others = fastest(mends, regen, rate, function(choice) return choice.others end),
+            others = kept_up(mends, regen, rate),
             stock  = affordable(others, snap.self.mp or 0),
         },
         supply   = supplies(snap),
         refill   = refill,
         mobility = mobility(snap),
     }
+end
+
+-- What a bot deals a mob a second at its attacks kept up: its swing, and its strikes and attack spells mixed as its
+-- heals are (kept_up), its strongest with no wait cast every cast and each with a wait cast once the wait is over in
+-- the place of one of those casts, each paced by what it spends against what comes back, mana by regen, 공력증강 and
+-- doses, hp by its own recovery and the heals it is given. Told by the sustained spell alone (capability), a 진인 at
+-- 2085 a second outdid a 검황 at 1869, whose 백호참 was not in it; kept up, a 검황 deals about 15만 by 백호참, a 귀검
+-- 13만 by 백호검무, a 현인 45만 by 헬파이어 and a 진인 1,600 by 화염주 (offline profiles wrpp and wmpp, run
+-- 20261120-141311). Kept up by its one strongest attack, a 현인 counted nothing of what it casts while 헬파이어 waits
+-- (user 11-21).
+function M.expected(snap, query, mob, healed)
+    local options = fight.options(snap, mob)
+    local refill  = recovery.rates(snap)
+    local mana    = refill.mp + recovery.refilling(snap, "mp")
+    local blood   = refill.hp + recovery.refilling(snap, "hp") + (healed or 0)
+    local attacks = {}
+    for _, choice in ipairs(options.strike) do
+        table.insert(attacks,
+            { damage = choice.damage, hp = -(choice.hp or 0), mp = choice.mp or 0, delay = choice.delay })
+    end
+    for _, choice in ipairs(options.offense) do
+        local role = magic.spells[choice.name].role
+        if role == "ATTACK" or role == "AREA" then
+            table.insert(attacks, choice)
+        end
+    end
+    return fight.strike(snap, query, mob) * 1000 / combat.swing +
+        mixed(attacks, "damage", mana, 1000 / fight.cast(snap), blood)
 end
 
 -- A bot fights from a mob's side when nothing it does from afar outdoes its blow there, a heal on a crewmate counted

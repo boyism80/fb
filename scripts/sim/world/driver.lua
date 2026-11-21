@@ -21,18 +21,21 @@ local recovery      = require("brain.policies.recovery")
 local supply        = require("brain.tasks.supply")
 local fight         = require("brain.policies.combat")
 local value         = require("brain.policies.value")
+local travel        = require("brain.policies.travel")
 local facts         = require("sim.facts")
 local engine        = require("sim.world.engine")
 local json          = require("sim.world.json")
 local town          = require("sim.world.town")
 local spells        = require("sim.world.spells")
 local why           = require("sim.world.why")
+local magic         = require("brain.data.spells")
 
 local M = {}
 
-local LIMIT = 80
-local OIDS  = 1000000
-local PING  = 5000
+local LIMIT  = 80
+local OIDS   = 1000000
+local PING   = 5000
+local SCREEN = { width = 2 * combat.sight.x + 1, height = 2 * combat.sight.y + 1 }
 
 local function copy(value)
     if type(value) ~= "table" then
@@ -137,6 +140,47 @@ function Session:world(map)
     })
     world.share = function(killer, exp)
         self:share(world, killer, exp)
+    end
+    world.group = function(life)
+        local owner = self.owners[life]
+        local group = owner ~= nil and self:group(owner) or nil
+        if group == nil then
+            return nil
+        end
+        local function ordered()
+            local found = {}
+            for member in pairs(group.members) do
+                table.insert(found, member)
+            end
+            table.sort(found, function(left, right)
+                if (left == group.leader) ~= (right == group.leader) then
+                    return left == group.leader
+                end
+                return left.me.label < right.me.label
+            end)
+            return found
+        end
+        return {
+            members = function()
+                local names = {}
+                for _, member in ipairs(ordered()) do
+                    table.insert(names, member.me.label)
+                end
+                return names
+            end,
+            nears = function(_, _, point)
+                local found = {}
+                for _, member in ipairs(ordered()) do
+                    local me = member.me
+                    if member.active == world and me.dead == false and
+                        math.abs(me.x // SCREEN.width - point[1] // SCREEN.width) <= 1 and
+                        math.abs(me.y // SCREEN.height - point[2] // SCREEN.height) <= 1 then
+                        table.insert(found, me.facade)
+                    end
+                end
+                return found
+            end,
+        }
     end
     world:advance(self.clock)
     self.worlds[map] = world
@@ -765,7 +809,7 @@ function Actor:snapshot()
         }
     end
     local names, profiles, leader = self:members()
-    return {
+    return fight.cover({
         self = self_,
         buffs = self:buffs(),
         buff_left = self:buff_left(),
@@ -780,7 +824,7 @@ function Actor:snapshot()
         group = names,
         leader = leader,
         party = profiles,
-    }
+    })
 end
 
 function Actor:cloaked()
@@ -803,7 +847,9 @@ function Actor:buff_left()
     for _, timers in ipairs({ self.me.buffs, self.me.delays }) do
         for name, timer in pairs(timers) do
             local ends = type(timer) == "table" and timer.expires or timer
-            left[name] = math.max(left[name] or 0, ends - self.clock)
+            if ends > self.clock then
+                left[name] = math.max(left[name] or 0, ends - self.clock)
+            end
         end
     end
     return left
@@ -973,6 +1019,34 @@ function Actor:engage(oid, steps, leeway, via)
     local mob, ended = self:sighted(oid)
     if mob == nil then
         return ended
+    end
+    local waits = 0
+    if math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) > 1 and (mob.data.speed or 0) > 0 then
+        local snap = self:snapshot()
+        for _, view in ipairs(snap.world.mobs or {}) do
+            if view.oid == oid and view.x ~= nil then
+                local chaser = self:main(function()
+                    return party.chaser(snap, view, snap.world)
+                end)
+                waits = chaser ~= nil and chaser.name == snap.self.name and
+                    math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) - 1 or 0
+            end
+        end
+    end
+    while waits > 0 and self.me.dead == false do
+        local x, y  = mob.x, mob.y
+        local limit = self.clock + mob.data.speed
+        while self.clock < limit and mob.x == x and mob.y == y and self.me.dead == false and self.me.hp >= start do
+            self:advance(self.pace.step)
+            mob, ended = self:sighted(oid)
+            if mob == nil then
+                return ended
+            end
+        end
+        if self.me.hp < start then
+            return "STRUCK"
+        end
+        waits = (mob.x == x and mob.y == y) and 0 or waits - 1
     end
     if math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) ~= 1 then
         local goal  = { x = mob.x, y = mob.y }
@@ -1186,9 +1260,9 @@ function Actor:threatened(kinds, braved)
     return barred, seen
 end
 
-function Actor:braving(goal, seen, braved, braves)
+function Actor:braving(goal, seen, braved, braves, target)
     local world = self.active
-    local path  = braves ~= nil and world.map:route(self.me, goal, true) or nil
+    local path  = braves ~= nil and world.map:route(self.me, goal, true, nil, target) or nil
     if path == nil then
         return false
     end
@@ -1224,6 +1298,7 @@ function Actor:walk(dest, kinds, braves)
     kinds        = kinds or {}
     local braved = {}
     local aim    = { map = world.map.id, x = dest.x, y = dest.y, range = dest.range }
+    local target = { x = dest.x, y = dest.y }
     if self.rooted ~= nil and self.clock >= self.rooted.from and self.clock < self.rooted.to then
         self.memory.blocked = { at = self.clock, since = self.rooted.from, map = world.map.id, dest = aim }
         return false, "BLOCKED"
@@ -1232,13 +1307,13 @@ function Actor:walk(dest, kinds, braves)
         return math.abs(x - dest.x) + math.abs(y - dest.y) <= range
     end
     local function way(barred)
-        local open  = dest.leeway ~= nil and world.map:route(self.me, goal, true) or nil
+        local open  = dest.leeway ~= nil and world.map:route(self.me, goal, true, nil, target) or nil
         local most  = open ~= nil and #open + dest.leeway or math.huge
-        local round = world.map:route(self.me, goal, nil, barred)
+        local round = world.map:route(self.me, goal, nil, barred, target)
         if round ~= nil and #round <= most then
             return round
         end
-        local bare = world.map:route(self.me, goal, true, barred)
+        local bare = world.map:route(self.me, goal, true, barred, target)
         return bare ~= nil and #bare <= most and bare or nil
     end
     local function barring(open, seen)
@@ -1263,7 +1338,7 @@ function Actor:walk(dest, kinds, braves)
     end
     local function outwait(barred, seen)
         local path = nil
-        local open = world.map:route(self.me, goal, true)
+        local open = world.map:route(self.me, goal, true, nil, target)
         while path == nil and next(barred) ~= nil and open ~= nil do
             local pace, before, beside = math.huge, {}, false
             local watched              = barring(open, seen)
@@ -1290,13 +1365,13 @@ function Actor:walk(dest, kinds, braves)
             end
             barred, seen = self:threatened(kinds, braved)
             path         = way(barred)
-            open         = world.map:route(self.me, goal, true)
+            open         = world.map:route(self.me, goal, true, nil, target)
         end
         return path, "BLOCKED"
     end
     local function stalled()
         local _, seen = self:threatened(kinds, braved)
-        if self:braving(goal, seen, braved, braves) then
+        if self:braving(goal, seen, braved, braves, target) then
             local barred = self:threatened(kinds, braved)
             local path   = way(barred)
             if path ~= nil then
@@ -1310,7 +1385,7 @@ function Actor:walk(dest, kinds, braves)
     end
     local barred, seen = self:threatened(kinds, braved)
     local path         = way(barred)
-    if path == nil and next(barred) ~= nil and world.map:route(self.me, goal, true) ~= nil then
+    if path == nil and next(barred) ~= nil and world.map:route(self.me, goal, true, nil, target) ~= nil then
         local reason
         path, reason = outwait(barred, seen)
         if path == nil and reason == "THREATENED" then
@@ -1354,9 +1429,14 @@ function Actor:walk(dest, kinds, braves)
         if path[index] == nil then
             break
         end
-        if world:move(self.me, path[index]) == false then
-            local around = world.map:route(self.me, goal, nil, barred)
-            local open   = dest.leeway ~= nil and world.map:route(self.me, goal, true) or nil
+        local vx, vy = world.map:step(self.me.x, self.me.y, path[index])
+        local moved  = world:move(self.me, path[index])
+        if moved == false and self:vault(vx, vy, target) then
+            path  = way(barred) or {}
+            index = 1
+        elseif moved == false then
+            local around = world.map:route(self.me, goal, nil, barred, target)
+            local open   = dest.leeway ~= nil and world.map:route(self.me, goal, true, nil, target) or nil
             local longer = around ~= nil and open ~= nil and #around > #open + dest.leeway
             if longer then
                 around = nil
@@ -1379,7 +1459,12 @@ function Actor:walk(dest, kinds, braves)
             walked = walked + 1
             self:advance(self.pace.step)
             self:publish()
-            if self.me.hp < hp or self.me.dead then
+            local warp = self.me.dead == false and world.map:warp(self.me.x, self.me.y, self.me.level) or nil
+            if warp ~= nil and self:cross(warp.dest, warp.ax, warp.ay) == false then
+                return false, "NO_GRID"
+            elseif warp ~= nil then
+                return true, "HOPPED"
+            elseif self.me.hp < hp or self.me.dead then
                 return true, "ATTACKED"
             elseif (dest.steps or 0) > 0 and walked >= dest.steps then
                 return true, "ARRIVED"
@@ -1418,6 +1503,34 @@ function Actor:yielded(direction, remaining, crew)
     return false, false, crew
 end
 
+function Actor:vault(x, y, aim)
+    local world    = self.active
+    local standing = false
+    for _, object in ipairs(world.map:at(x, y)) do
+        standing = standing or world.mobs[object.oid] == object or world.characters[object] == true
+    end
+    local ambush = false
+    for _, learned in ipairs(self.base.spells or {}) do
+        local data = magic.spells[learned.name]
+        ambush     = ambush or (data ~= nil and data.role == "AMBUSH" and (data.mp or 0) <= (self.me.mp or 0))
+    end
+    if standing == false or ambush == false or aim == nil or aim.x == nil then
+        return false
+    end
+    local snap = self:snapshot()
+    local over = self:main(function()
+        return battle.vault_toward(snap, facts.bind(self.mind, snap), x, y, aim.x, aim.y)
+    end)
+    if over == nil then
+        return false
+    end
+    local fx, fy = self.me.x, self.me.y
+    self:face({ x = x, y = y })
+    self:cast(over.maneuver.slot, nil, false)
+    self:publish()
+    return self.me.x ~= fx or self.me.y ~= fy
+end
+
 function Actor:clear(direction, aim)
     local world = self.active
     local x, y  = world.map:step(self.me.x, self.me.y, direction)
@@ -1443,29 +1556,6 @@ function Actor:clear(direction, aim)
         detail = detail,
         by = { x = x, y = y }
     }
-    for _, object in ipairs(world.map:at(x, y)) do
-        if world.mobs[object.oid] == object then
-            local snap = self:snapshot()
-            for _, mob in ipairs(snap.world.mobs) do
-                if mob.oid == object.oid then
-                    local choice = self:main(function()
-                        return battle.choose(snap, facts.bind(self.mind, snap), mob)
-                    end)
-                    if choice ~= nil then
-                        self:attack({
-                            oid = mob.oid,
-                            maneuver = choice.maneuver,
-                            key = choice.key,
-                            opener = choice.opener,
-                            debuff = choice.debuff,
-                            moves = choice.moves
-                        })
-                        return true, "ATTACKED"
-                    end
-                end
-            end
-        end
-    end
     return false, "BLOCKED"
 end
 
@@ -1480,7 +1570,7 @@ function Actor:travel(dest)
     local here  = self.active.map.id
     local snap  = self:snapshot()
     local kinds = {}
-    for _, id in ipairs(self:main(function()
+    for _, id in ipairs(dest.placed and {} or self:main(function()
         return danger.threats(snap, facts.bind(self.mind, snap))
     end)) do
         kinds[id] = true
@@ -1498,14 +1588,45 @@ function Actor:travel(dest)
         end)
     end
     if dest.map == here and dest.x ~= nil then
-        return self:walk(dest, kinds, braves)
-    end
-    local maps = dest.maps or { dest.map }
-    for _, map in ipairs(maps) do
-        if map == here then
+        while self.clock < self.ends and self.me.dead == false do
+            local now          = self:snapshot()
+            local jump, detour = self:weigh_leap(now, dest)
+            if jump ~= nil and self:leap(now, detour, jump) == false then
+                return false, "NO_GRID"
+            elseif jump ~= nil and travel.landing_ends(dest) then
+                return true, "JUMPED"
+            elseif jump == nil and self.active.map.id ~= dest.map then
+                local hopped, reason = self:exit({ dest.map }, dest.leeway, detour, kinds, braves)
+                if hopped == false or reason ~= "ARRIVED" then
+                    return hopped, reason
+                end
+            elseif jump == nil then
+                local walked, reason = self:walk(dest, kinds, braves)
+                if reason ~= "HOPPED" then
+                    return walked, reason
+                end
+            end
+        end
+        return false, "INTERRUPTED"
+    else
+        local maps = dest.maps or { dest.map }
+        for _, map in ipairs(maps) do
+            if map == here then
+                return true, "ARRIVED"
+            end
+        end
+        local jump, detour = self:weigh_leap(snap, dest)
+        if jump ~= nil and self:leap(snap, detour, jump) == false then
+            return false, "NO_GRID"
+        elseif jump ~= nil then
             return true, "ARRIVED"
+        else
+            return self:exit(maps, dest.leeway, detour, kinds, braves)
         end
     end
+end
+
+function Actor:weigh_leap(snap, dest)
     local detour = { closed = {}, perilous = {}, shunned = {}, spent = self.memory.spent_leaps or {} }
     local jump   = self:main(function()
         local bound = facts.bind(self.mind, snap)
@@ -1516,48 +1637,47 @@ function Actor:travel(dest)
         end
         detour.perilous = risky and {} or party.perilous(snap, bound)
         detour.shunned  = risky and {} or danger.shunned(snap, bound)
-        return go.choose(snap, bound, { maps = maps }, detour)
+        return go.choose(snap, bound, dest, detour)
     end)
-    if jump == nil and self.options.guard and detour.leaving then
-        for _, entry in ipairs(detour.jumps or {}) do
-            if entry.via == "CARDINAL" then
-                self:violate("no_leap")
+    return jump, detour
+end
+
+function Actor:leap(snap, detour, jump)
+    local chosen = detour.jumps[jump.index]
+    if chosen.item ~= nil then
+        for _, item in ipairs(self.bag.items) do
+            if item.name == chosen.item and item.count > 0 then
+                item.count = item.count - 1
+                break
+            end
+        end
+    else
+        for _, spell in ipairs(teleports.spells) do
+            if spell.name == chosen.spell then
+                self.me.mp = math.max(0, self.me.mp - (spell.mp or 0))
             end
         end
     end
-    if jump ~= nil then
-        local chosen = detour.jumps[jump.index]
-        if chosen.item ~= nil then
-            for _, item in ipairs(self.bag.items) do
-                if item.name == chosen.item and item.count > 0 then
-                    item.count = item.count - 1
-                    break
-                end
-            end
-        else
-            for _, spell in ipairs(teleports.spells) do
-                if spell.name == chosen.spell then
-                    self.me.mp = math.max(0, self.me.mp - (spell.mp or 0))
-                end
-            end
-        end
-        self:close("LEFT")
-        self:leave("MOVED")
-        self.active:remove(self.me)
-        self.transit = true
-        self:advance(fight.cast(snap))
-        self.transit = false
-        if chosen.via == "RANDOM" and chosen.to ~= nil then
-            jump.dest = chosen.to[math.random(1, #chosen.to)]
-            jump.x    = nil
-            jump.y    = nil
-        end
-        if self:enter(jump.dest, jump.x, jump.y) == false then
-            self.departed = jump.dest
-            return false, "NO_GRID"
-        end
-        return true, "ARRIVED"
+    self:close("LEFT")
+    self:leave("MOVED")
+    self.active:remove(self.me)
+    self.transit = true
+    self:advance(fight.cast(snap))
+    self.transit = false
+    if chosen.via == "RANDOM" and chosen.to ~= nil then
+        jump.dest = chosen.to[math.random(1, #chosen.to)]
+        jump.x    = nil
+        jump.y    = nil
     end
+    if self:enter(jump.dest, jump.x, jump.y) == false then
+        self.departed = jump.dest
+        return false
+    end
+    return true
+end
+
+function Actor:exit(maps, leeway, detour, kinds, braves)
+    local here  = self.active.map.id
     local route = self:main(function()
         return self.mind:route(nil, { maps = maps }, {
             perilous = detour.perilous,
@@ -1571,41 +1691,55 @@ function Actor:travel(dest)
     local spent = 0
     if exit ~= nil and exit.x ~= nil then
         spent = (math.abs(exit.x - self.me.x) + math.abs(exit.y - self.me.y)) * self.pace.step
-        local walked, reason = self:walk({ map = here, x = exit.x, y = exit.y, range = 0, leeway = dest.leeway }, kinds,
+        local walked, reason = self:walk({ map = here, x = exit.x, y = exit.y, range = 0, leeway = leeway }, kinds,
             braves)
         if self.me.dead then
             return false, "DIED"
-        end
-        if reason == "ATTACKED" or reason == "ALERTED" then
+        elseif reason == "ATTACKED" or reason == "ALERTED" then
             return true, reason
-        end
-        if walked == false then
+        elseif reason == "HOPPED" then
+            return true, "ARRIVED"
+        elseif walked == false then
             return false, reason
         end
     end
-    self:close("LEFT")
-    self:leave("MOVED")
-    self.active:remove(self.me)
-    local destination, x, y = route.dest, route.x, route.y
+    local entered = false
     if exit ~= nil and exit.dest ~= nil and exit.ax ~= nil then
-        destination, x, y = exit.dest, exit.ax, exit.ay
-        self.transit = true
-        local gap = hosted(self.active.map.id) ~= hosted(destination) and self.options.transfer or 0
-        self:advance(gap)
-        engine.rest(self.me, gap)
-        self.transit = false
+        entered = self:cross(exit.dest, exit.ax, exit.ay)
     else
+        self:close("LEFT")
+        self:leave("MOVED")
+        self.active:remove(self.me)
         self.transit = true
         local remaining = math.max(0, route.cost * self.pace.step - spent)
         self:advance(remaining)
         engine.rest(self.me, remaining)
         self.transit = false
+        entered = self:enter(route.dest, route.x, route.y)
+        if entered == false then
+            self.departed = route.dest
+        end
     end
-    if self:enter(destination, x, y) == false then
-        self.departed = destination
+    if entered == false then
         return false, "NO_GRID"
     end
     return true, "ARRIVED"
+end
+
+function Actor:cross(map, x, y)
+    self:close("LEFT")
+    self:leave("MOVED")
+    self.active:remove(self.me)
+    self.transit = true
+    local gap = hosted(self.active.map.id) ~= hosted(map) and self.options.transfer or 0
+    self:advance(gap)
+    engine.rest(self.me, gap)
+    self.transit = false
+    if self:enter(map, x, y) == false then
+        self.departed = map
+        return false
+    end
+    return true
 end
 
 function Actor:arrival(map)
@@ -1750,8 +1884,9 @@ function Actor:settle(task, done, reason, elapsed)
         return
     end
     local record        = self.failures[task] or { failures = 0 }
-    local grown         = record.failures > 0 and record.level ~= self.base.self.level
-    record.failures     = grown and 1 or record.failures + 1
+    local fresh         = record.failures > 0 and
+        (record.level ~= self.base.self.level or record.map ~= self.active.map.id)
+    record.failures     = fresh and 1 or record.failures + 1
     record.reason       = reason
     record.at           = self.clock
     record.duration     = math.max(elapsed, 100)
@@ -1838,7 +1973,7 @@ function Actor:think()
         if described(decision) ~= described(fresh) then
             if self.options.alarm ~= nil then
                 local file = io.open(self.options.alarm .. ".audit.txt", "a")
-                file:write(string.format("%s %s t=%d map=%s %s,%s live=%s cold=%s\n",
+                file:write(string.format("%s %s t=%.0f map=%s %s,%s live=%s cold=%s\n",
                     tostring(self.options.scene or "solo"),
                     tostring(self.base.self.name), self.clock, tostring(snap.world.map), tostring(snap.world.x),
                     tostring(snap.world.y), described(decision), described(fresh)))
@@ -1870,7 +2005,7 @@ function Actor:think()
                     package.loaded[name] = module
                 end
                 local file = io.open(self.options.alarm .. ".trace.txt", "a")
-                file:write(string.format("== %s %s t=%d\n", tostring(self.options.scene or "solo"),
+                file:write(string.format("== %s %s t=%.0f\n", tostring(self.options.scene or "solo"),
                     tostring(self.base.self.name),
                     self.clock))
                 for _, line in ipairs(trace.compare(warm, ok and cold or { tostring(cold) })) do
@@ -1968,7 +2103,14 @@ function Actor:run()
         local action, revisit = self:main(function()
             return self:think()
         end)
-        self.decisions        = self.decisions + 1
+        local escaping        = action ~= nil and action.task == "ESCAPE"
+        if escaping and self.escaping ~= true and self.options.alarm ~= nil then
+            moments.spill(self,
+                string.format("%s.flee.%s.%s.%.0f.moments", self.options.alarm, tostring(self.options.tag),
+                    (string.gsub(self.base.self.name or "", "[^%w_]", "_")), self.clock))
+        end
+        self.escaping  = escaping
+        self.decisions = self.decisions + 1
         if action ~= nil and action.task ~= nil then
             self.tasks[action.task] = (self.tasks[action.task] or 0) + 1
         end
@@ -2087,13 +2229,21 @@ function M.prepare(profile, options)
     return base
 end
 
-function M.stocked(capacity)
+function M.stocked(capacity, stock)
     local bag = { items = {}, used = 0, capacity = capacity }
     local add = function(name, count)
         if bag.used < capacity then
             bag.used = bag.used + 1
             table.insert(bag.items, { slot = bag.used, name = name, count = count })
         end
+    end
+    if stock ~= nil then
+        for _, entry in ipairs(stock) do
+            for _ = 1, entry.copies or 1 do
+                add(entry.name, entry.count)
+            end
+        end
+        return bag
     end
     add("노란비서", 100)
     for _ = 1, 10 do
@@ -2317,7 +2467,7 @@ function M.team(mind, profiles, options, ground)
                     base.self[key] = value
                 end
                 if entry.prepared then
-                    base.bag     = M.stocked(base.bag.capacity)
+                    base.bag     = M.stocked(base.bag.capacity, entry.stock)
                     base.spells  = M.versed(base.spells or {})
                     base.self.hp = (entry.overrides or {}).hp or base.self.max_hp
                     base.self.mp = (entry.overrides or {}).mp or base.self.max_mp

@@ -2394,6 +2394,7 @@
   "유인": {
    "mp": 50,
    "role": "TAUNT",
+   "buff_time": 5,
    "id": 1004,
    "type": "TARGET"
   },

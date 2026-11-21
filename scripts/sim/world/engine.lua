@@ -1,3 +1,4 @@
+local balance = require("brain.data.balance")
 local growth  = require("brain.data.growth")
 local hunting = require("brain.data.hunting")
 local mapping = require("sim.world.map")
@@ -9,10 +10,11 @@ local M = {}
 
 local RULES = {
     tick = 100,
+    concast = 1000,
     lock = 5000,
     switch = { melee = 1.1, ranged = 1.3 },
     flee = 0.2,
-    recovery = { hp = { every = 10000, rate = 0.005 }, mp = { every = 25000, rate = 0.02 } },
+    recovery = balance.recovery,
     limit = 3.3,
 }
 
@@ -50,6 +52,9 @@ function M.new(options)
     world.runtime   = runtime.new({
         siege_active = function()
             return false
+        end,
+        name2spell = function(name)
+            return spells.model(world, name)
         end,
     })
     world.on_attack = world.runtime.load("interaction.lua").on_attack
@@ -168,7 +173,7 @@ function M.character(world, snap, query)
         hit_value = snap.self.hit or 0,
         dam_value = snap.self.dam or 0,
         regen = snap.self.regen or 0,
-        stats = M.stats(snap),
+        abilities = M.stats(snap),
         promotion = snap.self.promotion or 0,
         resists = {},
         arm = weapon(item, enums),
@@ -599,13 +604,17 @@ end
 function BEHAVIORS.INERT()
 end
 
-function World:buff(object, model, seconds)
+function World:buff(object, spell, seconds, caster)
+    local model = type(spell) == "string" and spells.model(self, spell) or spell
+    if model == nil then
+        return false
+    end
     local existing = object.buffs[model.label]
     if existing ~= nil then
         existing.expires = self.now + seconds * 1000
         return true
     end
-    object.buffs[model.label] = { model = model, expires = self.now + seconds * 1000 }
+    object.buffs[model.label] = { model = model, expires = self.now + seconds * 1000, caster = caster }
     spells.hook(self, object.facade, model, "on_buff")
     return true
 end
@@ -622,6 +631,33 @@ function World:unbuff(object, name)
     object.buffs[name] = nil
     spells.hook(self, object.facade, buff.model, "on_unbuff")
     return true
+end
+
+function World:concast(object)
+    local names = {}
+    for name in pairs(object.buffs) do
+        table.insert(names, name)
+    end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local buff   = object.buffs[name]
+        local script = buff ~= nil and object.dead == false and self.now < buff.expires and
+            spells.script(self, buff.model.key) or nil
+        if script ~= nil and script.on_concast ~= nil then
+            local caster = buff.caster ~= nil and buff.caster.world == self and buff.caster.facade or nil
+            script.on_concast(object.facade, caster, {
+                time = function(_, seconds)
+                    if seconds == nil then
+                        return math.max(0, buff.expires - self.now) // 1000
+                    end
+                    buff.expires = self.now + seconds * 1000
+                end,
+                model = function()
+                    return buff.model
+                end,
+            })
+        end
+    end
 end
 
 function World:expire(object)
@@ -737,6 +773,21 @@ function World:advance(duration)
             for character in pairs(self.characters) do
                 self:recover(character)
                 self:expire(character)
+            end
+            if self.now % RULES.concast == 0 then
+                local lives = {}
+                for _, mob in ipairs(order) do
+                    table.insert(lives, mob)
+                end
+                for character in pairs(self.characters) do
+                    table.insert(lives, character)
+                end
+                table.sort(lives, function(left, right)
+                    return (left.oid or 0) < (right.oid or 0)
+                end)
+                for _, life in ipairs(lives) do
+                    self:concast(life)
+                end
             end
         end
     end

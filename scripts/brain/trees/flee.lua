@@ -44,9 +44,6 @@ local function can_walk_now(snap)
         snap.now - blocked.at >= require("brain.policies.combat").cast(snap)
 end
 
-M.notified = when(escape.able, when(crew_notified, when(not_fleeing_myself, when(can_walk_now,
-    flee("CREW", notice_mob, certain)))), "notified")
-
 local function fatal_mob(snap, facts)
     return danger.fatal(snap, facts)
 end
@@ -120,14 +117,23 @@ local function stranded(snap)
     return recovery.stranded(snap)
 end
 
+local beset = when(struck, when(hitter_near, choose({
+    when(burst_lethal, when(cannot_lift, flee("IMMINENT", escape.adjacent_hitter, certain))),
+    when(doomed, flee("DOOMED", escape.adjacent_hitter, doom)),
+    when(stranded, when(below_outrun, flee("STRANDED", escape.adjacent_hitter, certain))),
+})))
+
+-- A crewmate's flight calls me out to the entrance the group meets at (escape.flee), and my own life at stake under
+-- the blows on me sends me out at once first, to any town, as the call did when it went to any town in haste: put
+-- after the call, the walk to the entrance would stand for the flight that doom asks for.
+local called = choose({ beset, flee("CREW", notice_mob, certain) })
+
+M.notified = when(escape.able, when(crew_notified, when(not_fleeing_myself, when(can_walk_now, called))), "notified")
+
 M.flee = when(escape.able, choose({
-    when(crew_notified, flee("CREW", notice_mob, certain)),
+    when(crew_notified, called),
     when(fatal_near, when(unrecoverable, when(off_plan, when(not_passing, flee("FATAL", fatal_mob, fatal_chance))))),
-    when(struck, when(hitter_near, choose({
-        when(burst_lethal, when(cannot_lift, flee("IMMINENT", escape.adjacent_hitter, certain))),
-        when(doomed, flee("DOOMED", escape.adjacent_hitter, doom)),
-        when(stranded, when(below_outrun, flee("STRANDED", escape.adjacent_hitter, certain))),
-    }))),
+    beset,
     when(hemmed_in, flee("HEMMED", escape.hemmed, certain)),
 }), "flee")
 

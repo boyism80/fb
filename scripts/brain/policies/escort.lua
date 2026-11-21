@@ -16,6 +16,7 @@ function M.member(profile)
         kept      = profile.kept,
         gear      = profile.gear or {},
         buffs     = profile.buffs or {},
+        buff_left = profile.buff_left,
         bag       = profile.bag or { items = {}, used = 0, capacity = 0 },
         pace      = profile.pace or {},
         world     = { map = profile.world.map, x = profile.world.x, y = profile.world.y, mobs = {}, items = {} },
@@ -46,6 +47,10 @@ function M.member(profile)
         joined    = profile.joined,
         leashed   = profile.leashed,
         looted    = profile.looted or 0,
+        healed    = profile.healed,
+        landing   = profile.landing,
+        spare     = profile.spare,
+        need      = profile.need,
     }
 end
 
@@ -55,7 +60,7 @@ function M.efficacy(strong)
     return strong.hps.others / math.max(strong.dps.single, 1e-9)
 end
 
--- The share of the hp the crew loses that is a healer's to restore: what the crewmates who heal at less cost to their
+-- The share of the hp the crew lacks that is a healer's to restore: what the crewmates who heal at less cost to their
 -- strikes than it does (efficacy) keep up with of the blows on all of them is theirs, and it is owed only the rest. With
 -- them keeping up with every blow, the hp its heals give back are theirs to give anyway, and so is what its mana is
 -- worth in heals (value.fuel): only the death a heal may spare meanwhile stays its own (aid.heals). Counted for every
@@ -64,10 +69,11 @@ end
 -- every strike outweighed by heals its poet was making (online 20261115-185734). Counted for any healer whatever its
 -- cost, two poets would each leave the warrior to the other; counted for one cast of theirs, a mage beside its poet
 -- still owned 85% of a warrior's half bar (brain unit test). Healers alike in it share the work (user 11-16: two poets
--- heal together, a mage beside a poet strikes, a mage alone does both).
+-- heal together, a mage beside a poet strikes, a mage alone does both). The better healers' heals go along, as the hp
+-- a crewmate already lacks is weighed by how long they take to fill it (aid.heals).
 local owes = setmetatable({}, { __mode = "k" })
 
-function M.owed(snap, query, healer, crew)
+local function owing(snap, query, healer, crew)
     local known = owes[snap]
     if known == nil then
         known      = {}
@@ -89,11 +95,26 @@ function M.owed(snap, query, healer, crew)
                 taken = taken + fight.pressure(snap, member, 1000)
             end
         end
-        known[name] = kept <= 0 and 1 or math.max(0, 1 - kept / math.max(taken, 1e-9))
+        local share = kept <= 0 and 1 or math.max(0, 1 - kept / math.max(taken, 1e-9))
+        known[name] = { share = share, demand = share * taken, kept = kept }
     end
     return known[name]
 end
 
+function M.owed(snap, query, healer, crew)
+    local found = owing(snap, query, healer, crew)
+    return found.share, found.kept
+end
+
+-- The hp a second my crew in sight loses that is mine to heal (owed).
+function M.demand(snap, query, healer, crew)
+    return owing(snap, query, healer, crew).demand
+end
+
+-- The crew heals me by all it keeps up, its heals on a cooldown at their pace among them, beside me now as in a plan:
+-- 공력증강 refills the mana, so a heal on a cooldown comes back each time it is ready (user 11-20). Counted by its heals
+-- with no cooldown beside me alone, a 검황 and its poets on 흉노족 weighed a fight the plan held safe as lost and
+-- fled their first fight on every seed (offline profiles wrpp and wppp, run 20261119-172855).
 function M.crew(members, query)
     local keys  = {}
     local heals = {}
@@ -261,7 +282,29 @@ function M.center(snap)
 end
 
 function M.ready(crew, window)
-    return crew ~= nil and math.min(crew.heal * window / 1000, crew.stock) or 0
+    return crew ~= nil and math.min(crew.heal * math.max(0, window - (crew.delay or 0)) / 1000, crew.stock) or 0
+end
+
+-- The hp a second the crewmates beside me heal me by. A crewmate's own view posts it (party.profile), as my view
+-- of it has no crew of its own: counted from there, a poet weighed its warrior's hp as if no heal ever reached it.
+function M.healing(snap, query)
+    if snap.party == nil then
+        return snap.healed or 0
+    end
+    local crew = M.present(snap, query)
+    return crew ~= nil and crew.heal or 0
+end
+
+-- What of those heals is left once the blows on me are covered, those beside me and those of the mobs closing in
+-- (survival.contact): the hp a second they bring me back while I fight. Left with the blows beside me alone, a 검황
+-- that had just stepped off the 흉노 crowding it looked to its poets as if no blow reached it, and they cast 지진
+-- while it sank to a third of its bar (offline profile wppp seed 0, run 20261119-161838).
+function M.spare(snap, query)
+    if snap.party == nil then
+        return snap.spare or 0
+    end
+    local closing = survival.contact(snap, {}, 1000).pressure * 1000
+    return math.max(0, M.healing(snap, query) - fight.pressure(snap, snap, 1000) - closing)
 end
 
 function M.present(snap, query)
@@ -276,6 +319,59 @@ function M.present(snap, query)
         presents[snap] = #found > 0 and M.crew(found, query) or false
     end
     return presents[snap] or nil
+end
+
+-- The mana a poet keeps back past what its own strike and charge need, for what may come before a 공력증강 lands: the
+-- heals that keep alive the crewmates whose blows outweigh their hp meanwhile, and a 금강불체 where the hp the charge
+-- costs leaves me under the blows (user 11-18: charged only from an empty bar, a failed roll left the crew no heal and
+-- the guard no mana, and poets died of their own charges, online 16:18 and 04:59). With nothing at stake it is
+-- nothing, and the charge is cast as before.
+local spared = setmetatable({}, { __mode = "k" })
+local NEUTRAL = { defense = 0, ward = 0, resists = {}, size = "SMALL" }
+
+function M.margin(snap, query)
+    if spared[snap] ~= nil then
+        return spared[snap]
+    end
+    local charge = fight.buffs(snap).charge
+    local extra  = 0
+    if charge ~= nil and charge.chance > 0 then
+        local window  = fight.cast(snap) / charge.chance
+        local options = fight.options(snap, NEUTRAL)
+        local heals   = {}
+        for _, choice in ipairs(options.heal) do
+            if choice.others then
+                table.insert(heals, choice)
+            end
+        end
+        for _, choice in ipairs(options.group) do
+            table.insert(heals, choice)
+        end
+        local top = snap.self.max_mp or 0
+        for _, member in ipairs((M.present(snap, query) or { members = {} }).members) do
+            local short = member.self.ghost == false and fight.pressure(snap, member, window) - (member.self.hp or 0) or
+                0
+            if short > 0 then
+                local pool = math.huge
+                for _, choice in ipairs(heals) do
+                    local data = magic.spells[choice.name]
+                    if data ~= nil and type(data.hp) == "function" and top > 0 then
+                        local full = data.hp({ mp = top, hp = snap.self.hp, crew = 1 })
+                        pool       = full > 0 and math.min(pool, short * top / full) or pool
+                    elseif choice.hp > 0 and choice.mp > 0 then
+                        pool = math.min(pool, math.ceil(short / choice.hp) * choice.mp)
+                    end
+                end
+                extra = extra + (pool < math.huge and pool or 0)
+            end
+        end
+        local guard = fight.buffs(snap).emergency
+        if guard ~= nil and guard.chance > 0 and recovery.exposed(snap, query) then
+            extra = extra + math.min(top, guard.mp / guard.chance)
+        end
+    end
+    spared[snap] = extra
+    return extra
 end
 
 function M.complete(snap, query)
@@ -303,6 +399,32 @@ function M.coming(snap, query)
         end
     end
     return #(snap.party or {}) > 0
+end
+
+-- The crewmates beside me, or else those on their way to me, whose heals start once they are here (delay): counted
+-- only once beside me, a 검황 a second ahead of its two poets on a new floor weighed every blow as a fight to the
+-- death alone and cast 동귀어진 from its full bar (offline profile wmpp seed 2, 192.79s, run 20261119-190721; user
+-- 11-20: the vanguard keeps alive until its crew comes).
+local backings = setmetatable({}, { __mode = "k" })
+
+function M.backing(snap, query)
+    if backings[snap] == nil then
+        local found  = M.present(snap, query)
+        local coming = {}
+        local delay  = 0
+        for _, profile in ipairs(found == nil and snap.party or {}) do
+            local member = M.member(profile)
+            if arriving(snap, member) then
+                table.insert(coming, member)
+                delay = math.max(delay, member.arrives - snap.now)
+            end
+        end
+        if found == nil and #coming > 0 then
+            found = setmetatable({ delay = delay }, { __index = M.crew(coming, query) })
+        end
+        backings[snap] = found or false
+    end
+    return backings[snap] or nil
 end
 
 local gaps = {}
@@ -343,7 +465,7 @@ end
 -- Each member's mana goes by the time it fights and the share of its heals it casts, kept by its name: told only
 -- by whoever led the plan, a rogue beside its poet weighed its mana potions by the poet's 24.77 a second (brain unit
 -- probe, rogue50 beside poet65).
-local function arrange(snap, query, mob, crew, density, own, share)
+local function arrange(snap, query, mob, crew, density, own, share, ahead)
     local support = share * crew.heal
     local aid     = (support + own) / 1000
     local speed   = 0
@@ -368,7 +490,8 @@ local function arrange(snap, query, mob, crew, density, own, share)
         support = support,
         share = share,
         assist = crew.assist,
-        drains = drains
+        drains = drains,
+        ahead = ahead
     }
 end
 
@@ -376,17 +499,33 @@ local function clamp(value)
     return math.max(0, math.min(1, value))
 end
 
-function M.context(snap, query, mob, crew, density, own)
+function M.context(snap, query, mob, crew, density, own, ahead)
     own = own or 0
     if crew == nil then
-        return { density = density, aid = own > 0 and own / 1000 or nil }
+        return { density = density, aid = own > 0 and own / 1000 or nil, ahead = ahead }
     end
     if crew.heal <= 0 then
-        return arrange(snap, query, mob, crew, density, own, 0)
+        return arrange(snap, query, mob, crew, density, own, 0, ahead)
+    end
+    -- The share of my crew's heals for the fight ahead of the blow I strike now is weighed with those closing in on me,
+    -- by the death it leaves me at the hunt's time a death costs (ahead.stake), and by the wait for the hp the next
+    -- fight needs once it is over (ahead.ready, ahead.regen), as the blow itself is (battle): weighed on my mob alone
+    -- and by the time it takes as long as I live, a rogue at 791 hp walking to a 전갈장 got a tenth of its poet's
+    -- heals, a second 전갈장 closing in left it 328 hp and a death in sixteen, and it gave up the walk; left without
+    -- that wait, a rogue's 투명 got a fiftieth of them, ended its fight at 1,023 hp and came out below a swing that
+    -- got them all (brain unit probes, 11-19).
+    local function fought(context)
+        local found = survival.fight(snap, query, mob, context)
+        return ahead ~= nil and survival.joined(snap, query, mob, context, found) or found
+    end
+    local function cost(found)
+        local short = math.max(0, (ahead.ready or 0) - math.max(found.ending, 0))
+        return found.time + (found.p_die > 0 and found.p_die * ahead.stake or 0) +
+            ((ahead.regen or 0) > 0 and short / ahead.regen * 1000 or 0)
     end
     local shares = { 1 }
-    local idle   = arrange(snap, query, mob, crew, density, own, 0)
-    local alone  = survival.fight(snap, query, mob, idle)
+    local idle   = arrange(snap, query, mob, crew, density, own, 0, ahead)
+    local alone  = fought(idle)
     if alone.time < math.huge and alone.time > 0 then
         table.insert(shares, clamp((alone.taken - alone.healed) / alone.time * 1000 / crew.heal))
     end
@@ -404,14 +543,18 @@ function M.context(snap, query, mob, crew, density, own)
             weighed = weighed or shares[earlier] == share
         end
         if weighed == false then
-            local context = share == 0 and idle or arrange(snap, query, mob, crew, density, own, share)
-            local fought  = share == 0 and alone or survival.fight(snap, query, mob, context)
-            local better  = result == nil or
-                (fought.ending > 0 and (result.ending <= 0 or fought.time < result.time)) or
-                (fought.ending <= 0 and result.ending <= 0 and fought.ending > result.ending)
+            local context = share == 0 and idle or arrange(snap, query, mob, crew, density, own, share, ahead)
+            local found   = share == 0 and alone or fought(context)
+            local better  = result == nil
+            if ahead ~= nil then
+                better = better or cost(found) < cost(result)
+            else
+                better = better or (found.ending > 0 and (result.ending <= 0 or found.time < result.time)) or
+                    (found.ending <= 0 and result.ending <= 0 and found.ending > result.ending)
+            end
             if better then
                 best   = context
-                result = fought
+                result = found
             end
         end
     end

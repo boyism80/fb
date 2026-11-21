@@ -201,6 +201,7 @@ struct object::listener_t
     virtual void on_direction(fb::game::object& me)                                                               = 0;
     virtual void on_show(fb::game::object& me)                                                                    = 0;
     virtual void on_show(fb::game::object& me, fb::game::object& you)                                             = 0;
+    virtual void on_show(const std::vector<fb::game::object*>& objects, fb::game::object& you)                    = 0;
     virtual void on_update_external(fb::game::object& me)                                                         = 0;
     virtual void on_update_external(fb::game::object& me, fb::game::object& you)                                  = 0;
     virtual void on_hide(fb::game::object& me, DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT)                 = 0;

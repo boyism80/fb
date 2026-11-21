@@ -13,6 +13,7 @@ local query    = require("brain.query")
 local profiles = require("integration.scenarios.brain.state.profiles")
 local resp     = require("integration.response")
 local option   = require("integration.lib.option")
+local live     = require("integration.scenarios.brain.state.live")
 
 local M = {}
 
@@ -766,11 +767,11 @@ local PROFILE_REPEAT = 20
 local PROFILE_SETTLE = 2000
 local PROFILE_MONEY  = 100000
 local PROFILE_STOCK  = {
-    { name = "동동주", count = 1, copies = 5, uses = 200 },
+    { name = "동동주", count = 1, copies = 25, uses = 200 },
     { name = "홍주", count = 1, copies = 3, uses = 100 },
-    { name = "빨간시약", count = 100 },
     { name = "마법의시약", count = 100 },
     { name = "팔과탕", count = 50 },
+    { name = "노란비서", count = 200 },
 }
 local FEMALE_ARMOR   = {
     ["검황의영혼"] = "검황의심장",
@@ -1093,10 +1094,12 @@ function M.group(ctx, names, arrivals, watch, base, form, invited)
     for index = 1, #names do
         crew[ctx:bot(base + index - 1):name()] = true
     end
+    local unit = live.open(ctx, base, names, base)
     for index = 1, #names do
         local slot   = base + index - 1
         minds[index] = brain.new()
-        ctx:bot(slot):brain(minds[index], { seed = index, persona = { hunt = 1 }, memory = { crew = crew } })
+        ctx:bot(slot):brain(minds[index],
+            { seed = index, persona = { hunt = 1 }, memory = { crew = crew, ledger = { since = unit.since } } })
     end
     local function linked()
         for index = 1, #names do
@@ -1109,7 +1112,10 @@ function M.group(ctx, names, arrivals, watch, base, form, invited)
         end
         return true
     end
-    local formed   = expect.within(ctx, form or TIMEOUT, linked)
+    local formed   = expect.within(ctx, form or TIMEOUT, function()
+        live.sample(unit, minds)
+        return linked()
+    end)
     local together = false
     local split    = 0
     local died     = 0
@@ -1144,16 +1150,18 @@ function M.group(ctx, names, arrivals, watch, base, form, invited)
             split = split + 1
         end
         broken = broken or linked() == false
+        live.sample(unit, minds)
         ctx:sleep(1000)
         watched = watched + 1000
     end
+    local passed = formed and together and broken == false and split * 2000 < watched
+    live.close(unit, minds, passed)
     for index = 1, #names do
         local seen = minds[index]:observe(ctx:bot(base + index - 1))
         log("debug", string.format("[brain:group:earned] %s exp=%d map=%s hp=%s died=%d watched=%ds", names[index],
             (seen.exp or 0) - earned[index], tostring(seen.map), tostring(seen.hp), died, watched // 1000))
         expect.release(ctx, base + index - 1, minds[index], TIMEOUT)
     end
-    local passed = formed and together and broken == false and split * 2000 < watched
     log(passed and "debug" or "fatal", string.format(
         "[brain:group] %s %s plan=%s formed=%s together=%s broken=%s died=%d split=%d watched=%ds",
         table.concat(names, "+"), passed and "SUCCESS" or "FAILED", plan ~= nil and plan.name or "-",

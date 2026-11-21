@@ -45,7 +45,7 @@ local function restock(snap, query, floor)
     return trips[key] ~= false and 2 * trips[key] * (snap.pace.step or combat.walk) or math.huge
 end
 
-local function paces(snap, ability, buffs, trip)
+local function paces(snap, ability, buffs, trip, crew)
     local cast    = fight.cast(snap)
     local max_mp  = math.max(snap.self.max_mp or 0, 1)
     local mana    = math.huge
@@ -71,6 +71,11 @@ local function paces(snap, ability, buffs, trip)
     if heal ~= nil and heal.hp > 0 then
         life = math.min(life, (cast + heal.mp * mana) / heal.hp)
     end
+    -- My own heal or bite takes my casts, while the crew's heals and the server's own recovery come back the while. No
+    -- shop sells hp to bots (user 11-19), and rested on my own casts alone, a 검황 beside two poets filled its 1.4M bar
+    -- with its 200 hp 하늘의기원 and saw 흉노족 kill one mob in two hours (offline profile trio3, run 20261119-140229).
+    local flow = (crew ~= nil and crew.heal or 0) + recovery.natural(snap)
+    life       = 1 / (1 / life + flow / 1000)
     return { mana = mana, life = life, charged = charged }
 end
 
@@ -142,7 +147,7 @@ local function assess(snap, query, floor, ability, crew)
         snap = setmetatable({ aided = crew.wards, self = snap.self }, { __index = snap })
     end
     local book    = ledger(snap, ability, crew)
-    local pace    = paces(snap, ability, fight.buffs(snap), restock(snap, query, floor))
+    local pace    = paces(snap, ability, fight.buffs(snap), restock(snap, query, floor), crew)
     local exp     = 0
     local time    = 0
     local kills   = 0
@@ -180,9 +185,23 @@ local function assess(snap, query, floor, ability, crew)
         end
     end
     local size   = crew ~= nil and crew.size or 1
-    local crowd  = survival.crowd(snap, entries, counted > 0 and spent / counted or math.huge, size, floor.density)
-    local split  = crew ~= nil and (1 + math.max(crew.bonus, combat.group.bonus[snap.self.class] or 0)) / size or 1
+    local alone  = counted > 0 and spent / counted or math.huge
+    -- A fight lasts until the crowd that joins it is ended too, and the longer it lasts the more of the floor's mobs
+    -- come to it, so the crowd is the one its own fight brings, worked out until it grows no further at the crowd's
+    -- bucket: counted for the fight with one mob alone, a 검황 and its poets on 흉노족 saw 0.24 to 0.76 of a crowd where
+    -- the eight to eleven 흉노 in sight closed in two and three on each of them, and fled every first fight (offline
+    -- profiles wrpp and wppp, runs 20261119-152424 and 161838).
+    local crowd  = survival.crowd(snap, entries, alone, size, floor.density)
     local bucket = (crowd.extra / combat.bucket + 0.5) // 1 | 0
+    while alone < math.huge do
+        local grown = survival.crowd(snap, entries, alone * (1 + crowd.extra), size, floor.density)
+        local next  = (grown.extra / combat.bucket + 0.5) // 1 | 0
+        if next <= bucket then
+            break
+        end
+        crowd, bucket = grown, next
+    end
+    local split  = crew ~= nil and (1 + math.max(crew.bonus, combat.group.bonus[snap.self.class] or 0)) / size or 1
     local charge = fight.buffs(snap).charge
     for _, entry in ipairs(entries) do
         local mob     = entry.mob
@@ -702,13 +721,23 @@ end
 -- is not entered to take from them, while beginners weigh the walk to an empty ground against what a crowded one has
 -- left). The share is taken where a ground is picked, not in the ranking a period keeps: kept in it, three groups that
 -- chose within one period all saw 흑해골굴 empty and went there (online 170334, 17:05:11-41).
-local function held(query, floors, crew)
+-- What others take of a map is asked once a pick (asked): asked for every floor of every ground on the list, a crew of
+-- four's picks asked it 59.7M times in 6,685 decisions, the largest part of their cost (offline profile 132441).
+local function held(query, floors, crew, asked)
+    local names  = crew ~= nil and crew.names or nil
     local wanted = 0
     local left   = 0
     for _, floor in ipairs(floors) do
-        local mobs = floor.mobs or 0
-        local stay = (floor.rate or 0) > 0 and (floor.stock or 0) / floor.rate or 0
-        local take = query.demand(floor.map, crew ~= nil and crew.names or nil) * stay
+        local mobs   = floor.mobs or 0
+        local stay   = (floor.rate or 0) > 0 and (floor.stock or 0) / floor.rate or 0
+        local demand = asked ~= nil and asked[floor.map] or nil
+        if demand == nil then
+            demand = query.demand(floor.map, names)
+            if asked ~= nil then
+                asked[floor.map] = demand
+            end
+        end
+        local take = demand * stay
         wanted     = wanted + mobs
         left       = left + math.max(0, mobs - take)
     end
@@ -903,13 +932,33 @@ local function rank(snap, query, mode, crew, worth)
     return ranked
 end
 
+local drieds = setmetatable({}, { __mode = "k" })
+
+-- Whether a ground has a floor still coming back depends on the record of emptied floors, replaced whole when it
+-- changes (decide), and on the time: worked out again for every entry of every pick, it took 8.1M calls in 6,685
+-- decisions (offline profile 132441).
 local function dried(snap, candidate)
-    for _, floor in ipairs(candidate.floors) do
-        if remaining(snap, floor) < 1 then
-            return true
-        end
+    local dry = (((snap.actual or snap).record or {}).memory or {}).dry
+    if dry == nil then
+        return false
     end
-    return false
+    local known = drieds[dry]
+    if known == nil or known.now ~= snap.now then
+        known       = { now = snap.now, found = setmetatable({}, { __mode = "k" }) }
+        drieds[dry] = known
+    end
+    local found = known.found[candidate]
+    if found == nil then
+        found = false
+        for _, floor in ipairs(candidate.floors) do
+            if remaining(snap, floor) < 1 then
+                found = true
+                break
+            end
+        end
+        known.found[candidate] = found
+    end
+    return found
 end
 
 -- A floor I emptied comes back with its respawn, which goes on with time, while the ranking stays the same until what
@@ -1058,13 +1107,32 @@ function M.floor_at(map)
     return raw(map)
 end
 
+-- Whether mobs that come at whoever they see live on a map (combat.seeks): the 말 of 만리장성 hit nobody unprovoked, the
+-- 선비평민 of 선비족1 come at a poet waiting there.
+function M.hostile(map)
+    local floor = raw(map)
+    for _, entry in ipairs(floor ~= nil and floor.mobs or {}) do
+        local mob = hunting.mobs[entry.id]
+        if mob ~= nil and fight.seeks(mob) then
+            return true
+        end
+    end
+    return false
+end
+
 function M.roster_of(map)
     local floor = raw(map)
     return floor ~= nil and roster(floor) or nil
 end
 
+-- A crew hunts together, so it hunts at the pace of the crewmate its floors serve worst: each crewmate's own weighing of
+-- a floor against the leader's is the share of the leader's rate the crew can keep there. Kept only where it was above
+-- nothing, the crew of a 검황 and two poets went where the poets saw 1.24M a second and the 검황, resting out every
+-- 백호참 on its poets' heals, saw 104k, while 청비 gave it 180k, and fled every first fight (offline profile trio3,
+-- runs 20261119-140229 and 142541).
 local function guarded(floors, query, guards)
-    local kept = floors
+    local kept  = floors
+    local share = 1
     for _, guard in ipairs(guards or {}) do
         local limit = 0
         for index, floor in ipairs(kept) do
@@ -1074,6 +1142,7 @@ local function guarded(floors, query, guards)
                 break
             end
             limit = index
+            share = (floor.rate or 0) > 0 and math.min(share, result.rate / floor.rate) or share
         end
         if limit < #kept then
             local trimmed = {}
@@ -1083,7 +1152,7 @@ local function guarded(floors, query, guards)
             kept = trimmed
         end
     end
-    return kept
+    return kept, share
 end
 
 local function upper_mean(values)
@@ -1149,7 +1218,8 @@ local function available(snap, query, ranked, shunned, crew, guards)
             end
             table.insert(floors, candidate.floors[index])
         end
-        floors = guarded(floors, query, guards)
+        local share = 1
+        floors, share = guarded(floors, query, guards)
         local open = #floors > 0 and M.reachable(snap, query, candidate, crew)
         for _, guard in ipairs(guards or {}) do
             open = open and M.reachable(guard.rested, query, candidate, guard.crew)
@@ -1160,7 +1230,7 @@ local function available(snap, query, ranked, shunned, crew, guards)
                 name    = candidate.bundle.name,
                 floors  = floors,
                 density = density_of(floors),
-                rate    = entry.rate,
+                rate    = entry.rate * share,
                 need    = floors[#floors].need,
                 margin  = floors[#floors].margin,
                 drain   = lap.drain,
@@ -1212,8 +1282,9 @@ local function pick(snap, query, mode, crew, guards)
     local parts            = { context, regrowth }
     local shares           = {}
     local open             = listed
+    local asked            = {}
     for index, entry in ipairs(listed) do
-        local kept = held(query, entry.candidate.floors, crew)
+        local kept = held(query, entry.candidate.floors, crew, asked)
         if kept < 1 then
             table.insert(shares, index .. ":" .. string.format("%.2f", kept))
         end

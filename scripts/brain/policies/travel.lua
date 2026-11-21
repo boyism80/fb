@@ -171,9 +171,14 @@ end
 -- A walk ends yielded, not failed, when what stopped it takes over: a fight with the blocker (ENGAGED) or a traffic
 -- plan that moves every bot round the knot (UNTANGLED). Counted a failed walk, its retry wait was as long as the whole
 -- walk and shut every field task: a warrior that walked 28s across 국내성 and was untangled at the door stood there 28s
--- with nothing to do while its crew waited beside it (online 20261115-132144, 13:24:09-13:24:37).
+-- with nothing to do while its crew waited beside it (online 20261115-132144, 13:24:09-13:24:37). A walk counted in
+-- steps also yields to the decision taken where a jump set it down (JUMPED, journey).
 function M.yielded(event)
-    return event ~= nil and (event.type == "ENGAGED" or event.type == "UNTANGLED")
+    return event ~= nil and (event.type == "ENGAGED" or event.type == "UNTANGLED" or event.type == "JUMPED")
+end
+
+function M.landing_ends(destination)
+    return destination.steps ~= nil
 end
 
 local function expect(brain, bot, destination, detour)
@@ -227,6 +232,17 @@ local function journey(brain, bot, destination, detour)
         elseif event.type == "JUMPED" then
             log("debug", string.format("[brain:travel] bot=%s jumped by %s to map=%d %d,%d", bot:name(), event.detail,
                 event.map, event.x, event.y))
+            -- A walk counted in steps counts them from where it set off, and a jump sets me down elsewhere, so the
+            -- walk ends where it landed and is decided again from there. Walked on, a mage that jumped from the far
+            -- corner of 632 to its west side had the 40 steps of the corner left for a 12-step walk, stepped onto the
+            -- door of 천상계제이계 at (11,29) it meant to stop four short of, went in alone, jumped back out and did so
+            -- 141 times in ten minutes; a warrior leader did the same at the door of 고균도절벽 on 1596 every 50s
+            -- (online 20261118-050809).
+            if M.landing_ends(destination) then
+                return false, event
+            end
+        elseif event.type == "OCCUPIED" and vaulted(brain, bot, destination, event) then
+            detour.avoid = {}
         elseif event.type == "OCCUPIED" and passable(brain, bot, destination, detour, event) then
             table.insert(detour.avoid,
                 { map = event.map, x = event.x, y = event.y, oid = event.detail == "MOB" and event.oid or nil })
@@ -248,8 +264,6 @@ local function journey(brain, bot, destination, detour)
             traffic.untangle(brain, bot, snapshot.take(brain, bot), query.bind(brain, bot, snapshot.take(brain, bot)),
                 destination, event) then
             return false, { type = "UNTANGLED", map = event.map, x = event.x, y = event.y }
-        elseif event.type == "OCCUPIED" and vaulted(brain, bot, destination, event) then
-            detour.avoid = {}
         elseif event.type == "OCCUPIED" then
             local wait = patience(brain, bot, destination, detour, event)
             remember_block(brain, bot, event, destination)
@@ -338,10 +352,14 @@ function M.go(brain, bot, destination)
             snap.world.x, snap.world.y, choice == nil and "none" or string.format("risky=%s time=%.1f risk=%.1f",
                 tostring(choice.risky), choice.time, choice.risk)))
     end
+    -- A step to a place among the mobs (spacing.place) has its blows on the way and where it ends weighed already, so
+    -- the walker is warned of no mob for it: warned of the 흉노 the ground was chosen for, it kept a 검황 among three of
+    -- them off every tile it stepped for, 21s on end, and the 검황 struck twice meanwhile (online 20261120-193958,
+    -- 19:42:07-19:42:28).
     local detour = {
         closed = {},
         avoid = {},
-        threats = danger.threats(snap, facts),
+        threats = destination.placed and {} or danger.threats(snap, facts),
         braved = {},
         perilous = destination.perilous or (risky and {} or party.perilous(snap, facts)),
         shunned = destination.shunned or (risky and {} or danger.shunned(snap, facts)),

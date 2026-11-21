@@ -6,14 +6,15 @@ local FORM  = 480000
 cases.start(28, 17, "흉노족1")
 
 test_suite {
-    name      = "Brain High Warrior Rogue Poet Poet Test",
-    bot_count = 4,
+    name      = "Brain High Warrior Rogue Five Poets Test",
+    bot_count = 7,
 
     scenarios = {
         {
             parallel = {
                 [0] = { function(ctx)
-                    return cases.group(ctx, { "warrior3", "rogue3", "poet3", "poet3b" }, 0, WATCH, 0, FORM, true)
+                    return cases.group(ctx, { "warrior3", "rogue3", "poet4", "poet4b", "poet4", "poet4b", "poet4" }, 0,
+                        WATCH, 0, FORM, true)
                 end },
             },
         },

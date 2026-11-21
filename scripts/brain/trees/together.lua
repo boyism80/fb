@@ -36,11 +36,7 @@ function M.parted(snap, facts)
     return M.apart(snap, facts) and escort.coming(snap, facts) == false
 end
 
-function M.walk(snap, facts, member, spot)
-    local world = member.world
-    local walk  = escort.steps(snap, facts, member, { { x = spot.x, y = spot.y } })[1]
-    return type(walk) == "number" and walk or math.abs(spot.x - world.x) + math.abs(spot.y - world.y)
-end
+M.walk = party.walk
 
 -- A door of several warp tiles is one exit, told by its first tile (the top, then the left one) whichever of its tiles
 -- my way starts at: measured from the tile nearest me, a mage before the two-tile door of 평양흑해골굴 (30,30 and
@@ -660,7 +656,7 @@ local function placed(snap, facts, budget)
     if lead == nil then
         local place = spacing.place(snap, facts, budget)
         return place ~= nil and
-            { kind = ACTION.MOVE, dest = { map = snap.world.map, x = place.x, y = place.y, range = 0, steps = place.steps } } or
+            { kind = ACTION.MOVE, dest = { map = snap.world.map, x = place.x, y = place.y, range = 0, steps = place.steps, placed = true } } or
             nil
     else
         local engaged = false
@@ -686,20 +682,6 @@ local function stride(snap)
     return math.floor(require("brain.policies.combat").cast(snap) / (snap.pace.step or data.walk) + 0.5)
 end
 
-local supports = setmetatable({}, { __mode = "k" })
-
-function M.supporting(snap, facts)
-    if supports[snap] == nil then
-        supports[snap] = M.grouped(snap) and party.vanguard_name(snap, facts) ~= snap.self.name and
-            waiting_lead(snap, facts) == nil and require("brain.policies.score").healer(snap, facts)
-    end
-    return supports[snap]
-end
-
-function M.close(snap, facts)
-    return placed(snap, facts, stride(snap))
-end
-
 function M.close_worth(snap, facts)
     local place = spacing.place(snap, facts, stride(snap))
     return place ~= nil and place.gain or nil
@@ -709,22 +691,44 @@ end
 -- puts off by its walk, the blows it spares and the death those blows risk, as a heal or a 마비 weighs that death
 -- (aid.risk): weighed by the blows alone beside the whole strike, a mage cast half its spells beside the mobs, 137 of
 -- 279 (online WA+PO+MA 150824; user 11-15: mages fight keeping their distance first). A bot that strikes beside the
--- mob gives up its strike by stepping, and weighs the step as before.
+-- mob it fights steps off and strikes again once the mob is back, the swings meanwhile counted in the place's gain as
+-- the time they take off the kill, the walk among them, so its step is weighed the same way without the walk again
+-- (user 11-19); away from its fight it weighs the step as before.
+local function stepped(snap, facts, place, gain)
+    local aid    = require("brain.tasks.aid")
+    local worth  = require("brain.policies.value").baseline(snap, facts)
+    local moved  = setmetatable({ world = { map = snap.world.map, x = place.x, y = place.y } }, { __index = snap })
+    local spared = aid.risk(snap, snap, snap.self.hp) - aid.risk(snap, moved, snap.self.hp)
+    local walk   = place.engaged == true and 0 or place.steps * (snap.pace.step or data.walk) / 1000 * worth.value
+    return gain + math.max(0, spared) * party.death(snap, facts, snap, worth) - walk
+end
+
 function M.step_worth(snap, facts)
     local place = spacing.place(snap, facts, stride(snap))
     if place == nil then
         return nil
     end
-    if require("brain.policies.score").melee(snap, facts) then
+    if require("brain.policies.score").melee(snap, facts) and place.engaged ~= true then
         return place.gain
     end
-    local aid    = require("brain.tasks.aid")
-    local worth  = require("brain.policies.value").baseline(snap, facts)
-    local strike = require("brain.tasks.defend").value(snap, facts)
-    local moved  = setmetatable({ world = { map = snap.world.map, x = place.x, y = place.y } }, { __index = snap })
-    local spared = aid.risk(snap, snap, snap.self.hp) - aid.risk(snap, moved, snap.self.hp)
-    return strike + place.gain + math.max(0, spared) * party.death(snap, facts, snap, worth) -
-        place.steps * (snap.pace.step or data.walk) / 1000 * worth.value
+    return require("brain.tasks.defend").value(snap, facts) + stepped(snap, facts, place, place.gain)
+end
+
+-- Walking and casting are separate (user 11-20: a poet keeps its distance from the mobs while it heals), so a step off
+-- before a cast puts the cast off by its walk and gives up nothing else: it goes in whenever what it spares is worth
+-- that walk. Weighed as the cast's rival, the whole heal set against the blows of one step, and taken only in a gap
+-- between casts that a decision rarely met, poets of seven stepped off 23 times and cast 369 times with a mob within
+-- two tiles (online 20261121-045404). A step off the mob I fight is weighed as its own action, with the swings it
+-- gives up (step_worth), as the cast after it may need that mob beside me. Only what the step spares counts: a step
+-- toward a crewmate waits for the gap between casts, as before (unit: a healer far from its hurt crewmate steps toward
+-- it between heals).
+function M.step_first(snap, facts)
+    local step  = M.step_off(snap, facts)
+    local place = step ~= nil and spacing.place(snap, facts, stride(snap)) or nil
+    if place == nil or place.engaged == true or place.spared <= 0 or stepped(snap, facts, place, place.spared) <= 0 then
+        return nil
+    end
+    return step
 end
 
 -- Under blows a step to a better tile is one more answer beside heals and strikes, for any crewmate whose place

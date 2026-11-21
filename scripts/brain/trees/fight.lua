@@ -14,13 +14,15 @@ end
 
 return when(defend.attacked, when(defend.holds_ground, choose({
     when(together.grouped, choose({
-        support.rescue,
+        support.urgent,
         when(steady, when(together.parted, when(together.on_ground, when(together.can_move, together.rejoin)))),
     })),
     pick({
         survive.flee,
         survive.guard,
         restore.recover,
+        restore.thirst,
+        restore.refill,
         support.care,
         act("FIELD", together.step_off, "step_off", together.step_worth),
         act("DEFEND", defend.strike_back, "attack", defend.value),

@@ -101,6 +101,7 @@ const S = {
   fleets: {},
   hunters: [],
   hunt: { query: '', kind: 'all', classes: new Set(CLASSES), min: 0, max: 99, open: new Set(), more: new Set() },
+  bots: { unit: null, member: 0 },
 };
 
 async function api(path, body) {
@@ -352,9 +353,264 @@ function renderIntegration() {
     $('i-errors').innerHTML = '<div class="empty">실패한 스위트가 없습니다</div>';
   }
 
+  renderBots(run);
+
   if (S.catalog && S.catalog.revision !== state.revision)
     loadCatalog();
   updateIntegrationButtons();
+}
+
+const MEMBER_COLORS = ['#4493f8', '#f0883e', '#3fb950', '#a371f7', '#db61a2', '#8d96a0'];
+const DOING = {
+  hunt: ['사냥', '#4493f8'], aid: ['지원', '#a371f7'], move: ['이동', '#6e7681'], service: ['정비', '#d29922'],
+  rest: ['휴식', '#3fb950'], flee: ['도주', '#f85149'], dead: ['사망', '#30363d'], wait: ['대기', '#484f58'],
+};
+const SKILL_KIND = {
+  strike: ['필살기', '#f85149'], heal: ['회복', '#3fb950'], mana: ['마력', '#4493f8'], guard: ['보호', '#d29922'],
+  buff: ['강화', '#a371f7'], attack: ['공격', '#f0883e'], swing: ['평타', '#6e7681'], item: ['물약', '#8d96a0'], other: ['기타', '#484f58'],
+};
+const EVENT_CLS = { death: 'bad', revive: 'good', flee: 'warn', split: 'warn', ground: 'run', map: '', done: 'good', fail: 'bad' };
+const short = v => {
+  if (v === null || v === undefined || !Number.isFinite(v))
+    return '-';
+  const a = Math.abs(v);
+  return a >= 1e8 ? `${(v / 1e8).toFixed(1)}억` : a >= 1e4 ? `${(v / 1e4).toFixed(1)}만` : a >= 100 ? num(Math.round(v)) : v.toFixed(1);
+};
+const sum = (list, f) => list.reduce((t, x, i) => t + f(x, i), 0);
+const arr = v => Array.isArray(v) ? v : [];
+const memberColor = k => MEMBER_COLORS[k % MEMBER_COLORS.length];
+
+function since(series, i) {
+  let j = i;
+  while (j > 0 && series[i].t - series[j - 1].t <= 60)
+    j--;
+  return j;
+}
+
+function perMinute(series, value) {
+  return series.map((p, i) => {
+    const j = since(series, i);
+    const span = p.t - series[j].t;
+    return [p.t, span >= 10 ? (value(p) - value(series[j])) / span * 60 : null];
+  });
+}
+
+function windowed(series, top, bottom) {
+  return series.map((p, i) => {
+    const j = since(series, i);
+    const below = bottom(p) - bottom(series[j]);
+    return [p.t, below > 0 ? (top(p) - top(series[j])) / below : null];
+  });
+}
+
+function latest(points) {
+  for (let i = points.length - 1; i >= 0; i--) {
+    if (points[i][1] !== null)
+      return points[i][1];
+  }
+  return null;
+}
+
+function units(run) {
+  if (!run)
+    return [];
+  return run.suites.flatMap(s => (s.progress && Array.isArray(s.progress.units) ? s.progress.units : []).map(u => Object.assign({}, u, {
+    id: `${s.name}#${u.key}`, suite: s.name, members: arr(u.members), running: (s.state === 'running' || s.state === 'assigned') && !u.done,
+  })));
+}
+
+function unitStatus(u) {
+  if (u.members.some(m => m.ghost))
+    return 'bad';
+  if (arr(u.flags).length)
+    return 'warn';
+  return u.running ? 'good' : 'idle';
+}
+
+function grouped(rates, key) {
+  return rates.every(r => r[key] === null) ? null : sum(rates, r => r[key] || 0);
+}
+
+function memberRates(u) {
+  const s = arr(u.series);
+  return u.members.map((m, k) => ({
+    kills: latest(perMinute(s, p => p.m[k].k)),
+    exp: latest(perMinute(s, p => p.m[k].e)),
+    strikes: latest(perMinute(s, p => p.m[k].s)),
+    heal: latest(perMinute(s, p => p.m[k].h)),
+    cast: latest(perMinute(s, p => p.m[k].c)),
+    damage: latest(perMinute(s, p => p.m[k].d)),
+  }));
+}
+
+function renderBots(run) {
+  const list = units(run);
+  $('i-tab-bots').textContent = list.length || '';
+  document.querySelector('[data-tabs="itab"] [data-tab="bots"]').classList.toggle('live', list.some(u => u.running));
+  $('i-bots-empty').hidden = list.length > 0;
+  $('i-bots').hidden = list.length === 0;
+  if (!list.length)
+    return;
+  if (!list.some(u => u.id === S.bots.unit)) {
+    S.bots.unit = list[0].id;
+    S.bots.member = 0;
+  }
+  const u = list.find(x => x.id === S.bots.unit);
+  if (S.bots.member >= u.members.length)
+    S.bots.member = 0;
+
+  const side = [];
+  [['group', '그룹'], ['solo', '솔로']].forEach(([kind, word]) => {
+    const part = list.filter(x => x.kind === kind);
+    if (!part.length)
+      return;
+    side.push(`<div class="grp">${word} ${part.length}</div>`);
+    part.forEach(x => {
+      const status = unitStatus(x);
+      const rate = grouped(memberRates(x), 'exp');
+      const dot = { bad: 'var(--bad)', warn: 'var(--warn)', good: 'var(--good)', idle: 'var(--idle)' }[status];
+      const lead = x.members[0] || {};
+      side.push(`<button class="unit" role="tab" data-unit="${esc(x.id)}" aria-selected="${x.id === u.id}"><span class="n"><i class="dot" style="background:${dot}"></i>${esc(x.title)}</span><em class="${status === 'bad' ? 'bad' : status === 'warn' ? 'warn' : ''}">${short(rate)}</em><span class="g">${esc(lead.ground || lead.map || '-')}</span></button>`);
+    });
+  });
+  const sideHtml = side.join('');
+  if ($('i-units').innerHTML !== sideHtml)
+    $('i-units').innerHTML = sideHtml;
+
+  const rates = memberRates(u);
+  const lead = u.members[0] || {};
+  const flags = arr(u.flags).map(f => `<span class="flag${f.bad ? ' bad' : ''}">${esc(f.text)}</span>`).join('');
+  $('i-unit-top').innerHTML = `<span class="badge${u.kind === 'solo' ? ' solo' : ''}">${u.kind === 'solo' ? '솔로' : `그룹 ${u.members.length}`}</span><b>${esc(u.title)}</b><span class="mono faint" style="font-size:11.5px">${esc(u.suite)}</span>
+<span class="where">${esc(lead.ground || '-')}${lead.map ? ` · ${esc(lead.map)}` : ''}</span>${flags}<span class="t">${u.running ? '경과' : '끝남'} ${clock(u.watched / 1000)}</span>`;
+
+  const cast = grouped(rates, 'cast'), heal = grouped(rates, 'heal');
+  const cells = [
+    ['분당 처치', short(grouped(rates, 'kills')), ''],
+    ['분당 경험치', short(grouped(rates, 'exp')), ''],
+    ['분당 필살기', short(grouped(rates, 'strikes')), ''],
+    ['분당 받은 회복', short(heal), cast > 0 ? `시전량의 ${Math.round(heal / cast * 100)}%` : ''],
+    ['분당 피해', short(grouped(rates, 'damage')), ''],
+    ['사망 / 도주', `${sum(u.members, m => m.deaths || 0)} / ${sum(u.members, m => m.escapes || 0)}`, ''],
+  ];
+  $('i-unit-sum').innerHTML = cells.map(([k, v, s]) => `<div><div class="k">${k}</div><div class="v">${v}${s ? `<small>${s}</small>` : ''}</div></div>`).join('');
+
+  const bad = arr(u.events).filter(e => EVENT_CLS[e.kind] === 'bad').length;
+  const picked = u.members[S.bots.member];
+  const used = arr(arr(u.skills)[S.bots.member]).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+  $('i-unit-members-n').textContent = u.members.length;
+  $('i-unit-events-n').textContent = bad || '';
+  $('i-unit-skills-n').textContent = used.length || '';
+
+  const legend = u.members.map((m, k) => `<span><i style="background:${memberColor(k)}"></i>${esc(m.name)}</span>`).join('') +
+    (u.members.length > 1 ? '<span><i class="dash"></i>그룹 합계</span>' : '') +
+    '<span><i style="background:repeating-linear-gradient(90deg,#8d96a0 0 3px,transparent 3px 6px)"></i>시전량(회복)</span>';
+  if ($('i-unit-legend').innerHTML !== legend)
+    $('i-unit-legend').innerHTML = legend;
+  drawUnit(u);
+  renderBand(u);
+
+  const members = u.members.map((m, k) => {
+    const hp = m.max_hp ? Math.round(m.hp / m.max_hp * 100) : 0, mp = m.max_mp ? Math.round(m.mp / m.max_mp * 100) : 0;
+    const color = m.ghost || hp < 30 ? 'var(--bad)' : hp < 60 ? 'var(--warn)' : 'var(--good)';
+    const doing = DOING[m.doing] || DOING.wait;
+    const r = rates[k];
+    const nums = [['처치/분', r.kills], ['경험치/분', r.exp], ['필살기/분', r.strikes], ['받은 회복/분', r.heal], ['피해/분', r.damage]]
+      .map(([label, v]) => `<div><div class="k">${label}</div><div class="v${!v ? ' zero' : ''}">${short(v)}</div></div>`).join('');
+    const where = [m.ground, m.map].filter(Boolean).map(esc).join(' · ') || '-';
+    return `<div class="mcard"><div class="hd"><i class="dot" style="background:${memberColor(k)}"></i><b>${esc(m.name)}</b><span class="who">${esc(m.profile)} · ${esc(m.class)} · Lv ${m.level}</span>
+<span class="task" style="box-shadow:inset 2px 0 0 ${doing[1]}">${doing[0]}${m.task ? ` · ${esc(m.task)}` : ''}</span></div>
+<div class="loc">${where}</div>
+<div class="vitals"><div class="vital">HP<span>${m.ghost ? '유령' : `${hp}%`}</span><div class="g"><i style="width:${hp}%;background:${color}"></i></div></div>
+<div class="vital">MP<span>${mp}%</span><div class="g"><i style="width:${mp}%;background:var(--accent)"></i></div></div></div>
+<div class="nums">${nums}</div></div>`;
+  }).join('');
+  if ($('i-unit-members').innerHTML !== members)
+    $('i-unit-members').innerHTML = members;
+
+  const chips = u.members.map((m, k) => `<button class="lbl${k === S.bots.member ? ' on' : ''}" data-member="${k}"><i style="background:${memberColor(k)}"></i>${esc(m.name)}<em>${esc(m.profile)}</em></button>`).join('');
+  if ($('i-unit-pick').innerHTML !== chips)
+    $('i-unit-pick').innerHTML = chips;
+  const minutes = Math.max(u.watched / 60000, 1 / 60);
+  $('i-unit-skill-note').textContent = picked ? `${picked.name} · ${picked.profile} · ${clock(u.watched / 1000)} 동안 쓴 기술·물약 ${used.length}종 · 많이 쓴 순` : '-';
+  const top = Math.max(1, ...used.map(x => x.n));
+  $('i-unit-skills').innerHTML = used.length ? used.map(x => {
+    const kind = SKILL_KIND[x.kind] || SKILL_KIND.other;
+    return `<tr><td class="k"><i style="background:${kind[1]}"></i>${esc(x.name)}</td><td class="faint">${kind[0]}</td><td class="num">${num(x.n)}</td><td class="num">${(x.n / minutes).toFixed(1)}</td><td><span class="heat" style="width:${Math.max(4, Math.round(220 * x.n / top))}px;background:${kind[1]}"></span></td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty">아직 쓴 기술이 없습니다</td></tr>';
+
+  const events = arr(u.events).slice().reverse();
+  $('i-unit-events').innerHTML = events.length ? events.map(e => `<div class="ev ${EVENT_CLS[e.kind] || ''}"><span class="t">${clock(e.t)}</span><div><b>${esc(e.text)}</b>${e.sub ? `<em>${esc(e.sub)}</em>` : ''}</div></div>`).join('') :
+    '<div class="empty">아직 사건이 없습니다</div>';
+}
+
+function drawUnit(u) {
+  if (!window.echarts || $('b1').offsetWidth === 0)
+    return;
+  const s = arr(u.series);
+  const xAxis = {
+    type: 'value', min: 'dataMin', max: 'dataMax', splitLine: { show: false }, axisLine: { lineStyle: { color: '#30363d' } }, axisTick: { show: false },
+    axisLabel: { color: '#6e7681', fontSize: 11, formatter: clock, hideOverlap: true },
+  };
+  const tooltip = Object.assign({}, AXIS.tooltip, {
+    formatter: items => `${clock(items[0].value[0])}<br>${items.filter(p => p.value[1] !== null).map(p => `${p.marker}${esc(p.seriesName)} ${short(p.value[1])}`).join('<br>')}`,
+  });
+  const dashed = (c, w) => ({ lineStyle: { width: w || 1.2, type: 'dashed', color: c }, itemStyle: { color: c } });
+  const many = u.members.length > 1;
+  const per = key => {
+    const lines = u.members.map((m, k) => line(m.name, perMinute(s, p => p.m[k][key]), memberColor(k)));
+    if (many)
+      lines.push(line('합계', perMinute(s, p => sum(p.m, x => x[key])), '#e6edf3', dashed('#e6edf3', 1.4)));
+    return lines;
+  };
+  const healers = u.members.map((m, k) => k).filter(k => s.length && s[s.length - 1].m[k].c > 0);
+  const sets = [
+    per('k'), per('e'), per('s'),
+    u.members.map((m, k) => line(`${m.name} 받음`, perMinute(s, p => p.m[k].h), memberColor(k)))
+      .concat(healers.map(k => line(`${u.members[k].name} 시전`, perMinute(s, p => p.m[k].c), memberColor(k), dashed(memberColor(k))))),
+    per('d'),
+    [line('필살기 시전 체력', windowed(s, p => sum(p.m, x => x.a), p => sum(p.m, x => x.s)), '#f85149'),
+      line('체력 최저', s.map(p => [p.t, Math.min(...p.m.map(x => x.l))]), '#d29922', dashed('#d29922'))],
+  ];
+  const values = sets.map(lines => lines.map(l => latest(l.data)));
+  ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'].forEach((id, i) => {
+    const target = chart(id);
+    if (!target)
+      return;
+    const labels = Object.assign({}, AXIS.yAxis.axisLabel, i === 5 ? { formatter: '{value}%' } : { formatter: short });
+    const yAxis = Object.assign({}, AXIS.yAxis, i === 5 ? { min: 0, max: 100 } : {}, { axisLabel: labels });
+    target.setOption(Object.assign({}, AXIS, { legend: { show: false }, grid: { left: 52, right: 14, top: 14, bottom: 20 }, tooltip, xAxis, yAxis, series: sets[i] }), true);
+  });
+  const total = i => values[i][many ? values[i].length - 1 : 0];
+  $('b1-v').textContent = short(total(0));
+  $('b2-v').textContent = short(total(1));
+  $('b3-v').textContent = short(total(2));
+  const got = sum(values[3].slice(0, u.members.length), v => v || 0), gave = sum(values[3].slice(u.members.length), v => v || 0);
+  $('b4-v').textContent = gave > 0 ? `${short(got)} · ${Math.round(got / gave * 100)}%` : short(got);
+  $('b5-v').textContent = short(total(4));
+  const struck = values[5][0], low = values[5][1];
+  $('b6-v').textContent = `${struck !== null ? `${Math.round(struck)}%` : '-'} · ${low !== null ? `${Math.round(low)}%` : '-'}`;
+}
+
+function renderBand(u) {
+  const end = Math.max(1, u.watched / 1000);
+  const width = (a, b) => `${Math.max(0, (Math.min(b, end) - Math.max(a, 0)) / end * 100)}%`;
+  const share = {};
+  const rows = u.members.map((m, k) => {
+    const parts = arr(arr(u.band)[k]);
+    parts.forEach(p => share[p.w] = (share[p.w] || 0) + Math.max(0, Math.min(p.to, end) - p.from));
+    const strip = parts.map(p => {
+      const doing = DOING[p.w] || DOING.wait;
+      return `<i style="width:${width(p.from, p.to)};background:${doing[1]}" title="${doing[0]}${p.task ? ` · ${esc(p.task)}` : ''} ${clock(p.from)}~${clock(p.to)}"></i>`;
+    }).join('');
+    return `<div class="row"><span>${esc(m.name)}</span><div class="strip">${strip}</div></div>`;
+  }).join('');
+  const all = Object.values(share).reduce((t, v) => t + v, 0) || 1;
+  const head = Object.entries(share).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w, v]) => `${(DOING[w] || DOING.wait)[0]} ${Math.round(v / all * 100)}%`).join(' · ');
+  const maps = arr(u.maps).map(p => `<span style="width:${width(p.from, p.to)}" title="${esc(p.w)} ${clock(p.from)}~${clock(p.to)}">${esc(p.w)}</span>`).join('');
+  const keys = Object.values(DOING).map(([w, c]) => `<span><i style="background:${c}"></i>${w}</span>`).join('');
+  const html = `<h3>하는 일 · 사냥터 흐름<b>${head || '-'}</b></h3>${rows}<div class="maps"><span style="border:0;padding:0">사냥터</span><div>${maps}</div></div><div class="keys">${keys}</div>`;
+  if ($('i-unit-band').innerHTML !== html)
+    $('i-unit-band').innerHTML = html;
 }
 
 function chart(id) {
@@ -766,6 +1022,9 @@ function bind() {
         return;
       bar.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === button)));
       document.querySelectorAll(`[data-panel^="${group}:"]`).forEach(p => p.hidden = p.dataset.panel !== `${group}:${button.dataset.tab}`);
+      Object.values(S.charts).forEach(c => c.resize());
+      if ((group === 'itab' || group === 'ibot') && S.state)
+        renderIntegration();
     });
   });
   document.querySelectorAll('[data-fleet]').forEach(host => S.fleets[host.dataset.fleet] = fleet(host, host.dataset.mode));
@@ -802,6 +1061,21 @@ function bind() {
       return;
     S.hunt.kind = button.dataset.kind;
     renderHunt();
+  });
+  $('i-units').addEventListener('click', e => {
+    const button = e.target.closest('[data-unit]');
+    if (!button || button.dataset.unit === S.bots.unit)
+      return;
+    S.bots.unit = button.dataset.unit;
+    S.bots.member = 0;
+    renderIntegration();
+  });
+  $('i-unit-pick').addEventListener('click', e => {
+    const button = e.target.closest('[data-member]');
+    if (!button)
+      return;
+    S.bots.member = Number(button.dataset.member);
+    renderIntegration();
   });
   $('l-hunt-search').addEventListener('input', e => { S.hunt.query = e.target.value; renderHunt(); });
   $('l-hunt-min').addEventListener('input', e => { S.hunt.min = Number(e.target.value) || 0; renderHunt(); });

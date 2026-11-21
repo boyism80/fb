@@ -250,9 +250,9 @@ public:
 
     struct concern
     {
-        std::unordered_set<std::string> attacks;
-        std::unordered_set<std::string> crew;
-        uint32_t                        hp = 0;
+        std::unordered_set<std::string>          attacks;
+        std::unordered_map<std::string, uint8_t> crew;
+        uint32_t                                 hp = 0;
     };
 
     struct mind
@@ -275,6 +275,7 @@ public:
         std::vector<std::pair<std::string, uint32_t>>   missed;
         bool                                            interrupted = false;
         bool                                            alarming    = false;
+        uint16_t                                        entered     = 0xFFFF;
         struct concern                                  concern;
         std::unordered_set<uint32_t>                    noticed;
         std::unordered_map<std::string, record>         records;
@@ -414,6 +415,7 @@ public:
 private:
     void                                 start(const std::shared_ptr<game_bot>& bot, uint64_t session);
     async::task<void>                    run(std::shared_ptr<game_bot> bot, uint64_t session);
+    async::task<void>                    enter(std::shared_ptr<game_bot> bot);
     async::task<std::optional<decision>> think(std::shared_ptr<game_bot> bot);
     async::task<outcome>                 perform(std::shared_ptr<game_bot> bot, const decision& decision);
     void settle(const game_bot& bot, const std::string& task, const outcome& result, std::chrono::milliseconds elapsed);

@@ -24,11 +24,6 @@ local function ahead(snap, query)
     return maps
 end
 
-local function entry_need(snap, query)
-    local charge = combat.buffs(snap).charge
-    return ground.need(snap, query) + (charge ~= nil and charge.cost or 0)
-end
-
 local function outside(snap, query)
     local plan = party.plan(snap, query)
     if plan == nil then
@@ -71,21 +66,83 @@ local function volleys(snap, plan)
     return 2 * math.max(plan ~= nil and plan.peak or 0, battle.burst(snap))
 end
 
-local function low(snap, query)
+-- The crowd the ground brings comes for whoever stands in front of the crew (party.vanguard_name), or for me alone; a
+-- crewmate behind it meets the blows of the mobs about it, never the crowd's, and is short only as near its death as
+-- those take it (user 11-20 and 11-21: a poet keeps its hp low, keeps out of reach, and heals itself only when it is
+-- about to die, as its striker's hp is always worth more). Held to the crowd of 흉노족5-, two volleys of 4,394,216
+-- against its 752,400 hp, a 진선 was short at any hp below full and healed itself while its 검황 at 31% was ended
+-- (online 20261121-083555, 08:40:05-14).
+local function crowded(snap, query, plan)
+    local front = #party.members(snap) == 0 and snap.self.name or party.vanguard_name(snap, query)
+    return (front == nil or front == snap.self.name) and volleys(snap, plan) or 2 * battle.burst(snap)
+end
+
+-- The hp coming before the ground (extra) answers what the ground asks of me, never the mobs about me here.
+local function short(snap, query, extra)
     local threat = danger.threat(snap, ahead(snap, query))
     local plan   = party.plan(snap, query)
     local crew   = escort.present(snap, query)
     local hp     = snap.self.hp + escort.ready(crew, combat.cast(snap))
+    local later  = hp + extra
     return snap.self.hp < snap.self.max_hp and
         ((at_gate(snap, query, plan) and toppable(snap)) or
-            (threat > 0 and hp <= threat) or
-            hp <= battle.reachable(snap) or hp <= volleys(snap, plan) or
-            hp <= entry_need(snap, query) or hp <= battle.need(snap, query))
+            (threat > 0 and later <= threat) or
+            hp <= battle.reachable(snap) or hp <= 2 * battle.burst(snap) or later <= crowded(snap, query, plan) or
+            later <= ground.need(snap, query) or hp <= battle.need(snap, query))
+end
+
+local function low(snap, query)
+    return short(snap, query, 0)
+end
+
+local awaits = setmetatable({}, { __mode = "k" })
+
+-- The hp the crewmates waiting at the entrance give me once I walk there on my way to the ground, as far as their mana
+-- lasts, when I keep alive on the way by my own hp. The walk is made either way, so recovering here first only adds
+-- its time: a 검황 that fled to 8153 at 52,901 of 1,401,200 hp cast its 200 hp cure there for 44s before it walked
+-- the 190s back to its two poets at the entrance (offline profile wrpp seed 1, 299-343s, run 20261120-123919; user
+-- 11-20: the crew's heal at the entrance is a way to recover, taken when it comes sooner).
+local function awaited(snap, query)
+    if awaits[snap] ~= nil then
+        return awaits[snap]
+    end
+    local plan  = party.plan(snap, query)
+    local found = 0
+    if plan ~= nil and outside(snap, query) and value.objective(snap, query).task == "FIELD" then
+        local gate    = party.entry_gate(snap, query, plan)
+        local waiting = {}
+        for _, member in ipairs(party.members(snap)) do
+            if member.self.ghost == false and member.world.map == gate then
+                table.insert(waiting, member)
+            end
+        end
+        local route = gate ~= snap.world.map and #waiting > 0 and query.route({ gate }) or nil
+        if route ~= nil then
+            local maps = { snap.world.map }
+            for _, hop in ipairs(route.path or {}) do
+                table.insert(maps, hop.dest)
+            end
+            if snap.self.hp > danger.threat(snap, maps) then
+                found = math.min(escort.crew(waiting, query).stock, snap.self.max_hp - snap.self.hp)
+            end
+        end
+    end
+    awaits[snap] = found
+    return found
 end
 
 M.outside = outside
 
 M.low = low
+
+-- Whether short hp holds me where I stand, the crew waiting at the entrance counted as a way to recover.
+function M.holds(snap, query)
+    if low(snap, query) == false then
+        return false
+    end
+    local extra = awaited(snap, query)
+    return extra <= 0 or short(snap, query, extra)
+end
 
 function M.dose(doses, deficit)
     for _, entry in ipairs(doses) do
@@ -129,11 +186,12 @@ function M.edible(snap, query)
     if hurt <= 0 and M.mending(snap, query) > 0 then
         return found
     end
-    -- Short of the need the bag is the nearest way back to it, as anything else costs a trip, so a bite is
-    -- eaten without weighing it against its sale price: weighed, a 1 hp commoner holding potatoes walked to the
-    -- shrine instead (state pure 11). Otherwise a bite is worth what it really refills, up to the hp missing.
+    -- A bite is worth what it really refills, up to the hp missing, at what that hp costs to wait for (value.vigor): no
+    -- shop sells hp to bots (user 11-19), so beside the crew's heals a small bite is not worth its cast, and alone the
+    -- server's own recovery is so slow that any bite is, as for a 1 hp commoner holding potatoes (state pure 11).
+    -- Eaten unweighed short of the need, as anything else once cost a trip, a 검황 at 17% of its hp beside its two poets
+    -- drank 40 팔과탕 of 1,000 hp each in four seconds (offline profile wrpp, run 20261119-140229).
     local deficit = snap.self.max_hp - snap.self.hp
-    local short   = low(snap, query)
     local time    = combat.cast(snap) / 1000 * worth.value
     local heal    = recovery.heal(snap)
     local each    = value.vigor(snap, query, worth, value.mana(snap, query))
@@ -142,7 +200,7 @@ function M.edible(snap, query)
     end
     for _, entry in ipairs(recovery.doses(snap, "hp")) do
         local sale = buyers[entry.name] ~= nil and buyers[entry.name].price or 0
-        if entry.amount > hurt and (short or math.min(entry.amount, deficit) * each > sale * worth.exchange + time) then
+        if entry.amount > hurt and math.min(entry.amount, deficit) * each > sale * worth.exchange + time then
             table.insert(found, entry)
         end
     end
@@ -187,6 +245,38 @@ function M.mana_need(snap, query)
     end
     local plan = ground.choose(snap, query)
     return math.min(recovery.ceiling(snap), math.max(recovery.least(snap) or 0, plan ~= nil and plan.spend or 0))
+end
+
+-- The hp I need to go on with what I do: the most of what the threat ahead, the ground's entry, the fight and two
+-- volleys of the mobs on me ask for, outside the ground as inside it (user 11-20: a healer keeps the hp that keeps it
+-- alive, and the bar outside left a poet topping itself up by the entrance after its crew had gone in). The hp of the
+-- next 공력증강 is not kept: the charge waits where it would leave me to a blow, or goes under 금강불체
+-- (recovery.exposed; user 11-20: hp for the next charge is more than a poet needs).
+function M.need(snap, query)
+    local plan = party.plan(snap, query)
+    return math.max(danger.threat(snap, ahead(snap, query)), ground.need(snap, query), battle.need(snap, query),
+        battle.reachable(snap), volleys(snap, plan), snap.self.hp <= data.shrine.limit and data.shrine.limit + 1 or 1)
+end
+
+-- Hp brought back to one of us below the hp it needs (need, posted by each crewmate of itself) is worth its share of
+-- that need of its death, by the share my heal is of all that brings its hp back the while, or the share of the two
+-- volleys on it the heal lifts it out of, whichever is more, the same for me and for a crewmate (user 11-20). My cure
+-- or bite counted as if it alone filled its share of the need, a 검황 beside two poets healing it 70k a second cast
+-- its 200 hp 하늘의기원 and drank 73 마법의시약 for it, standing among the 흉노 that shut it in (offline profiles trio3
+-- and wrpp, run 20261119-143649); a poet weighed its own cure at 400 times a heal on its 검황 that needed it more,
+-- one by its need and the other by the hp alone (offline profile wrpp, run 20261119-152424). A walk to the shrine is
+-- all of it.
+function M.mend(snap, query, member, current, amount, own, flow, blows, worth)
+    local need  = member == snap and M.need(snap, query) or (member.need or 0)
+    local given = math.min(amount, math.max(0, math.min(need, member.self.max_hp or 0) - current))
+    local saved = 0
+    if blows > 0 then
+        local before = math.max(0, math.min(1, (2 * blows - current) / blows))
+        local after  = math.max(0, math.min(1, (2 * blows - current - amount) / blows))
+        saved        = before - after
+    end
+    local share = own > 0 and own / (own + flow) or 1
+    return math.max(need > 0 and given / need * share or 0, saved) * party.death(snap, query, member, worth)
 end
 
 function M.worth(snap, query, action, healing)
@@ -239,11 +329,7 @@ function M.worth(snap, query, action, healing)
             worth = { value = 0, exchange = worth.exchange, rate = worth.rate, income = worth.income }
         end
     else
-        local plan    = party.plan(snap, query)
-        local need    = math.max(outside(snap, query) and snap.self.max_hp or 0, danger.threat(snap, ahead(snap, query)),
-            entry_need(snap, query),
-            battle.need(snap, query), battle.reachable(snap), volleys(snap, plan),
-            snap.self.hp <= data.shrine.limit and data.shrine.limit + 1 or 1)
+        local need    = M.need(snap, query)
         local deficit = math.max(0, math.min(need, snap.self.max_hp) - snap.self.hp)
         local heal    = recovery.heal(snap)
         local doses   = recovery.doses(snap, "hp")
@@ -253,14 +339,10 @@ function M.worth(snap, query, action, healing)
         elseif action.kind == ACTION.USE and #doses > 0 then
             amount = math.min(deficit, doses[#doses].amount)
         end
-        local blows = battle.burst(snap)
-        local saved = 0
-        if blows > 0 and danger.fatal(snap, query) == nil then
-            local before = math.max(0, math.min(1, (2 * blows - snap.self.hp) / blows))
-            local after  = math.max(0, math.min(1, (2 * blows - snap.self.hp - amount) / blows))
-            saved        = before - after
-        end
-        gain = math.max(amount / need, saved) * party.death(snap, query, snap, worth)
+        local own = time > 0 and amount * 1000 / time or 0
+        gain      = M.mend(snap, query, snap, snap.self.hp, amount, own,
+            escort.healing(snap, query) + recovery.natural(snap),
+            danger.fatal(snap, query) == nil and battle.burst(snap) or 0, worth)
         -- Below the need a quick cure or bite costs no time, since nothing else is done until it is over. The walk
         -- to the shrine lasts long enough to be weighed: valued at no time, a commoner hit for 6 of its 43 hp
         -- walked 135s to the shrine (job gather_offering, online).

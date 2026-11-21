@@ -13,12 +13,17 @@ function M.new(id, grid, enums)
         height = grid.height,
         blocked = grid.blocked,
         collisions = grid.collisions,
+        warp_tiles = grid.warped,
+        warps = {},
         option = grid.option or 0,
         spawns = grid.spawns or {},
         objects = {},
         occupied = {},
         enums = enums,
     }, Map)
+    for _, warp in ipairs(grid.warps or {}) do
+        map.warps[map:index(warp.x, warp.y)] = warp
+    end
     return map
 end
 
@@ -32,6 +37,18 @@ end
 
 function Map:open(x, y)
     return self:inside(x, y) and self.blocked:byte(self:index(x, y)) == 0
+end
+
+function Map:warped(x, y)
+    return self.warp_tiles ~= nil and self.warp_tiles:byte(self:index(x, y)) == 1
+end
+
+function Map:warp(x, y, level)
+    local warp = self.warps[self:index(x, y)]
+    if warp ~= nil and level >= warp.min and level <= warp.max then
+        return warp
+    end
+    return nil
 end
 
 function Map:step(x, y, direction)
@@ -118,7 +135,7 @@ function Map:sight(from, to)
     return to.x >= x0 and to.x <= x1 and to.y >= y0 and to.y <= y1
 end
 
-function Map:route(mover, goal, walls, barred)
+function Map:route(mover, goal, walls, barred, target)
     local DIRECTION = self.enums.DIRECTION
     local start     = self:index(mover.x, mover.y)
     if goal(mover.x, mover.y) then
@@ -132,7 +149,8 @@ function Map:route(mover, goal, walls, barred)
         head = head + 1
         for _, direction in ipairs({ DIRECTION.TOP, DIRECTION.RIGHT, DIRECTION.BOTTOM, DIRECTION.LEFT }) do
             local allowed, tx, ty = self:passable(x, y, direction, mover, walls)
-            if allowed and (barred == nil or barred[self:index(tx, ty)] == nil) then
+            if allowed and (barred == nil or barred[self:index(tx, ty)] == nil) and
+                (self:warped(tx, ty) == false or (target ~= nil and tx == target.x and ty == target.y)) then
                 local key = self:index(tx, ty)
                 if parents[key] == nil then
                     parents[key] = { from = self:index(x, y), direction = direction }

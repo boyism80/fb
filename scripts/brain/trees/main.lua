@@ -38,8 +38,16 @@ return choose({
             survive.steady,
         }, tree.compared, "traffic"),
     }), "planned"),
-    when(together.grouped, support.rescue),
-    when(defend.walled_in, when(defend.barred, tree.act("DEFEND", defend.clear_path, "clear_path")), "walled_in"),
+    when(together.grouped, support.urgent),
+    -- A step a mob blocks is weighed among the ways on, not answered with a strike at once: struck at once, a 검황 that
+    -- had just stepped onto a floor, its tile of arrival free behind it and its poets a second away, cast 동귀어진 at
+    -- the 흉노 in its way and died (offline profile wmpp seed 2, 192.79s, run 20261119-190721; user 11-20: not shut in,
+    -- it keeps alive until its crew comes, kiting or keeping its distance). With none worth taking the hunt goes on.
+    when(defend.walled_in, when(defend.barred, pick({
+        tree.act("DEFEND", defend.clear_path, "clear_path", defend.clear_worth),
+        tree.act("FIELD", together.step_off, "step_off", together.close_worth),
+        survive.guard,
+    }, tree.compared, "walled_in")), "walled_in"),
     survive.steady,
     chores.upkeep,
     -- Servicing is done by each member on its own: nobody follows another member's errand. Following
