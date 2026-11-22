@@ -121,6 +121,7 @@ function M.lately(actor, count)
 end
 
 function M.redo(mind, moment, traced)
+    decide.forget()
     local snap  = moment.snap
     local world = moment.world or {}
     local bound = facts.bind(mind, snap, {

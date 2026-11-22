@@ -237,10 +237,12 @@ local function timed(stepped)
 end
 
 function M.run(lane, ctx)
-    local home                         = assert(os.getenv("FB_RUN_DIR"), "sim lanes need FB_RUN_DIR")
-    local plan                         = planned(home)
-    require("brain.data.combat").trace = plan.trace == true
-    local prof                         = plan.profile == true and require("sim.world.prof") or nil
+    local home      = assert(os.getenv("FB_RUN_DIR"), "sim lanes need FB_RUN_DIR")
+    local plan      = planned(home)
+    local settings  = require("brain.data.combat")
+    settings.trace  = plan.trace == true
+    settings.shadow = plan.shadow == true
+    local prof      = plan.profile == true and require("sim.world.prof") or nil
     if prof ~= nil then
         prof.install()
     end
@@ -287,6 +289,7 @@ function M.run(lane, ctx)
         decide = cost.spent,
         steps = cost.steps,
         profile = prof ~= nil and prof.report() or nil,
+        shadow = plan.shadow == true and require("brain.shadow").report() or nil,
     })
     return true
 end

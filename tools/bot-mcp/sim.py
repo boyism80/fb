@@ -60,7 +60,8 @@ def summary(run_id, seconds, found):
             'cost': {'decisions': decisions, 'decide_seconds': round(found.get('decide_seconds', 0.0), 1),
                      'ms_per_decision': round(found.get('ms', 0.0), 2), 'job_seconds': found.get('job_seconds', 0),
                      'steps_k': found.get('steps', 0), 'steps_k_per_decision': round(found.get('steps', 0) / max(decisions, 1), 1)},
-            'recent': sorted(os.path.basename(name) for name in glob.glob(alarm + '.*.moments'))}
+            'recent': sorted(os.path.basename(name) for name in glob.glob(alarm + '.*.moments')),
+            'shadow': found.get('shadow')}
 
 
 def begin(params, target=''):

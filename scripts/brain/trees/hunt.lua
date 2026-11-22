@@ -10,6 +10,7 @@ local field    = require("brain.tasks.field")
 local rest     = require("brain.tasks.rest")
 local recovery = require("brain.policies.recovery")
 local thirst   = require("brain.policies.thirst")
+local restore  = require("brain.trees.restore")
 local together = require("brain.trees.together")
 
 local choose, when, act = tree.select, tree.when, tree.act
@@ -349,17 +350,21 @@ end
 -- mana is worth (value.spend). Cast whenever the bar was short, a 현인 at 87% and then 85% of its bar charged twice by
 -- the town, down to 1.5% of its hp, and healed itself for four minutes while its partner waited (online
 -- 20261120-214242, 21:43:28-21:48:35).
-local function top_up(snap, facts)
+local function tops_up(snap, facts)
     local value = require("brain.policies.value")
-    local doses = recovery.doses(snap, "mp")
-    local drink = #doses > 0 and
-        { kind = ACTION.USE, item = rest.dose(doses, rest.mana_need(snap, facts) - (snap.self.mp or 0)) } or nil
     local each  = thirst.price(snap, facts)
-    if each < value.spend(snap, facts, nil) and
-        (drink == nil or each < value.refill(snap, facts, value.baseline(snap, facts))) then
-        return { kind = ACTION.CAST, slot = recovery.spells(snap).charge.slot }
-    end
-    return drink
+    return each < value.spend(snap, facts, nil) and
+        (#recovery.doses(snap, "mp") == 0 or each < value.refill(snap, facts, value.baseline(snap, facts)))
+end
+
+local function charge_up(snap)
+    return { kind = ACTION.CAST, slot = recovery.spells(snap).charge.slot }
+end
+
+local function drink_up(snap, facts)
+    local doses = recovery.doses(snap, "mp")
+    return #doses > 0 and
+        { kind = ACTION.USE, item = rest.dose(doses, rest.mana_need(snap, facts) - (snap.self.mp or 0)) } or nil
 end
 
 -- On a floor the bar is charged back while no blow after the charge could end me (recovery.exposed), whenever its mana
@@ -378,6 +383,10 @@ local function recharge(snap, facts)
     return { kind = ACTION.CAST, slot = recovery.spells(snap).charge.slot }
 end
 
+local function recharges(snap, facts)
+    return recharge(snap, facts) ~= nil
+end
+
 -- One that leads the hunt goes on along its leg while it crosses the ground between two floors (party.crossing), as the
 -- walk it set off on from the floor's exit went (next_floor): the entrance is where a group gathers coming in from
 -- outside (lead_gate), and a crewmate crossing with it follows it to where it heads (follow_entry). Staged at the exit
@@ -389,7 +398,10 @@ local function cross_on(snap, facts)
 end
 
 local enter = choose({
-    when(short_of_mana, act("REST", top_up, "top_up")),
+    when(short_of_mana, choose({
+        when(tops_up, restore.guarded(act("REST", charge_up, "top_up"))),
+        act("REST", drink_up, "top_up"),
+    })),
     when(function(snap)
         return together.grouped(snap) == false
     end, act("FIELD", claimed(solo_entry), "solo_entry")),
@@ -685,8 +697,41 @@ local function idle(snap, facts)
     return { kind = ACTION.HOLD, revisit = left ~= nil and left > 0 and left or nil }
 end
 
+-- While the crew is apart I wait for it where it meets, and the mobs there are fought from where I wait: a crewmate
+-- they hold is freed, a step off them is taken where the blows it spares are worth its walk (together.step_first),
+-- and a blow that needs no walk is struck, a walk taking me off the meeting point. Waited for standing, five poets and
+-- a rogue that had crossed into 흉노족5 ahead of their warrior stood among the 흉노 at the entrance for 37s, and the
+-- warrior that came in last was walled in by them (online 20261122-141701, 14:18:57-14:19:43; user 11-22: waiting,
+-- keep off the mobs or strike the one in front).
+local freeing  = act("FIELD", occupied(free_member), "free_member")
+local stepping = act("FIELD", together.step_first, "step_off")
+local striking = act("FIELD", occupied(strike), "strike")
+
+local function traced(node, snap, facts)
+    local found, path = tree.run(node, snap, facts)
+    if found ~= nil then
+        found.via = table.concat(path, ">")
+    end
+    return found
+end
+
+local kept = tree.node("keep_together", function(snap, facts)
+    local found = traced(together.keep, snap, facts)
+    if found == nil or found.action == nil or found.action.kind ~= ACTION.HOLD then
+        return found
+    end
+    local freed = traced(freeing, snap, facts) or traced(stepping, snap, facts)
+    if freed ~= nil then
+        return freed
+    end
+    local blow     = traced(striking, snap, facts)
+    local action   = blow ~= nil and blow.action or nil
+    local maneuver = action ~= nil and action.kind == ACTION.ATTACK and action.maneuver or nil
+    return maneuver ~= nil and (maneuver.steps or 0) == 0 and blow or found
+end)
+
 local on_ground = choose({
-    act("REST", recharge, "recharge"),
+    when(recharges, restore.guarded(act("REST", recharge, "recharge"))),
     act("FIELD", occupied(free_member), "free_member"),
     act("FIELD", occupied(strike), "strike"),
     when(several, choose({
@@ -745,7 +790,7 @@ return choose({
         return false
     end, choose({
         act("FIELD", occupied(rescue), "rescue"),
-        together.keep,
+        kept,
         when(together.on_ground, on_ground),
         enter,
     })),

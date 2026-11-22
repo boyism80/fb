@@ -137,6 +137,20 @@ function M.comes(snap, query, mob, tile, taken)
     end
 end
 
+-- A bot that keeps off the mobs, healing or striking from afar, has every mob that seeks and strikes beside its tile
+-- on it, whomever the mob comes for: the one it comes for steps off or is blocked and the mob strikes whoever stands
+-- beside it (aggressive_ai); one that only strikes back strikes only the one it is on. Counted only for the mobs that came for it there, a 진선 took a tile beside two 흉노평민 on its
+-- 귀검, charged on the way to 84,784 hp as its 귀검 stepped off, fled at DOOMED and took its crew off the floor, and
+-- neither its step off, its 금강불체 nor its 귀검's draw ever counted them (offline profile wppp seed 0, 245.6-245.9s,
+-- run 20261122-072527; user 11-22: a poet keeps its distance, guards where it cannot, and never dies).
+function M.besets(snap, query, mob, tile, taken)
+    if mob.x ~= nil and mob.attack ~= "RETALIATE" and combat.hits(mob) and
+        math.abs(mob.x - tile.x) + math.abs(mob.y - tile.y) == 1 and score.melee(snap, query) == false then
+        return true
+    end
+    return M.comes(snap, query, mob, tile, taken)
+end
+
 -- A tile costs the blows I take there over one action of mine, priced by what my hp costs to win back: a mob that
 -- comes for me strikes once it has walked to my side, and one beside the tile that comes for a crewmate it cannot
 -- step toward strikes whoever stands beside it, as the server's mobs do (aggressive_ai). The walk there costs the
@@ -165,7 +179,7 @@ local function blows(snap, query, tiles, routes, taken, price, horizon)
         for _, striker in ipairs(strikers) do
             local mob = striker.mob
             local gap = math.abs(mob.x - tile.x) + math.abs(mob.y - tile.y)
-            if M.comes(snap, query, mob, tile, taken) then
+            if M.besets(snap, query, mob, tile, taken) then
                 damage = damage + striker.rate * math.max(0, horizon - math.max(0, gap - 1) * mob.speed)
             end
             if striker.now ~= nil and striker.now.name == snap.self.name then

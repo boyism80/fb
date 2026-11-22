@@ -13,6 +13,7 @@ local planner  = require("brain.planner")
 local states   = require("brain.data.states")
 local profile  = require("brain.profile")
 local query    = require("brain.query")
+local shadow   = require("brain.shadow")
 local snapshot = require("brain.snapshot")
 local trace    = require("brain.trace")
 local traffic  = require("brain.policies.traffic")
@@ -106,6 +107,9 @@ local function decision(snap, facts, found, revisit)
         if action ~= nil then
             result, name, task = action, spare, module(spare)
         else
+            if data.shadow then
+                shadow.hold(snap, facts, name, result, casting)
+            end
             result  = { kind = ACTION.HOLD, pause = cooldown }
             revisit = math.min(revisit or cooldown, cooldown)
         end
@@ -220,6 +224,9 @@ local function decision(snap, facts, found, revisit)
         dest.leeway = dest.traffic ~= nil and 0 or escort.reach() + waited
         result.dest = dest
     end
+    if data.shadow and result.kind ~= ACTION.HOLD then
+        shadow.acted(snap, facts, name, result)
+    end
     result.rivals = nil
     result.scale  = nil
     result.state  = state
@@ -236,7 +243,16 @@ end
 
 local hops = {}
 
+function M.forget()
+    battle.forget()
+    danger.forget()
+end
+
 function M.choose(snap, facts, current, sink)
+    battle.focus(snap)
+    if data.shadow then
+        shadow.begin(snap)
+    end
     local found, path = tree.run(main, snap, facts)
     local revisit     = snap.revisit
     local owner       = snap.self.name or ""
@@ -593,6 +609,7 @@ function M.first(brain, bot, current, alarm)
     local owner = bot:name()
     local snap  = profile.measure(owner, "snapshot", snapshot.take, brain, bot)
     local facts = query.bind(brain, bot, snap)
+    battle.focus(snap)
     local apart = #(snap.party or {}) > 0 and escort.complete(snap, facts) == false
     if apart and snap.record.memory.apart == nil then
         brain:remember(bot, "apart", snap.now)

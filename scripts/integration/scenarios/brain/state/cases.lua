@@ -539,6 +539,7 @@ function M.pure(ctx, index)
         end
     end
     for number, case in ipairs(cases) do
+        decide.forget()
         local decision = decide.choose(case.snap, facts, nil)
         local ok       = case.expect == nil and decision == nil or
             decision ~= nil and case.expect ~= nil and decision.task == case.expect[1] and

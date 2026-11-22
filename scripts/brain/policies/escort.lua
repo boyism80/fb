@@ -70,7 +70,11 @@ end
 -- cost, two poets would each leave the warrior to the other; counted for one cast of theirs, a mage beside its poet
 -- still owned 85% of a warrior's half bar (brain unit test). Healers alike in it share the work (user 11-16: two poets
 -- heal together, a mage beside a poet strikes, a mage alone does both). The better healers' heals go along, as the hp
--- a crewmate already lacks is weighed by how long they take to fill it (aid.heals).
+-- a crewmate already lacks is weighed by how long they take to fill it (aid.heals). What is mine never falls below the
+-- part of my own strength that is healing, rested as score.healer weighs it: ranked by an efficacy that moves with
+-- the mana each has left, five poets alike owned nothing but for the one fullest of mana, and with a crewmate under 90%
+-- of its bar the others cast 지진 or 혼마술 460 of 462 times with nothing of their heals their own (online
+-- 20261122-061613; user 11-22: a poet heals however many poets the crew has, as it has nothing better to do).
 local owes = setmetatable({}, { __mode = "k" })
 
 local function owing(snap, query, healer, crew)
@@ -95,8 +99,10 @@ local function owing(snap, query, healer, crew)
                 taken = taken + fight.pressure(snap, member, 1000)
             end
         end
-        local share = kept <= 0 and 1 or math.max(0, 1 - kept / math.max(taken, 1e-9))
-        known[name] = { share = share, demand = share * taken, kept = kept }
+        local rested = score.capability(score.rested(healer), query)
+        local own    = rested.hps.others / math.max(rested.hps.others + rested.dps.single, 1e-9)
+        local share  = kept <= 0 and 1 or math.max(own, 1 - kept / math.max(taken, 1e-9))
+        known[name]  = { share = share, demand = share * taken, kept = kept }
     end
     return known[name]
 end

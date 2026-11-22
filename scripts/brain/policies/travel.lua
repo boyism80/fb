@@ -148,7 +148,7 @@ local function rerouted(brain, bot, destination, detour, event)
             return false
         end
     end
-    local gate  = { map = event.map, x = event.gx, y = event.gy }
+    local gate  = { map = event.map, x = event.gx, y = event.gy, by = event.oid }
     local trial = {
         closed = { gate },
         perilous = detour.perilous,
@@ -174,7 +174,42 @@ end
 -- with nothing to do while its crew waited beside it (online 20261115-132144, 13:24:09-13:24:37). A walk counted in
 -- steps also yields to the decision taken where a jump set it down (JUMPED, journey).
 function M.yielded(event)
-    return event ~= nil and (event.type == "ENGAGED" or event.type == "UNTANGLED" or event.type == "JUMPED")
+    return event ~= nil and
+        (event.type == "ENGAGED" or event.type == "UNTANGLED" or event.type == "JUMPED" or event.type == "OUTWAITED")
+end
+
+-- A warp closed for the character standing on it is waited for as any blocker is (patience), each for as long as the
+-- walk through it takes: the walk goes on through it once that character steps off or leaves, and hands over to the
+-- next decision when none does (OUTWAITED), so no decision waits on news that may never come. Failed instead, it left
+-- the decision waiting for any change of sight, and a warrior whose crew had crossed into 흉노족5 ahead of it stood
+-- outside alone for 37s while its five poets and its rogue waited for it among the 흉노 at the entrance (online
+-- 20261122-141701, 14:18:54-14:19:31).
+local function outwait(brain, bot, destination, detour)
+    local waited = nil
+    for index, gate in ipairs(detour.closed) do
+        if gate.by ~= nil then
+            local trial = {
+                closed = {},
+                perilous = detour.perilous,
+                shunned = detour.shunned,
+                bounced = detour.bounced,
+                avoid = detour.avoid
+            }
+            for other, closed in ipairs(detour.closed) do
+                if other ~= index then
+                    table.insert(trial.closed, closed)
+                end
+            end
+            local route = brain:route(bot, destination, trial)
+            local wait  = route ~= nil and route.cost * (brain:observe(bot).pace.step or combat.walk) or 0
+            if wait > 0 and brain:watch(bot, gate.by, wait // 1 | 0) then
+                table.remove(detour.closed, index)
+                return true
+            end
+            waited = false
+        end
+    end
+    return waited
 end
 
 function M.landing_ends(destination)
@@ -210,7 +245,7 @@ local function vacated(brain, bot, detour)
     end
 end
 
-local function journey(brain, bot, destination, detour)
+local function journey(brain, bot, destination, detour, since)
     while brain:active(bot) do
         vacated(brain, bot, detour)
         local snap = snapshot.take(brain, bot)
@@ -246,7 +281,11 @@ local function journey(brain, bot, destination, detour)
         elseif event.type == "OCCUPIED" and passable(brain, bot, destination, detour, event) then
             table.insert(detour.avoid,
                 { map = event.map, x = event.x, y = event.y, oid = event.detail == "MOB" and event.oid or nil })
-        elseif event.type == "OCCUPIED" and blocker(brain, bot, event) ~= nil then
+            -- A step of a plan is walked as planned or fails, and the failure drops the plan: a mob on it is waited for as
+            -- any occupant, not cleared. Cleared as on any walk, a poet swung 735 times in seven minutes at a skeleton on
+            -- the tile its part stepped to, each blow handed over to the fight, the plan was never dropped and the poet
+            -- healed only between its tries (online 20261122-153924, 15:43:50-15:51:00).
+        elseif event.type == "OCCUPIED" and destination.traffic == nil and blocker(brain, bot, event) ~= nil then
             local mob, action = blocker(brain, bot, event)
             remember_block(brain, bot, event, destination)
             log("debug", string.format("[brain:travel] bot=%s clears %s %d at map=%d %d,%d", bot:name(), mob.name,
@@ -262,7 +301,7 @@ local function journey(brain, bot, destination, detour)
                 event.gy, event.map))
         elseif event.type == "OCCUPIED" and event.detail == "CHARACTER" and destination.traffic == nil and
             traffic.untangle(brain, bot, snapshot.take(brain, bot), query.bind(brain, bot, snapshot.take(brain, bot)),
-                destination, event) then
+                destination, event, since) then
             return false, { type = "UNTANGLED", map = event.map, x = event.x, y = event.y }
         elseif event.type == "OCCUPIED" then
             local wait = patience(brain, bot, destination, detour, event)
@@ -316,6 +355,9 @@ local function journey(brain, bot, destination, detour)
             table.insert(detour.shunned, event.dest)
         elseif event.type == "DENIED" or (event.type == "BLOCKED" and final == false) then
             table.insert(detour.closed, { map = event.map, x = event.x, y = event.y })
+        elseif event.type == "NO_ROUTE" and #detour.closed > 0 and outwait(brain, bot, destination, detour) == true then
+            log("debug", string.format("[brain:travel] bot=%s reopens a warp at map=%d %d,%d", bot:name(), event.map,
+                event.x, event.y))
         elseif event.type == "NO_ROUTE" and #detour.closed > 0 then
             -- A walk the server keeps turning back is a block like any other: remembered only for occupants and
             -- walls, a bot whose every step was corrected never looked stuck, and its crew crossed without it
@@ -323,10 +365,19 @@ local function journey(brain, bot, destination, detour)
             log("debug", string.format("[brain:travel] bot=%s blocked off at map=%d %d,%d", bot:name(), event.map,
                 event.x, event.y))
             local blocker = detour.blocker or {}
+            local held    = false
+            for _, gate in ipairs(detour.closed) do
+                held = held or gate.by ~= nil
+            end
             remember_block(brain, bot,
                 { map = event.map, detail = detour.crowded and "CHARACTER" or event.detail, x = blocker.x, y = blocker.y },
                 destination)
-            return false, { type = detour.crowded and "CROWDED" or "BLOCKED", map = event.map, x = event.x, y = event.y }
+            return false, {
+                type = held and "OUTWAITED" or detour.crowded and "CROWDED" or "BLOCKED",
+                map = event.map,
+                x = event.x,
+                y = event.y
+            }
         else
             log("debug", string.format("[brain:travel] bot=%s stopped %s by %s at map=%d %d,%d", bot:name(), event.type,
                 tostring(event.detail), event.map, event.x, event.y))
@@ -366,7 +417,7 @@ function M.go(brain, bot, destination)
         bounced = {}
     }
     expect(brain, bot, destination, detour)
-    local arrived, event = journey(brain, bot, destination, detour)
+    local arrived, event = journey(brain, bot, destination, detour, snap.now)
     brain:expect(bot, 0)
     if arrived == false then
         trace.walk(brain, bot, destination, detour, event)

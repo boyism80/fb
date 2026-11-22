@@ -338,9 +338,11 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
                 replan = true;
                 break;
             }
-            auto step    = std::pair<uint8_t, std::shared_ptr<fb::protocol::header>>{};
-            auto failure = std::string{};
-            auto started = clock::now();
+            auto step          = std::pair<uint8_t, std::shared_ptr<fb::protocol::header>>{};
+            auto failure       = std::string{};
+            auto started       = clock::now();
+            auto interruptible = bot->interruptible();
+            bot->interruptible(false);
             sent();
             try
             {
@@ -364,6 +366,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
             {
                 failure = bot->aborted() ? "TRANSFERRED" : this->active(bot->id) ? "TIMEOUT" : "INTERRUPTED";
             }
+            bot->interruptible(interruptible);
             answered();
 
             if (failure == "TIMEOUT" && hop == false)

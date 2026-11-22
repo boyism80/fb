@@ -212,6 +212,49 @@ function M.stays(snap, query)
     return stays[snap]
 end
 
+local floored = setmetatable({}, { __mode = "k" })
+
+local function living(snap)
+    local names = {}
+    for _, member in ipairs(M.members(snap)) do
+        if member.self.ghost == false then
+            table.insert(names, member.self.name)
+        end
+    end
+    table.sort(names)
+    return table.concat(names, ",")
+end
+
+-- The hp a crewmate in sight may fall to before its blows say more than a decision weighed (aid.floor); one out of
+-- sight has no bar of its own here and is weighed by what it posts. Held to its whole bar, a crewmate out of sight
+-- broke every check of a crew of seven, whose members are seldom all in sight (online 20261121-180015).
+function M.floors(snap, query)
+    if floored[snap] == nil then
+        local aid   = require("brain.tasks.aid")
+        local found = { alive = living(snap), bars = {} }
+        for _, member in ipairs(M.members(snap)) do
+            if member.self.ghost == false and query.ally ~= nil and query.ally(member.self.name) ~= nil then
+                found.bars[member.self.name] = aid.floor(snap, query, member) * (member.self.max_hp or 0) / 100
+            end
+        end
+        floored[snap] = found
+    end
+    return floored[snap]
+end
+
+function M.endangered(snap, floors)
+    if living(snap) ~= floors.alive then
+        return true
+    end
+    for _, member in ipairs(M.members(snap)) do
+        local floor = floors.bars[member.self.name]
+        if floor ~= nil and (member.self.hp or 0) < floor then
+            return true
+        end
+    end
+    return false
+end
+
 function M.profile(snap, query, decision)
     local grouped = #(snap.group or {}) > 0
     local base    = score.recovered(snap, query)
@@ -836,8 +879,17 @@ end
 
 -- The crewmate a mob comes for, as the server picks its target (ai::find_target_in_sight): the one that dealt it
 -- most within its memory of blows, else the nearest in its sight. I am counted where I would stand. A heal makes
--- no aggro, so a poet that only healed is chased only for being nearest.
+-- no aggro, so a poet that only healed is chased only for being nearest. One it strikes for want of reaching that one
+-- is the one it is on (battle.striking), me only where I stand now: stepped off, I leave it to its own target.
 function M.chaser(snap, mob, at, without)
+    local struck = require("brain.policies.battle").striking(snap, mob)
+    if struck ~= nil and struck.self.name ~= without then
+        if struck ~= snap then
+            return { name = struck.self.name, world = struck.world, dealt = dealt_by(snap, struck), member = struck }
+        elseif at.x == snap.world.x and at.y == snap.world.y and (at.map == nil or at.map == snap.world.map) then
+            return { name = snap.self.name, world = at, dealt = dealt_by(snap, snap), member = snap }
+        end
+    end
     local crew = {}
     if snap.self.name ~= without then
         table.insert(crew, { name = snap.self.name, world = at, dealt = dealt_by(snap, snap), member = snap })

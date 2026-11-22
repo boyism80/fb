@@ -24,9 +24,10 @@ def launch(test, env, log):
 
 
 def lanes(teams, seeds=(0,), solo=False, count=0, minutes=5, corpus=False, recent=None, sample=None, stall=None,
-          profile=False, audit=0, steps=False, fixed=False, start=None, scene=None):
+          profile=False, audit=0, steps=False, fixed=False, start=None, scene=None, shadow=False):
     run_id = sim.begin(sim.asked(teams, seeds, solo, count, minutes, corpus=corpus, profile=profile, audit=audit or None, steps=steps,
-                                 fixed=fixed, recent=recent, sample=sample, stall=stall, start=start, scene=scene))
+                                 fixed=fixed, recent=recent, sample=sample, stall=stall, start=start, scene=scene,
+                                 shadow=shadow or None))
     started = time.time()
     sim.wait(run_id, 7200)
     return sim.summary(run_id, round(time.time() - started), sim.call(f'/api/runs/{run_id}/result.json'))
@@ -271,6 +272,7 @@ def main():
     parser.add_argument('--profile', action='store_true')
     parser.add_argument('--audit', type=int, default=0)
     parser.add_argument('--steps', action='store_true')
+    parser.add_argument('--shadow', action='store_true')
     parser.add_argument('--fixed', action='store_true')
     parser.add_argument('--source', default='')
     parser.add_argument('--shards', type=int, default=4)
@@ -282,7 +284,7 @@ def main():
     args = parser.parse_args()
     if args.command == 'lanes':
         output = lanes(args.teams, args.seeds, args.solo, args.count, args.minutes, args.corpus, profile=args.profile,
-                       audit=args.audit, steps=args.steps, fixed=args.fixed)
+                       audit=args.audit, steps=args.steps, fixed=args.fixed, shadow=args.shadow)
     elif args.command == 'base':
         output = base(args.source, args.shards)
     elif args.command == 'diff':

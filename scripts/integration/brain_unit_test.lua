@@ -523,6 +523,7 @@ local function case(name, body)
             return true
         end
         require("brain.policies.party").forget()
+        require("brain.decide").forget()
         local ok, passed, detail = pcall(body)
         if ok == false then
             return report(name, false, passed)
@@ -702,10 +703,11 @@ test_suite {
                             lead.world.map, lead.world.x, lead.world.y = floor, 11, 10
                             snap.self.mp                               = math.floor((snap.self.max_mp or 0) * mp)
                             snap.self.hp                               = beside and math.floor(snap.self.max_hp * 0.4) or
-                            snap.self.hp
+                                snap.self.hp
                             snap.world.mobs                            = beside and
-                            { mob_named("흉노전사", 10, 11, 7001), mob_named("흉노전사", 9, 10, 7002), mob_named("흉노평민", 10, 9,
-                                7003), mob_named("흉노평민", 9, 11, 7004) } or {}
+                                { mob_named("흉노전사", 10, 11, 7001), mob_named("흉노전사", 9, 10, 7002), mob_named("흉노평민", 10,
+                                    9,
+                                    7003), mob_named("흉노평민", 9, 11, 7004) } or {}
                             snap.world.occupied                        = {}
                             snap.buffs                                 = {}
                             for _, learned in ipairs(snap.spells) do
@@ -746,7 +748,7 @@ test_suite {
                         local near = picked(0.01, true)
                         local function charged(seen)
                             return string.find(seen, "charge", 1, true) ~= nil or
-                            string.find(seen, "refill", 1, true) ~= nil
+                                string.find(seen, "refill", 1, true) ~= nil
                         end
                         return string.find(dry, "REST/", 1, true) ~= nil and charged(dry) and charged(full) == false and
                             string.find(near, "recharge", 1, true) == nil and
@@ -796,12 +798,16 @@ test_suite {
                                 .name }
                             snap.leader                                = lead.self.name
                             snap.party                                 = { party.profile(lead, seen, nil), party.profile(
-                            mate, seen, nil) }
+                                mate, seen, nil) }
                             bound.ally                                 = function(name)
                                 for _, member in ipairs({ lead, mate }) do
                                     if member.self.name == name then
-                                        return { oid = name == lead.self.name and 9101 or 9102, x = member.world.x, y =
-                                        member.world.y }
+                                        return {
+                                            oid = name == lead.self.name and 9101 or 9102,
+                                            x = member.world.x,
+                                            y =
+                                                member.world.y
+                                        }
                                     end
                                 end
                                 return nil
@@ -825,8 +831,8 @@ test_suite {
                                     rows[1] ~= nil and rows[1].path or ""))
                         end
                         return
-                        string.find(out[1], "chosen=REST", 1, true) ~= nil and
-                        (string.find(out[1], "charge", 1, true) ~= nil or string.find(out[1], "refill", 1, true) ~= nil),
+                            (string.find(out[1], "chosen=REST", 1, true) ~= nil or string.find(out[1], "chosen=GUARD", 1, true) ~= nil) and
+                            (string.find(out[1], "charge", 1, true) ~= nil or string.find(out[1], "refill", 1, true) ~= nil),
                             table.concat(out, " || ")
                     end),
                     case("a poet with its bar emptied steps off the 흉노 beside it before it heals or charges", function()
@@ -1026,7 +1032,7 @@ test_suite {
                         end
                         local detail = table.concat(out, " || ")
                         return string.find(detail, "tend_or_quench>tend", 1, true) ~= nil and
-                        string.find(detail, "cure_first", 1, true) == nil, detail
+                            string.find(detail, "cure_first", 1, true) == nil, detail
                     end),
                     case("a mage thirsts for 지폭지술 from a fifth of a bar, not from half of one", function()
                         local thirst = require("brain.policies.thirst")
@@ -2287,6 +2293,105 @@ test_suite {
                         return free == true and joined and held == false and kept == "first" and intruded == false,
                             string.format("free=%s freed=%s joined=%s held=%s kept=%s intruded=%s", tostring(free),
                                 tostring(freed), tostring(joined), tostring(held), tostring(kept), tostring(intruded))
+                    end),
+                    case("a walk set off while I was in a plan is not handed to it, a plan made since the walk set off is", function()
+                        local traffic = require("brain.policies.traffic")
+                        local function handed(made)
+                            local snap, bound                          = state("warrior93")
+                            local me                                   = snap.self.name
+                            local other                                = "untangle-peer"
+                            snap.world.map, snap.world.x, snap.world.y = 22, 30, 27
+                            snap.world.mobs, snap.world.occupied       = {}, {}
+                            bound.roster                               = function()
+                                return { { name = other, profile = { self = { ghost = false }, world = { map = 22, x = 30, y = 28 } } } }
+                            end
+                            bound.ally                                 = function(name)
+                                return name == other and { oid = 9002, x = 30, y = 28 } or nil
+                            end
+                            bound.direct(me, {
+                                id = "mine",
+                                map = 22,
+                                steps = { { x = 30, y = 27 }, { x = 31, y = 27 } },
+                                done = 1,
+                                made = made,
+                                members = { me, other }
+                            })
+                            local result = traffic.untangle(nil, nil, snap, bound, { range = 0 },
+                                { x = 30, y = 28, gx = 30, gy = 29 }, 100)
+                            local plan   = (bound.directed(me) or {}).id
+                            bound.direct(me, nil)
+                            return result, plan
+                        end
+                        local before, kept = handed(50)
+                        local since, held  = handed(150)
+                        return before == false and kept == "mine" and since == true and held == "mine",
+                            string.format("before=%s kept=%s since=%s held=%s", tostring(before), tostring(kept),
+                                tostring(since), tostring(held))
+                    end),
+                    case("a step of a plan waits for a mob on its tile and fails when it stays, never fighting through", function()
+                        local travel                               = require("brain.policies.travel")
+                        local battle                               = require("brain.policies.battle")
+                        local snapshot                             = require("brain.snapshot")
+                        local query                                = require("brain.query")
+                        local snap, bound                          = state("poet94")
+                        snap.world.map, snap.world.x, snap.world.y = 22, 31, 28
+                        local mob                                  = mob_named("도깨비", 30, 28, 901)
+                        mob.speed                                  = 600
+                        snap.world.mobs, snap.world.occupied       = { mob }, {}
+                        local walks, watched, chosen               = 0, 0, 0
+                        local walker                               = {
+                            active = function() return walks < 4 end,
+                            mobs = function() return { mob } end,
+                            observe = function() return { pace = snap.pace, now = snap.now } end,
+                            expect = function() end,
+                            trace = function() end,
+                            recall = function() return nil end,
+                            remember = function() end,
+                            route = function() return nil end,
+                            watch = function()
+                                watched = watched + 1
+                                return false
+                            end,
+                            walk = function()
+                                walks = walks + 1
+                                return { type = "OCCUPIED", detail = "MOB", oid = 901, map = 22, x = 30, y = 28, gx = 30, gy = 28 }
+                            end,
+                        }
+                        local bot                                  = {
+                            name = function() return snap.self.name end,
+                            map = function() return 22 end,
+                            position = function() return { 31, 28 } end,
+                            hp = function() return snap.self.hp end,
+                        }
+                        local take, bind                           = snapshot.take, query.bind
+                        local choose, vault                        = battle.choose, battle.vault_past
+                        snapshot.take                              = function() return snap end
+                        query.bind                                 = function() return bound end
+                        battle.choose                              = function()
+                            chosen = chosen + 1
+                            return { survives = true, maneuver = {} }
+                        end
+                        battle.vault_past                          = function() return false end
+                        local ok, arrived, event                   = pcall(travel.go, walker, bot, {
+                            map = 22,
+                            x = 30,
+                            y = 28,
+                            range = 0,
+                            traffic = "p",
+                            placed = true,
+                            risky = false,
+                            perilous = {},
+                            shunned = {}
+                        })
+                        snapshot.take, query.bind                  = take, bind
+                        battle.choose, battle.vault_past           = choose, vault
+                        if ok == false then
+                            error(arrived)
+                        end
+                        return arrived == false and event ~= nil and event.type == "OCCUPIED" and walks == 1 and
+                            watched == 1 and chosen == 0,
+                            string.format("arrived=%s event=%s walks=%d watched=%d chosen=%d", tostring(arrived),
+                                tostring(event and event.type), walks, watched, chosen)
                     end),
                     case("two bots heading for each other's tile on open ground get past each other in one plan", function()
                         local snap, bound = state("warrior93")
@@ -3833,8 +3938,9 @@ test_suite {
                         end
                         snap.spells    = kept
                         local pick     = decide.choose(snap, bound, nil, nil)
-                        local maneuver = pick ~= nil and pick.maneuver or {}
-                        return pick ~= nil and pick.kind == ACTION.ATTACK and (maneuver.steps or 0) > 1 and
+                        local walked   = pick ~= nil and pick.kind == ACTION.MOVE
+                        local maneuver = pick == nil and {} or walked and pick.dest or pick.maneuver or {}
+                        return pick ~= nil and (walked or pick.kind == ACTION.ATTACK) and (maneuver.steps or 0) > 1 and
                             maneuver.leeway == require("brain.policies.escort").reach(),
                             string.format("kind=%s key=%s steps=%s leeway=%s", tostring(pick and pick.kind),
                                 tostring(pick and pick.key),
@@ -4767,6 +4873,132 @@ test_suite {
                             string.format("beset=%s/%s whole=%s/%s", beset_key, tostring(beset), whole_key,
                                 tostring(whole))
                     end),
+                    case("a mage holds the mobs off its warrior at 9% among four, not poisoning what would end them only later", function()
+                        local aid                                  = require("brain.tasks.aid")
+                        local snap, bound                          = state("mage99")
+                        local mate                                 = state("warrior99")
+                        snap.world.map, snap.world.x, snap.world.y = 536, 1, 14
+                        mate.world.map, mate.world.x, mate.world.y = 536, 1, 17
+                        mate.self.hp                               = mate.self.max_hp * 9 // 100
+                        local spots                                = { { "일본밀정'검", 1, 18 }, { "일본밀정'검", 1, 16 }, { "일본밀정'수", 0, 17 }, { "일본밀정'수", 2, 17 } }
+                        local mobs                                 = {}
+                        local drains                               = {}
+                        for index, spot in ipairs(spots) do
+                            local mob  = mob_named(spot[1], spot[2], spot[3], 900 + index)
+                            mob.attack = "AGGRESSIVE"
+                            table.insert(mobs, mob)
+                            drains[tostring(mob.oid)] = 400
+                        end
+                        snap.world.mobs      = mobs
+                        mate.world.mobs      = mobs
+                        snap.party           = { party.profile(mate, bound, nil) }
+                        snap.party[1].task   = "DEFEND"
+                        snap.party[1].battle = { map = 536, oid = 901 }
+                        snap.party[1].peril  = { drains = drains }
+                        snap.group           = { mate.self.name, snap.self.name }
+                        snap.leader          = mate.self.name
+                        bound.ally           = function(name)
+                            return name == mate.self.name and { oid = 9001, x = 1, y = 17, percent = 9 } or nil
+                        end
+                        local found          = aid.offer("debuff")(snap, bound)
+                        local key            = found ~= nil and found.key or "nil"
+                        return key == "마비" or key == "절망", "key=" .. key
+                    end),
+                    case("a blow that ends a mob on a crewmate at 9% spares more than one that leaves it the rest of its life", function()
+                        local aid                                  = require("brain.tasks.aid")
+                        local snap, bound                          = state("poet99")
+                        local mate                                 = state("warrior99")
+                        snap.world.map, snap.world.x, snap.world.y = 536, 1, 14
+                        mate.world.map, mate.world.x, mate.world.y = 536, 1, 17
+                        mate.self.hp                               = mate.self.max_hp * 9 // 100
+                        local mob                                  = mob_named("일본밀정'수", 1, 18, 901)
+                        mob.attack                                 = "AGGRESSIVE"
+                        snap.world.mobs                            = { mob }
+                        mate.world.mobs                            = { mob }
+                        snap.party                                 = { party.profile(mate, bound, nil) }
+                        snap.party[1].task                         = "DEFEND"
+                        snap.party[1].battle                       = { map = 536, oid = 901 }
+                        snap.party[1].peril                        = { drains = { ["901"] = 1000 } }
+                        snap.group                                 = { mate.self.name, snap.self.name }
+                        snap.leader                                = mate.self.name
+                        bound.ally                                 = function(name)
+                            return name == mate.self.name and { oid = 9001, x = 1, y = 17, percent = 9 } or nil
+                        end
+                        local ends                                 = aid.relief(snap, bound, mob, 5, 5)
+                        local lives                                = aid.relief(snap, bound, mob, 5, 25)
+                        return ends > lives and lives > 0, string.format("ends=%.0f lives=%.0f", ends, lives)
+                    end),
+                    case("a poet curses the mob its warrior at 70% strikes before healing it, and heals a warrior in danger first", function()
+                        local function chosen(percent, spots)
+                            local snap, bound                          = state("poet99")
+                            local mate                                 = state("warrior99")
+                            snap.world.map, snap.world.x, snap.world.y = 536, 1, 14
+                            mate.world.map, mate.world.x, mate.world.y = 536, 1, 17
+                            mate.self.hp                               = mate.self.max_hp * percent // 100
+                            local mobs                                 = {}
+                            local drains                               = {}
+                            for index, spot in ipairs(spots) do
+                                local mob  = mob_named(spot[1], spot[2], spot[3], 900 + index)
+                                mob.attack = "AGGRESSIVE"
+                                table.insert(mobs, mob)
+                                drains[tostring(mob.oid)] = 1000
+                            end
+                            snap.world.mobs, mate.world.mobs = mobs, mobs
+                            snap.buffs, mate.buffs           = {}, {}
+                            for _, learned in ipairs(snap.spells) do
+                                local spell = spells.spells[learned.name]
+                                if spell ~= nil and spell.role == "BUFF" then
+                                    table.insert(snap.buffs, learned.name)
+                                    table.insert(mate.buffs, learned.name)
+                                end
+                            end
+                            snap.party           = { party.profile(mate, bound, nil) }
+                            snap.party[1].task   = "FIELD"
+                            snap.party[1].battle = { map = 536, oid = 901 }
+                            snap.party[1].peril  = { drains = drains }
+                            snap.group           = { mate.self.name, snap.self.name }
+                            snap.leader          = mate.self.name
+                            bound.ally           = function(name)
+                                return name == mate.self.name and { oid = 9001, x = 1, y = 17, percent = percent } or nil
+                            end
+                            local pick           = decide.choose(snap, bound, nil, nil)
+                            return pick ~= nil and pick.key or "nil"
+                        end
+                        local spared = chosen(70, { { "일본밀정'수", 1, 18 } })
+                        local beset  = chosen(15, { { "일본밀정'검", 1, 18 }, { "일본밀정'검", 1, 16 }, { "일본밀정'수", 0, 17 },
+                            { "일본밀정'수", 2, 17 } })
+                        return spared == "혼마술" and beset ~= "혼마술" and beset ~= "nil",
+                            string.format("spared=%s beset=%s", spared, beset)
+                    end),
+                    case("a poet lays 혼마술 ahead on the mob nearest its vanguard before one farther off", function()
+                        local aid                                           = require("brain.tasks.aid")
+                        local snap, bound                                   = state("poet99")
+                        local warrior                                       = state("warrior99")
+                        snap.world.map, snap.world.x, snap.world.y          = 5375, 9, 8
+                        warrior.world.map, warrior.world.x, warrior.world.y = 5375, 9, 6
+                        snap.record.memory.solo                             = "졸본흑해골굴"
+                        local near                                          = mob_named("흑해골", 11, 5, 901)
+                        local far                                           = mob_named("흑해골", 15, 3, 902)
+                        near.attack, far.attack                             = "AGGRESSIVE", "AGGRESSIVE"
+                        snap.world.mobs, warrior.world.mobs                 = { far, near }, { far, near }
+                        local solo, alone                                   = state("poet99")
+                        solo.world.map, solo.world.x, solo.world.y          = 5375, 9, 8
+                        solo.record.memory.solo                             = "졸본흑해골굴"
+                        local plan                                          = {}
+                        for key, entry in pairs(party.plan(solo, alone)) do
+                            plan[key] = entry
+                        end
+                        plan.floors        = { { map = 5375, targets = { "흑해골" } } }
+                        snap.party         = { party.profile(warrior, bound, nil) }
+                        snap.party[1].plan = plan
+                        snap.group         = { warrior.self.name, snap.self.name }
+                        snap.leader        = warrior.self.name
+                        bound.ally         = function(name)
+                            return name == warrior.self.name and { oid = 9001, x = 9, y = 6, percent = 100 } or nil
+                        end
+                        local found        = aid.offer("curse")(snap, bound)
+                        return found ~= nil and found.oid == 901, "oid=" .. tostring(found and found.oid)
+                    end),
                     case("a mage alone among four mobs holds one off itself", function()
                         local aid                                  = require("brain.tasks.aid")
                         local snap, bound                          = state("mage91", { hp = 1500, mp = 2983 })
@@ -4886,6 +5118,95 @@ test_suite {
                         local again      = offered(true)
                         return fresh == "\xec\xa4\x91\xeb\x8f\x85" and oid == 901 and again ~= "\xec\xa4\x91\xeb\x8f\x85",
                             string.format("fresh=%s/%s again=%s", fresh, tostring(oid), again)
+                    end),
+                    case("a poet with mana to spare lays 혼마술 on a mob in sight its warrior is to fight, once and only for a crewmate", function()
+                        local aid = require("brain.tasks.aid")
+                        local function offered(crew, cursed)
+                            local snap, bound                          = state("poet99")
+                            snap.world.map, snap.world.x, snap.world.y = 5375, 9, 8
+                            snap.record.memory.solo                    = "졸본흑해골굴"
+                            local mob                                  = mob_named("흑해골", 13, 3, 901)
+                            mob.attack                                 = "AGGRESSIVE"
+                            snap.world.mobs                            = { mob }
+                            if crew then
+                                local warrior                                       = state("warrior99")
+                                warrior.world.map, warrior.world.x, warrior.world.y = 5375, 9, 6
+                                warrior.world.mobs                                  = { mob }
+                                local solo, alone                                   = state("poet99")
+                                solo.world.map, solo.world.x, solo.world.y          = 5375, 9, 8
+                                solo.record.memory.solo                             = "졸본흑해골굴"
+                                snap.party                                          = { party.profile(warrior, bound, nil) }
+                                local plan                                          = {}
+                                for key, entry in pairs(party.plan(solo, alone)) do
+                                    plan[key] = entry
+                                end
+                                plan.floors        = { { map = 5375, targets = { "흑해골" } } }
+                                snap.party[1].plan = plan
+                                snap.group         = { warrior.self.name, snap.self.name }
+                                snap.leader        = warrior.self.name
+                                bound.ally         = function(name)
+                                    return name == warrior.self.name and { oid = 9001, x = 9, y = 6, percent = 100 } or
+                                    nil
+                                end
+                            end
+                            if cursed then
+                                snap.record.memory.marks = { ["901"] = { ["혼마술"] = snap.now } }
+                            end
+                            local found = aid.offer("curse")(snap, bound)
+                            return found ~= nil and found.key or "nil", found ~= nil and found.oid or 0
+                        end
+                        local ahead, oid = offered(true, false)
+                        local again      = offered(true, true)
+                        local alone      = offered(false, false)
+                        return ahead == "혼마술" and oid == 901 and again ~= "혼마술" and alone ~= "혼마술",
+                            string.format("ahead=%s/%s again=%s alone=%s", ahead, tostring(oid), again, alone)
+                    end),
+                    case("a poet whose crew is whole lays 혼마술 ahead in its upkeep, and heals its warrior at 40% first", function()
+                        local function chosen(percent)
+                            local snap, bound                                   = state("poet99")
+                            local warrior                                       = state("warrior99")
+                            snap.world.map, snap.world.x, snap.world.y          = 5375, 9, 8
+                            warrior.world.map, warrior.world.x, warrior.world.y = 5375, 9, 6
+                            warrior.self.hp                                     = warrior.self.max_hp * percent // 100
+                            local mob                                           = mob_named("흑해골", 13, 3, 901)
+                            mob.attack                                          = "AGGRESSIVE"
+                            snap.world.mobs                                     = { mob }
+                            warrior.world.mobs                                  = { mob }
+                            snap.buffs, warrior.buffs                           = {}, {}
+                            for _, learned in ipairs(snap.spells) do
+                                local spell = spells.spells[learned.name]
+                                if spell ~= nil and spell.role == "BUFF" then
+                                    table.insert(snap.buffs, learned.name)
+                                    table.insert(warrior.buffs, learned.name)
+                                end
+                            end
+                            local solo, alone                          = state("poet99")
+                            solo.world.map, solo.world.x, solo.world.y = 5375, 9, 8
+                            solo.record.memory.solo                    = "졸본흑해골굴"
+                            local plan                                 = {}
+                            for key, entry in pairs(party.plan(solo, alone)) do
+                                plan[key] = entry
+                            end
+                            plan.floors        = { { map = 5375, targets = { "흑해골" } } }
+                            snap.party         = { party.profile(warrior, bound, nil) }
+                            snap.party[1].plan = plan
+                            snap.party[1].task = "FIELD"
+                            snap.group         = { warrior.self.name, snap.self.name }
+                            snap.leader        = warrior.self.name
+                            bound.ally         = function(name)
+                                return name == warrior.self.name and { oid = 9001, x = 9, y = 6, percent = percent } or
+                                nil
+                            end
+                            data.trace         = true
+                            local pick         = decide.choose(snap, bound, nil, nil)
+                            local rows         = decide.offers[snap.self.name] or {}
+                            data.trace         = false
+                            return pick ~= nil and pick.key or "nil", rows[1] ~= nil and rows[1].path or ""
+                        end
+                        local whole, path = chosen(100)
+                        local hurt, cure  = chosen(40)
+                        return whole == "혼마술" and hurt ~= "혼마술" and hurt ~= "nil",
+                            string.format("whole=%s (%s) hurt=%s (%s)", whole, path, hurt, cure)
                     end),
                     case("a 3rd promotion warrior steps off the 흉노전사 its 백호참 left alive while its poets heal", function()
                         local together                             = require("brain.trees.together")

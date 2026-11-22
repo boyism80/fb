@@ -77,6 +77,7 @@ function M.collect(home)
         stopped = false,
     }
     local profile = nil
+    local shadow  = nil
     for lane = 1, LANES do
         local found = json.read(string.format("%s/lane-%02d.json", home, lane))
         if found ~= nil then
@@ -105,6 +106,20 @@ function M.collect(home)
                     end
                 end
             end
+            if found.shadow ~= nil then
+                shadow = shadow or { counts = {}, samples = {} }
+                for name, value in pairs(found.shadow.counts or {}) do
+                    shadow.counts[name] = (shadow.counts[name] or 0) + value
+                end
+                for kind, rows in pairs(found.shadow.samples or {}) do
+                    shadow.samples[kind] = shadow.samples[kind] or {}
+                    for _, row in ipairs(rows) do
+                        if #shadow.samples[kind] < M.SHOWN then
+                            table.insert(shadow.samples[kind], row)
+                        end
+                    end
+                end
+            end
             if found.profile ~= nil then
                 profile      = profile or { wall = 0, functions = {}, sites = {}, callers = {}, choosers = {} }
                 profile.wall = profile.wall + (found.profile.wall or 0)
@@ -115,6 +130,7 @@ function M.collect(home)
         end
     end
     result.profile = profile
+    result.shadow  = shadow
     result.ms      = result.decisions > 0 and result.decide_seconds / result.decisions * 1000 or 0
 
     local alarm = home .. "/alarm.jsonl"

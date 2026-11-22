@@ -1,7 +1,9 @@
 local data     = require("brain.data.combat")
+local combat   = require("brain.policies.combat")
 local escort   = require("brain.policies.escort")
 local party    = require("brain.policies.party")
 local recovery = require("brain.policies.recovery")
+local score    = require("brain.policies.score")
 local spacing  = require("brain.policies.spacing")
 local tree     = require("brain.tree")
 
@@ -596,6 +598,52 @@ M.regroup = choose({
     act("FIELD", to_center, "to_center"),
 }, "regroup")
 
+-- A striker walks back to its crew, or stands waiting for it, only to free a healer the mobs hold where it stands
+-- (party.held) or strike where it heals (combat.pressure): the healers walk after the strikers, the vanguard's walk
+-- keeps them within reach (decide.decision), and the striker goes on after the vanguard. Walked back whenever the crew
+-- was apart, a 검황 and a 귀검 among five 진선 took the walk to the crew's centre, beside it or to the rally 25 times
+-- of those the trace keeps in ten minutes, 4 of them with a poet under blows (online 20261122-061613; user 11-22: the
+-- walk back is there to kill the mobs that hold a healer, and with none holding one there is none). Told by its task
+-- alone, a poet that healed under two 흉노 posted AID, its warrior went on, and the crew fled the floor at the poet's
+-- DOOMED in seeds 0 and 1, 61 kills down to 19 over three seeds (offline profile wppp, run 20261122-072527).
+local fetches = setmetatable({}, { __mode = "k" })
+
+function M.fetching(snap, facts)
+    if fetches[snap] == nil then
+        local found = score.healer(snap, facts)
+        for _, member in ipairs(found == false and party.members(snap) or {}) do
+            found = found or (member.self.ghost == false and
+                (party.held(member) or combat.pressure(snap, member, 1000) > 0) and score.healer(member, facts))
+        end
+        fetches[snap] = found
+    end
+    return fetches[snap]
+end
+
+local function to_front(snap, facts)
+    local rally = party.rally(snap, facts)
+    local front = party.vanguard_name(snap, facts)
+    if rally == nil or front == nil or rally.name ~= front or front == snap.self.name then
+        return nil
+    end
+    return M.to_rally(snap, facts)
+end
+
+-- A crewmate on another floor is past the vanguard's reach (decide.decision holds it on my floor alone), so a striker
+-- still waits for it where it stands, walking back to it no more than to one on its own floor: going on, a rogue a
+-- floor ahead of its resting poet walked off where it was to be met (brain unit test: leader waits on the next floor).
+function M.waits(snap, facts)
+    if M.fetching(snap, facts) then
+        return true
+    end
+    for _, member in ipairs(party.members(snap)) do
+        if member.self.ghost == false and member.world.map ~= snap.world.map then
+            return true
+        end
+    end
+    return false
+end
+
 local function moving(propose)
     return function(snap, facts)
         local action = propose(snap, facts)
@@ -603,25 +651,38 @@ local function moving(propose)
     end
 end
 
+local function holding(propose)
+    return function(snap, facts)
+        local action = propose(snap, facts)
+        return action ~= nil and action.kind == ACTION.HOLD and action or nil
+    end
+end
+
 -- Under blows only a walk to the crew comes before the fight: a rally that kept me on my own spot made the
 -- vanguard stand and take blows without striking back for 45s (offline stage supply seed 2, 165-210s).
 M.rejoin = choose({
-    act("FIELD", moving(M.to_rally), "rally"),
-    act("FIELD", to_center, "to_center"),
+    when(M.fetching, choose({
+        act("FIELD", moving(M.to_rally), "rally"),
+        act("FIELD", to_center, "to_center"),
+    })),
+    act("FIELD", moving(to_front), "rally"),
 }, "rejoin")
 
 M.keep = when(M.apart, when(M.on_ground, choose({
     act("FIELD", close_in, "close_in"),
     act("FIELD", cross_after, "cross_after"),
-    M.regroup,
+    when(M.fetching, M.regroup),
+    act("FIELD", to_front, "rally"),
+    when(M.waits, act("FIELD", holding(M.to_rally), "rally")),
     act("FIELD", along, "along"),
     act("FIELD", retry, "retry_walk"),
-    act("FIELD", wait, "wait_crew"),
+    when(M.waits, act("FIELD", wait, "wait_crew")),
 })), "keep_together")
 
 M.follow = choose({
     act("FIELD", close_in, "close_in"),
-    M.regroup,
+    when(M.fetching, M.regroup),
+    act("FIELD", to_front, "rally"),
     act("FIELD", retry, "retry_walk"),
     act("FIELD", wait, "wait_leader"),
 }, "follow_crew")
@@ -631,9 +692,10 @@ M.make_way = act("FIELD", clear_way, "make_way")
 M.advance = choose({
     act("FIELD", close_in, "close_in"),
     act("FIELD", cross_after, "cross_after"),
-    act("FIELD", M.to_rally, "rally"),
+    when(M.fetching, act("FIELD", M.to_rally, "rally")),
+    act("FIELD", to_front, "rally"),
     act("FIELD", along, "along"),
-    act("FIELD", beside, "beside"),
+    when(M.fetching, act("FIELD", beside, "beside")),
     act("FIELD", retry, "retry_walk"),
     act("FIELD", wait, "wait_leader"),
 }, "advance_crew")

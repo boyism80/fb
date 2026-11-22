@@ -221,14 +221,16 @@ end
 -- The heals my crew beside me can cast now, with the mana each holds: one heal each and the pace of them. Counted at
 -- the pace each keeps up refilling with 공력증강, five poets of seven looked to heal each other 441,028 a second while
 -- all of them were dry or charging, and one charged to 100 hp beside the 흉노 on it (online 20261121-035602 and
--- 045404; user 11-21).
+-- 045404; user 11-21). A heal on its delay is not one it can cast now: counted, two poets' 백호의희원 on their delays
+-- covered a third at 84,784 hp for 2,217,000 (offline profile wppp seed 0, 245.9s, run 20261122-072527).
 local function handy(crew)
     local hp   = 0
     local rate = 0
     for _, member in ipairs(crew ~= nil and crew.members or {}) do
         local best = nil
         for _, choice in ipairs(fight.options(member, NEUTRAL).heal) do
-            if choice.others and choice.hp > 0 and (best == nil or choice.hp > best.hp) then
+            if choice.others and choice.hp > 0 and choice.mp <= (member.self.mp or 0) and fight.ready(member, choice.name) and
+                (best == nil or choice.hp > best.hp) then
                 best = choice
             end
         end
@@ -240,8 +242,8 @@ local function handy(crew)
     return hp, rate
 end
 
--- The mobs that come for me, as a tile counts them (spacing.comes): one that comes for me, and one beside me that
--- cannot step toward the crewmate it comes for. Weighed by every mob that seeks, a 3rd promotion poet counted the three
+-- The mobs that come for me, as a tile counts them (spacing.besets): one that comes for me, one beside me that
+-- cannot step toward the crewmate it comes for, and for a bot that keeps off the mobs any that strikes beside me. Weighed by every mob that seeks, a 3rd promotion poet counted the three
 -- 흉노 on its warrior three tiles off as its own and charged on no tile within four of it (brain unit test; user
 -- 11-20 and 11-21: a mob near me is not mine for being near).
 local comings = setmetatable({}, { __mode = "k" })
@@ -267,7 +269,7 @@ local function coming(snap, query)
     local spacing = require("brain.policies.spacing")
     local found   = {}
     for _, arrival in ipairs(require("brain.policies.battle").arrivals(snap, true)) do
-        if spacing.comes(snap, query, arrival.mob, snap.world, taken) then
+        if spacing.besets(snap, query, arrival.mob, snap.world, taken) then
             table.insert(found, arrival)
         end
     end

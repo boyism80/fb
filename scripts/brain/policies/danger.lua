@@ -89,6 +89,7 @@ function M.combine(chances)
 end
 
 local verdicts = setmetatable({}, { __mode = "k" })
+local recalls  = {}
 
 local function team(snap, query, crew)
     if crew == false then
@@ -108,20 +109,57 @@ function M.fought(snap, query, mob, crew)
         slot = table.concat({ mob.id, mob.ratio or 1,
             math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) }, "|")
     end
+    -- The fight a decision weighed in full holds at the next while nothing it did not see has come (battle.evaluate)
+    -- and my hp has moved by no more than the worst within a cast, a fight that ended farther than that from my death
+    -- being won or lost as it was: weighed again at every decision, telling the mobs I cannot beat took a quarter of
+    -- a decision's time (lane tap, offline run 20261121-143024).
+    local battle = require("brain.policies.battle")
+    local party  = require("brain.policies.party")
+    local mine   = type(slot) == "string" and battle.focused(snap) and snap.self.name or nil
+    local book   = mine ~= nil and recalls[mine] or nil
+    if book ~= nil and (book.map ~= snap.world.map or book.mobs ~= battle.present(snap)) then
+        book = nil
+    end
+    if cached[slot] == nil and book ~= nil then
+        local known = book.known[key .. "|" .. slot]
+        local worst = battle.burst(snap)
+        if known ~= nil and known.now < snap.now and math.abs((snap.self.hp or 0) - known.hp) <= worst and
+            math.abs(known.result.ending) > worst and party.endangered(snap, known.crew) == false then
+            cached[slot] = known.result
+        end
+    end
     if cached[slot] == nil then
         -- A mob in sight is fought as a strike at it would weigh the fight (battle.ahead), stepping off the blows of
         -- all that cannot keep up with me: weighed without the step off, a 검황 beside its poets at 13% of its hp fled
         -- the 흉노전사 crowding it with a free tile to step to (brain unit test; user 11-19: stepping off, none of them
         -- lands a blow). The kinds a plan weighs from afar are weighed as before.
-        local ahead           = mob.x ~= nil and require("brain.policies.battle").ahead(snap, query, mob) or nil
+        local ahead           = mob.x ~= nil and battle.ahead(snap, query, mob) or nil
         local context, fought = escort.context(snap, query, mob, helpers, nil, recovery.rates(snap).hp, ahead)
         local result          = fought or survival.fight(snap, query, mob, context)
         if mob.oid ~= nil then
             result = survival.joined(snap, query, mob, context, result)
         end
         cached[slot] = result
+        if mine ~= nil then
+            if book == nil then
+                book          = { map = snap.world.map, mobs = battle.present(snap), known = {} }
+                recalls[mine] = book
+            end
+            book.known[key .. "|" .. slot] = {
+                now = snap.now,
+                hp = snap.self.hp or 0,
+                crew = party.floors(snap, query),
+                result = result
+            }
+        end
     end
     return cached[slot]
+end
+
+function M.forget()
+    for name in pairs(recalls) do
+        recalls[name] = nil
+    end
 end
 
 function M.winnable(snap, query, mob, crew)

@@ -148,25 +148,44 @@ local function fuel_of(snap, member, target)
     return target ~= nil and value.convertible(member, copy(target, { applied = applied(snap, target.oid) })) or 0
 end
 
+local function mending(snap, query, mob, worth, member)
+    local mana  = value.spend(snap, query, mob)
+    local price = nil
+    for _, heal in ipairs(combat.options(snap, {}).heal) do
+        if heal.others and heal.hp > 0 then
+            local each = ((heal.mp or 0) * mana + combat.cast(snap) / 1000 * worth.value) / heal.hp
+            price      = price == nil and each or math.min(price, each)
+        end
+    end
+    return math.min(price or math.huge, value.vigor(member, query, worth, mana))
+end
+
 -- The blows a mob lands on my crewmates in the time a cast of mine takes off its life are hp I spare them, worth what a
 -- heal of that hp would be to them (rest.mend; user 11-20: ending the mob on a crewmate saves it as a heal does, and a
 -- heal next to nothing beside the main healer loses to the strike). Unweighed, a rogue beside its poet cast
 -- 천공의기원 442 times in a run, 200 hp a cast on a warrior two volleys from nothing (offline profile trio seed 0, run
 -- 20261119-190721).
-function M.relief(snap, query, mob, seconds)
+-- The blows spared are the last of the mob's life, seconds before it ends as it stands (ending): all of them are the
+-- healing they would have needed, and only those within the two casts a heal weighs the death in spare a death as a
+-- heal now does, as for a mob held off (guard). Weighed whole as a heal now, a poison that ended its mob sooner was worth 21M beside
+-- a warrior at 9% among four mobs and the mage poisoned while 마비 stood at 1M (online 20261122-175211, 17:55:50).
+function M.relief(snap, query, mob, seconds, ending)
     if mob.oid == nil or seconds <= 0 then
         return 0
     end
-    local key   = tostring(mob.oid)
-    local worth = value.baseline(snap, query)
-    local total = 0
+    local key    = tostring(mob.oid)
+    local worth  = value.baseline(snap, query)
+    local window = 2 * combat.cast(snap) / 1000
+    local soon   = math.max(0, math.min(seconds, window - (ending - seconds)))
+    local total  = 0
     for _, member in ipairs(party.members(snap)) do
         local drain = type(member.peril) == "table" and (member.peril.drains or {})[key] or nil
         local ally  = drain ~= nil and member.self.ghost == false and query.ally(member.self.name) or nil
         if ally ~= nil then
-            local spared = drain * seconds
+            local spared = drain * soon
             total        = total + rest.mend(snap, query, member, standing(member, ally), spared,
-                spared * 1000 / combat.cast(snap), others_on(snap, query, member), volley(snap, member), worth)
+                    spared * 1000 / combat.cast(snap), others_on(snap, query, member), volley(snap, member), worth) +
+                drain * seconds * mending(snap, query, mob, worth, member)
         end
     end
     return total
@@ -377,18 +396,6 @@ end
 -- heal alone, a 검황 whose small heal spends the mana of its strikes put an hp at 1,070,000, twice what a second of
 -- its time is worth, valued a 유인 at 40,345,028,988 over a strike forgoing 5,107,374, and drew mobs off its rogue
 -- 69 times in its first 287s, 유인 after 유인 at 18% of its hp (offline wrpp 184458).
-local function mending(snap, query, mob, worth, member)
-    local mana  = value.spend(snap, query, mob)
-    local price = nil
-    for _, heal in ipairs(combat.options(snap, {}).heal) do
-        if heal.others and heal.hp > 0 then
-            local each = ((heal.mp or 0) * mana + combat.cast(snap) / 1000 * worth.value) / heal.hp
-            price      = price == nil and each or math.min(price, each)
-        end
-    end
-    return math.min(price or math.huge, value.vigor(member, query, worth, mana))
-end
-
 -- Holding a mob off a crewmate, or off me, is worth the death it spares within two casts and the healing its blows
 -- would have needed while it is held. Weighed only by the time it takes off the fight, 마비 was worth nothing: a mage
 -- beside four skeletons never held one off its warrior, which fell under a quarter of its hp 152 times in 11 minutes
@@ -555,8 +562,12 @@ local function debuffs(snap, query, slots, worth)
                         guard(snap, query, member, mob, current, chance, held, before, worth) or 0
                     local cut    = own == false and from.time < math.huge and
                         math.max(0, from.time - after.time) / 1000 or 0
-                    kept         = math.max(kept, M.relief(snap, query, mob, cut))
+                    kept         = math.max(kept, M.relief(snap, query, mob, cut, from.time / 1000))
                     if saved > 0 or kept > 0 then
+                        local fought = own == false and spell.stats ~= nil and value.fought(snap, member, seen) or nil
+                        local sooner = from.time < math.huge and after.time > 0 and
+                            combat.cast(snap) * (1 / after.time - 1 / from.time) * combat.gain(mob, member) *
+                            (mob.ratio or 1) or 0
                         table.insert(found, {
                             oid = mob.oid,
                             slot = slot,
@@ -564,6 +575,8 @@ local function debuffs(snap, query, slots, worth)
                             debuff = name,
                             cost = cost or 0,
                             ticks = ticked(snap, mob, name),
+                            fighter = fought ~= nil and fought.oid == mob.oid and member or nil,
+                            sooner = sooner,
                             value = saved * combat.gain(mob, member) * (mob.ratio or 1) + kept -
                                 (cost or 0) * value.spend(snap, query, mob),
                         })
@@ -580,12 +593,28 @@ local function debuffs(snap, query, slots, worth)
     -- prey the crew hunts here and may fight where it stands is poisoned (field.fightable): poisoned beyond that, a mob
     -- at 1% six tiles off that nobody was allowed to strike was poisoned again each time the ticks ran out, and the
     -- crew waited on it for five minutes (online 004028, 00:43:36-00:48:30).
-    local fought = snap.record.memory.battle
-    local plan   = party.plan(snap, query)
-    local hunted = {}
+    -- A debuff that weakens the mob (stats: 혼마술, 저주) is laid on such a mob as well when another is to fight it,
+    -- worth the kill time it saves the vanguard, for the part of that fight it still lasts once the vanguard gets
+    -- there, and cast now only as much as the casts I have left before the vanguard gets there do not cover it: a curse
+    -- that can wait n more casts is worth a share of 1/(n+1) now, so the mob nearest the vanguard is cursed first and a
+    -- heal goes before one far off (user 11-23: the mobs nearest the crew, the striker above all, first). Weighed only once a crewmate stood beside the mob, 51 of a poet's 58 혼마술 came after its warrior's first
+    -- blow, a median 2.8s after, and 149 of 200 kills had none (online 20261122-165350; user 11-22: with room to spare
+    -- a poet curses first, in a fight or not).
+    local fought  = snap.record.memory.battle
+    local plan    = party.plan(snap, query)
+    local hunted  = {}
+    local ahead   = {}
+    local lead    = #(snap.group or {}) > 0 and party.vanguard_name(snap, query) or nil
+    local striker = nil
     for _, floor in ipairs(plan ~= nil and plan.floors or {}) do
         for _, name in ipairs(floor.map == snap.world.map and floor.targets or {}) do
             hunted[name] = true
+        end
+    end
+    for _, member in ipairs(party.members(snap)) do
+        if member.self.name == lead and member.self.ghost == false and member.world.map == snap.world.map and
+            member.world.x ~= nil then
+            striker = member
         end
     end
     local field = require("brain.tasks.field")
@@ -594,7 +623,7 @@ local function debuffs(snap, query, slots, worth)
             (fought == nil or fought.oid ~= mob.oid) and math.abs(mob.x - snap.world.x) <= data.sight.x and
             math.abs(mob.y - snap.world.y) <= data.sight.y and hunted[mob.name] ~= nil and
             field.fightable(snap, query, mob) then
-            local names     = applied(snap, mob.oid)
+            local names     = copy(applied(snap, mob.oid), mob.applied or {})
             local remaining = (mob.hp or 0) * (mob.ratio or 1)
             for name, slot in pairs(slots) do
                 local spell = magic.spells[name]
@@ -618,11 +647,39 @@ local function debuffs(snap, query, slots, worth)
                             value = worth_of,
                         })
                     end
+                elseif spell ~= nil and spell.role == "DEBUFF" and spell.stats ~= nil and striker ~= nil and
+                    names[name] == nil and type(cost or 0) == "number" and (cost or 0) <= recovery.free(snap) and
+                    remaining > 0 then
+                    local base    = copy(names, exclusive(snap, query, name))
+                    local context = escort.context(striker, query, mob, helper, nil, 0)
+                    local from    = combat.outcome(striker, query, copy(mob, { applied = base }), nil, context.aid)
+                    local after   = combat.outcome(striker, query, copy(mob, { applied = copy(base, { [name] = true }) }),
+                        nil, context.aid)
+                    local reach   = (math.abs(mob.x - striker.world.x) + math.abs(mob.y - striker.world.y)) *
+                        ((striker.pace or {}).step or data.walk)
+                    local covered = math.max(0,
+                        math.min(1, ((spell.buff_time or 0) * 1000 - reach) / math.max(after.time, 1)))
+                    local saved   = from.time < math.huge and
+                        math.max(0, from.time - after.time) / math.max(from.time, 1) *
+                        covered or 0
+                    local cast    = combat.cast(snap)
+                    if saved > 0 then
+                        table.insert(ahead, {
+                            oid = mob.oid,
+                            slot = slot,
+                            key = name,
+                            debuff = name,
+                            cost = cost or 0,
+                            ticks = 0,
+                            value = saved * combat.gain(mob, striker) * (mob.ratio or 1) * cast / (cast + reach) -
+                                (cost or 0) * value.spend(snap, query, mob),
+                        })
+                    end
                 end
             end
         end
     end
-    return found
+    return found, ahead
 end
 
 local function pending(snap, member, name, spell)
@@ -896,6 +953,39 @@ local function transfers(snap, query, slots, worth)
     return found
 end
 
+-- A curse on the mob a crewmate fights goes ahead of the heal that crewmate is due when that order does more: either way
+-- round both are cast, and cast first the curse makes the crewmate's strikes better for that cast (sooner) while the
+-- heal comes a cast later, after the blows the crewmate takes meanwhile (mends), so the heal goes first the more it is
+-- needed now, and an urgent one never waits. That order's worth (lead) weighs the curse against the heal and the rest
+-- (worth), while among the debuffs each keeps its own: lent the heal's, 저주 beat 마비 beside a warrior beset at a fifth
+-- of its hp (brain unit test, a mage holds a mob off its warrior beset on four sides). Weighed apart, 혼마술 lost to
+-- 생명의기원 whenever the warrior fell under 80%, and 86 of 241 kills had none (online 20261122-183913; user 11-23: with
+-- the striker in no danger, 혼마술 first and the heal next).
+local function curse_first(snap, query, curse, healed)
+    local ally = query.ally(curse.fighter.self.name)
+    local best = nil
+    for _, heal in ipairs(healed) do
+        if ally ~= nil and heal.oid == ally.oid and heal.key ~= nil and (best == nil or heal.value > best.value) then
+            best = heal
+        end
+    end
+    if best == nil or best.urgent == true or curse.value <= 0 then
+        return nil
+    end
+    local options = combat.options(snap, {})
+    local mob     = value.targets(snap)[curse.oid]
+    for pooled, casts in pairs({ [false] = options.heal, [true] = options.group }) do
+        for _, heal in ipairs(casts) do
+            if heal.name == best.key then
+                local later = M.mends(snap, query, curse.fighter, combat.cast(snap), heal, pooled) -
+                    heal.mp * value.spend(snap, query, mob) + curse.sooner
+                return later > best.value and later or nil
+            end
+        end
+    end
+    return nil
+end
+
 local function listed(snap, query)
     if plans[snap] ~= nil then
         return plans[snap]
@@ -907,9 +997,16 @@ local function listed(snap, query)
         for _, learned in ipairs(snap.spells or {}) do
             slots[learned.name] = learned.slot
         end
-        local worth = value.baseline(snap, query)
-        for group, candidates in pairs({ heal = grouped and heals(snap, query, slots, worth) or {},
-            debuff = debuffs(snap, query, slots, worth), ward = grouped and wards(snap, query, slots, worth) or {},
+        local worth           = value.baseline(snap, query)
+        local debuffed, curse = debuffs(snap, query, slots, worth)
+        local healed          = grouped and heals(snap, query, slots, worth) or {}
+        for _, candidate in ipairs(debuffed) do
+            if candidate.fighter ~= nil then
+                candidate.lead = curse_first(snap, query, candidate, healed)
+            end
+        end
+        for group, candidates in pairs({ heal = healed,
+            debuff = debuffed, curse = curse, ward = grouped and wards(snap, query, slots, worth) or {},
             aura = auras(snap, query, slots, worth),
             taunt = grouped and taunts(snap, query, slots, worth) or {},
             transfer = grouped and transfers(snap, query, slots, worth) or {} }) do
@@ -1006,7 +1103,7 @@ function M.worth(group)
         local found = best_of(snap, query, function(candidate)
             return group == "urgent" and urgent(candidate) or (candidate.group == group and gainful(candidate))
         end)
-        return found ~= nil and found.value or nil
+        return found ~= nil and math.max(found.value, found.lead or found.value) or nil
     end
 end
 
@@ -1062,7 +1159,8 @@ end
 -- is worth its share beside its striker's, less the aggro it takes off it).
 function M.net(snap, query, found)
     return battle.marginal(snap, found) +
-        M.relief(snap, query, found.mob, M.shortened(snap, query, found.mob, found.choice.damage)) -
+        M.relief(snap, query, found.mob, M.shortened(snap, query, found.mob, found.choice.damage),
+            M.shortened(snap, query, found.mob, math.huge)) -
         (found.choice.mp or 0) * M.fueling(snap, query, found.mob) -
         battle.holding(snap, query, found.mob, found.choice.damage) -
         battle.stolen(snap, query, found.mob, found.choice)

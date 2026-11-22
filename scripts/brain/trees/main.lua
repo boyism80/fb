@@ -49,6 +49,13 @@ return choose({
         survive.guard,
     }, tree.compared, "walled_in")), "walled_in"),
     survive.steady,
+    -- The step a crewmate needs me to make out of its way comes before my upkeep: a heal nobody is short of, a drink or
+    -- a curse laid ahead (혼마술 425s) loses nothing by one step, while the crewmate waits for it. After the upkeep, the
+    -- curse ahead was weighed only once every heal and ward had none left, and 48 of a poet's upkeep turns with its crew
+    -- at 95% and more and a mob in sight went to them instead (online 20261122-175211); weighed beside them before the
+    -- step, a poet standing in its rogue's way in a corridor cursed a 가재장 eight tiles off first (brain unit test,
+    -- follower ahead of its leader; user 11-22: with room to spare a poet curses first, in a fight or not).
+    when(together.grouped, together.make_way),
     chores.upkeep,
     -- Servicing is done by each member on its own: nobody follows another member's errand. Following
     -- made the leader walk 4.5 minutes behind a member buying gear while neither hunted (RO+PO, 408-680s).
@@ -56,7 +63,6 @@ return choose({
     chores.errand,
     chores.duties,
     chores.crew,
-    when(together.grouped, together.make_way),
     hunt,
     restore.recuperate,
 }, "main")

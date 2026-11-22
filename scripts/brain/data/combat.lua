@@ -9,6 +9,7 @@ return {
     bucket        = 0.25,
     window        = 8,
     trace         = false,
+    shadow        = false,
     journal       = false,
     transfer      = 4500,
     debuffs       = { { "혼마술", "저주", "귀염추혼소" } },

@@ -86,15 +86,8 @@ local function lacks_prime(snap, facts)
     return recovery.free(snap) < recovery.prime(snap) + escort.margin(snap, facts)
 end
 
--- A 공력증강 that leaves me under the blows is cast under a 금강불체 when the guard is worth the death it keeps off at
--- the hp the charge leaves (user 11-18: the poet knows the charge is dangerous before it casts it).
-local function exposed(snap)
-    return setmetatable({ self = setmetatable({ hp = recovery.charged(snap) }, { __index = snap.self }) },
-        { __index = snap })
-end
-
-local function guarding(snap, facts, action)
-    return guard.worth(exposed(snap), facts, action)
+local function guarding(snap, facts)
+    return guard.charging(snap, facts)
 end
 
 local function sheltered(snap, facts)
@@ -104,6 +97,30 @@ end
 local function guard_pays(snap, facts)
     local value = guarding(snap, facts, nil)
     return value ~= nil and value > 0
+end
+
+-- Every 공력증강 goes through here, whichever need casts it: first the 금강불체 that pays at the hp it leaves, then the
+-- charge. Guarded only where the bar was refuelled to heal (refuel), a 진선 that emptied its bar into 백호의희원'첨
+-- charged it back (refill) at full hp to 38% with a 흉노 coming for it from three tiles off, was struck for 20s and
+-- died (online 20261122-131356, 13:17:05-25; user 11-21: the guard before the charge that leaves the hp low).
+-- The guard is the first step of the charge, so it is weighed as the charge is: weighed as a guard alone, a 진선 whose
+-- 백호의희원'첨 emptied its bar healed its dying warrior a little at a time instead (brain unit test; user 11-21: a bar
+-- emptied by a heal is charged at once).
+local guard_first = act("GUARD", guard.cast, "guard_charge")
+
+local function guarded(charge)
+    return tree.node(charge.name or "charge", function(snap, facts)
+        local found = tree.run(charge, snap, facts)
+        if found == nil then
+            return nil
+        end
+        local first = guard_pays(snap, facts) and tree.run(guard_first, snap, facts) or nil
+        if first ~= nil then
+            first.worth = found.worth
+            return first
+        end
+        return sheltered(snap, facts) and found or nil
+    end)
 end
 
 local function can_heal(snap)
@@ -139,13 +156,10 @@ local refuel = when(can_cast_mana, choose({
     when(has_charge, choose({
         when(below_charge_cost, when(has_mana_dose, act("REST", drink, "drink", refueling))),
         when(lacks_prime, choose({
-            when(combat.can_cast, choose({
-                when(guard_pays, act("GUARD", guard.cast, "guard_charge", guarding)),
-                when(sheltered, choose({
-                    when(can_heal, act("REST", cast_charge, "charge_to_heal", refueling)),
-                    act("REST", cast_charge, "charge", refueling),
-                })),
-            })),
+            when(combat.can_cast, guarded(choose({
+                when(can_heal, act("REST", cast_charge, "charge_to_heal", refueling)),
+                act("REST", cast_charge, "charge", refueling),
+            }))),
         })),
 
     })),
@@ -211,6 +225,8 @@ end
 
 local M = {}
 
+M.guarded = guarded
+
 M.recuperate = when(alive, when(rest.low, pick({ cure, food, shrine }, best, "recuperate")), "recuperate")
 
 function M.mendable(snap, facts)
@@ -255,7 +271,7 @@ local function quenching(snap, facts, action)
     return thirst.charge(snap, facts) or 0
 end
 
-M.thirst = when(combat.can_cast, when(thirsty, act("REST", cast_charge, "charge_thirst", quenching)), "thirst")
+M.thirst = when(combat.can_cast, when(thirsty, guarded(act("REST", cast_charge, "charge_thirst", quenching))), "thirst")
 
 local function refilling(snap, facts)
     return thirst.refill(snap, facts) ~= nil
@@ -265,7 +281,7 @@ local function refilled(snap, facts, action)
     return thirst.refill(snap, facts)
 end
 
-M.refill = when(combat.can_cast, when(refilling, act("REST", cast_charge, "refill", refilled)), "refill")
+M.refill = when(combat.can_cast, when(refilling, guarded(act("REST", cast_charge, "refill", refilled))), "refill")
 
 M.recover = restoring(self_mend)
 

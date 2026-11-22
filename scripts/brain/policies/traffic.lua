@@ -32,19 +32,22 @@ end
 -- stopped goes first, a bot walking somewhere next, and a bot waiting moves only when pushed.
 -- A bot already in a plan on this map is moved by that plan, never by a second one made over it: made by both bots of a
 -- swap at once, each plan wiped the other's, the steps walked never matched, and a poet planned 39 times in ten minutes
--- on 평양흑해골굴 (online 200750, 20:17:07). In one myself, I end my walk to follow it; with another bot in one, I wait
--- for that plan to end as I wait for any bot in my way.
+-- on 평양흑해골굴 (online 200750, 20:17:07). In one made since my walk set off, I end my walk to follow it; with another
+-- bot in one, I wait for that plan to end as I wait for any bot in my way, and so I do in one I was in before my walk
+-- set off: the decision that set it off had my step to weigh and put the walk first. Handed to that plan again, a 검황
+-- that walked to strike the skeleton on its poet ended 3317 walks at once in seven minutes, cast 건곤대나이 seven times
+-- at the two mobs beside it and stood on its tile until the run ended (online 20261122-153924, 15:43:49-15:51:00).
 local function engaged(query, map, name)
     local plan = query.directed(name)
     return type(plan) == "table" and plan.map == map
 end
 
-function M.untangle(brain, bot, snap, query, destination, event)
+function M.untangle(brain, bot, snap, query, destination, event, since)
     if event.gx == nil or snap.world.x == nil or query.untangle == nil then
         return false
     end
     if engaged(query, snap.world.map, snap.self.name) then
-        return true
+        return (query.directed(snap.self.name).made or 0) > since
     end
     local radius = math.max(data.sight.x, data.sight.y)
     local lead   = #(snap.group or {}) > 0 and party.vanguard_name(snap, query) or nil
