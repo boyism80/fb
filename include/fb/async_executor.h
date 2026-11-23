@@ -2,6 +2,9 @@
 #define __ASYNC_EXECUTOR_H__
 
 #include <async/awaitable_then.h>
+#include <async/propagation.h>
+#include <fb/context.h>
+#include <fb/execution_context.h>
 #include <fb/hash.h>
 #include <fb/logger.h>
 #include <fb/synchronized.h>
@@ -57,6 +60,15 @@ public:
     }
 
 protected:
+    template <typename Fn>
+    static async::task<void> enter(Fn&& fn)
+    {
+        auto frame = execution_context::create();
+        frame->slot(context::local::slot_id(), context{.transaction_id = mint_transaction_id()});
+        auto guard = async::propagation::scoped_guard{execution_context::token(std::move(frame))};
+        return fn();
+    }
+
     template <typename Class>
     void bind_timer(async::task<void> (Class::*fn)(void), std::chrono::steady_clock::duration interval)
     {
@@ -87,7 +99,9 @@ protected:
                         break;
 
                     // The callback task may suspend; keep the executor alive until it completes.
-                    async::awaitable_then((shared_this.get()->*fn)(),
+                    async::awaitable_then(async_executor::enter([&]() {
+                                              return (shared_this.get()->*fn)();
+                                          }),
                                           [shared_this](async::awaitable_result<void> result) {
                                               try
                                               {
@@ -117,7 +131,9 @@ protected:
                 if (shared_this == nullptr || shared_this->_running == false)
                     co_return;
 
-                co_await fn(now, id);
+                co_await async_executor::enter([&]() {
+                    return fn(now, id);
+                });
             },
             duration);
     }
@@ -136,7 +152,9 @@ protected:
 
                 auto server  = std::static_pointer_cast<server_type>(shared_this);
                 auto handler = std::make_shared<HandlerType>(*server);
-                co_await handler->handle(server->now(), id);
+                co_await async_executor::enter([&]() {
+                    return handler->handle(server->now(), id);
+                });
             },
             duration);
     }
@@ -182,20 +200,21 @@ protected:
                         break;
 
                     // The callback task may suspend; keep the executor alive until it completes.
-                    async::awaitable_then(fn(), [shared_this](async::awaitable_result<void> result) {
-                        try
-                        {
-                            result();
-                        }
-                        catch (const std::exception& e)
-                        {
-                            fb::logger::warn(std::format("Timer callback error: {}", e.what()));
-                        }
-                        catch (...)
-                        {
-                            fb::logger::warn("Timer callback error: Unknown exception");
-                        }
-                    });
+                    async::awaitable_then(async_executor::enter(fn),
+                                          [shared_this](async::awaitable_result<void> result) {
+                                              try
+                                              {
+                                                  result();
+                                              }
+                                              catch (const std::exception& e)
+                                              {
+                                                  fb::logger::warn(std::format("Timer callback error: {}", e.what()));
+                                              }
+                                              catch (...)
+                                              {
+                                                  fb::logger::warn("Timer callback error: Unknown exception");
+                                              }
+                                          });
                 }
             },
             boost::asio::detached);

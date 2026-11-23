@@ -71,13 +71,13 @@ void fb::thread::on_thread(uint8_t index)
         auto now = fb::model::datetime::utc_now();
         if (func != nullptr && now < next_idle)
         {
-            func();
+            this->turn(func);
         }
         else if (func != nullptr)
         {
             this->on_idle();
             next_idle = fb::model::datetime::utc_now() + this->_term.load();
-            func();
+            this->turn(func);
         }
         else
         {
@@ -104,8 +104,14 @@ void fb::thread::on_thread(uint8_t index)
             queue.pop();
         }
 
-        func();
+        this->turn(func);
     }
+}
+
+void fb::thread::turn(const std::function<void()>& fn)
+{
+    fn();
+    execution_context::active(nullptr);
 }
 
 bool fb::thread::try_push(std::function<void()>& fn)
@@ -183,6 +189,8 @@ void fb::thread::on_idle()
 
             timer->end_run();
         });
+
+        execution_context::active(nullptr);
 
         if (timer->repeat == fb::timer::repeat_type::once)
         {
@@ -318,7 +326,7 @@ async::task<void> fb::thread::dispatch(handle_func_type<void>&& fn, async::propa
     auto fn_holder = std::make_shared<handle_func_type<void>>(std::move(fn));
     if (this->id() == std::this_thread::get_id())
     {
-        execution_context::pending(context);
+        auto guard = async::propagation::scoped_guard{execution_context::token(context)};
         async::awaitable_then((*fn_holder)(*this), [fn_holder, promise](auto result) {
             try
             {

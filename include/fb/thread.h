@@ -98,6 +98,7 @@ public:
 private:
     void on_thread(uint8_t index);
     void on_idle();
+    void turn(const std::function<void()>& fn);
     void assert_exec() const;
     bool try_push(std::function<void()>& fn);
     void push(std::function<void()> fn);

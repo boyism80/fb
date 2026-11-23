@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <thread>
 #include <tuple>
@@ -360,16 +361,20 @@ public:
             if (when_fn(*target_thread) == false)
                 throw std::runtime_error("condition not satisfied");
 
-            execution_context::pending(this->context);
+            auto started = std::optional<async::task<T>>{};
+            {
+                auto guard = async::propagation::scoped_guard{execution_context::token(this->context)};
+                started.emplace(this->func(*target_thread));
+            }
 
             if constexpr (std::is_same_v<T, void>)
             {
-                co_await this->func(*target_thread);
+                co_await std::move(started.value());
                 co_return;
             }
             else
             {
-                co_return co_await this->func(*target_thread);
+                co_return co_await std::move(started.value());
             }
         }
 

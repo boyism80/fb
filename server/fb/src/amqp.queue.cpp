@@ -106,7 +106,7 @@ void queue::invoke_async(const std::vector<uint8_t>& message)
     {
         auto frame = fb::execution_context::create();
         frame->slot(fb::context::local::slot_id(), fb::context{.transaction_id = fb::mint_transaction_id()});
-        fb::execution_context::pending(fb::execution_context::token(std::move(frame)));
+        auto guard = async::propagation::scoped_guard{fb::execution_context::token(std::move(frame))};
         async::awaitable_then(fn(message.data() + sizeof(uint32_t) * 2), [](async::awaitable_result<void> result) {
             try
             {
