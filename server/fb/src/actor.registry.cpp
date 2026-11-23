@@ -38,8 +38,17 @@ std::shared_ptr<cell> registry::find(const void* key) const
         return nullptr;
 
     auto entry = found->second.find(key);
-    if (entry == found->second.end())
+    if (entry == found->second.end() || entry->second->running() == false)
         return nullptr;
 
     return entry->second;
+}
+
+void registry::erase(const void* key)
+{
+    auto found = this->_tables.find(fb::thread::current());
+    if (found == this->_tables.end())
+        return;
+
+    found->second.erase(key);
 }

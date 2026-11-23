@@ -1,13 +1,21 @@
 #ifndef __ACTOR_REGISTRY_H__
 #define __ACTOR_REGISTRY_H__
 
+#include <async/propagation.h>
+#include <async/task.h>
 #include <fb/actor/cell.h>
 #include <fb/actor/ref.h>
+#include <fb/execution_context.h>
+#include <fb/thread.h>
 
+#include <cstddef>
+#include <exception>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <type_traits>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace fb::actor {
@@ -15,6 +23,8 @@ namespace fb::actor {
 class registry
 {
 private:
+    static constexpr size_t MAX_HOPS = 8;
+
     using table = std::unordered_map<const void*, std::shared_ptr<cell>>;
 
 private:
@@ -42,6 +52,47 @@ public:
         return ref<T>(found, object);
     }
 
+    template <typename T, typename F>
+    [[nodiscard]] async::task<bool> stop(ref<T> target, F teardown)
+    {
+        auto frame = execution_context::active();
+        if (frame == nullptr || (frame->actor() == nullptr && frame->home() == nullptr))
+            throw std::logic_error("a flow without a home cannot stop an actor");
+
+        auto owner = target._owner.lock();
+        if (owner == nullptr)
+            co_return false;
+
+        auto child = frame->fork(owner);
+        for (auto hop = size_t{0}; hop < MAX_HOPS; ++hop)
+        {
+            auto reached = std::optional<bool>{};
+            if (owner->arrived())
+            {
+                auto started = std::optional<async::task<std::optional<bool>>>{};
+                {
+                    auto guard = async::propagation::scoped_guard{execution_context::token(child)};
+                    started.emplace(this->halt(owner, target._target, teardown));
+                }
+
+                reached = co_await std::move(started.value());
+            }
+            else
+            {
+                reached = co_await owner->executor()->template dispatch<std::optional<bool>>(
+                    [&](fb::thread&) {
+                        return this->halt(owner, target._target, teardown);
+                    },
+                    execution_context::token(child));
+            }
+
+            if (reached.has_value())
+                co_return reached.value();
+        }
+
+        co_return false;
+    }
+
 private:
     template <typename T>
     static const void* key(const T* object)
@@ -52,8 +103,47 @@ private:
             return object;
     }
 
+    template <typename T, typename F>
+    async::task<std::optional<bool>> halt(std::shared_ptr<cell> owner, std::weak_ptr<T> weak, F& teardown)
+    {
+        if (owner->arrived() == false)
+            co_return std::nullopt;
+
+        if (owner->stop() == false)
+        {
+            co_await owner->stopped();
+            co_return false;
+        }
+
+        auto failure = std::exception_ptr{};
+        auto object  = weak.lock();
+        if (object != nullptr)
+        {
+            try
+            {
+                if constexpr (awaited<std::invoke_result_t<F&, T&>>::value)
+                    co_await teardown(*object);
+                else
+                    teardown(*object);
+            }
+            catch (...)
+            {
+                failure = std::current_exception();
+            }
+
+            this->erase(registry::key(object.get()));
+        }
+
+        owner->finish();
+        if (failure != nullptr)
+            std::rethrow_exception(failure);
+
+        co_return true;
+    }
+
     std::shared_ptr<cell> add(const void* key, std::shared_ptr<void> object, fb::thread& executor);
     std::shared_ptr<cell> find(const void* key) const;
+    void                  erase(const void* key);
 };
 
 } // namespace fb::actor

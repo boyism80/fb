@@ -17,7 +17,17 @@ cell::cell(std::shared_ptr<void> object, fb::thread& executor) :
 
 bool cell::here() const
 {
-    return this->_status == status::RUNNING && this->_moving == nullptr && this->_executor == fb::thread::current();
+    return this->running() && this->arrived();
+}
+
+bool cell::arrived() const
+{
+    return this->_moving == nullptr && this->_executor == fb::thread::current();
+}
+
+bool cell::running() const
+{
+    return this->_status == status::RUNNING;
 }
 
 fb::thread* cell::executor() const
@@ -27,4 +37,39 @@ fb::thread* cell::executor() const
         return moving;
 
     return this->_executor.load();
+}
+
+bool cell::stop()
+{
+    auto expected = status::RUNNING;
+    return this->_status.compare_exchange_strong(expected, status::STOPPING);
+}
+
+void cell::finish()
+{
+    auto waiting = std::vector<waiter>{};
+    {
+        auto lock     = std::lock_guard(this->_waiting_mutex);
+        this->_status = status::STOPPED;
+        waiting.swap(this->_waiting);
+    }
+
+    for (auto& entry : waiting)
+    {
+        entry->set_value();
+    }
+}
+
+async::task<void> cell::stopped()
+{
+    auto entry = std::make_shared<async::task_completion_source<void>>();
+    {
+        auto lock = std::lock_guard(this->_waiting_mutex);
+        if (this->_status == status::STOPPED)
+            entry->set_value();
+        else
+            this->_waiting.push_back(entry);
+    }
+
+    return entry->task();
 }

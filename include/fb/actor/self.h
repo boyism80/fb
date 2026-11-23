@@ -2,6 +2,7 @@
 #define __ACTOR_SELF_H__
 
 #include <fb/actor/cell.h>
+#include <fb/cancelled.h>
 
 #include <concepts>
 #include <memory>
@@ -38,6 +39,9 @@ public:
 
     T* operator->() const
     {
+        if (this->_cell->running() == false)
+            throw fb::cancelled{};
+
         if (this->_cell->here() == false)
             throw stale_access();
 

@@ -7,6 +7,7 @@
 #include <fb/actor/cell.h>
 #include <fb/actor/local.h>
 #include <fb/actor/self.h>
+#include <fb/cancelled.h>
 #include <fb/execution_context.h>
 #include <fb/logger.h>
 #include <fb/thread.h>
@@ -23,6 +24,8 @@
 #include <variant>
 
 namespace fb::actor {
+
+class registry;
 
 template <typename R>
 struct awaited
@@ -41,6 +44,8 @@ struct awaited<async::task<X>>
 template <typename T>
 class ref
 {
+    friend class registry;
+
 private:
     static constexpr size_t MAX_HOPS = 8;
 
@@ -186,6 +191,9 @@ private:
     template <typename F>
     static async::task<reply<result_of<F>>> arrive(std::shared_ptr<cell> owner, std::weak_ptr<T> weak, F& fn)
     {
+        if (owner->running() == false)
+            co_return reply<result_of<F>>{arrival::GONE, std::nullopt};
+
         if (owner->here() == false)
             co_return reply<result_of<F>>{arrival::MOVED, std::nullopt};
 
@@ -193,22 +201,32 @@ private:
         if (target == nullptr)
             co_return reply<result_of<F>>{arrival::GONE, std::nullopt};
 
-        if constexpr (std::is_void_v<result_of<F>>)
+        try
         {
-            if constexpr (awaited<std::invoke_result_t<F&, T&>>::value)
-                co_await fn(*target);
-            else
-                fn(*target);
+            if constexpr (std::is_void_v<result_of<F>>)
+            {
+                if constexpr (awaited<std::invoke_result_t<F&, T&>>::value)
+                    co_await fn(*target);
+                else
+                    fn(*target);
 
-            co_return reply<result_of<F>>{arrival::DONE, std::monostate{}};
-        }
-        else
-        {
-            if constexpr (awaited<std::invoke_result_t<F&, T&>>::value)
-                co_return reply<result_of<F>>{arrival::DONE, co_await fn(*target)};
+                co_return reply<result_of<F>>{arrival::DONE, std::monostate{}};
+            }
             else
-                co_return reply<result_of<F>>{arrival::DONE, fn(*target)};
+            {
+                if constexpr (awaited<std::invoke_result_t<F&, T&>>::value)
+                    co_return reply<result_of<F>>{arrival::DONE, co_await fn(*target)};
+                else
+                    co_return reply<result_of<F>>{arrival::DONE, fn(*target)};
+            }
         }
+        catch (const fb::cancelled&)
+        {
+            if (owner->running())
+                throw;
+        }
+
+        co_return reply<result_of<F>>{arrival::GONE, std::nullopt};
     }
 
     template <typename F>

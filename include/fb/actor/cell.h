@@ -1,10 +1,15 @@
 #ifndef __ACTOR_CELL_H__
 #define __ACTOR_CELL_H__
 
+#include <async/task.h>
+#include <async/task_completion_source.h>
+
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <stdexcept>
+#include <vector>
 
 namespace fb {
 
@@ -30,10 +35,15 @@ public:
 class cell
 {
 private:
+    using waiter = std::shared_ptr<async::task_completion_source<void>>;
+
+private:
     std::shared_ptr<void>    _object;
     std::atomic<fb::thread*> _executor;
     std::atomic<fb::thread*> _moving = nullptr;
     std::atomic<status>      _status = status::RUNNING;
+    std::mutex               _waiting_mutex;
+    std::vector<waiter>      _waiting;
 
 public:
     cell(std::shared_ptr<void> object, fb::thread& executor);
@@ -41,8 +51,13 @@ public:
     cell& operator= (const cell&) = delete;
 
 public:
-    bool        here() const;
-    fb::thread* executor() const;
+    bool              here() const;
+    bool              arrived() const;
+    bool              running() const;
+    fb::thread*       executor() const;
+    bool              stop();
+    void              finish();
+    async::task<void> stopped();
 };
 
 } // namespace fb::actor
