@@ -25,7 +25,8 @@ public:
     using slot_key     = std::size_t;
     using slot_storage = std::unordered_map<slot_key, std::shared_ptr<void>>;
 
-    static std::shared_ptr<execution_context> create();
+    static std::shared_ptr<execution_context>        create();
+    [[nodiscard]] std::shared_ptr<execution_context> fork(std::shared_ptr<fb::actor::cell> actor) const;
 
     [[nodiscard]] static std::shared_ptr<execution_context> current();
     [[nodiscard]] static std::shared_ptr<execution_context> active();
@@ -68,6 +69,7 @@ public:
 
 private:
     execution_context();
+    execution_context(std::shared_ptr<slot_storage> slots, std::shared_ptr<fb::actor::cell> actor);
 
 private:
     std::shared_ptr<slot_storage>    _slots;

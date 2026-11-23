@@ -1,21 +1,69 @@
 #ifndef __ACTOR_REF_H__
 #define __ACTOR_REF_H__
 
+#include <async/awaitable_then.h>
+#include <async/propagation.h>
+#include <async/task.h>
 #include <fb/actor/cell.h>
 #include <fb/actor/local.h>
 #include <fb/actor/self.h>
 #include <fb/execution_context.h>
+#include <fb/logger.h>
+#include <fb/thread.h>
 
 #include <concepts>
+#include <cstddef>
+#include <cstdint>
+#include <exception>
 #include <memory>
 #include <optional>
+#include <stdexcept>
+#include <type_traits>
 #include <utility>
+#include <variant>
 
 namespace fb::actor {
+
+template <typename R>
+struct awaited
+{
+    using type                  = R;
+    static constexpr bool value = false;
+};
+
+template <typename X>
+struct awaited<async::task<X>>
+{
+    using type                  = X;
+    static constexpr bool value = true;
+};
 
 template <typename T>
 class ref
 {
+private:
+    static constexpr size_t MAX_HOPS = 8;
+
+    enum class arrival : uint8_t
+    {
+        DONE,
+        GONE,
+        MOVED
+    };
+
+    template <typename X>
+    struct reply
+    {
+        arrival                                                                 state = arrival::GONE;
+        std::optional<std::conditional_t<std::is_void_v<X>, std::monostate, X>> value;
+    };
+
+    template <typename F>
+    using result_of = typename awaited<std::invoke_result_t<F&, T&>>::type;
+
+    template <typename F>
+    using answer_of = std::conditional_t<std::is_void_v<result_of<F>>, bool, std::optional<result_of<F>>>;
+
 private:
     std::weak_ptr<cell> _owner;
     std::weak_ptr<T>    _target;
@@ -74,6 +122,117 @@ public:
             return std::nullopt;
 
         return fb::actor::self<T>(std::move(owner), std::move(target));
+    }
+
+    template <typename F>
+    [[nodiscard]] async::task<answer_of<F>> call(F fn) const
+    {
+        auto frame = execution_context::active();
+        if (frame == nullptr || (frame->actor() == nullptr && frame->home() == nullptr))
+            throw std::logic_error("a flow without a home cannot call an actor");
+
+        auto owner = this->_owner.lock();
+        if (owner == nullptr)
+            co_return answer_of<F>{};
+
+        auto child   = frame->fork(owner);
+        auto arrived = co_await ref::deliver(std::move(owner), this->_target, std::move(child), std::move(fn));
+        if constexpr (std::is_void_v<result_of<F>>)
+            co_return arrived.state == arrival::DONE;
+        else
+            co_return std::move(arrived.value);
+    }
+
+    template <typename F>
+    void post(F fn) const
+    {
+        auto owner = this->_owner.lock();
+        if (owner == nullptr)
+            return;
+
+        auto frame = execution_context::active();
+        if (frame == nullptr)
+            frame = execution_context::create();
+
+        auto child = frame->fork(owner);
+        auto guard = async::propagation::scoped_guard{async::propagation::token{}};
+        async::awaitable_then(ref::deliver(std::move(owner), this->_target, std::move(child), std::move(fn)),
+                              [](async::awaitable_result<reply<result_of<F>>> result) {
+                                  try
+                                  {
+                                      std::ignore = result();
+                                  }
+                                  catch (const std::exception& e)
+                                  {
+                                      fb::logger::fatal("actor post failed: {}", e.what());
+                                  }
+                                  catch (...)
+                                  {
+                                      fb::logger::fatal("actor post failed: unknown exception");
+                                  }
+                              });
+    }
+
+private:
+    template <typename F>
+    static async::task<reply<result_of<F>>> arrive(std::shared_ptr<cell> owner, std::weak_ptr<T> weak, F& fn)
+    {
+        if (owner->here() == false)
+            co_return reply<result_of<F>>{arrival::MOVED, std::nullopt};
+
+        auto target = weak.lock();
+        if (target == nullptr)
+            co_return reply<result_of<F>>{arrival::GONE, std::nullopt};
+
+        if constexpr (std::is_void_v<result_of<F>>)
+        {
+            if constexpr (awaited<std::invoke_result_t<F&, T&>>::value)
+                co_await fn(*target);
+            else
+                fn(*target);
+
+            co_return reply<result_of<F>>{arrival::DONE, std::monostate{}};
+        }
+        else
+        {
+            if constexpr (awaited<std::invoke_result_t<F&, T&>>::value)
+                co_return reply<result_of<F>>{arrival::DONE, co_await fn(*target)};
+            else
+                co_return reply<result_of<F>>{arrival::DONE, fn(*target)};
+        }
+    }
+
+    template <typename F>
+    static async::task<reply<result_of<F>>>
+    deliver(std::shared_ptr<cell> owner, std::weak_ptr<T> weak, std::shared_ptr<execution_context> child, F fn)
+    {
+        for (auto hop = size_t{0}; hop < MAX_HOPS; ++hop)
+        {
+            auto arrived = reply<result_of<F>>{};
+            if (owner->here())
+            {
+                auto started = std::optional<async::task<reply<result_of<F>>>>{};
+                {
+                    auto guard = async::propagation::scoped_guard{execution_context::token(child)};
+                    started.emplace(ref::arrive(owner, weak, fn));
+                }
+
+                arrived = co_await std::move(started.value());
+            }
+            else
+            {
+                arrived = co_await owner->executor()->template dispatch<reply<result_of<F>>>(
+                    [&](fb::thread&) {
+                        return ref::arrive(owner, weak, fn);
+                    },
+                    execution_context::token(child));
+            }
+
+            if (arrived.state != arrival::MOVED)
+                co_return arrived;
+        }
+
+        co_return reply<result_of<F>>{};
     }
 };
 
