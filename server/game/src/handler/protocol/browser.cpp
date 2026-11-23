@@ -11,12 +11,8 @@ namespace game_resp = fb::protocol::game::response;
 namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> browser<V>::handle(fb::socket<character>& session, game_reqs::browser<V>& request)
+async::task<bool> browser<V>::handle(fb::actor::self<character> ch, game_reqs::browser<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     fb::logger::info("browser type={} from {}", request.type, ch->name());
 
     if constexpr (game_resp::browser<V>::supported)

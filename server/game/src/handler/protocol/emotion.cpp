@@ -8,16 +8,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 emotion<V>::emotion(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::emotion<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::emotion<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> emotion<V>::handle(fb::socket<character>& session, game_reqs::emotion<V>& request)
+async::task<bool> emotion<V>::handle(fb::actor::self<character> ch, game_reqs::emotion<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     if (request.value <= 13 || request.value == 0xFE || request.value == 0xFF)
         ch->action(ACTION(static_cast<int>(ACTION::EMOTION) + request.value), DURATION::EMOTION);
 

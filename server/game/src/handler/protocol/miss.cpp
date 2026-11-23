@@ -8,16 +8,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 miss<V>::miss(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::miss<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::miss<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> miss<V>::handle(fb::socket<character>& session, game_reqs::miss<V>& request)
+async::task<bool> miss<V>::handle(fb::actor::self<character> ch, game_reqs::miss<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     auto map = ch->map();
     if (map == nullptr)
         co_return true;

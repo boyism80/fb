@@ -12,16 +12,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 map_world<V>::map_world(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::map_world<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::map_world<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> map_world<V>::handle(fb::socket<character>& session, game_reqs::map_world<V>& request)
+async::task<bool> map_world<V>::handle(fb::actor::self<character> ch, game_reqs::map_world<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     auto opened = ch->close_world_map();
     if (opened.has_value() == false || opened->first != request.value || opened->second != request.before)
         co_return true;

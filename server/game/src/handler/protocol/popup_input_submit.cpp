@@ -7,13 +7,9 @@ namespace game_reqs = fb::protocol::game::request;
 namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> popup_input_submit<V>::handle(fb::socket<character>&            session,
+async::task<bool> popup_input_submit<V>::handle(fb::actor::self<character>        ch,
                                                 game_reqs::popup_input_submit<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     auto lua = ch->dialog.take(fb::game::dialog::reply::POPUP).context;
     if (lua == nullptr)
         co_return true;

@@ -12,12 +12,8 @@ namespace game_reqs = fb::protocol::game::request;
 namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> reputation<V>::handle(fb::socket<character>& session, game_reqs::reputation<V>& request)
+async::task<bool> reputation<V>::handle(fb::actor::self<character> me, game_reqs::reputation<V>& request)
 {
-    auto me = session.data();
-    if (me == nullptr || me->inited() == false)
-        co_return true;
-
     if (request.subtype != 0x00)
         co_return true;
 

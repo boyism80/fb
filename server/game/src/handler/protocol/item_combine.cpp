@@ -10,16 +10,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 item_combine<V>::item_combine(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::item_combine<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::item_combine<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> item_combine<V>::handle(fb::socket<character>& session, game_reqs::item_combine<V>& request)
+async::task<bool> item_combine<V>::handle(fb::actor::self<character> ch, game_reqs::item_combine<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     if (request.indices.size() > CONTAINER_CAPACITY - 1)
         co_return false;
 

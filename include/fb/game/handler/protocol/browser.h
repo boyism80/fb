@@ -2,7 +2,7 @@
 #define FB_GAME_HANDLER_PROTOCOL_BROWSER_H
 
 #include <fb/game/server.h>
-#include <fb/handler.h>
+#include <fb/game/handler/character_protocol.h>
 
 namespace fb::game::handler::protocol {
 
@@ -13,18 +13,18 @@ namespace game_reqs = fb::protocol::game::request;
  * Replies with S2C 0x62 browser payload.
  */
 template <fb::protocol::CLIENT_VERSION V>
-class browser : public fb::handler::protocol<fb::game::server, game_reqs::browser<V>>
+class browser : public fb::game::handler::character_protocol<game_reqs::browser<V>>
 {
 public:
     browser(fb::game::server& server) :
-        fb::handler::protocol<fb::game::server, game_reqs::browser<V>>(server)
+        fb::game::handler::character_protocol<game_reqs::browser<V>>(server)
     { }
     browser(const browser&)             = delete;
     browser(browser&&)                  = delete;
     browser& operator= (const browser&) = delete;
     browser& operator= (browser&&)      = delete;
 
-    async::task<bool> handle(fb::socket<character>& session, game_reqs::browser<V>& request) override;
+    async::task<bool> handle(fb::actor::self<character> ch, game_reqs::browser<V>& request) override;
 };
 
 } // namespace fb::game::handler::protocol

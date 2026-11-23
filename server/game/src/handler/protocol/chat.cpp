@@ -15,16 +15,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 chat<V>::chat(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::chat<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::chat<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> chat<V>::handle(fb::socket<character>& session, game_reqs::chat<V>& request)
+async::task<bool> chat<V>::handle(fb::actor::self<character> ch, game_reqs::chat<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     auto weak = ch->weak_from_this_as<character>();
     auto map  = ch->map();
     if (map == nullptr)
@@ -48,7 +44,7 @@ async::task<bool> chat<V>::handle(fb::socket<character>& session, game_reqs::cha
         auto lua = this->server.lua.open("scripts/interaction.lua", "on_npc_chat");
         if (lua)
         {
-            lua->pushobject(ch);
+            lua->pushobject(*ch);
             lua->pushstring(request.message);
             lua->pushboolean(request.shout);
             fb::lua::run_async(std::move(lua), 3);
@@ -59,7 +55,9 @@ async::task<bool> chat<V>::handle(fb::socket<character>& session, game_reqs::cha
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> chat<V>::try_command(character* ch, std::weak_ptr<character> weak, game_reqs::chat<V>& request)
+async::task<bool> chat<V>::try_command(fb::actor::self<character> ch,
+                                       std::weak_ptr<character>   weak,
+                                       game_reqs::chat<V>&        request)
 {
     auto lua = this->server.lua.open("scripts/interaction.lua", "on_chat");
     if (!lua)
@@ -75,7 +73,7 @@ async::task<bool> chat<V>::try_command(character* ch, std::weak_ptr<character> w
         co_return false;
     }
 
-    lua->pushobject(ch);
+    lua->pushobject(*ch);
     lua->pushstring(request.message);
     auto results = co_await fb::lua::call(std::move(lua), weak, 2);
 
@@ -86,7 +84,9 @@ async::task<bool> chat<V>::try_command(character* ch, std::weak_ptr<character> w
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-void chat<V>::handle_normal_chat(character* ch, game_reqs::chat<V>& request, const std::shared_ptr<fb::game::map>& map)
+void chat<V>::handle_normal_chat(fb::actor::self<character>            ch,
+                                 game_reqs::chat<V>&                   request,
+                                 const std::shared_ptr<fb::game::map>& map)
 {
     if (map == nullptr)
         return;

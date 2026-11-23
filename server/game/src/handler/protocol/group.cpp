@@ -12,16 +12,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 group<V>::group(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::group<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::group<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> group<V>::handle(fb::socket<character>& session, game_reqs::group<V>& request)
+async::task<bool> group<V>::handle(fb::actor::self<character> me, game_reqs::group<V>& request)
 {
-    auto me = session.data();
-    if (me == nullptr || me->inited() == false)
-        co_return true;
-
     auto weak  = me->weak_from_this_as<character>();
     auto error = std::optional<std::string>{};
     try

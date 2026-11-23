@@ -10,16 +10,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 item_inactive<V>::item_inactive(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::item_inactive<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::item_inactive<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> item_inactive<V>::handle(fb::socket<character>& session, game_reqs::item_inactive<V>& request)
+async::task<bool> item_inactive<V>::handle(fb::actor::self<character> ch, game_reqs::item_inactive<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     if (ch->items.free_size() == 0)
     {
         ch->message(_TEXT(MESSAGE_EXCEPTION_INVENTORY_OVERFLOW));

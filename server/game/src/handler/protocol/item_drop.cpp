@@ -10,16 +10,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 item_drop<V>::item_drop(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::item_drop<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::item_drop<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> item_drop<V>::handle(fb::socket<character>& session, game_reqs::item_drop<V>& request)
+async::task<bool> item_drop<V>::handle(fb::actor::self<character> ch, game_reqs::item_drop<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     auto item  = ch->items.at(request.index);
     auto count = uint16_t{1};
     if (request.all && item != nullptr)

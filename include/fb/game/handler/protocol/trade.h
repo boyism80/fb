@@ -2,14 +2,14 @@
 #define FB_GAME_HANDLER_TRADE_H
 
 #include <fb/game/server.h>
-#include <fb/handler.h>
+#include <fb/game/handler/character_protocol.h>
 
 namespace fb::game::handler::protocol {
 
 namespace game_reqs = fb::protocol::game::request;
 
 template <fb::protocol::CLIENT_VERSION V>
-class trade : public fb::handler::protocol<fb::game::server, game_reqs::trade<V>>
+class trade : public fb::game::handler::character_protocol<game_reqs::trade<V>>
 {
 public:
     trade(fb::game::server& server);
@@ -18,7 +18,7 @@ public:
     trade& operator= (const trade&) = delete;
     trade& operator= (trade&&)      = delete;
 
-    async::task<bool> handle(fb::socket<character>& session, game_reqs::trade<V>& request) override;
+    async::task<bool> handle(fb::actor::self<character> me, game_reqs::trade<V>& request) override;
 };
 
 } // namespace fb::game::handler::protocol

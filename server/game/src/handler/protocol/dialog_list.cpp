@@ -8,16 +8,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 dialog_list<V>::dialog_list(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::dialog_list<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::dialog_list<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> dialog_list<V>::handle(fb::socket<character>& session, game_reqs::dialog_list<V>& request)
+async::task<bool> dialog_list<V>::handle(fb::actor::self<character> ch, game_reqs::dialog_list<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     auto expected = fb::game::dialog::reply::TEXT;
     switch (request.type)
     {

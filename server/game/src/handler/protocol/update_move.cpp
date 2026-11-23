@@ -9,22 +9,18 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 update_move<V>::update_move(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::update_move<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::update_move<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> update_move<V>::handle(fb::socket<character>& session, game_reqs::update_move<V>& request)
+async::task<bool> update_move<V>::handle(fb::actor::self<character> ch, game_reqs::update_move<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     auto map = ch->map();
     if (map == nullptr)
         co_return true;
 
     auto move_handler = fb::game::handler::protocol::move<V>(this->server);
-    auto moved = co_await move_handler.handle(session, request.direction, request.position, request.walk_queue_slot);
+    auto moved        = co_await move_handler.handle(ch, request.direction, request.position, request.walk_queue_slot);
     if (moved == false)
         co_return true;
 

@@ -24,16 +24,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 bulletin<V>::bulletin(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::bulletin<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::bulletin<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> bulletin<V>::handle(fb::socket<character>& session, game_reqs::bulletin<V>& request)
+async::task<bool> bulletin<V>::handle(fb::actor::self<character> ch, game_reqs::bulletin<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     auto weak = ch->weak_from_this_as<character>();
     switch (request.action)
     {
@@ -73,16 +69,16 @@ async::task<bool> bulletin<V>::handle(fb::socket<character>& session, game_reqs:
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_sections(character* ch)
+async::task<void> bulletin<V>::handle_sections(fb::actor::self<character> ch)
 {
     ch->bulletin.show();
     co_return;
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_articles(character*               ch,
-                                               std::weak_ptr<character> weak,
-                                               game_reqs::bulletin<V>&  request)
+async::task<void> bulletin<V>::handle_articles(fb::actor::self<character> ch,
+                                               std::weak_ptr<character>   weak,
+                                               game_reqs::bulletin<V>&    request)
 {
     auto mail  = request.section == 0xFFFF;
     auto error = std::optional<std::string>{};
@@ -139,9 +135,9 @@ async::task<void> bulletin<V>::handle_articles(character*               ch,
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_article(character*               ch,
-                                              std::weak_ptr<character> weak,
-                                              game_reqs::bulletin<V>&  request)
+async::task<void> bulletin<V>::handle_article(fb::actor::self<character> ch,
+                                              std::weak_ptr<character>   weak,
+                                              game_reqs::bulletin<V>&    request)
 {
     auto mail  = request.section == 0xFFFF;
     auto error = std::optional<std::string>{};
@@ -213,9 +209,9 @@ async::task<void> bulletin<V>::handle_article(character*               ch,
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_write(character*               ch,
-                                            std::weak_ptr<character> weak,
-                                            game_reqs::bulletin<V>&  request)
+async::task<void> bulletin<V>::handle_write(fb::actor::self<character> ch,
+                                            std::weak_ptr<character>   weak,
+                                            game_reqs::bulletin<V>&    request)
 {
     auto error       = std::optional<std::string>{};
     request.title    = fb::model::table::blocked_word->filter(request.title);
@@ -256,9 +252,9 @@ async::task<void> bulletin<V>::handle_write(character*               ch,
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_delete(character*               ch,
-                                             std::weak_ptr<character> weak,
-                                             game_reqs::bulletin<V>&  request)
+async::task<void> bulletin<V>::handle_delete(fb::actor::self<character> ch,
+                                             std::weak_ptr<character>   weak,
+                                             game_reqs::bulletin<V>&    request)
 {
     auto mail  = request.section == 0xFFFF;
     auto error = std::optional<std::string>{};
@@ -322,9 +318,9 @@ async::task<void> bulletin<V>::handle_delete(character*               ch,
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_mail(character*               ch,
-                                           std::weak_ptr<character> weak,
-                                           game_reqs::bulletin<V>&  request)
+async::task<void> bulletin<V>::handle_mail(fb::actor::self<character> ch,
+                                           std::weak_ptr<character>   weak,
+                                           game_reqs::bulletin<V>&    request)
 {
     auto error = std::optional<std::string>{};
     try
@@ -360,9 +356,9 @@ async::task<void> bulletin<V>::handle_mail(character*               ch,
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_send_mail(character*               ch,
-                                                std::weak_ptr<character> weak,
-                                                game_reqs::bulletin<V>&  request)
+async::task<void> bulletin<V>::handle_send_mail(fb::actor::self<character> ch,
+                                                std::weak_ptr<character>   weak,
+                                                game_reqs::bulletin<V>&    request)
 {
     if (ch->level() < fb::model::const_value::mail::REQUIRED_LEVEL)
     {

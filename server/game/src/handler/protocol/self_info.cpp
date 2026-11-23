@@ -8,16 +8,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 self_info<V>::self_info(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::self_info<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::self_info<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> self_info<V>::handle(fb::socket<character>& session, game_reqs::self_info<V>& request)
+async::task<bool> self_info<V>::handle(fb::actor::self<character> ch, game_reqs::self_info<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
     {
         if (request.party)

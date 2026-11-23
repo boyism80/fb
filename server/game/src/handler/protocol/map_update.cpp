@@ -8,16 +8,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 map_update<V>::map_update(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::map_update<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::map_update<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> map_update<V>::handle(fb::socket<character>& session, game_reqs::map_update<V>& request)
+async::task<bool> map_update<V>::handle(fb::actor::self<character> ch, game_reqs::map_update<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     auto map = ch->map();
     if (map == nullptr)
         co_return true;

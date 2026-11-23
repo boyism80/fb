@@ -2,7 +2,7 @@
 #define FB_GAME_HANDLER_MOVE_H
 
 #include <fb/game/server.h>
-#include <fb/handler.h>
+#include <fb/game/handler/character_protocol.h>
 
 #include <cstdint>
 
@@ -11,7 +11,7 @@ namespace fb::game::handler::protocol {
 namespace game_reqs = fb::protocol::game::request;
 
 template <fb::protocol::CLIENT_VERSION V>
-class move : public fb::handler::protocol<fb::game::server, game_reqs::move<V>>
+class move : public fb::game::handler::character_protocol<game_reqs::move<V>>
 {
 public:
     move(fb::game::server& server);
@@ -21,8 +21,8 @@ public:
     move& operator= (move&&)      = delete;
 
     // clang-format off
-    async::task<bool> handle(fb::socket<character>& session, DIRECTION direction, const fb::model::point16_t& position, uint8_t walk_queue_slot);
-    async::task<bool> handle(fb::socket<character>& session, game_reqs::move<V>& request) override;
+    async::task<bool> handle(fb::actor::self<character> ch, DIRECTION direction, const fb::model::point16_t& position, uint8_t walk_queue_slot);
+    async::task<bool> handle(fb::actor::self<character> ch, game_reqs::move<V>& request) override;
     // clang-format on
 };
 

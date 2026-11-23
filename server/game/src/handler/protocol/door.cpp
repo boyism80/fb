@@ -10,21 +10,17 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 door<V>::door(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::door<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::door<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> door<V>::handle(fb::socket<character>& session, game_reqs::door<V>& request)
+async::task<bool> door<V>::handle(fb::actor::self<character> ch, game_reqs::door<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     auto lua = this->server.lua.open("scripts/interaction.lua", "on_door");
     if (!lua)
         co_return true;
 
-    lua->pushobject(ch);
+    lua->pushobject(*ch);
     std::ignore = co_await lua->call(1);
     co_return true;
 }

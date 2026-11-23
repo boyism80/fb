@@ -8,16 +8,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 user_list<V>::user_list(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::user_list<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::user_list<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> user_list<V>::handle(fb::socket<character>& session, game_reqs::user_list<V>& request)
+async::task<bool> user_list<V>::handle(fb::actor::self<character> ch, game_reqs::user_list<V>& request)
 {
-    auto ch = session.data();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
     co_await ch->show_user_list();
     co_return true;
 }

@@ -10,16 +10,12 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 trade<V>::trade(fb::game::server& server) :
-    fb::handler::protocol<fb::game::server, game_reqs::trade<V>>(server)
+    fb::game::handler::character_protocol<game_reqs::trade<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> trade<V>::handle(fb::socket<character>& session, game_reqs::trade<V>& request)
+async::task<bool> trade<V>::handle(fb::actor::self<character> me, game_reqs::trade<V>& request)
 {
-    auto me = session.data();
-    if (me == nullptr || me->inited() == false)
-        co_return true;
-
     auto map = me->map();
     if (map == nullptr)
         co_return true;
