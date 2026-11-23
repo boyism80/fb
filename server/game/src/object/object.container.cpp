@@ -118,6 +118,7 @@ fb::game::object* object::container::try_pop(uint32_t seq)
     }
     else
     {
+        auto detached = async::propagation::scoped_guard{fb::execution_context::detach({})};
         async::awaitable_then(thread->sleep(5s), [this, seq](auto result) {
             this->_available_seq.push(seq);
         });

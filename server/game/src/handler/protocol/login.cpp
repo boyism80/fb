@@ -252,28 +252,49 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
     if (revive)
         params.state = STATE::NORMAL;
 
-    auto ch   = this->server.template make<character>(params);
-    auto weak = ch->template weak_from_this_as<character>();
-    co_await this->server.threads.switching(weak);
-    ch->home.restore(resp.character.map,
-                     fb::model::point16_t{static_cast<uint16_t>(resp.character.position.x),
-                                          static_cast<uint16_t>(resp.character.position.y)});
-    ch->items.deposited(resp.character.deposited_money);
-    ch->stat.base_hp(resp.character.base_hp, false);
-    ch->stat.hp(revive ? character::revived_hp(resp.character.hp) : resp.character.hp, false);
-    ch->stat.base_mp(resp.character.base_mp, false);
-    ch->stat.mp(resp.character.mp, false);
-    ch->stat.base_str(resp.character.strength, false);
-    ch->stat.base_dex(resp.character.dexterity, false);
-    ch->stat.base_int(resp.character.intelligence, false);
-    ch->stat.base_speed(resp.character.speed, false);
+    auto ch      = this->server.template make<character>(params);
+    auto builder = this->server.threads.template new_builder<fb::actor::ref<character>>(
+        ch->template weak_from_this_as<character>());
+    builder.func = [this, ch, &resp, revive, target_map](auto&) -> async::task<fb::actor::ref<character>> {
+        ch->home.restore(resp.character.map,
+                         fb::model::point16_t{static_cast<uint16_t>(resp.character.position.x),
+                                              static_cast<uint16_t>(resp.character.position.y)});
+        ch->items.deposited(resp.character.deposited_money);
+        ch->stat.base_hp(resp.character.base_hp, false);
+        ch->stat.hp(revive ? character::revived_hp(resp.character.hp) : resp.character.hp, false);
+        ch->stat.base_mp(resp.character.base_mp, false);
+        ch->stat.mp(resp.character.mp, false);
+        ch->stat.base_str(resp.character.strength, false);
+        ch->stat.base_dex(resp.character.dexterity, false);
+        ch->stat.base_int(resp.character.intelligence, false);
+        ch->stat.base_speed(resp.character.speed, false);
 
-    auto thread = target_map->thread();
-    ch->thread(thread);
-    co_await thread->switching();
+        auto thread = target_map->thread();
+        ch->thread(thread);
+        co_await thread->switching();
+        co_return this->server.actors.spawn(ch, *thread);
+    };
 
-    session.data(ch);
+    auto me = co_await builder.dispatch();
+    session.data(ch, me);
 
+    auto loaded = co_await me.call([&](character&) {
+        return this->load(request, resp, ch, target_map, fb::model::point16_t(position_x, position_y));
+    });
+
+    if (loaded.value_or(false) == false)
+        co_return nullptr;
+
+    co_return ch;
+}
+
+template <fb::protocol::CLIENT_VERSION V>
+async::task<bool> login<V>::load(const game_reqs::login<V>&     request,
+                                 const internal_resp::Init&     resp,
+                                 ch_ptr_t                       ch,
+                                 std::shared_ptr<fb::game::map> target_map,
+                                 fb::model::point16_t           where)
+{
     // Others can reach the character as soon as it is on the map, so the slots are filled before that.
     for (const auto& escrow : resp.escrows)
     {
@@ -308,7 +329,7 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
     if (ch->map() == nullptr && closed_match == false)
     {
         auto entry    = target_map;
-        auto position = std::make_optional(fb::model::point16_t(position_x, position_y));
+        auto position = std::make_optional(where);
         if (entry->model().instance_rule == fb::model::enum_value::INSTANCE_RULE_TYPE::GROUP &&
             ch->group.id().has_value() == false)
         {
@@ -320,14 +341,15 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
                                   resp.character.name,
                                   target_map->model().id);
                 this->server.matches.leave(*ch);
-                co_return nullptr;
+                co_return false;
             }
         }
 
-        if (co_await ch->map(entry, position) == false)
+        auto placed = co_await ch->map(entry, position);
+        if (placed == false)
         {
             this->server.matches.leave(*ch);
-            co_return nullptr;
+            co_return false;
         }
     }
 
@@ -348,7 +370,7 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
         fb::logger::fatal(
             "Character {} already exists in server during initial insert - disconnecting duplicate session",
             ch->name());
-        co_return nullptr;
+        co_return false;
     }
 
     ch->mail_box.unread_count(resp.mail);
@@ -421,7 +443,7 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
 
     ch->update(UPDATE_STATE_LEVEL::ALL);
     ch->update_option();
-    co_return ch;
+    co_return true;
 }
 
 template <fb::protocol::CLIENT_VERSION V>
@@ -599,10 +621,11 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
 
     if (ch == nullptr || session.disconnected() || ch->complete_login() == false)
     {
-        if (auto data = session.data_ptr(); data != nullptr)
+        if (session.data_ptr() != nullptr)
         {
-            co_await data->thread()->switching();
-            co_await this->server.unload(*data);
+            std::ignore = co_await this->server.actors.stop(session.actor(), [this](character& loading) {
+                return this->server.unload(loading);
+            });
             session.data(nullptr);
         }
 
@@ -625,18 +648,20 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
         co_return false;
     }
 
-    auto log_data              = Json::Value();
-    log_data["character_id"]   = static_cast<Json::Int64>(ch->id);
-    log_data["character_name"] = UTF8(ch->name(), PLATFORM::WINDOWS);
-    log_data["level"]          = ch->level();
-    if (auto map = ch->map(); map != nullptr)
-    {
-        log_data["map"]        = map->model().id;
-        log_data["position_x"] = ch->position().x;
-        log_data["position_y"] = ch->position().y;
-    }
+    std::ignore = co_await session.actor().call([this](character& entered) {
+        auto log_data              = Json::Value();
+        log_data["character_id"]   = static_cast<Json::Int64>(entered.id);
+        log_data["character_name"] = UTF8(entered.name(), PLATFORM::WINDOWS);
+        log_data["level"]          = entered.level();
+        if (auto map = entered.map(); map != nullptr)
+        {
+            log_data["map"]        = map->model().id;
+            log_data["position_x"] = entered.position().x;
+            log_data["position_y"] = entered.position().y;
+        }
 
-    this->server.log.write("login", log_data);
+        this->server.log.write("login", log_data);
+    });
 
     auto weak     = ch->template weak_from_this_as<character>();
     auto match_id = request.match.has_value() ? request.match->id : uint64_t{0};

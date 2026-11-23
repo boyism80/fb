@@ -32,6 +32,11 @@ bool fb::game::server::assert_tps(const fb::socket<fb::game::character>& socket)
     return ch->role() == ROLE::USER;
 }
 
+bool fb::game::server::homing() const
+{
+    return true;
+}
+
 async::task<bool> fb::game::server::on_connected(fb::socket<character>& socket)
 {
     co_return true;
@@ -68,82 +73,65 @@ async::task<void> fb::game::server::unload(character& ch)
 
 async::task<bool> fb::game::server::on_disconnected(fb::socket<character>& socket)
 {
-    auto ch = socket.data();
-    if (ch == nullptr)
+    auto session = socket.data_ptr();
+    if (session == nullptr)
         co_return false;
 
     // A character still loading is cleaned up and logged out by the login handler.
-    if (ch->abort_login())
+    if (session->abort_login())
         co_return false;
 
-    auto weak = ch->weak_from_this_as<character>();
-
-    if (ch->trade != nullptr)
-        std::ignore = ch->trade->cancel(*ch);
-
-    // A script waiting on a dialog keeps the character alive, so it must not outlive the session.
-    ch->dialog.cancel("disconnected");
-
-    fb::logger::info("{} has disconnected.", ch->name());
-
-    auto thread      = ch->thread();
-    auto world       = ch->world();
-    auto name        = ch->name();
-    auto transferred = ch->transferred();
+    auto world       = uint32_t{0};
+    auto name        = std::string();
+    auto transferred = false;
     auto saved       = false;
-    try
-    {
-        if (this->running())
+    std::ignore      = co_await this->actors.stop(socket.actor(), [&](character& ch) -> async::task<void> {
+        if (ch.trade != nullptr)
+            std::ignore = ch.trade->cancel(ch);
+
+        // A script waiting on a dialog keeps the character alive, so it must not outlive the session.
+        ch.dialog.cancel("disconnected");
+
+        fb::logger::info("{} has disconnected.", ch.name());
+
+        world       = ch.world();
+        name        = ch.name();
+        transferred = ch.transferred();
+        try
         {
-            co_await this->save(*ch);
+            if (this->running())
+            {
+                co_await this->save(ch);
+            }
+
+            saved = true;
+        }
+        catch (std::exception& e)
+        {
+            fb::logger::fatal(e.what());
         }
 
-        saved = true;
-    }
-    catch (std::exception& e)
-    {
-        fb::logger::fatal(e.what());
-    }
-
-    // Check if character is still valid before thread switching
-    auto switched = false;
-    try
-    {
-        co_await this->threads.switching(weak);
-        switched = true;
-    }
-    catch (std::exception&)
-    {
-        // The character expired before the switch; fall back to the thread it was on.
-    }
-
-    if (!switched)
-        co_await thread->switching();
-
-    auto ptr = weak.lock();
-    if (ptr != nullptr)
-    {
-        co_await ptr->matchmaker.drop_ticket();
+        co_await ch.matchmaker.drop_ticket();
 
         // Log logout event
         auto log_data              = Json::Value();
-        log_data["character_id"]   = static_cast<Json::Int64>(ptr->id);
-        log_data["character_name"] = UTF8(ptr->name(), PLATFORM::WINDOWS);
-        log_data["level"]          = ptr->level();
-        auto map                   = ptr->map();
+        log_data["character_id"]   = static_cast<Json::Int64>(ch.id);
+        log_data["character_name"] = UTF8(ch.name(), PLATFORM::WINDOWS);
+        log_data["level"]          = ch.level();
+        auto map                   = ch.map();
         if (map != nullptr)
         {
             log_data["map"]        = map->model().id;
-            log_data["position_x"] = ptr->position().x;
-            log_data["position_y"] = ptr->position().y;
+            log_data["position_x"] = ch.position().x;
+            log_data["position_y"] = ch.position().y;
         }
 
         this->log.write("logout", log_data);
 
-        co_await this->unload(*ptr);
-        socket.data(nullptr);
-    }
+        co_await this->unload(ch);
+    });
 
+    socket.data(nullptr);
     if (saved && transferred == false)
     {
         try

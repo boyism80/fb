@@ -530,6 +530,7 @@ void group::container::update_portraits(const group& g, std::vector<std::shared_
     if (recipients.empty())
         recipients = online;
 
+    auto detached = async::propagation::scoped_guard{fb::execution_context::detach({})};
     async::awaitable_then(
         this->send_portraits(std::move(names), std::move(master), std::move(online), std::move(recipients)),
         [](async::awaitable_result<void> result) {

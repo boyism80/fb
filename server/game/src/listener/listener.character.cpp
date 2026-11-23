@@ -237,7 +237,8 @@ async::task<void> listener_impl::on_transfer(character&                  me,
     auto thread = me.thread();
     if (thread != nullptr)
     {
-        auto weak = me.weak_from_this_as<character>();
+        auto weak     = me.weak_from_this_as<character>();
+        auto detached = async::propagation::scoped_guard{fb::execution_context::detach({})};
         async::awaitable_then(thread->sleep(transferred_socket_lifetime), [weak](auto) {
             auto ch = weak.lock();
             if (ch == nullptr || ch->transferred() == false)

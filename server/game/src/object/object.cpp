@@ -700,7 +700,7 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
             this->_thread = map->thread();
         }
 
-        co_await this->server.threads.switching(weak);
+        co_await this->server.actors.migrate(this->shared_from_this_as<object>(), *this->thread());
         if (this->_map != map)
             co_return false;
 
@@ -725,7 +725,7 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
             }
 
             map = source;
-            co_await this->server.threads.switching(weak);
+            co_await this->server.actors.migrate(this->shared_from_this_as<object>(), *this->thread());
             if (this->_map != map)
                 co_return false;
         }

@@ -37,6 +37,7 @@ private:
     void                  init_items(const std::vector<internal::Item>& response, character& ch);
     void                  init_achievements(const std::vector<internal::Achievement>& response, character& ch);
     async::task<ch_ptr_t> init(const game_reqs::login<V>& request, fb::socket<character>& session);
+    async::task<bool>     load(const game_reqs::login<V>& request, const internal_resp::Init& resp, ch_ptr_t ch, std::shared_ptr<fb::game::map> target_map, fb::model::point16_t where);
     std::string           elapsed_message(std::string_view dt);
     async::task<bool>     assert_login(const game_reqs::login<V>& request);
     // clang-format on
