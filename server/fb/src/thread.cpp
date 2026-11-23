@@ -3,6 +3,7 @@
 #include <fb/cancelled.h>
 #include <fb/execution_context.h>
 #include <fb/logger.h>
+#include <fb/turn_watch.h>
 
 #include <chrono>
 #include <cstddef>
@@ -144,6 +145,32 @@ fb::thread* fb::thread::current()
 uint64_t fb::thread::turn() const
 {
     return this->_turn;
+}
+
+fb::turn_watch::turn_watch() :
+    _thread(fb::thread::current()),
+    _turn(_thread != nullptr ? _thread->turn() : 0)
+{ }
+
+fb::turn_watch::turn_watch(turn_watch&& other) noexcept :
+    _thread(std::exchange(other._thread, nullptr)),
+    _turn(other._turn)
+{ }
+
+fb::turn_watch::~turn_watch()
+{
+    if (this->_thread == nullptr)
+        return;
+
+    if (this->_thread == fb::thread::current() && this->_thread->turn() == this->_turn)
+        return;
+
+    try
+    {
+        fb::logger::fatal("a lock was held across a wait");
+    }
+    catch (...)
+    { }
 }
 
 bool fb::thread::post(std::function<void()> fn)

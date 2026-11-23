@@ -162,12 +162,15 @@ void fb::game::server::send(object&                     object,
 void fb::game::server::sync_time()
 {
     auto updated = this->now().to_local();
-    if (this->_time.hours() != updated.hours() || this->_time.minutes() != updated.minutes())
-    {
-        this->characters.update_time(static_cast<uint8_t>(updated.hours()), static_cast<uint8_t>(updated.minutes()));
-    }
+    auto changed = this->_time.write([&updated](fb::model::datetime& time) {
+        auto moved = time.hours() != updated.hours() || time.minutes() != updated.minutes();
+        time       = updated;
+        return moved;
+    });
 
-    this->_time = updated;
+    if (changed)
+        this->characters.update_time(static_cast<uint8_t>(updated.hours()), static_cast<uint8_t>(updated.minutes()));
+
     this->weather.sync();
 }
 
@@ -199,7 +202,8 @@ uint8_t fb::game::server::brightness_from_time(uint8_t hours, uint8_t minutes)
 
 uint8_t fb::game::server::brightness() const
 {
-    return brightness_from_time(static_cast<uint8_t>(this->_time.hours()), static_cast<uint8_t>(this->_time.minutes()));
+    auto time = this->time();
+    return brightness_from_time(static_cast<uint8_t>(time.hours()), static_cast<uint8_t>(time.minutes()));
 }
 
 async::task<bool> fb::game::server::save(character& ch)
@@ -446,9 +450,11 @@ async::task<void> fb::game::server::save()
     }
 }
 
-const fb::model::datetime& fb::game::server::time() const
+fb::model::datetime fb::game::server::time() const
 {
-    return this->_time;
+    return this->_time.read([](const fb::model::datetime& time) {
+        return time;
+    });
 }
 
 async::task<void> fb::game::server::update_status()

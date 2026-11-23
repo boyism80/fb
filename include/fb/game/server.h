@@ -165,12 +165,12 @@ public:
     using protocol_generator = std::function<std::unique_ptr<fb::protocol::header>(const fb::game::object&)>;
 
 private:
-    fb::model::datetime _time = fb::model::datetime::utc_now().to_local();
-    std::atomic<double> _exp_multiplier;
-    std::atomic<double> _drop_rate_multiplier;
-    const double        _rezen_multiplier;
-    const uint32_t      _drop_count_multiplier;
-    const bool          _exp_limited;
+    fb::synchronized<fb::model::datetime> _time{fb::model::datetime::utc_now().to_local()};
+    std::atomic<double>                   _exp_multiplier;
+    std::atomic<double>                   _drop_rate_multiplier;
+    const double                          _rezen_multiplier;
+    const uint32_t                        _drop_count_multiplier;
+    const bool                            _exp_limited;
 
 public:
     fb::log_collector                                      log;
@@ -272,7 +272,7 @@ public:
 
 public:
     // clang-format off
-    const fb::model::datetime&                           time() const;
+    fb::model::datetime                                  time() const;
     async::task<void>                                    update_status();
     double                                               exp_multiplier() const;
     void                                                 exp_multiplier(double value);

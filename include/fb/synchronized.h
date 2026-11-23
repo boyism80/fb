@@ -5,6 +5,7 @@
 #include <async/task.h>
 #include <async/task_completion_source.h>
 #include <fb/execution_context.h>
+#include <fb/turn_watch.h>
 
 #include <algorithm>
 #include <atomic>
@@ -287,6 +288,7 @@ public:
 
         synchronized*                       _owner;
         std::unique_lock<std::shared_mutex> _lock;
+        fb::turn_watch                      _watch;
 
         write_guard(synchronized& owner, std::unique_lock<std::shared_mutex>&& lock) noexcept :
             _owner(&owner),
@@ -312,6 +314,7 @@ public:
 
         const synchronized*                 _owner;
         std::shared_lock<std::shared_mutex> _lock;
+        fb::turn_watch                      _watch;
 
         read_guard(const synchronized& owner, std::shared_lock<std::shared_mutex>&& lock) noexcept :
             _owner(&owner),
