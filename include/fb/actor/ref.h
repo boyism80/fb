@@ -320,10 +320,10 @@ private:
     template <typename F>
     static async::task<reply<result_of<F>>> arrive(std::shared_ptr<cell> owner, std::weak_ptr<T> weak, F& fn)
     {
-        if (owner->running() == false)
+        if (execution_context::admitted(*owner) == false)
             co_return reply<result_of<F>>{arrival::GONE, std::nullopt};
 
-        if (owner->here() == false)
+        if (owner->arrived() == false)
             co_return reply<result_of<F>>{arrival::MOVED, std::nullopt};
 
         auto target = weak.lock();

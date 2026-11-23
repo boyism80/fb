@@ -38,6 +38,11 @@ bool cell::running() const
     return this->_status == status::RUNNING;
 }
 
+bool cell::stopping() const
+{
+    return this->_status == status::STOPPING;
+}
+
 fb::thread* cell::executor() const
 {
     auto moving = this->_moving.load();

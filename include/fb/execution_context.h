@@ -45,8 +45,10 @@ public:
     static void install_propagation_hooks(async_executor& executor);
 
     static void        checkpoint();
+    static bool        admitted(const fb::actor::cell& cell);
     [[nodiscard]] bool cancelled() const;
     [[nodiscard]] bool homed() const;
+    [[nodiscard]] bool admits(const fb::actor::cell& cell) const;
 
     [[nodiscard]] fb::thread* home() const;
     void                      home(fb::thread* value);
@@ -75,14 +77,16 @@ public:
 
 private:
     execution_context();
-    execution_context(std::shared_ptr<slot_storage> slots, std::shared_ptr<fb::actor::cell> actor, bool teardown);
+    execution_context(std::shared_ptr<slot_storage>    slots,
+                      std::shared_ptr<fb::actor::cell> actor,
+                      std::shared_ptr<fb::actor::cell> tearing);
     explicit execution_context(std::shared_ptr<execution_context> origin);
 
 private:
     std::shared_ptr<slot_storage>      _slots;
     fb::thread*                        _home = nullptr;
     std::shared_ptr<fb::actor::cell>   _actor;
-    bool                               _teardown = false;
+    std::shared_ptr<fb::actor::cell>   _tearing;
     std::shared_ptr<execution_context> _origin;
 };
 

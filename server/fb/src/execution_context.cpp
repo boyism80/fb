@@ -24,17 +24,17 @@ execution_context::execution_context() :
 
 execution_context::execution_context(std::shared_ptr<slot_storage>    slots,
                                      std::shared_ptr<fb::actor::cell> actor,
-                                     bool                             teardown) :
+                                     std::shared_ptr<fb::actor::cell> tearing) :
     _slots(std::move(slots)),
     _actor(std::move(actor)),
-    _teardown(teardown)
+    _tearing(std::move(tearing))
 { }
 
 execution_context::execution_context(std::shared_ptr<execution_context> origin) :
     _slots(origin->_slots),
     _home(origin->_home),
     _actor(origin->_actor),
-    _teardown(origin->_teardown),
+    _tearing(origin->_tearing),
     _origin(std::move(origin))
 { }
 
@@ -45,12 +45,14 @@ std::shared_ptr<execution_context> execution_context::create()
 
 std::shared_ptr<execution_context> execution_context::fork(std::shared_ptr<fb::actor::cell> actor) const
 {
-    return std::shared_ptr<execution_context>(new execution_context(this->_slots, std::move(actor), false));
+    return std::shared_ptr<execution_context>(new execution_context(this->_slots, std::move(actor), this->_tearing));
 }
 
 std::shared_ptr<execution_context> execution_context::teardown(std::shared_ptr<fb::actor::cell> actor) const
 {
-    return std::shared_ptr<execution_context>(new execution_context(this->_slots, std::move(actor), true));
+    auto tearing = actor;
+    return std::shared_ptr<execution_context>(
+        new execution_context(this->_slots, std::move(actor), std::move(tearing)));
 }
 
 std::shared_ptr<execution_context> execution_context::current()
@@ -180,7 +182,20 @@ void execution_context::checkpoint()
 
 bool execution_context::cancelled() const
 {
-    return this->_actor != nullptr && this->_teardown == false && this->_actor->running() == false;
+    return this->_actor != nullptr && this->admits(*this->_actor) == false;
+}
+
+bool execution_context::admitted(const fb::actor::cell& cell)
+{
+    if (active_frame != nullptr)
+        return active_frame->admits(cell);
+    else
+        return cell.running();
+}
+
+bool execution_context::admits(const fb::actor::cell& cell) const
+{
+    return cell.running() || (this->_tearing.get() == &cell && cell.stopping());
 }
 
 bool execution_context::homed() const
