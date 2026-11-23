@@ -80,7 +80,7 @@ uint32_t match::remaining()
     return left.count() > 0 ? static_cast<uint32_t>(left.count()) : 0;
 }
 
-std::vector<std::shared_ptr<character>> match::members()
+std::vector<fb::actor::ref<character>> match::members()
 {
     auto lock = std::lock_guard(this->_mutex);
     return this->snapshot();
@@ -135,22 +135,13 @@ std::shared_ptr<fb::game::map> match::map(uint32_t model_id)
     return inst;
 }
 
-std::vector<std::shared_ptr<character>> match::snapshot()
+std::vector<fb::actor::ref<character>> match::snapshot()
 {
-    auto result = std::vector<std::shared_ptr<character>>{};
-    auto live   = std::vector<std::weak_ptr<character>>{};
-    for (auto& weak : this->_members)
-    {
-        auto ch = weak.lock();
-        if (ch == nullptr)
-            continue;
+    std::erase_if(this->_members, [](const auto& member) {
+        return member.expired();
+    });
 
-        live.push_back(weak);
-        result.push_back(ch);
-    }
-
-    this->_members = std::move(live);
-    return result;
+    return this->_members;
 }
 
 uint32_t match::live_count_locked()
@@ -200,10 +191,9 @@ async::task<void> match::join(character& ch, uint32_t team)
         if (this->_state == MATCH_STATE::ending || this->_state == MATCH_STATE::closed)
             co_return;
 
-        for (auto& weak : this->_members)
+        for (auto& member : this->_members)
         {
-            auto existing = weak.lock();
-            if (existing != nullptr && existing.get() == &ch)
+            if (member == ch)
             {
                 already = true;
                 break;
@@ -211,7 +201,7 @@ async::task<void> match::join(character& ch, uint32_t team)
         }
 
         if (already == false)
-            this->_members.push_back(ch.weak_from_this_as<character>());
+            this->_members.push_back(character::container::address(ch.shared_from_this_as<character>()));
 
         if (already == false && team != 0)
         {
@@ -255,15 +245,9 @@ void match::leave(character& ch)
     {
         auto lock = std::lock_guard(this->_mutex);
         playing   = this->_state == MATCH_STATE::playing;
-        auto it   = this->_members.begin();
-        while (it != this->_members.end())
-        {
-            auto existing = it->lock();
-            if (existing == nullptr || existing.get() == &ch)
-                it = this->_members.erase(it);
-            else
-                ++it;
-        }
+        std::erase_if(this->_members, [&ch](const auto& member) {
+            return member.expired() || member == ch;
+        });
 
         for (auto& [_, team] : this->_teams)
         {
@@ -430,7 +414,7 @@ void match::finish(uint32_t grace_seconds)
         return;
     }
 
-    auto members = std::vector<std::shared_ptr<character>>{};
+    auto members = std::vector<fb::actor::ref<character>>{};
     {
         auto lock = std::lock_guard(this->_mutex);
         if (this->_state == MATCH_STATE::ending || this->_state == MATCH_STATE::closed)
@@ -446,16 +430,12 @@ void match::finish(uint32_t grace_seconds)
     builder.func = [self, members, grace_seconds](auto&) -> async::task<void> {
         for (auto& ch : members)
         {
-            if (ch == nullptr)
-                continue;
-
             try
             {
-                std::ignore =
-                    co_await character::container::address(ch).enter([self](character& member) -> async::task<void> {
-                        co_await self->invoke("on_end", member);
-                        member.timer(0, fb::model::enum_value::TIMER_TYPE::OFF);
-                    });
+                std::ignore = co_await ch.enter([self](character& member) -> async::task<void> {
+                    co_await self->invoke("on_end", member);
+                    member.timer(0, fb::model::enum_value::TIMER_TYPE::OFF);
+                });
             }
             catch (std::exception& e)
             {
@@ -558,7 +538,7 @@ void match::enqueue_close()
 
 async::task<void> match::play()
 {
-    auto members = std::vector<std::shared_ptr<character>>{};
+    auto members = std::vector<fb::actor::ref<character>>{};
     {
         auto lock = std::lock_guard(this->_mutex);
         if (this->_state != MATCH_STATE::waiting)
@@ -576,12 +556,9 @@ async::task<void> match::play()
 
     for (auto& ch : members)
     {
-        if (ch == nullptr)
-            continue;
-
         try
         {
-            std::ignore = co_await character::container::address(ch).enter([this](character& member) {
+            std::ignore = co_await ch.enter([this](character& member) {
                 return this->invoke("on_playing", member, nullptr, false);
             });
         }
@@ -596,7 +573,7 @@ async::task<void> match::play()
 
 async::task<void> match::close()
 {
-    auto members = std::vector<std::shared_ptr<character>>{};
+    auto members = std::vector<fb::actor::ref<character>>{};
     auto slot    = this->_slot;
     {
         auto lock = std::lock_guard(this->_mutex);
@@ -612,12 +589,9 @@ async::task<void> match::close()
 
     for (auto& ch : members)
     {
-        if (ch == nullptr)
-            continue;
-
         try
         {
-            std::ignore = co_await character::container::address(ch).enter([](character& member) -> async::task<void> {
+            std::ignore = co_await ch.enter([](character& member) -> async::task<void> {
                 member.timer(0, fb::model::enum_value::TIMER_TYPE::OFF);
                 member.matchmaker.session(nullptr);
                 if (member.map() != nullptr)
@@ -668,91 +642,72 @@ uint32_t match::team::id() const
 
 bool match::team::contains(const character& ch) const
 {
-    for (auto& weak : this->_members)
+    for (auto& member : this->_members)
     {
-        auto member = weak.lock();
-        if (member != nullptr && member.get() == &ch)
+        if (member == ch)
             return true;
     }
 
     return false;
 }
 
-std::shared_ptr<character> match::team::leader() const
-{
-    auto session = this->_match.lock();
-    if (session == nullptr)
-        return nullptr;
-
-    auto lock = std::lock_guard(session->_mutex);
-    return this->_leader.lock();
-}
-
-std::vector<std::shared_ptr<character>> match::team::members()
+fb::actor::ref<character> match::team::leader() const
 {
     auto session = this->_match.lock();
     if (session == nullptr)
         return {};
 
-    auto lock   = std::lock_guard(session->_mutex);
-    auto result = std::vector<std::shared_ptr<character>>{};
-    auto live   = std::vector<std::weak_ptr<character>>{};
-    for (auto& weak : this->_members)
-    {
-        auto ch = weak.lock();
-        if (ch == nullptr)
-            continue;
+    auto lock = std::lock_guard(session->_mutex);
+    return this->_leader;
+}
 
-        live.push_back(weak);
-        result.push_back(ch);
-    }
+std::vector<fb::actor::ref<character>> match::team::members()
+{
+    auto session = this->_match.lock();
+    if (session == nullptr)
+        return {};
 
-    this->_members = std::move(live);
-    return result;
+    auto lock = std::lock_guard(session->_mutex);
+    std::erase_if(this->_members, [](const auto& member) {
+        return member.expired();
+    });
+
+    return this->_members;
 }
 
 void match::team::enter(character& ch)
 {
-    for (auto& weak : this->_members)
+    for (auto& member : this->_members)
     {
-        auto existing = weak.lock();
-        if (existing != nullptr && existing.get() == &ch)
+        if (member == ch)
             return;
     }
 
-    this->_members.push_back(ch.weak_from_this_as<character>());
+    this->_members.push_back(character::container::address(ch.shared_from_this_as<character>()));
 }
 
 void match::team::leave(character& ch)
 {
-    auto it = this->_members.begin();
-    while (it != this->_members.end())
-    {
-        auto existing = it->lock();
-        if (existing == nullptr || existing.get() == &ch)
-            it = this->_members.erase(it);
-        else
-            ++it;
-    }
+    std::erase_if(this->_members, [&ch](const auto& member) {
+        return member.expired() || member == ch;
+    });
 
-    auto leader = this->_leader.lock();
-    if (leader != nullptr && leader.get() == &ch)
-        this->_leader.reset();
+    if (this->_leader == ch)
+        this->_leader = {};
 }
 
 void match::team::pick_leader()
 {
-    auto live = std::vector<std::shared_ptr<character>>{};
-    for (auto& weak : this->_members)
+    auto live = std::vector<fb::actor::ref<character>>{};
+    for (auto& member : this->_members)
     {
-        auto ch = weak.lock();
-        if (ch != nullptr)
-            live.push_back(ch);
+        if (member.expired() == false)
+            live.push_back(member);
     }
 
     if (live.empty())
     {
-        this->_leader.reset();
+        this->_leader = {};
         return;
     }
 

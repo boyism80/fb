@@ -2,6 +2,7 @@
 #define __TRADE_H__
 
 #include <async/task.h>
+#include <fb/actor/ref.h>
 #include <fb/stream.h>
 
 #include <array>
@@ -31,7 +32,7 @@ private:
 
     struct side
     {
-        std::weak_ptr<character>             owner;
+        fb::actor::ref<character>            owner;
         std::unordered_map<uint8_t, uint8_t> items;
         uint8_t                              selected = 0xFF;
         uint64_t                             money    = 0;

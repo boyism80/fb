@@ -242,7 +242,8 @@ mob::mob(fb::game::server& server, const fb::model::mob& model, const initial_pa
     _action_time(server.now()),
     _rezen(params.rezen),
     _spawn_type(params.owner != nullptr ? spawn_type::SUMMONED : spawn_type::NATURAL),
-    owner(params.owner != nullptr ? params.owner->weak_from_this_as<character>() : std::weak_ptr<character>())
+    owner(params.owner != nullptr ? character::container::address(params.owner->shared_from_this_as<character>())
+                                  : fb::actor::ref<character>())
 {
     // Initialize AI strategy based on mob's attack type
     this->_ai_strategy = ai::create(model.attack_type);
@@ -283,12 +284,11 @@ mob::spawn_type mob::type() const
 
 void mob::detach_owner()
 {
-    auto current_owner = this->owner.lock();
-    if (current_owner == nullptr)
+    if (this->owner.expired())
         return;
 
     auto weak_mob = this->weak_from_this_as<mob>();
-    character::container::address(current_owner).post([weak_mob](character& owner) {
+    this->owner.post([weak_mob](character& owner) {
         auto mob = weak_mob.lock();
         if (mob != nullptr)
             owner.detach_spawned_mob(*mob);
@@ -302,7 +302,7 @@ async::task<void> mob::action(fb::model::datetime now)
 
     if (this->_spawn_type == spawn_type::SUMMONED)
     {
-        auto current_owner = this->owner.lock();
+        auto current_owner = this->owner.here();
         if (current_owner == nullptr || !this->sight(*current_owner))
         {
             this->target(nullptr);
@@ -562,7 +562,7 @@ async::task<void> mob::damage_to(const damage_list& targets, const damage_opts& 
     if (settle.dead_mobs.empty())
         co_return;
 
-    auto owner = this->owner.lock();
+    auto owner = this->owner.here();
     if (this->_spawn_type == spawn_type::SUMMONED && owner != nullptr)
     {
         auto self = this->weak_from_this_as<mob>();
@@ -659,8 +659,7 @@ async::task<void> mob::drop_items()
     auto& position = this->position();
     co_await this->drop_held_items(oids);
 
-    auto owner = this->owner.lock();
-    if (this->_spawn_type != spawn_type::SUMMONED && owner == nullptr)
+    if (this->_spawn_type != spawn_type::SUMMONED && this->owner.expired())
         co_await this->drop_model_items(model, position, oids);
 
     if (!oids.empty() && this->map() != nullptr)

@@ -144,7 +144,7 @@ int builtin::mob::builtin_owner(lua_State* L)
     auto owner_holder = std::make_shared<std::shared_ptr<fb::game::character>>();
     auto builder      = lua->new_co_builder(mob);
     builder.yield     = [=](fb::game::mob& mob) -> async::task<void> {
-        *owner_holder = mob.owner.lock();
+        *owner_holder = mob.owner.here();
         co_return;
     };
 

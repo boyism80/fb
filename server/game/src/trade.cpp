@@ -20,7 +20,8 @@
 using namespace fb::game;
 
 trade::trade(character& me, character& you) :
-    _sides{side{.owner = me.weak_from_this_as<character>()}, side{.owner = you.weak_from_this_as<character>()}}
+    _sides{side{.owner = character::container::address(me.shared_from_this_as<character>())},
+           side{.owner = character::container::address(you.shared_from_this_as<character>())}}
 { }
 
 trade::~trade()
@@ -28,7 +29,7 @@ trade::~trade()
 
 size_t trade::index(const character& ch) const
 {
-    return this->_sides[0].owner.lock().get() == &ch ? 0 : 1;
+    return this->_sides[0].owner == ch ? 0 : 1;
 }
 
 bool trade::locked() const
@@ -96,7 +97,7 @@ void trade::restore()
 {
     for (auto& side : this->_sides)
     {
-        auto owner = side.owner.lock();
+        auto owner = side.owner.here();
         if (owner == nullptr)
             continue;
 
@@ -126,7 +127,7 @@ void trade::end()
     auto self = this->shared_from_this();
     for (auto& side : this->_sides)
     {
-        auto owner = side.owner.lock();
+        auto owner = side.owner.here();
         if (owner != nullptr && owner->trade == self)
             owner->trade.reset();
     }
@@ -136,7 +137,7 @@ bool trade::up_item(character& ch, uint8_t index)
 {
     auto  i   = this->index(ch);
     auto& me  = this->_sides[i];
-    auto  you = this->_sides[1 - i].owner.lock();
+    auto  you = this->_sides[1 - i].owner.here();
     if (you == nullptr)
         return false;
 
@@ -181,7 +182,7 @@ bool trade::up_money(character& ch, uint64_t money)
 {
     auto  i   = this->index(ch);
     auto& me  = this->_sides[i];
-    auto  you = this->_sides[1 - i].owner.lock();
+    auto  you = this->_sides[1 - i].owner.here();
     if (you == nullptr)
         return false;
 
@@ -212,7 +213,7 @@ bool trade::count(character& ch, uint16_t count)
 {
     auto  i   = this->index(ch);
     auto& me  = this->_sides[i];
-    auto  you = this->_sides[1 - i].owner.lock();
+    auto  you = this->_sides[1 - i].owner.here();
     if (you == nullptr)
         return false;
 
@@ -258,7 +259,7 @@ bool trade::count(character& ch, uint16_t count)
 
 bool trade::cancel(character& ch)
 {
-    auto you = this->_sides[1 - this->index(ch)].owner.lock();
+    auto you = this->_sides[1 - this->index(ch)].owner.here();
 
     this->restore();
     if (you != nullptr)
@@ -283,11 +284,11 @@ void trade::assert_exchange(size_t i) const
     auto& me  = this->_sides[i];
     auto& you = this->_sides[1 - i];
 
-    auto owner = me.owner.lock();
+    auto owner = me.owner.here();
     if (owner == nullptr)
         throw std::runtime_error("owner is nullptr");
 
-    auto partner = you.owner.lock();
+    auto partner = you.owner.here();
     if (partner == nullptr)
         throw std::runtime_error("partner is nullptr");
 
@@ -365,7 +366,7 @@ void trade::assert_exchange(size_t i) const
 async::task<void> trade::exchange()
 {
     static auto push_buffer = [](side& side, std::vector<std::shared_ptr<fb::game::item>>& buffer) -> uint64_t {
-        auto owner = side.owner.lock();
+        auto owner = side.owner.here();
         if (owner == nullptr)
             return 0;
 
@@ -400,11 +401,11 @@ async::task<void> trade::exchange()
     auto buffer2 = std::vector<std::shared_ptr<fb::game::item>>();
     auto money2  = push_buffer(this->_sides[1], buffer2);
 
-    auto owner1 = this->_sides[0].owner.lock();
+    auto owner1 = this->_sides[0].owner.here();
     if (owner1 == nullptr)
         co_return;
 
-    auto owner2 = this->_sides[1].owner.lock();
+    auto owner2 = this->_sides[1].owner.here();
     if (owner2 == nullptr)
         co_return;
 
@@ -467,7 +468,7 @@ async::task<bool> trade::lock(character& ch)
     // end() releases both character references while this coroutine still runs.
     auto self = this->shared_from_this();
     auto i    = this->index(ch);
-    auto you  = this->_sides[1 - i].owner.lock();
+    auto you  = this->_sides[1 - i].owner.here();
     if (you == nullptr)
         co_return false;
 

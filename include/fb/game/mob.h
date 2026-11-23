@@ -2,6 +2,7 @@
 #define __MOB_H__
 
 #include <async/task.h>
+#include <fb/actor/ref.h>
 #include <fb/game/appearance.h>
 #include <fb/game/item.h>
 #include <fb/game/life.h>
@@ -104,9 +105,9 @@ private:
     const spawn_type                _spawn_type;
 
 public:
-    const std::weak_ptr<character> owner;
-    mob::listener_t&               listener;
-    fb::game::mob_stat             stat;
+    const fb::actor::ref<character> owner;
+    mob::listener_t&                listener;
+    fb::game::mob_stat              stat;
 
 public:
     // clang-format off

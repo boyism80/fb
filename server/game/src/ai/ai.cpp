@@ -53,7 +53,7 @@ async::task<bool> ai::execute(mob& mob_obj, const datetime& now)
     if (mob_obj.type() != mob::spawn_type::SUMMONED)
         co_return false;
 
-    auto owner = mob_obj.owner.lock();
+    auto owner = mob_obj.owner.here();
     if (owner == nullptr || !mob_obj.sight(*owner))
     {
         mob_obj.target(nullptr);
@@ -291,7 +291,7 @@ bool ai::should_ignore_attacker(const mob& mob_obj, std::shared_ptr<life> attack
         return true;
 
     // Ignore if attacker is our owner
-    auto owner = mob_obj.owner.lock();
+    auto owner = mob_obj.owner.here();
     if (owner != nullptr)
     {
         if (attacker == owner)

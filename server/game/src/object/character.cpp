@@ -2542,11 +2542,7 @@ const std::vector<std::shared_ptr<fb::game::mob>>& character::spawned_mobs() con
 bool character::detach_spawned_mob(fb::game::mob& mob)
 {
     this->assert_thread();
-    auto owner = mob.owner.lock();
-    if (owner == nullptr)
-        return false;
-
-    if (owner.get() != this)
+    if ((mob.owner == *this) == false)
         return false;
 
     if (this->_spawned_mobs.size() == 0)

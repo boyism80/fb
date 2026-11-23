@@ -2,6 +2,7 @@
 #define FB_GAME_MATCH_H
 
 #include <async/task.h>
+#include <fb/actor/ref.h>
 #include <fb/lua.h>
 #include <fb/timer.h>
 
@@ -56,7 +57,7 @@ private:
     const uint32_t                                       _team_count;
     MATCH_STATE                                          _state = MATCH_STATE::waiting;
     mutable std::mutex                                   _mutex;
-    std::vector<std::weak_ptr<character>>                _members;
+    std::vector<fb::actor::ref<character>>               _members;
     std::unordered_map<uint32_t, std::shared_ptr<team>>  _teams;
     std::shared_ptr<fb::timer>                           _timer;
     std::optional<std::chrono::steady_clock::time_point> _ends_at;
@@ -68,17 +69,17 @@ public:
     ~match()            = default;
 
 public:
-    uint64_t                                id() const;
-    uint32_t                                type() const;
-    uint32_t                                slot() const;
-    uint32_t                                expected() const;
-    MATCH_STATE                             state() const;
-    uint32_t                                member_count();
-    uint32_t                                remaining();
-    std::vector<std::shared_ptr<character>> members();
-    std::vector<std::shared_ptr<team>>      teams();
-    std::shared_ptr<team>                   find(const character& ch);
-    std::shared_ptr<fb::game::map>          map(uint32_t model_id);
+    uint64_t                               id() const;
+    uint32_t                               type() const;
+    uint32_t                               slot() const;
+    uint32_t                               expected() const;
+    MATCH_STATE                            state() const;
+    uint32_t                               member_count();
+    uint32_t                               remaining();
+    std::vector<fb::actor::ref<character>> members();
+    std::vector<std::shared_ptr<team>>     teams();
+    std::shared_ptr<team>                  find(const character& ch);
+    std::shared_ptr<fb::game::map>         map(uint32_t model_id);
 
     async::task<void> join(character& ch, uint32_t team = 0);
     void              leave(character& ch);
@@ -95,7 +96,7 @@ private:
     void                                    enqueue_close();
     void                                    on_leave();
     async::task<void>                       invoke(std::string_view func, character& ch, std::shared_ptr<object> extra = nullptr, bool wait = true);
-    std::vector<std::shared_ptr<character>> snapshot();
+    std::vector<fb::actor::ref<character>>  snapshot();
     uint32_t                                live_count_locked();
     async::task<void>                       play();
     // clang-format on
@@ -107,10 +108,10 @@ public:
     LUA_PROTOTYPE
 
 private:
-    std::weak_ptr<match>                  _match;
-    const uint32_t                        _id;
-    std::weak_ptr<character>              _leader;
-    std::vector<std::weak_ptr<character>> _members;
+    std::weak_ptr<match>                   _match;
+    const uint32_t                         _id;
+    fb::actor::ref<character>              _leader;
+    std::vector<fb::actor::ref<character>> _members;
 
 public:
     team(std::weak_ptr<match> match, uint32_t id);
@@ -119,13 +120,13 @@ public:
     ~team()           = default;
 
 public:
-    uint32_t                                id() const;
-    std::shared_ptr<character>              leader() const;
-    std::vector<std::shared_ptr<character>> members();
-    bool                                    contains(const character& ch) const;
-    void                                    enter(character& ch);
-    void                                    leave(character& ch);
-    void                                    pick_leader();
+    uint32_t                               id() const;
+    fb::actor::ref<character>              leader() const;
+    std::vector<fb::actor::ref<character>> members();
+    bool                                   contains(const character& ch) const;
+    void                                   enter(character& ch);
+    void                                   leave(character& ch);
+    void                                   pick_leader();
 };
 
 class match::container

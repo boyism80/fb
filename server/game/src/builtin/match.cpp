@@ -171,15 +171,30 @@ int builtin::match::builtin_members(lua_State* L)
         return 1;
     }
 
-    auto members = session->members();
-    lua->new_table();
-    for (auto i = 0; i < static_cast<int>(members.size()); i++)
-    {
-        lua->pushobject(*members[i]);
-        lua->rawseti(-2, i + 1);
-    }
+    auto members  = session->members();
+    auto handles  = std::make_shared<std::vector<std::shared_ptr<fb::game::character>>>();
+    auto builder  = lua->new_co_builder();
+    builder.yield = [=]() -> async::task<void> {
+        for (auto& member : members)
+        {
+            std::ignore = co_await member.enter([handles](fb::game::character& ch) {
+                handles->push_back(ch.shared_from_this_as<fb::game::character>());
+            });
+        }
+    };
 
-    return 1;
+    builder.resume = [=]() -> async::task<int> {
+        lua->new_table();
+        for (auto i = 0; i < static_cast<int>(handles->size()); i++)
+        {
+            lua->pushobject(*handles->at(i));
+            lua->rawseti(-2, i + 1);
+        }
+
+        co_return 1;
+    };
+
+    return builder.run();
 }
 
 int builtin::match::builtin_member_count(lua_State* L)
@@ -312,12 +327,30 @@ int builtin::match_team::builtin_leader(lua_State* L)
         return 0;
 
     auto leader = team->leader();
-    if (leader == nullptr)
+    if (leader.expired())
+    {
         lua->pushnil();
-    else
-        lua->pushobject(*leader);
+        return 1;
+    }
 
-    return 1;
+    auto handle   = std::make_shared<std::shared_ptr<fb::game::character>>();
+    auto builder  = lua->new_co_builder();
+    builder.yield = [=]() -> async::task<void> {
+        std::ignore = co_await leader.enter([handle](fb::game::character& ch) {
+            *handle = ch.shared_from_this_as<fb::game::character>();
+        });
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        if (*handle == nullptr)
+            lua->pushnil();
+        else
+            lua->pushobject(**handle);
+
+        co_return 1;
+    };
+
+    return builder.run();
 }
 
 int builtin::match_team::builtin_members(lua_State* L)
@@ -333,13 +366,28 @@ int builtin::match_team::builtin_members(lua_State* L)
         return 1;
     }
 
-    auto members = team->members();
-    lua->new_table();
-    for (auto i = 0; i < static_cast<int>(members.size()); i++)
-    {
-        lua->pushobject(*members[i]);
-        lua->rawseti(-2, i + 1);
-    }
+    auto members  = team->members();
+    auto handles  = std::make_shared<std::vector<std::shared_ptr<fb::game::character>>>();
+    auto builder  = lua->new_co_builder();
+    builder.yield = [=]() -> async::task<void> {
+        for (auto& member : members)
+        {
+            std::ignore = co_await member.enter([handles](fb::game::character& ch) {
+                handles->push_back(ch.shared_from_this_as<fb::game::character>());
+            });
+        }
+    };
 
-    return 1;
+    builder.resume = [=]() -> async::task<int> {
+        lua->new_table();
+        for (auto i = 0; i < static_cast<int>(handles->size()); i++)
+        {
+            lua->pushobject(*handles->at(i));
+            lua->rawseti(-2, i + 1);
+        }
+
+        co_return 1;
+    };
+
+    return builder.run();
 }
