@@ -223,11 +223,10 @@ async::task<void> group::container::on_enter(std::string                target,
         this->_server.log.write("group_enter", log_data);
 
         auto before = this->_server.threads.current();
-        co_await this->_server.threads.switching(weak);
-
-        auto ptr = weak.lock();
-        if (ptr != nullptr)
-            std::ignore = co_await this->enter_member(*ptr, group_id);
+        std::ignore = co_await character::container::address(weak.lock())
+                          .enter([this, group_id](character& entered) -> async::task<void> {
+                              std::ignore = co_await this->enter_member(entered, group_id);
+                          });
 
         if (before != nullptr)
             co_await before->switching();
@@ -323,12 +322,15 @@ async::task<void> group::container::remove_member(uint64_t    group_id,
     if (weak.expired() == false)
     {
         auto before = this->_server.threads.current();
-        co_await this->_server.threads.switching(weak);
+        auto left   = co_await character::container::address(weak.lock())
+                        .enter([stale, group_id, &message](character& member) -> async::task<bool> {
+                            if (stale && member.group.id() != group_id)
+                                co_return false;
 
-        auto ptr   = weak.lock();
-        auto reset = ptr != nullptr && (stale == false || ptr->group.id() == group_id);
-        if (reset)
-            co_await ptr->group.leave(message);
+                            co_await member.group.leave(message);
+                            co_return true;
+                        });
+        auto reset = left.value_or(false);
 
         if (stale == false || reset)
         {

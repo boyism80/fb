@@ -270,15 +270,16 @@ async::task<void> clan::container::on_create(uint32_t                           
         co_return;
 
     auto before = this->_server.threads.current();
-    co_await this->_server.threads.switching(weak);
 
     // Attaching on the character's thread orders it with disconnect cleanup, which detaches by clan_id.
-    auto ptr = weak.lock();
-    if (ptr != nullptr && this->_server.characters.find(ptr->id) == ptr)
-    {
-        ptr->clan.id(clan_id);
-        std::ignore = co_await this->attach(*ptr);
-    }
+    std::ignore = co_await character::container::address(weak.lock())
+                      .enter([this, clan_id](character& master) -> async::task<void> {
+                          if (this->_server.characters.find(master.id).get() != &master)
+                              co_return;
+
+                          master.clan.id(clan_id);
+                          std::ignore = co_await this->attach(master);
+                      });
 
     if (before != nullptr)
         co_await before->switching();
@@ -456,22 +457,22 @@ clan::container::on_join(uint32_t clan_id, std::optional<std::string> new_member
         co_return;
 
     auto before = this->_server.threads.current();
-    co_await this->_server.threads.switching(weak);
 
     // Attaching on the character's thread orders it with disconnect cleanup, which detaches by clan_id.
-    auto ptr      = weak.lock();
-    auto attached = false;
-    if (ptr != nullptr && this->_server.characters.find(ptr->id) == ptr)
-    {
-        ptr->clan.id(clan_id);
-        attached = co_await this->attach(*ptr);
-    }
+    std::ignore =
+        co_await character::container::address(weak.lock())
+            .enter([this, clan_id, &clan_name](character& joined) -> async::task<void> {
+                if (this->_server.characters.find(joined.id).get() != &joined)
+                    co_return;
 
-    if (attached)
-    {
-        ptr->update_external();
-        ptr->message(std::format(_TEXT(MESSAGE_CLAN_JOINED_SUCCESS), clan_name), MESSAGE_TYPE::NOTIFY);
-    }
+                joined.clan.id(clan_id);
+                auto attached = co_await this->attach(joined);
+                if (attached)
+                {
+                    joined.update_external();
+                    joined.message(std::format(_TEXT(MESSAGE_CLAN_JOINED_SUCCESS), clan_name), MESSAGE_TYPE::NOTIFY);
+                }
+            });
 
     if (before != nullptr)
         co_await before->switching();
@@ -530,11 +531,9 @@ async::task<void> clan::container::on_leave(uint32_t                   clan_id,
     if (weak.expired() == false)
     {
         auto before = this->_server.threads.current();
-        co_await this->_server.threads.switching(weak);
-
-        auto ptr = weak.lock();
-        if (ptr != nullptr)
-            co_await ptr->clan.leave(_TEXT(MESSAGE_CLAN_LEFT));
+        std::ignore = co_await character::container::address(weak.lock()).enter([](character& left) {
+            return left.clan.leave(_TEXT(MESSAGE_CLAN_LEFT));
+        });
 
         if (before != nullptr)
             co_await before->switching();
@@ -602,11 +601,9 @@ async::task<void> clan::container::on_kick(uint32_t                   clan_id,
     if (weak.expired() == false)
     {
         auto before = this->_server.threads.current();
-        co_await this->_server.threads.switching(weak);
-
-        auto ptr = weak.lock();
-        if (ptr != nullptr)
-            co_await ptr->clan.leave(_TEXT(MESSAGE_CLAN_KICKED));
+        std::ignore = co_await character::container::address(weak.lock()).enter([](character& kicked) {
+            return kicked.clan.leave(_TEXT(MESSAGE_CLAN_KICKED));
+        });
 
         if (before != nullptr)
             co_await before->switching();
