@@ -150,34 +150,34 @@ async::task<void> character::evaluation::evaluate(std::string target_name, bool 
     if (on_cooldown == false)
         this->spend(target_id, now);
 
-    auto& server      = this->_owner.server;
-    auto  user_id     = this->_owner.id;
-    auto  user_name   = this->_owner.name();
-    auto  self_weak   = this->_owner.weak_from_this_as<character>();
-    auto  target_weak = target->weak_from_this_as<character>();
-    target            = nullptr;
+    auto& server    = this->_owner.server;
+    auto  user_id   = this->_owner.id;
+    auto  user_name = this->_owner.name();
+    auto  self_weak = this->_owner.weak_from_this_as<character>();
+    auto  you       = character::container::address(target);
+    target          = nullptr;
 
     // The target is read only on its own thread, and a hidden target answers like a logged out one even on cooldown.
     auto visible           = false;
     auto target_reputation = std::optional<int16_t>();
     try
     {
-        co_await server.threads.switching(target_weak);
-        target = target_weak.lock();
-        if (target != nullptr && target->inited() && target->hidden(role) == false)
-        {
+        std::ignore = co_await you.enter([&](character& other) {
+            if (other.inited() == false || other.hidden(role))
+                return;
+
             visible     = true;
-            target_name = target->name();
+            target_name = other.name();
             if (on_cooldown == false)
             {
-                auto value = std::clamp<int32_t>(target->reputation() + (raise ? 1 : -1),
+                auto value = std::clamp<int32_t>(other.reputation() + (raise ? 1 : -1),
                                                  std::numeric_limits<int16_t>::min(),
                                                  std::numeric_limits<int16_t>::max());
-                target->reputation(static_cast<int16_t>(value));
-                target_reputation = target->reputation();
-                target->message(raise ? _TEXT(MESSAGE_REPUTATION_RAISED_BY_OTHER)
-                                      : _TEXT(MESSAGE_REPUTATION_LOWERED_BY_OTHER),
-                                MESSAGE_TYPE::STATE);
+                other.reputation(static_cast<int16_t>(value));
+                target_reputation = other.reputation();
+                other.message(raise ? _TEXT(MESSAGE_REPUTATION_RAISED_BY_OTHER)
+                                    : _TEXT(MESSAGE_REPUTATION_LOWERED_BY_OTHER),
+                              MESSAGE_TYPE::STATE);
 
                 auto log_data           = Json::Value();
                 log_data["user_id"]     = static_cast<Json::Int64>(user_id);
@@ -188,11 +188,10 @@ async::task<void> character::evaluation::evaluate(std::string target_name, bool 
                 log_data["reputation"]  = static_cast<Json::Int>(target_reputation.value());
                 server.log.write("reputation", log_data);
             }
-        }
+        });
     }
     catch (std::exception&)
     { }
-    target = nullptr;
 
     try
     {

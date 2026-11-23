@@ -451,9 +451,11 @@ void match::finish(uint32_t grace_seconds)
 
             try
             {
-                co_await self->_server.threads.switching(ch->weak_from_this_as<character>());
-                co_await self->invoke("on_end", *ch);
-                ch->timer(0, fb::model::enum_value::TIMER_TYPE::OFF);
+                std::ignore =
+                    co_await character::container::address(ch).enter([self](character& member) -> async::task<void> {
+                        co_await self->invoke("on_end", member);
+                        member.timer(0, fb::model::enum_value::TIMER_TYPE::OFF);
+                    });
             }
             catch (std::exception& e)
             {
@@ -579,8 +581,9 @@ async::task<void> match::play()
 
         try
         {
-            co_await this->_server.threads.switching(ch->weak_from_this_as<character>());
-            co_await this->invoke("on_playing", *ch, nullptr, false);
+            std::ignore = co_await character::container::address(ch).enter([this](character& member) {
+                return this->invoke("on_playing", member, nullptr, false);
+            });
         }
         catch (std::exception& e)
         {
@@ -614,11 +617,12 @@ async::task<void> match::close()
 
         try
         {
-            co_await this->_server.threads.switching(ch->weak_from_this_as<character>());
-            ch->timer(0, fb::model::enum_value::TIMER_TYPE::OFF);
-            ch->matchmaker.session(nullptr);
-            if (ch->map() != nullptr)
-                std::ignore = co_await ch->home.recall();
+            std::ignore = co_await character::container::address(ch).enter([](character& member) -> async::task<void> {
+                member.timer(0, fb::model::enum_value::TIMER_TYPE::OFF);
+                member.matchmaker.session(nullptr);
+                if (member.map() != nullptr)
+                    std::ignore = co_await member.home.recall();
+            });
         }
         catch (std::exception& e)
         {
