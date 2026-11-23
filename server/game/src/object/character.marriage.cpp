@@ -87,12 +87,11 @@ async::task<std::optional<std::string>> character::marriage::marry(std::shared_p
 {
     this->_owner.assert_thread();
 
-    auto  me          = this->_owner.shared_from_this_as<character>();
-    auto  weak        = std::weak_ptr<character>(me);
-    auto  target_weak = std::weak_ptr<character>(target);
-    auto& server      = me->server;
-    auto  locks       = co_await this->lock(*target);
-    auto  error       = std::optional<std::string>{};
+    auto  me     = this->_owner.shared_from_this_as<character>();
+    auto  weak   = std::weak_ptr<character>(me);
+    auto& server = me->server;
+    auto  locks  = co_await this->lock(*target);
+    auto  error  = std::optional<std::string>{};
     try
     {
         co_await server.threads.switching(weak);
@@ -136,11 +135,12 @@ async::task<std::optional<std::string>> character::marriage::marry(std::shared_p
                 this->_remarriage_after = my_after;
                 me->update_internal();
 
-                co_await server.threads.switching(target_weak);
-                target->marriage._spouse_id = std::nullopt;
-                target->marriage._spouse_name.clear();
-                target->marriage._remarriage_after = target_after;
-                target->update_internal();
+                std::ignore = co_await character::container::address(target).enter([target_after](character& other) {
+                    other.marriage._spouse_id = std::nullopt;
+                    other.marriage._spouse_name.clear();
+                    other.marriage._remarriage_after = target_after;
+                    other.update_internal();
+                });
                 co_await server.threads.switching(weak);
 
                 error = std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), refused.value());
@@ -177,11 +177,10 @@ async::task<std::optional<std::string>> character::marriage::divorce()
     if (spouse == nullptr || spouse->hidden(this->_owner))
         co_return "배우자가 현재 접속 중이 아닙니다.";
 
-    auto me          = this->_owner.shared_from_this_as<character>();
-    auto weak        = std::weak_ptr<character>(me);
-    auto spouse_weak = std::weak_ptr<character>(spouse);
-    auto locks       = co_await this->lock(*spouse);
-    auto error       = std::optional<std::string>{};
+    auto me    = this->_owner.shared_from_this_as<character>();
+    auto weak  = std::weak_ptr<character>(me);
+    auto locks = co_await this->lock(*spouse);
+    auto error = std::optional<std::string>{};
     try
     {
         co_await server.threads.switching(weak);
@@ -236,12 +235,14 @@ async::task<std::optional<std::string>> character::marriage::divorce()
                 this->_divorce_count--;
                 me->update_internal();
 
-                co_await server.threads.switching(spouse_weak);
-                spouse->marriage._spouse_id        = me->id;
-                spouse->marriage._spouse_name      = me->name();
-                spouse->marriage._remarriage_after = spouse_after;
-                spouse->marriage._divorce_count--;
-                spouse->update_internal();
+                std::ignore = co_await character::container::address(spouse).enter(
+                    [spouse_after, id = me->id, name = me->name()](character& other) {
+                        other.marriage._spouse_id        = id;
+                        other.marriage._spouse_name      = name;
+                        other.marriage._remarriage_after = spouse_after;
+                        other.marriage._divorce_count--;
+                        other.update_internal();
+                    });
                 co_await server.threads.switching(weak);
 
                 error = std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), refused.value());
