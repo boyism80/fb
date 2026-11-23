@@ -401,13 +401,13 @@ async::task<void> map::container::cleanup()
             for (const auto& map : maps)
             {
                 auto objects = std::vector<std::shared_ptr<fb::game::object>>{};
-                for (auto& [seq, obj] : map->objects)
+                for (const auto& [seq, obj] : map->objects)
                 {
                     std::ignore = seq;
                     if (obj->is(OBJECT_TYPE::CHARACTER))
                         continue;
 
-                    objects.push_back(obj);
+                    objects.push_back(obj.shared());
                 }
 
                 for (auto& obj : objects)
@@ -706,9 +706,9 @@ async::task<void> map::container::destroy(const std::shared_ptr<fb::game::map>& 
         auto builder = thread->new_builder<void>();
         builder.func = [map, characters](auto&) -> async::task<void> {
             auto objects = std::vector<std::shared_ptr<fb::game::object>>{};
-            for (auto& [seq, obj] : map->objects)
+            for (const auto& [seq, obj] : map->objects)
             {
-                objects.push_back(obj);
+                objects.push_back(obj.shared());
             }
 
             for (auto& obj : objects)
@@ -957,7 +957,7 @@ void map::container::update_map_cache(uint32_t map_id, const fb::model::area<uin
             continue;
 
         if (obj->sight_area().intersects(area))
-            viewers.push_back(std::static_pointer_cast<character>(obj));
+            viewers.push_back(std::static_pointer_cast<character>(obj.shared()));
     }
 
     const uint16_t             w = area.right > area.left ? static_cast<uint16_t>(area.right - area.left) : 0;

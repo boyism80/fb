@@ -241,10 +241,10 @@ int builtin::map::builtin_objects(lua_State* L)
     auto objects  = std::make_shared<std::vector<std::shared_ptr<object>>>();
     auto builder  = lua->new_co_builder(map);
     builder.yield = [=](fb::game::map& map) -> async::task<void> {
-        for (auto& [_, obj] : map.objects)
+        for (const auto& [_, obj] : map.objects)
         {
             if (obj->is(type))
-                objects->push_back(obj);
+                objects->push_back(obj.shared());
         }
 
         co_return;
@@ -488,7 +488,7 @@ int builtin::map::builtin_contains(lua_State* L)
     auto result   = std::make_shared<bool>(false);
     auto builder  = lua->new_co_builder(map);
     builder.yield = [=](fb::game::map& map) -> async::task<void> {
-        for (auto& [fd, obj] : map.objects)
+        for (const auto& [fd, obj] : map.objects)
         {
             if (you == *obj)
             {

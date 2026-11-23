@@ -30,12 +30,12 @@ async::task<void> ground_item_timer::handle(const fb::model::datetime& now, std:
         if (map->active == false)
             continue;
 
-        for (auto& [_, obj] : map->objects)
+        for (const auto& [_, obj] : map->objects)
         {
             if (obj->is(OBJECT_TYPE::ITEM) == false)
                 continue;
 
-            auto  item    = std::static_pointer_cast<fb::game::item>(obj);
+            auto  item    = std::static_pointer_cast<fb::game::item>(obj.shared());
             auto& dropped = item->dropped_time();
             if (dropped.has_value() == false)
                 continue;

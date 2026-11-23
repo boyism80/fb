@@ -212,12 +212,12 @@ async::task<void> rezen::despawn_all()
         co_return;
 
     auto victims = std::vector<std::shared_ptr<fb::game::mob>>{};
-    for (auto& [_, obj] : map->objects)
+    for (const auto& [_, obj] : map->objects)
     {
         if (obj == nullptr || obj->is(OBJECT_TYPE::MOB) == false)
             continue;
 
-        auto mob = std::static_pointer_cast<fb::game::mob>(obj);
+        auto mob = std::static_pointer_cast<fb::game::mob>(obj.shared());
         if (mob->spawn_rezen() != this)
             continue;
 

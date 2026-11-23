@@ -30,12 +30,12 @@ async::task<void> soliloquy_timer::handle(const fb::model::datetime& now, std::t
         if (map->is_active() == false)
             continue;
 
-        for (auto& [_, obj] : map->objects)
+        for (const auto& [_, obj] : map->objects)
         {
             if (obj->is(OBJECT_TYPE::NPC) == false)
                 continue;
 
-            auto npc = std::static_pointer_cast<fb::game::npc>(obj);
+            auto npc = std::static_pointer_cast<fb::game::npc>(obj.shared());
             try
             {
                 npc->soliloquy();

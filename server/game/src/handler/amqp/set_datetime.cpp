@@ -53,12 +53,12 @@ async::task<void> set_datetime::handle(const internal_resp::SetDateTime& message
 
             for (auto& [map_id, map] : params->maps)
             {
-                for (auto& [oid, obj] : map->objects)
+                for (const auto& [oid, obj] : map->objects)
                 {
                     if (obj->is(OBJECT_TYPE::MOB) == false)
                         continue;
 
-                    auto mob = std::static_pointer_cast<fb::game::mob>(obj);
+                    auto mob = std::static_pointer_cast<fb::game::mob>(obj.shared());
                     mob->action_time(mob->action_time() + shift);
                 }
             }

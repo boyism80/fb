@@ -4,6 +4,7 @@
 #include <fb/actor/cell.h>
 #include <fb/thread.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
@@ -59,6 +60,16 @@ public:
     T& operator* () const
     {
         return *this->operator->();
+    }
+
+    explicit operator bool () const
+    {
+        return this->_target != nullptr;
+    }
+
+    bool operator== (std::nullptr_t) const
+    {
+        return this->_target == nullptr;
     }
 
     [[nodiscard]] std::shared_ptr<T> shared() const

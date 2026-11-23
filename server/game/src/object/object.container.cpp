@@ -46,24 +46,34 @@ uint32_t object::container::allocate_seq()
     return 0xFFFF;
 }
 
-object::container::iterator object::container::begin()
+object::container::iterator::iterator(ptrs::const_iterator it) :
+    _it(it)
+{ }
+
+std::pair<uint32_t, fb::actor::local<fb::game::object>> object::container::iterator::operator* () const
 {
-    return this->_ptrs.begin();
+    return {this->_it->first, fb::actor::local<fb::game::object>(this->_it->second)};
 }
 
-object::container::iterator object::container::end()
+object::container::iterator& object::container::iterator::operator++ ()
 {
-    return this->_ptrs.end();
+    ++this->_it;
+    return *this;
 }
 
-object::container::const_iterator object::container::begin() const
+bool object::container::iterator::operator== (const iterator& other) const
 {
-    return this->_ptrs.cbegin();
+    return this->_it == other._it;
 }
 
-object::container::const_iterator object::container::end() const
+object::container::iterator object::container::begin() const
 {
-    return this->_ptrs.cend();
+    return iterator(this->_ptrs.cbegin());
+}
+
+object::container::iterator object::container::end() const
+{
+    return iterator(this->_ptrs.cend());
 }
 
 uint32_t object::container::size() const
@@ -71,9 +81,9 @@ uint32_t object::container::size() const
     return this->_ptrs.size();
 }
 
-std::shared_ptr<fb::game::object> object::container::at(uint32_t i)
+fb::actor::local<fb::game::object> object::container::at(uint32_t i)
 {
-    return this->_ptrs.at(i);
+    return fb::actor::local<fb::game::object>(this->_ptrs.at(i));
 }
 
 void object::container::push(fb::game::object& obj)
@@ -132,18 +142,18 @@ fb::game::object* object::container::try_pop(fb::game::object& obj)
     return this->try_pop(obj.oid());
 }
 
-fb::game::object* object::container::operator[] (uint32_t seq)
+fb::actor::local<fb::game::object> object::container::operator[] (uint32_t seq)
 {
-    if (this->_ptrs.find(seq) == this->_ptrs.end())
-        return nullptr;
+    auto found = this->_ptrs.find(seq);
+    if (found == this->_ptrs.end())
+        return fb::actor::local<fb::game::object>(nullptr);
 
-    auto& ptr = this->_ptrs.at(seq);
-    return ptr.get();
+    return fb::actor::local<fb::game::object>(found->second);
 }
 
 void object::container::foreach (OBJECT_TYPE type, const object::container::handle_predicate_type& fn)
 {
-    for (auto& [seq, obj] : *this)
+    for (auto& [seq, obj] : this->_ptrs)
     {
         if (obj->is(type) == false)
             continue;
@@ -155,7 +165,7 @@ void object::container::foreach (OBJECT_TYPE type, const object::container::hand
 
 bool object::container::contains(const std::shared_ptr<fb::game::object>& x) const
 {
-    for (auto& [seq, obj] : *this)
+    for (auto& [seq, obj] : this->_ptrs)
     {
         if (obj == x)
             return true;
@@ -166,7 +176,7 @@ bool object::container::contains(const std::shared_ptr<fb::game::object>& x) con
 
 bool object::container::contains(uint32_t fd) const
 {
-    for (auto& [seq, obj] : *this)
+    for (auto& [seq, obj] : this->_ptrs)
     {
         if (obj->oid() == fd)
             return true;

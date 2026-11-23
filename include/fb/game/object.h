@@ -232,9 +232,21 @@ class object::container
 {
 public:
     using ptrs                  = std::unordered_map<uint32_t, std::shared_ptr<object>>;
-    using iterator              = ptrs::iterator;
-    using const_iterator        = ptrs::const_iterator;
     using handle_predicate_type = std::function<bool(object&)>;
+
+    class iterator
+    {
+    private:
+        ptrs::const_iterator _it;
+
+    public:
+        explicit iterator(ptrs::const_iterator it);
+
+    public:
+        std::pair<uint32_t, fb::actor::local<object>> operator* () const;
+        iterator&                                     operator++ ();
+        bool                                          operator== (const iterator& other) const;
+    };
 
 private:
     ptrs                 _ptrs;
@@ -253,12 +265,10 @@ private:
 
 public:
     // clang-format off
-    iterator                begin();
-    iterator                end();
-    const_iterator          begin() const;
-    const_iterator          end() const;
+    iterator                begin() const;
+    iterator                end() const;
     uint32_t                size() const;
-    std::shared_ptr<object> at(uint32_t i);
+    fb::actor::local<object> at(uint32_t i);
     void                    push(object& obj);
     object&                 pop(uint32_t fd);
     object&                 pop(object& obj);
@@ -273,7 +283,7 @@ public:
     // clang-format on
 
 public:
-    object* operator[] (uint32_t fd);
+    fb::actor::local<object> operator[] (uint32_t fd);
 };
 
 } // namespace fb::game

@@ -33,12 +33,12 @@ async::task<void> gear_timer::handle(const fb::model::datetime& now, std::thread
 
         using equipment_map = std::map<EQUIPMENT_PARTS, std::shared_ptr<fb::game::equipment>>;
         auto concast        = std::vector<std::pair<std::weak_ptr<fb::game::character>, equipment_map>>{};
-        for (auto& [fd, obj] : map->objects)
+        for (const auto& [fd, obj] : map->objects)
         {
             if (obj->is(OBJECT_TYPE::CHARACTER) == false)
                 continue;
 
-            auto ch = std::static_pointer_cast<fb::game::character>(obj);
+            auto ch = std::static_pointer_cast<fb::game::character>(obj.shared());
             concast.push_back({std::weak_ptr<fb::game::character>{ch}, ch->items.equipments()});
         }
 

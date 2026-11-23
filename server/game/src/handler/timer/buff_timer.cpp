@@ -31,7 +31,7 @@ async::task<void> buff_timer::handle(const fb::model::datetime& now, std::thread
 
         // Scripts suspend between objects, so an object may leave or be freed before its turn.
         auto concast = std::vector<std::weak_ptr<fb::game::object>>{};
-        for (auto& [fd, obj] : map->objects)
+        for (const auto& [fd, obj] : map->objects)
         {
             if (obj->buffs.size() == 0)
                 continue;
