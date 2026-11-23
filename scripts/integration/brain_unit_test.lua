@@ -6377,6 +6377,33 @@ test_suite {
                             string.format("kind=%s dest=%s,%s", tostring(step and step.kind), tostring(dest.x),
                                 tostring(dest.y))
                     end),
+                    case("a bot with no heal strikes the weak mob on it while its hp stays over what it needs, and steps off once a blow takes it under", function()
+                        local rest = require("brain.tasks.rest")
+                        local function commoner(hp)
+                            decide.forget()
+                            local snap, bound                                              = state("warrior10")
+                            snap.self.class, snap.self.level                               = "WARRIOR", 5
+                            snap.self.max_hp, snap.self.hp, snap.self.max_mp, snap.self.mp = 100, hp, 0, 0
+                            snap.gear, snap.spells, snap.bag.items                         = {}, {}, {}
+                            snap.world.mobs                                                = {
+                                mob_named("다람쥐", snap.world.x + 1, snap.world.y, 102)
+                            }
+                            snap.record.memory.battle                                      = { map = snap.world.map, oid = 102 }
+                            snap.self.struck                                               = 100
+                            return snap, bound
+                        end
+                        local full, bound = commoner(100)
+                        local asked       = rest.asked(full, bound)
+                        local struck      = decide.choose(full, bound, nil, nil)
+                        local thin, guard = commoner(math.floor(asked))
+                        local stepped     = decide.choose(thin, guard, nil, nil)
+                        local dest        = stepped ~= nil and stepped.dest or {}
+                        return asked < 99 and struck ~= nil and struck.kind == ACTION.ATTACK and stepped ~= nil and
+                            stepped.kind == ACTION.MOVE and dest.placed == true,
+                            string.format("asked=%.1f full=%s/%s thin=%s/%s placed=%s", asked, tostring(struck and struck.task),
+                                tostring(struck and struck.kind), tostring(stepped and stepped.task),
+                                tostring(stepped and stepped.kind), tostring(dest.placed))
+                    end),
                     case("a warrior alone keeps by the mob it swings at, a step off it at most, and a mage alone with no mob about stays", function()
                         local together       = require("brain.trees.together")
                         local crewed         = apart_floors("poet65", "warrior63")

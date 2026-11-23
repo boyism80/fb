@@ -360,6 +360,11 @@ function M.place(snap, query, budget)
             -- past it, it was hp they would have brought back. Below that, for a strike made of hp, it is the damage
             -- the strike makes of it. A point of damage on the mob I fight is worth the time it takes off the kill, so
             -- the swings given up and the fuel kept are priced by the time my hunt is worth.
+            -- The hp that comes back by itself is waited for only once I stop for hp, under what I do asks of me
+            -- (rest.asked), so of the blows a step spares that share costs its wait as far as they take me under it; the
+            -- share my crew's heals bring back costs them their casts at any hp. Priced whole, a bot of 100 hp with no
+            -- heal stepped off a 다람쥐 at its full bar, the step worth 114 against 26 for the blow (brain state case 6;
+            -- user 11-23: step off as the hp runs short, not always).
             if fought ~= nil then
                 local battle      = require("brain.policies.battle")
                 local sided, fuel = battle.sided(snap, query, fought)
@@ -368,12 +373,20 @@ function M.place(snap, query, budget)
                 kill              = plan ~= nil and plan.plan ~= nil and plan.plan.time or math.huge
                 local each        = left > 0 and kill < math.huge and
                     value.baseline(snap, query).value * kill / 1000 / left or 0
+                local recovery    = require("brain.policies.recovery")
+                local blows       = combat.pressure(snap, snap, horizon)
                 local inflow      = escort.ready(escort.present(snap, query), horizon) +
-                    require("brain.policies.recovery").rates(snap).hp * horizon / 1000
-                if inflow >= snap.self.max_hp - snap.self.hp + combat.pressure(snap, snap, horizon) then
+                    recovery.rates(snap).hp * horizon / 1000
+                if inflow >= snap.self.max_hp - snap.self.hp + blows then
                     price = 0
                 else
-                    price = math.max(price, fuel * each)
+                    local natural = recovery.natural(snap)
+                    local healed  = escort.healing(snap, query)
+                    local own     = natural + healed > 0 and natural / (natural + healed) or 0
+                    local under   = math.max(0,
+                        require("brain.tasks.rest").asked(snap, query) - (snap.self.hp + inflow - blows))
+                    local short   = blows > 0 and math.min(1, under / blows) or 1
+                    price         = math.max(price * (1 - own * (1 - short)), fuel * each)
                 end
                 forgone = sided * each * step / 1000
             end

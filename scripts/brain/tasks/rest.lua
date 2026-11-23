@@ -253,9 +253,15 @@ end
 -- next 공력증강 is not kept: the charge waits where it would leave me to a blow, or goes under 금강불체
 -- (recovery.exposed; user 11-20: hp for the next charge is more than a poet needs).
 function M.need(snap, query)
+    return math.max(M.asked(snap, query), snap.self.hp <= data.shrine.limit and data.shrine.limit + 1 or 1)
+end
+
+-- What I do asks that hp of me, and under it I stop for hp: the shrine's bar on top of it (need) is what the shrine
+-- gives a bot it heals, 101 for one of 100 hp at any hp, and tells its full bar from none (brain unit probe 11-23).
+function M.asked(snap, query)
     local plan = party.plan(snap, query)
     return math.max(danger.threat(snap, ahead(snap, query)), ground.need(snap, query), battle.need(snap, query),
-        battle.reachable(snap), volleys(snap, plan), snap.self.hp <= data.shrine.limit and data.shrine.limit + 1 or 1)
+        battle.reachable(snap), volleys(snap, plan))
 end
 
 -- Hp brought back to one of us below the hp it needs (need, posted by each crewmate of itself) is worth its share of
