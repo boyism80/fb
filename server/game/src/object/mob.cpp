@@ -287,19 +287,12 @@ void mob::detach_owner()
     if (current_owner == nullptr)
         return;
 
-    auto weak_owner = current_owner->weak_from_this_as<character>();
-    auto weak_mob   = this->weak_from_this_as<mob>();
-    auto builder    = this->server.threads.new_builder(weak_owner);
-    builder.func    = [weak_owner, weak_mob](auto&) -> async::task<void> {
-        auto owner = weak_owner.lock();
-        auto mob   = weak_mob.lock();
-        if (owner != nullptr && mob != nullptr)
-            owner->detach_spawned_mob(*mob);
-
-        co_return;
-    };
-
-    builder.enqueue();
+    auto weak_mob = this->weak_from_this_as<mob>();
+    character::container::address(current_owner).post([weak_mob](character& owner) {
+        auto mob = weak_mob.lock();
+        if (mob != nullptr)
+            owner.detach_spawned_mob(*mob);
+    });
 }
 
 async::task<void> mob::action(fb::model::datetime now)

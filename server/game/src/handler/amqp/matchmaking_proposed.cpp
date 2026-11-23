@@ -38,37 +38,23 @@ async::task<void> matchmaking_proposed::handle(const fb::protocol::matchmaking::
         {
             for (auto& member : ticket.members)
             {
-                auto ch = this->server.characters.find(member.character_id);
-                if (ch == nullptr)
-                    continue;
-
-                auto weak      = ch->weak_from_this_as<character>();
-                auto builder   = this->server.threads.new_builder(weak);
                 auto ticket_id = ticket.ticket_id;
-                builder.func   = [weak, match_id, match_type, confirm_seconds, ticket_id](auto&) -> async::task<void> {
-                    auto ch = weak.lock();
-                    if (ch == nullptr)
-                        co_return;
+                this->server.characters.address(member.character_id)
+                    .post([match_id, match_type, confirm_seconds, ticket_id](character& ch) -> async::task<void> {
+                        auto proposed = co_await ch.matchmaker.on_proposed(match_id, ticket_id);
+                        if (proposed == false)
+                            co_return;
 
-                    auto proposed = co_await ch->matchmaker.on_proposed(match_id, ticket_id);
-                    if (proposed == false)
-                        co_return;
-
-                    auto lua = ch->server.lua.open("scripts/interaction.lua", "on_matchmaking_proposed");
-                    if (lua)
-                    {
-                        lua->pushobject(ch);
-                        lua->pushinteger(static_cast<lua_Integer>(match_id));
-                        lua->pushinteger(match_type);
-                        lua->pushinteger(static_cast<lua_Integer>(confirm_seconds));
-                        ch.reset();
-                        std::ignore = co_await lua->call(4);
-                    }
-
-                    co_return;
-                };
-
-                builder.enqueue();
+                        auto lua = ch.server.lua.open("scripts/interaction.lua", "on_matchmaking_proposed");
+                        if (lua)
+                        {
+                            lua->pushobject(ch);
+                            lua->pushinteger(static_cast<lua_Integer>(match_id));
+                            lua->pushinteger(match_type);
+                            lua->pushinteger(static_cast<lua_Integer>(confirm_seconds));
+                            std::ignore = co_await lua->call(4);
+                        }
+                    });
             }
         }
     }

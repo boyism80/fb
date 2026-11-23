@@ -1983,30 +1983,17 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
 
     // A receiver on this host is skipped by the AMQP whisper handler (same host id), so send it here.
     // The delivery runs on the receiver's thread on its own, so the sender never leaves its thread.
-    auto receiver = this->server.characters.find(resp.to);
-    if (receiver != nullptr)
-    {
-        auto receiver_weak = receiver->weak_from_this_as<character>();
-        auto builder       = this->server.threads.new_builder(receiver_weak);
-        builder.func =
-            [receiver_weak, from = resp.from, to = resp.to, text = resp.message](auto&) -> async::task<void> {
-            auto receiver = receiver_weak.lock();
-            if (receiver == nullptr)
-                co_return;
-
-            receiver->message(std::format("{}\" {}", from, text), MESSAGE_TYPE::NOTIFY);
+    this->server.characters.address(resp.to).post(
+        [from = resp.from, to = resp.to, text = resp.message](character& receiver) {
+            receiver.message(std::format("{}\" {}", from, text), MESSAGE_TYPE::NOTIFY);
 
             auto recv_log             = Json::Value();
             recv_log["sender_name"]   = UTF8(from, PLATFORM::WINDOWS);
-            recv_log["receiver_id"]   = static_cast<Json::Int64>(receiver->id);
+            recv_log["receiver_id"]   = static_cast<Json::Int64>(receiver.id);
             recv_log["receiver_name"] = UTF8(to, PLATFORM::WINDOWS);
             recv_log["message"]       = UTF8(text, PLATFORM::WINDOWS);
-            receiver->server.log.write("whisper", recv_log);
-            co_return;
-        };
-
-        builder.enqueue();
-    }
+            receiver.server.log.write("whisper", recv_log);
+        });
 
     this->message(std::format("{}< {}", receiver_name, message), MESSAGE_TYPE::NOTIFY);
 
@@ -2161,18 +2148,9 @@ void character::enqueue_death_warp()
     if (this->matchmaker.session() != nullptr)
         return;
 
-    auto weak    = this->weak_from_this_as<character>();
-    auto builder = this->server.threads.new_builder(weak);
-    builder.func = [weak](auto&) -> async::task<void> {
-        auto self = weak.lock();
-        if (self == nullptr)
-            co_return;
-
-        co_await self->death_warp();
-        co_return;
-    };
-
-    builder.enqueue();
+    character::container::address(this->shared_from_this_as<character>()).post([](character& self) {
+        return self.death_warp();
+    });
 }
 
 async::task<void> character::death_warp()

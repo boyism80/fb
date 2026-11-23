@@ -24,21 +24,13 @@ async::task<void> matchmaking_timer::handle(const fb::model::datetime& now, std:
         co_return;
 
     auto steady_now = std::chrono::steady_clock::now();
-    co_await params->characters.foreach_async([this, steady_now](auto& ch) -> async::task<void> {
+    co_await params->characters.foreach_async([steady_now](auto& ch) -> async::task<void> {
         if (ch == nullptr || ch->matchmaker.reconcile_due(steady_now) == false)
             co_return;
 
-        auto weak    = ch->template weak_from_this_as<character>();
-        auto builder = this->server.threads.new_builder(weak);
-        builder.func = [weak](auto&) -> async::task<void> {
-            auto ptr = weak.lock();
-            if (ptr == nullptr)
-                co_return;
-
-            co_await ptr->matchmaker.reconcile();
-        };
-
-        builder.enqueue();
+        character::container::address(ch).post([](character& member) {
+            return member.matchmaker.reconcile();
+        });
         co_return;
     });
 }

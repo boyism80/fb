@@ -679,20 +679,17 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
     members.reserve(participants.size());
     for (auto& ch : participants)
     {
-        auto member_weak = ch->weak_from_this_as<character>();
-        auto builder     = server.threads.new_builder<mp::TicketMember>(member_weak);
-        builder.func     = [member_weak, world, match_type](auto&) -> async::task<mp::TicketMember> {
-            auto ptr = member_weak.lock();
-            if (ptr == nullptr)
-                throw std::runtime_error(_TEXT(MESSAGE_GROUP_CANNOT_FIND_TARGET));
-
-            auto skill = ptr->matchmaker.get(match_type);
+        auto member = co_await character::container::address(ch).enter([world, match_type](character& target) {
+            auto skill = target.matchmaker.get(match_type);
             auto mu    = skill.has_value() ? skill->mu : matchmaker::DEFAULT_MU;
             auto sigma = skill.has_value() ? skill->sigma : matchmaker::DEFAULT_SIGMA;
-            co_return mp::TicketMember{world, ptr->id, mu, sigma};
-        };
+            return mp::TicketMember{world, target.id, mu, sigma};
+        });
 
-        members.push_back(co_await builder.dispatch());
+        if (member.has_value() == false)
+            throw std::runtime_error(_TEXT(MESSAGE_GROUP_CANNOT_FIND_TARGET));
+
+        members.push_back(std::move(member.value()));
     }
 
     if (members.size() > matchmaking_config.member_count)
@@ -702,37 +699,18 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
 
     for (auto& ch : participants)
     {
-        auto member_weak = ch->weak_from_this_as<character>();
-        auto builder     = server.threads.new_builder(member_weak);
-        builder.func     = [member_weak](auto&) -> async::task<void> {
-            auto ptr = member_weak.lock();
-            if (ptr == nullptr)
-                co_return;
-
-            ptr->matchmaker.begin_enqueue();
-            co_return;
-        };
-
-        co_await builder.dispatch();
+        std::ignore = co_await character::container::address(ch).enter([](character& target) {
+            target.matchmaker.begin_enqueue();
+        });
     }
 
     auto clear_enqueuing = [&server, &participants]() -> async::task<void> {
         for (auto& ch : participants)
         {
-            auto member_weak = ch->weak_from_this_as<character>();
-            auto builder     = server.threads.new_builder(member_weak);
-            builder.func     = [member_weak](auto&) -> async::task<void> {
-                auto ptr = member_weak.lock();
-                if (ptr == nullptr)
-                    co_return;
-
-                if (ptr->matchmaker.ticket_id().has_value() == false)
-                    ptr->matchmaker.clear_ticket();
-
-                co_return;
-            };
-
-            co_await builder.dispatch();
+            std::ignore = co_await character::container::address(ch).enter([](character& target) {
+                if (target.matchmaker.ticket_id().has_value() == false)
+                    target.matchmaker.clear_ticket();
+            });
         }
 
         co_return;
@@ -777,18 +755,15 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
     auto claimed   = std::vector<std::shared_ptr<character>>{};
     for (auto& ch : participants)
     {
-        auto member_weak = ch->weak_from_this_as<character>();
-        auto builder     = server.threads.new_builder<bool>(member_weak);
-        builder.func     = [member_weak, match_type, ticket_id](auto&) -> async::task<bool> {
-            auto ptr = member_weak.lock();
-            if (ptr == nullptr || ptr->matchmaker.enqueuing() == false)
-                co_return false;
+        auto taken = co_await character::container::address(ch).enter([match_type, ticket_id](character& target) {
+            if (target.matchmaker.enqueuing() == false)
+                return false;
 
-            ptr->matchmaker.set_ticket(match_type, ticket_id);
-            co_return true;
-        };
+            target.matchmaker.set_ticket(match_type, ticket_id);
+            return true;
+        });
 
-        if (co_await builder.dispatch())
+        if (taken.value_or(false))
             claimed.push_back(ch);
     }
 
@@ -807,20 +782,10 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
 
         for (auto& ch : claimed)
         {
-            auto member_weak = ch->weak_from_this_as<character>();
-            auto builder     = server.threads.new_builder(member_weak);
-            builder.func     = [member_weak, ticket_id](auto&) -> async::task<void> {
-                auto ptr = member_weak.lock();
-                if (ptr == nullptr)
-                    co_return;
-
-                if (ptr->matchmaker.ticket_id() == ticket_id)
-                    ptr->matchmaker.clear_ticket();
-
-                co_return;
-            };
-
-            co_await builder.dispatch();
+            std::ignore = co_await character::container::address(ch).enter([ticket_id](character& target) {
+                if (target.matchmaker.ticket_id() == ticket_id)
+                    target.matchmaker.clear_ticket();
+            });
         }
 
         co_await server.threads.switching(weak);
@@ -830,26 +795,16 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
     {
         for (auto& ch : participants)
         {
-            auto member_weak = ch->weak_from_this_as<character>();
-            auto builder     = server.threads.new_builder(member_weak);
-            builder.func     = [member_weak, match_type, ticket_id](auto&) -> async::task<void> {
-                auto ptr = member_weak.lock();
-                if (ptr == nullptr)
-                    co_return;
-
-                auto lua = ptr->server.lua.open("scripts/interaction.lua", "on_matchmaking_enqueue");
+            character::container::address(ch).post([match_type, ticket_id](character& target) -> async::task<void> {
+                auto lua = target.server.lua.open("scripts/interaction.lua", "on_matchmaking_enqueue");
                 if (lua)
                 {
-                    lua->pushobject(ptr);
+                    lua->pushobject(target);
                     lua->pushinteger(match_type);
                     lua->pushinteger(static_cast<lua_Integer>(ticket_id));
                     std::ignore = co_await lua->call(3);
                 }
-
-                co_return;
-            };
-
-            builder.enqueue();
+            });
         }
     }
 

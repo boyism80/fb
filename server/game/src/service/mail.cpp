@@ -91,27 +91,18 @@ mail_box::mail service::mail::to_mail(const fb::protocol::internal::Mail& mail)
 
 async::task<void> service::mail::on_received(const mail_box::received& entry)
 {
-    auto ch = this->server.characters.find(entry.user_id);
-    if (ch != nullptr)
-    {
-        auto weak    = ch->template weak_from_this_as<character>();
-        auto builder = this->server.threads.new_builder(weak);
-        builder.func = [this, ch, entry](auto&) -> async::task<void> {
-            ch->mail_box.unread_count(entry.unread);
-            if (entry.system_mail_id.has_value())
-                ch->mail_box.mark_system_mail(entry.system_mail_id.value());
+    this->server.characters.address(entry.user_id).post([this, entry](character& ch) {
+        ch.mail_box.unread_count(entry.unread);
+        if (entry.system_mail_id.has_value())
+            ch.mail_box.mark_system_mail(entry.system_mail_id.value());
 
-            auto log_data            = Json::Value();
-            log_data["character_id"] = static_cast<Json::Int64>(ch->id);
-            log_data["sender_name"]  = UTF8(entry.snapshot.sender, PLATFORM::WINDOWS);
-            log_data["mail_id"]      = static_cast<Json::Int64>(entry.snapshot.id);
-            log_data["title"]        = UTF8(entry.snapshot.title, PLATFORM::WINDOWS);
-            this->server.log.write("mail_receive", log_data);
-            co_return;
-        };
-
-        builder.enqueue();
-    }
+        auto log_data            = Json::Value();
+        log_data["character_id"] = static_cast<Json::Int64>(ch.id);
+        log_data["sender_name"]  = UTF8(entry.snapshot.sender, PLATFORM::WINDOWS);
+        log_data["mail_id"]      = static_cast<Json::Int64>(entry.snapshot.id);
+        log_data["title"]        = UTF8(entry.snapshot.title, PLATFORM::WINDOWS);
+        this->server.log.write("mail_receive", log_data);
+    });
 
     co_return;
 }

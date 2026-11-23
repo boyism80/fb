@@ -663,24 +663,16 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
         this->server.log.write("login", log_data);
     });
 
-    auto weak     = ch->template weak_from_this_as<character>();
     auto match_id = request.match.has_value() ? request.match->id : uint64_t{0};
-    auto builder  = this->server.threads.new_builder(weak);
-    builder.func  = [weak, match_id](auto&) -> async::task<void> {
-        auto ptr = weak.lock();
-        if (ptr == nullptr)
-            co_return;
-
-        co_await ptr->matchmaker.discard_leftover_ticket();
-        if (match_id != 0 && ptr->matchmaker.session() == nullptr)
+    session.actor().post([match_id](character& entered) -> async::task<void> {
+        co_await entered.matchmaker.discard_leftover_ticket();
+        if (match_id != 0 && entered.matchmaker.session() == nullptr)
         {
-            fb::logger::warn("Character {} reached closed match {}; sending home", ptr->name(), match_id);
-            ptr->message(_TEXT(MESSAGE_MATCH_ALREADY_CLOSED), MESSAGE_TYPE::STATE);
-            std::ignore = co_await ptr->home.recall();
+            fb::logger::warn("Character {} reached closed match {}; sending home", entered.name(), match_id);
+            entered.message(_TEXT(MESSAGE_MATCH_ALREADY_CLOSED), MESSAGE_TYPE::STATE);
+            std::ignore = co_await entered.home.recall();
         }
-    };
-
-    builder.enqueue();
+    });
 
     try
     {

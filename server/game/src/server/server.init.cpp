@@ -60,18 +60,11 @@ void fb::game::server::bind_script_error(fb::lua::context& ctx, int argc)
             }
         }
 
-        auto line    = std::format("LUAERR: {}", text);
-        auto builder = self->server.threads.new_builder(weak);
-        builder.func = [weak, line](auto&) -> async::task<void> {
-            auto locked = weak.lock();
-            if (locked == nullptr || locked->role() < ROLE::ADMIN)
-                co_return;
-
-            locked->message(line, MESSAGE_TYPE::STATE);
-            co_return;
-        };
-
-        builder.enqueue();
+        auto line = std::format("LUAERR: {}", text);
+        character::container::address(self).post([line](character& admin) {
+            if (admin.role() >= ROLE::ADMIN)
+                admin.message(line, MESSAGE_TYPE::STATE);
+        });
     });
 }
 

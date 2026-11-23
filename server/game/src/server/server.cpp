@@ -407,20 +407,9 @@ async::task<void> fb::game::server::save(fb::thread& thread)
                 }
                 else
                 {
-                    auto builder = this->threads.new_builder<void, character>(weak);
-                    builder.func = [weak](auto&) -> async::task<void> {
-                        auto moved = weak.lock();
-                        if (moved != nullptr)
-                            moved->save_ack();
-
-                        co_return;
-                    };
-
-                    builder.on_error = [](std::exception& e) {
-                        fb::logger::fatal("save_ack error: {}", e.what());
-                    };
-
-                    builder.enqueue();
+                    character::container::address(shared).post([](character& moved) {
+                        moved.save_ack();
+                    });
                 }
             }
         }

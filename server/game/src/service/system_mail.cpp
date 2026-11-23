@@ -247,22 +247,10 @@ fb::async_generator<void> service::system_mail::send_coroutine()
                         for (const auto& entry : resp.entries)
                         {
                             auto user_id = entry.mail.user != 0 ? entry.mail.user : entry.user;
-                            auto ch      = this->server.characters.find(user_id);
-                            if (ch == nullptr)
-                                continue;
-
-                            auto weak    = ch->template weak_from_this_as<character>();
                             auto mail_id = mail.id;
-                            auto builder = this->server.threads.new_builder(weak);
-                            builder.func = [weak, mail_id](auto&) -> async::task<void> {
-                                auto ptr = weak.lock();
-                                if (ptr != nullptr)
-                                    ptr->mail_box.mark_system_mail(mail_id);
-
-                                co_return;
-                            };
-
-                            builder.enqueue();
+                            this->server.characters.address(user_id).post([mail_id](character& ch) {
+                                ch.mail_box.mark_system_mail(mail_id);
+                            });
                         }
                     }
                 }

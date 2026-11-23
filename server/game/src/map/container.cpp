@@ -727,13 +727,9 @@ async::task<void> map::container::destroy(const std::shared_ptr<fb::game::map>& 
 
     for (auto& character : *characters)
     {
-        auto weak    = character->weak_from_this_as<fb::game::object>();
-        auto builder = this->server.threads.new_builder(weak);
-        builder.func = [character, map](auto&) -> async::task<void> {
-            std::ignore = co_await map->kick(*character);
-        };
-
-        co_await builder.dispatch();
+        std::ignore = co_await character::container::address(character).enter([map](fb::game::character& target) {
+            return map->kick(target);
+        });
     }
 
     {

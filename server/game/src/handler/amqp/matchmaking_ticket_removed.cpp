@@ -19,30 +19,21 @@ async::task<void> matchmaking_ticket_removed::handle(const fb::protocol::matchma
 
     for (auto& member : message.members)
     {
-        auto ch = this->server.characters.find(member.character_id);
-        if (ch == nullptr)
-            continue;
+        this->server.characters.address(member.character_id)
+            .post([match_type, ticket_id](character& ch) -> async::task<void> {
+                // The member already dropped or replaced this ticket on its own.
+                if (ch.matchmaker.on_ticket_removed(ticket_id) == false)
+                    co_return;
 
-        auto weak    = ch->weak_from_this_as<character>();
-        auto builder = this->server.threads.new_builder(weak);
-        builder.func = [ch, match_type, ticket_id](auto&) -> async::task<void> {
-            // The member already dropped or replaced this ticket on its own.
-            if (ch->matchmaker.on_ticket_removed(ticket_id) == false)
-                co_return;
-
-            auto lua = ch->server.lua.open("scripts/interaction.lua", "on_matchmaking_dequeue");
-            if (lua)
-            {
-                lua->pushobject(ch);
-                lua->pushinteger(match_type);
-                lua->pushinteger(static_cast<lua_Integer>(ticket_id));
-                std::ignore = co_await lua->call(3);
-            }
-
-            co_return;
-        };
-
-        builder.enqueue();
+                auto lua = ch.server.lua.open("scripts/interaction.lua", "on_matchmaking_dequeue");
+                if (lua)
+                {
+                    lua->pushobject(ch);
+                    lua->pushinteger(match_type);
+                    lua->pushinteger(static_cast<lua_Integer>(ticket_id));
+                    std::ignore = co_await lua->call(3);
+                }
+            });
     }
 
     co_return;
