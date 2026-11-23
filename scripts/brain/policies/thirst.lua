@@ -219,22 +219,39 @@ function M.refill(snap, query)
     return quench(snap, query, false)
 end
 
+local priced = setmetatable({}, { __mode = "k" })
+
 -- What a point of mana a 공력증강 brings costs: its cast, tried until it lands, and the hp it takes, priced at the time
--- my hp takes to come back (party.regained).
+-- my hp takes to come back (party.regained). The mana my cheapest heal spends bringing that hp back, cast from the bar
+-- the charge fills, is none it brings: counted in, a 99 poet at 96% of its bar and 44% of its hp charged for 300 mana
+-- down to 100 hp with seventeen mobs on the floor, ate a 웅담 and healed itself for 300 (online 20261122-215424,
+-- 21:57:03).
 function M.price(snap, query)
+    if priced[snap] ~= nil then
+        return priced[snap]
+    end
     local charger = recovery.spells(snap).charge
     local charge  = combat.buffs(snap).charge
     if charger == nil or charge == nil or charge.chance <= 0 or combat.can_cast(snap) == false or
         (snap.self.mp or 0) < charger.mp then
+        priced[snap] = math.huge
         return math.huge
     end
     local worth = value.baseline(snap, query)
     local regen = party.regained(snap, query)
     local toll  = math.max(0, snap.self.hp - recovery.charged(snap))
-    local gain  = (snap.self.max_mp or 0) - (snap.self.mp or 0)
-    local cost  = combat.cast(snap) / 1000 * worth.value / charge.chance +
+    local full  = copy(snap, { self = copy(snap.self, { mp = snap.self.max_mp }) })
+    local each  = math.huge
+    for _, heal in ipairs(combat.options(full, {}).heal) do
+        if heal.hp > 0 then
+            each = math.min(each, heal.mp / heal.hp)
+        end
+    end
+    local gain   = (snap.self.max_mp or 0) - (snap.self.mp or 0) - (each < math.huge and toll * each or 0)
+    local cost   = combat.cast(snap) / 1000 * worth.value / charge.chance +
         (toll <= 0 and 0 or regen > 0 and toll / regen * worth.value or math.huge)
-    return gain > 0 and cost / gain or math.huge
+    priced[snap] = gain > 0 and cost / gain or math.huge
+    return priced[snap]
 end
 
 return M

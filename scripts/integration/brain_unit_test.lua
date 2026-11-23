@@ -2357,6 +2357,29 @@ test_suite {
                         return #waits == 1 and waits[1].oid == 0 and waits[1].timeout > 0,
                             string.format("waits=%d timeout=%s", #waits, tostring(waits[1] and waits[1].timeout))
                     end),
+                    case("a charge is priced on the mana it brings beyond what healing its hp back takes", function()
+                        local thirst   = require("brain.policies.thirst")
+                        local recovery = require("brain.policies.recovery")
+                        local function priced(room)
+                            local snap, bound = state("poet94")
+                            local each        = math.huge
+                            snap.self.mp      = snap.self.max_mp
+                            snap.self.hp      = snap.self.max_hp
+                            for _, heal in ipairs(combat.options(snap, {}).heal) do
+                                each = heal.hp > 0 and math.min(each, heal.mp / heal.hp) or each
+                            end
+                            local back        = (snap.self.hp - recovery.charged(snap)) * each
+                            local short       = state("poet94")
+                            short.self.hp     = short.self.max_hp
+                            short.self.mp     = short.self.max_mp - room(back)
+                            return thirst.price(short, bound), back, short.self.max_mp
+                        end
+                        local short, back, bar = priced(function(mana) return mana / 2 end)
+                        local wide             = priced(function(mana) return mana * 4 end)
+                        return back > 0 and back * 4 < bar and short == math.huge and wide > 0 and wide < math.huge,
+                            string.format("back=%.0f bar=%s short=%s wide=%s", back, tostring(bar), tostring(short),
+                                tostring(wide))
+                    end),
                     case("a hold on a cooldown runs from the look the cooldown was read in, and one already over decides again", function()
                         local decide = require("brain.decide")
                         local first  = decide.first
