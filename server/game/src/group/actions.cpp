@@ -25,7 +25,6 @@ namespace internal_reqs = fb::protocol::internal::request;
 
 async::task<void> group::container::create(character& me, std::string_view target_name)
 {
-    auto weak            = me.weak_from_this_as<character>();
     auto target_name_str = std::string(target_name);
 
     if (me.options.enabled(OPTION::GROUP) == false)
@@ -59,8 +58,7 @@ async::task<void> group::container::create(character& me, std::string_view targe
     }
 
     auto   world = me.world();
-    auto&& resp  = co_await this->_server.http.post(weak,
-                                                   "internal",
+    auto&& resp  = co_await this->_server.http.post("internal",
                                                    "/group/create",
                                                    internal_reqs::CreateGroup{world,
                                                                               fb::config<uint32_t>("id"),
@@ -84,11 +82,9 @@ async::task<void> group::container::destroy(character& me)
     if (group_id.has_value() == false)
         co_return;
 
-    auto   weak  = me.weak_from_this_as<character>();
     auto   world = me.world();
     auto&& resp =
-        co_await this->_server.http.post(weak,
-                                         "internal",
+        co_await this->_server.http.post("internal",
                                          "/group/destroy",
                                          internal_reqs::DestroyGroup{world, fb::config<uint32_t>("id"), me.name()});
     using fb::model::enum_value::ERROR_CODE;
@@ -105,7 +101,6 @@ async::task<void> group::container::destroy(character& me)
 
 async::task<void> group::container::toggle_member(character& actor, std::string_view target_name)
 {
-    auto weak            = actor.weak_from_this_as<character>();
     auto target_name_str = std::string(target_name);
 
     auto current_thread = this->_server.threads.current();
@@ -128,7 +123,6 @@ async::task<void> group::container::toggle_member(character& actor, std::string_
 
     auto   world = actor.world();
     auto&& resp  = co_await this->_server.http.post(
-        weak,
         "internal",
         "/group/toggle",
         internal_reqs::EnterGroup{world, fb::config<uint32_t>("id"), actor.id, target_name_str});
@@ -167,15 +161,13 @@ async::task<void> group::container::toggle_member(character& actor, std::string_
 
 async::task<void> group::container::leave_member(character& leaver)
 {
-    auto weak     = leaver.weak_from_this_as<character>();
     auto group_id = leaver.group.id();
     if (group_id.has_value() == false)
         co_return;
 
     auto   world = leaver.world();
     auto&& resp =
-        co_await this->_server.http.post(weak,
-                                         "internal",
+        co_await this->_server.http.post("internal",
                                          "/group/leave",
                                          internal_reqs::LeaveGroup{world, fb::config<uint32_t>("id"), leaver.name()});
 

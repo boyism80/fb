@@ -26,7 +26,7 @@ async::task<bool> complete<V>::handle(fb::socket<fb::login::session>& session, l
 
     try
     {
-        auto session_data = session.data();
+        auto session_data = session.data_ptr();
         if (session_data == nullptr)
             throw std::runtime_error("session is not established");
 

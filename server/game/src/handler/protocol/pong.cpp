@@ -9,7 +9,7 @@ namespace fb::game::handler::protocol {
 template <fb::protocol::CLIENT_VERSION V>
 async::task<bool> pong<V>::handle(fb::socket<character>& session, game_reqs::pong<V>& request)
 {
-    auto ch = session.data();
+    auto ch = session.data_ptr();
     if (ch == nullptr)
         co_return true;
 

@@ -22,7 +22,7 @@ async::task<bool> version<V>::handle(fb::socket<fb::gateway::session>& session, 
 {
     try
     {
-        if (session.data() != nullptr)
+        if (session.data_ptr() != nullptr)
             co_return false;
 
         if (this->is_allowed(request.v) == false)

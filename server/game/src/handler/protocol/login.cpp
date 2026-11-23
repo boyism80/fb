@@ -524,9 +524,9 @@ std::string login<V>::elapsed_message(std::string_view dt)
 template <fb::protocol::CLIENT_VERSION V>
 async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::login<V>& request)
 {
-    if (session.data() != nullptr)
+    if (auto current = session.data_ptr(); current != nullptr)
     {
-        fb::logger::warn("Login rejected: session already logged in as {}", session.data()->name());
+        fb::logger::warn("Login rejected: session already logged in as {}", current->name());
         co_return false;
     }
 

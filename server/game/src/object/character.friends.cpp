@@ -117,7 +117,6 @@ async::task<bool> character::friends::broadcast(std::string_view message, MESSAG
         co_return true;
 
     auto& server        = this->_owner.server;
-    auto  weak          = this->_owner.weak_from_this_as<character>();
     auto  world         = this->_owner.world();
     auto  host          = fb::config<uint32_t>("id");
     auto  process_world = fb::config<std::optional<uint32_t>>("world");

@@ -80,7 +80,6 @@ std::optional<std::string> character::marriage::refusal(const character& target)
 async::task<std::optional<std::string>> character::marriage::marry(std::shared_ptr<character> target)
 {
     auto  me     = this->_owner.shared_from_this_as<character>();
-    auto  weak   = std::weak_ptr<character>(me);
     auto& server = me->server;
     auto  locks  = co_await this->lock(*target);
     auto  error  = std::optional<std::string>{};
@@ -106,8 +105,7 @@ async::task<std::optional<std::string>> character::marriage::marry(std::shared_p
             try
             {
                 auto resp =
-                    co_await server.http.post(weak,
-                                              "internal",
+                    co_await server.http.post("internal",
                                               "/marriage/marry",
                                               internal_reqs::Marry{me->world(), me->id, target->id, now.to_string()});
                 if (resp.error != static_cast<uint32_t>(ERROR_CODE::NONE))
@@ -176,7 +174,6 @@ async::task<std::optional<std::string>> character::marriage::divorce()
         co_return "배우자와 같은 곳에 있어야 이혼할 수 있습니다.";
 
     auto me    = this->_owner.shared_from_this_as<character>();
-    auto weak  = std::weak_ptr<character>(me);
     auto locks = co_await this->lock(*spouse);
     auto error = std::optional<std::string>{};
     try
@@ -212,7 +209,6 @@ async::task<std::optional<std::string>> character::marriage::divorce()
             try
             {
                 auto resp = co_await server.http.post(
-                    weak,
                     "internal",
                     "/marriage/divorce",
                     internal_reqs::Divorce{me->world(), me->id, spouse_id, after.to_string()});

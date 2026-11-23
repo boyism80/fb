@@ -285,7 +285,7 @@ async::task<void> matchmaker::reconcile()
     try
     {
         auto&& status =
-            co_await server.http.post(weak, "matchmaking", "/matchmaking/status", mp_reqs::Status{world, character_id});
+            co_await server.http.post("matchmaking", "/matchmaking/status", mp_reqs::Status{world, character_id});
         if (status.error == 0)
         {
             if (ticket.has_value())
@@ -358,12 +358,10 @@ async::task<std::optional<std::string>> matchmaker::request_dequeue(ticket_state
 {
     auto world        = this->owner.world();
     auto character_id = this->owner.id;
-    auto weak         = this->owner.weak_from_this_as<character>();
     auto error        = std::optional<std::string>{};
     try
     {
         auto&& resp = co_await this->owner.server.http.post(
-            weak,
             "matchmaking",
             "/matchmaking/dequeue",
             mp_reqs::Dequeue{ticket.match_type, ticket.ticket_id, world, character_id});
@@ -460,8 +458,7 @@ async::task<void> matchmaker::confirm(uint64_t match_id)
     auto error = std::optional<std::string>{};
     try
     {
-        auto&& resp = co_await this->owner.server.http.post(weak,
-                                                            "matchmaking",
+        auto&& resp = co_await this->owner.server.http.post("matchmaking",
                                                             "/matchmaking/confirm",
                                                             mp_reqs::Confirm{match_id, world, character_id});
         if (resp.error != 0)
@@ -499,12 +496,10 @@ async::task<bool> matchmaker::on_proposed(uint64_t match_id, uint64_t ticket_id)
     {
         auto world        = this->owner.world();
         auto character_id = this->owner.id;
-        auto weak         = this->owner.weak_from_this_as<character>();
         this->clear_pending_match_id_if(match_id);
         try
         {
-            auto&& resp = co_await this->owner.server.http.post(weak,
-                                                                "matchmaking",
+            auto&& resp = co_await this->owner.server.http.post("matchmaking",
                                                                 "/matchmaking/decline",
                                                                 mp_reqs::Decline{match_id, world, character_id});
             if (resp.error != 0)
@@ -550,8 +545,7 @@ async::task<void> matchmaker::decline(uint64_t match_id)
     auto error = std::optional<std::string>{};
     try
     {
-        auto&& resp = co_await this->owner.server.http.post(weak,
-                                                            "matchmaking",
+        auto&& resp = co_await this->owner.server.http.post("matchmaking",
                                                             "/matchmaking/decline",
                                                             mp_reqs::Decline{match_id, world, character_id});
         if (resp.error != 0)

@@ -523,28 +523,6 @@ public:
         co_return std::move(*result);
     }
 
-    // Resumes on the pivot's current thread, success or failure. The pivot may have moved threads while waiting.
-    template <typename T, typename PivotT>
-    async::task<T> get(std::weak_ptr<PivotT> pivot, std::string_view service, std::string_view path)
-    {
-        auto result = std::optional<T>{};
-        auto error  = std::exception_ptr{};
-        try
-        {
-            result = co_await this->get<T>(service, path);
-        }
-        catch (...)
-        {
-            error = std::current_exception();
-        }
-
-        co_await this->_executor.threads.switching(pivot);
-        if (error)
-            std::rethrow_exception(error);
-
-        co_return std::move(*result);
-    }
-
 private:
     template <typename Response> [[nodiscard]] async::task<Response> boost_get_async(std::string_view host,
                                                                                      std::string_view path)
@@ -653,28 +631,6 @@ public:
 
         if (fault == FAULT::RESPONSE_LOST)
             throw http_error(std::format("HTTP POST request failed: response lost fault injected for {}", service));
-
-        co_return std::move(*result);
-    }
-
-    // Resumes on the pivot's current thread, success or failure. The pivot may have moved threads while waiting.
-    template <typename Request, typename PivotT> [[nodiscard]] async::task<typename response_of<Request>::type>
-    post(std::weak_ptr<PivotT> pivot, std::string_view service, std::string_view path, const Request& request)
-    {
-        auto result = std::optional<typename response_of<Request>::type>{};
-        auto error  = std::exception_ptr{};
-        try
-        {
-            result = co_await this->post<Request>(service, path, request);
-        }
-        catch (...)
-        {
-            error = std::current_exception();
-        }
-
-        co_await this->_executor.threads.switching(pivot);
-        if (error)
-            std::rethrow_exception(error);
 
         co_return std::move(*result);
     }

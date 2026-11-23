@@ -215,11 +215,8 @@ private:
                                 co_return;
 
                             [[maybe_unused]]
-                            volatile auto holder = protocol;
-                            // Handlers keep raw session.data() across co_await; on_disconnected may reset it meanwhile.
-                            [[maybe_unused]]
-                            auto session_data = socket->data_ptr();
-                            auto success      = co_await handler.fn(*socket, *protocol.get());
+                            volatile auto holder  = protocol;
+                            auto          success = co_await handler.fn(*socket, *protocol.get());
                             if (success == false)
                                 socket->close();
                         }
@@ -369,7 +366,7 @@ private:
     {
         auto socket_ptr = socket.template shared_from_this_as<fb::socket<T>>();
 
-        if (socket_ptr->data() != nullptr)
+        if (socket_ptr->data_ptr() != nullptr)
         {
             try
             {
@@ -433,7 +430,7 @@ private:
                     return;
 
                 auto socket = weak.lock();
-                if (socket == nullptr || socket->data() != nullptr || socket->is_open() == false)
+                if (socket == nullptr || socket->data_ptr() != nullptr || socket->is_open() == false)
                     return;
 
                 fb::logger::warn("acceptor::serve: login timeout. fd: {}", socket->fd());

@@ -125,7 +125,6 @@ protected:
     std::array<char, MAX_BUFFER_SIZE> _buffer;
     mutable std::mutex                _data_mutex;
     std::shared_ptr<T>                _data;
-    std::atomic<T*>                   _data_raw = nullptr;
     fb::actor::ref<T>                 _actor;
 
 public:
@@ -329,7 +328,6 @@ public:
         auto lock    = std::lock_guard(this->_data_mutex);
         this->_data  = std::move(value);
         this->_actor = std::move(actor);
-        this->_data_raw.store(this->_data.get());
     }
 
     fb::actor::ref<T> actor() const
@@ -343,12 +341,6 @@ public:
     {
         auto lock = std::lock_guard(this->_data_mutex);
         return this->_data;
-    }
-
-    // Non-owning; callers off the session thread or across co_await must hold data_ptr() instead.
-    T* data() const
-    {
-        return this->_data_raw.load();
     }
 
 public:

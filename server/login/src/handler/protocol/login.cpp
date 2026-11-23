@@ -31,7 +31,8 @@ login<V>::login(fb::login::server& server) :
 template <fb::protocol::CLIENT_VERSION V>
 async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, login_reqs::login<V>& request)
 {
-    if (session.data() == nullptr)
+    auto session_data = session.data_ptr();
+    if (session_data == nullptr)
         co_return true;
 
     auto weak  = session.weak_from_this_as<fb::socket<fb::login::session>>();
@@ -65,15 +66,15 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_NOT_FOUND_NAME));
 
         case 2:
-            session.data()->password_failures++;
+            session_data->password_failures++;
             throw pw_exception(_TEXT(MESSAGE_ACCOUNT_INVALID_PASSWORD));
 
         case static_cast<uint32_t>(ERROR_CODE::ACCOUNT_LOCKED):
-            session.data()->password_failures++;
+            session_data->password_failures++;
             throw pw_exception(_TEXT(MESSAGE_ACCOUNT_LOCKED));
         }
 
-        session.data()->password_failures = 0;
+        session_data->password_failures = 0;
 
         auto map = resp2.map;
         if (table::map->contains(map) && table::map[map].return_to.has_value())
@@ -135,14 +136,13 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
 
         // Game C2S 0x10 flags: TRANSFER_PARAM::UI_MODE = 0x04, then CLIENT_UI_MODE.
         auto flags = uint8_t{0};
-        auto sess  = session.data();
-        if (sess != nullptr && sess->client_version == fb::protocol::CLIENT_VERSION::v651 &&
-            sess->ui_mode == fb::protocol::CLIENT_UI_MODE::NEW)
+        if (session_data->client_version == fb::protocol::CLIENT_VERSION::v651 &&
+            session_data->ui_mode == fb::protocol::CLIENT_UI_MODE::NEW)
             flags = 0x04;
 
         writer.write<uint8_t>(flags);
         if (flags == 0x04)
-            writer.write<uint8_t>(static_cast<uint8_t>(sess->ui_mode));
+            writer.write<uint8_t>(static_cast<uint8_t>(session_data->ui_mode));
 
         co_await this->server
             .transfer(session, resp3.ip, resp3.port, internal::Service::Login, world, table::map[map].host, parameter);
@@ -152,7 +152,7 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
     {
         if (weak.expired() == false)
         {
-            if (session.data()->password_failures >= fb::login::session::MAX_PASSWORD_FAILURES)
+            if (session_data->password_failures >= fb::login::session::MAX_PASSWORD_FAILURES)
                 lock_message = std::make_pair(std::string(e.what()), static_cast<uint8_t>(e.type()));
             else
                 session.send(response::message(e.what(), e.type()));

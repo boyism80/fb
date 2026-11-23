@@ -25,7 +25,8 @@ change_password<V>::change_password(fb::login::server& server) :
 template <fb::protocol::CLIENT_VERSION V>
 async::task<bool> change_password<V>::handle(fb::socket<fb::login::session>& session, login_reqs::update_pw<V>& request)
 {
-    if (session.data() == nullptr)
+    auto session_data = session.data_ptr();
+    if (session_data == nullptr)
         co_return true;
 
     auto weak         = session.weak_from_this_as<fb::socket<fb::login::session>>();
@@ -71,29 +72,29 @@ async::task<bool> change_password<V>::handle(fb::socket<fb::login::session>& ses
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_NOT_FOUND_NAME));
 
         case ERROR_CODE::PASSWORD_NOT_MATCHED: // pw wrong
-            session.data()->password_failures++;
+            session_data->password_failures++;
             throw pw_exception(_TEXT(MESSAGE_ACCOUNT_INVALID_PASSWORD));
 
         case ERROR_CODE::BIRTHDAY_NOT_MATCHED: // birthday wrong
-            session.data()->password_failures++;
+            session_data->password_failures++;
             throw pw_exception(_TEXT(MESSAGE_ACCOUNT_INVALID_BIRTHDAY));
 
         case ERROR_CODE::BIRTHDAY_NOT_REGISTERED:
             throw pw_exception(_TEXT(MESSAGE_ACCOUNT_BIRTHDAY_NOT_REGISTERED));
 
         case ERROR_CODE::ACCOUNT_LOCKED:
-            session.data()->password_failures++;
+            session_data->password_failures++;
             throw pw_exception(_TEXT(MESSAGE_ACCOUNT_LOCKED));
 
         case ERROR_CODE::BIRTHDAY_LOCKED:
-            session.data()->password_failures++;
+            session_data->password_failures++;
             throw pw_exception(_TEXT(MESSAGE_ACCOUNT_BIRTHDAY_LOCKED));
 
         default:
             throw std::runtime_error(std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), resp2.error_code));
         }
 
-        session.data()->password_failures = 0;
+        session_data->password_failures = 0;
 
         session.send(response::message((_TEXT(MESSAGE_ACCOUNT_SUCCESS_CHANGE_PASSWORD)), 0x00));
         co_return true;
@@ -102,7 +103,7 @@ async::task<bool> change_password<V>::handle(fb::socket<fb::login::session>& ses
     {
         if (weak.expired() == false)
         {
-            if (session.data()->password_failures >= fb::login::session::MAX_PASSWORD_FAILURES)
+            if (session_data->password_failures >= fb::login::session::MAX_PASSWORD_FAILURES)
                 lock_message = std::make_pair(std::string(e.what()), static_cast<uint8_t>(e.type()));
             else
                 session.send(response::message(e.what(), e.type()));

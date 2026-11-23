@@ -80,7 +80,6 @@ async::task<void> mail_box::send(std::string_view to, std::string_view title, st
     auto   contents_str = std::string(contents);
     auto   world        = this->owner.world();
     auto&& resp         = co_await server.http.post(
-        weak,
         "internal",
         "/mail/write",
         internal_reqs::WriteMail{world, this->owner.id, to_str, title_str, contents_str, fb::config<uint32_t>("id")});
@@ -102,14 +101,10 @@ async::task<void> mail_box::send(std::string_view to, std::string_view title, st
 async::task<std::vector<mail_box::summary>> mail_box::list(uint16_t offset, uint16_t count) const
 {
     auto&  server = this->owner.server;
-    auto   weak   = this->owner.weak_from_this();
     auto   world  = this->owner.world();
     auto&& resp   = co_await server.http.get<internal_resp::GetMailList>(
-        weak,
         "internal",
         std::format("/mail/{}/{}?offset={}&count={}", world, this->owner.id, offset, count));
-    if (weak.expired())
-        throw std::runtime_error("character expired while listing mail");
 
     server.mail.on_error(resp.error);
 
@@ -129,7 +124,7 @@ async::task<mail_box::mail> mail_box::read(uint16_t id)
     auto   weak   = this->owner.weak_from_this_as<character>();
     auto   world  = this->owner.world();
     auto   url    = std::format("/mail/{}/{}/{}", world, this->owner.id, id);
-    auto&& resp   = co_await server.http.get<internal_resp::GetMail>(weak, "internal", url);
+    auto&& resp   = co_await server.http.get<internal_resp::GetMail>("internal", url);
     auto   ptr    = weak.lock();
     if (ptr == nullptr)
         throw std::runtime_error("character expired while reading mail");
@@ -144,11 +139,9 @@ async::task<void> mail_box::remove(uint16_t id)
     auto&  server = this->owner.server;
     auto   weak   = this->owner.weak_from_this_as<character>();
     auto   world  = this->owner.world();
-    auto&& resp   = co_await server.http.post(weak,
-                                            "internal",
-                                            "/mail/delete",
-                                            internal_reqs::DeleteMail{world, this->owner.id, id});
-    auto   ptr    = weak.lock();
+    auto&& resp =
+        co_await server.http.post("internal", "/mail/delete", internal_reqs::DeleteMail{world, this->owner.id, id});
+    auto ptr = weak.lock();
     if (ptr == nullptr)
         throw std::runtime_error("character expired while deleting mail");
 

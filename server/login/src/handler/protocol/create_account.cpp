@@ -33,7 +33,7 @@ async::task<bool> create_account<V>::handle(fb::socket<fb::login::session>& sess
 
     try
     {
-        auto session_data = session.data();
+        auto session_data = session.data_ptr();
         if (session_data == nullptr)
             throw std::runtime_error("session is not established");
 

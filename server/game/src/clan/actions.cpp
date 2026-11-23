@@ -44,11 +44,9 @@ async::task<void> clan::container::create(character& me, std::string_view name)
     if (valid == false)
         throw std::runtime_error(_TEXT(MESSAGE_CLAN_NAME_INVALID));
 
-    auto   weak  = me.weak_from_this_as<character>();
     auto   world = me.world();
     auto&& resp =
-        co_await this->_server.http.post(weak,
-                                         "internal",
+        co_await this->_server.http.post("internal",
                                          "/clan/create",
                                          internal_reqs::CreateClan{world, fb::config<uint32_t>("id"), me.id, name_str});
 
@@ -96,11 +94,9 @@ async::task<void> clan::container::destroy(character& me)
             throw std::runtime_error(_TEXT(MESSAGE_CLAN_MONEY_REMAINS));
     }
 
-    auto   weak  = me.weak_from_this_as<character>();
     auto   world = me.world();
     auto&& resp =
-        co_await this->_server.http.post(weak,
-                                         "internal",
+        co_await this->_server.http.post("internal",
                                          "/clan/destroy",
                                          internal_reqs::DestroyClan{world, fb::config<uint32_t>("id"), me.id});
 
@@ -115,7 +111,6 @@ async::task<void> clan::container::join_member(character& inviter, std::string_v
     if (inviter_clan_id.has_value() == false)
         throw std::runtime_error(_TEXT(MESSAGE_NOT_JOINED_CLAN));
 
-    auto weak            = inviter.weak_from_this_as<character>();
     auto target_name_str = std::string(target_name);
 
     auto target_world = this->_server.characters.world(target_name_str);
@@ -136,7 +131,6 @@ async::task<void> clan::container::join_member(character& inviter, std::string_v
 
     auto   world = inviter.world();
     auto&& resp  = co_await this->_server.http.post(
-        weak,
         "internal",
         "/clan/join",
         internal_reqs::JoinClan{world, fb::config<uint32_t>("id"), inviter.id, target_name_str});
@@ -166,10 +160,8 @@ async::task<void> clan::container::leave_member(character& leaver)
         }
     }
 
-    auto   weak  = leaver.weak_from_this_as<character>();
     auto   world = leaver.world();
     auto&& resp  = co_await this->_server.http.post(
-        weak,
         "internal",
         "/clan/leave",
         internal_reqs::LeaveClan{world, fb::config<uint32_t>("id"), clan_id.value(), leaver.name()});
@@ -182,7 +174,6 @@ async::task<void> clan::container::kick_member(character& kicker, std::string_vi
     if (kicker_clan_id.has_value() == false)
         throw std::runtime_error(_TEXT(MESSAGE_NOT_JOINED_CLAN));
 
-    auto weak            = kicker.weak_from_this_as<character>();
     auto target_name_str = std::string(target_name);
 
     auto target_world = this->_server.characters.world(target_name_str);
@@ -203,8 +194,7 @@ async::task<void> clan::container::kick_member(character& kicker, std::string_vi
     }
 
     auto   world = kicker.world();
-    auto&& resp  = co_await this->_server.http.post(weak,
-                                                   "internal",
+    auto&& resp  = co_await this->_server.http.post("internal",
                                                    "/clan/kick",
                                                    internal_reqs::KickClan{world,
                                                                            fb::config<uint32_t>("id"),
@@ -220,7 +210,6 @@ async::task<void> clan::container::change_role(character& changer, std::string_v
     if (changer_clan_id.has_value() == false)
         throw std::runtime_error(_TEXT(MESSAGE_NOT_JOINED_CLAN));
 
-    auto weak            = changer.weak_from_this_as<character>();
     auto target_name_str = std::string(target_name);
 
     auto target_world = this->_server.characters.world(target_name_str);
@@ -241,8 +230,7 @@ async::task<void> clan::container::change_role(character& changer, std::string_v
     }
 
     auto   world = changer.world();
-    auto&& resp  = co_await this->_server.http.post(weak,
-                                                   "internal",
+    auto&& resp  = co_await this->_server.http.post("internal",
                                                    "/clan/change-role",
                                                    internal_reqs::ChangeClanRole{world,
                                                                                  fb::config<uint32_t>("id"),
@@ -259,7 +247,6 @@ async::task<void> clan::container::set_title(character& changer, std::string_vie
     if (changer_clan_id.has_value() == false)
         throw std::runtime_error(_TEXT(MESSAGE_NOT_JOINED_CLAN));
 
-    auto weak      = changer.weak_from_this_as<character>();
     auto title_str = std::string(title);
 
     {
@@ -295,7 +282,6 @@ async::task<void> clan::container::set_title(character& changer, std::string_vie
 
     auto   world = changer.world();
     auto&& resp  = co_await this->_server.http.post(
-        weak,
         "internal",
         "/clan/title",
         internal_reqs::SetClanTitle{world, fb::config<uint32_t>("id"), changer.id, title_str});
@@ -344,10 +330,8 @@ async::task<void> clan::container::request_ally(character& requester, uint32_t t
             throw std::runtime_error(_TEXT(MESSAGE_CLAN_CANNOT_ALLY_ENEMY));
     }
 
-    auto   weak  = requester.weak_from_this_as<character>();
     auto   world = requester.world();
     auto&& resp  = co_await this->_server.http.post(
-        weak,
         "internal",
         "/clan/ally",
         internal_reqs::AllyClan{world, fb::config<uint32_t>("id"), requester.id, clan_id.value(), target_clan_id});
@@ -374,10 +358,8 @@ async::task<void> clan::container::break_ally(character& requester, uint32_t tar
             throw std::runtime_error(_TEXT(MESSAGE_CLAN_NOT_ALLIED));
     }
 
-    auto   weak  = requester.weak_from_this_as<character>();
     auto   world = requester.world();
     auto&& resp  = co_await this->_server.http.post(
-        weak,
         "internal",
         "/clan/unally",
         internal_reqs::UnallyClan{world, fb::config<uint32_t>("id"), requester.id, clan_id.value(), target_clan_id});
@@ -423,10 +405,8 @@ async::task<void> clan::container::declare_enemy(character& requester, uint32_t 
             throw std::runtime_error(_TEXT(MESSAGE_CLAN_ALREADY_ENEMY));
     }
 
-    auto   weak  = requester.weak_from_this_as<character>();
     auto   world = requester.world();
-    auto&& resp  = co_await this->_server.http.post(weak,
-                                                   "internal",
+    auto&& resp  = co_await this->_server.http.post("internal",
                                                    "/clan/enemy",
                                                    internal_reqs::DeclareClanEnemy{world,
                                                                                    fb::config<uint32_t>("id"),
@@ -456,10 +436,8 @@ async::task<void> clan::container::end_enemy(character& requester, uint32_t targ
             throw std::runtime_error(_TEXT(MESSAGE_CLAN_NOT_ENEMY));
     }
 
-    auto   weak  = requester.weak_from_this_as<character>();
     auto   world = requester.world();
     auto&& resp  = co_await this->_server.http.post(
-        weak,
         "internal",
         "/clan/unenemy",
         internal_reqs::EndClanEnemy{world, fb::config<uint32_t>("id"), requester.id, clan_id.value(), target_clan_id});

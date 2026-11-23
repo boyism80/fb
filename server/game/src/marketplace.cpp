@@ -133,7 +133,6 @@ marketplace::list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t pric
                             (std::chrono::system_clock::now() + REQUEST_TTL).time_since_epoch())
                             .count();
         auto&& resp = co_await this->_owner.server.http.post(
-            weak,
             "marketplace",
             "/marketplace/list",
             mp_reqs::List{
@@ -230,13 +229,12 @@ async::task<bool> marketplace::cancel(uint64_t id)
     log_data_before["listing_id"]   = static_cast<Json::UInt64>(id);
     this->_owner.server.log.write("marketplace_cancel", log_data_before);
 
-    auto weak  = this->_owner.weak_from_this_as<fb::game::character>();
     auto world = this->_owner.world();
     auto req   = mp_reqs::Cancel{world, this->_owner.id, id};
     auto resp  = mp_resp::Cancel{};
     try
     {
-        resp = co_await this->_owner.server.http.post(weak, "marketplace", "/marketplace/cancel", req);
+        resp = co_await this->_owner.server.http.post("marketplace", "/marketplace/cancel", req);
     }
     catch (const fb::http_error& e)
     {
@@ -267,12 +265,11 @@ async::task<bool> marketplace::cancel(uint64_t id)
 
 async::task<uint32_t> marketplace::clear()
 {
-    auto weak = this->_owner.weak_from_this_as<fb::game::character>();
     auto req  = mp_reqs::ClearListings{this->_owner.id};
     auto resp = mp_resp::ClearListings{};
     try
     {
-        resp = co_await this->_owner.server.http.post(weak, "marketplace", "/marketplace/clear-listings", req);
+        resp = co_await this->_owner.server.http.post("marketplace", "/marketplace/clear-listings", req);
     }
     catch (const fb::http_error& e)
     {
@@ -338,7 +335,7 @@ async::task<marketplace::listing> marketplace::purchase(uint64_t listing_id, uin
                             (std::chrono::system_clock::now() + REQUEST_TTL).time_since_epoch())
                             .count();
         auto   req  = mp_reqs::Purchase{world, this->_owner.id, listing_id, purchase_count, purchase_id, deadline};
-        auto&& resp = co_await this->_owner.server.http.post(weak, "marketplace", "/marketplace/purchase", req);
+        auto&& resp = co_await this->_owner.server.http.post("marketplace", "/marketplace/purchase", req);
         error_code  = static_cast<fb::model::enum_value::ERROR_CODE>(resp.error);
         switch (error_code)
         {
@@ -429,12 +426,10 @@ async::task<marketplace::listing> marketplace::purchase(uint64_t listing_id, uin
 
 async::task<marketplace::search_result> marketplace::search(const search_option& option)
 {
-    auto weak = this->_owner.weak_from_this_as<fb::game::character>();
     auto resp = mp_resp::Search{};
     try
     {
-        resp = co_await this->_owner.server.http.post(weak,
-                                                      "marketplace",
+        resp = co_await this->_owner.server.http.post("marketplace",
                                                       "/marketplace/search",
                                                       mp_reqs::Search{option.item_name,
                                                                       option.min_price,
@@ -493,13 +488,11 @@ async::task<std::vector<marketplace::listing>> marketplace::get_listings(const s
     if (listing_ids.empty())
         co_return std::vector<marketplace::listing>{};
 
-    auto weak = this->_owner.weak_from_this_as<fb::game::character>();
     // Call get_listings API to get all listing data (with optional buyer_id for purchase_info)
     auto resp = mp_resp::GetListings{};
     try
     {
         resp = co_await this->_owner.server.http.post(
-            weak,
             "marketplace",
             "/marketplace/get-listings",
             mp_reqs::GetListings{listing_ids, buyer_id > 0 ? std::optional<uint32_t>(buyer_id) : std::nullopt});
@@ -592,8 +585,7 @@ async::task<void> marketplace::settle_list(uint64_t listing_id)
     try
     {
         auto&& resp =
-            co_await this->_owner.server.http.post(weak,
-                                                   "marketplace",
+            co_await this->_owner.server.http.post("marketplace",
                                                    "/marketplace/abort-list",
                                                    mp_reqs::AbortList{world, this->_owner.id, listing_id, item, 0});
         if (resp.error == 0)
@@ -635,7 +627,6 @@ async::task<void> marketplace::settle_purchase(uint64_t purchase_id)
     try
     {
         auto&& resp = co_await this->_owner.server.http.post(
-            weak,
             "marketplace",
             "/marketplace/abort-purchase",
             mp_reqs::AbortPurchase{world, this->_owner.id, listing_id, purchase_id});

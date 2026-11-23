@@ -389,7 +389,6 @@ async::task<transfer_result> character::transfer(fb::game::map&              map
     {
         auto   world = this->world();
         auto&& resp  = co_await this->server.http.post(
-            self->weak_from_this_as<character>(),
             "internal",
             "/in-game/transfer",
             internal_reqs::Transfer{world, internal::Service::Game, map.model().host, this->name(), false});
@@ -464,7 +463,6 @@ async::task<transfer_result> character::transfer(fb::game::map&              map
                 throw std::runtime_error(_TEXT(MESSAGE_NOT_READY_GAME_SERVER));
 
             auto&& released = co_await this->server.http.post(
-                this->weak_from_this_as<character>(),
                 "internal",
                 "/in-game/logout",
                 internal_reqs::Logout{this->world(), this->name(), fb::config<uint8_t>("id")});
@@ -1794,7 +1792,6 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
 
     message = fb::model::table::blocked_word->filter(message);
 
-    auto sender_weak = this->weak_from_this_as<character>();
     auto sender_name = this->name();
 
     auto current_thread = this->server.threads.current();
@@ -1826,8 +1823,7 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
     }
 
     auto   world = this->world();
-    auto&& resp  = co_await this->server.http.post(sender_weak,
-                                                  "internal",
+    auto&& resp  = co_await this->server.http.post("internal",
                                                   "/in-game/whisper",
                                                   internal_reqs::Whisper{world, sender_name, receiver_name, message});
 
