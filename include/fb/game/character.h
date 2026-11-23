@@ -706,7 +706,8 @@ public:
     character_ptr_t operator[] (std::string_view name) const;
 
 private:
-    std::vector<character_ptr_t> snapshot(character_predicate_t predict = nullptr) const;
+    std::vector<character_ptr_t>     snapshot(character_predicate_t predict = nullptr) const;
+    static fb::actor::ref<character> address(const character_ptr_t& ch);
 };
 
 struct character::listener_t : public virtual life::listener_t,

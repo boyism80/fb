@@ -86,6 +86,15 @@ std::vector<character::container::character_ptr_t> character::container::snapsho
     return targets;
 }
 
+fb::actor::ref<character> character::container::address(const character_ptr_t& ch)
+{
+    auto socket = ch != nullptr ? ch->socket_ptr() : nullptr;
+    if (socket == nullptr)
+        return fb::actor::ref<character>{};
+    else
+        return socket->actor();
+}
+
 std::vector<uint32_t> character::container::collect_ids(character_predicate_t predict) const
 {
     auto targets = this->snapshot(std::move(predict));
@@ -131,19 +140,19 @@ async::task<void> character::container::foreach (character_function_t           
 async::task<void> character::container::foreach_async(character_async_function_t          fn,
                                                       const std::vector<character_ptr_t>& characters) const
 {
-    auto before    = this->_server.threads.current();
-    auto weak_ptrs = std::vector<std::weak_ptr<character>>();
-    weak_ptrs.reserve(characters.size());
+    auto before  = this->_server.threads.current();
+    auto targets = std::vector<fb::actor::ref<character>>();
+    targets.reserve(characters.size());
 
     for (auto& ch : characters)
     {
         if (ch == nullptr)
             continue;
 
-        weak_ptrs.push_back(ch->weak_from_this_as<character>());
+        targets.push_back(container::address(ch));
     }
 
-    if (weak_ptrs.empty())
+    if (targets.empty())
     {
         if (before != nullptr)
             co_await before->switching();
@@ -152,24 +161,20 @@ async::task<void> character::container::foreach_async(character_async_function_t
     }
 
     auto promise   = std::make_shared<async::task_completion_source<void>>();
-    auto remaining = std::make_shared<std::atomic_size_t>(weak_ptrs.size());
+    auto remaining = std::make_shared<std::atomic_size_t>(targets.size());
 
     auto fn_holder = std::make_shared<character_async_function_t>(std::move(fn));
-    for (auto& weak_ptr : weak_ptrs)
+    for (auto& target : targets)
     {
-        auto builder = this->_server.threads.new_builder(weak_ptr);
-        builder.func = [weak_ptr, fn_holder](auto& thread) -> async::task<void> {
-            auto shared_ptr = weak_ptr.lock();
-            if (shared_ptr != nullptr)
-                co_await (*fn_holder)(shared_ptr);
+        auto visit = target.enter([fn_holder](character& ch) -> async::task<void> {
+            auto shared_ptr = ch.shared_from_this_as<character>();
+            co_await (*fn_holder)(shared_ptr);
+        });
 
-            co_return;
-        };
-
-        async::awaitable_then(builder.dispatch(), [promise, remaining](async::awaitable_result<void> result) mutable {
+        async::awaitable_then(std::move(visit), [promise, remaining](async::awaitable_result<bool> result) mutable {
             try
             {
-                result();
+                std::ignore = result();
             }
             catch (std::exception&)
             { }
@@ -237,11 +242,10 @@ async::task<void> character::container::invoke(std::string_view          name,
     }
 
     auto before = this->_server.threads.current();
-    auto weak   = ch->weak_from_this_as<character>();
-    co_await this->_server.threads.switching(weak);
-    auto ptr = weak.lock();
-    if (ptr != nullptr)
+    std::ignore = co_await container::address(ch).enter([&fn](character& target) {
+        auto ptr = target.shared_from_this_as<character>();
         fn(ptr);
+    });
 
     if (before != nullptr)
         co_await before->switching();
@@ -261,11 +265,10 @@ async::task<void> character::container::invoke_async(std::string_view           
     }
 
     auto before = this->_server.threads.current();
-    auto weak   = ch->weak_from_this_as<character>();
-    co_await this->_server.threads.switching(weak);
-    auto ptr = weak.lock();
-    if (ptr != nullptr)
+    std::ignore = co_await container::address(ch).enter([&fn](character& target) -> async::task<void> {
+        auto ptr = target.shared_from_this_as<character>();
         co_await fn(ptr);
+    });
 
     if (before != nullptr)
         co_await before->switching();
@@ -274,52 +277,29 @@ async::task<void> character::container::invoke_async(std::string_view           
 void character::container::foreach_enqueue(character_async_function_t&&        fn,
                                            const std::vector<character_ptr_t>& characters) const
 {
-    auto group = std::unordered_map<fb::thread*, std::vector<std::weak_ptr<character>>>();
+    auto group = std::unordered_map<fb::thread*, std::vector<fb::actor::ref<character>>>();
 
     for (auto& ch : characters)
     {
-        auto each_thread = ch->thread();
-        if (each_thread == nullptr)
+        auto target   = container::address(ch);
+        auto executor = target.executor();
+        if (executor == nullptr)
             continue;
 
-        auto weak_ptr = ch->weak_from_this_as<character>();
-        if (group.contains(each_thread) == false)
-            group[each_thread] = std::vector<std::weak_ptr<character>>();
-
-        group[each_thread].push_back(weak_ptr);
+        group[executor].push_back(std::move(target));
     }
 
     auto fn_holder = std::make_shared<character_async_function_t>(std::move(fn));
-    for (auto& [thread, weak_ptrs] : group)
+    for (auto& [thread, targets] : group)
     {
         auto builder = thread->new_builder<void>();
-        builder.func = [threads = &this->_server.threads, fn_holder, weak_ptrs](auto&) -> async::task<void> {
-            for (auto& weak_ptr : weak_ptrs)
+        builder.func = [fn_holder, targets](auto&) -> async::task<void> {
+            for (auto& target : targets)
             {
-                auto shared_ptr = weak_ptr.lock();
-                if (shared_ptr == nullptr || shared_ptr->thread() == nullptr)
-                    continue;
-
-                // The character may have moved to another thread after it was grouped.
-                if (shared_ptr->matched_thread() == false)
-                {
-                    auto retry = threads->new_builder<void, character>(weak_ptr);
-                    retry.func = [fn_holder, weak_ptr](auto&) -> async::task<void> {
-                        auto moved = weak_ptr.lock();
-                        if (moved != nullptr)
-                            co_await (*fn_holder)(moved);
-                    };
-
-                    retry.on_error = [](std::exception& e) {
-                        fb::logger::fatal("foreach_enqueue error: {}", e.what());
-                    };
-
-                    retry.enqueue();
-                }
-                else
-                {
+                std::ignore = co_await target.enter([fn_holder](character& ch) -> async::task<void> {
+                    auto shared_ptr = ch.shared_from_this_as<character>();
                     co_await (*fn_holder)(shared_ptr);
-                }
+                });
             }
         };
 
