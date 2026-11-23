@@ -2,6 +2,7 @@
 
 #include <fb/actor/cell.h>
 #include <fb/async_executor.h>
+#include <fb/cancelled.h>
 #include <fb/context.h>
 
 #include <coroutine>
@@ -21,9 +22,12 @@ execution_context::execution_context() :
     _slots(std::make_shared<slot_storage>())
 { }
 
-execution_context::execution_context(std::shared_ptr<slot_storage> slots, std::shared_ptr<fb::actor::cell> actor) :
+execution_context::execution_context(std::shared_ptr<slot_storage>    slots,
+                                     std::shared_ptr<fb::actor::cell> actor,
+                                     bool                             teardown) :
     _slots(std::move(slots)),
-    _actor(std::move(actor))
+    _actor(std::move(actor)),
+    _teardown(teardown)
 { }
 
 std::shared_ptr<execution_context> execution_context::create()
@@ -33,7 +37,12 @@ std::shared_ptr<execution_context> execution_context::create()
 
 std::shared_ptr<execution_context> execution_context::fork(std::shared_ptr<fb::actor::cell> actor) const
 {
-    return std::shared_ptr<execution_context>(new execution_context(this->_slots, std::move(actor)));
+    return std::shared_ptr<execution_context>(new execution_context(this->_slots, std::move(actor), false));
+}
+
+std::shared_ptr<execution_context> execution_context::teardown(std::shared_ptr<fb::actor::cell> actor) const
+{
+    return std::shared_ptr<execution_context>(new execution_context(this->_slots, std::move(actor), true));
 }
 
 std::shared_ptr<execution_context> execution_context::current()
@@ -131,6 +140,17 @@ void execution_context::install_propagation_hooks(async_executor&)
             return home->resume(handle);
         }
     };
+}
+
+void execution_context::checkpoint()
+{
+    if (active_frame != nullptr && active_frame->cancelled())
+        throw fb::cancelled{};
+}
+
+bool execution_context::cancelled() const
+{
+    return this->_actor != nullptr && this->_teardown == false && this->_actor->running() == false;
 }
 
 fb::thread* execution_context::home() const

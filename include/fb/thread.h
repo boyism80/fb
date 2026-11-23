@@ -5,6 +5,7 @@
 #include <async/propagation.h>
 #include <async/task.h>
 #include <async/task_completion_source.h>
+#include <fb/cancelled.h>
 #include <fb/execution_context.h>
 #include <fb/logger.h>
 #include <fb/lua.h>
@@ -157,6 +158,8 @@ private:
                     if (on_complete)
                         on_complete();
                 }
+                catch (const fb::cancelled&)
+                { }
                 catch (std::exception& e)
                 {
                     error(e);
@@ -246,20 +249,16 @@ public:
                                           else
                                               result();
                                       }
+                                      catch (const fb::cancelled&)
+                                      { }
                                       catch (std::exception& e)
                                       {
                                           error(e);
                                       }
                                       catch (...)
                                       {
-                                          try
-                                          {
-                                              std::rethrow_exception(std::current_exception());
-                                          }
-                                          catch (std::exception& e)
-                                          {
-                                              error(e);
-                                          }
+                                          auto unknown = std::runtime_error("unknown error");
+                                          error(unknown);
                                       }
                                   });
         });
@@ -268,16 +267,23 @@ public:
     template <typename ReturnType> async::task<ReturnType> dispatch(handle_func_type<ReturnType>&& fn,
                                                                     async::propagation::token      context = {})
     {
-        auto promise = std::make_shared<async::task_completion_source<ReturnType>>();
-        this->enqueue<ReturnType>(
-            std::move(fn),
-            [promise](std::exception& e) {
-                promise->set_exception(std::current_exception());
-            },
-            [promise](ReturnType&& value) {
-                promise->set_value(std::move(value));
-            },
-            std::move(context));
+        auto promise   = std::make_shared<async::task_completion_source<ReturnType>>();
+        auto fn_holder = std::make_shared<handle_func_type<ReturnType>>(std::move(fn));
+        this->push([fn_holder = std::move(fn_holder), promise, context = std::move(context), this]() {
+            execution_context::pending(context);
+            async::awaitable_then((*fn_holder)(*this),
+                                  [fn_holder, promise](async::awaitable_result<ReturnType> result) {
+                                      try
+                                      {
+                                          promise->set_value(result());
+                                      }
+                                      catch (...)
+                                      {
+                                          promise->set_exception(std::current_exception());
+                                      }
+                                  });
+        });
+
         return promise->task();
     }
 
@@ -373,9 +379,9 @@ public:
         _delay(delay)
     { }
 
-    bool await_ready() const noexcept;
+    bool await_ready() const;
     bool await_suspend(std::coroutine_handle<> handle);
-    void await_resume() const noexcept;
+    void await_resume() const;
 };
 
 } // namespace fb

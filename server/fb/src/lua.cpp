@@ -3,6 +3,7 @@
 #include <async/awaitable_then.h>
 #include <async/propagation.h>
 #include <fb/async_executor.h>
+#include <fb/cancelled.h>
 #include <fb/context.h>
 #include <fb/execution_context.h>
 #include <fb/logger.h>
@@ -746,6 +747,8 @@ void context::fail(std::exception_ptr error, std::string_view where)
         std::rethrow_exception(error);
     }
     catch (const fb::lua::cancelled&)
+    { }
+    catch (const fb::cancelled&)
     { }
     catch (const fb::lua::reported_error&)
     { }

@@ -86,11 +86,13 @@ public:
         if (frame == nullptr || (frame->actor() == nullptr && frame->home() == nullptr))
             throw std::logic_error("a flow without a home cannot stop an actor");
 
+        execution_context::checkpoint();
         auto owner = target._owner.lock();
         if (owner == nullptr)
             co_return false;
 
-        auto child = frame->fork(owner);
+        auto ran   = false;
+        auto child = frame->teardown(owner);
         for (auto hop = size_t{0}; hop < MAX_HOPS; ++hop)
         {
             auto reached = std::optional<bool>{};
@@ -114,10 +116,14 @@ public:
             }
 
             if (reached.has_value())
-                co_return reached.value();
+            {
+                ran = reached.value();
+                break;
+            }
         }
 
-        co_return false;
+        execution_context::checkpoint();
+        co_return ran;
     }
 
 private:

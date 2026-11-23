@@ -4,6 +4,7 @@
 #include <async/awaitable_get.h>
 #include <fb/amqp_handler_registry.h>
 #include <fb/asio_task.h>
+#include <fb/cancelled.h>
 #include <fb/context.h>
 #include <fb/execution_context.h>
 #include <fb/http_client.h>
@@ -228,6 +229,8 @@ private:
                             if (success == false)
                                 socket->close();
                         }
+                        catch (const fb::cancelled&)
+                        { }
                         catch (std::exception& e)
                         {
                             fb::logger::fatal("{} [{:#x}]", e.what(), opcode);

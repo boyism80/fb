@@ -1,4 +1,5 @@
 #include <fb/amqp/queue.h>
+#include <fb/cancelled.h>
 #include <fb/context.h>
 #include <fb/execution_context.h>
 
@@ -112,6 +113,8 @@ void queue::invoke_async(const std::vector<uint8_t>& message)
             {
                 result();
             }
+            catch (const fb::cancelled&)
+            { }
             catch (std::exception& e)
             {
                 fb::logger::fatal("AMQP message processing error: {}", e.what());

@@ -145,12 +145,14 @@ public:
         if (frame == nullptr || (frame->actor() == nullptr && frame->home() == nullptr))
             throw std::logic_error("a flow without a home cannot call an actor");
 
+        execution_context::checkpoint();
         auto owner = this->_owner.lock();
         if (owner == nullptr)
             co_return answer_of<F>{};
 
         auto child   = frame->fork(owner);
         auto arrived = co_await ref::deliver(std::move(owner), this->_target, std::move(child), std::move(fn));
+        execution_context::checkpoint();
         if constexpr (std::is_void_v<result_of<F>>)
             co_return arrived.state == arrival::DONE;
         else
@@ -160,6 +162,7 @@ public:
     template <typename F>
     void post(F fn) const
     {
+        execution_context::checkpoint();
         auto owner = this->_owner.lock();
         if (owner == nullptr)
             return;
@@ -176,6 +179,8 @@ public:
                                   {
                                       std::ignore = result();
                                   }
+                                  catch (const fb::cancelled&)
+                                  { }
                                   catch (const std::exception& e)
                                   {
                                       fb::logger::fatal("actor post failed: {}", e.what());

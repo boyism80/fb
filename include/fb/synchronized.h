@@ -4,6 +4,7 @@
 // Microsoft cpp-async library
 #include <async/task.h>
 #include <async/task_completion_source.h>
+#include <fb/execution_context.h>
 
 #include <algorithm>
 #include <atomic>
@@ -483,10 +484,12 @@ public:
 
     async::task<async_write_guard> enter_write_async()
     {
+        execution_context::checkpoint();
         co_await this->_async_mutex.lock();
 
         try
         {
+            execution_context::checkpoint();
             co_return async_write_guard(*this, std::unique_lock(this->_sync_mutex), true);
         }
         catch (...)
@@ -498,10 +501,12 @@ public:
 
     async::task<async_read_guard> enter_read_async() const
     {
+        execution_context::checkpoint();
         co_await this->_async_mutex.lock_shared();
 
         try
         {
+            execution_context::checkpoint();
             co_return async_read_guard(*this, std::shared_lock(this->_sync_mutex), true);
         }
         catch (...)

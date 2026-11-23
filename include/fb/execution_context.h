@@ -27,6 +27,7 @@ public:
 
     static std::shared_ptr<execution_context>        create();
     [[nodiscard]] std::shared_ptr<execution_context> fork(std::shared_ptr<fb::actor::cell> actor) const;
+    [[nodiscard]] std::shared_ptr<execution_context> teardown(std::shared_ptr<fb::actor::cell> actor) const;
 
     [[nodiscard]] static std::shared_ptr<execution_context> current();
     [[nodiscard]] static std::shared_ptr<execution_context> active();
@@ -41,6 +42,9 @@ public:
     static void pending(async::propagation::token value);
 
     static void install_propagation_hooks(async_executor& executor);
+
+    static void        checkpoint();
+    [[nodiscard]] bool cancelled() const;
 
     [[nodiscard]] fb::thread* home() const;
     void                      home(fb::thread* value);
@@ -69,12 +73,13 @@ public:
 
 private:
     execution_context();
-    execution_context(std::shared_ptr<slot_storage> slots, std::shared_ptr<fb::actor::cell> actor);
+    execution_context(std::shared_ptr<slot_storage> slots, std::shared_ptr<fb::actor::cell> actor, bool teardown);
 
 private:
     std::shared_ptr<slot_storage>    _slots;
     fb::thread*                      _home = nullptr;
     std::shared_ptr<fb::actor::cell> _actor;
+    bool                             _teardown = false;
 };
 
 } // namespace fb

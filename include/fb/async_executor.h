@@ -3,6 +3,7 @@
 
 #include <async/awaitable_then.h>
 #include <async/propagation.h>
+#include <fb/cancelled.h>
 #include <fb/context.h>
 #include <fb/execution_context.h>
 #include <fb/hash.h>
@@ -107,6 +108,8 @@ protected:
                                               {
                                                   result();
                                               }
+                                              catch (const fb::cancelled&)
+                                              { }
                                               catch (const std::exception& e)
                                               {
                                                   fb::logger::warn(std::format("Timer callback error: {}", e.what()));
@@ -206,6 +209,8 @@ protected:
                                               {
                                                   result();
                                               }
+                                              catch (const fb::cancelled&)
+                                              { }
                                               catch (const std::exception& e)
                                               {
                                                   fb::logger::warn(std::format("Timer callback error: {}", e.what()));

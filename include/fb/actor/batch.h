@@ -125,6 +125,7 @@ template <typename T, typename F>
     if (frame == nullptr || (frame->actor() == nullptr && frame->home() == nullptr))
         throw std::logic_error("a flow without a home cannot call actors");
 
+    execution_context::checkpoint();
     auto answers = std::vector<std::optional<batch_answer<T, F>>>(targets.size());
     auto groups  = group(targets);
     auto here    = fb::thread::current();
@@ -144,18 +145,23 @@ template <typename T, typename F>
         auto child = frame->fork(nullptr);
         child->home(entry.first);
 
-        auto builder    = entry.first->template new_builder<void>();
-        builder.context = execution_context::token(child);
-        builder.func    = [&targets, &entry, &fn, &answers](fb::thread&) {
-            return call_group(targets, entry.second, fn, answers);
-        };
-        builder.on_error = [pending](std::exception&) {
-            pending->finish(std::current_exception());
-        };
-        builder.on_complete = [pending]() {
-            pending->finish(nullptr);
-        };
-        builder.enqueue();
+        auto guard = async::propagation::scoped_guard{async::propagation::token{}};
+        async::awaitable_then(entry.first->dispatch(
+                                  [&targets, &entry, &fn, &answers](fb::thread&) {
+                                      return call_group(targets, entry.second, fn, answers);
+                                  },
+                                  execution_context::token(child)),
+                              [pending](async::awaitable_result<void> result) {
+                                  try
+                                  {
+                                      result();
+                                      pending->finish(nullptr);
+                                  }
+                                  catch (...)
+                                  {
+                                      pending->finish(std::current_exception());
+                                  }
+                              });
     }
 
     auto failure = std::exception_ptr{};
@@ -177,6 +183,7 @@ template <typename T, typename F>
     if (remote > 0)
         co_await pending->done.task();
 
+    execution_context::checkpoint();
     if (failure == nullptr)
         failure = pending->error;
 
@@ -200,6 +207,7 @@ template <typename T, typename F>
     if (frame == nullptr || (frame->actor() == nullptr && frame->home() == nullptr))
         throw std::logic_error("a flow without a home cannot call actors");
 
+    execution_context::checkpoint();
     auto answers = std::vector<std::optional<batch_answer<T, F>>>(targets.size());
     auto groups  = group(targets);
     auto failure = std::exception_ptr{};
@@ -221,6 +229,7 @@ template <typename T, typename F>
     }
 
     co_await done.task();
+    execution_context::checkpoint();
     if (failure != nullptr)
         std::rethrow_exception(failure);
 

@@ -1,5 +1,6 @@
 #include <fb/thread.h>
 
+#include <fb/cancelled.h>
 #include <fb/execution_context.h>
 #include <fb/logger.h>
 
@@ -266,6 +267,8 @@ std::shared_ptr<fb::timer> fb::thread::settimer(fb::timer::handle_callback_type&
             {
                 co_await callback(fb::model::datetime::utc_now(), this->_thread.get_id());
             }
+            catch (const fb::cancelled&)
+            { }
             catch (std::exception& e)
             {
                 fb::logger::fatal("timer error in thread {} : {}", index, e.what());
@@ -317,20 +320,16 @@ void fb::thread::enqueue(handle_func_type<void>&&  fn,
                                       if (callback)
                                           callback();
                                   }
+                                  catch (const fb::cancelled&)
+                                  { }
                                   catch (std::exception& e)
                                   {
                                       error(e);
                                   }
                                   catch (...)
                                   {
-                                      try
-                                      {
-                                          std::rethrow_exception(std::current_exception());
-                                      }
-                                      catch (std::exception& e)
-                                      {
-                                          error(e);
-                                      }
+                                      auto unknown = std::runtime_error("unknown error");
+                                      error(unknown);
                                   }
                               });
     });
@@ -340,36 +339,31 @@ async::task<void> fb::thread::dispatch(handle_func_type<void>&& fn, async::propa
 {
     auto promise   = std::make_shared<async::task_completion_source<void>>();
     auto fn_holder = std::make_shared<handle_func_type<void>>(std::move(fn));
-    if (this->id() == std::this_thread::get_id())
-    {
-        auto guard = async::propagation::scoped_guard{execution_context::token(context)};
-        async::awaitable_then((*fn_holder)(*this), [fn_holder, promise](auto result) {
+    auto start     = [fn_holder, promise, this]() {
+        async::awaitable_then((*fn_holder)(*this), [fn_holder, promise](async::awaitable_result<void> result) {
             try
             {
                 result();
                 promise->set_value();
             }
-            catch (std::exception& e)
+            catch (...)
             {
                 promise->set_exception(std::current_exception());
             }
-            catch (...)
-            {
-                promise->set_exception(std::make_exception_ptr(std::runtime_error("unknown error")));
-            }
         });
+    };
+
+    if (this->id() == std::this_thread::get_id())
+    {
+        auto guard = async::propagation::scoped_guard{execution_context::token(context)};
+        start();
     }
     else
     {
-        this->enqueue(
-            std::move(*fn_holder),
-            [promise](std::exception& e) {
-                promise->set_exception(std::current_exception());
-            },
-            [promise]() {
-                promise->set_value();
-            },
-            std::move(context));
+        this->push([start, context = std::move(context)]() {
+            execution_context::pending(context);
+            start();
+        });
     }
 
     return promise->task();
@@ -380,8 +374,9 @@ fb::thread_switch_awaiter fb::thread::switching()
     return fb::thread_switch_awaiter(this);
 }
 
-bool fb::thread_switch_awaiter::await_ready() const noexcept
+bool fb::thread_switch_awaiter::await_ready() const
 {
+    execution_context::checkpoint();
     if (this->_target == nullptr)
         return true;
 
@@ -413,8 +408,10 @@ bool fb::thread_switch_awaiter::await_suspend(std::coroutine_handle<> handle)
     return target->try_push(fn);
 }
 
-void fb::thread_switch_awaiter::await_resume() const noexcept
-{ }
+void fb::thread_switch_awaiter::await_resume() const
+{
+    execution_context::checkpoint();
+}
 
 std::thread::id fb::thread::id() const
 {

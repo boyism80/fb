@@ -3,6 +3,7 @@
 
 #include <fb/async_executor.h>
 #include <fb/config.h>
+#include <fb/execution_context.h>
 #include <fb/model/datetime.h>
 #include <fb/stream.h>
 #include <fb/stream_reader.h>
@@ -482,6 +483,7 @@ public:
 
     template <typename T> async::task<T> get(std::string_view service, std::string_view path)
     {
+        execution_context::checkpoint();
         auto thread = this->_executor.threads.current();
         auto fault  = this->fault(service);
         if (fault == FAULT::UNREACHABLE)
@@ -592,6 +594,7 @@ public:
     template <typename Request> [[nodiscard]] async::task<typename response_of<Request>::type>
     post(std::string_view service, std::string_view path, const Request& request)
     {
+        execution_context::checkpoint();
         auto thread = this->_executor.threads.current();
         auto fault  = this->fault(path);
         if (fault == FAULT::NONE)
@@ -679,6 +682,7 @@ public:
     /// <returns>A task representing the asynchronous operation.</returns>
     async::task<void> post(std::string_view url, std::string_view path, const fb::stream& data)
     {
+        execution_context::checkpoint();
         auto url_str  = std::string(url);
         auto path_str = std::string(path);
         auto thread   = this->_executor.threads.current();
