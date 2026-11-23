@@ -21,8 +21,6 @@ character::options::options(character& owner) :
 
 bool character::options::enabled(OPTION key) const
 {
-    this->_owner.assert_thread();
-
     auto opt = static_cast<uint8_t>(key);
     if (opt == 0 || opt > static_cast<uint8_t>(OPTION::VISIBLE_HELMET))
         throw std::runtime_error(std::format("invalid setting key : {:#x}", opt));
@@ -48,8 +46,6 @@ void character::options::load(const fb::protocol::internal::Option& row)
 
 async::task<bool> character::options::change(std::vector<std::pair<OPTION, bool>> changes)
 {
-    this->_owner.assert_thread();
-
     auto weak    = this->_owner.weak_from_this_as<character>();
     auto world   = this->_owner.world();
     auto uid     = this->_owner.id;
@@ -119,8 +115,6 @@ async::task<bool> character::options::change(std::vector<std::pair<OPTION, bool>
 
 void character::options::assign(OPTION key, bool value, bool notify)
 {
-    this->_owner.assert_thread();
-
     auto opt = static_cast<uint8_t>(key);
     if (opt == 0 || opt > static_cast<uint8_t>(OPTION::VISIBLE_HELMET))
         return;

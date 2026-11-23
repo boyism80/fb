@@ -16,28 +16,22 @@ character::clan::clan(character& owner) :
 
 const std::optional<uint32_t>& character::clan::id() const
 {
-    this->_owner.assert_thread();
     return this->_id;
 }
 
 void character::clan::id(std::optional<uint32_t> value)
 {
-    this->_owner.assert_thread();
     this->_id = value;
 }
 
 void character::clan::reset()
 {
-    this->_owner.assert_thread();
-
     this->_id.reset();
     this->_owner.update_external();
 }
 
 async::task<void> character::clan::leave(std::string message)
 {
-    this->_owner.assert_thread();
-
     this->reset();
     this->_owner.message(message, MESSAGE_TYPE::NOTIFY);
     co_await this->on_changed();
@@ -45,8 +39,6 @@ async::task<void> character::clan::leave(std::string message)
 
 async::task<void> character::clan::on_changed()
 {
-    this->_owner.assert_thread();
-
     auto lua = this->_owner.server.lua.open("scripts/interaction.lua", "on_clan_changed");
     if (lua)
     {
@@ -57,8 +49,6 @@ async::task<void> character::clan::on_changed()
 
 async::task<std::optional<bool>> character::clan::deposit(uint64_t amount)
 {
-    this->_owner.assert_thread();
-
     if (this->_id.has_value() == false)
         co_return false;
 
@@ -68,8 +58,6 @@ async::task<std::optional<bool>> character::clan::deposit(uint64_t amount)
 
 async::task<std::optional<bool>> character::clan::withdraw(uint64_t amount)
 {
-    this->_owner.assert_thread();
-
     if (this->_id.has_value() == false)
         co_return false;
 
@@ -92,8 +80,6 @@ async::task<std::optional<bool>> character::clan::transfer_money(uint32_t clan_i
                                                                  int64_t  clan_delta,
                                                                  int64_t  money_delta)
 {
-    this->_owner.assert_thread();
-
     auto hold             = money_delta < 0 ? static_cast<uint64_t>(-money_delta) : uint64_t{0};
     auto weak             = this->_owner.weak_from_this_as<character>();
     auto world            = this->_owner.world();
@@ -121,8 +107,6 @@ async::task<std::optional<bool>> character::clan::transfer_money(uint32_t clan_i
 
 async::task<void> character::clan::settle_money(uint64_t request_id)
 {
-    this->_owner.assert_thread();
-
     auto request = this->_owner.unsettled.find(request_id);
     if (request == nullptr)
         co_return;
@@ -141,8 +125,6 @@ async::task<void> character::clan::settle_money(uint64_t request_id)
 
 void character::clan::complete_money(uint64_t request_id, bool applied)
 {
-    this->_owner.assert_thread();
-
     auto request = this->_owner.unsettled.find(request_id);
     if (request == nullptr)
         return;
@@ -167,8 +149,6 @@ async::task<bool> character::clan::map(std::shared_ptr<fb::game::map>      map,
                                        uint64_t                            money,
                                        uint64_t                            clan_money)
 {
-    this->_owner.assert_thread();
-
     auto detail          = Json::Value{Json::objectValue};
     detail["clan_delta"] = static_cast<Json::Int64>(clan_money);
 
@@ -202,8 +182,6 @@ async::task<bool> character::clan::map(std::shared_ptr<fb::game::map>      map,
 
 async::task<void> character::clan::settle_fee(uint64_t request_id)
 {
-    this->_owner.assert_thread();
-
     auto request = this->_owner.unsettled.find(request_id);
     if (request == nullptr || request->in_flight)
         co_return;

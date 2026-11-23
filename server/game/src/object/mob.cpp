@@ -366,8 +366,6 @@ async::task<void> mob::action(fb::model::datetime now)
 
 async::task<void> mob::attack(DURATION duration, std::shared_ptr<fb::game::life> victim)
 {
-    this->assert_thread();
-
     auto& model = this->model();
     auto  path  = std::format("scripts/mob/{}.lua", model.id);
     auto  lua   = this->server.lua.open(path, "on_mob_attack");
@@ -388,22 +386,16 @@ async::task<void> mob::attack(DURATION duration, std::shared_ptr<fb::game::life>
 
 const fb::model::datetime& mob::action_time() const
 {
-    this->assert_thread();
-
     return this->_action_time;
 }
 
 void mob::action_time(const fb::model::datetime& dt)
 {
-    this->assert_thread();
-
     this->_action_time = dt;
 }
 
 std::shared_ptr<life> mob::target() const
 {
-    this->assert_thread();
-
     auto shared = this->_target.here();
     if (shared == nullptr || this->targetable(*shared) == false)
         return nullptr;
@@ -413,29 +405,21 @@ std::shared_ptr<life> mob::target() const
 
 void mob::target(std::shared_ptr<life> value)
 {
-    this->assert_thread();
-
     this->_target = this->server.actors.address(value);
 }
 
 std::shared_ptr<life> mob::oblivion() const
 {
-    this->assert_thread();
-
     return this->_oblivion.here();
 }
 
 void mob::oblivion(std::shared_ptr<life> value)
 {
-    this->assert_thread();
-
     this->_oblivion = this->server.actors.address(value);
 }
 
 bool mob::targetable(const life& target) const
 {
-    this->assert_thread();
-
     if (target.map() != this->map() || target.alive() == false)
         return false;
 
@@ -447,8 +431,6 @@ bool mob::targetable(const life& target) const
 
 bool mob::near_target(const std::shared_ptr<fb::game::life>& target, DIRECTION& out) const
 {
-    this->assert_thread();
-
     if (target == nullptr)
         return false;
 
@@ -467,7 +449,6 @@ bool mob::near_target(const std::shared_ptr<fb::game::life>& target, DIRECTION& 
 
 async::task<bool> mob::move_step(const fb::model::point16_t& position)
 {
-    this->assert_thread();
     auto x_axis = random(0, 1) == 1;
     if (x_axis)
     {
@@ -503,8 +484,6 @@ async::task<bool> mob::move_step(const fb::model::point16_t& position)
 
 async::task<void> mob::AI(const fb::model::datetime& now)
 {
-    this->assert_thread();
-
     if (this->_action_busy)
         co_return;
 
@@ -515,15 +494,11 @@ async::task<void> mob::AI(const fb::model::datetime& now)
 
 bool mob::available() const
 {
-    this->assert_thread();
-
     return this->alive() && this->_hidden == false;
 }
 
 uint64_t mob::normal_attack_damage(MOB_SIZE size) const
 {
-    this->assert_thread();
-
     auto& model = this->model();
     if (model.damage.max <= model.damage.min)
         return model.damage.max;
@@ -534,7 +509,6 @@ uint64_t mob::normal_attack_damage(MOB_SIZE size) const
 
 void mob::kill(DESTROY_TYPE destroy_type)
 {
-    this->assert_thread();
     // Destroy must be awaited by the caller (die / ride).
     life::kill(destroy_type);
 }
@@ -547,8 +521,6 @@ async::task<void> mob::damage_to(const damage_list& targets)
 
 async::task<void> mob::damage_to(const damage_list& targets, const damage_opts& opts)
 {
-    this->assert_thread();
-
     // Damage is always applied as this mob (not redirected to owner).
     auto settle = this->damage_targets(targets, opts, this->shared_from_this_as<life>());
     co_await this->settle_character_deaths(settle.dead_characters, this->shared_from_this_as<life>());
@@ -640,8 +612,6 @@ async::task<void> mob::drop_held_items(std::vector<uint32_t>& oids)
 
 async::task<void> mob::drop_items()
 {
-    this->assert_thread();
-
     auto  oids     = std::vector<uint32_t>{};
     auto& model    = this->model();
     auto& position = this->position();
@@ -656,8 +626,6 @@ async::task<void> mob::drop_items()
 
 async::task<void> mob::die()
 {
-    this->assert_thread();
-
     if (this->_spawn_type == spawn_type::SUMMONED)
     {
         this->detach_owner();
@@ -674,8 +642,6 @@ async::task<void> mob::die()
 
 async::task<void> mob::destroy(DESTROY_TYPE destroy_type)
 {
-    this->assert_thread();
-
     if (this->_destroying)
     {
         co_await object::destroy(destroy_type);
@@ -790,7 +756,6 @@ bool mob::cover_blocks_move(const fb::game::map&        map,
 
 async::task<bool> mob::move(DIRECTION direction)
 {
-    this->assert_thread();
     auto map = this->map();
     if (map == nullptr)
         co_return false;
@@ -818,13 +783,11 @@ async::task<bool> mob::move(DIRECTION direction)
 
 const std::vector<std::shared_ptr<fb::game::item>>& mob::items() const
 {
-    this->assert_thread();
     return this->_items;
 }
 
 bool mob::push_item(std::shared_ptr<fb::game::item> item)
 {
-    this->assert_thread();
     if (this->_items.size() >= CONTAINER_CAPACITY)
         return false;
 
@@ -844,7 +807,6 @@ bool mob::hidden(const fb::game::object& target) const
 
 void mob::hidden(bool enabled)
 {
-    this->assert_thread();
     if (this->_hidden == enabled)
         return;
 
@@ -880,7 +842,6 @@ bool mob::portrait() const
 
 bool mob::add_part(const std::shared_ptr<mob>& part)
 {
-    this->assert_thread();
     if (part == nullptr || part.get() == this)
         return false;
 
@@ -900,7 +861,6 @@ bool mob::add_part(const std::shared_ptr<mob>& part)
 
 mob::parts_vector_t mob::parts() const
 {
-    this->assert_thread();
     auto result = parts_vector_t{};
     result.reserve(this->_parts.size());
     for (auto& weak : this->_parts)
@@ -915,13 +875,11 @@ mob::parts_vector_t mob::parts() const
 
 std::shared_ptr<mob> mob::body() const
 {
-    this->assert_thread();
     return this->_body.lock();
 }
 
 bool mob::has_parts() const
 {
-    this->assert_thread();
     return this->_parts.empty() == false;
 }
 
@@ -932,25 +890,21 @@ bool mob::sums_parts_hp() const
 
 void mob::parts_mode(MOB_PARTS_MODE mode)
 {
-    this->assert_thread();
     this->_parts_mode = mode;
 }
 
 MOB_PARTS_MODE mob::parts_mode() const
 {
-    this->assert_thread();
     return this->_parts_mode;
 }
 
 uint64_t mob::total_exp() const
 {
-    this->assert_thread();
     return this->model().exp;
 }
 
 void mob::unlink_part(mob& part)
 {
-    this->assert_thread();
     auto remaining = this->stat.hp();
     for (auto it = this->_parts.begin(); it != this->_parts.end();)
     {
@@ -967,8 +921,6 @@ void mob::unlink_part(mob& part)
 
 void mob::hit(uint64_t value, const std::shared_ptr<life>& attacker, const damage_opts& opts, damage_settle& settle)
 {
-    this->assert_thread();
-
     // Assembly part: PARTS mode settles the part on its own death;
     // BODY mode treats the part as a hitbox (damage already went to body).
     auto body = this->body();
@@ -1044,8 +996,6 @@ void mob::notify_damage(const std::shared_ptr<life>& attacker, uint64_t amount)
 
 void mob::provoke(std::shared_ptr<life> target)
 {
-    this->assert_thread();
-
     if (this->_ai_strategy == nullptr)
     {
         this->target(target);

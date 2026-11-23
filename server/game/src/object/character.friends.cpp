@@ -21,13 +21,11 @@ character::friends::friends(character& owner) :
 
 const std::vector<friend_entry>& character::friends::entries() const
 {
-    this->_owner.assert_thread();
     return this->_entries;
 }
 
 void character::friends::load(std::vector<friend_entry> value, uint64_t revision)
 {
-    this->_owner.assert_thread();
     if (revision < this->_revision)
         return;
 
@@ -38,15 +36,12 @@ void character::friends::load(std::vector<friend_entry> value, uint64_t revision
 
 uint64_t character::friends::next_revision()
 {
-    this->_owner.assert_thread();
     this->_sent_revision = std::max(this->_owner.server.ids.next(), this->_sent_revision + 1);
     return this->_sent_revision;
 }
 
 void character::friends::update(uint32_t uid, std::string_view name, bool mutual)
 {
-    this->_owner.assert_thread();
-
     for (auto& entry : this->_entries)
     {
         if (entry.uid == uid)
@@ -60,7 +55,6 @@ void character::friends::update(uint32_t uid, std::string_view name, bool mutual
 
 bool character::friends::is_mutual(uint32_t uid) const
 {
-    this->_owner.assert_thread();
     for (auto& entry : this->_entries)
     {
         if (entry.uid == uid)
@@ -72,7 +66,6 @@ bool character::friends::is_mutual(uint32_t uid) const
 
 bool character::friends::is_mutual(std::string_view name) const
 {
-    this->_owner.assert_thread();
     for (auto& entry : this->_entries)
     {
         if (entry.name == name)
@@ -84,7 +77,6 @@ bool character::friends::is_mutual(std::string_view name) const
 
 bool character::friends::has_mutual() const
 {
-    this->_owner.assert_thread();
     for (auto& entry : this->_entries)
     {
         if (entry.mutual)
@@ -96,8 +88,6 @@ bool character::friends::has_mutual() const
 
 async::task<bool> character::friends::broadcast(std::string_view message, MESSAGE_TYPE type, bool mutual_only)
 {
-    this->_owner.assert_thread();
-
     auto message_str = std::string(message);
     auto to_uids     = std::vector<uint32_t>{};
     auto locals      = std::vector<fb::actor::ref<character>>{};
@@ -156,6 +146,5 @@ async::task<bool> character::friends::broadcast(std::string_view message, MESSAG
 
 void character::friends::sync(uint8_t enabled)
 {
-    this->_owner.assert_thread();
     this->_owner.listener.on_friends_sync(this->_owner, enabled);
 }

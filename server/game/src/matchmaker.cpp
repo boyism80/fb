@@ -184,22 +184,16 @@ bool matchmaker::on_ticket_removed(uint64_t ticket_id)
 
 bool matchmaker::queued() const
 {
-    this->owner.assert_thread();
-
     return this->_ticket.has_value() || this->_enqueuing;
 }
 
 bool matchmaker::enqueuing() const
 {
-    this->owner.assert_thread();
-
     return this->_enqueuing;
 }
 
 std::optional<uint64_t> matchmaker::ticket_id() const
 {
-    this->owner.assert_thread();
-
     if (!this->_ticket.has_value())
         return std::nullopt;
 
@@ -208,16 +202,12 @@ std::optional<uint64_t> matchmaker::ticket_id() const
 
 void matchmaker::begin_enqueue()
 {
-    this->owner.assert_thread();
-
     this->_enqueuing = true;
     this->touch();
 }
 
 void matchmaker::set_ticket(uint32_t match_type, uint64_t ticket_id)
 {
-    this->owner.assert_thread();
-
     this->_enqueuing = false;
     this->_ticket    = ticket_state{
            .match_type = match_type,
@@ -229,8 +219,6 @@ void matchmaker::set_ticket(uint32_t match_type, uint64_t ticket_id)
 
 void matchmaker::clear_ticket()
 {
-    this->owner.assert_thread();
-
     this->_enqueuing = false;
     this->_ticket    = std::nullopt;
 }
@@ -267,8 +255,6 @@ async::task<void> matchmaker::discard_leftover_ticket()
 
 bool matchmaker::reconcile_due(std::chrono::steady_clock::time_point now) const
 {
-    this->owner.assert_thread();
-
     if (this->_reconciling || this->_enqueuing)
         return false;
 
@@ -280,8 +266,6 @@ bool matchmaker::reconcile_due(std::chrono::steady_clock::time_point now) const
 
 async::task<void> matchmaker::reconcile()
 {
-    this->owner.assert_thread();
-
     if (this->_reconciling || this->_enqueuing)
         co_return;
 
@@ -405,8 +389,6 @@ async::task<std::optional<std::string>> matchmaker::request_dequeue(ticket_state
 
 async::task<void> matchmaker::dequeue()
 {
-    this->owner.assert_thread();
-
     auto ticket = this->take_ticket();
     if (ticket.has_value() == false)
         co_return;
@@ -427,8 +409,6 @@ async::task<void> matchmaker::dequeue()
 
 async::task<void> matchmaker::drop_ticket(std::string reason)
 {
-    this->owner.assert_thread();
-
     auto ticket = this->take_ticket();
     if (ticket.has_value() == false)
         co_return;
@@ -469,7 +449,6 @@ async::task<void> matchmaker::notify_dequeued(ticket_state ticket, std::string r
 
 async::task<void> matchmaker::confirm(uint64_t match_id)
 {
-    this->owner.assert_thread();
     this->touch();
 
     auto world        = this->owner.world();
@@ -515,8 +494,6 @@ async::task<void> matchmaker::confirm(uint64_t match_id)
 
 async::task<bool> matchmaker::on_proposed(uint64_t match_id, uint64_t ticket_id)
 {
-    this->owner.assert_thread();
-
     auto current = this->ticket_id();
     if (this->queued() == false)
     {
@@ -560,8 +537,6 @@ async::task<bool> matchmaker::on_proposed(uint64_t match_id, uint64_t ticket_id)
 
 async::task<void> matchmaker::decline(uint64_t match_id)
 {
-    this->owner.assert_thread();
-
     auto world        = this->owner.world();
     auto character_id = this->owner.id;
     auto weak         = this->owner.weak_from_this_as<character>();
@@ -618,8 +593,6 @@ async::task<void> matchmaker::decline(uint64_t match_id)
 
 async::task<void> matchmaker::enqueue(uint32_t match_type)
 {
-    this->owner.assert_thread();
-
     if (!fb::config<std::optional<uint32_t>>("world"))
         throw std::runtime_error("교차 서버에서는 매치메이킹을 등록할 수 없습니다.");
 

@@ -60,14 +60,12 @@ life::batch_update_guard life::batch_update()
 life::batch_update_guard::batch_update_guard(life& owner) :
     _owner(owner)
 {
-    this->_owner.assert_thread();
     this->_owner._batch_mode     = true;
     this->_owner._pending_update = UPDATE_STATE_LEVEL::MINIMUM;
 }
 
 life::batch_update_guard::~batch_update_guard()
 {
-    this->_owner.assert_thread();
     this->_owner._batch_mode = false;
     if (this->_owner._pending_update != UPDATE_STATE_LEVEL::MINIMUM)
     {
@@ -79,21 +77,16 @@ life::batch_update_guard::~batch_update_guard()
 
 void life::kill(DESTROY_TYPE destroy_type)
 {
-    this->assert_thread();
     this->stat.hp(0, false);
 }
 
 void life::handle_death(std::shared_ptr<fb::game::object> killer)
-{
-    this->assert_thread();
-}
+{ }
 
 life::damage_settle life::damage_targets(const damage_list&    targets,
                                          const damage_opts&    opts,
                                          std::shared_ptr<life> attacker)
 {
-    this->assert_thread();
-
     auto settle = damage_settle{};
 
     for (auto& [target, value] : targets)
@@ -109,14 +102,11 @@ life::damage_settle life::damage_targets(const damage_list&    targets,
 
 void life::hit(uint64_t value, const std::shared_ptr<life>& attacker, const damage_opts& opts, damage_settle& settle)
 {
-    this->assert_thread();
     this->stat.damage(value, attacker, opts.critical, opts.rate, opts.physical, opts.fixed, opts.notify);
 }
 
 async::task<void> life::settle_deaths(mob_vector dead)
 {
-    this->assert_thread();
-
     auto groups = std::unordered_map<uint32_t, mob_vector>{};
     for (auto& m : dead)
     {
@@ -180,7 +170,6 @@ async::task<void> life::damage_to(const damage_list& targets)
 
 async::task<void> life::damage_to(const damage_list& targets, const damage_opts& opts)
 {
-    this->assert_thread();
     auto settle = this->damage_targets(targets, opts, this->shared_from_this_as<life>());
     co_await this->invoke_on_mob_damaged(targets);
     co_await this->settle_character_deaths(settle.dead_characters, this->shared_from_this_as<life>());
@@ -192,7 +181,6 @@ async::task<void> life::damage_to(const damage_list& targets, const damage_opts&
 
 async::task<void> life::damage(uint64_t value, const damage_opts& opts)
 {
-    this->assert_thread();
     auto settle = this->damage_targets(
         {
             {this->shared_from_this_as<life>(), value}
@@ -208,7 +196,6 @@ async::task<void> life::damage(uint64_t value, const damage_opts& opts)
 
 async::task<void> life::settle_character_deaths(const character_vector& dead, std::shared_ptr<life> killer)
 {
-    this->assert_thread();
     for (auto& ch : dead)
     {
         if (ch == nullptr)
@@ -233,8 +220,6 @@ async::task<void> life::settle_character_deaths(const character_vector& dead, st
 
 async::task<void> life::invoke_on_mob_damaged(const damage_list& targets)
 {
-    this->assert_thread();
-
     auto attacker = this->shared_from_this_as<life>();
     for (auto& [target, value] : targets)
     {
@@ -269,7 +254,6 @@ async::task<void> life::invoke_on_mob_damaged(const damage_list& targets)
 
 async::task<void> life::attack(DURATION duration, std::shared_ptr<life> victim)
 {
-    this->assert_thread();
     if (this->_map == nullptr)
         co_return;
 
@@ -304,20 +288,16 @@ void life::on_swing(uint32_t attack_count)
 
 uint64_t life::exp() const
 {
-    this->assert_thread();
     return this->model().exp;
 }
 
 bool life::alive() const
 {
-    this->assert_thread();
     return this->stat.hp() != 0;
 }
 
 bool life::active(fb::game::spell& spell, std::string_view message)
 {
-    this->assert_thread();
-
     auto& model = spell.model();
     auto  path  = std::format("scripts/spell/{}.lua", model.id);
     auto  func  = "on_cast";
@@ -338,7 +318,6 @@ bool life::active(fb::game::spell& spell, std::string_view message)
 
 bool life::active(fb::game::spell& spell, uint32_t oid)
 {
-    this->assert_thread();
     if (this->_map == nullptr)
         return false;
 
@@ -351,7 +330,6 @@ bool life::active(fb::game::spell& spell, uint32_t oid)
 
 bool life::active(fb::game::spell& spell, fb::game::object& to)
 {
-    this->assert_thread();
     auto& model = spell.model();
     auto  path  = std::format("scripts/spell/{}.lua", model.id);
     auto  func  = "on_cast";
@@ -382,7 +360,6 @@ bool life::active(fb::game::spell& spell, fb::game::object& to)
 
 bool life::active(fb::game::spell& spell)
 {
-    this->assert_thread();
     auto& model = spell.model();
     auto  path  = std::format("scripts/spell/{}.lua", model.id);
     auto  func  = "on_cast";
@@ -407,8 +384,6 @@ void life::action(ACTION action, DURATION duration, uint8_t sound)
 
 bool life::calculate_critical(life& you) const
 {
-    this->assert_thread();
-
 #if defined DEBUG || defined _DEBUG
     return true;
 #else
@@ -418,8 +393,6 @@ bool life::calculate_critical(life& you) const
 
 bool life::calculate_miss(life& you) const
 {
-    this->assert_thread();
-
 #if defined DEBUG || defined _DEBUG
     return false;
 #else
@@ -429,7 +402,6 @@ bool life::calculate_miss(life& you) const
 
 uint64_t life::calculate_damage(uint64_t value, const life& target, bool critical, float rate, bool physical) const
 {
-    this->assert_thread();
     auto def = physical ? static_cast<int>(target.stat.phydef()) : -static_cast<int>(target.stat.magdef());
     auto n   = (100 - def) / 10;
     auto defensive_percent = -125 + (n * (2 * 14.75f - (n - 1) / 2.0f)) / 2.0f;
@@ -456,7 +428,6 @@ uint32_t life::damage_rate() const
 
 void life::damage_rate(uint32_t value)
 {
-    this->assert_thread();
     this->_damage_rate = value;
 }
 
@@ -467,7 +438,6 @@ uint32_t life::skill_damage_rate() const
 
 void life::skill_damage_rate(uint32_t value)
 {
-    this->assert_thread();
     this->_skill_damage_rate = value;
 }
 
@@ -478,13 +448,11 @@ uint32_t life::damage_derate() const
 
 void life::damage_derate(uint32_t value)
 {
-    this->assert_thread();
     this->_damage_derate = value;
 }
 
 void life::paralysis(bool value)
 {
-    this->assert_thread();
     this->_paralysis = value;
 }
 
@@ -495,7 +463,6 @@ bool life::paralysis() const
 
 void life::invincible(bool value)
 {
-    this->assert_thread();
     this->_invincible = value;
 }
 
@@ -506,7 +473,6 @@ bool life::invincible() const
 
 void life::cover(bool value)
 {
-    this->assert_thread();
     this->_cover = value;
 }
 
@@ -517,7 +483,6 @@ bool life::cover() const
 
 void life::delirious(bool value)
 {
-    this->assert_thread();
     this->_delirious = value;
 }
 
@@ -528,8 +493,6 @@ bool life::delirious() const
 
 void life::chat(std::string_view message, CHAT_TYPE chat_type, bool decorate)
 {
-    this->assert_thread();
-
     if (this->_delirious)
         object::chat(fb::delirious(message), chat_type, decorate);
     else

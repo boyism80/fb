@@ -24,8 +24,6 @@ const std::optional<character::home::spot>& character::home::pinned() const
 
 bool character::home::pin()
 {
-    this->_owner.assert_thread();
-
     auto map = this->_owner.map();
     if (map == nullptr)
         return false;
@@ -36,13 +34,11 @@ bool character::home::pin()
 
 void character::home::unpin()
 {
-    this->_owner.assert_thread();
     this->_spot = std::nullopt;
 }
 
 void character::home::restore(uint32_t map, const fb::model::point16_t& position)
 {
-    this->_owner.assert_thread();
     if (fb::config<std::optional<uint32_t>>("world"))
         return;
 
@@ -51,8 +47,6 @@ void character::home::restore(uint32_t map, const fb::model::point16_t& position
 
 async::task<bool> character::home::recall()
 {
-    this->_owner.assert_thread();
-
     auto dest = this->_spot.has_value() ? this->_owner.server.maps.find(this->_spot->map) : nullptr;
     if (fb::config<std::optional<uint32_t>>("world"))
     {

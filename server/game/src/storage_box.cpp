@@ -106,8 +106,6 @@ bool storage_box::expired(const entry& box, const fb::model::datetime& now)
 
 std::vector<storage_box::box_dto> storage_box::to_save_dtos(uint32_t user_id, const fb::model::datetime& now) const
 {
-    this->_owner.assert_thread();
-
     auto dtos = std::vector<box_dto>{};
     dtos.reserve(this->_entries.size());
     for (const auto& [id, box] : this->_entries)
@@ -123,8 +121,6 @@ std::vector<storage_box::box_dto> storage_box::to_save_dtos(uint32_t user_id, co
 
 void storage_box::load(const std::vector<box_dto>& boxes, const std::vector<uint32_t>& archived)
 {
-    this->_owner.assert_thread();
-
     this->_entries.clear();
     this->_sequence = 1;
 
@@ -146,8 +142,6 @@ void storage_box::load(const std::vector<box_dto>& boxes, const std::vector<uint
 
 void storage_box::add(const std::vector<entry>& entries)
 {
-    this->_owner.assert_thread();
-
     for (const auto& box : entries)
     {
         if (box.system_storage_box_id.has_value())
@@ -198,8 +192,6 @@ void storage_box::add(const std::vector<entry>& entries)
 
 bool storage_box::contains_system_box(uint32_t system_storage_box_id) const
 {
-    this->_owner.assert_thread();
-
     return std::any_of(this->_entries.cbegin(), this->_entries.cend(), [&](const auto& pair) {
         return pair.second.system_storage_box_id.has_value() &&
                pair.second.system_storage_box_id.value() == system_storage_box_id;
@@ -227,8 +219,6 @@ const char* storage_box::result_name(receive_result result)
 
 async::task<storage_box::receive_result> storage_box::receive_reward(uint32_t entry_id)
 {
-    this->_owner.assert_thread();
-
     auto it = this->_entries.find(entry_id);
     if (it == this->_entries.end())
     {
@@ -292,6 +282,5 @@ async::task<storage_box::receive_result> storage_box::receive_reward(uint32_t en
 
 const storage_box::entry_map& storage_box::entries() const
 {
-    this->_owner.assert_thread();
     return this->_entries;
 }

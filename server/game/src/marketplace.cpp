@@ -69,8 +69,6 @@ marketplace::marketplace(character& owner) :
 async::task<marketplace::listing>
 marketplace::list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t price, uint16_t expire_hours)
 {
-    this->_owner.assert_thread();
-
     auto weak = this->_owner.weak_from_this_as<fb::game::character>();
     if (weak.expired())
         throw std::runtime_error(_TEXT(MESSAGE_MARKETPLACE_CHARACTER_EXPIRED));
@@ -226,8 +224,6 @@ marketplace::list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t pric
 
 async::task<bool> marketplace::cancel(uint64_t id)
 {
-    this->_owner.assert_thread();
-
     // Log before API call
     auto log_data_before            = Json::Value();
     log_data_before["character_id"] = static_cast<Json::Int64>(this->_owner.id);
@@ -271,8 +267,6 @@ async::task<bool> marketplace::cancel(uint64_t id)
 
 async::task<uint32_t> marketplace::clear()
 {
-    this->_owner.assert_thread();
-
     auto weak = this->_owner.weak_from_this_as<fb::game::character>();
     auto req  = mp_reqs::ClearListings{this->_owner.id};
     auto resp = mp_resp::ClearListings{};
@@ -294,8 +288,6 @@ async::task<uint32_t> marketplace::clear()
 
 async::task<marketplace::listing> marketplace::purchase(uint64_t listing_id, uint16_t purchase_count)
 {
-    this->_owner.assert_thread();
-
     // Get listing info first (needed for price validation and timeout recovery)
     auto weak        = this->_owner.weak_from_this_as<fb::game::character>();
     auto listing_ids = std::vector<uint64_t>{listing_id};
@@ -437,8 +429,6 @@ async::task<marketplace::listing> marketplace::purchase(uint64_t listing_id, uin
 
 async::task<marketplace::search_result> marketplace::search(const search_option& option)
 {
-    this->_owner.assert_thread();
-
     auto weak = this->_owner.weak_from_this_as<fb::game::character>();
     auto resp = mp_resp::Search{};
     try
@@ -500,8 +490,6 @@ async::task<marketplace::search_result> marketplace::search(const search_option&
 async::task<std::vector<marketplace::listing>> marketplace::get_listings(const std::vector<uint64_t>& listing_ids,
                                                                          uint32_t                     buyer_id)
 {
-    this->_owner.assert_thread();
-
     if (listing_ids.empty())
         co_return std::vector<marketplace::listing>{};
 
@@ -576,8 +564,6 @@ async::task<std::vector<marketplace::listing>> marketplace::get_listings(const s
 
 async::task<void> marketplace::settle_list(uint64_t listing_id)
 {
-    this->_owner.assert_thread();
-
     auto request = this->_owner.unsettled.find(listing_id);
     if (request == nullptr)
         co_return;
@@ -637,8 +623,6 @@ async::task<void> marketplace::settle_list(uint64_t listing_id)
 
 async::task<void> marketplace::settle_purchase(uint64_t purchase_id)
 {
-    this->_owner.assert_thread();
-
     auto request = this->_owner.unsettled.find(purchase_id);
     if (request == nullptr)
         co_return;

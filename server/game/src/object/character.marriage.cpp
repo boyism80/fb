@@ -22,32 +22,26 @@ character::marriage::marriage(character& owner) :
 
 const std::optional<uint32_t>& character::marriage::spouse_id() const
 {
-    this->_owner.assert_thread();
     return this->_spouse_id;
 }
 
 const std::string& character::marriage::spouse_name() const
 {
-    this->_owner.assert_thread();
     return this->_spouse_name;
 }
 
 uint32_t character::marriage::divorce_count() const
 {
-    this->_owner.assert_thread();
     return this->_divorce_count;
 }
 
 bool character::marriage::remarryable() const
 {
-    this->_owner.assert_thread();
     return this->_spouse_id.has_value() == false && this->_owner.server.now() >= this->_remarriage_after;
 }
 
 std::optional<std::string> character::marriage::refusal(const character& target) const
 {
-    this->_owner.assert_thread();
-
     auto min_level = static_cast<uint32_t>(fb::model::const_value::marriage::MIN_LEVEL);
     auto map       = this->_owner.map();
     if (this->_spouse_id.has_value())
@@ -85,8 +79,6 @@ std::optional<std::string> character::marriage::refusal(const character& target)
 
 async::task<std::optional<std::string>> character::marriage::marry(std::shared_ptr<character> target)
 {
-    this->_owner.assert_thread();
-
     auto  me     = this->_owner.shared_from_this_as<character>();
     auto  weak   = std::weak_ptr<character>(me);
     auto& server = me->server;
@@ -165,8 +157,6 @@ async::task<std::optional<std::string>> character::marriage::marry(std::shared_p
 
 async::task<std::optional<std::string>> character::marriage::divorce()
 {
-    this->_owner.assert_thread();
-
     if (this->_spouse_id.has_value() == false)
         co_return "결혼을 한 사람만이 이혼을 할 수 있습니다.";
 
@@ -275,8 +265,6 @@ async::task<std::optional<std::string>> character::marriage::divorce()
 
 void character::marriage::restore(const fb::protocol::internal::Marriage& row)
 {
-    this->_owner.assert_thread();
-
     this->_spouse_id   = row.spouse_id;
     this->_spouse_name = row.spouse_name;
     this->_remarriage_after =

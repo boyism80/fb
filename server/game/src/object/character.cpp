@@ -107,8 +107,6 @@ void character::restrict_super_hide()
 
 size_t character::send(const fb::stream& stream, bool encrypt, bool wrap)
 {
-    this->assert_thread();
-
     auto socket_ptr = this->_socket.lock();
     if (socket_ptr == nullptr || !socket_ptr->is_open())
         return 0;
@@ -137,8 +135,6 @@ size_t character::send(const fb::stream& stream, bool encrypt, bool wrap)
 
 size_t character::send(const fb::protocol::header& response, bool encrypt, bool wrap)
 {
-    this->assert_thread();
-
     auto socket_ptr = this->_socket.lock();
     if (socket_ptr == nullptr || !socket_ptr->is_open())
         return 0;
@@ -151,8 +147,6 @@ size_t character::send(const fb::protocol::header& response, bool encrypt, bool 
 
 async::task<size_t> character::send_immediate(const fb::stream& stream, bool encrypt, bool wrap)
 {
-    this->assert_thread();
-
     auto socket_ptr = this->_socket.lock();
     if (socket_ptr == nullptr || !socket_ptr->is_open())
     {
@@ -164,8 +158,6 @@ async::task<size_t> character::send_immediate(const fb::stream& stream, bool enc
 
 async::task<size_t> character::send_immediate(const fb::protocol::header& response, bool encrypt, bool wrap)
 {
-    this->assert_thread();
-
     auto socket_ptr = this->_socket.lock();
     if (socket_ptr == nullptr || !socket_ptr->is_open())
     {
@@ -223,8 +215,6 @@ async::task<bool> character::map(std::shared_ptr<fb::game::map>      map,
 
     if (map != nullptr && (this->transferring() || this->transferred()))
         co_return false;
-
-    this->assert_thread();
 
     auto old_map      = this->_map;
     auto old_position = this->_position;
@@ -347,8 +337,6 @@ uint64_t character::limited_exp(uint64_t exp) const
 
 uint64_t character::normal_attack_damage(MOB_SIZE size) const
 {
-    this->assert_thread();
-
     auto weapon = this->items.weapon();
     if (weapon == nullptr)
         return random(1, 5);
@@ -393,8 +381,6 @@ async::task<transfer_result> character::transfer(fb::game::map&              map
                                                  const transfer_option&      option,
                                                  map_callback                before)
 {
-    this->assert_thread();
-
     auto self    = this->shared_from_this_as<character>();
     auto old_map = this->_map;
     auto ip      = std::string();
@@ -454,8 +440,6 @@ async::task<transfer_result> character::transfer(fb::game::map&              map
                                                  const transfer_option&      option,
                                                  map_callback                before)
 {
-    this->assert_thread();
-
     if (this->begin_transfer() == false)
         co_return transfer_result::NOT_STARTED;
 
@@ -561,8 +545,6 @@ uint32_t character::world() const
 
 void character::role(ROLE value)
 {
-    this->assert_thread();
-
     if (this->_role == value)
         return;
 
@@ -588,7 +570,6 @@ void character::role(ROLE value)
 
 async::task<void> character::attack(DURATION duration, std::shared_ptr<life> victim)
 {
-    this->assert_thread();
     try
     {
         this->assert_state({STATE::RIDING, STATE::GHOST});
@@ -627,8 +608,6 @@ void character::on_swing(uint32_t attack_count)
 
 void character::action(ACTION action, DURATION duration, uint8_t sound)
 {
-    this->assert_thread();
-
     try
     {
         this->assert_state({STATE::GHOST, STATE::RIDING});
@@ -642,8 +621,6 @@ void character::action(ACTION action, DURATION duration, uint8_t sound)
 
 const std::string& character::name() const
 {
-    this->assert_thread();
-
     return this->_name;
 }
 
@@ -654,8 +631,6 @@ const std::optional<uint32_t>& fb::game::character::birthday() const
 
 void fb::game::character::birthday(const std::optional<uint32_t>& value)
 {
-    this->assert_thread();
-
     if (this->_birthday == value)
         return;
 
@@ -677,15 +652,11 @@ uint16_t character::look() const
 
 uint16_t character::hair() const
 {
-    this->assert_thread();
-
     return this->_hair;
 }
 
 void character::hair(uint16_t value)
 {
-    this->assert_thread();
-
     if (this->_hair == value)
         return;
 
@@ -704,15 +675,11 @@ void character::hair(uint16_t value)
 
 uint8_t character::face() const
 {
-    this->assert_thread();
-
     return this->_face;
 }
 
 void character::face(uint8_t value)
 {
-    this->assert_thread();
-
     if (this->_face == value)
         return;
 
@@ -723,15 +690,11 @@ void character::face(uint8_t value)
 
 uint16_t character::ridable_id() const
 {
-    this->assert_thread();
-
     return this->_ridable_id;
 }
 
 void character::ridable_id(uint16_t value)
 {
-    this->assert_thread();
-
     if (this->_ridable_id == value)
         return;
 
@@ -741,15 +704,11 @@ void character::ridable_id(uint16_t value)
 
 uint8_t character::color() const
 {
-    this->assert_thread();
-
     return this->_color;
 }
 
 void character::color(uint8_t value)
 {
-    this->assert_thread();
-
     this->_color = value;
     this->show();
     this->group.refresh_portrait();
@@ -757,15 +716,11 @@ void character::color(uint8_t value)
 
 std::optional<uint8_t> character::armor_color() const
 {
-    this->assert_thread();
-
     return this->_armor_color;
 }
 
 void character::armor_color(std::optional<uint8_t> value)
 {
-    this->assert_thread();
-
     this->_armor_color = value;
     if (this->_mimicry.has_value() && this->_mimicry->disguise.has_value())
         this->_mimicry->armor_color = value;
@@ -775,59 +730,44 @@ void character::armor_color(std::optional<uint8_t> value)
 
 std::optional<uint8_t> character::weapon_color() const
 {
-    this->assert_thread();
-
     return this->_weapon_color;
 }
 
 void character::weapon_color(std::optional<uint8_t> value)
 {
-    this->assert_thread();
-
     this->_weapon_color = value;
     this->show();
 }
 
 std::optional<uint8_t> character::shield_color() const
 {
-    this->assert_thread();
-
     return this->_shield_color;
 }
 
 void character::shield_color(std::optional<uint8_t> value)
 {
-    this->assert_thread();
-
     this->_shield_color = value;
     this->show();
 }
 
 const std::optional<character_appearance<>>& character::mimicry() const
 {
-    this->assert_thread();
     return this->_mimicry;
 }
 
 void character::mimicry(std::optional<character_appearance<>> value)
 {
-    this->assert_thread();
-
     this->_mimicry = std::move(value);
     this->show();
 }
 
 NATION character::nation() const
 {
-    this->assert_thread();
-
     return this->_nation;
 }
 
 bool character::nation(NATION value)
 {
-    this->assert_thread();
-
     if (value != NATION::GOGURYEO && value != NATION::BUYEO)
         return false;
 
@@ -848,8 +788,6 @@ bool character::nation(NATION value)
 
 DIVINE_BEAST character::divine_beast() const
 {
-    this->assert_thread();
-
     return this->_divine_beast;
 }
 
@@ -859,7 +797,6 @@ bool character::divine_beast(DIVINE_BEAST value)
                                                                          DIVINE_BEAST::VERMILION_BIRD,
                                                                          DIVINE_BEAST::WHITE_TIGER,
                                                                          DIVINE_BEAST::BLACK_TORTOISE};
-    this->assert_thread();
 
     if (valid_divine_beasts.contains(value) == false)
         return false;
@@ -870,28 +807,22 @@ bool character::divine_beast(DIVINE_BEAST value)
 
 int16_t character::reputation() const
 {
-    this->assert_thread();
     return this->_reputation;
 }
 
 void character::reputation(int16_t value)
 {
-    this->assert_thread();
     this->_reputation = value;
     this->update(UPDATE_STATE_LEVEL::BASED);
 }
 
 uint8_t character::level() const
 {
-    this->assert_thread();
-
     return this->_level;
 }
 
 void character::level(uint8_t value)
 {
-    this->assert_thread();
-
     if (this->_level == value)
         return;
 
@@ -909,8 +840,6 @@ void character::level(uint8_t value)
 
 bool character::level_up()
 {
-    this->assert_thread();
-
     if (this->max_level())
         return false;
 
@@ -947,22 +876,16 @@ bool character::level_up()
 
 bool character::max_level() const
 {
-    this->assert_thread();
-
     return table::ability[this->_class].contains(this->_level + 1) == false;
 }
 
 GENDER character::gender() const
 {
-    this->assert_thread();
-
     return this->_gender;
 }
 
 void character::gender(GENDER value)
 {
-    this->assert_thread();
-
     if (this->_gender == value)
         return;
 
@@ -980,8 +903,6 @@ void character::gender(GENDER value)
 
 STATE character::state() const
 {
-    this->assert_thread();
-
     if (this->_mimicry.has_value() && this->_mimicry->disguise.has_value())
         return STATE::DISGUISE;
 
@@ -990,8 +911,6 @@ STATE character::state() const
 
 STATE character::state_to(const fb::game::object& to, STATE state) const
 {
-    this->assert_thread();
-
     if (to.is(OBJECT_TYPE::CHARACTER) == false)
         return state;
 
@@ -1018,8 +937,6 @@ STATE character::state_to(const fb::game::object& to, STATE state) const
 
 void character::state(STATE value)
 {
-    this->assert_thread();
-
     if (value == STATE::DISGUISE)
         return;
 
@@ -1049,8 +966,6 @@ void character::state(STATE value)
 
 bool character::revive()
 {
-    this->assert_thread();
-
     if (this->_state != STATE::GHOST)
         return false;
 
@@ -1066,8 +981,6 @@ uint64_t character::revived_hp(uint64_t hp)
 
 void character::log_chat(std::string_view message, std::string_view chat_type)
 {
-    this->assert_thread();
-
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
     log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
@@ -1082,15 +995,11 @@ void character::log_chat(std::string_view message, std::string_view chat_type)
 
 CLASS character::cls() const
 {
-    this->assert_thread();
-
     return this->_class;
 }
 
 void character::cls(CLASS value)
 {
-    this->assert_thread();
-
     if (this->_class == value)
         return;
 
@@ -1108,14 +1017,11 @@ void character::cls(CLASS value)
 
 uint8_t character::promotion() const
 {
-    this->assert_thread();
     return this->_promotion;
 }
 
 void character::promotion(uint8_t value)
 {
-    this->assert_thread();
-
     if (this->_promotion == value)
         return;
 
@@ -1132,15 +1038,11 @@ void character::promotion(uint8_t value)
 
 uint64_t character::exp() const
 {
-    this->assert_thread();
-
     return this->_experience;
 }
 
 void character::exp(uint64_t value)
 {
-    this->assert_thread();
-
     if (this->_experience == value)
         return;
 
@@ -1158,8 +1060,6 @@ void character::exp(uint64_t value)
 
 uint64_t character::add_exp(uint64_t value, bool limit, bool notify)
 {
-    this->assert_thread();
-
     // Apply experience multiplier
     auto scaled = static_cast<double>(value) * this->server.exp_multiplier();
     if (!(scaled > 0.0))
@@ -1233,8 +1133,6 @@ uint64_t character::add_exp(uint64_t value, bool limit, bool notify)
 
 uint64_t character::reduce_exp(uint64_t value)
 {
-    this->assert_thread();
-
     if (this->_experience < value)
     {
         uint64_t lack     = value - this->_experience;
@@ -1252,8 +1150,6 @@ uint64_t character::reduce_exp(uint64_t value)
 
 float character::experience_percent() const
 {
-    this->assert_thread();
-
     if (this->max_level())
         return std::min(100.0f, (this->_experience / float(std::numeric_limits<uint64_t>::max())) * 100.0f);
 
@@ -1270,15 +1166,11 @@ float character::experience_percent() const
 
 uint64_t character::money() const
 {
-    this->assert_thread();
-
     return this->_money;
 }
 
 void character::money(uint64_t value)
 {
-    this->assert_thread();
-
     if (this->_money == value)
         return;
 
@@ -1298,8 +1190,6 @@ void character::money(uint64_t value)
 
 uint64_t character::money_free_space() const
 {
-    this->assert_thread();
-
     auto limit = static_cast<uint64_t>(std::numeric_limits<int64_t>::max());
     auto held  = this->_money + this->items.escrow().money();
     return held < limit ? limit - held : 0;
@@ -1307,8 +1197,6 @@ uint64_t character::money_free_space() const
 
 uint64_t character::money_add(uint64_t value) // Returns remaining value that could not be added
 {
-    this->assert_thread();
-
     uint64_t capacity = this->money_free_space();
     uint64_t lack     = 0;
     if (value > capacity)
@@ -1326,7 +1214,6 @@ uint64_t character::money_add(uint64_t value) // Returns remaining value that co
 
 void character::money_reduce(uint64_t value)
 {
-    this->assert_thread();
     value = std::min(this->_money, value);
     this->money(this->_money - value);
 }
@@ -1339,8 +1226,6 @@ void character::assert_items_editable() const
 
 async::task<fb::game::cash*> character::money_drop(uint64_t value)
 {
-    this->assert_thread();
-
     try
     {
         this->assert_state({STATE::RIDING, STATE::GHOST});
@@ -1495,8 +1380,6 @@ fb::model::point<int32_t> character::screen_origin(const fb::model::point16_t& p
 
 void character::camera_pivot() const
 {
-    this->assert_thread();
-
     if (this->map() == nullptr)
         return;
 
@@ -1505,8 +1388,6 @@ void character::camera_pivot() const
 
 void character::recenter_camera()
 {
-    this->assert_thread();
-
     auto before = this->sight_area(this->position());
     this->_camera_pivot.reset();
     this->camera_pivot();
@@ -1535,15 +1416,11 @@ fb::model::area<uint16_t> character::sight_area(const fb::model::point16_t& posi
 
 fb::model::point16_t character::viewport() const
 {
-    this->assert_thread();
-
     return this->viewport(this->position());
 }
 
 fb::model::point16_t character::viewport(const fb::model::point16_t& position) const
 {
-    this->assert_thread();
-
     auto map = this->map();
     if (map == nullptr)
         return fb::model::point16_t{0, 0};
@@ -1560,15 +1437,11 @@ void character::screen_refresh()
 
 const std::string& character::title() const
 {
-    this->assert_thread();
-
     return this->_title;
 }
 
 bool character::title(std::string_view value)
 {
-    this->assert_thread();
-
     if (fb::text_length(value) > MAX_TITLE_LENGTH || fb::model::table::blocked_word->contains_substring(value))
         return false;
 
@@ -1589,8 +1462,6 @@ bool character::title(std::string_view value)
 
 void character::assert_state(STATE value) const
 {
-    this->assert_thread();
-
     static const auto error = std::map<STATE, const std::string>{
         {STATE::GHOST,    _TEXT(MESSAGE_EXCEPTION_GHOST)   },
         {STATE::RIDING,   _TEXT(MESSAGE_EXCEPTION_RIDDING) },
@@ -1603,8 +1474,6 @@ void character::assert_state(STATE value) const
 
 void character::assert_state(const std::vector<STATE>& values) const
 {
-    this->assert_thread();
-
     for (auto value : values)
     {
         this->assert_state(value);
@@ -1613,8 +1482,6 @@ void character::assert_state(const std::vector<STATE>& values) const
 
 async::task<bool> character::move(DIRECTION direction)
 {
-    this->assert_thread();
-
     if (co_await object::move(direction) == false)
         co_return false;
 
@@ -1645,15 +1512,11 @@ async::task<bool> character::move(DIRECTION direction)
 
 async::task<bool> character::move(const fb::model::point16_t& before, uint8_t walk_queue_slot)
 {
-    this->assert_thread();
-
     co_return co_await this->move(this->_direction, before, walk_queue_slot);
 }
 
 async::task<bool> character::move(DIRECTION direction, const fb::model::point16_t& before, uint8_t walk_queue_slot)
 {
-    this->assert_thread();
-
     auto map = this->map();
     if (map == nullptr)
         co_return false;
@@ -1689,8 +1552,6 @@ async::task<bool> character::move(DIRECTION direction, const fb::model::point16_
 
 async::task<void> character::ride(mob& horse, uint16_t ridable_id)
 {
-    this->assert_thread();
-
     try
     {
         this->assert_state({STATE::GHOST, STATE::DISGUISE});
@@ -1719,8 +1580,6 @@ async::task<void> character::ride(mob& horse, uint16_t ridable_id)
 
 async::task<void> character::ride(uint16_t ridable_id)
 {
-    this->assert_thread();
-
     try
     {
         this->assert_state({STATE::GHOST, STATE::DISGUISE});
@@ -1739,8 +1598,6 @@ async::task<void> character::ride(uint16_t ridable_id)
 
 async::task<void> character::unride()
 {
-    this->assert_thread();
-
     try
     {
         this->assert_state({STATE::GHOST, STATE::DISGUISE});
@@ -1763,15 +1620,11 @@ async::task<void> character::unride()
 
 bool character::alive() const
 {
-    this->assert_thread();
-
     return this->_state != STATE::GHOST;
 }
 
 bool character::condition(const std::vector<fb::model::dsl>& conditions) const
 {
-    this->assert_thread();
-
     for (auto& dsl : conditions)
     {
         switch (dsl.header)
@@ -1858,7 +1711,6 @@ bool character::condition(const std::vector<fb::model::dsl>& conditions) const
 
 void character::message(std::string_view message, MESSAGE_TYPE type)
 {
-    this->assert_thread();
     this->listener.on_message(*this, message, type);
 }
 
@@ -2016,7 +1868,6 @@ fb::thread* character::thread() const
 
 void character::thread(fb::thread* value)
 {
-    this->assert_thread();
     this->_thread = value;
 }
 
@@ -2027,8 +1878,6 @@ void character::assert_thread() const
 
 void character::update(UPDATE_STATE_LEVEL value)
 {
-    this->assert_thread();
-
     if (this->_batch_mode)
     {
         this->_pending_update |= value;
@@ -2040,15 +1889,12 @@ void character::update(UPDATE_STATE_LEVEL value)
 
 void character::kill(DESTROY_TYPE destroy_type)
 {
-    this->assert_thread();
     life::kill(destroy_type);
     this->state(STATE::GHOST);
 }
 
 async::task<void> character::settle_death(std::shared_ptr<fb::game::object> killer)
 {
-    this->assert_thread();
-
     // Root cause of death_warp / thread assert failures on the attack path:
     // co_await object::map() (death_warp) switches the *current* coroutine onto
     // the destination map thread. If that await runs inside the attacker's
@@ -2106,13 +1952,11 @@ async::task<void> character::settle_death(std::shared_ptr<fb::game::object> kill
 
 bool character::settling_death() const
 {
-    this->assert_thread();
     return this->_settling_death;
 }
 
 void character::handle_death(std::shared_ptr<fb::game::object> killer)
 {
-    this->assert_thread();
     this->listener.on_dead(*this, killer);
 
     auto log_data              = Json::Value();
@@ -2143,8 +1987,6 @@ void character::handle_death(std::shared_ptr<fb::game::object> killer)
 
 void character::enqueue_death_warp()
 {
-    this->assert_thread();
-
     if (this->matchmaker.session() != nullptr)
         return;
 
@@ -2155,8 +1997,6 @@ void character::enqueue_death_warp()
 
 async::task<void> character::death_warp()
 {
-    this->assert_thread();
-
     auto map = this->map();
     if (map == nullptr)
         co_return;
@@ -2229,8 +2069,6 @@ async::task<void> character::reward_kill(uint32_t id, const mob_vector& mobs)
 
 void character::award_exp(uint64_t exp)
 {
-    this->assert_thread();
-
     auto& group_id = this->group.id();
     auto  map      = this->map();
 
@@ -2290,8 +2128,6 @@ void character::hit(uint64_t                     value,
 
 fb::protocol::internal::Character character::to_protocol() const
 {
-    this->assert_thread();
-
     if (!this->_first_login_date.has_value())
         this->_first_login_date = this->server.now();
 
@@ -2390,7 +2226,6 @@ void character::item_tooltip(const item& item, uint16_t position)
 
 async::task<void> character::show_user_list()
 {
-    this->assert_thread();
     co_await this->listener.on_show_user_list(*this);
 }
 
@@ -2417,49 +2252,41 @@ void character::weather(WEATHER_TYPE weather)
 
 void character::ping(uint32_t token)
 {
-    this->assert_thread();
     this->listener.on_ping(*this, token);
 }
 
 void character::save_ack()
 {
-    this->assert_thread();
     this->listener.on_save(*this);
 }
 
 void character::bulk_objects_update(const std::vector<object*>& objects)
 {
-    this->assert_thread();
     this->listener.on_bulk_update(*this, objects);
 }
 
 void character::ad(uint32_t width, uint32_t height, std::string_view url, uint8_t time)
 {
-    this->assert_thread();
     this->listener.on_ad(*this, width, height, url, time);
 }
 
 void character::web(uint8_t type, std::string_view url, std::string_view message)
 {
-    this->assert_thread();
     this->listener.on_web(*this, type, url, message);
 }
 
 void character::ui(uint8_t screen)
 {
-    this->assert_thread();
     this->listener.on_ui(*this, screen);
 }
 
 void character::item_throw_confirm(uint8_t slot)
 {
-    this->assert_thread();
     this->listener.on_item_throw_confirm(*this, slot);
 }
 
 void character::freeze(bool value)
 {
-    this->assert_thread();
     this->listener.on_freeze(*this, value);
 }
 
@@ -2468,7 +2295,6 @@ void character::holyday_screen(uint8_t                          screen,
                                fb::model::enum_value::DIRECTION direction,
                                const fb::model::point<uint8_t>& position)
 {
-    this->assert_thread();
     this->listener.on_holyday_screen(*this, screen, hair, direction, position);
 }
 
@@ -2479,8 +2305,6 @@ void character::update_id()
 
 void character::weapon_damage(uint16_t value)
 {
-    this->assert_thread();
-
     this->_weapon_damage = value;
 }
 
@@ -2491,7 +2315,6 @@ uint16_t character::weapon_damage() const
 
 void character::detect(bool value)
 {
-    this->assert_thread();
     this->_detect = value;
 
     for (auto& obj : this->nears(OBJECT_TYPE::CHARACTER))
@@ -2512,7 +2335,6 @@ bool character::detect() const
 async::task<std::shared_ptr<fb::game::mob>>
 character::spawn_mob(const fb::model::mob& model, const fb::model::point16_t& position, bool owned, bool notify)
 {
-    this->assert_thread();
     auto map = this->_map;
     if (map == nullptr)
         co_return nullptr;
@@ -2534,13 +2356,11 @@ character::spawn_mob(const fb::model::mob& model, const fb::model::point16_t& po
 
 const std::vector<std::shared_ptr<fb::game::mob>>& character::spawned_mobs() const
 {
-    this->assert_thread();
     return this->_spawned_mobs;
 }
 
 bool character::detach_spawned_mob(fb::game::mob& mob)
 {
-    this->assert_thread();
     if ((mob.owner == *this) == false)
         return false;
 
@@ -2571,7 +2391,6 @@ bool character::super_hide() const
 
 void character::super_hide(bool enabled)
 {
-    this->assert_thread();
     this->_super_hide = enabled;
     if (enabled)
     {
@@ -2612,20 +2431,16 @@ bool character::hidden(ROLE role) const
 
 void character::update_last_afk_time()
 {
-    this->assert_thread();
     this->_last_afk_time = this->server.now();
 }
 
 fb::model::datetime& character::last_afk_time()
 {
-    this->assert_thread();
     return this->_last_afk_time;
 }
 
 async::task<void> character::death_penalty()
 {
-    this->assert_thread();
-
     auto map = this->map();
     if (map == nullptr || ENUM_IN(map->model().option, MAP_OPTION::DISABLE_DIE_PENALTY) == false)
         co_await this->death_loss();
@@ -2645,8 +2460,6 @@ async::task<void> character::death_penalty()
 
 async::task<void> character::death_loss()
 {
-    this->assert_thread();
-
     auto money = this->money();
     if (money > 0)
     {
@@ -2679,7 +2492,6 @@ async::task<void> character::death_loss()
 
 async::task<bool> character::reward(const std::vector<fb::model::dsl>& reward)
 {
-    this->assert_thread();
     if (this->items.is_rewardable(reward) == false)
         co_return false;
 
@@ -2756,7 +2568,6 @@ std::shared_ptr<fb::socket<character>> character::socket_ptr() const
 
 fb::game::character::ping_state_t& character::ping_state()
 {
-    this->assert_thread();
     return this->_ping_state;
 }
 

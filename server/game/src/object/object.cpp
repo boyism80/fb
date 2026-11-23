@@ -93,13 +93,11 @@ OBJECT_TYPE object::what() const
 
 void object::show()
 {
-    this->assert_thread();
     this->listener.on_show(*this);
 }
 
 void object::show(object& to)
 {
-    this->assert_thread();
     if (this->visible(to) == false)
         return;
 
@@ -113,13 +111,11 @@ bool object::visible(const object& viewer) const
 
 void object::update_external()
 {
-    this->assert_thread();
     this->listener.on_update_external(*this);
 }
 
 void object::update_external(object& to)
 {
-    this->assert_thread();
     this->listener.on_update_external(*this, to);
 }
 
@@ -148,27 +144,21 @@ void object::on_init()
 
 async::task<void> object::destroy(DESTROY_TYPE destroy_type)
 {
-    this->assert_thread();
-
     co_await this->server.destroy(*this, destroy_type);
 }
 
 size_t object::send(const fb::stream& stream, bool encrypt, bool wrap)
 {
-    this->assert_thread();
     return 0;
 }
 
 size_t object::send(const fb::protocol::header& response, bool encrypt, bool wrap)
 {
-    this->assert_thread();
     return 0;
 }
 
 uint32_t object::oid() const
 {
-    this->assert_thread();
-
     if (this->_map == nullptr)
         return 0xFFFFFFFD;
 
@@ -177,16 +167,12 @@ uint32_t object::oid() const
 
 void object::oid(uint32_t value)
 {
-    this->assert_thread();
-
     this->_oid = value;
     this->update_id();
 }
 
 void object::chat(std::string_view message, CHAT_TYPE chat_type, bool decorate)
 {
-    this->assert_thread();
-
     if (decorate)
     {
         auto decorated = std::string{};
@@ -211,15 +197,11 @@ void object::chat(std::string_view message, CHAT_TYPE chat_type, bool decorate)
 
 const fb::model::point16_t& object::position() const
 {
-    this->assert_thread();
-
     return this->_position;
 }
 
 bool object::position(uint16_t x, uint16_t y, bool refresh)
 {
-    this->assert_thread();
-
     if (this->_map == nullptr)
         return false;
 
@@ -277,8 +259,6 @@ bool object::position(uint16_t x, uint16_t y, bool refresh)
 void object::show_sight_changes(const fb::model::area<uint16_t>&    before,
                                 std::optional<fb::model::point16_t> near_before)
 {
-    this->assert_thread();
-
     if (this->_map == nullptr)
         return;
 
@@ -305,22 +285,16 @@ void object::show_sight_changes(const fb::model::area<uint16_t>&    before,
 
 bool object::position(const fb::model::point16_t position, bool refresh)
 {
-    this->assert_thread();
-
     return this->position(position.x, position.y, refresh);
 }
 
 async::task<bool> object::move()
 {
-    this->assert_thread();
-
     co_return co_await this->move(this->_direction);
 }
 
 async::task<bool> object::move(DIRECTION direction)
 {
-    this->assert_thread();
-
     if (this->_map == nullptr)
         co_return false;
 
@@ -341,43 +315,31 @@ async::task<bool> object::move(DIRECTION direction)
 
 uint16_t object::x() const
 {
-    this->assert_thread();
-
     return this->_position.x;
 }
 
 bool object::x(uint16_t value)
 {
-    this->assert_thread();
-
     return this->position(value, this->_position.y);
 }
 
 uint16_t object::y() const
 {
-    this->assert_thread();
-
     return this->_position.y;
 }
 
 bool object::y(uint16_t value)
 {
-    this->assert_thread();
-
     return this->position(this->_position.x, value);
 }
 
 DIRECTION object::direction() const
 {
-    this->assert_thread();
-
     return this->_direction;
 }
 
 bool object::direction(DIRECTION value)
 {
-    this->assert_thread();
-
     if (value != DIRECTION::LEFT && value != DIRECTION::TOP && value != DIRECTION::RIGHT && value != DIRECTION::BOTTOM)
         return false;
 
@@ -390,7 +352,6 @@ bool object::direction(DIRECTION value)
 
 std::shared_ptr<fb::game::map> object::map() const
 {
-    this->assert_thread();
     auto _ = std::shared_lock(this->_map_lock);
     return this->_map;
 }
@@ -415,8 +376,6 @@ async::task<std::optional<std::vector<fb::lua::value>>> object::script(std::stri
                                                                        std::string                 func,
                                                                        std::vector<fb::lua::value> args)
 {
-    this->assert_thread();
-
     if (path.starts_with("scripts/") == false)
         path = std::format("scripts/{}", path);
 
@@ -445,8 +404,6 @@ async::task<std::optional<std::vector<fb::lua::value>>> object::script(std::stri
 
 void object::update_sector()
 {
-    this->assert_thread();
-
     auto before = this->_sector;
     auto after  = this->_map != nullptr ? this->_map->sectors.at(this->_position) : nullptr;
     if (before == after)
@@ -462,21 +419,16 @@ void object::update_sector()
 
 bool object::active_sector() const
 {
-    this->assert_thread();
     return this->_sector != nullptr && this->_map->sectors.activated(*this->_sector);
 }
 
 bool object::sight(const fb::model::point16_t& position) const
 {
-    this->assert_thread();
-
     return this->sight_area(this->_position).contains(position);
 }
 
 bool object::sight(const object& object) const
 {
-    this->assert_thread();
-
     if (this->_map == nullptr)
         return false;
 
@@ -534,7 +486,6 @@ fb::model::area<uint16_t> object::sight_area(const fb::model::point16_t& positio
 
 fb::model::area<uint16_t> object::sight_area() const
 {
-    this->assert_thread();
     return this->sight_area(this->_position);
 }
 
@@ -553,7 +504,6 @@ async::task<bool> object::map(map_ptr map, std::optional<fb::model::point16_t> p
     }
     else
     {
-        this->assert_thread();
     }
 
     if (map != nullptr && position.has_value() == false)
@@ -804,8 +754,6 @@ fb::model::point16_t object::front_position(int step) const
 
 std::shared_ptr<fb::game::object> object::side(DIRECTION direction, OBJECT_TYPE type, int range) const
 {
-    this->assert_thread();
-
     auto map = this->_map;
     if (map == nullptr)
         return nullptr;
@@ -834,8 +782,6 @@ std::shared_ptr<fb::game::object> object::side(DIRECTION direction, OBJECT_TYPE 
 
 std::vector<std::shared_ptr<fb::game::object>> object::sides(DIRECTION direction, OBJECT_TYPE type) const
 {
-    this->assert_thread();
-
     auto result = std::vector<std::shared_ptr<fb::game::object>>();
     try
     {
@@ -880,21 +826,16 @@ std::vector<std::shared_ptr<fb::game::object>> object::sides(DIRECTION direction
 
 std::shared_ptr<fb::game::object> object::forward(OBJECT_TYPE type, int range) const
 {
-    this->assert_thread();
-
     return this->side(this->_direction, type, range);
 }
 
 std::vector<std::shared_ptr<fb::game::object>> object::forwards(OBJECT_TYPE type) const
 {
-    this->assert_thread();
-
     return this->sides(this->_direction, type);
 }
 
 std::vector<std::shared_ptr<fb::game::object>> object::sight_in(OBJECT_TYPE type) const
 {
-    this->assert_thread();
     auto result = std::vector<std::shared_ptr<fb::game::object>>{};
     for (auto& obj : this->nears())
     {
@@ -915,7 +856,6 @@ std::vector<std::shared_ptr<fb::game::object>> object::sight_in(OBJECT_TYPE type
 
 std::vector<fb::actor::local<fb::game::object>> object::nears(OBJECT_TYPE type, bool contains_super_hide) const
 {
-    this->assert_thread();
     if (this->_map == nullptr)
         return {};
 
@@ -939,30 +879,22 @@ std::vector<fb::actor::local<fb::game::object>> object::nears(OBJECT_TYPE type, 
 
 double object::distance(const object& right) const
 {
-    this->assert_thread();
-
     return std::sqrt(this->distance_sqrt(right));
 }
 
 uint32_t object::distance_sqrt(const object& right) const
 {
-    this->assert_thread();
-
     return (uint32_t)std::pow(this->_position.x - right._position.x, 2) +
            (uint32_t)std::pow(this->_position.y - right._position.y, 2);
 }
 
 bool object::condition(const std::vector<fb::model::dsl>& conditions) const
 {
-    this->assert_thread();
-
     return true;
 }
 
 bool object::available() const
 {
-    this->assert_thread();
-
     return true;
 }
 
@@ -978,7 +910,6 @@ void object::hide(object& to, DESTROY_TYPE destroy_type)
 
 void object::thread(fb::thread* value)
 {
-    this->assert_thread();
     auto _ = std::unique_lock(this->_map_lock);
 
     this->_thread = value;
@@ -1019,14 +950,10 @@ void object::effect(uint8_t value)
 
 bool object::operator== (const object& right) const
 {
-    this->assert_thread();
-
     return this->_map == right._map && this->oid() == right.oid();
 }
 
 bool object::operator!= (const object& right) const
 {
-    this->assert_thread();
-
     return !((*this) == right);
 }

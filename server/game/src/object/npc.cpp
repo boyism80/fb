@@ -27,7 +27,6 @@ const fb::model::npc& npc::model() const
 
 void fb::game::npc::soliloquy()
 {
-    this->assert_thread();
     auto& model = this->model();
     if (table::soliloquy->contains(model.id) == false)
         return;

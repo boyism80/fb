@@ -89,169 +89,141 @@ uint64_t fb::game::stat::percent_pool(int64_t base, int64_t buff, float percent)
 
 int64_t fb::game::stat::buff_hp() const
 {
-    this->owner.assert_thread();
     return this->_buff_hp;
 }
 
 void fb::game::stat::buff_hp(int64_t value)
 {
-    this->owner.assert_thread();
     this->_buff_hp = value;
 }
 
 int64_t fb::game::stat::buff_mp() const
 {
-    this->owner.assert_thread();
     return this->_buff_mp;
 }
 
 void fb::game::stat::buff_mp(int64_t value)
 {
-    this->owner.assert_thread();
     this->_buff_mp = value;
 }
 
 float fb::game::stat::buff_hp_percent() const
 {
-    this->owner.assert_thread();
     return this->_buff_hp_percent;
 }
 
 void fb::game::stat::buff_hp_percent(float value)
 {
-    this->owner.assert_thread();
     this->_buff_hp_percent = value;
 }
 
 float fb::game::stat::buff_mp_percent() const
 {
-    this->owner.assert_thread();
     return this->_buff_mp_percent;
 }
 
 void fb::game::stat::buff_mp_percent(float value)
 {
-    this->owner.assert_thread();
     this->_buff_mp_percent = value;
 }
 
 uint8_t fb::game::stat::buff_str() const
 {
-    this->owner.assert_thread();
     return this->_buff_str;
 }
 
 void fb::game::stat::buff_str(uint8_t value)
 {
-    this->owner.assert_thread();
     this->_buff_str = value;
 }
 
 uint8_t fb::game::stat::buff_dex() const
 {
-    this->owner.assert_thread();
     return this->_buff_dex;
 }
 
 void fb::game::stat::buff_dex(uint8_t value)
 {
-    this->owner.assert_thread();
     this->_buff_dex = value;
 }
 
 uint8_t fb::game::stat::buff_int() const
 {
-    this->owner.assert_thread();
     return this->_buff_int;
 }
 
 void fb::game::stat::buff_int(uint8_t value)
 {
-    this->owner.assert_thread();
     this->_buff_int = value;
 }
 
 int32_t fb::game::stat::buff_phydef() const
 {
-    this->owner.assert_thread();
     return this->_buff_phydef;
 }
 
 void fb::game::stat::buff_phydef(int32_t value)
 {
-    this->owner.assert_thread();
     this->_buff_phydef = value;
 }
 
 int32_t fb::game::stat::buff_magdef() const
 {
-    this->owner.assert_thread();
     return this->_buff_magdef;
 }
 
 void fb::game::stat::buff_magdef(int32_t value)
 {
-    this->owner.assert_thread();
     this->_buff_magdef = value;
 }
 
 int32_t fb::game::stat::buff_dam() const
 {
-    this->owner.assert_thread();
     return this->_buff_dam;
 }
 
 void fb::game::stat::buff_dam(int32_t value)
 {
-    this->owner.assert_thread();
     this->_buff_dam = value;
 }
 
 int32_t fb::game::stat::buff_hit() const
 {
-    this->owner.assert_thread();
     return this->_buff_hit;
 }
 
 void fb::game::stat::buff_hit(int32_t value)
 {
-    this->owner.assert_thread();
     this->_buff_hit = value;
 }
 
 int32_t fb::game::stat::buff_speed() const
 {
-    this->owner.assert_thread();
     return this->_buff_speed;
 }
 
 void fb::game::stat::buff_speed(int32_t value)
 {
-    this->owner.assert_thread();
     this->_buff_speed = value;
 }
 
 uint64_t fb::game::stat::buff_regenerative() const
 {
-    this->owner.assert_thread();
     return this->_buff_regenerative;
 }
 
 void fb::game::stat::buff_regenerative(uint64_t value)
 {
-    this->owner.assert_thread();
     this->_buff_regenerative = value;
 }
 
 float fb::game::stat::base_resist(RESIST type) const
 {
-    this->owner.assert_thread();
     return 0.0f;
 }
 
 float fb::game::stat::buff_resist(RESIST type) const
 {
-    this->owner.assert_thread();
     auto i = this->_buff_resist.find(type);
     if (i == this->_buff_resist.end())
         return 0.0f;
@@ -261,13 +233,11 @@ float fb::game::stat::buff_resist(RESIST type) const
 
 void fb::game::stat::buff_resist(RESIST type, float value)
 {
-    this->owner.assert_thread();
     this->_buff_resist[type] = value;
 }
 
 float fb::game::stat::resist(RESIST type) const
 {
-    this->owner.assert_thread();
     auto value = this->base_resist(type) + this->buff_resist(type);
     if (value < 0.0f)
         return 0.0f;
@@ -280,13 +250,11 @@ float fb::game::stat::resist(RESIST type) const
 
 uint64_t fb::game::stat::hp() const
 {
-    this->owner.assert_thread();
     return this->_hp;
 }
 
 void fb::game::stat::hp(uint64_t value, bool notify)
 {
-    this->owner.assert_thread();
     this->_hp = std::min(value, this->maxhp());
     if (notify)
     {
@@ -300,7 +268,6 @@ void fb::game::stat::hp(uint64_t value, bool notify)
 
 uint64_t fb::game::stat::heal(uint64_t value, fb::game::object* from, bool notify)
 {
-    this->owner.assert_thread();
     auto before  = this->hp();
     auto maximum = this->maxhp();
     auto room    = maximum > before ? maximum - before : 0;
@@ -317,7 +284,6 @@ uint64_t fb::game::stat::damage(uint64_t                          value,
                                 bool                              fixed,
                                 bool                              notify)
 {
-    this->owner.assert_thread();
     if (from != nullptr && from->is(OBJECT_TYPE::CHARACTER))
     {
         auto ch = std::static_pointer_cast<fb::game::character>(from);
@@ -351,13 +317,11 @@ uint64_t fb::game::stat::damage(uint64_t                          value,
 
 uint64_t fb::game::stat::mp() const
 {
-    this->owner.assert_thread();
     return this->_mp;
 }
 
 void fb::game::stat::mp(uint64_t value, bool notify)
 {
-    this->owner.assert_thread();
     this->_mp = std::min(value, this->maxmp());
     if (notify)
     {
@@ -371,7 +335,6 @@ void fb::game::stat::mp(uint64_t value, bool notify)
 
 uint64_t fb::game::stat::mp_up(uint64_t value, fb::game::object* from, bool notify)
 {
-    this->owner.assert_thread();
     auto before = this->mp();
     this->mp(this->mp() + std::min(value, this->maxmp() - this->mp()), notify);
     return this->mp() - before;
@@ -379,7 +342,6 @@ uint64_t fb::game::stat::mp_up(uint64_t value, fb::game::object* from, bool noti
 
 uint64_t fb::game::stat::mp_down(uint64_t value, fb::game::object* from, bool notify)
 {
-    this->owner.assert_thread();
     auto before = this->mp();
     this->mp(this->mp() - std::min(value, this->mp()), notify);
     return before - this->mp();
@@ -387,7 +349,6 @@ uint64_t fb::game::stat::mp_down(uint64_t value, fb::game::object* from, bool no
 
 uint64_t fb::game::stat::maxhp() const
 {
-    this->owner.assert_thread();
     auto base =
         static_cast<int64_t>(std::min(this->base_hp(), static_cast<uint64_t>(std::numeric_limits<int64_t>::max())));
     return percent_pool(base, this->buff_hp(), this->buff_hp_percent());
@@ -395,7 +356,6 @@ uint64_t fb::game::stat::maxhp() const
 
 uint64_t fb::game::stat::maxmp() const
 {
-    this->owner.assert_thread();
     auto base =
         static_cast<int64_t>(std::min(this->base_mp(), static_cast<uint64_t>(std::numeric_limits<int64_t>::max())));
     return percent_pool(base, this->buff_mp(), this->buff_mp_percent());
@@ -403,7 +363,6 @@ uint64_t fb::game::stat::maxmp() const
 
 uint8_t fb::game::stat::str() const
 {
-    this->owner.assert_thread();
     auto base = this->base_str();
     auto buff = this->buff_str();
     auto max  = std::numeric_limits<uint8_t>::max();
@@ -415,7 +374,6 @@ uint8_t fb::game::stat::str() const
 
 uint8_t fb::game::stat::dex() const
 {
-    this->owner.assert_thread();
     auto base = this->base_dex();
     auto buff = this->buff_dex();
     auto max  = std::numeric_limits<uint8_t>::max();
@@ -427,7 +385,6 @@ uint8_t fb::game::stat::dex() const
 
 uint8_t fb::game::stat::intelligence() const
 {
-    this->owner.assert_thread();
     auto base = this->base_int();
     auto buff = this->buff_int();
     auto max  = std::numeric_limits<uint8_t>::max();
@@ -439,7 +396,6 @@ uint8_t fb::game::stat::intelligence() const
 
 int8_t fb::game::stat::phydef() const
 {
-    this->owner.assert_thread();
     auto base = this->base_phydef();
     auto buff = this->buff_phydef();
     auto sum  = static_cast<int32_t>(base) + buff;
@@ -448,7 +404,6 @@ int8_t fb::game::stat::phydef() const
 
 int8_t fb::game::stat::magdef() const
 {
-    this->owner.assert_thread();
     auto base = this->base_magdef();
     auto buff = this->buff_magdef();
     auto sum  = static_cast<int32_t>(base) + buff;
@@ -457,7 +412,6 @@ int8_t fb::game::stat::magdef() const
 
 int8_t fb::game::stat::dam() const
 {
-    this->owner.assert_thread();
     auto base = static_cast<int32_t>(this->base_dam());
     auto buff = this->buff_dam();
     auto sum  = base + buff;
@@ -466,7 +420,6 @@ int8_t fb::game::stat::dam() const
 
 int8_t fb::game::stat::hit() const
 {
-    this->owner.assert_thread();
     auto base = static_cast<int32_t>(this->base_hit());
     auto buff = this->buff_hit();
     auto sum  = base + buff;
@@ -475,13 +428,11 @@ int8_t fb::game::stat::hit() const
 
 uint8_t fb::game::stat::base_speed() const
 {
-    this->owner.assert_thread();
     return 0;
 }
 
 uint8_t fb::game::stat::speed() const
 {
-    this->owner.assert_thread();
     auto sum = static_cast<int>(this->base_speed()) + this->buff_speed();
     if (sum < 0)
         return 0;
@@ -494,7 +445,6 @@ uint8_t fb::game::stat::speed() const
 
 uint64_t fb::game::stat::regenerative() const
 {
-    this->owner.assert_thread();
     auto base = this->base_regenerative();
     auto buff = this->buff_regenerative();
     auto max  = std::numeric_limits<uint64_t>::max();
@@ -527,8 +477,6 @@ void character_stat::update_speed()
 
 void character_stat::base_hp(uint64_t value, bool notify)
 {
-    this->owner.assert_thread();
-
     if (this->_max_hp == value)
         return;
 
@@ -548,8 +496,6 @@ void character_stat::base_hp(uint64_t value, bool notify)
 
 void character_stat::base_mp(uint64_t value, bool notify)
 {
-    this->owner.assert_thread();
-
     if (this->_max_mp == value)
         return;
 
@@ -569,7 +515,6 @@ void character_stat::base_mp(uint64_t value, bool notify)
 
 void character_stat::base_str(uint8_t value, bool notify)
 {
-    this->owner.assert_thread();
     this->_str = value;
     if (notify)
         this->owner.update(UPDATE_STATE_LEVEL::BASED);
@@ -577,7 +522,6 @@ void character_stat::base_str(uint8_t value, bool notify)
 
 void character_stat::base_dex(uint8_t value, bool notify)
 {
-    this->owner.assert_thread();
     this->_dex = value;
     if (notify)
         this->owner.update(UPDATE_STATE_LEVEL::BASED);
@@ -585,7 +529,6 @@ void character_stat::base_dex(uint8_t value, bool notify)
 
 void character_stat::base_int(uint8_t value, bool notify)
 {
-    this->owner.assert_thread();
     this->_int = value;
     if (notify)
         this->owner.update(UPDATE_STATE_LEVEL::BASED);
@@ -593,7 +536,6 @@ void character_stat::base_int(uint8_t value, bool notify)
 
 void character_stat::base_phydef(int32_t value, bool notify)
 {
-    this->owner.assert_thread();
     this->_phydef = value;
     if (notify)
         this->owner.update(UPDATE_STATE_LEVEL::BASED);
@@ -601,26 +543,21 @@ void character_stat::base_phydef(int32_t value, bool notify)
 
 void character_stat::base_magdef(int32_t value, bool notify)
 {
-    this->owner.assert_thread();
     this->_magdef = value;
 }
 
 void character_stat::base_dam(uint8_t value, bool notify)
 {
-    this->owner.assert_thread();
     this->_dam = value;
 }
 
 void character_stat::base_hit(uint8_t value, bool notify)
 {
-    this->owner.assert_thread();
     this->_hit = value;
 }
 
 void character_stat::base_speed(uint8_t value, bool notify)
 {
-    this->owner.assert_thread();
-
     auto cap = this->speed_cap();
     if (value > cap)
         value = cap;
@@ -635,73 +572,61 @@ void character_stat::base_speed(uint8_t value, bool notify)
 
 void character_stat::base_regenerative(uint64_t value, bool notify)
 {
-    this->owner.assert_thread();
     this->_regenerative = value;
 }
 
 uint64_t character_stat::base_hp() const
 {
-    this->owner.assert_thread();
     return this->_max_hp;
 }
 
 uint64_t character_stat::base_mp() const
 {
-    this->owner.assert_thread();
     return this->_max_mp;
 }
 
 uint8_t character_stat::base_str() const
 {
-    this->owner.assert_thread();
     return this->_str;
 }
 
 uint8_t character_stat::base_dex() const
 {
-    this->owner.assert_thread();
     return this->_dex;
 }
 
 uint8_t character_stat::base_int() const
 {
-    this->owner.assert_thread();
     return this->_int;
 }
 
 int32_t character_stat::base_phydef() const
 {
-    this->owner.assert_thread();
     return this->_phydef;
 }
 
 int32_t character_stat::base_magdef() const
 {
-    this->owner.assert_thread();
     return this->_magdef;
 }
 
 uint8_t character_stat::base_dam() const
 {
-    this->owner.assert_thread();
     return static_cast<uint8_t>(this->_dam);
 }
 
 uint8_t character_stat::base_hit() const
 {
-    this->owner.assert_thread();
     return this->_hit;
 }
 
 uint8_t character_stat::base_speed() const
 {
-    this->owner.assert_thread();
     return this->_speed;
 }
 
 uint8_t character_stat::speed() const
 {
-    this->owner.assert_thread();
     auto sum = static_cast<int>(this->base_speed()) + fb::game::stat::buff_speed();
     auto cap = this->speed_cap();
     if (sum < 0)
@@ -715,8 +640,6 @@ uint8_t character_stat::speed() const
 
 void character_stat::buff_speed(int32_t value)
 {
-    this->owner.assert_thread();
-
     auto before = this->speed();
     fb::game::stat::buff_speed(value);
     if (before != this->speed())
@@ -725,13 +648,11 @@ void character_stat::buff_speed(int32_t value)
 
 uint64_t character_stat::base_regenerative() const
 {
-    this->owner.assert_thread();
     return this->_regenerative;
 }
 
 void character_stat::recover(const fb::model::datetime& now)
 {
-    this->owner.assert_thread();
     if (this->_natural_recovery == false || this->owner.state() == STATE::GHOST || this->owner.alive() == false)
     {
         this->_hp_recovery_at.reset();
@@ -780,7 +701,6 @@ void character_stat::recover(const fb::model::datetime& now)
 
 void character_stat::shift_recovery(const fb::model::timespan& delta)
 {
-    this->owner.assert_thread();
     if (this->_hp_recovery_at.has_value())
         this->_hp_recovery_at = this->_hp_recovery_at.value() + delta;
 
@@ -790,13 +710,11 @@ void character_stat::shift_recovery(const fb::model::timespan& delta)
 
 bool character_stat::natural_recovery() const
 {
-    this->owner.assert_thread();
     return this->_natural_recovery;
 }
 
 void character_stat::natural_recovery(bool enabled)
 {
-    this->owner.assert_thread();
     this->_natural_recovery = enabled;
     this->_hp_recovery_at.reset();
     this->_mp_recovery_at.reset();
@@ -804,8 +722,6 @@ void character_stat::natural_recovery(bool enabled)
 
 void character_stat::equipment_on(const fb::model::equipment& model)
 {
-    this->owner.assert_thread();
-
     this->buff_hp(this->buff_hp() + model.base_hp);
     this->buff_mp(this->buff_mp() + model.base_mp);
     this->buff_hp_percent(this->buff_hp_percent() + model.hp_percentage);
@@ -822,8 +738,6 @@ void character_stat::equipment_on(const fb::model::equipment& model)
 
 void character_stat::equipment_off(const fb::model::equipment& model)
 {
-    this->owner.assert_thread();
-
     this->buff_hp(this->buff_hp() - model.base_hp);
     this->buff_mp(this->buff_mp() - model.base_mp);
     this->buff_hp_percent(this->buff_hp_percent() - model.hp_percentage);
@@ -846,8 +760,6 @@ uint64_t character_stat::damage(uint64_t                          value,
                                 bool                              fixed,
                                 bool                              notify)
 {
-    this->owner.assert_thread();
-
     if (this->owner.alive() == false)
         return 0;
 
@@ -897,21 +809,18 @@ mob_stat::mob_stat(mob_stat&& other) :
 
 uint64_t mob_stat::base_hp() const
 {
-    this->owner.assert_thread();
     auto& model = this->owner.model();
     return model.hp;
 }
 
 uint64_t mob_stat::base_mp() const
 {
-    this->owner.assert_thread();
     auto& model = this->owner.model();
     return model.mp;
 }
 
 uint8_t mob_stat::base_str() const
 {
-    this->owner.assert_thread();
     // auto& model = this->owner.model();
     // return model.str;
     return 0;
@@ -919,7 +828,6 @@ uint8_t mob_stat::base_str() const
 
 uint8_t mob_stat::base_dex() const
 {
-    this->owner.assert_thread();
     // auto& model = this->owner.model();
     // return model.dex;
     return 0;
@@ -927,7 +835,6 @@ uint8_t mob_stat::base_dex() const
 
 uint8_t mob_stat::base_int() const
 {
-    this->owner.assert_thread();
     // auto& model = this->owner.model();
     // return model.int;
     return 0;
@@ -935,21 +842,18 @@ uint8_t mob_stat::base_int() const
 
 int32_t mob_stat::base_phydef() const
 {
-    this->owner.assert_thread();
     auto& model = this->owner.model();
     return model.defensive_physical;
 }
 
 int32_t mob_stat::base_magdef() const
 {
-    this->owner.assert_thread();
     auto& model = this->owner.model();
     return model.defensive_magical;
 }
 
 uint8_t mob_stat::base_dam() const
 {
-    this->owner.assert_thread();
     // auto& model = this->owner.model();
     // return model.dam;
     return 0;
@@ -957,7 +861,6 @@ uint8_t mob_stat::base_dam() const
 
 uint8_t mob_stat::base_hit() const
 {
-    this->owner.assert_thread();
     // auto& model = this->owner.model();
     // return model.hit;
     return 0;
@@ -965,13 +868,11 @@ uint8_t mob_stat::base_hit() const
 
 uint64_t mob_stat::base_regenerative() const
 {
-    this->owner.assert_thread();
     return 0;
 }
 
 float mob_stat::base_resist(RESIST type) const
 {
-    this->owner.assert_thread();
     auto& model = this->owner.model();
     auto  i     = model.resist.find(type);
     if (i == model.resist.end())

@@ -418,8 +418,6 @@ async::task<items::item_storage> items::store(uint8_t index, uint16_t count)
     if (owner == nullptr)
         co_return item_storage::NOT_STORABLE;
 
-    owner->assert_thread();
-
     auto item = this->at(index);
     if (item == nullptr || count == 0 || item->count() < count)
         co_return item_storage::NOT_STORABLE;
@@ -473,8 +471,6 @@ std::shared_ptr<item> items::stored(const fb::model::item& item) const
     if (owner == nullptr)
         return nullptr;
 
-    owner->assert_thread();
-
     for (const auto& stored : this->_stored)
     {
         if (stored->model() == item)
@@ -490,8 +486,6 @@ const std::vector<std::shared_ptr<item>>& items::stored() const
     if (owner == nullptr)
         throw std::runtime_error("owner is nullptr");
 
-    owner->assert_thread();
-
     return this->_stored;
 }
 
@@ -500,8 +494,6 @@ async::task<items::item_ptr> items::retrieve(size_t index, uint16_t count, bool 
     auto owner = this->_owner.lock();
     if (owner == nullptr)
         co_return nullptr;
-
-    owner->assert_thread();
 
     if (count == 0)
         co_return nullptr;
@@ -587,8 +579,6 @@ uint64_t items::deposited() const
     if (owner == nullptr)
         return 0;
 
-    owner->assert_thread();
-
     return this->_deposited;
 }
 
@@ -598,8 +588,6 @@ void items::deposited(uint64_t value)
     if (owner == nullptr)
         return;
 
-    owner->assert_thread();
-
     this->_deposited = value;
 }
 
@@ -608,8 +596,6 @@ items::money_transfer items::deposit(uint64_t value)
     auto owner = this->_owner.lock();
     if (owner == nullptr)
         return money_transfer::LACK_MONEY;
-
-    owner->assert_thread();
 
     if (owner->money() < value)
         return money_transfer::LACK_MONEY;
@@ -639,8 +625,6 @@ items::money_transfer items::withdraw(uint64_t value)
     auto owner = this->_owner.lock();
     if (owner == nullptr)
         return money_transfer::LACK_DEPOSITED;
-
-    owner->assert_thread();
 
     if (this->_deposited < value)
         return money_transfer::LACK_DEPOSITED;
@@ -1479,8 +1463,6 @@ async::task<void> items::remove_expired()
     if (owner == nullptr)
         co_return;
 
-    owner->assert_thread();
-
     auto expired_items = std::vector<std::shared_ptr<item>>();
     for (int i = 0; i < CONTAINER_CAPACITY;)
     {
@@ -2002,8 +1984,6 @@ bool items::hold(uint64_t escrow_id, uint64_t money, const std::vector<escrow_pa
     if (owner == nullptr)
         return false;
 
-    owner->assert_thread();
-
     if (this->_escrow.contains(escrow_id) || owner->money() < money)
         return false;
 
@@ -2047,8 +2027,6 @@ void items::release(uint64_t escrow_id)
     if (owner == nullptr)
         return;
 
-    owner->assert_thread();
-
     auto held = this->_escrow.remove(escrow_id);
     if (held.has_value() == false)
         return;
@@ -2077,8 +2055,6 @@ void items::take(uint64_t escrow_id)
     if (owner == nullptr)
         return;
 
-    owner->assert_thread();
-
     auto held = this->_escrow.remove(escrow_id);
     if (held.has_value() == false)
         return;
@@ -2102,8 +2078,6 @@ void items::drop_escrow_items()
     auto owner = this->_owner.lock();
     if (owner == nullptr)
         return;
-
-    owner->assert_thread();
 
     auto entries = this->_escrow.entries();
     for (const auto& [escrow_id, money] : entries)

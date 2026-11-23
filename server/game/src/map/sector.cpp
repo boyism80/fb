@@ -30,8 +30,6 @@ void sector::push(std::shared_ptr<fb::game::object> object)
 
 void sector::erase(std::shared_ptr<fb::game::object> object)
 {
-    object->assert_thread();
-
     for (auto it = this->begin(); it != this->end(); ++it)
     {
         if (*it == object)

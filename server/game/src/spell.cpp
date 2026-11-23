@@ -91,8 +91,6 @@ std::shared_ptr<fb::game::spell> fb::game::spells::find(std::string_view name) c
     if (owner == nullptr)
         return nullptr;
 
-    owner->assert_thread();
-
     for (int i = 0; i < CONTAINER_CAPACITY; i++)
     {
         auto spell = this->at(i);
@@ -112,8 +110,6 @@ std::shared_ptr<fb::game::spell> fb::game::spells::find(const fb::model::spell& 
     if (owner == nullptr)
         return nullptr;
 
-    owner->assert_thread();
-
     for (int i = 0; i < CONTAINER_CAPACITY; i++)
     {
         auto spell = this->at(i);
@@ -132,8 +128,6 @@ uint8_t spells::add(std::shared_ptr<spell> element)
     auto owner = this->_owner.lock();
     if (owner == nullptr)
         return 0xFF;
-
-    owner->assert_thread();
 
     auto index = super::add(element);
     if (index != 0xFF)
@@ -163,8 +157,6 @@ uint8_t spells::add(std::shared_ptr<spell> element, uint8_t index)
     if (owner == nullptr)
         return 0xFF;
 
-    owner->assert_thread();
-
     if (super::add(element, index) != 0xFF)
     {
         owner->listener.on_spell_update(*owner, index);
@@ -192,8 +184,6 @@ uint8_t spells::add(const fb::model::spell& model, uint8_t slot, uint16_t delay)
     if (owner == nullptr)
         return 0xFF;
 
-    owner->assert_thread();
-
     auto& server  = owner->server;
     auto  created = server.make<spell>(*owner, model, delay);
     return this->add(created, slot);
@@ -220,8 +210,6 @@ void spells::load(const std::vector<fb::protocol::internal::Spell>& rows)
     if (owner == nullptr)
         return;
 
-    owner->assert_thread();
-
     auto& server = owner->server;
     for (auto& row : rows)
     {
@@ -236,8 +224,6 @@ uint8_t spells::add(const fb::model::spell& model)
     if (owner == nullptr)
         return 0xFF;
 
-    owner->assert_thread();
-
     auto& server  = owner->server;
     auto  created = server.make<spell>(*owner, model, 0);
     return this->add(created);
@@ -248,8 +234,6 @@ bool spells::remove(uint8_t index)
     auto owner = this->_owner.lock();
     if (owner == nullptr)
         return false;
-
-    owner->assert_thread();
 
     auto removed = this->at(index);
     auto success = super::remove(index);
@@ -283,8 +267,6 @@ bool spells::swap(uint8_t src, uint8_t dst)
     auto owner = this->_owner.lock();
     if (owner == nullptr)
         return false;
-
-    owner->assert_thread();
 
     if (super::swap(src, dst) == false)
         return false;
@@ -360,8 +342,6 @@ buffs::~buffs()
 
 std::shared_ptr<buff> buffs::find(uint32_t id) const
 {
-    this->_owner.assert_thread();
-
     auto it = super::find(id);
     if (it == super::end())
         return nullptr;
@@ -371,8 +351,6 @@ std::shared_ptr<buff> buffs::find(uint32_t id) const
 
 void buffs::discard_expired(uint32_t id)
 {
-    this->_owner.assert_thread();
-
     auto buff = this->find(id);
     if (buff == nullptr || buff->remaining() > 0ms)
         return;
@@ -384,8 +362,6 @@ void buffs::discard_expired(uint32_t id)
 
 bool buffs::renew(uint32_t id, uint32_t seconds)
 {
-    this->_owner.assert_thread();
-
     auto buff = this->find(id);
     if (buff == nullptr)
         return false;
@@ -397,23 +373,17 @@ bool buffs::renew(uint32_t id, uint32_t seconds)
 
 bool buffs::contains(uint32_t id) const
 {
-    this->_owner.assert_thread();
-
     auto buff = this->find(id);
     return buff != nullptr && buff->remaining() > 0ms;
 }
 
 bool buffs::contains(const fb::model::spell& model) const
 {
-    this->_owner.assert_thread();
-
     return this->contains(model.id);
 }
 
 bool buffs::push_back(const std::shared_ptr<buff>& buff)
 {
-    this->_owner.assert_thread();
-
     auto& model = buff->model();
     if (this->find(model.id) != nullptr)
         return false;
@@ -442,8 +412,6 @@ async::task<std::shared_ptr<buff>> buffs::push_back(const fb::model::spell&     
                                                     uint32_t                                 seconds,
                                                     const std::shared_ptr<fb::game::object>& caster)
 {
-    this->_owner.assert_thread();
-
     // An expired buff the timer has not removed yet still holds its on_buff effects,
     // so it is renewed instead of being replaced.
     auto existing = this->find(model.id);
@@ -473,8 +441,6 @@ async::task<std::shared_ptr<buff>> buffs::push_back(const fb::model::spell&     
 
 async::task<bool> buffs::remove(uint32_t id)
 {
-    this->_owner.assert_thread();
-
     auto buff = this->find(id);
     if (buff == nullptr)
         co_return false;
@@ -510,15 +476,11 @@ async::task<bool> buffs::remove(uint32_t id)
 
 async::task<bool> buffs::remove(const fb::model::spell& spell)
 {
-    this->_owner.assert_thread();
-
     co_return co_await this->remove(spell.id);
 }
 
 std::shared_ptr<buff> buffs::operator[] (uint32_t id) const
 {
-    this->_owner.assert_thread();
-
     if (this->contains(id) == false)
         return nullptr;
 

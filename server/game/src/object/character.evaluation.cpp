@@ -79,21 +79,17 @@ void character::evaluation::refund(uint32_t target, const std::optional<fb::mode
 
 uint16_t character::evaluation::score() const
 {
-    this->_owner.assert_thread();
     return this->_score;
 }
 
 void character::evaluation::score(uint16_t value)
 {
-    this->_owner.assert_thread();
     this->assign(value);
     this->_owner.update(UPDATE_STATE_LEVEL::BASED);
 }
 
 void character::evaluation::accumulate(const fb::model::datetime& now)
 {
-    this->_owner.assert_thread();
-
     auto earned      = this->earned(now);
     this->_tick      = now;
     this->_playtime += earned;
@@ -111,8 +107,6 @@ void character::evaluation::accumulate(const fb::model::datetime& now)
 
 void character::evaluation::shift(const fb::model::timespan& delta)
 {
-    this->_owner.assert_thread();
-
     this->_tick += delta;
     for (auto& [target, evaluated_at] : this->_targets)
     {
@@ -122,8 +116,6 @@ void character::evaluation::shift(const fb::model::timespan& delta)
 
 async::task<void> character::evaluation::evaluate(std::string target_name, bool raise)
 {
-    this->_owner.assert_thread();
-
     if (this->_score == 0)
         throw std::runtime_error(_TEXT(MESSAGE_REPUTATION_NO_EVALUATION));
 

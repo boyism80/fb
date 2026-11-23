@@ -15,14 +15,11 @@ character::group::group(character& owner) :
 
 const std::optional<uint64_t>& character::group::id() const
 {
-    this->_owner.assert_thread();
     return this->_id;
 }
 
 bool character::group::enter(fb::game::group& group)
 {
-    this->_owner.assert_thread();
-
     if (this->_id == group.id() || group.enter(this->_owner) == false)
         return false;
 
@@ -32,8 +29,6 @@ bool character::group::enter(fb::game::group& group)
 
 async::task<void> character::group::leave(std::string message)
 {
-    this->_owner.assert_thread();
-
     this->detach();
     this->_owner.server.groups.clear_portraits(this->_owner);
     co_await this->_owner.matchmaker.drop_ticket();
@@ -49,8 +44,6 @@ async::task<void> character::group::leave(std::string message)
 
 void character::group::detach()
 {
-    this->_owner.assert_thread();
-
     if (this->_id.has_value() == false)
         return;
 
@@ -71,8 +64,6 @@ void character::group::detach()
 
 void character::group::refresh_portrait()
 {
-    this->_owner.assert_thread();
-
     if (this->_id.has_value())
         this->_owner.server.groups.update_portraits(this->_id.value());
 }

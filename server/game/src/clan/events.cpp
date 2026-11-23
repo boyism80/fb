@@ -183,8 +183,6 @@ async::task<void> clan::container::on_error(uint32_t error)
 
 async::task<bool> clan::container::attach(character& ch)
 {
-    ch.assert_thread();
-
     auto clan_id = ch.clan.id();
     if (clan_id.has_value() == false)
         co_return false;

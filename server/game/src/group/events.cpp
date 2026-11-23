@@ -346,8 +346,6 @@ async::task<void> group::container::remove_member(uint64_t    group_id,
 
 async::task<bool> group::container::enter_member(character& ch, uint64_t group_id)
 {
-    ch.assert_thread();
-
     if ((this->_server.characters.address(ch.id) == ch) == false)
         co_return false;
 
@@ -440,8 +438,6 @@ async::task<void> group::container::on_broadcast(uint64_t group_id, std::string 
 
 game_resp::group_portrait_entry group::container::portrait_entry(const character& ch, bool leader)
 {
-    ch.assert_thread();
-
     auto look = character_appearance<fb::protocol::CLIENT_VERSION::v651>::from(ch);
 
     game_resp::group_portrait_entry e;
@@ -550,8 +546,6 @@ void group::container::update_portraits(uint64_t group_id)
 
 void group::container::update_portraits(character& ch)
 {
-    ch.assert_thread();
-
     auto& gid = ch.group.id();
     if (gid.has_value() == false)
     {
@@ -571,14 +565,11 @@ void group::container::update_portraits(character& ch)
 
 void group::container::clear_portraits(character& ch)
 {
-    ch.assert_thread();
     ch.listener.on_group_portrait(ch, {});
 }
 
 void group::container::update_hp(character& source, bool include_max)
 {
-    source.assert_thread();
-
     auto& gid = source.group.id();
     if (gid.has_value() == false)
         return;

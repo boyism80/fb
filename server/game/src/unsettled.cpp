@@ -21,8 +21,6 @@ std::optional<uint64_t> unsettled_requests::add(UNSETTLED_TYPE                  
                                                 const std::vector<items::escrow_part>& parts,
                                                 Json::Value                            detail)
 {
-    this->_owner.assert_thread();
-
     auto id = this->_owner.server.ids.next();
     if (this->_owner.items.hold(id, money, parts) == false)
         return std::nullopt;
@@ -33,8 +31,6 @@ std::optional<uint64_t> unsettled_requests::add(UNSETTLED_TYPE                  
 
 const unsettled_requests::entry* unsettled_requests::find(uint64_t id) const
 {
-    this->_owner.assert_thread();
-
     auto found = this->_entries.find(id);
     if (found == this->_entries.end())
         return nullptr;
@@ -44,8 +40,6 @@ const unsettled_requests::entry* unsettled_requests::find(uint64_t id) const
 
 std::optional<uint64_t> unsettled_requests::find(UNSETTLED_TYPE type, uint64_t target) const
 {
-    this->_owner.assert_thread();
-
     for (const auto& [id, request] : this->_entries)
     {
         if (request.type == type && request.target == target)
@@ -57,28 +51,23 @@ std::optional<uint64_t> unsettled_requests::find(UNSETTLED_TYPE type, uint64_t t
 
 bool unsettled_requests::held(uint64_t id) const
 {
-    this->_owner.assert_thread();
     return this->_owner.items.escrow().contains(id);
 }
 
 void unsettled_requests::confirm(uint64_t id)
 {
-    this->_owner.assert_thread();
     this->_owner.items.take(id);
     this->_entries.erase(id);
 }
 
 void unsettled_requests::refuse(uint64_t id)
 {
-    this->_owner.assert_thread();
     this->_owner.items.release(id);
     this->_entries.erase(id);
 }
 
 void unsettled_requests::leave(uint64_t id)
 {
-    this->_owner.assert_thread();
-
     auto found = this->_entries.find(id);
     if (found != this->_entries.end())
         found->second.in_flight = false;
@@ -86,8 +75,6 @@ void unsettled_requests::leave(uint64_t id)
 
 void unsettled_requests::retry(uint64_t id)
 {
-    this->_owner.assert_thread();
-
     auto found = this->_entries.find(id);
     if (found != this->_entries.end())
         found->second.in_flight = true;
@@ -95,8 +82,6 @@ void unsettled_requests::retry(uint64_t id)
 
 bool unsettled_requests::charge(uint64_t id)
 {
-    this->_owner.assert_thread();
-
     auto found = this->_entries.find(id);
     if (found == this->_entries.end() || this->held(id) == false)
         return false;
@@ -108,14 +93,11 @@ bool unsettled_requests::charge(uint64_t id)
 
 const unsettled_requests::entry_map& unsettled_requests::entries() const
 {
-    this->_owner.assert_thread();
     return this->_entries;
 }
 
 void unsettled_requests::load(const std::vector<dto>& rows)
 {
-    this->_owner.assert_thread();
-
     for (const auto& row : rows)
     {
         auto reader = Json::Reader{};
@@ -132,8 +114,6 @@ void unsettled_requests::load(const std::vector<dto>& rows)
 
 std::vector<unsettled_requests::dto> unsettled_requests::to_protocol() const
 {
-    this->_owner.assert_thread();
-
     auto builder           = Json::StreamWriterBuilder{};
     builder["emitUTF8"]    = true;
     builder["indentation"] = "";
@@ -154,8 +134,6 @@ std::vector<unsettled_requests::dto> unsettled_requests::to_protocol() const
 
 async::task<void> unsettled_requests::settle()
 {
-    this->_owner.assert_thread();
-
     if (this->_settling)
         co_return;
 
