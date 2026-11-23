@@ -24,24 +24,12 @@ public:
 
 private:
     async::task<void> handle_sections(fb::actor::self<character> ch);
-    async::task<void> handle_articles(fb::actor::self<character> ch,
-                                      std::weak_ptr<character>   weak,
-                                      game_reqs::bulletin<V>&    request);
-    async::task<void> handle_article(fb::actor::self<character> ch,
-                                     std::weak_ptr<character>   weak,
-                                     game_reqs::bulletin<V>&    request);
-    async::task<void> handle_write(fb::actor::self<character> ch,
-                                   std::weak_ptr<character>   weak,
-                                   game_reqs::bulletin<V>&    request);
-    async::task<void> handle_delete(fb::actor::self<character> ch,
-                                    std::weak_ptr<character>   weak,
-                                    game_reqs::bulletin<V>&    request);
-    async::task<void> handle_mail(fb::actor::self<character> ch,
-                                  std::weak_ptr<character>   weak,
-                                  game_reqs::bulletin<V>&    request);
-    async::task<void> handle_send_mail(fb::actor::self<character> ch,
-                                       std::weak_ptr<character>   weak,
-                                       game_reqs::bulletin<V>&    request);
+    async::task<void> handle_articles(fb::actor::self<character> ch, game_reqs::bulletin<V>& request);
+    async::task<void> handle_article(fb::actor::self<character> ch, game_reqs::bulletin<V>& request);
+    async::task<void> handle_write(fb::actor::self<character> ch, game_reqs::bulletin<V>& request);
+    async::task<void> handle_delete(fb::actor::self<character> ch, game_reqs::bulletin<V>& request);
+    async::task<void> handle_mail(fb::actor::self<character> ch, game_reqs::bulletin<V>& request);
+    async::task<void> handle_send_mail(fb::actor::self<character> ch, game_reqs::bulletin<V>& request);
 };
 
 } // namespace fb::game::handler::protocol

@@ -20,7 +20,6 @@ whisper<V>::whisper(fb::game::server& server) :
 template <fb::protocol::CLIENT_VERSION V>
 async::task<bool> whisper<V>::handle(fb::actor::self<character> me, game_reqs::whisper<V>& request)
 {
-    auto weak = me->weak_from_this_as<character>();
     if (me->map() == nullptr)
         co_return true;
 
@@ -28,9 +27,6 @@ async::task<bool> whisper<V>::handle(fb::actor::self<character> me, game_reqs::w
     try
     {
         co_await me->whisper(request.name, request.message);
-        co_await this->server.threads.switching(weak);
-        if (weak.lock() == nullptr)
-            co_return true;
     }
     catch (fb::http_error& e)
     {
@@ -43,21 +39,7 @@ async::task<bool> whisper<V>::handle(fb::actor::self<character> me, game_reqs::w
     }
 
     if (error.has_value())
-    {
-        // The failure may surface on another thread, so return to the sender before messaging.
-        try
-        {
-            co_await this->server.threads.switching(weak);
-        }
-        catch (std::exception&)
-        {
-            co_return true;
-        }
-
-        auto ptr = weak.lock();
-        if (ptr != nullptr)
-            ptr->message(error.value(), MESSAGE_TYPE::NOTIFY);
-    }
+        me->message(error.value(), MESSAGE_TYPE::NOTIFY);
 
     co_return true;
 }

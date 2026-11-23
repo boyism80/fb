@@ -30,7 +30,6 @@ bulletin<V>::bulletin(fb::game::server& server) :
 template <fb::protocol::CLIENT_VERSION V>
 async::task<bool> bulletin<V>::handle(fb::actor::self<character> ch, game_reqs::bulletin<V>& request)
 {
-    auto weak = ch->weak_from_this_as<character>();
     switch (request.action)
     {
     case BULLETIN_ACTION::SECTIONS:
@@ -38,27 +37,27 @@ async::task<bool> bulletin<V>::handle(fb::actor::self<character> ch, game_reqs::
         break;
 
     case BULLETIN_ACTION::ARTICLES:
-        co_await handle_articles(ch, weak, request);
+        co_await handle_articles(ch, request);
         break;
 
     case BULLETIN_ACTION::ARTICLE:
-        co_await handle_article(ch, weak, request);
+        co_await handle_article(ch, request);
         break;
 
     case BULLETIN_ACTION::WRITE:
-        co_await handle_write(ch, weak, request);
+        co_await handle_write(ch, request);
         break;
 
     case BULLETIN_ACTION::DELETE:
-        co_await handle_delete(ch, weak, request);
+        co_await handle_delete(ch, request);
         break;
 
     case BULLETIN_ACTION::MAIL:
-        co_await handle_mail(ch, weak, request);
+        co_await handle_mail(ch, request);
         break;
 
     case BULLETIN_ACTION::SEND_MAIL:
-        co_await handle_send_mail(ch, weak, request);
+        co_await handle_send_mail(ch, request);
         break;
 
     default:
@@ -76,9 +75,7 @@ async::task<void> bulletin<V>::handle_sections(fb::actor::self<character> ch)
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_articles(fb::actor::self<character> ch,
-                                               std::weak_ptr<character>   weak,
-                                               game_reqs::bulletin<V>&    request)
+async::task<void> bulletin<V>::handle_articles(fb::actor::self<character> ch, game_reqs::bulletin<V>& request)
 {
     auto mail  = request.section == 0xFFFF;
     auto error = std::optional<std::string>{};
@@ -87,33 +84,25 @@ async::task<void> bulletin<V>::handle_articles(fb::actor::self<character> ch,
         if (mail)
         {
             auto&& summaries = co_await ch->mail_box.list(request.offset, 20);
-            co_await this->server.threads.switching(weak);
-            auto ptr = weak.lock();
-            if (ptr == nullptr)
-                co_return;
 
             auto flag = MAIL_BUTTON_ENABLE::NONE;
-            if (ptr->level() >= fb::model::const_value::mail::REQUIRED_LEVEL)
+            if (ch->level() >= fb::model::const_value::mail::REQUIRED_LEVEL)
                 flag |= MAIL_BUTTON_ENABLE::NEW;
 
-            ptr->mail_box.show(summaries, flag);
+            ch->mail_box.show(summaries, flag);
         }
         else
         {
             auto   section  = request.section;
             auto&& articles = co_await this->server.bulletin.list(ch->world(), request.section, request.offset);
-            co_await this->server.threads.switching(weak);
-            auto ptr = weak.lock();
-            if (ptr == nullptr)
-                co_return;
 
             auto  bulletin_table = table::bulletin;
             auto& model          = bulletin_table[section];
             auto  flag           = BULLETIN_BUTTON_ENABLE::UP;
-            if (ptr->condition(model.condition))
+            if (ch->condition(model.condition))
                 flag |= BULLETIN_BUTTON_ENABLE::WRITE;
 
-            ptr->bulletin.show(model, articles, flag);
+            ch->bulletin.show(model, articles, flag);
         }
     }
     catch (fb::http_error& e)
@@ -127,17 +116,11 @@ async::task<void> bulletin<V>::handle_articles(fb::actor::self<character> ch,
     }
 
     if (error.has_value())
-    {
-        auto ptr = weak.lock();
-        if (ptr != nullptr)
-            ptr->message(error.value());
-    }
+        ch->message(error.value());
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_article(fb::actor::self<character> ch,
-                                              std::weak_ptr<character>   weak,
-                                              game_reqs::bulletin<V>&    request)
+async::task<void> bulletin<V>::handle_article(fb::actor::self<character> ch, game_reqs::bulletin<V>& request)
 {
     auto mail  = request.section == 0xFFFF;
     auto error = std::optional<std::string>{};
@@ -146,22 +129,18 @@ async::task<void> bulletin<V>::handle_article(fb::actor::self<character> ch,
         if (mail)
         {
             auto&& mail = co_await ch->mail_box.read(request.article);
-            co_await this->server.threads.switching(weak);
-            auto ptr = weak.lock();
-            if (ptr == nullptr)
-                co_return;
 
             auto flag = MAIL_BUTTON_ENABLE::UP;
-            if (ptr->level() >= fb::model::const_value::mail::REQUIRED_LEVEL)
+            if (ch->level() >= fb::model::const_value::mail::REQUIRED_LEVEL)
                 flag |= MAIL_BUTTON_ENABLE::NEW;
 
-            ptr->mail_box.show(mail, flag);
+            ch->mail_box.show(mail, flag);
 
             if (!mail.read)
             {
                 auto log_data              = Json::Value();
-                log_data["character_id"]   = static_cast<Json::Int64>(ptr->id);
-                log_data["character_name"] = UTF8(ptr->name(), PLATFORM::WINDOWS);
+                log_data["character_id"]   = static_cast<Json::Int64>(ch->id);
+                log_data["character_name"] = UTF8(ch->name(), PLATFORM::WINDOWS);
                 log_data["mail_id"]        = request.article;
                 log_data["sender_name"]    = UTF8(mail.sender, PLATFORM::WINDOWS);
                 this->server.log.write("mail_read", log_data);
@@ -170,19 +149,15 @@ async::task<void> bulletin<V>::handle_article(fb::actor::self<character> ch,
         else
         {
             auto&& article = co_await this->server.bulletin.read(ch->world(), request.section, request.article);
-            co_await this->server.threads.switching(weak);
-            auto ptr = weak.lock();
-            if (ptr == nullptr)
-                co_return;
 
             auto flag = BULLETIN_BUTTON_ENABLE::NONE;
             if (article.next)
                 flag |= BULLETIN_BUTTON_ENABLE::NEXT;
 
-            if (ptr->condition(table::bulletin[article.section].condition))
+            if (ch->condition(table::bulletin[article.section].condition))
                 flag |= BULLETIN_BUTTON_ENABLE::WRITE;
 
-            ptr->bulletin.show(article, flag);
+            ch->bulletin.show(article, flag);
         }
     }
     catch (fb::http_error& e)
@@ -197,21 +172,15 @@ async::task<void> bulletin<V>::handle_article(fb::actor::self<character> ch,
 
     if (error.has_value())
     {
-        auto ptr = weak.lock();
-        if (ptr != nullptr)
-        {
-            if (mail)
-                ptr->mail_box.message(error.value(), false, BULLETIN_MESSAGE_TYPE::READ);
-            else
-                ptr->bulletin.message(error.value(), false, BULLETIN_MESSAGE_TYPE::READ);
-        }
+        if (mail)
+            ch->mail_box.message(error.value(), false, BULLETIN_MESSAGE_TYPE::READ);
+        else
+            ch->bulletin.message(error.value(), false, BULLETIN_MESSAGE_TYPE::READ);
     }
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_write(fb::actor::self<character> ch,
-                                            std::weak_ptr<character>   weak,
-                                            game_reqs::bulletin<V>&    request)
+async::task<void> bulletin<V>::handle_write(fb::actor::self<character> ch, game_reqs::bulletin<V>& request)
 {
     auto error       = std::optional<std::string>{};
     request.title    = fb::model::table::blocked_word->filter(request.title);
@@ -219,16 +188,11 @@ async::task<void> bulletin<V>::handle_write(fb::actor::self<character> ch,
     try
     {
         co_await this->server.bulletin.write(*ch, request.section, request.title, request.contents);
-        co_await this->server.threads.switching(weak);
-        auto ptr = weak.lock();
-        if (ptr == nullptr)
-            co_return;
-
-        ptr->bulletin.message(_TEXT(MESSAGE_BULLETIN_WRITE), true, BULLETIN_MESSAGE_TYPE::WRITE);
+        ch->bulletin.message(_TEXT(MESSAGE_BULLETIN_WRITE), true, BULLETIN_MESSAGE_TYPE::WRITE);
 
         auto log_data              = Json::Value();
-        log_data["character_id"]   = static_cast<Json::Int64>(ptr->id);
-        log_data["character_name"] = UTF8(ptr->name(), PLATFORM::WINDOWS);
+        log_data["character_id"]   = static_cast<Json::Int64>(ch->id);
+        log_data["character_name"] = UTF8(ch->name(), PLATFORM::WINDOWS);
         log_data["section"]        = request.section;
         log_data["title"]          = UTF8(request.title, PLATFORM::WINDOWS);
         this->server.log.write("bulletin_write", log_data);
@@ -244,17 +208,11 @@ async::task<void> bulletin<V>::handle_write(fb::actor::self<character> ch,
     }
 
     if (error.has_value())
-    {
-        auto ptr = weak.lock();
-        if (ptr != nullptr)
-            ptr->bulletin.message(error.value(), false, BULLETIN_MESSAGE_TYPE::WRITE);
-    }
+        ch->bulletin.message(error.value(), false, BULLETIN_MESSAGE_TYPE::WRITE);
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_delete(fb::actor::self<character> ch,
-                                             std::weak_ptr<character>   weak,
-                                             game_reqs::bulletin<V>&    request)
+async::task<void> bulletin<V>::handle_delete(fb::actor::self<character> ch, game_reqs::bulletin<V>& request)
 {
     auto mail  = request.section == 0xFFFF;
     auto error = std::optional<std::string>{};
@@ -263,32 +221,22 @@ async::task<void> bulletin<V>::handle_delete(fb::actor::self<character> ch,
         if (mail)
         {
             co_await ch->mail_box.remove(request.article);
-            co_await this->server.threads.switching(weak);
-            auto ptr = weak.lock();
-            if (ptr == nullptr)
-                co_return;
-
-            ptr->mail_box.message(_TEXT(MESSAGE_BULLETIN_SUCCESS_DELETE), true, BULLETIN_MESSAGE_TYPE::DELETE);
+            ch->mail_box.message(_TEXT(MESSAGE_BULLETIN_SUCCESS_DELETE), true, BULLETIN_MESSAGE_TYPE::DELETE);
 
             auto log_data              = Json::Value();
-            log_data["character_id"]   = static_cast<Json::Int64>(ptr->id);
-            log_data["character_name"] = UTF8(ptr->name(), PLATFORM::WINDOWS);
+            log_data["character_id"]   = static_cast<Json::Int64>(ch->id);
+            log_data["character_name"] = UTF8(ch->name(), PLATFORM::WINDOWS);
             log_data["mail_id"]        = request.article;
             this->server.log.write("mail_delete", log_data);
         }
         else
         {
             co_await this->server.bulletin.remove(*ch, request.section, request.article);
-            co_await this->server.threads.switching(weak);
-            auto ptr = weak.lock();
-            if (ptr == nullptr)
-                co_return;
-
-            ptr->bulletin.message(_TEXT(MESSAGE_BULLETIN_SUCCESS_DELETE), true, BULLETIN_MESSAGE_TYPE::DELETE);
+            ch->bulletin.message(_TEXT(MESSAGE_BULLETIN_SUCCESS_DELETE), true, BULLETIN_MESSAGE_TYPE::DELETE);
 
             auto log_data              = Json::Value();
-            log_data["character_id"]   = static_cast<Json::Int64>(ptr->id);
-            log_data["character_name"] = UTF8(ptr->name(), PLATFORM::WINDOWS);
+            log_data["character_id"]   = static_cast<Json::Int64>(ch->id);
+            log_data["character_name"] = UTF8(ch->name(), PLATFORM::WINDOWS);
             log_data["section"]        = request.section;
             log_data["article_id"]     = request.article;
             this->server.log.write("bulletin_delete", log_data);
@@ -306,36 +254,25 @@ async::task<void> bulletin<V>::handle_delete(fb::actor::self<character> ch,
 
     if (error.has_value())
     {
-        auto ptr = weak.lock();
-        if (ptr != nullptr)
-        {
-            if (mail)
-                ptr->mail_box.message(error.value(), false, BULLETIN_MESSAGE_TYPE::DELETE);
-            else
-                ptr->bulletin.message(error.value(), false, BULLETIN_MESSAGE_TYPE::DELETE);
-        }
+        if (mail)
+            ch->mail_box.message(error.value(), false, BULLETIN_MESSAGE_TYPE::DELETE);
+        else
+            ch->bulletin.message(error.value(), false, BULLETIN_MESSAGE_TYPE::DELETE);
     }
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_mail(fb::actor::self<character> ch,
-                                           std::weak_ptr<character>   weak,
-                                           game_reqs::bulletin<V>&    request)
+async::task<void> bulletin<V>::handle_mail(fb::actor::self<character> ch, game_reqs::bulletin<V>& request)
 {
     auto error = std::optional<std::string>{};
     try
     {
         auto&& summaries = co_await ch->mail_box.list(0xFFFF, fb::model::const_value::mail::COUNT_PER_PAGE);
-        co_await this->server.threads.switching(weak);
-        auto ptr = weak.lock();
-        if (ptr == nullptr)
-            co_return;
-
-        auto flag = MAIL_BUTTON_ENABLE::NONE;
-        if (ptr->level() >= fb::model::const_value::mail::REQUIRED_LEVEL)
+        auto   flag      = MAIL_BUTTON_ENABLE::NONE;
+        if (ch->level() >= fb::model::const_value::mail::REQUIRED_LEVEL)
             flag |= MAIL_BUTTON_ENABLE::NEW;
 
-        ptr->mail_box.show(summaries, flag);
+        ch->mail_box.show(summaries, flag);
     }
     catch (fb::http_error& e)
     {
@@ -348,17 +285,11 @@ async::task<void> bulletin<V>::handle_mail(fb::actor::self<character> ch,
     }
 
     if (error.has_value())
-    {
-        auto ptr = weak.lock();
-        if (ptr != nullptr)
-            ptr->message(error.value());
-    }
+        ch->message(error.value());
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bulletin<V>::handle_send_mail(fb::actor::self<character> ch,
-                                                std::weak_ptr<character>   weak,
-                                                game_reqs::bulletin<V>&    request)
+async::task<void> bulletin<V>::handle_send_mail(fb::actor::self<character> ch, game_reqs::bulletin<V>& request)
 {
     if (ch->level() < fb::model::const_value::mail::REQUIRED_LEVEL)
     {
@@ -372,15 +303,11 @@ async::task<void> bulletin<V>::handle_send_mail(fb::actor::self<character> ch,
     try
     {
         co_await ch->mail_box.send(request.user, request.title, request.contents);
-        auto ptr = weak.lock();
-        if (ptr == nullptr)
-            co_return;
-
-        ptr->mail_box.message(_TEXT(MESSAGE_MAIL_SENT), true, BULLETIN_MESSAGE_TYPE::WRITE);
+        ch->mail_box.message(_TEXT(MESSAGE_MAIL_SENT), true, BULLETIN_MESSAGE_TYPE::WRITE);
 
         auto log_data             = Json::Value();
-        log_data["sender_id"]     = static_cast<Json::Int64>(ptr->id);
-        log_data["sender_name"]   = UTF8(ptr->name(), PLATFORM::WINDOWS);
+        log_data["sender_id"]     = static_cast<Json::Int64>(ch->id);
+        log_data["sender_name"]   = UTF8(ch->name(), PLATFORM::WINDOWS);
         log_data["receiver_name"] = UTF8(request.user, PLATFORM::WINDOWS);
         log_data["title"]         = UTF8(request.title, PLATFORM::WINDOWS);
         this->server.log.write("mail_write", log_data);
@@ -396,11 +323,7 @@ async::task<void> bulletin<V>::handle_send_mail(fb::actor::self<character> ch,
     }
 
     if (error.has_value())
-    {
-        auto ptr = weak.lock();
-        if (ptr != nullptr)
-            ptr->mail_box.message(error.value(), false, BULLETIN_MESSAGE_TYPE::WRITE);
-    }
+        ch->mail_box.message(error.value(), false, BULLETIN_MESSAGE_TYPE::WRITE);
 }
 
 template class bulletin<fb::protocol::CLIENT_VERSION::v550>;
