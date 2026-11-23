@@ -94,6 +94,15 @@ public:
         return this->_target.lock().get() == std::addressof(object);
     }
 
+    [[nodiscard]] fb::thread* executor() const
+    {
+        auto owner = this->_owner.lock();
+        if (owner == nullptr)
+            return nullptr;
+
+        return owner->executor();
+    }
+
     [[nodiscard]] std::optional<fb::actor::local<T>> local() const
     {
         auto owner = this->_owner.lock();
