@@ -1,10 +1,12 @@
 #include <fb/thread_switchable.h>
 
+#include <fb/logger.h>
 #include <fb/thread.h>
 
 #include <cstdint>
 #include <stdexcept>
 #include <thread>
+#include <typeinfo>
 
 // clang-format off
 IMPLEMENT_LUA_EXTENSION(fb::thread_switchable, "fb.thread.switchable")
@@ -16,12 +18,15 @@ fb::thread_switchable::thread_switchable(uint32_t id) :
 
 void fb::thread_switchable::assert_thread() const
 {
-#if defined DEBUG || defined _DEBUG
     auto thread = this->thread();
+    if (thread != nullptr && std::this_thread::get_id() == thread->id())
+        return;
+
+    fb::logger::fatal("thread mismatch: {} is used off its thread", typeid(*this).name());
+#if defined DEBUG || defined _DEBUG
     if (thread == nullptr)
         throw std::runtime_error("active thread is null");
-
-    if (std::this_thread::get_id() != thread->id())
+    else
         throw std::runtime_error("active thread not matched");
 #endif
 }

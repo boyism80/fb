@@ -1,5 +1,6 @@
 #include <fb/actor/cell.h>
 
+#include <fb/logger.h>
 #include <fb/thread.h>
 
 #include <utility>
@@ -8,7 +9,14 @@ using namespace fb::actor;
 
 stale_access::stale_access() :
     std::logic_error("actor handle used outside the turn or executor it was taken on")
-{ }
+{
+    try
+    {
+        fb::logger::fatal("thread mismatch: {}", this->what());
+    }
+    catch (...)
+    { }
+}
 
 cell::cell(std::shared_ptr<void> object, fb::thread& executor) :
     _object(std::move(object)),
