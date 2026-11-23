@@ -10,12 +10,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 front_info<V>::front_info(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::front_info<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::front_info<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> front_info<V>::handle(fb::actor::self<character> ch, game_reqs::front_info<V>& request)
+async::task<bool> front_info<V>::handle(fb::socket<character>& session, game_reqs::front_info<V>& request)
 {
+    auto ch  = session.self();
     auto map = ch->map();
     if (map == nullptr)
         co_return false;

@@ -18,12 +18,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 give_item<V>::give_item(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::give_item<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::give_item<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> give_item<V>::handle(fb::actor::self<character> me, game_reqs::give_item<V>& request)
+async::task<bool> give_item<V>::handle(fb::socket<character>& session, game_reqs::give_item<V>& request)
 {
+    auto me = session.self();
     if (me->map() == nullptr)
         co_return true;
 

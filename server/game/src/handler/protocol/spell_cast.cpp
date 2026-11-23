@@ -10,12 +10,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 spell_cast<V>::spell_cast(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::spell_cast<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::spell_cast<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> spell_cast<V>::handle(fb::actor::self<character> ch, game_reqs::spell_cast<V>& request)
+async::task<bool> spell_cast<V>::handle(fb::socket<character>& session, game_reqs::spell_cast<V>& request)
 {
+    auto ch  = session.self();
     auto map = ch->map();
     if (map == nullptr)
         co_return true;

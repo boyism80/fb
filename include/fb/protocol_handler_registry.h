@@ -143,8 +143,7 @@ public:
             [this, &server](fb::socket<T>& socket, fb::protocol::header& header) -> async::task<bool> {
                 auto* protocol = static_cast<protocol_type*>(&header);
                 auto& session  = static_cast<session_type&>(socket);
-                auto  handler =
-                    std::shared_ptr<typename HandlerType::handler_type>(std::make_shared<HandlerType>(server));
+                auto  handler  = std::make_shared<HandlerType>(server);
                 co_return co_await handler->handle(session, *protocol);
             },
             duration,

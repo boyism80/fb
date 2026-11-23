@@ -18,7 +18,6 @@ template <typename ServerType,
 class protocol
 {
 public:
-    using handler_type  = protocol;
     using server_type   = ServerType;
     using protocol_type = ProtocolType;
     using session_type  = server_type::session_type;
@@ -36,9 +35,6 @@ protected:
     protocol(server_type& server) :
         server(server)
     { }
-
-public:
-    virtual ~protocol() = default;
 
     virtual async::task<bool> handle(session_type& session, protocol_type& protocol) = 0;
 };

@@ -9,8 +9,9 @@ namespace game_reqs = fb::protocol::game::request;
 namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> user_info_submit<V>::handle(fb::actor::self<character> ch, game_reqs::user_info_submit<V>& request)
+async::task<bool> user_info_submit<V>::handle(fb::socket<character>& session, game_reqs::user_info_submit<V>& request)
 {
+    auto ch = session.self();
     // Legacy NHN profile submit — no persistence in FB private server.
     std::ignore = request;
     co_return true;

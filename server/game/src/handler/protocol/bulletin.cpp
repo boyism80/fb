@@ -24,12 +24,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 bulletin<V>::bulletin(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::bulletin<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::bulletin<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> bulletin<V>::handle(fb::actor::self<character> ch, game_reqs::bulletin<V>& request)
+async::task<bool> bulletin<V>::handle(fb::socket<character>& session, game_reqs::bulletin<V>& request)
 {
+    auto ch = session.self();
     switch (request.action)
     {
     case BULLETIN_ACTION::SECTIONS:

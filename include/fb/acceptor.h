@@ -214,6 +214,9 @@ private:
                                 !socket->limiter.update(opcode, handler.duration, handler.limit))
                                 co_return;
 
+                            if (handler.heartbeat == false && this->accepts(*socket) == false)
+                                co_return;
+
                             [[maybe_unused]]
                             volatile auto holder  = protocol;
                             auto          success = co_await handler.fn(*socket, *protocol.get());
@@ -614,6 +617,11 @@ public:
 
 protected:
     virtual bool assert_tps(const fb::socket<T>& socket) const
+    {
+        return true;
+    }
+
+    virtual bool accepts(const fb::socket<T>& socket) const
     {
         return true;
     }

@@ -8,12 +8,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 item_info<V>::item_info(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::item_info<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::item_info<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> item_info<V>::handle(fb::actor::self<character> ch, game_reqs::item_info<V>& request)
+async::task<bool> item_info<V>::handle(fb::socket<character>& session, game_reqs::item_info<V>& request)
 {
+    auto ch   = session.self();
     auto item = ch->items[request.slot];
     if (item == nullptr)
         item = ch->items.escrow().at(request.slot);

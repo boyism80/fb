@@ -11,12 +11,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 click<V>::click(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::click<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::click<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> click<V>::handle(fb::actor::self<character> ch, game_reqs::click<V>& request)
+async::task<bool> click<V>::handle(fb::socket<character>& session, game_reqs::click<V>& request)
 {
+    auto ch = session.self();
     if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
     {
         if (request.flag == game_reqs::click<V>::FLAG_COORD)

@@ -2,14 +2,14 @@
 #define FB_GAME_HANDLER_LOOT_H
 
 #include <fb/game/server.h>
-#include <fb/game/handler/character_protocol.h>
+#include <fb/handler.h>
 
 namespace fb::game::handler::protocol {
 
 namespace game_reqs = fb::protocol::game::request;
 
 template <fb::protocol::CLIENT_VERSION V>
-class loot : public fb::game::handler::character_protocol<game_reqs::loot<V>>
+class loot : public fb::handler::protocol<fb::game::server, game_reqs::loot<V>>
 {
 public:
     loot(fb::game::server& server);
@@ -18,7 +18,7 @@ public:
     loot& operator= (const loot&) = delete;
     loot& operator= (loot&&)      = delete;
 
-    async::task<bool> handle(fb::actor::self<character> ch, game_reqs::loot<V>& request) override;
+    async::task<bool> handle(fb::socket<character>& session, game_reqs::loot<V>& request) override;
 };
 
 } // namespace fb::game::handler::protocol

@@ -2,14 +2,14 @@
 #define FB_GAME_HANDLER_USER_LIST_H
 
 #include <fb/game/server.h>
-#include <fb/game/handler/character_protocol.h>
+#include <fb/handler.h>
 
 namespace fb::game::handler::protocol {
 
 namespace game_reqs = fb::protocol::game::request;
 
 template <fb::protocol::CLIENT_VERSION V>
-class user_list : public fb::game::handler::character_protocol<game_reqs::user_list<V>>
+class user_list : public fb::handler::protocol<fb::game::server, game_reqs::user_list<V>>
 {
 public:
     user_list(fb::game::server& server);
@@ -18,7 +18,7 @@ public:
     user_list& operator= (const user_list&) = delete;
     user_list& operator= (user_list&&)      = delete;
 
-    async::task<bool> handle(fb::actor::self<character> ch, game_reqs::user_list<V>& request) override;
+    async::task<bool> handle(fb::socket<character>& session, game_reqs::user_list<V>& request) override;
 };
 
 } // namespace fb::game::handler::protocol

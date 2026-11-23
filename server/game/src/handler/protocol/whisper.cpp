@@ -14,12 +14,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 whisper<V>::whisper(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::whisper<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::whisper<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> whisper<V>::handle(fb::actor::self<character> me, game_reqs::whisper<V>& request)
+async::task<bool> whisper<V>::handle(fb::socket<character>& session, game_reqs::whisper<V>& request)
 {
+    auto me = session.self();
     if (me->map() == nullptr)
         co_return true;
 

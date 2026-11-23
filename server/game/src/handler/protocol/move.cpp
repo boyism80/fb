@@ -14,15 +14,16 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 move<V>::move(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::move<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::move<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> move<V>::handle(fb::actor::self<character>  ch,
+async::task<bool> move<V>::handle(fb::socket<character>&      session,
                                   DIRECTION                   direction,
                                   const fb::model::point16_t& position,
                                   uint8_t                     walk_queue_slot)
 {
+    auto ch  = session.self();
     auto map = ch->map();
     if (map == nullptr)
         co_return true;
@@ -96,9 +97,9 @@ async::task<bool> move<V>::handle(fb::actor::self<character>  ch,
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> move<V>::handle(fb::actor::self<character> ch, game_reqs::move<V>& request)
+async::task<bool> move<V>::handle(fb::socket<character>& session, game_reqs::move<V>& request)
 {
-    return this->handle(ch, request.direction, request.position, request.walk_queue_slot);
+    return this->handle(session, request.direction, request.position, request.walk_queue_slot);
 }
 
 template class move<fb::protocol::CLIENT_VERSION::v550>;

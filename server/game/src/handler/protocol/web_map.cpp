@@ -13,8 +13,9 @@ namespace game_resp = fb::protocol::game::response;
 namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> web_map<V>::handle(fb::actor::self<character> ch, game_reqs::web_map<V>&)
+async::task<bool> web_map<V>::handle(fb::socket<character>& session, game_reqs::web_map<V>&)
 {
+    auto ch = session.self();
     if constexpr (game_resp::web_map<V>::supported)
     {
         auto entries = std::vector<game_resp::web_map_entry>{};

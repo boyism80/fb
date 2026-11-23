@@ -15,12 +15,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 chat<V>::chat(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::chat<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::chat<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> chat<V>::handle(fb::actor::self<character> ch, game_reqs::chat<V>& request)
+async::task<bool> chat<V>::handle(fb::socket<character>& session, game_reqs::chat<V>& request)
 {
+    auto ch   = session.self();
     auto weak = ch->weak_from_this_as<character>();
     auto map  = ch->map();
     if (map == nullptr)

@@ -10,12 +10,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 swap<V>::swap(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::swap<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::swap<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> swap<V>::handle(fb::actor::self<character> ch, game_reqs::swap<V>& request)
+async::task<bool> swap<V>::handle(fb::socket<character>& session, game_reqs::swap<V>& request)
 {
+    auto ch = session.self();
     switch (request.type)
     {
     case SWAP_TYPE::SPELL:

@@ -8,12 +8,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 attack<V>::attack(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::attack<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::attack<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> attack<V>::handle(fb::actor::self<character> ch, game_reqs::attack<V>& request)
+async::task<bool> attack<V>::handle(fb::socket<character>& session, game_reqs::attack<V>& request)
 {
+    auto ch = session.self();
     co_await ch->attack();
     co_return true;
 }

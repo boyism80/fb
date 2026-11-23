@@ -10,7 +10,7 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 dialog<V>::dialog(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::dialog<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::dialog<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
@@ -36,8 +36,9 @@ lua_Integer dialog<V>::selected(const std::vector<std::string>& choices, const g
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> dialog<V>::handle(fb::actor::self<character> ch, game_reqs::dialog<V>& request)
+async::task<bool> dialog<V>::handle(fb::socket<character>& session, game_reqs::dialog<V>& request)
 {
+    auto ch       = session.self();
     auto expected = fb::game::dialog::reply::MENU;
     switch (request.type)
     {

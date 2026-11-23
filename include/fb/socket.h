@@ -6,6 +6,7 @@
 #include <fb/actor/ref.h>
 #include <fb/asio_task.h>
 #include <fb/async_executor.h>
+#include <fb/cancelled.h>
 #include <fb/context.h>
 #include <fb/encryption.h>
 #include <fb/logger.h>
@@ -334,6 +335,15 @@ public:
     {
         auto lock = std::lock_guard(this->_data_mutex);
         return this->_actor;
+    }
+
+    fb::actor::self<T> self() const
+    {
+        auto found = this->actor().self();
+        if (found.has_value() == false)
+            throw fb::cancelled{};
+
+        return std::move(found.value());
     }
 
 public:

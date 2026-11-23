@@ -10,12 +10,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 item_throws<V>::item_throws(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::item_throws<V>>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::item_throws<V>>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> item_throws<V>::handle(fb::actor::self<character> ch, game_reqs::item_throws<V>& request)
+async::task<bool> item_throws<V>::handle(fb::socket<character>& session, game_reqs::item_throws<V>& request)
 {
+    auto ch     = session.self();
     std::ignore = co_await ch->items.throws(request.index, request.all);
     co_return true;
 }

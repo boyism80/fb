@@ -14,12 +14,13 @@ namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
 update_option<V>::update_option(fb::game::server& server) :
-    fb::game::handler::character_protocol<game_reqs::update_option<V>, 1000, 10, true>(server)
+    fb::handler::protocol<fb::game::server, game_reqs::update_option<V>, 1000, 10, true>(server)
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> update_option<V>::handle(fb::actor::self<character> ch, game_reqs::update_option<V>& request)
+async::task<bool> update_option<V>::handle(fb::socket<character>& session, game_reqs::update_option<V>& request)
 {
+    auto ch     = session.self();
     auto option = OPTION(request.option);
     switch (option)
     {
@@ -55,9 +56,10 @@ async::task<bool> update_option<V>::handle(fb::actor::self<character> ch, game_r
 
 template <>
 async::task<bool> update_option<fb::protocol::CLIENT_VERSION::v651>::handle(
-    fb::actor::self<character>                                    ch,
+    fb::socket<character>&                                        session,
     game_reqs::update_option<fb::protocol::CLIENT_VERSION::v651>& request)
 {
+    auto ch = session.self();
     if (request.options.empty())
         co_return true;
 

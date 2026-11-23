@@ -9,8 +9,9 @@ namespace game_resp = fb::protocol::game::response;
 namespace fb::game::handler::protocol {
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> collection<V>::handle(fb::actor::self<character> ch, game_reqs::collection<V>& request)
+async::task<bool> collection<V>::handle(fb::socket<character>& session, game_reqs::collection<V>& request)
 {
+    auto ch = session.self();
     if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
     {
         if (request.action == 0)

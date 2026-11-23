@@ -21,10 +21,7 @@ exit<V>::exit(fb::game::server& server) :
 template <fb::protocol::CLIENT_VERSION V>
 async::task<bool> exit<V>::handle(fb::socket<character>& session, game_reqs::exit<V>& request)
 {
-    auto ch = session.data_ptr();
-    if (ch == nullptr || ch->inited() == false)
-        co_return true;
-
+    auto ch = session.self();
     if (fb::config<std::optional<uint32_t>>("world").has_value())
     {
         co_await this->server.transfer(session,
