@@ -256,8 +256,9 @@ bool base_bot::aborted() const
 
 fb::thread* base_bot::thread() const
 {
-    if (this->_pinned_thread != nullptr)
-        return this->_pinned_thread;
+    auto pinned = this->_pinned_thread.load();
+    if (pinned != nullptr)
+        return pinned;
 
     return this->_executor.threads.modular(this->id);
 }
@@ -265,6 +266,11 @@ fb::thread* base_bot::thread() const
 void base_bot::pin_thread(fb::thread* t)
 {
     this->_pinned_thread = t;
+}
+
+fb::async_executor& base_bot::executor() const
+{
+    return this->_executor;
 }
 
 fb::thread* base_bot::pinned_thread() const

@@ -1,3 +1,4 @@
+#include <fb/actor/lua.h>
 #include <fb/bot/builtin/game_bot.h>
 #include <fb/bot/game_bot.h>
 #include <fb/bot/integration/dialog_bot.h>
@@ -248,7 +249,7 @@ int builtin::game_bot::bot_request_dialog_impl(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -262,7 +263,7 @@ int builtin::game_bot::bot_request_dialog_impl(lua_State* L)
     if (lua->argc() >= 4 && lua->is_nil(4) == false)
         timeout = fb::model::timespan(std::chrono::milliseconds(static_cast<int>(lua->tointeger(4))));
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<std::optional<ResponseType>>();
 
     auto builder  = lua->new_co_builder();
@@ -345,7 +346,7 @@ int builtin::game_bot::builtin_last_dialog(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -383,7 +384,7 @@ int builtin::game_bot::builtin_take_messages(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 

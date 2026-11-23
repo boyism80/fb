@@ -1,3 +1,4 @@
+#include <fb/actor/lua.h>
 #include <fb/bot/brain/brain.h>
 #include <fb/bot/builtin/game_bot.h>
 #include <fb/bot/game_controller.h>
@@ -215,7 +216,7 @@ int builtin::game_bot::builtin_oid(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -229,7 +230,7 @@ int builtin::game_bot::builtin_name(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -243,7 +244,7 @@ int builtin::game_bot::builtin_state(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -257,7 +258,7 @@ int builtin::game_bot::builtin_position(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -271,7 +272,7 @@ int builtin::game_bot::builtin_exp(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -285,7 +286,7 @@ int builtin::game_bot::builtin_map(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -299,7 +300,7 @@ int builtin::game_bot::builtin_client_version(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -313,7 +314,7 @@ int builtin::game_bot::builtin_ui_mode(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -327,7 +328,7 @@ int builtin::game_bot::builtin_brain(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -382,7 +383,7 @@ int builtin::game_bot::builtin_brain(lua_State* L)
     }
 
     auto builder  = lua->new_co_builder();
-    builder.yield = [bot, next, profile]() -> async::task<void> {
+    builder.yield = [bot = bot.shared(), next, profile]() -> async::task<void> {
         auto current = bot->attached();
         if (current != nullptr)
             co_await current->stop(*bot);
@@ -415,7 +416,7 @@ int builtin::game_bot::builtin_slot(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -433,7 +434,7 @@ int builtin::game_bot::builtin_unread_opcodes(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -453,7 +454,7 @@ int builtin::game_bot::builtin_item_slot(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -468,7 +469,7 @@ int builtin::game_bot::builtin_item_count(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -483,7 +484,7 @@ int builtin::game_bot::builtin_spell_slot(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -498,7 +499,7 @@ int builtin::game_bot::builtin_has_item(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -513,7 +514,7 @@ int builtin::game_bot::builtin_has_spell(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -528,7 +529,7 @@ int builtin::game_bot::builtin_inventory_size(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -542,7 +543,7 @@ int builtin::game_bot::builtin_has_item_by_name(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -557,7 +558,7 @@ int builtin::game_bot::builtin_item_base_price(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -574,7 +575,7 @@ int builtin::game_bot::builtin_remove_buffs(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -588,7 +589,7 @@ int builtin::game_bot::builtin_has_buff(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -603,7 +604,7 @@ int builtin::game_bot::builtin_money(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -614,7 +615,7 @@ int builtin::game_bot::builtin_money(lua_State* L)
     }
 
     auto value   = require_integer<uint32_t>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, value]() -> async::task<void> {
@@ -634,7 +635,7 @@ int builtin::game_bot::builtin_level(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -645,7 +646,7 @@ int builtin::game_bot::builtin_level(lua_State* L)
     }
 
     auto value   = require_integer<uint8_t>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, value]() -> async::task<void> {
@@ -665,7 +666,7 @@ int builtin::game_bot::builtin_hp(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -676,7 +677,7 @@ int builtin::game_bot::builtin_hp(lua_State* L)
     }
 
     auto value   = require_integer<uint32_t>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, value]() -> async::task<void> {
@@ -696,7 +697,7 @@ int builtin::game_bot::builtin_crowd_control(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -710,7 +711,7 @@ int builtin::game_bot::builtin_mp(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -721,7 +722,7 @@ int builtin::game_bot::builtin_mp(lua_State* L)
     }
 
     auto value   = require_integer<uint32_t>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, value]() -> async::task<void> {
@@ -741,7 +742,7 @@ int builtin::game_bot::builtin_base_hp(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -752,7 +753,7 @@ int builtin::game_bot::builtin_base_hp(lua_State* L)
     }
 
     auto value   = require_integer<uint32_t>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, value]() -> async::task<void> {
@@ -772,7 +773,7 @@ int builtin::game_bot::builtin_base_mp(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -783,7 +784,7 @@ int builtin::game_bot::builtin_base_mp(lua_State* L)
     }
 
     auto value   = require_integer<uint32_t>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, value]() -> async::task<void> {
@@ -803,7 +804,7 @@ int builtin::game_bot::builtin_str(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -814,7 +815,7 @@ int builtin::game_bot::builtin_str(lua_State* L)
     }
 
     auto value   = require_integer<uint8_t>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, value]() -> async::task<void> {
@@ -834,7 +835,7 @@ int builtin::game_bot::builtin_dex(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -845,7 +846,7 @@ int builtin::game_bot::builtin_dex(lua_State* L)
     }
 
     auto value   = require_integer<uint8_t>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, value]() -> async::task<void> {
@@ -865,7 +866,7 @@ int builtin::game_bot::builtin_int(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -876,7 +877,7 @@ int builtin::game_bot::builtin_int(lua_State* L)
     }
 
     auto value   = require_integer<uint8_t>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, value]() -> async::task<void> {
@@ -896,7 +897,7 @@ int builtin::game_bot::builtin_gender(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -907,7 +908,7 @@ int builtin::game_bot::builtin_gender(lua_State* L)
     }
 
     auto gender  = enum_parse<GENDER>(require_string(L, lua, 2));
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, gender]() -> async::task<void> {
@@ -929,7 +930,7 @@ int builtin::game_bot::builtin_request(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -951,7 +952,7 @@ int builtin::game_bot::builtin_request(lua_State* L)
     if (lua->argc() >= 5 && lua->is_nil(5) == false)
         timeout = fb::model::timespan(std::chrono::milliseconds(static_cast<int>(require_integer<int>(L, lua, 5))));
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto version = bot->client_version();
     auto result  = std::make_shared<std::shared_ptr<fb::protocol::header>>();
 
@@ -1031,11 +1032,11 @@ int builtin::game_bot::builtin_request_on(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto sender = lua->touserdata<fb::bot::game_bot>(1);
+    auto sender = lua->tolocal<fb::bot::game_bot>(1);
     if (sender == nullptr)
         return 0;
 
-    auto listener = lua->touserdata<fb::bot::game_bot>(2);
+    auto listener = lua->tolocal<fb::bot::game_bot>(2);
     if (listener == nullptr)
         return 0;
 
@@ -1058,8 +1059,8 @@ int builtin::game_bot::builtin_request_on(lua_State* L)
     if (lua->argc() >= 6 && lua->is_nil(6) == false)
         timeout = fb::model::timespan(std::chrono::milliseconds(static_cast<int>(require_integer<int>(L, lua, 6))));
 
-    auto sender_ptr       = sender;
-    auto listener_ptr     = listener;
+    auto sender_ptr       = sender.shared();
+    auto listener_ptr     = listener.shared();
     auto listener_version = listener->client_version();
     auto result           = std::make_shared<std::shared_ptr<fb::protocol::header>>();
 
@@ -1141,12 +1142,12 @@ int builtin::game_bot::builtin_send(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto request = lua_protocol::to_request(L, 2, bot->client_version());
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, request]() -> async::task<void> {
@@ -1169,12 +1170,12 @@ int builtin::game_bot::builtin_chat(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto text    = lua->tostring(2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, text]() -> async::task<void> {
@@ -1194,13 +1195,13 @@ int builtin::game_bot::builtin_move(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto direction = enum_parse<DIRECTION>(require_string(L, lua, 2));
     auto step      = static_cast<int>(lua->tonumber(3, 1));
-    auto bot_ptr   = bot;
+    auto bot_ptr   = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, direction, step]() -> async::task<void> {
@@ -1220,12 +1221,12 @@ int builtin::game_bot::builtin_direction(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto direction = enum_parse<DIRECTION>(require_string(L, lua, 2));
-    auto bot_ptr   = bot;
+    auto bot_ptr   = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, direction]() -> async::task<void> {
@@ -1245,14 +1246,14 @@ int builtin::game_bot::builtin_map_move(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto map     = lua->tostring(2);
     auto x       = require_integer<uint16_t>(L, lua, 3);
     auto y       = require_integer<uint16_t>(L, lua, 4);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     std::optional<uint32_t> slot;
     if (lua_gettop(L) >= 5 && lua_isnil(L, 5) == false)
@@ -1286,12 +1287,12 @@ int builtin::game_bot::builtin_transfer(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto request = lua_protocol::to_request(L, 2, bot->client_version());
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     if (fb::lua::luable::is_weak_userdata(*lua, 1) == false)
         return 0;
@@ -1331,7 +1332,7 @@ int builtin::game_bot::builtin_logout(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -1339,7 +1340,7 @@ int builtin::game_bot::builtin_logout(lua_State* L)
     if (lua->argc() >= 2 && lua->is_nil(2) == false)
         timeout = fb::model::timespan(std::chrono::milliseconds(require_integer<int>(L, lua, 2)));
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
@@ -1359,7 +1360,7 @@ int builtin::game_bot::builtin_login(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -1374,7 +1375,7 @@ int builtin::game_bot::builtin_login(lua_State* L)
     if (lua->argc() >= 2 && lua->is_nil(2) == false)
         timeout = fb::model::timespan(std::chrono::milliseconds(require_integer<int>(L, lua, 2)));
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<std::shared_ptr<fb::bot::game_bot>>();
 
     auto builder  = lua->new_co_builder();
@@ -1409,13 +1410,13 @@ int builtin::game_bot::builtin_create_item(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto name    = lua->tostring(2);
     auto count   = static_cast<uint32_t>(lua->tonumber(3, 1));
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, name, count]() -> async::task<void> {
@@ -1435,12 +1436,12 @@ int builtin::game_bot::builtin_equip(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto slot    = require_integer<uint8_t>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
@@ -1462,12 +1463,12 @@ int builtin::game_bot::builtin_unequip(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto parts   = enum_parse<EQUIPMENT_PARTS>(require_string(L, lua, 2));
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
@@ -1489,11 +1490,11 @@ int builtin::game_bot::builtin_clear_inventory(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr]() -> async::task<void> {
@@ -1513,12 +1514,12 @@ int builtin::game_bot::builtin_learn_spell(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto name    = lua->tostring(2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<int>(-1);
 
     auto builder  = lua->new_co_builder();
@@ -1540,7 +1541,7 @@ int builtin::game_bot::builtin_learn_spells(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -1556,7 +1557,7 @@ int builtin::game_bot::builtin_learn_spells(lua_State* L)
         }
     }
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<size_t>(0);
 
     auto builder  = lua->new_co_builder();
@@ -1578,11 +1579,11 @@ int builtin::game_bot::builtin_clear_all_spells(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr]() -> async::task<void> {
@@ -1602,7 +1603,7 @@ int builtin::game_bot::builtin_setup_bot_stats(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -1616,7 +1617,7 @@ int builtin::game_bot::builtin_setup_bot_stats(lua_State* L)
     if (lua->argc() >= 5 && lua->is_nil(5) == false)
         current_mp = require_integer<int>(L, lua, 5);
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
@@ -1639,13 +1640,13 @@ int builtin::game_bot::builtin_set_current_hp_mp(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto current_hp = require_integer<int>(L, lua, 2);
     auto current_mp = require_integer<int>(L, lua, 3);
-    auto bot_ptr    = bot;
+    auto bot_ptr    = bot.shared();
     auto result     = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
@@ -1667,13 +1668,13 @@ int builtin::game_bot::builtin_set_max_hp_mp(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto max_hp  = require_integer<int>(L, lua, 2);
     auto max_mp  = require_integer<int>(L, lua, 3);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
@@ -1695,14 +1696,14 @@ int builtin::game_bot::builtin_spawn_monster(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto name    = lua->tostring(2);
     auto x       = require_integer<uint16_t>(L, lua, 3);
     auto y       = require_integer<uint16_t>(L, lua, 4);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<fb::bot::spawned_monster_info>();
 
     auto builder  = lua->new_co_builder();
@@ -1724,14 +1725,14 @@ int builtin::game_bot::builtin_spawn_monster_relative(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto name       = lua->tostring(2);
     auto relative_x = require_integer<int>(L, lua, 3);
     auto relative_y = require_integer<int>(L, lua, 4);
-    auto bot_ptr    = bot;
+    auto bot_ptr    = bot.shared();
     auto result     = std::make_shared<fb::bot::spawned_monster_info>();
 
     auto builder  = lua->new_co_builder();
@@ -1753,13 +1754,13 @@ int builtin::game_bot::builtin_spawn_monsters_bulk(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto name    = lua->tostring(2);
     auto range   = require_integer<uint8_t>(L, lua, 3);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, name, range]() -> async::task<void> {
@@ -1779,7 +1780,7 @@ int builtin::game_bot::builtin_spawn_monsters_relative(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -1804,7 +1805,7 @@ int builtin::game_bot::builtin_spawn_monsters_relative(lua_State* L)
         }
     }
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, name, positions]() -> async::task<void> {
@@ -1824,7 +1825,7 @@ int builtin::game_bot::builtin_move_back(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
@@ -1838,7 +1839,7 @@ int builtin::game_bot::builtin_move_back(lua_State* L)
 
     auto point    = fb::model::point<uint16_t>{x, y};
     auto interval = static_cast<int>(lua->tonumber(3, 100));
-    auto bot_ptr  = bot;
+    auto bot_ptr  = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, point, interval]() -> async::task<void> {
@@ -1860,12 +1861,12 @@ int builtin::game_bot::builtin_sleep(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto ms      = require_integer<int>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, ms]() -> async::task<void> {
@@ -1885,13 +1886,13 @@ int builtin::game_bot::builtin_drop_item(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto index   = require_integer<uint8_t>(L, lua, 2);
     auto all     = lua->toboolean(3);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, index, all]() -> async::task<void> {
@@ -1911,12 +1912,12 @@ int builtin::game_bot::builtin_drop_money(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto amount  = require_integer<uint32_t>(L, lua, 2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, amount]() -> async::task<void> {
@@ -1936,12 +1937,12 @@ int builtin::game_bot::builtin_change_class(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto name    = lua->tostring(2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, name]() -> async::task<void> {
@@ -1961,12 +1962,12 @@ int builtin::game_bot::builtin_item_condition(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto name    = lua->tostring(2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, name]() -> async::task<void> {
@@ -1989,12 +1990,12 @@ int builtin::game_bot::builtin_reverse_item_condition(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto name    = lua->tostring(2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, name]() -> async::task<void> {
@@ -2017,18 +2018,18 @@ int builtin::game_bot::builtin_invite_group(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto caster = lua->touserdata<fb::bot::game_bot>(1);
+    auto caster = lua->tolocal<fb::bot::game_bot>(1);
     if (caster == nullptr)
         return 0;
 
-    auto target = lua->touserdata<fb::bot::game_bot>(2);
+    auto target = lua->tolocal<fb::bot::game_bot>(2);
     if (target == nullptr)
         return 0;
 
     auto result = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
-    builder.yield = [caster, target, result]() -> async::task<void> {
+    builder.yield = [caster = caster.shared(), target = target.shared(), result]() -> async::task<void> {
         if (caster == nullptr || target == nullptr)
             co_return;
         *result = co_await caster->invite_group(target, INTEGRATION_DEFAULT_TIMEOUT);
@@ -2046,11 +2047,11 @@ int builtin::game_bot::builtin_leave_group(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
@@ -2072,18 +2073,18 @@ int builtin::game_bot::builtin_kick_group(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto caster = lua->touserdata<fb::bot::game_bot>(1);
+    auto caster = lua->tolocal<fb::bot::game_bot>(1);
     if (caster == nullptr)
         return 0;
 
-    auto target = lua->touserdata<fb::bot::game_bot>(2);
+    auto target = lua->tolocal<fb::bot::game_bot>(2);
     if (target == nullptr)
         return 0;
 
     auto result = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
-    builder.yield = [caster, target, result]() -> async::task<void> {
+    builder.yield = [caster = caster.shared(), target = target.shared(), result]() -> async::task<void> {
         if (caster == nullptr || target == nullptr)
             co_return;
         *result = co_await caster->kick_group(target, INTEGRATION_DEFAULT_TIMEOUT);
@@ -2101,12 +2102,12 @@ int builtin::game_bot::builtin_fill_inventory(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto name    = lua->tostring(2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, name]() -> async::task<void> {
@@ -2126,12 +2127,12 @@ int builtin::game_bot::builtin_create_npc(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto name    = lua->tostring(2);
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     struct npc_info
     {
@@ -2167,11 +2168,11 @@ int builtin::game_bot::builtin_clear_all_drop_items(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr]() -> async::task<void> {

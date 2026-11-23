@@ -68,14 +68,25 @@ fb::actor::local<T> fb::lua::context::tolocal(int offset)
         return fb::actor::local<T>(nullptr);
 
     auto found = this->executor.actors.ref_of(object);
-    if (found.has_value() == false)
-        return fb::actor::local<T>(nullptr);
+    if (found.has_value())
+    {
+        auto handle = found->local();
+        if (handle.has_value() == false)
+            return fb::actor::local<T>(nullptr);
 
-    auto handle = found->local();
-    if (handle.has_value() == false)
-        return fb::actor::local<T>(nullptr);
+        return std::move(handle.value());
+    }
+    else if constexpr (fb::actor::thread_owned<T>)
+    {
+        if (object->thread() != fb::thread::current())
+            return fb::actor::local<T>(nullptr);
 
-    return std::move(handle.value());
+        return fb::actor::local<T>(std::move(object));
+    }
+    else
+    {
+        return fb::actor::local<T>(nullptr);
+    }
 }
 
 #endif // !__ACTOR_LUA_H__

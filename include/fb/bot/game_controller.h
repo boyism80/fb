@@ -70,15 +70,17 @@ public:
 
                 if (bot != nullptr)
                 {
-                    fb::logger::warn(
-                        "bot transfer timeout: source_bot_id={} name={} oid={} map={} pos=({},{}) inited={}",
-                        source_bot_id,
-                        bot->name(),
-                        bot->oid(),
-                        bot->map(),
-                        bot->position().x,
-                        bot->position().y,
-                        bot->inited());
+                    bot->executor().actors.address(bot).post([source_bot_id = this->source_bot_id](game_bot& late) {
+                        fb::logger::warn(
+                            "bot transfer timeout: source_bot_id={} name={} oid={} map={} pos=({},{}) inited={}",
+                            source_bot_id,
+                            late.name(),
+                            late.oid(),
+                            late.map(),
+                            late.position().x,
+                            late.position().y,
+                            late.inited());
+                    });
                 }
                 else
                 {

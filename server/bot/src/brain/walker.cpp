@@ -140,9 +140,8 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
             co_return event{"STALLED", map, here};
 
         auto level = bot->level();
-        auto plan  = co_await this->offload<std::optional<atlas::plan>>(
-            bot,
-            [&atlas, map, here, &destination, level, &detour]() {
+        auto plan =
+            co_await this->offload<std::optional<atlas::plan>>([&atlas, map, here, &destination, level, &detour]() {
                 return atlas.route(map, here, destination.maps, level, detour.closed, detour.perilous, detour.shunned);
             });
         if (plan.has_value() == false)

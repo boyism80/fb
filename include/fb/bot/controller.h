@@ -344,15 +344,12 @@ public:
 
                 if (protocol != nullptr)
                 {
-                    auto weak = bot.template weak_from_this_as<BotType>();
-
-                    auto builder = this->container.threads.new_builder(weak);
-                    builder.func = [=, this](auto& thread) -> async::task<void> {
-                        auto shared = weak.lock();
-                        if (shared == nullptr)
-                            co_return;
-
-                        co_await handler(*shared, *protocol.get());
+                    auto target  = this->container.actors.address(bot.template shared_from_this_as<BotType>());
+                    auto builder = bot.thread()->template new_builder<void>();
+                    builder.func = [=](auto&) -> async::task<void> {
+                        std::ignore = co_await target.enter([&](BotType& receiver) {
+                            return handler(receiver, *protocol.get());
+                        });
                     };
 
                     builder.enqueue();

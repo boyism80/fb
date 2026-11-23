@@ -159,9 +159,12 @@ void brain::start(const std::shared_ptr<game_bot>& bot, uint64_t session)
         this->_loops.insert_or_assign(session, std::make_shared<async::task_completion_source<bool>>());
     }
     auto self    = this->shared_from_this_as<brain>();
+    auto target  = bot->executor().actors.address(bot);
     auto builder = bot->thread()->new_builder<void>();
-    builder.func = [self, bot, session](auto&) -> async::task<void> {
-        co_await self->run(bot, session);
+    builder.func = [self, bot, session, target](auto&) -> async::task<void> {
+        std::ignore = co_await target.enter([&](fb::bot::game_bot&) {
+            return self->run(bot, session);
+        });
     };
     builder.enqueue();
 }
@@ -1295,7 +1298,6 @@ async::task<bool> brain::await_plan(std::shared_ptr<game_bot> bot, std::string k
         else
         {
             waiting = co_await waiter->task();
-            co_await bot->thread()->switching();
         }
     }
     co_return ready;
@@ -1317,9 +1319,7 @@ async::task<bool> brain::await_change(std::shared_ptr<game_bot> bot, std::string
     if (ready)
         co_return true;
 
-    auto result = co_await bot->changed(change);
-    co_await bot->thread()->switching();
-    co_return result;
+    co_return co_await bot->changed(change);
 }
 
 void brain::tally(uint32_t bot, bool succeeded)

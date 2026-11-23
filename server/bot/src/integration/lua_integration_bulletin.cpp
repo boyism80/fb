@@ -1,3 +1,4 @@
+#include <fb/actor/lua.h>
 #include <fb/bot/builtin/game_bot.h>
 #include <fb/bot/game_bot.h>
 #include <fb/bot/integration/bulletin_bot.h>
@@ -36,14 +37,14 @@ int builtin::game_bot::builtin_bulletin_write(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto section      = static_cast<uint16_t>(luaL_checkinteger(L, 2));
     auto title_str    = lua->tostring(3);
     auto contents_str = lua->tostring(4);
-    auto bot_ptr      = bot;
+    auto bot_ptr      = bot.shared();
     auto result       = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
@@ -75,11 +76,11 @@ int builtin::game_bot::builtin_bulletin_get_sections(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     struct sections_result
     {
@@ -136,13 +137,13 @@ int builtin::game_bot::builtin_bulletin_get_articles(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto section = static_cast<uint16_t>(luaL_checkinteger(L, 2));
     auto offset  = static_cast<uint16_t>(luaL_optinteger(L, 3, 0x7FFF));
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<std::vector<bulletin_bot::article_data>>();
 
     auto builder  = lua->new_co_builder();
@@ -199,13 +200,13 @@ int builtin::game_bot::builtin_bulletin_read_article(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto section    = static_cast<uint16_t>(luaL_checkinteger(L, 2));
     auto article_id = static_cast<uint16_t>(luaL_checkinteger(L, 3));
-    auto bot_ptr    = bot;
+    auto bot_ptr    = bot.shared();
 
     struct article_full
     {
@@ -261,13 +262,13 @@ int builtin::game_bot::builtin_bulletin_delete_article(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto section    = static_cast<uint16_t>(luaL_checkinteger(L, 2));
     auto article_id = static_cast<uint16_t>(luaL_checkinteger(L, 3));
-    auto bot_ptr    = bot;
+    auto bot_ptr    = bot.shared();
     auto result     = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
@@ -308,14 +309,14 @@ int builtin::game_bot::builtin_bulletin_send_mail(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto to_str       = lua->tostring(2);
     auto title_str    = lua->tostring(3);
     auto contents_str = lua->tostring(4);
-    auto bot_ptr      = bot;
+    auto bot_ptr      = bot.shared();
     auto result       = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();
@@ -356,11 +357,11 @@ int builtin::game_bot::builtin_bulletin_get_mails(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<std::vector<bulletin_bot::mail_data>>();
 
     auto builder  = lua->new_co_builder();
@@ -417,12 +418,12 @@ int builtin::game_bot::builtin_bulletin_read_mail(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto mail_id = static_cast<uint16_t>(luaL_checkinteger(L, 2));
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
 
     struct mail_full
     {
@@ -478,12 +479,12 @@ int builtin::game_bot::builtin_bulletin_delete_mail(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return 0;
 
     auto mail_id = static_cast<uint16_t>(luaL_checkinteger(L, 2));
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<bool>(false);
 
     auto builder  = lua->new_co_builder();

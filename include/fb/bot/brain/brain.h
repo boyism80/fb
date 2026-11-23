@@ -350,7 +350,7 @@ public:
         return fn(found->second);
     }
     template <typename T>
-    async::task<T> offload(std::shared_ptr<game_bot> bot, std::function<T()> fn)
+    async::task<T> offload(std::function<T()> fn)
     {
         auto promise = std::make_shared<async::task_completion_source<T>>();
         boost::asio::post(this->_workers, [promise, fn = std::move(fn)]() {
@@ -363,9 +363,7 @@ public:
                 promise->set_exception(std::current_exception());
             }
         });
-        auto result = co_await promise->task();
-        co_await bot->thread()->switching();
-        co_return result;
+        co_return co_await promise->task();
     }
     void                       die(const game_bot& bot);
     void                       bury(game_bot& bot, const std::string& task);

@@ -52,12 +52,12 @@ private:
     using hook_container = std::unordered_map<uint8_t, std::vector<hook_params>>;
 
 protected:
-    hook_container       _hooks;
-    bool                 _aborted       = false;
-    bool                 _interruptible = false;
-    fb::async_executor&  _executor;
-    base_bot_controller& _bot_controller;
-    fb::thread*          _pinned_thread = nullptr;
+    hook_container           _hooks;
+    bool                     _aborted       = false;
+    bool                     _interruptible = false;
+    fb::async_executor&      _executor;
+    base_bot_controller&     _bot_controller;
+    std::atomic<fb::thread*> _pinned_thread = nullptr;
 
 private:
     client_profile                                                    _profile;
@@ -102,6 +102,7 @@ public:
     virtual fb::thread* thread() const;
     void                pin_thread(fb::thread* t);
     fb::thread*         pinned_thread() const;
+    fb::async_executor& executor() const;
 
 public:
     const client_profile&        profile() const;

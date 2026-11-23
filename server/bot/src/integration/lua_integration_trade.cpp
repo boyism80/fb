@@ -1,3 +1,4 @@
+#include <fb/actor/lua.h>
 #include <fb/bot/builtin/game_bot.h>
 #include <fb/bot/game_bot.h>
 #include <fb/bot/integration/lua_integration_protocol.h>
@@ -29,7 +30,7 @@ int builtin::game_bot::builtin_request_trade(lua_State* L)
     if (lua == nullptr)
         return luaL_error(L, "request_trade requires an active lua context");
 
-    auto bot = lua->touserdata<fb::bot::game_bot>(1);
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
     if (bot == nullptr)
         return luaL_error(L, "request_trade requires a bot");
 
@@ -41,7 +42,7 @@ int builtin::game_bot::builtin_request_trade(lua_State* L)
     lua_pushvalue(L, 3);
     auto validator_ref = luaL_ref(L, LUA_REGISTRYINDEX);
 
-    auto bot_ptr = bot;
+    auto bot_ptr = bot.shared();
     auto result  = std::make_shared<trade_bot>();
 
     auto trade_type_name = [](trade_bot::trade_type type) -> const char* {

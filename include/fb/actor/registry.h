@@ -7,8 +7,8 @@
 #include <fb/actor/ref.h>
 #include <fb/execution_context.h>
 #include <fb/thread.h>
-#include <fb/thread_switchable.h>
 
+#include <concepts>
 #include <coroutine>
 #include <cstddef>
 #include <exception>
@@ -22,6 +22,11 @@
 #include <vector>
 
 namespace fb::actor {
+
+template <typename T>
+concept thread_owned = requires(const T& object) {
+    { object.thread() } -> std::convertible_to<fb::thread*>;
+};
 
 class registry
 {
@@ -94,7 +99,7 @@ public:
         {
             return ref<T>(owner, object);
         }
-        else if constexpr (std::is_base_of_v<fb::thread_switchable, T>)
+        else if constexpr (thread_owned<T>)
         {
             return ref<T>({}, object, [weak = std::weak_ptr<T>(object)]() -> fb::thread* {
                 auto locked = weak.lock();
