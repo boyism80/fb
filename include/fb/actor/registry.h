@@ -7,6 +7,7 @@
 #include <fb/actor/ref.h>
 #include <fb/execution_context.h>
 #include <fb/thread.h>
+#include <fb/thread_switchable.h>
 
 #include <coroutine>
 #include <cstddef>
@@ -49,10 +50,16 @@ private:
 
     using table = std::unordered_map<const void*, std::shared_ptr<cell>>;
 
+    struct entry
+    {
+        std::weak_ptr<void>   object;
+        std::shared_ptr<cell> owner;
+    };
+
 private:
-    std::unordered_map<const fb::thread*, table>         _tables;
-    mutable std::shared_mutex                            _index_mutex;
-    std::unordered_map<const void*, std::weak_ptr<cell>> _index;
+    std::unordered_map<const fb::thread*, table> _tables;
+    mutable std::shared_mutex                    _index_mutex;
+    std::unordered_map<const void*, entry>       _index;
 
 public:
     explicit registry(const std::vector<fb::thread*>& executors);
@@ -81,8 +88,26 @@ public:
     {
         if (object == nullptr)
             return ref<T>{};
+
+        auto owner = this->indexed(registry::key(object.get()), object);
+        if (owner != nullptr)
+        {
+            return ref<T>(owner, object);
+        }
+        else if constexpr (std::is_base_of_v<fb::thread_switchable, T>)
+        {
+            return ref<T>({}, object, [weak = std::weak_ptr<T>(object)]() -> fb::thread* {
+                auto locked = weak.lock();
+                if (locked == nullptr)
+                    return nullptr;
+
+                return locked->thread();
+            });
+        }
         else
-            return ref<T>(this->indexed(registry::key(object.get())), object);
+        {
+            return ref<T>{};
+        }
     }
 
     template <typename T>
@@ -177,7 +202,6 @@ private:
             }
 
             this->erase(registry::key(object.get()));
-            this->forget(registry::key(object.get()));
         }
 
         owner->finish();
@@ -190,8 +214,7 @@ private:
     std::shared_ptr<cell> add(const void* key, std::shared_ptr<void> object, fb::thread& executor);
     std::shared_ptr<cell> find(const void* key) const;
     std::shared_ptr<cell> lookup(const void* key) const;
-    std::weak_ptr<cell>   indexed(const void* key) const;
-    void                  forget(const void* key);
+    std::shared_ptr<cell> indexed(const void* key, const std::shared_ptr<void>& object) const;
     void                  insert(const void* key, std::shared_ptr<cell> entry);
     void                  erase(const void* key);
     migration             move(const void* key, fb::thread& destination);

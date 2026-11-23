@@ -1,5 +1,7 @@
 #include <fb/actor/registry.h>
 
+#include <fb/execution_context.h>
+#include <fb/logger.h>
 #include <fb/thread.h>
 
 #include <mutex>
@@ -29,30 +31,33 @@ std::shared_ptr<cell> registry::add(const void* key, std::shared_ptr<void> objec
     if (found->second.contains(key))
         throw std::logic_error("the object is already an actor");
 
-    auto made = std::make_shared<cell>(std::move(object), executor);
+    auto listed = std::weak_ptr<void>(object);
+    auto made   = std::make_shared<cell>(std::move(object), executor);
     found->second.emplace(key, made);
     {
-        auto lock         = std::unique_lock(this->_index_mutex);
-        this->_index[key] = made;
+        auto lock = std::unique_lock(this->_index_mutex);
+        std::erase_if(this->_index, [](const auto& item) {
+            return item.second.object.expired();
+        });
+
+        this->_index.insert_or_assign(key, entry{std::move(listed), made});
     }
 
     return made;
 }
 
-std::weak_ptr<cell> registry::indexed(const void* key) const
+std::shared_ptr<cell> registry::indexed(const void* key, const std::shared_ptr<void>& object) const
 {
     auto lock  = std::shared_lock(this->_index_mutex);
     auto found = this->_index.find(key);
     if (found == this->_index.end())
-        return std::weak_ptr<cell>{};
-    else
-        return found->second;
-}
+        return nullptr;
 
-void registry::forget(const void* key)
-{
-    auto lock = std::unique_lock(this->_index_mutex);
-    this->_index.erase(key);
+    auto& listed = found->second.object;
+    if (listed.owner_before(object) || object.owner_before(listed))
+        return nullptr;
+
+    return found->second.owner;
 }
 
 std::shared_ptr<cell> registry::find(const void* key) const
@@ -99,8 +104,16 @@ registry::migration registry::move(const void* key, fb::thread& destination)
 {
     if (&destination == fb::thread::current())
         return migration{};
-    else
-        return migration(*this, this->lookup(key), key, destination);
+
+    auto moving = this->lookup(key);
+    if (moving != nullptr)
+    {
+        auto frame = execution_context::active();
+        if (frame == nullptr || frame->actor() != moving || frame->homed() == false)
+            fb::logger::fatal("an actor is moved by a flow that is not its own");
+    }
+
+    return migration(*this, std::move(moving), key, destination);
 }
 
 registry::migration::migration(registry&             owner,

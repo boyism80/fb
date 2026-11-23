@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -69,16 +70,21 @@ private:
     template <typename F>
     using answer_of = std::conditional_t<std::is_void_v<result_of<F>>, bool, std::optional<result_of<F>>>;
 
+public:
+    using locator = std::function<fb::thread*()>;
+
 private:
     std::weak_ptr<cell> _owner;
     std::weak_ptr<T>    _target;
+    locator             _locate;
 
 public:
     ref() = default;
 
-    ref(std::weak_ptr<cell> owner, std::weak_ptr<T> target) :
+    ref(std::weak_ptr<cell> owner, std::weak_ptr<T> target, locator locate = {}) :
         _owner(std::move(owner)),
-        _target(std::move(target))
+        _target(std::move(target)),
+        _locate(std::move(locate))
     { }
 
 public:
@@ -86,7 +92,7 @@ public:
     requires std::convertible_to<T*, U*>
     operator ref<U> () const
     {
-        return ref<U>(this->_owner, this->_target);
+        return ref<U>(this->_owner, this->_target, this->_locate);
     }
 
     bool operator== (const ref& other) const
@@ -99,13 +105,38 @@ public:
         return this->_target.lock().get() == std::addressof(object);
     }
 
+    [[nodiscard]] bool expired() const
+    {
+        return this->_target.expired();
+    }
+
     [[nodiscard]] fb::thread* executor() const
     {
+        if (this->_locate)
+            return this->_locate();
+
         auto owner = this->_owner.lock();
         if (owner == nullptr)
             return nullptr;
 
         return owner->executor();
+    }
+
+    [[nodiscard]] std::shared_ptr<T> here() const
+    {
+        if (this->_locate)
+        {
+            if (this->_locate() != fb::thread::current())
+                return nullptr;
+        }
+        else
+        {
+            auto owner = this->_owner.lock();
+            if (owner == nullptr || owner->here() == false)
+                return nullptr;
+        }
+
+        return this->_target.lock();
     }
 
     [[nodiscard]] std::optional<fb::actor::local<T>> local() const
@@ -165,18 +196,13 @@ public:
     void post(F fn) const
     {
         execution_context::checkpoint();
-        auto owner = this->_owner.lock();
-        if (owner == nullptr)
-            return;
-
         auto frame = execution_context::active();
         if (frame == nullptr)
             frame = execution_context::create();
 
-        auto child = frame->fork(owner);
         auto guard = async::propagation::scoped_guard{async::propagation::token{}};
-        async::awaitable_then(ref::reach(std::move(owner), this->_target, std::move(child), std::move(fn)),
-                              [](async::awaitable_result<reply<result_of<F>>> result) {
+        async::awaitable_then(this->send(std::move(frame), std::move(fn)),
+                              [](async::awaitable_result<answer_of<F>> result) {
                                   try
                                   {
                                       std::ignore = result();
@@ -198,16 +224,97 @@ private:
     template <typename F>
     async::task<answer_of<F>> send(std::shared_ptr<execution_context> frame, F fn) const
     {
-        auto owner = this->_owner.lock();
-        if (owner == nullptr)
-            co_return answer_of<F>{};
+        auto arrived = reply<result_of<F>>{};
+        if (this->_locate)
+        {
+            arrived = co_await ref::follow(this->_locate, this->_target, frame->fork(nullptr), std::move(fn));
+        }
+        else
+        {
+            auto owner = this->_owner.lock();
+            if (owner == nullptr)
+                co_return answer_of<F>{};
 
-        auto child   = frame->fork(owner);
-        auto arrived = co_await ref::reach(std::move(owner), this->_target, std::move(child), std::move(fn));
+            auto child = frame->fork(owner);
+            arrived    = co_await ref::reach(std::move(owner), this->_target, std::move(child), std::move(fn));
+        }
+
         if constexpr (std::is_void_v<result_of<F>>)
             co_return arrived.state == arrival::DONE;
         else
             co_return std::move(arrived.value);
+    }
+
+    template <typename F>
+    static async::task<reply<result_of<F>>> run(std::shared_ptr<T> target, F& fn)
+    {
+        if constexpr (std::is_void_v<result_of<F>>)
+        {
+            if constexpr (awaited<std::invoke_result_t<F&, T&>>::value)
+                co_await fn(*target);
+            else
+                fn(*target);
+
+            co_return reply<result_of<F>>{arrival::DONE, std::monostate{}};
+        }
+        else
+        {
+            if constexpr (awaited<std::invoke_result_t<F&, T&>>::value)
+                co_return reply<result_of<F>>{arrival::DONE, co_await fn(*target)};
+            else
+                co_return reply<result_of<F>>{arrival::DONE, fn(*target)};
+        }
+    }
+
+    template <typename F>
+    static async::task<reply<result_of<F>>> land(const locator& locate, std::weak_ptr<T> weak, F& fn)
+    {
+        if (locate() != fb::thread::current())
+            co_return reply<result_of<F>>{arrival::MOVED, std::nullopt};
+
+        auto target = weak.lock();
+        if (target == nullptr)
+            co_return reply<result_of<F>>{arrival::GONE, std::nullopt};
+
+        co_return co_await ref::run(std::move(target), fn);
+    }
+
+    template <typename F>
+    static async::task<reply<result_of<F>>>
+    follow(locator locate, std::weak_ptr<T> weak, std::shared_ptr<execution_context> child, F fn)
+    {
+        for (auto hop = size_t{0}; hop < MAX_HOPS; ++hop)
+        {
+            auto executor = locate();
+            if (executor == nullptr)
+                co_return reply<result_of<F>>{};
+
+            child->home(executor);
+            auto arrived = reply<result_of<F>>{};
+            if (executor == fb::thread::current())
+            {
+                auto started = std::optional<async::task<reply<result_of<F>>>>{};
+                {
+                    auto guard = async::propagation::scoped_guard{execution_context::token(child)};
+                    started.emplace(ref::land(locate, weak, fn));
+                }
+
+                arrived = co_await std::move(started.value());
+            }
+            else
+            {
+                arrived = co_await executor->template dispatch<reply<result_of<F>>>(
+                    [&](fb::thread&) {
+                        return ref::land(locate, weak, fn);
+                    },
+                    execution_context::token(child));
+            }
+
+            if (arrived.state != arrival::MOVED)
+                co_return arrived;
+        }
+
+        co_return reply<result_of<F>>{};
     }
 
     template <typename F>
@@ -225,22 +332,7 @@ private:
 
         try
         {
-            if constexpr (std::is_void_v<result_of<F>>)
-            {
-                if constexpr (awaited<std::invoke_result_t<F&, T&>>::value)
-                    co_await fn(*target);
-                else
-                    fn(*target);
-
-                co_return reply<result_of<F>>{arrival::DONE, std::monostate{}};
-            }
-            else
-            {
-                if constexpr (awaited<std::invoke_result_t<F&, T&>>::value)
-                    co_return reply<result_of<F>>{arrival::DONE, co_await fn(*target)};
-                else
-                    co_return reply<result_of<F>>{arrival::DONE, fn(*target)};
-            }
+            co_return co_await ref::run(std::move(target), fn);
         }
         catch (const fb::cancelled&)
         {

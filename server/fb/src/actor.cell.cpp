@@ -78,6 +78,8 @@ void cell::finish()
         waiting.swap(this->_waiting);
     }
 
+    this->_object.reset();
+
     for (auto& entry : waiting)
     {
         entry->set_value();
