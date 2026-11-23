@@ -288,8 +288,12 @@ async::task<castle::siege_end_result> castle::container::end_siege(fb::model::en
 
     if (resp.has_value() == false)
     {
-        guard.value()->phase(siege_phase::END_FAILED);
-        guard.value()->siege_winner(winner);
+        if (guard.value()->phase() == siege_phase::ENDING)
+        {
+            guard.value()->phase(siege_phase::END_FAILED);
+            guard.value()->siege_winner(winner);
+        }
+
         co_return siege_end_result::SAVE_FAILED;
     }
 
