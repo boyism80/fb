@@ -651,7 +651,8 @@ private:
 class character::container
 {
 public:
-    using character_ptr_t = std::shared_ptr<fb::game::character>;
+    using character_ptr_t  = std::shared_ptr<fb::game::character>;
+    using character_refs_t = std::vector<fb::actor::ref<character>>;
 
 private:
     using character_function_t       = std::function<void(character_ptr_t&)>;
@@ -671,32 +672,32 @@ public:
 
 public:
     // clang-format off
-    size_t                size() const;
-    bool                  insert(character_ptr_t ch);
-    void                  remove(character_ptr_t ch);
+    size_t                  size() const;
+    bool                    insert(character_ptr_t ch);
+    void                    remove(character_ptr_t ch);
     bool                    contains(std::string_view name) const;
     bool                    contains(uint32_t uid) const;
     std::optional<uint32_t> uid(std::string_view name) const;
     std::optional<uint32_t> world(std::string_view name) const;
-    std::vector<uint32_t> collect_ids(character_predicate_t predict = nullptr) const;
-    async::task<void>     foreach(character_function_t fn, character_predicate_t predicate = nullptr);
-    async::task<void>     foreach(character_function_t fn, const std::vector<fb::actor::ref<character>>& characters);
-    async::task<void>     foreach_async(character_async_function_t fn, character_predicate_t predict = nullptr) const;
-    async::task<void>     foreach_async(character_async_function_t fn, const std::vector<fb::actor::ref<character>>& characters) const;
-    async::task<void>     foreach(const std::vector<std::string>& names, character_function_t fn, character_function_t_miss miss = nullptr);
-    async::task<void>     foreach_async(const std::vector<std::string>& names, character_async_function_t fn, character_function_t_miss miss = nullptr) const;
-    void                  foreach_enqueue(character_async_function_t&& fn, character_predicate_t predict = nullptr) const;
-    void                  foreach_enqueue(character_async_function_t&& fn, const std::vector<fb::actor::ref<character>>& characters) const;
-    void                  foreach_enqueue(const std::vector<std::string>& names, character_async_function_t&& fn, character_function_t_miss miss = nullptr) const;
-    async::task<void>     invoke(std::string_view name, character_function_t fn, character_function_t_miss miss = nullptr) const;
-    async::task<void>     invoke_async(std::string_view name, character_async_function_t fn, character_function_t_miss miss = nullptr) const;
-    void                  broadcast(std::string_view message, MESSAGE_TYPE type, bool respect_roar = false);
-    async::task<void>     broadcast(std::string_view message, MESSAGE_TYPE type, BROADCAST_TYPE broadcast_type, bool respect_roar = false);
-    void                  update_time(uint8_t hours, uint8_t minutes);
-    void                  send(const fb::stream& stream, bool encrypt);
-    static void           assert_whisper(uint32_t error, std::string_view to);
-    static std::string    build_ban_message(std::string_view reason, const std::optional<std::string>& expire_date);
-    async::task<void>     kick_banned(std::string name, std::string reason, std::optional<std::string> expire_date);
+    std::vector<uint32_t>   collect_ids(character_predicate_t predict = nullptr) const;
+    async::task<void>       foreach(character_function_t fn, character_predicate_t predicate = nullptr);
+    async::task<void>       foreach(character_function_t fn, const character_refs_t& characters);
+    async::task<void>       foreach_async(character_async_function_t fn, character_predicate_t predict = nullptr) const;
+    async::task<void>       foreach_async(character_async_function_t fn, const character_refs_t& characters) const;
+    async::task<void>       foreach(const std::vector<std::string>& names, character_function_t fn, character_function_t_miss miss = nullptr);
+    async::task<void>       foreach_async(const std::vector<std::string>& names, character_async_function_t fn, character_function_t_miss miss = nullptr) const;
+    void                    foreach_enqueue(character_async_function_t&& fn, character_predicate_t predict = nullptr) const;
+    void                    foreach_enqueue(character_async_function_t&& fn, const character_refs_t& characters) const;
+    void                    foreach_enqueue(const std::vector<std::string>& names, character_async_function_t&& fn, character_function_t_miss miss = nullptr) const;
+    async::task<void>       invoke(std::string_view name, character_function_t fn, character_function_t_miss miss = nullptr) const;
+    async::task<void>       invoke_async(std::string_view name, character_async_function_t fn, character_function_t_miss miss = nullptr) const;
+    void                    broadcast(std::string_view message, MESSAGE_TYPE type, bool respect_roar = false);
+    async::task<void>       broadcast(std::string_view message, MESSAGE_TYPE type, BROADCAST_TYPE broadcast_type, bool respect_roar = false);
+    void                    update_time(uint8_t hours, uint8_t minutes);
+    void                    send(const fb::stream& stream, bool encrypt);
+    static void             assert_whisper(uint32_t error, std::string_view to);
+    static std::string      build_ban_message(std::string_view reason, const std::optional<std::string>& expire_date);
+    async::task<void>       kick_banned(std::string name, std::string reason, std::optional<std::string> expire_date);
     // clang-format on
 
 public:
@@ -705,9 +706,9 @@ public:
     static fb::actor::ref<character> address(const character_ptr_t& ch);
 
 private:
-    character_ptr_t                        find(uint32_t uid) const;
-    character_ptr_t                        find(std::string_view name) const;
-    std::vector<fb::actor::ref<character>> snapshot(character_predicate_t predict = nullptr) const;
+    character_ptr_t  find(uint32_t uid) const;
+    character_ptr_t  find(std::string_view name) const;
+    character_refs_t snapshot(character_predicate_t predict = nullptr) const;
 };
 
 struct character::listener_t : public virtual life::listener_t,

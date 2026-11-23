@@ -834,6 +834,7 @@ fb::lua::context::co_builder::run_pipeline(fb::async_executor&                  
                 auto ran = co_await actor->enter([&](fb::thread_switchable&) {
                     return yield_fn();
                 });
+
                 if (ran == false)
                     throw fb::lua::cancelled("actor stopped");
             }

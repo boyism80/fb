@@ -264,7 +264,7 @@ public:
     async::task<bool>                 save(character& ch);
     async::task<void>                 unload(character& ch);
     void                              sync_time();
-    static uint8_t                    brightness_from_time(uint8_t hours, uint8_t minutes);
+    static uint8_t                    brightness(uint8_t hours, uint8_t minutes);
     uint8_t                           brightness() const;
     async::task<internal_resp::Ban>   ban(std::string_view actor, std::string_view name, std::string_view reason, const std::optional<uint32_t>& days);
     async::task<internal_resp::Unban> unban(std::string_view actor, std::string_view name);

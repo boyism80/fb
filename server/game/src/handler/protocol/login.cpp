@@ -626,6 +626,7 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
             std::ignore = co_await this->server.actors.stop(session.actor(), [this](character& loading) {
                 return this->server.unload(loading);
             });
+
             session.data(nullptr);
         }
 

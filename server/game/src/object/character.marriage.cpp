@@ -167,6 +167,7 @@ async::task<std::optional<std::string>> character::marriage::divorce()
     auto  hidden         = co_await spouse_address.call([role = this->_owner.role()](character& other) {
         return other.hidden(role);
     });
+
     if (hidden.value_or(true))
         co_return "배우자가 현재 접속 중이 아닙니다.";
 

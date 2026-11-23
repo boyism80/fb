@@ -2347,7 +2347,8 @@ int builtin::character::builtin_role(lua_State* L)
                 auto found = co_await actor_ch.call([](fb::game::character& who) {
                     return who.name();
                 });
-                actor      = found.value_or("");
+
+                actor = found.value_or("");
             }
 
             auto old = ch.role();

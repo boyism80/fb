@@ -972,7 +972,7 @@ int builtin::map::builtin_set_timer(lua_State* L)
     auto result   = std::make_shared<std::optional<uint64_t>>();
     auto builder  = lua->new_co_builder(map);
     builder.yield = [=](fb::game::map& map) -> async::task<void> {
-        *result = co_await server->script_timers.create_or_replace(map, name, interval_ms, path, func, repeat);
+        *result = co_await server->script_timers.start(map, name, interval_ms, path, func, repeat);
         co_return;
     };
 

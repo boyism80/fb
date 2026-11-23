@@ -174,7 +174,7 @@ void fb::game::server::sync_time()
     this->weather.sync();
 }
 
-uint8_t fb::game::server::brightness_from_time(uint8_t hours, uint8_t minutes)
+uint8_t fb::game::server::brightness(uint8_t hours, uint8_t minutes)
 {
     if (hours >= 1)
         return 20;
@@ -203,7 +203,7 @@ uint8_t fb::game::server::brightness_from_time(uint8_t hours, uint8_t minutes)
 uint8_t fb::game::server::brightness() const
 {
     auto time = this->time();
-    return brightness_from_time(static_cast<uint8_t>(time.hours()), static_cast<uint8_t>(time.minutes()));
+    return brightness(static_cast<uint8_t>(time.hours()), static_cast<uint8_t>(time.minutes()));
 }
 
 async::task<bool> fb::game::server::save(character& ch)
@@ -263,17 +263,11 @@ async::task<internal_resp::Ban> fb::game::server::ban(std::string_view          
     auto target   = this->characters.world(name_str);
     auto world    = uint32_t{0};
     if (target.has_value())
-    {
         world = target.value();
-    }
     else if (auto process_world = fb::config<std::optional<uint32_t>>("world"))
-    {
         world = *process_world;
-    }
     else
-    {
         throw std::runtime_error("교차 서버에서는 접속 중인 플레이어만 제재할 수 있습니다.");
-    }
 
     auto   reason_str = std::string(reason);
     auto   actor_str  = std::string(actor);
@@ -289,17 +283,11 @@ async::task<internal_resp::Unban> fb::game::server::unban(std::string_view actor
     auto target   = this->characters.world(name_str);
     auto world    = uint32_t{0};
     if (target.has_value())
-    {
         world = target.value();
-    }
     else if (auto process_world = fb::config<std::optional<uint32_t>>("world"))
-    {
         world = *process_world;
-    }
     else
-    {
         throw std::runtime_error("교차 서버에서는 접속 중인 플레이어만 제재할 수 있습니다.");
-    }
 
     auto   actor_str = std::string(actor);
     auto&& resp = co_await this->http.post("internal", "/ban/remove", internal_reqs::Unban{world, name_str, actor_str});

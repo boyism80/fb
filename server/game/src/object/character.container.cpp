@@ -93,10 +93,10 @@ character::container::character_ptr_t character::container::find(std::string_vie
     return it != this->_from_name.end() ? it->second : nullptr;
 }
 
-std::vector<fb::actor::ref<character>> character::container::snapshot(character_predicate_t predict) const
+character::container::character_refs_t character::container::snapshot(character_predicate_t predict) const
 {
     auto _       = std::shared_lock(this->_mutex);
-    auto targets = std::vector<fb::actor::ref<character>>{};
+    auto targets = character_refs_t{};
     targets.reserve(this->_from_uid.size());
     for (auto& [uid, ch] : this->_from_uid)
     {
@@ -161,8 +161,7 @@ async::task<void> character::container::foreach_async(character_async_function_t
     co_await this->foreach_async(std::move(fn), std::move(targets));
 }
 
-async::task<void> character::container::foreach (character_function_t                          fn,
-                                                 const std::vector<fb::actor::ref<character>>& characters)
+async::task<void> character::container::foreach (character_function_t fn, const character_refs_t& characters)
 {
     co_await this->foreach_async(
         [fn](character_ptr_t& ch) -> async::task<void> {
@@ -172,10 +171,10 @@ async::task<void> character::container::foreach (character_function_t           
         characters);
 }
 
-async::task<void> character::container::foreach_async(character_async_function_t                    fn,
-                                                      const std::vector<fb::actor::ref<character>>& characters) const
+async::task<void> character::container::foreach_async(character_async_function_t fn,
+                                                      const character_refs_t&    characters) const
 {
-    auto targets = std::vector<fb::actor::ref<character>>();
+    auto targets = character_refs_t();
     targets.reserve(characters.size());
 
     for (auto& ch : characters)
@@ -236,7 +235,7 @@ async::task<void> character::container::foreach_async(const std::vector<std::str
                                                       character_async_function_t      fn,
                                                       character_function_t_miss       miss) const
 {
-    auto targets = std::vector<fb::actor::ref<character>>();
+    auto targets = character_refs_t();
     for (auto& name : names)
     {
         auto ch = this->address(name);
@@ -292,10 +291,9 @@ async::task<void> character::container::invoke_async(std::string_view           
     });
 }
 
-void character::container::foreach_enqueue(character_async_function_t&&                  fn,
-                                           const std::vector<fb::actor::ref<character>>& characters) const
+void character::container::foreach_enqueue(character_async_function_t&& fn, const character_refs_t& characters) const
 {
-    auto group = std::unordered_map<fb::thread*, std::vector<fb::actor::ref<character>>>();
+    auto group = std::unordered_map<fb::thread*, character_refs_t>();
 
     for (auto& ch : characters)
     {
@@ -337,7 +335,7 @@ void character::container::foreach_enqueue(const std::vector<std::string>& names
                                            character_async_function_t&&    fn,
                                            character_function_t_miss       miss) const
 {
-    auto targets = std::vector<fb::actor::ref<character>>();
+    auto targets = character_refs_t();
     for (auto& name : names)
     {
         auto ch = this->address(name);

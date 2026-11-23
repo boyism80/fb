@@ -1304,18 +1304,20 @@ int builtin::server::builtin_shutdown(lua_State* L)
         std::ignore = srv.http.post("internal", "/system/shutdown", internal_reqs::Shutdown{std::string{}});
         return 0;
     }
+    else
+    {
+        auto builder  = lua->new_co_builder(ch);
+        builder.yield = [&srv](fb::game::character& ch) -> async::task<void> {
+            std::ignore = srv.http.post("internal", "/system/shutdown", internal_reqs::Shutdown{ch.name()});
+            co_return;
+        };
 
-    auto builder  = lua->new_co_builder(ch);
-    builder.yield = [&srv](fb::game::character& ch) -> async::task<void> {
-        std::ignore = srv.http.post("internal", "/system/shutdown", internal_reqs::Shutdown{ch.name()});
-        co_return;
-    };
+        builder.resume = []() -> async::task<int> {
+            co_return 0;
+        };
 
-    builder.resume = []() -> async::task<int> {
-        co_return 0;
-    };
-
-    return builder.run();
+        return builder.run();
+    }
 }
 
 int builtin::server::builtin_crash(lua_State* L)

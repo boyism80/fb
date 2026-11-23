@@ -31,6 +31,7 @@ async::task<void> matchmaking_timer::handle(const fb::model::datetime& now, std:
         character::container::address(ch).post([](character& member) {
             return member.matchmaker.reconcile();
         });
+
         co_return;
     });
 }

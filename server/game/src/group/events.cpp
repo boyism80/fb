@@ -312,13 +312,14 @@ async::task<void> group::container::remove_member(uint64_t    group_id,
 
     if (leaving.expired() == false)
     {
-        auto left  = co_await leaving.enter([stale, group_id, &message](character& member) -> async::task<bool> {
+        auto left = co_await leaving.enter([stale, group_id, &message](character& member) -> async::task<bool> {
             if (stale && member.group.id() != group_id)
                 co_return false;
 
             co_await member.group.leave(message);
             co_return true;
         });
+
         auto reset = left.value_or(false);
 
         if (stale == false || reset)

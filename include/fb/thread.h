@@ -350,11 +350,8 @@ public:
         auto detached = execution_context::detach(this->context);
 
         if (this->retry_count > 0)
-        {
             return this->_thread.dispatch_with_retry<T>(std::move(this->func), this->retry_count, std::move(detached));
-        }
-
-        if constexpr (std::is_same_v<T, void>)
+        else if constexpr (std::is_same_v<T, void>)
             return this->_thread.dispatch(std::move(this->func), std::move(detached));
         else
             return this->_thread.dispatch<T>(std::move(this->func), std::move(detached));

@@ -113,12 +113,12 @@ void service::script_timer::cancel_all(uint32_t map_id)
     }
 }
 
-async::task<std::optional<uint64_t>> service::script_timer::create_or_replace(fb::game::map& map,
-                                                                              std::string    name,
-                                                                              uint32_t       interval_ms,
-                                                                              std::string    path,
-                                                                              std::string    func,
-                                                                              bool           repeat)
+async::task<std::optional<uint64_t>> service::script_timer::start(fb::game::map& map,
+                                                                  std::string    name,
+                                                                  uint32_t       interval_ms,
+                                                                  std::string    path,
+                                                                  std::string    func,
+                                                                  bool           repeat)
 {
     if (name.empty() || path.empty() || func.empty() || interval_ms == 0)
         co_return std::nullopt;
