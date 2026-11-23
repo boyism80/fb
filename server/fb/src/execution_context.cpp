@@ -1,5 +1,6 @@
 #include <fb/execution_context.h>
 
+#include <fb/actor/cell.h>
 #include <fb/async_executor.h>
 #include <fb/context.h>
 
@@ -103,11 +104,22 @@ void execution_context::install_propagation_hooks(async_executor&)
         if (waiting == nullptr)
             return false;
 
-        auto home = waiting->home();
-        if (home == nullptr || home->id() == std::this_thread::get_id())
-            return false;
+        auto& actor = waiting->actor();
+        if (actor != nullptr)
+        {
+            if (actor->here())
+                return false;
 
-        return home->resume(handle);
+            return actor->executor()->resume(handle);
+        }
+        else
+        {
+            auto home = waiting->home();
+            if (home == nullptr || home->id() == std::this_thread::get_id())
+                return false;
+
+            return home->resume(handle);
+        }
     };
 }
 
@@ -119,4 +131,14 @@ fb::thread* execution_context::home() const
 void execution_context::home(fb::thread* value)
 {
     this->_home = value;
+}
+
+const std::shared_ptr<fb::actor::cell>& execution_context::actor() const
+{
+    return this->_actor;
+}
+
+void execution_context::actor(std::shared_ptr<fb::actor::cell> value)
+{
+    this->_actor = std::move(value);
 }

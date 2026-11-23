@@ -3,6 +3,8 @@
 
 #include <fb/actor/cell.h>
 #include <fb/actor/local.h>
+#include <fb/actor/self.h>
+#include <fb/execution_context.h>
 
 #include <concepts>
 #include <memory>
@@ -56,7 +58,30 @@ public:
 
         return fb::actor::local<T>(*owner, std::move(target));
     }
+
+    [[nodiscard]] std::optional<fb::actor::self<T>> self() const
+    {
+        auto owner = this->_owner.lock();
+        if (owner == nullptr || owner->here() == false)
+            return std::nullopt;
+
+        auto frame = execution_context::active();
+        if (frame == nullptr || frame->actor() != owner)
+            return std::nullopt;
+
+        auto target = this->_target.lock();
+        if (target == nullptr)
+            return std::nullopt;
+
+        return fb::actor::self<T>(std::move(owner), std::move(target));
+    }
 };
+
+template <typename T>
+ref<T> self<T>::address() const
+{
+    return ref<T>(this->_cell, this->_target);
+}
 
 } // namespace fb::actor
 

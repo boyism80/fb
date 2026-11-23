@@ -41,7 +41,8 @@ public:
     cell& operator= (const cell&) = delete;
 
 public:
-    bool here() const;
+    bool        here() const;
+    fb::thread* executor() const;
 };
 
 } // namespace fb::actor

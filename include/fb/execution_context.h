@@ -8,6 +8,12 @@
 #include <unordered_map>
 #include <utility>
 
+namespace fb::actor {
+
+class cell;
+
+} // namespace fb::actor
+
 namespace fb {
 
 class async_executor;
@@ -38,6 +44,9 @@ public:
     [[nodiscard]] fb::thread* home() const;
     void                      home(fb::thread* value);
 
+    [[nodiscard]] const std::shared_ptr<fb::actor::cell>& actor() const;
+    void                                                  actor(std::shared_ptr<fb::actor::cell> value);
+
     template <typename T>
     void slot(slot_key id, T value)
     {
@@ -61,8 +70,9 @@ private:
     execution_context();
 
 private:
-    std::shared_ptr<slot_storage> _slots;
-    fb::thread*                   _home = nullptr;
+    std::shared_ptr<slot_storage>    _slots;
+    fb::thread*                      _home = nullptr;
+    std::shared_ptr<fb::actor::cell> _actor;
 };
 
 } // namespace fb
