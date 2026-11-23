@@ -221,13 +221,9 @@ async::task<void> group::container::on_enter(std::string                target,
         log_data["group_id"]       = static_cast<Json::Int64>(group_id);
         this->_server.log.write("group_enter", log_data);
 
-        auto before = this->_server.threads.current();
         std::ignore = co_await entered.enter([this, group_id](character& member) -> async::task<void> {
             std::ignore = co_await this->enter_member(member, group_id);
         });
-
-        if (before != nullptr)
-            co_await before->switching();
     }
 
     this->update_portraits(group_id);
@@ -316,15 +312,14 @@ async::task<void> group::container::remove_member(uint64_t    group_id,
 
     if (leaving.expired() == false)
     {
-        auto before = this->_server.threads.current();
-        auto left   = co_await leaving.enter([stale, group_id, &message](character& member) -> async::task<bool> {
+        auto left  = co_await leaving.enter([stale, group_id, &message](character& member) -> async::task<bool> {
             if (stale && member.group.id() != group_id)
                 co_return false;
 
             co_await member.group.leave(message);
             co_return true;
         });
-        auto reset  = left.value_or(false);
+        auto reset = left.value_or(false);
 
         if (stale == false || reset)
         {
@@ -334,9 +329,6 @@ async::task<void> group::container::remove_member(uint64_t    group_id,
             log_data["group_id"]       = static_cast<Json::Int64>(group_id);
             this->_server.log.write(log_name, log_data);
         }
-
-        if (before != nullptr)
-            co_await before->switching();
     }
 
     if (stale == false)
@@ -387,8 +379,7 @@ async::task<bool> group::container::enter_member(character& ch, uint64_t group_i
 async::task<void> group::container::drop_stale_membership(character& ch, uint64_t group_id)
 {
     auto weak = ch.weak_from_this_as<character>();
-    co_await this->_server.threads.follow(weak);
-    auto ptr = weak.lock();
+    auto ptr  = weak.lock();
     if (ptr != nullptr && ptr->group.id() == group_id)
         co_await ptr->group.leave(_TEXT(MESSAGE_GROUP_NOT_JOINED));
 

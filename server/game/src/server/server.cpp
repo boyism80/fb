@@ -225,7 +225,6 @@ async::task<bool> fb::game::server::save(character& ch)
     auto success = false;
     try
     {
-        co_await this->threads.switching(weak);
         auto locked = weak.lock();
         if (locked == nullptr)
             throw std::runtime_error("character destroyed before its save snapshot");
@@ -247,7 +246,6 @@ async::task<bool> fb::game::server::save(character& ch)
 
     save_lock->unlock();
 
-    co_await this->threads.switching(weak);
     auto shared = weak.lock();
     if (shared == nullptr)
         co_return success;

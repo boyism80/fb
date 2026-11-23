@@ -322,7 +322,7 @@ async::task<void> mob::action(fb::model::datetime now)
 
     auto target = this->target();
     if (target == nullptr)
-        this->_target.reset();
+        this->_target = {};
 
     auto path = std::format("scripts/mob/{}.lua", model.id);
     auto lua  = this->server.lua.open(path, "on_mob_action");
@@ -404,7 +404,7 @@ std::shared_ptr<life> mob::target() const
 {
     this->assert_thread();
 
-    auto shared = this->_target.lock();
+    auto shared = this->_target.here();
     if (shared == nullptr || this->targetable(*shared) == false)
         return nullptr;
 
@@ -415,28 +415,21 @@ void mob::target(std::shared_ptr<life> value)
 {
     this->assert_thread();
 
-    this->_target = value;
+    this->_target = this->server.actors.address(value);
 }
 
 std::shared_ptr<life> mob::oblivion() const
 {
     this->assert_thread();
 
-    if (this->_oblivion.expired())
-        return nullptr;
-
-    auto shared = this->_oblivion.lock();
-    if (shared == nullptr)
-        return nullptr;
-
-    return shared;
+    return this->_oblivion.here();
 }
 
 void mob::oblivion(std::shared_ptr<life> value)
 {
     this->assert_thread();
 
-    this->_oblivion = value;
+    this->_oblivion = this->server.actors.address(value);
 }
 
 bool mob::targetable(const life& target) const
@@ -564,14 +557,9 @@ async::task<void> mob::damage_to(const damage_list& targets, const damage_opts& 
 
     auto owner = this->owner.here();
     if (this->_spawn_type == spawn_type::SUMMONED && owner != nullptr)
-    {
-        auto self = this->weak_from_this_as<mob>();
         co_await owner->settle_deaths(std::move(settle.dead_mobs));
-        co_await this->server.threads.follow(self);
-        co_return;
-    }
-
-    co_await this->settle_deaths(std::move(settle.dead_mobs));
+    else
+        co_await this->settle_deaths(std::move(settle.dead_mobs));
 }
 
 async::task<void> mob::drop_model_items(const fb::model::mob&       model,

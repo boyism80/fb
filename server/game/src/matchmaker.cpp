@@ -324,7 +324,6 @@ async::task<void> matchmaker::reconcile()
         fb::logger::warn("matchmaking reconcile failed for character {}", character_id);
     }
 
-    co_await server.threads.follow(weak);
     auto ptr = weak.lock();
     if (ptr == nullptr)
         co_return;
@@ -737,7 +736,6 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
         if (http_error.has_value())
         {
             co_await clear_enqueuing();
-            co_await server.threads.switching(weak);
             std::rethrow_exception(http_error.value());
         }
     }
@@ -745,7 +743,6 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
     if (resp.error != 0)
     {
         co_await clear_enqueuing();
-        co_await server.threads.switching(weak);
         throw std::runtime_error(matchmaking_error_message(static_cast<fb::model::enum_value::ERROR_CODE>(resp.error)));
     }
 
@@ -788,7 +785,6 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
             });
         }
 
-        co_await server.threads.switching(weak);
         throw std::runtime_error(_TEXT(MESSAGE_GROUP_CANNOT_FIND_TARGET));
     }
     else
@@ -807,8 +803,6 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
             });
         }
     }
-
-    co_await server.threads.switching(weak);
 }
 
 std::shared_ptr<fb::game::match> matchmaker::session() const

@@ -52,9 +52,8 @@ async::task<group::container::entity_ptr> group::container::fetch(uint64_t id)
 
 async::task<void> group::container::reload(uint64_t id)
 {
-    auto* thread = this->_server.threads.current();
-    auto  fresh  = entity_ptr{};
-    auto  failed = false;
+    auto fresh  = entity_ptr{};
+    auto failed = false;
     try
     {
         fresh = co_await this->fetch(id);
@@ -64,9 +63,6 @@ async::task<void> group::container::reload(uint64_t id)
         failed = true;
         fb::logger::warn("group reload failed (id: {}): {}", id, e.what());
     }
-
-    if (thread != nullptr)
-        co_await thread->switching();
 
     if (fresh == nullptr)
     {

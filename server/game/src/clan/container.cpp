@@ -59,8 +59,7 @@ async::task<clan::container::entity_ptr> clan::container::fetch(uint32_t id)
 
 async::task<void> clan::container::reload(uint32_t id)
 {
-    auto* thread = this->_server.threads.current();
-    auto  fresh  = entity_ptr{};
+    auto fresh = entity_ptr{};
     try
     {
         fresh = co_await this->fetch(id);
@@ -69,9 +68,6 @@ async::task<void> clan::container::reload(uint32_t id)
     {
         fb::logger::warn("clan reload failed (id: {}): {}", id, e.what());
     }
-
-    if (thread != nullptr)
-        co_await thread->switching();
 
     if (fresh == nullptr)
         co_return;

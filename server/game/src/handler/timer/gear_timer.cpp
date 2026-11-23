@@ -31,9 +31,6 @@ async::task<void> gear_timer::handle(const fb::model::datetime& now, std::thread
         if (map->objects.size() == 0)
             continue;
 
-        // Scripts may leave us on another thread; resume map walk on this timer thread.
-        co_await thread->switching();
-
         using equipment_map = std::map<EQUIPMENT_PARTS, std::shared_ptr<fb::game::equipment>>;
         auto concast        = std::vector<std::pair<std::weak_ptr<fb::game::character>, equipment_map>>{};
         for (auto& [fd, obj] : map->objects)
@@ -92,12 +89,9 @@ async::task<void> gear_timer::handle(const fb::model::datetime& now, std::thread
                     lua = fb::lua::context::guard{};
                     fb::logger::warn("gear_timer: on_concast failed (map={})", map->id);
                 }
-
-                co_await thread->switching();
             }
         }
     }
 
-    co_await thread->switching();
     co_return;
 }

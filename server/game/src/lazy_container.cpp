@@ -104,7 +104,7 @@ void lazy_container<Entity, NumBuckets, Key>::end_fetch(Key id)
 
 template <typename Entity, size_t NumBuckets, typename Key>
 async::task<typename lazy_container<Entity, NumBuckets, Key>::guard>
-lazy_container<Entity, NumBuckets, Key>::enter_write_impl(Key id, fb::thread& thread_ref)
+lazy_container<Entity, NumBuckets, Key>::enter_write_impl(Key id)
 {
     {
         auto looked = co_await this->lookup_write_wait(id);
@@ -123,7 +123,6 @@ lazy_container<Entity, NumBuckets, Key>::enter_write_impl(Key id, fb::thread& th
     if (waiter != nullptr)
     {
         co_await waiter->task();
-        co_await thread_ref.switching();
 
         auto looked = co_await this->lookup_write_wait(id);
         if (looked.guard.has_value() && looked.guard->value() != nullptr)
@@ -149,8 +148,6 @@ lazy_container<Entity, NumBuckets, Key>::enter_write_impl(Key id, fb::thread& th
         throw;
     }
 
-    co_await thread_ref.switching();
-
     // A missing row is not stored. The next lookup fetches again.
     if (failed || loaded == nullptr)
     {
@@ -173,11 +170,10 @@ template <typename Entity, size_t NumBuckets, typename Key>
 async::task<typename lazy_container<Entity, NumBuckets, Key>::guard>
 lazy_container<Entity, NumBuckets, Key>::enter_write(Key id)
 {
-    auto* thread = this->_server.threads.current();
-    if (thread == nullptr)
+    if (this->_server.threads.current() == nullptr)
         throw std::runtime_error(std::format("No thread available for enter_write (id: {})", id));
 
-    co_return co_await this->enter_write_impl(id, *thread);
+    co_return co_await this->enter_write_impl(id);
 }
 
 template <typename Entity, size_t NumBuckets, typename Key>
@@ -194,10 +190,10 @@ template lazy_container<clan>::lazy_container(server&);
 template lazy_container<group, 16, uint64_t>::lazy_container(server&);
 template lazy_container<castle>::lazy_container(server&);
 
-template async::task<lazy_container<clan>::guard> lazy_container<clan>::enter_write_impl(uint32_t, fb::thread&);
+template async::task<lazy_container<clan>::guard> lazy_container<clan>::enter_write_impl(uint32_t);
 template async::task<lazy_container<group, 16, uint64_t>::guard>
-lazy_container<group, 16, uint64_t>::enter_write_impl(uint64_t, fb::thread&);
-template async::task<lazy_container<castle>::guard> lazy_container<castle>::enter_write_impl(uint32_t, fb::thread&);
+                                                    lazy_container<group, 16, uint64_t>::enter_write_impl(uint64_t);
+template async::task<lazy_container<castle>::guard> lazy_container<castle>::enter_write_impl(uint32_t);
 
 template async::task<lazy_container<clan>::guard> lazy_container<clan>::enter_write(uint32_t);
 template async::task<lazy_container<group, 16, uint64_t>::guard>

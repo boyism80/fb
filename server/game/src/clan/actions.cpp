@@ -497,8 +497,7 @@ clan::container::send_money(uint32_t world, uint32_t clan_id, int64_t delta, uin
     if (delta == 0)
         co_return true;
 
-    auto* before = this->_server.threads.current();
-    auto  host   = fb::config<uint32_t>("id");
+    auto host = fb::config<uint32_t>("id");
 
     auto updated = std::optional<internal_resp::UpdatedClan>{};
     auto missing = false;
@@ -517,9 +516,6 @@ clan::container::send_money(uint32_t world, uint32_t clan_id, int64_t delta, uin
     catch (std::exception&)
     { }
 
-    if (before != nullptr)
-        co_await before->switching();
-
     if (updated.has_value())
     {
         co_await this->on_updated(updated.value());
@@ -537,7 +533,6 @@ clan::container::send_money(uint32_t world, uint32_t clan_id, int64_t delta, uin
 
 async::task<std::optional<bool>> clan::container::abort_money(uint32_t world, uint32_t clan_id, uint64_t request_id)
 {
-    auto* before = this->_server.threads.current();
 
     auto aborted = std::optional<internal_resp::AbortClanMoney>{};
     try
@@ -550,9 +545,6 @@ async::task<std::optional<bool>> clan::container::abort_money(uint32_t world, ui
     }
     catch (std::exception&)
     { }
-
-    if (before != nullptr)
-        co_await before->switching();
 
     if (aborted.has_value() == false)
     {

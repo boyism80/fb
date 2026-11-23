@@ -257,8 +257,6 @@ async::task<bool> group::container::handle_action(character& actor, std::string_
         is_master = (guard->value()->master() == actor_name);
     }
 
-    co_await this->_server.threads.switching(weak);
-
     auto error = std::optional<std::string>{};
     try
     {

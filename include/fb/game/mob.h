@@ -91,8 +91,8 @@ public:
 
 private:
     fb::model::datetime             _action_time;
-    std::weak_ptr<life>             _target;
-    std::weak_ptr<life>             _oblivion;
+    fb::actor::ref<life>            _target;
+    fb::actor::ref<life>            _oblivion;
     std::weak_ptr<rezen>            _rezen;
     bool                            _action_busy = false;
     item_vector_t                   _items;

@@ -151,7 +151,6 @@ async::task<bool> character::friends::broadcast(std::string_view message, MESSAG
         delivered = false;
     }
 
-    co_await server.threads.switching(weak);
     co_return delivered;
 }
 

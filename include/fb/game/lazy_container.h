@@ -77,7 +77,7 @@ private:
 protected:
     virtual async::task<entity_ptr> fetch(Key id) = 0;
 
-    async::task<guard> enter_write_impl(Key id, fb::thread& thread_ref);
+    async::task<guard> enter_write_impl(Key id);
 
 public:
     explicit lazy_container(server& server);

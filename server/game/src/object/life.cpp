@@ -116,7 +116,6 @@ void life::hit(uint64_t value, const std::shared_ptr<life>& attacker, const dama
 async::task<void> life::settle_deaths(mob_vector dead)
 {
     this->assert_thread();
-    auto self = this->weak_from_this_as<life>();
 
     auto groups = std::unordered_map<uint32_t, mob_vector>{};
     for (auto& m : dead)
@@ -135,38 +134,37 @@ async::task<void> life::settle_deaths(mob_vector dead)
 
     for (auto& [id, mobs] : groups)
     {
-        auto pivot = mobs.front()->weak_from_this_as<mob>();
-        co_await this->server.threads.follow(pivot);
+        std::ignore =
+            co_await this->server.actors.address(mobs.front()).enter([this, id](mob& front) -> async::task<void> {
+                auto path = std::format("scripts/mob/{}.lua", id);
+                auto func = "on_mob_die";
+                auto lua  = this->server.lua.open(path, func);
+                if (!lua)
+                    co_return;
 
-        auto path = std::format("scripts/mob/{}.lua", id);
-        auto func = "on_mob_die";
-        auto lua  = this->server.lua.open(path, func);
-        if (lua)
-        {
-            lua->pushobject(*mobs.front());
-            try
-            {
-                std::ignore = co_await fb::lua::call(std::move(lua), pivot, 1);
-            }
-            catch (std::exception& e)
-            {
-                fb::logger::fatal("error in ON_MOB_DIE_{}: {}", id, e.what());
-            }
-            catch (...)
-            {
-                fb::logger::fatal("unknown error in ON_MOB_DIE_{}", id);
-            }
-        }
+                lua->pushobject(front);
+                try
+                {
+                    std::ignore = co_await fb::lua::call(std::move(lua), front.weak_from_this_as<mob>(), 1);
+                }
+                catch (std::exception& e)
+                {
+                    fb::logger::fatal("error in ON_MOB_DIE_{}: {}", id, e.what());
+                }
+                catch (...)
+                {
+                    fb::logger::fatal("unknown error in ON_MOB_DIE_{}", id);
+                }
+            });
 
         co_await this->reward_kill(id, mobs);
         for (auto& m : mobs)
         {
-            co_await this->server.threads.follow(m->weak_from_this_as<mob>());
-            co_await m->die();
+            std::ignore = co_await this->server.actors.address(m).enter([](mob& target) {
+                return target.die();
+            });
         }
     }
-
-    co_await this->server.threads.follow(self);
 }
 
 async::task<void> life::reward_kill(uint32_t, const mob_vector&)
@@ -211,29 +209,26 @@ async::task<void> life::damage(uint64_t value, const damage_opts& opts)
 async::task<void> life::settle_character_deaths(const character_vector& dead, std::shared_ptr<life> killer)
 {
     this->assert_thread();
-    auto self = this->weak_from_this_as<life>();
     for (auto& ch : dead)
     {
         if (ch == nullptr)
             continue;
 
-        auto pivot = ch->weak_from_this_as<character>();
-        co_await this->server.threads.follow(pivot);
+        std::ignore =
+            co_await character::container::address(ch).enter([&killer](character& victim) -> async::task<void> {
+                // HP already zero from damage; skip if already settled as ghost.
+                if (victim.stat.hp() != 0)
+                    co_return;
 
-        // HP already zero from damage; skip if already settled as ghost.
-        if (ch->stat.hp() != 0)
-            continue;
+                if (victim.state() == STATE::GHOST || victim.settling_death())
+                    co_return;
 
-        if (ch->state() == STATE::GHOST || ch->settling_death())
-            continue;
-
-        // settle_death awaits penalty on this map thread, then detaches death_warp.
-        // Do not co_await map() here — that would migrate this damage coroutine
-        // onto the victim's destination map thread.
-        co_await ch->settle_death(killer);
+                // settle_death awaits penalty on this map thread, then detaches death_warp.
+                // Do not co_await map() here — that would migrate this damage coroutine
+                // onto the victim's destination map thread.
+                co_await victim.settle_death(killer);
+            });
     }
-
-    co_await this->server.threads.follow(self);
 }
 
 async::task<void> life::invoke_on_mob_damaged(const damage_list& targets)
@@ -246,31 +241,30 @@ async::task<void> life::invoke_on_mob_damaged(const damage_list& targets)
         if (target == nullptr || target->is(OBJECT_TYPE::MOB) == false)
             continue;
 
-        auto m     = std::static_pointer_cast<mob>(target);
-        auto pivot = m->weak_from_this_as<mob>();
-        co_await this->server.threads.follow(pivot);
+        auto m = std::static_pointer_cast<mob>(target);
+        std::ignore =
+            co_await this->server.actors.address(m).enter([this, &attacker](mob& damaged) -> async::task<void> {
+                auto lua =
+                    this->server.lua.open(std::format("scripts/mob/{}.lua", damaged.model().id), "on_mob_damaged");
+                if (!lua)
+                    co_return;
 
-        auto lua = this->server.lua.open(std::format("scripts/mob/{}.lua", m->model().id), "on_mob_damaged");
-        if (!lua)
-            continue;
-
-        lua->pushobject(m);
-        lua->pushobject(attacker);
-        try
-        {
-            std::ignore = co_await fb::lua::call(std::move(lua), pivot, 2);
-        }
-        catch (std::exception& e)
-        {
-            fb::logger::warn("error in on_mob_damaged {}: {}", m->model().id, e.what());
-        }
-        catch (...)
-        {
-            fb::logger::warn("unknown error in on_mob_damaged {}", m->model().id);
-        }
+                lua->pushobject(damaged);
+                lua->pushobject(attacker);
+                try
+                {
+                    std::ignore = co_await fb::lua::call(std::move(lua), damaged.weak_from_this_as<mob>(), 2);
+                }
+                catch (std::exception& e)
+                {
+                    fb::logger::warn("error in on_mob_damaged {}: {}", damaged.model().id, e.what());
+                }
+                catch (...)
+                {
+                    fb::logger::warn("unknown error in on_mob_damaged {}", damaged.model().id);
+                }
+            });
     }
-
-    co_await this->server.threads.follow(attacker->weak_from_this_as<life>());
 }
 
 async::task<void> life::attack(DURATION duration, std::shared_ptr<life> victim)

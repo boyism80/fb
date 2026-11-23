@@ -175,7 +175,6 @@ async::task<void> character::container::foreach (character_function_t           
 async::task<void> character::container::foreach_async(character_async_function_t                    fn,
                                                       const std::vector<fb::actor::ref<character>>& characters) const
 {
-    auto before  = this->_server.threads.current();
     auto targets = std::vector<fb::actor::ref<character>>();
     targets.reserve(characters.size());
 
@@ -188,12 +187,7 @@ async::task<void> character::container::foreach_async(character_async_function_t
     }
 
     if (targets.empty())
-    {
-        if (before != nullptr)
-            co_await before->switching();
-
         co_return;
-    }
 
     auto promise   = std::make_shared<async::task_completion_source<void>>();
     auto remaining = std::make_shared<std::atomic_size_t>(targets.size());
@@ -223,9 +217,6 @@ async::task<void> character::container::foreach_async(character_async_function_t
     }
 
     co_await promise->task();
-
-    if (before != nullptr)
-        co_await before->switching();
 }
 
 async::task<void> character::container::foreach (const std::vector<std::string>& names,
@@ -276,14 +267,10 @@ async::task<void> character::container::invoke(std::string_view          name,
         co_return;
     }
 
-    auto before = this->_server.threads.current();
     std::ignore = co_await ch.enter([&fn](character& target) {
         auto ptr = target.shared_from_this_as<character>();
         fn(ptr);
     });
-
-    if (before != nullptr)
-        co_await before->switching();
 }
 
 async::task<void> character::container::invoke_async(std::string_view           name,
@@ -299,14 +286,10 @@ async::task<void> character::container::invoke_async(std::string_view           
         co_return;
     }
 
-    auto before = this->_server.threads.current();
     std::ignore = co_await ch.enter([&fn](character& target) -> async::task<void> {
         auto ptr = target.shared_from_this_as<character>();
         co_await fn(ptr);
     });
-
-    if (before != nullptr)
-        co_await before->switching();
 }
 
 void character::container::foreach_enqueue(character_async_function_t&&                  fn,

@@ -108,7 +108,6 @@ async::task<std::optional<bool>> character::clan::transfer_money(uint32_t clan_i
     auto request_id = added.value();
 
     auto applied = co_await this->_owner.server.clans.add_money(world, clan_id, clan_delta, request_id);
-    co_await this->_owner.server.threads.switching(weak);
     if (weak.expired())
         co_return applied;
 
@@ -133,7 +132,6 @@ async::task<void> character::clan::settle_money(uint64_t request_id)
     auto clan_id = static_cast<uint32_t>(request->target);
 
     auto applied = co_await this->_owner.server.clans.abort_money(world, clan_id, request_id);
-    co_await this->_owner.server.threads.switching(weak);
     if (weak.expired())
         co_return;
 
@@ -191,7 +189,6 @@ async::task<bool> character::clan::map(std::shared_ptr<fb::game::map>      map,
     };
 
     auto success = co_await ch->map(map, position, options);
-    co_await ch->server.threads.switching(weak);
     if (success == false)
     {
         if (ch->unsettled.held(request_id))
@@ -224,7 +221,6 @@ async::task<void> character::clan::settle_fee(uint64_t request_id)
         this->_owner.unsettled.retry(request_id);
 
         auto sent = co_await this->_owner.server.clans.send_money(world, clan_id, clan_delta, request_id);
-        co_await this->_owner.server.threads.switching(weak);
         if (weak.expired())
             co_return;
 

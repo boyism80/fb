@@ -94,7 +94,6 @@ async::task<std::optional<std::string>> character::marriage::marry(std::shared_p
     auto  error  = std::optional<std::string>{};
     try
     {
-        co_await server.threads.switching(weak);
         error = this->refusal(*target);
         if (error.has_value() == false)
         {
@@ -141,7 +140,6 @@ async::task<std::optional<std::string>> character::marriage::marry(std::shared_p
                     other.marriage._remarriage_after = target_after;
                     other.update_internal();
                 });
-                co_await server.threads.switching(weak);
 
                 error = std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), refused.value());
             }
@@ -192,7 +190,6 @@ async::task<std::optional<std::string>> character::marriage::divorce()
     auto error = std::optional<std::string>{};
     try
     {
-        co_await server.threads.switching(weak);
 
         spouse   = spouse_address.here();
         auto map = me->map();
@@ -253,7 +250,6 @@ async::task<std::optional<std::string>> character::marriage::divorce()
                         other.marriage._divorce_count--;
                         other.update_internal();
                     });
-                co_await server.threads.switching(weak);
 
                 error = std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), refused.value());
             }

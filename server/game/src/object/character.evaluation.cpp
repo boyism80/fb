@@ -193,9 +193,7 @@ async::task<void> character::evaluation::evaluate(std::string target_name, bool 
     { }
 
     try
-    {
-        co_await server.threads.switching(self_weak);
-    }
+    { }
     catch (std::exception&)
     {
         co_return;

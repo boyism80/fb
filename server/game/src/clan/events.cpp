@@ -268,8 +268,6 @@ async::task<void> clan::container::on_create(uint32_t                           
     if (master_address.expired())
         co_return;
 
-    auto before = this->_server.threads.current();
-
     // Attaching on the character's thread orders it with disconnect cleanup, which detaches by clan_id.
     std::ignore = co_await master_address.enter([this, clan_id](character& master) -> async::task<void> {
         if ((this->_server.characters.address(master.id) == master) == false)
@@ -278,9 +276,6 @@ async::task<void> clan::container::on_create(uint32_t                           
         master.clan.id(clan_id);
         std::ignore = co_await this->attach(master);
     });
-
-    if (before != nullptr)
-        co_await before->switching();
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(ch_id);
@@ -453,8 +448,6 @@ clan::container::on_join(uint32_t clan_id, std::optional<std::string> new_member
     if (joined_address.expired())
         co_return;
 
-    auto before = this->_server.threads.current();
-
     // Attaching on the character's thread orders it with disconnect cleanup, which detaches by clan_id.
     std::ignore = co_await joined_address.enter([this, clan_id, &clan_name](character& joined) -> async::task<void> {
         if ((this->_server.characters.address(joined.id) == joined) == false)
@@ -471,9 +464,6 @@ clan::container::on_join(uint32_t clan_id, std::optional<std::string> new_member
             joined.message(std::format(_TEXT(MESSAGE_CLAN_JOINED_SUCCESS), clan_name), MESSAGE_TYPE::NOTIFY);
         }
     });
-
-    if (before != nullptr)
-        co_await before->switching();
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(ch_id);
@@ -527,13 +517,9 @@ async::task<void> clan::container::on_leave(uint32_t                   clan_id,
 
     if (leaving.expired() == false)
     {
-        auto before = this->_server.threads.current();
         std::ignore = co_await leaving.enter([](character& left) {
             return left.clan.leave(_TEXT(MESSAGE_CLAN_LEFT));
         });
-
-        if (before != nullptr)
-            co_await before->switching();
 
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(ch_id);
@@ -596,13 +582,9 @@ async::task<void> clan::container::on_kick(uint32_t                   clan_id,
 
     if (leaving.expired() == false)
     {
-        auto before = this->_server.threads.current();
         std::ignore = co_await leaving.enter([](character& kicked) {
             return kicked.clan.leave(_TEXT(MESSAGE_CLAN_KICKED));
         });
-
-        if (before != nullptr)
-            co_await before->switching();
 
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(ch_id);

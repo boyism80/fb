@@ -29,10 +29,6 @@ async::task<void> buff_timer::handle(const fb::model::datetime& now, std::thread
         if (map->objects.size() == 0)
             continue;
 
-        // Scripts/remove may leave us on another thread; always resume map walk here.
-        if (std::this_thread::get_id() != thread->id())
-            co_await thread->switching();
-
         // Scripts suspend between objects, so an object may leave or be freed before its turn.
         auto concast = std::vector<std::weak_ptr<fb::game::object>>{};
         for (auto& [fd, obj] : map->objects)
@@ -46,11 +42,7 @@ async::task<void> buff_timer::handle(const fb::model::datetime& now, std::thread
         for (auto& weak : concast)
         {
             auto map_id = map->id;
-
-            if (std::this_thread::get_id() != thread->id())
-                co_await thread->switching();
-
-            auto obj = weak.lock();
+            auto obj    = weak.lock();
             if (obj == nullptr)
                 continue;
 
@@ -103,20 +95,20 @@ async::task<void> buff_timer::handle(const fb::model::datetime& now, std::thread
                                      model.id,
                                      e.what());
                 }
-
-                if (std::this_thread::get_id() != thread->id())
-                    co_await thread->switching();
             }
 
+            auto target = this->server.actors.address(obj);
             for (auto& buff : ended_buffs)
             {
                 auto spell_id      = buff->model().id;
                 auto remove_failed = false;
                 try
                 {
-                    co_await this->server.threads.switching(weak);
-                    if (obj->buffs.find(spell_id) == buff && buff->remaining() <= 0ms)
-                        std::ignore = co_await obj->buffs.remove(spell_id);
+                    std::ignore =
+                        co_await target.enter([spell_id, &buff](fb::game::object& owner) -> async::task<void> {
+                            if (owner.buffs.find(spell_id) == buff && buff->remaining() <= 0ms)
+                                std::ignore = co_await owner.buffs.remove(spell_id);
+                        });
                 }
                 catch (std::exception& e)
                 {
@@ -126,18 +118,13 @@ async::task<void> buff_timer::handle(const fb::model::datetime& now, std::thread
 
                 if (remove_failed)
                 {
-                    co_await this->server.threads.switching(weak);
-                    obj->buffs.discard_expired(spell_id);
+                    target.post([spell_id](fb::game::object& owner) {
+                        owner.buffs.discard_expired(spell_id);
+                    });
                 }
-
-                if (std::this_thread::get_id() != thread->id())
-                    co_await thread->switching();
             }
         }
     }
-
-    if (std::this_thread::get_id() != thread->id())
-        co_await thread->switching();
 
     co_return;
 }
