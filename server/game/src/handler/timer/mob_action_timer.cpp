@@ -1,5 +1,7 @@
 #include <fb/game/handler/timer/mob_action_timer.h>
 
+#include <fb/cancelled.h>
+
 #include <async/awaitable_then.h>
 #include <fb/game/mob.h>
 #include <fb/game/sector.h>
@@ -55,6 +57,8 @@ async::task<void> mob_action_timer::handle(const fb::model::datetime& now, std::
                     {
                         result();
                     }
+                    catch (const fb::cancelled&)
+                    { }
                     catch (const std::exception& e)
                     {
                         fb::logger::warn(std::format("mob action error: {}", e.what()));

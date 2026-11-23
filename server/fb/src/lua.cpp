@@ -828,7 +828,19 @@ fb::lua::context::co_builder::run_pipeline(fb::async_executor&                  
                     throw std::runtime_error("pivot object is expired");
             }
 
-            co_await yield_fn();
+            auto actor = pin != nullptr ? executor.actors.ref_of(pin) : std::nullopt;
+            if (actor.has_value())
+            {
+                auto ran = co_await actor->enter([&](fb::thread_switchable&) {
+                    return yield_fn();
+                });
+                if (ran == false)
+                    throw fb::lua::cancelled("actor stopped");
+            }
+            else
+            {
+                co_await yield_fn();
+            }
         }
 
         if (!resume_fn)

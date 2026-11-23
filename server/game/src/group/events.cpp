@@ -1,4 +1,5 @@
 #include <async/awaitable_then.h>
+#include <fb/cancelled.h>
 #include <fb/encoding.h>
 #include <fb/game/character.h>
 #include <fb/game/client_amount.h>
@@ -538,6 +539,8 @@ void group::container::update_portraits(const group& g, std::vector<std::shared_
             {
                 result();
             }
+            catch (const fb::cancelled&)
+            { }
             catch (const std::exception& e)
             {
                 fb::logger::warn("group portrait update failed: {}", e.what());

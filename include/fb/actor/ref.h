@@ -157,8 +157,6 @@ public:
         auto frame = execution_context::active();
         if (frame == nullptr)
             frame = execution_context::create();
-        else if (frame->homed())
-            throw std::logic_error("a flow at its home calls an actor instead of entering it");
 
         co_return co_await this->send(std::move(frame), std::move(fn));
     }
