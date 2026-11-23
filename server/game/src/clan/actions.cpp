@@ -118,15 +118,15 @@ async::task<void> clan::container::join_member(character& inviter, std::string_v
     auto weak            = inviter.weak_from_this_as<character>();
     auto target_name_str = std::string(target_name);
 
-    auto target = this->_server.characters.find(target_name_str);
-    if (target != nullptr && target->world() != inviter.world())
+    auto target_world = this->_server.characters.world(target_name_str);
+    if (target_world.has_value() && target_world.value() != inviter.world())
         throw std::runtime_error("다른 월드 플레이어를 문파에 초대할 수 없습니다.");
 
     auto current_thread = this->_server.threads.current();
     if (current_thread != nullptr)
     {
         auto params = current_thread->template data<thread_params>();
-        auto target = params->characters.find(target_name_str);
+        auto target = params->characters.address(target_name_str).here();
         if (target != nullptr)
         {
             if (target->clan.id().has_value())
@@ -185,15 +185,15 @@ async::task<void> clan::container::kick_member(character& kicker, std::string_vi
     auto weak            = kicker.weak_from_this_as<character>();
     auto target_name_str = std::string(target_name);
 
-    auto target = this->_server.characters.find(target_name_str);
-    if (target != nullptr && target->world() != kicker.world())
+    auto target_world = this->_server.characters.world(target_name_str);
+    if (target_world.has_value() && target_world.value() != kicker.world())
         throw std::runtime_error("다른 월드 플레이어를 문파에서 추방할 수 없습니다.");
 
     auto current_thread = this->_server.threads.current();
     if (current_thread != nullptr)
     {
         auto params = current_thread->template data<thread_params>();
-        auto target = params->characters.find(target_name_str);
+        auto target = params->characters.address(target_name_str).here();
         if (target != nullptr)
         {
             auto target_clan_id = target->clan.id();
@@ -223,15 +223,15 @@ async::task<void> clan::container::change_role(character& changer, std::string_v
     auto weak            = changer.weak_from_this_as<character>();
     auto target_name_str = std::string(target_name);
 
-    auto target = this->_server.characters.find(target_name_str);
-    if (target != nullptr && target->world() != changer.world())
+    auto target_world = this->_server.characters.world(target_name_str);
+    if (target_world.has_value() && target_world.value() != changer.world())
         throw std::runtime_error("다른 월드 플레이어의 문파 직책을 변경할 수 없습니다.");
 
     auto current_thread = this->_server.threads.current();
     if (current_thread != nullptr)
     {
         auto params = current_thread->template data<thread_params>();
-        auto target = params->characters.find(target_name_str);
+        auto target = params->characters.address(target_name_str).here();
         if (target != nullptr)
         {
             auto target_clan_id = target->clan.id();
@@ -317,8 +317,8 @@ async::task<void> clan::container::request_ally(character& requester, uint32_t t
         {
             for (auto& [name, _] : target_guard->value()->members())
             {
-                auto ch = this->_server.characters.find(name);
-                if (ch != nullptr && ch->world() != requester.world())
+                auto member_world = this->_server.characters.world(name);
+                if (member_world.has_value() && member_world.value() != requester.world())
                     throw std::runtime_error("다른 월드 문파와는 동맹할 수 없습니다.");
             }
 
@@ -399,8 +399,8 @@ async::task<void> clan::container::declare_enemy(character& requester, uint32_t 
         {
             for (auto& [name, _] : target_guard->value()->members())
             {
-                auto ch = this->_server.characters.find(name);
-                if (ch != nullptr && ch->world() != requester.world())
+                auto member_world = this->_server.characters.world(name);
+                if (member_world.has_value() && member_world.value() != requester.world())
                     throw std::runtime_error("다른 월드 문파와는 적대할 수 없습니다.");
             }
         }

@@ -31,10 +31,10 @@ public:
     class container;
 
 private:
-    using character_ptr_t    = std::shared_ptr<fb::game::character>;
-    using character_weak_ptr = std::weak_ptr<fb::game::character>;
-    using member_map         = std::unordered_map<std::string, clan_member>;
-    using character_map      = std::unordered_map<uint32_t, character_weak_ptr>;
+    using character_ptr_t = std::shared_ptr<fb::game::character>;
+    using character_ref   = fb::actor::ref<fb::game::character>;
+    using member_map      = std::unordered_map<std::string, clan_member>;
+    using character_map   = std::unordered_map<uint32_t, character_ref>;
 
 private:
     server&                      _server;
@@ -72,9 +72,9 @@ public:
     void                                leave(std::string_view member);
     void                                change_role(std::string_view member_name, CLAN_ROLE new_role);
     const character_map&                characters() const;
-    std::vector<character_ptr_t>        online_characters() const;
-    void                                attach(character_weak_ptr ch);
-    void                                detach(character_weak_ptr ch);
+    std::vector<character_ref>          online_characters() const;
+    void                                attach(uint32_t id, character_ref ch);
+    void                                detach(uint32_t id, const character_ref& ch);
     std::vector<character_ptr_t>        nears(const fb::game::map& map, const fb::model::point16_t& position) const;
     const std::optional<uint32_t>&      allied_clan_id() const;
     void                                allied_clan_id(const std::optional<uint32_t>& value);

@@ -1949,7 +1949,7 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
     if (current_thread != nullptr)
     {
         auto params   = current_thread->template data<thread_params>();
-        auto receiver = params->characters.find(receiver_name);
+        auto receiver = params->characters.address(receiver_name).here();
         if (receiver != nullptr)
         {
             if (receiver->hidden(*this))

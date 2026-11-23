@@ -40,8 +40,11 @@ bool character::container::insert(character_ptr_t ch)
 void character::container::remove(character_ptr_t ch)
 {
     auto _ = std::unique_lock(this->_mutex);
-    this->_from_uid.erase(ch->id);
-    this->_from_name.erase(ch->name());
+    if (auto found = this->_from_uid.find(ch->id); found != this->_from_uid.end() && found->second == ch)
+        this->_from_uid.erase(found);
+
+    if (auto found = this->_from_name.find(ch->name()); found != this->_from_name.end() && found->second == ch)
+        this->_from_name.erase(found);
 }
 
 character::container::character_ptr_t character::container::find(uint32_t uid) const
@@ -63,6 +66,26 @@ bool character::container::contains(uint32_t uid) const
     return this->_from_uid.contains(uid);
 }
 
+std::optional<uint32_t> character::container::uid(std::string_view name) const
+{
+    auto _  = std::shared_lock(this->_mutex);
+    auto it = this->_from_name.find(std::string(name));
+    if (it == this->_from_name.end())
+        return std::nullopt;
+
+    return it->second->id;
+}
+
+std::optional<uint32_t> character::container::world(std::string_view name) const
+{
+    auto _  = std::shared_lock(this->_mutex);
+    auto it = this->_from_name.find(std::string(name));
+    if (it == this->_from_name.end())
+        return std::nullopt;
+
+    return it->second->world();
+}
+
 character::container::character_ptr_t character::container::find(std::string_view name) const
 {
     auto _  = std::shared_lock(this->_mutex);
@@ -70,17 +93,17 @@ character::container::character_ptr_t character::container::find(std::string_vie
     return it != this->_from_name.end() ? it->second : nullptr;
 }
 
-std::vector<character::container::character_ptr_t> character::container::snapshot(character_predicate_t predict) const
+std::vector<fb::actor::ref<character>> character::container::snapshot(character_predicate_t predict) const
 {
     auto _       = std::shared_lock(this->_mutex);
-    auto targets = std::vector<character_ptr_t>{};
+    auto targets = std::vector<fb::actor::ref<character>>{};
     targets.reserve(this->_from_uid.size());
     for (auto& [uid, ch] : this->_from_uid)
     {
         if (predict != nullptr && predict(ch) == false)
             continue;
 
-        targets.push_back(ch);
+        targets.push_back(container::address(ch));
     }
 
     return targets;
@@ -106,12 +129,15 @@ fb::actor::ref<character> character::container::address(const character_ptr_t& c
 
 std::vector<uint32_t> character::container::collect_ids(character_predicate_t predict) const
 {
-    auto targets = this->snapshot(std::move(predict));
-    auto ids     = std::vector<uint32_t>{};
-    ids.reserve(targets.size());
-    for (auto& ch : targets)
+    auto _   = std::shared_lock(this->_mutex);
+    auto ids = std::vector<uint32_t>{};
+    ids.reserve(this->_from_uid.size());
+    for (auto& [uid, ch] : this->_from_uid)
     {
-        ids.push_back(ch->id);
+        if (predict != nullptr && predict(ch) == false)
+            continue;
+
+        ids.push_back(uid);
     }
 
     return ids;
@@ -135,8 +161,8 @@ async::task<void> character::container::foreach_async(character_async_function_t
     co_await this->foreach_async(std::move(fn), std::move(targets));
 }
 
-async::task<void> character::container::foreach (character_function_t                fn,
-                                                 const std::vector<character_ptr_t>& characters)
+async::task<void> character::container::foreach (character_function_t                          fn,
+                                                 const std::vector<fb::actor::ref<character>>& characters)
 {
     co_await this->foreach_async(
         [fn](character_ptr_t& ch) -> async::task<void> {
@@ -146,8 +172,8 @@ async::task<void> character::container::foreach (character_function_t           
         characters);
 }
 
-async::task<void> character::container::foreach_async(character_async_function_t          fn,
-                                                      const std::vector<character_ptr_t>& characters) const
+async::task<void> character::container::foreach_async(character_async_function_t                    fn,
+                                                      const std::vector<fb::actor::ref<character>>& characters) const
 {
     auto before  = this->_server.threads.current();
     auto targets = std::vector<fb::actor::ref<character>>();
@@ -155,10 +181,10 @@ async::task<void> character::container::foreach_async(character_async_function_t
 
     for (auto& ch : characters)
     {
-        if (ch == nullptr)
+        if (ch.expired())
             continue;
 
-        targets.push_back(container::address(ch));
+        targets.push_back(ch);
     }
 
     if (targets.empty())
@@ -219,11 +245,11 @@ async::task<void> character::container::foreach_async(const std::vector<std::str
                                                       character_async_function_t      fn,
                                                       character_function_t_miss       miss) const
 {
-    auto targets = std::vector<character_ptr_t>();
+    auto targets = std::vector<fb::actor::ref<character>>();
     for (auto& name : names)
     {
-        auto ch = this->find(name);
-        if (ch == nullptr)
+        auto ch = this->address(name);
+        if (ch.expired())
         {
             if (miss != nullptr)
                 miss(name);
@@ -241,8 +267,8 @@ async::task<void> character::container::invoke(std::string_view          name,
                                                character_function_t      fn,
                                                character_function_t_miss miss) const
 {
-    auto ch = this->find(name);
-    if (ch == nullptr)
+    auto ch = this->address(name);
+    if (ch.expired())
     {
         if (miss != nullptr)
             miss(name);
@@ -251,7 +277,7 @@ async::task<void> character::container::invoke(std::string_view          name,
     }
 
     auto before = this->_server.threads.current();
-    std::ignore = co_await container::address(ch).enter([&fn](character& target) {
+    std::ignore = co_await ch.enter([&fn](character& target) {
         auto ptr = target.shared_from_this_as<character>();
         fn(ptr);
     });
@@ -264,8 +290,8 @@ async::task<void> character::container::invoke_async(std::string_view           
                                                      character_async_function_t fn,
                                                      character_function_t_miss  miss) const
 {
-    auto ch = this->find(name);
-    if (ch == nullptr)
+    auto ch = this->address(name);
+    if (ch.expired())
     {
         if (miss != nullptr)
             miss(name);
@@ -274,7 +300,7 @@ async::task<void> character::container::invoke_async(std::string_view           
     }
 
     auto before = this->_server.threads.current();
-    std::ignore = co_await container::address(ch).enter([&fn](character& target) -> async::task<void> {
+    std::ignore = co_await ch.enter([&fn](character& target) -> async::task<void> {
         auto ptr = target.shared_from_this_as<character>();
         co_await fn(ptr);
     });
@@ -283,19 +309,18 @@ async::task<void> character::container::invoke_async(std::string_view           
         co_await before->switching();
 }
 
-void character::container::foreach_enqueue(character_async_function_t&&        fn,
-                                           const std::vector<character_ptr_t>& characters) const
+void character::container::foreach_enqueue(character_async_function_t&&                  fn,
+                                           const std::vector<fb::actor::ref<character>>& characters) const
 {
     auto group = std::unordered_map<fb::thread*, std::vector<fb::actor::ref<character>>>();
 
     for (auto& ch : characters)
     {
-        auto target   = container::address(ch);
-        auto executor = target.executor();
+        auto executor = ch.executor();
         if (executor == nullptr)
             continue;
 
-        group[executor].push_back(std::move(target));
+        group[executor].push_back(ch);
     }
 
     auto fn_holder = std::make_shared<character_async_function_t>(std::move(fn));
@@ -329,11 +354,11 @@ void character::container::foreach_enqueue(const std::vector<std::string>& names
                                            character_async_function_t&&    fn,
                                            character_function_t_miss       miss) const
 {
-    auto targets = std::vector<character_ptr_t>();
+    auto targets = std::vector<fb::actor::ref<character>>();
     for (auto& name : names)
     {
-        auto ch = this->find(name);
-        if (ch == nullptr)
+        auto ch = this->address(name);
+        if (ch.expired())
         {
             if (miss != nullptr)
                 miss(name);
@@ -345,40 +370,4 @@ void character::container::foreach_enqueue(const std::vector<std::string>& names
     }
 
     this->foreach_enqueue(std::move(fn), std::move(targets));
-}
-
-character::container::character_ptr_t character::container::operator[] (uint32_t uid)
-{
-    auto ch = this->find(uid);
-    if (ch == nullptr)
-        throw std::out_of_range("out of range exception");
-
-    return ch;
-}
-
-character::container::character_ptr_t character::container::operator[] (std::string_view name)
-{
-    auto ch = this->find(name);
-    if (ch == nullptr)
-        throw std::out_of_range("out of range exception");
-
-    return ch;
-}
-
-character::container::character_ptr_t character::container::operator[] (uint32_t uid) const
-{
-    auto ch = this->find(uid);
-    if (ch == nullptr)
-        throw std::out_of_range("out of range exception");
-
-    return ch;
-}
-
-character::container::character_ptr_t character::container::operator[] (std::string_view name) const
-{
-    auto ch = this->find(name);
-    if (ch == nullptr)
-        throw std::out_of_range("out of range exception");
-
-    return ch;
 }

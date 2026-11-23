@@ -475,21 +475,21 @@ int builtin::clan::builtin_message(lua_State* L)
     auto  message = lua->tostring(2);
     auto  type    = lua->toenum(3, MESSAGE_TYPE::NOTIFY);
     auto  clan_id = clan->id();
-    auto  members = std::vector<std::shared_ptr<fb::game::character>>{};
+    auto  world   = uint32_t{0};
     {
         auto guard = srv.clans.try_enter_read(clan_id);
         if (guard.has_value() && guard->value() != nullptr)
-            members = guard->value()->online_characters();
-    }
-
-    auto world = uint32_t{0};
-    for (auto& member : members)
-    {
-        if (member == nullptr)
-            continue;
-
-        world = member->world();
-        break;
+        {
+            for (auto& [name, member] : guard->value()->members())
+            {
+                auto found = srv.characters.world(name);
+                if (found.has_value())
+                {
+                    world = found.value();
+                    break;
+                }
+            }
+        }
     }
 
     auto error    = std::make_shared<std::optional<std::string>>();

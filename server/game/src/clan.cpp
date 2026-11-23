@@ -151,52 +151,41 @@ void clan::change_role(std::string_view member_name, CLAN_ROLE new_role)
     }
 }
 
-const std::unordered_map<uint32_t, std::weak_ptr<fb::game::character>>& clan::characters() const
+const clan::character_map& clan::characters() const
 {
     return this->_characters;
 }
 
-std::vector<std::shared_ptr<fb::game::character>> clan::online_characters() const
+std::vector<clan::character_ref> clan::online_characters() const
 {
-    auto result = std::vector<std::shared_ptr<fb::game::character>>{};
-    for (auto& [uid, weak] : this->_characters)
+    auto result = std::vector<character_ref>{};
+    for (auto& [uid, member] : this->_characters)
     {
-        std::ignore = uid;
-        auto shared = weak.lock();
-        if (shared != nullptr)
-            result.push_back(shared);
+        if (member.expired() == false)
+            result.push_back(member);
     }
 
     return result;
 }
 
-void clan::attach(std::weak_ptr<character> ch)
+void clan::attach(uint32_t id, character_ref ch)
 {
-    auto shared = ch.lock();
-    if (shared == nullptr)
-        return;
-
     // A live entry is the online character, so a duplicate session must not replace it.
-    auto found = this->_characters.find(shared->id);
+    auto found = this->_characters.find(id);
     if (found != this->_characters.end() && found->second.expired() == false)
         return;
 
-    this->_characters.insert_or_assign(shared->id, ch);
+    this->_characters.insert_or_assign(id, std::move(ch));
 }
 
-void clan::detach(std::weak_ptr<character> ch)
+void clan::detach(uint32_t id, const character_ref& ch)
 {
-    auto shared = ch.lock();
-    if (shared == nullptr)
-        return;
-
     // A duplicate session never replaced the online character's entry, so it must not remove it.
-    auto found = this->_characters.find(shared->id);
+    auto found = this->_characters.find(id);
     if (found == this->_characters.end())
         return;
 
-    auto current = found->second.lock();
-    if (current != nullptr && current != shared)
+    if (found->second.expired() == false && (found->second == ch) == false)
         return;
 
     this->_characters.erase(found);

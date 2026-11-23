@@ -41,7 +41,7 @@ async::task<void> group::container::create(character& me, std::string_view targe
     if (current_thread != nullptr)
     {
         auto params = current_thread->template data<thread_params>();
-        auto target = params->characters.find(target_name_str);
+        auto target = params->characters.address(target_name_str).here();
         if (target != nullptr)
         {
             if (target->hidden(me))
@@ -112,7 +112,7 @@ async::task<void> group::container::toggle_member(character& actor, std::string_
     if (current_thread != nullptr)
     {
         auto params = current_thread->template data<thread_params>();
-        auto target = params->characters.find(target_name_str);
+        auto target = params->characters.address(target_name_str).here();
         if (target != nullptr)
         {
             if (target->hidden(actor) && target->group.id() != actor.group.id())

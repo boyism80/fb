@@ -646,12 +646,12 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
     auto  world              = this->owner.world();
     auto  character_id       = this->owner.id;
     auto  members            = std::vector<mp::TicketMember>{};
-    auto  participants       = std::vector<std::shared_ptr<character>>{};
+    auto  participants       = std::vector<fb::actor::ref<character>>{};
 
     auto group_id = this->owner.group.id();
     if (group_id.has_value() == false)
     {
-        participants.push_back(self);
+        participants.push_back(character::container::address(self));
     }
     else
     {
@@ -668,8 +668,8 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
 
         for (auto& name : member_names)
         {
-            auto ch = server.characters.find(name);
-            if (ch == nullptr)
+            auto ch = server.characters.address(name);
+            if (ch.expired())
                 throw std::runtime_error(_TEXT(MESSAGE_GROUP_CANNOT_FIND_TARGET));
 
             participants.push_back(ch);
@@ -679,7 +679,7 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
     members.reserve(participants.size());
     for (auto& ch : participants)
     {
-        auto member = co_await character::container::address(ch).enter([world, match_type](character& target) {
+        auto member = co_await ch.enter([world, match_type](character& target) {
             auto skill = target.matchmaker.get(match_type);
             auto mu    = skill.has_value() ? skill->mu : matchmaker::DEFAULT_MU;
             auto sigma = skill.has_value() ? skill->sigma : matchmaker::DEFAULT_SIGMA;
@@ -699,7 +699,7 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
 
     for (auto& ch : participants)
     {
-        std::ignore = co_await character::container::address(ch).enter([](character& target) {
+        std::ignore = co_await ch.enter([](character& target) {
             target.matchmaker.begin_enqueue();
         });
     }
@@ -707,7 +707,7 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
     auto clear_enqueuing = [&server, &participants]() -> async::task<void> {
         for (auto& ch : participants)
         {
-            std::ignore = co_await character::container::address(ch).enter([](character& target) {
+            std::ignore = co_await ch.enter([](character& target) {
                 if (target.matchmaker.ticket_id().has_value() == false)
                     target.matchmaker.clear_ticket();
             });
@@ -752,10 +752,10 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
     // A participant who disconnected or left the group meanwhile had its enqueuing flag cleared by dequeue.
     // Claim the ticket only for members still waiting on this request; one gap invalidates the whole ticket.
     auto ticket_id = resp.ticket_id;
-    auto claimed   = std::vector<std::shared_ptr<character>>{};
+    auto claimed   = std::vector<fb::actor::ref<character>>{};
     for (auto& ch : participants)
     {
-        auto taken = co_await character::container::address(ch).enter([match_type, ticket_id](character& target) {
+        auto taken = co_await ch.enter([match_type, ticket_id](character& target) {
             if (target.matchmaker.enqueuing() == false)
                 return false;
 
@@ -782,7 +782,7 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
 
         for (auto& ch : claimed)
         {
-            std::ignore = co_await character::container::address(ch).enter([ticket_id](character& target) {
+            std::ignore = co_await ch.enter([ticket_id](character& target) {
                 if (target.matchmaker.ticket_id() == ticket_id)
                     target.matchmaker.clear_ticket();
             });
@@ -795,7 +795,7 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
     {
         for (auto& ch : participants)
         {
-            character::container::address(ch).post([match_type, ticket_id](character& target) -> async::task<void> {
+            ch.post([match_type, ticket_id](character& target) -> async::task<void> {
                 auto lua = target.server.lua.open("scripts/interaction.lua", "on_matchmaking_enqueue");
                 if (lua)
                 {

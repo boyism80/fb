@@ -99,17 +99,27 @@ void fb::game::server::send(object&                     object,
             return;
 
         {
-            auto  guard = this->groups.enter_read(group_id.value());
-            auto& group = guard.value();
+            auto  guard         = this->groups.enter_read(group_id.value());
+            auto& group         = guard.value();
+            auto  shared_stream = std::make_shared<const fb::stream>(stream);
             for (auto& member : group->characters())
             {
-                if (member == nullptr)
-                    continue;
+                auto target = member.here();
+                if (target != nullptr)
+                {
+                    if (allowed(*target))
+                        target->send(stream, options.encrypt);
+                }
+                else
+                {
+                    member.post(
+                        [shared_stream, condition = options.condition, encrypt = options.encrypt](character& to) {
+                            if (condition && condition(to) == false)
+                                return;
 
-                if (allowed(*member) == false)
-                    continue;
-
-                member->send(stream, options.encrypt);
+                            to.send(*shared_stream, encrypt);
+                        });
+                }
             }
         }
     }
@@ -248,11 +258,11 @@ async::task<internal_resp::Ban> fb::game::server::ban(std::string_view          
                                                       const std::optional<uint32_t>& days)
 {
     auto name_str = std::string(name);
-    auto target   = this->characters.find(name_str);
+    auto target   = this->characters.world(name_str);
     auto world    = uint32_t{0};
-    if (target != nullptr)
+    if (target.has_value())
     {
-        world = target->world();
+        world = target.value();
     }
     else if (auto process_world = fb::config<std::optional<uint32_t>>("world"))
     {
@@ -274,11 +284,11 @@ async::task<internal_resp::Ban> fb::game::server::ban(std::string_view          
 async::task<internal_resp::Unban> fb::game::server::unban(std::string_view actor, std::string_view name)
 {
     auto name_str = std::string(name);
-    auto target   = this->characters.find(name_str);
+    auto target   = this->characters.world(name_str);
     auto world    = uint32_t{0};
-    if (target != nullptr)
+    if (target.has_value())
     {
-        world = target->world();
+        world = target.value();
     }
     else if (auto process_world = fb::config<std::optional<uint32_t>>("world"))
     {

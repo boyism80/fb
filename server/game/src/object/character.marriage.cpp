@@ -172,10 +172,19 @@ async::task<std::optional<std::string>> character::marriage::divorce()
     if (this->_spouse_id.has_value() == false)
         co_return "결혼을 한 사람만이 이혼을 할 수 있습니다.";
 
-    auto& server = this->_owner.server;
-    auto  spouse = server.characters.find(this->_spouse_id.value());
-    if (spouse == nullptr || spouse->hidden(this->_owner))
+    auto& server         = this->_owner.server;
+    auto  spouse_id      = this->_spouse_id.value();
+    auto  spouse_name    = this->_spouse_name;
+    auto  spouse_address = server.characters.address(spouse_id);
+    auto  hidden         = co_await spouse_address.call([role = this->_owner.role()](character& other) {
+        return other.hidden(role);
+    });
+    if (hidden.value_or(true))
         co_return "배우자가 현재 접속 중이 아닙니다.";
+
+    auto spouse = spouse_address.here();
+    if (spouse == nullptr)
+        co_return "배우자와 같은 곳에 있어야 이혼할 수 있습니다.";
 
     auto me    = this->_owner.shared_from_this_as<character>();
     auto weak  = std::weak_ptr<character>(me);
@@ -185,12 +194,13 @@ async::task<std::optional<std::string>> character::marriage::divorce()
     {
         co_await server.threads.switching(weak);
 
+        spouse   = spouse_address.here();
         auto map = me->map();
-        if (this->_spouse_id != spouse->id)
+        if (this->_spouse_id != spouse_id)
         {
             error = "결혼을 한 사람만이 이혼을 할 수 있습니다.";
         }
-        else if (spouse->thread() != me->thread() || map == nullptr || map != spouse->map())
+        else if (spouse == nullptr || map == nullptr || map != spouse->map())
         {
             error = "배우자와 같은 곳에 있어야 이혼할 수 있습니다.";
         }
@@ -217,7 +227,7 @@ async::task<std::optional<std::string>> character::marriage::divorce()
                     weak,
                     "internal",
                     "/marriage/divorce",
-                    internal_reqs::Divorce{me->world(), me->id, spouse->id, after.to_string()});
+                    internal_reqs::Divorce{me->world(), me->id, spouse_id, after.to_string()});
                 if (resp.error != static_cast<uint32_t>(ERROR_CODE::NONE))
                     refused = resp.error;
             }
@@ -229,14 +239,14 @@ async::task<std::optional<std::string>> character::marriage::divorce()
 
             if (refused.has_value())
             {
-                this->_spouse_id        = spouse->id;
-                this->_spouse_name      = spouse->name();
+                this->_spouse_id        = spouse_id;
+                this->_spouse_name      = spouse_name;
                 this->_remarriage_after = my_after;
                 this->_divorce_count--;
                 me->update_internal();
 
-                std::ignore = co_await character::container::address(spouse).enter(
-                    [spouse_after, id = me->id, name = me->name()](character& other) {
+                std::ignore =
+                    co_await spouse_address.enter([spouse_after, id = me->id, name = me->name()](character& other) {
                         other.marriage._spouse_id        = id;
                         other.marriage._spouse_name      = name;
                         other.marriage._remarriage_after = spouse_after;

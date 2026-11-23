@@ -674,19 +674,19 @@ public:
     size_t                size() const;
     bool                  insert(character_ptr_t ch);
     void                  remove(character_ptr_t ch);
-    character_ptr_t       find(uint32_t uid) const;
-    character_ptr_t       find(std::string_view name) const;
-    bool                  contains(std::string_view name) const;
-    bool                  contains(uint32_t uid) const;
+    bool                    contains(std::string_view name) const;
+    bool                    contains(uint32_t uid) const;
+    std::optional<uint32_t> uid(std::string_view name) const;
+    std::optional<uint32_t> world(std::string_view name) const;
     std::vector<uint32_t> collect_ids(character_predicate_t predict = nullptr) const;
     async::task<void>     foreach(character_function_t fn, character_predicate_t predicate = nullptr);
-    async::task<void>     foreach(character_function_t fn, const std::vector<character_ptr_t>& characters);
+    async::task<void>     foreach(character_function_t fn, const std::vector<fb::actor::ref<character>>& characters);
     async::task<void>     foreach_async(character_async_function_t fn, character_predicate_t predict = nullptr) const;
-    async::task<void>     foreach_async(character_async_function_t fn, const std::vector<character_ptr_t>& characters) const;
+    async::task<void>     foreach_async(character_async_function_t fn, const std::vector<fb::actor::ref<character>>& characters) const;
     async::task<void>     foreach(const std::vector<std::string>& names, character_function_t fn, character_function_t_miss miss = nullptr);
     async::task<void>     foreach_async(const std::vector<std::string>& names, character_async_function_t fn, character_function_t_miss miss = nullptr) const;
     void                  foreach_enqueue(character_async_function_t&& fn, character_predicate_t predict = nullptr) const;
-    void                  foreach_enqueue(character_async_function_t&& fn, const std::vector<character_ptr_t>& characters) const;
+    void                  foreach_enqueue(character_async_function_t&& fn, const std::vector<fb::actor::ref<character>>& characters) const;
     void                  foreach_enqueue(const std::vector<std::string>& names, character_async_function_t&& fn, character_function_t_miss miss = nullptr) const;
     async::task<void>     invoke(std::string_view name, character_function_t fn, character_function_t_miss miss = nullptr) const;
     async::task<void>     invoke_async(std::string_view name, character_async_function_t fn, character_function_t_miss miss = nullptr) const;
@@ -700,18 +700,14 @@ public:
     // clang-format on
 
 public:
-    character_ptr_t operator[] (uint32_t uid);
-    character_ptr_t operator[] (std::string_view name);
-    character_ptr_t operator[] (uint32_t uid) const;
-    character_ptr_t operator[] (std::string_view name) const;
-
-public:
     fb::actor::ref<character>        address(uint32_t uid) const;
     fb::actor::ref<character>        address(std::string_view name) const;
     static fb::actor::ref<character> address(const character_ptr_t& ch);
 
 private:
-    std::vector<character_ptr_t> snapshot(character_predicate_t predict = nullptr) const;
+    character_ptr_t                        find(uint32_t uid) const;
+    character_ptr_t                        find(std::string_view name) const;
+    std::vector<fb::actor::ref<character>> snapshot(character_predicate_t predict = nullptr) const;
 };
 
 struct character::listener_t : public virtual life::listener_t,

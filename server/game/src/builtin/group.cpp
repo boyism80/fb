@@ -135,31 +135,23 @@ int builtin::group::builtin_message(lua_State* L)
     auto type     = lua->toenum(3, MESSAGE_TYPE::STATE);
     auto group_id = group->id();
 
-    auto master_name = std::string{};
-    auto members     = std::vector<character::container::character_ptr_t>{};
+    auto names = std::vector<std::string>{};
     {
         auto guard = srv.groups.try_enter_read(group_id);
         if (guard.has_value() && guard->value() != nullptr)
         {
-            master_name = guard->value()->master();
-            members     = guard->value()->characters();
+            names = guard->value()->members();
+            names.insert(names.begin(), guard->value()->master());
         }
     }
 
-    character::container::character_ptr_t master_ch = srv.characters.find(master_name);
-    auto                                  world     = uint32_t{0};
-    if (master_ch != nullptr)
+    auto world = uint32_t{0};
+    for (auto& name : names)
     {
-        world = master_ch->world();
-    }
-    else
-    {
-        for (auto& member : members)
+        auto found = srv.characters.world(name);
+        if (found.has_value())
         {
-            if (member == nullptr)
-                continue;
-
-            world = member->world();
+            world = found.value();
             break;
         }
     }

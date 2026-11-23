@@ -14,12 +14,14 @@ async::task<void> kick_out::handle(const internal_resp::KickOut& message)
         return names.contains(message.name);
     });
 
-    auto ch = this->server.characters.find(message.name);
-    if (ch != nullptr)
+    auto ch = this->server.characters.address(message.name);
+    if (ch.expired() == false)
     {
-        auto socket_ptr = ch->socket_ptr();
-        if (socket_ptr != nullptr)
-            socket_ptr->close();
+        ch.post([](character& target) {
+            auto socket_ptr = target.socket_ptr();
+            if (socket_ptr != nullptr)
+                socket_ptr->close();
+        });
     }
     else if (pending == false)
     {

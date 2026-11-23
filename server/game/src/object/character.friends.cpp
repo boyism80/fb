@@ -100,15 +100,15 @@ async::task<bool> character::friends::broadcast(std::string_view message, MESSAG
 
     auto message_str = std::string(message);
     auto to_uids     = std::vector<uint32_t>{};
-    auto locals      = std::vector<std::shared_ptr<character>>{};
+    auto locals      = std::vector<fb::actor::ref<character>>{};
     for (auto& entry : this->_entries)
     {
         if (mutual_only && entry.mutual == false)
             continue;
 
         to_uids.push_back(entry.uid);
-        auto ch = this->_owner.server.characters.find(entry.uid);
-        if (ch != nullptr)
+        auto ch = this->_owner.server.characters.address(entry.uid);
+        if (ch.expired() == false)
             locals.push_back(ch);
     }
 

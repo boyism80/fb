@@ -86,7 +86,7 @@ async::task<void> group::container::on_create(std::string                     ta
             master_uid = uid;
     }
 
-    auto online = std::vector<std::shared_ptr<character>>();
+    auto online = std::vector<fb::actor::ref<character>>();
     auto drop   = false;
     {
         auto guard = co_await this->enter_write(group_id);
@@ -118,15 +118,15 @@ async::task<void> group::container::on_create(std::string                     ta
                                member_names.end());
 
             auto master_ch = std::find(member_names.begin(), member_names.end(), master) != member_names.end()
-                                 ? this->_server.characters.find(master_uid)
-                                 : nullptr;
-            if (master_ch != nullptr)
+                                 ? this->_server.characters.address(master_uid)
+                                 : fb::actor::ref<character>();
+            if (master_ch.expired() == false)
             {
                 online.push_back(master_ch);
 
                 auto log_data              = Json::Value();
-                log_data["character_id"]   = static_cast<Json::Int64>(master_ch->id);
-                log_data["character_name"] = UTF8(master_ch->name(), PLATFORM::WINDOWS);
+                log_data["character_id"]   = static_cast<Json::Int64>(master_uid);
+                log_data["character_name"] = UTF8(master, PLATFORM::WINDOWS);
                 log_data["group_id"]       = static_cast<Json::Int64>(group_id);
                 this->_server.log.write("group_create", log_data);
             }
@@ -136,8 +136,8 @@ async::task<void> group::container::on_create(std::string                     ta
                 if (name == master)
                     continue;
 
-                auto ch = this->_server.characters.find(name);
-                if (ch != nullptr)
+                auto ch = this->_server.characters.address(name);
+                if (ch.expired() == false)
                     online.push_back(ch);
             }
         }
@@ -175,9 +175,9 @@ async::task<void> group::container::on_enter(std::string                target,
         co_return;
 
     auto name    = new_member.value();
-    auto weak    = std::weak_ptr<character>();
+    auto entered = fb::actor::ref<character>();
     auto ch_id   = uint32_t{0};
-    auto members = std::vector<std::shared_ptr<character>>();
+    auto members = std::vector<fb::actor::ref<character>>();
     auto reload  = false;
     {
         auto  guard = co_await this->enter_write(group_id);
@@ -194,11 +194,10 @@ async::task<void> group::container::on_enter(std::string                target,
 
         reload = result == apply_result::RELOAD;
 
-        auto ch = this->_server.characters.find(name);
-        if (ch != nullptr)
+        entered = this->_server.characters.address(name);
+        if (entered.expired() == false)
         {
-            weak    = ch->weak_from_this_as<character>();
-            ch_id   = ch->id;
+            ch_id   = this->_server.characters.uid(name).value_or(0);
             members = group->characters();
         }
     }
@@ -206,7 +205,7 @@ async::task<void> group::container::on_enter(std::string                target,
     if (reload)
         co_await this->reload(group_id);
 
-    if (weak.expired() == false)
+    if (entered.expired() == false)
     {
         this->_server.characters.foreach_enqueue(
             [name](auto& member) -> async::task<void> {
@@ -223,10 +222,9 @@ async::task<void> group::container::on_enter(std::string                target,
         this->_server.log.write("group_enter", log_data);
 
         auto before = this->_server.threads.current();
-        std::ignore = co_await character::container::address(weak.lock())
-                          .enter([this, group_id](character& entered) -> async::task<void> {
-                              std::ignore = co_await this->enter_member(entered, group_id);
-                          });
+        std::ignore = co_await entered.enter([this, group_id](character& member) -> async::task<void> {
+            std::ignore = co_await this->enter_member(member, group_id);
+        });
 
         if (before != nullptr)
             co_await before->switching();
@@ -276,9 +274,9 @@ async::task<void> group::container::remove_member(uint64_t    group_id,
                                                   std::string log_name,
                                                   uint64_t    revision)
 {
-    auto weak    = std::weak_ptr<character>();
+    auto leaving = fb::actor::ref<character>();
     auto ch_id   = uint32_t{0};
-    auto members = std::vector<std::shared_ptr<character>>();
+    auto members = std::vector<fb::actor::ref<character>>();
     auto reload  = false;
     auto stale   = false;
     {
@@ -302,15 +300,12 @@ async::task<void> group::container::remove_member(uint64_t    group_id,
         reload = result == apply_result::RELOAD;
 
         auto active = group->characters();
-        auto found  = std::find_if(active.begin(), active.end(), [&name](const auto& member) {
-            return member->name() == name;
-        });
-
-        if (found != active.end())
+        auto target = this->_server.characters.address(name);
+        if (target.expired() == false && std::find(active.begin(), active.end(), target) != active.end())
         {
-            weak  = *found;
-            ch_id = (*found)->id;
-            group->detach(weak);
+            leaving = target;
+            ch_id   = this->_server.characters.uid(name).value_or(0);
+            group->detach(target);
         }
 
         members = group->characters();
@@ -319,18 +314,17 @@ async::task<void> group::container::remove_member(uint64_t    group_id,
     if (reload)
         co_await this->reload(group_id);
 
-    if (weak.expired() == false)
+    if (leaving.expired() == false)
     {
         auto before = this->_server.threads.current();
-        auto left   = co_await character::container::address(weak.lock())
-                        .enter([stale, group_id, &message](character& member) -> async::task<bool> {
-                            if (stale && member.group.id() != group_id)
-                                co_return false;
+        auto left   = co_await leaving.enter([stale, group_id, &message](character& member) -> async::task<bool> {
+            if (stale && member.group.id() != group_id)
+                co_return false;
 
-                            co_await member.group.leave(message);
-                            co_return true;
-                        });
-        auto reset = left.value_or(false);
+            co_await member.group.leave(message);
+            co_return true;
+        });
+        auto reset  = left.value_or(false);
 
         if (stale == false || reset)
         {
@@ -362,7 +356,7 @@ async::task<bool> group::container::enter_member(character& ch, uint64_t group_i
 {
     ch.assert_thread();
 
-    if (this->_server.characters.find(ch.id).get() != &ch)
+    if ((this->_server.characters.address(ch.id) == ch) == false)
         co_return false;
 
     // Entering on the character's thread orders it with disconnect cleanup, which detaches by group_id.
@@ -405,7 +399,7 @@ async::task<void> group::container::on_destroyed(std::string actor, uint64_t gro
 {
     std::ignore = actor;
 
-    auto members = std::vector<std::shared_ptr<character>>{};
+    auto members = std::vector<fb::actor::ref<character>>{};
     auto drop    = false;
     {
         auto guard = co_await this->enter_write(group_id);
@@ -479,10 +473,10 @@ game_resp::group_portrait_entry group::container::portrait_entry(const character
     return e;
 }
 
-async::task<void> group::container::send_portraits(std::vector<std::string>                names,
-                                                   std::string                             master,
-                                                   std::vector<std::shared_ptr<character>> online,
-                                                   std::vector<std::shared_ptr<character>> recipients)
+async::task<void> group::container::send_portraits(std::vector<std::string>               names,
+                                                   std::string                            master,
+                                                   std::vector<fb::actor::ref<character>> online,
+                                                   std::vector<fb::actor::ref<character>> recipients)
 {
     auto mutex   = std::make_shared<std::mutex>();
     auto entries = std::make_shared<std::map<std::string, game_resp::group_portrait_entry>>();
@@ -522,7 +516,7 @@ async::task<void> group::container::send_portraits(std::vector<std::string>     
         recipients);
 }
 
-void group::container::update_portraits(const group& g, std::vector<std::shared_ptr<character>> recipients)
+void group::container::update_portraits(const group& g, std::vector<fb::actor::ref<character>> recipients)
 {
     auto names  = g.members();
     auto master = g.master();
@@ -581,7 +575,7 @@ void group::container::update_portraits(character& ch)
         return;
     }
 
-    this->update_portraits(*guard->value(), {ch.shared_from_this_as<character>()});
+    this->update_portraits(*guard->value(), {character::container::address(ch.shared_from_this_as<character>())});
 }
 
 void group::container::clear_portraits(character& ch)

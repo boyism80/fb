@@ -131,7 +131,7 @@ void castle::container::on_owner_changed(const std::optional<uint32_t>& previous
     if (previous.has_value() == false)
         return;
 
-    auto members = std::vector<std::shared_ptr<character>>{};
+    auto members = std::vector<fb::actor::ref<character>>{};
     {
         auto guard = this->_server.clans.try_enter_read(previous.value());
         if (guard.has_value() == false || guard->value() == nullptr)

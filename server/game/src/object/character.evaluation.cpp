@@ -127,15 +127,16 @@ async::task<void> character::evaluation::evaluate(std::string target_name, bool 
     if (this->_score == 0)
         throw std::runtime_error(_TEXT(MESSAGE_REPUTATION_NO_EVALUATION));
 
-    auto target = this->_owner.server.characters.find(target_name);
-    if (target == nullptr)
+    auto you = this->_owner.server.characters.address(target_name);
+    auto uid = this->_owner.server.characters.uid(target_name);
+    if (you.expired() || uid.has_value() == false)
         throw std::runtime_error(std::format(_TEXT(MESSAGE_USER_NOT_LOGIN), target_name));
 
-    if (target->id == this->_owner.id)
+    if (uid.value() == this->_owner.id)
         throw std::runtime_error(_TEXT(MESSAGE_REPUTATION_SELF));
 
     auto now         = this->_owner.server.now();
-    auto target_id   = target->id;
+    auto target_id   = uid.value();
     auto role        = this->_owner.role();
     auto previous    = std::optional<fb::model::datetime>();
     auto on_cooldown = false;
@@ -154,8 +155,6 @@ async::task<void> character::evaluation::evaluate(std::string target_name, bool 
     auto  user_id   = this->_owner.id;
     auto  user_name = this->_owner.name();
     auto  self_weak = this->_owner.weak_from_this_as<character>();
-    auto  you       = character::container::address(target);
-    target          = nullptr;
 
     // The target is read only on its own thread, and a hidden target answers like a logged out one even on cooldown.
     auto visible           = false;

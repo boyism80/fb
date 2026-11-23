@@ -46,7 +46,6 @@ async::task<void> fb::game::server::unload(character& ch)
 {
     this->matches.leave(ch);
 
-    auto weak = ch.weak_from_this_as<character>();
     ch.group.detach();
 
     auto& clan_id = ch.clan.id();
@@ -54,8 +53,9 @@ async::task<void> fb::game::server::unload(character& ch)
     {
         try
         {
-            this->clans.write(clan_id.value(), [weak](auto& clan) {
-                clan->detach(weak);
+            auto address = character::container::address(ch.shared_from_this_as<character>());
+            this->clans.write(clan_id.value(), [&ch, &address](auto& clan) {
+                clan->detach(ch.id, address);
             });
         }
         catch (const std::runtime_error&)
@@ -64,9 +64,7 @@ async::task<void> fb::game::server::unload(character& ch)
     }
 
     // remove() erases by id and name; a failed duplicate insert must not evict the character already online.
-    auto self = ch.shared_from_this_as<character>();
-    if (this->characters.find(ch.id) == self)
-        this->characters.remove(self);
+    this->characters.remove(ch.shared_from_this_as<character>());
 
     co_await ch.destroy();
 }

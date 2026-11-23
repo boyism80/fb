@@ -228,11 +228,11 @@ fb::async_generator<void> service::system_storage::distribute_coroutine()
         }
         else if (joined.empty() == false)
         {
-            auto targets = std::vector<std::shared_ptr<character>>{};
+            auto targets = std::vector<fb::actor::ref<character>>{};
             for (auto user : joined)
             {
-                auto ch = this->server.characters.find(user);
-                if (ch != nullptr)
+                auto ch = this->server.characters.address(user);
+                if (ch.expired() == false)
                     targets.push_back(ch);
             }
 

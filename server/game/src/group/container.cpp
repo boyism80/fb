@@ -76,8 +76,8 @@ async::task<void> group::container::reload(uint64_t id)
         co_return;
     }
 
-    auto removed = std::vector<std::shared_ptr<character>>{};
-    auto joining = std::vector<std::shared_ptr<character>>{};
+    auto removed = std::vector<fb::actor::ref<character>>{};
+    auto joining = std::vector<fb::actor::ref<character>>{};
     {
         auto guard = co_await this->enter_write(id);
         if (guard.holds_lock() == false || guard.value() == nullptr)
@@ -90,8 +90,8 @@ async::task<void> group::container::reload(uint64_t id)
         auto active = guard.value()->characters();
         for (const auto& name : guard.value()->members())
         {
-            auto ch = this->_server.characters.find(name);
-            if (ch != nullptr && std::find(active.begin(), active.end(), ch) == active.end())
+            auto ch = this->_server.characters.address(name);
+            if (ch.expired() == false && std::find(active.begin(), active.end(), ch) == active.end())
                 joining.push_back(ch);
         }
     }

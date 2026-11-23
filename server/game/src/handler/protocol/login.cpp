@@ -571,7 +571,7 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
     session.encryption(request.enc_type, request.enc_key);
     fb::logger::info("{} has connected.", request.name);
 
-    bool exists = this->server.characters.find(request.id) != nullptr;
+    bool exists = this->server.characters.contains(request.id);
     if (exists)
     {
         fb::logger::fatal(

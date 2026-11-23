@@ -195,7 +195,7 @@ async::task<bool> clan::container::attach(character& ch)
         auto guard = co_await this->enter_write(clan_id.value());
         if (auto& clan = guard.value(); clan != nullptr && clan->contains(ch.name()))
         {
-            clan->attach(ch.weak_from_this_as<character>());
+            clan->attach(ch.id, character::container::address(ch.shared_from_this_as<character>()));
             attached = true;
         }
     }
@@ -228,10 +228,10 @@ async::task<void> clan::container::on_create(uint32_t                           
     }
 
     // The bucket write lock must be released before switching to the master's thread.
-    auto weak      = std::weak_ptr<character>();
-    auto ch_id     = uint32_t{0};
-    auto clan_name = std::string{};
-    auto drop      = false;
+    auto master_address = fb::actor::ref<character>();
+    auto ch_id          = uint32_t{0};
+    auto clan_name      = std::string{};
+    auto drop           = false;
     {
         auto guard = co_await this->enter_write(clan_id);
         if (guard.holds_lock() == false)
@@ -251,12 +251,11 @@ async::task<void> clan::container::on_create(uint32_t                           
             if (master_name.has_value() == false || guard.value()->contains(master_name.value()) == false)
                 co_return;
 
-            auto ch = this->_server.characters.find(master_name.value());
-            if (ch == nullptr)
+            master_address = this->_server.characters.address(master_name.value());
+            if (master_address.expired())
                 co_return;
 
-            weak  = ch->template weak_from_this_as<character>();
-            ch_id = ch->id;
+            ch_id = this->_server.characters.uid(master_name.value()).value_or(0);
         }
     }
 
@@ -266,20 +265,19 @@ async::task<void> clan::container::on_create(uint32_t                           
         co_return;
     }
 
-    if (weak.expired())
+    if (master_address.expired())
         co_return;
 
     auto before = this->_server.threads.current();
 
     // Attaching on the character's thread orders it with disconnect cleanup, which detaches by clan_id.
-    std::ignore = co_await character::container::address(weak.lock())
-                      .enter([this, clan_id](character& master) -> async::task<void> {
-                          if (this->_server.characters.find(master.id).get() != &master)
-                              co_return;
+    std::ignore = co_await master_address.enter([this, clan_id](character& master) -> async::task<void> {
+        if ((this->_server.characters.address(master.id) == master) == false)
+            co_return;
 
-                          master.clan.id(clan_id);
-                          std::ignore = co_await this->attach(master);
-                      });
+        master.clan.id(clan_id);
+        std::ignore = co_await this->attach(master);
+    });
 
     if (before != nullptr)
         co_await before->switching();
@@ -294,7 +292,7 @@ async::task<void> clan::container::on_create(uint32_t                           
 
 async::task<void> clan::container::on_destroyed(uint32_t clan_id, std::string clan_name, uint64_t revision)
 {
-    auto members = std::vector<std::shared_ptr<character>>{};
+    auto members = std::vector<fb::actor::ref<character>>{};
     auto drop    = false;
     {
         auto guard = co_await this->enter_write(clan_id);
@@ -413,10 +411,10 @@ clan::container::on_join(uint32_t clan_id, std::optional<std::string> new_member
         co_return;
 
     auto joined_member_name = new_member.value();
-    auto weak               = std::weak_ptr<character>();
+    auto joined_address     = fb::actor::ref<character>();
     auto ch_id              = uint32_t{0};
     auto clan_name          = std::string{};
-    auto members            = std::vector<std::shared_ptr<character>>{};
+    auto members            = std::vector<fb::actor::ref<character>>{};
     auto reload             = false;
     {
         auto guard = co_await this->enter_write(clan_id);
@@ -433,11 +431,10 @@ clan::container::on_join(uint32_t clan_id, std::optional<std::string> new_member
 
         reload = result == apply_result::RELOAD;
 
-        auto ch = this->_server.characters.find(joined_member_name);
-        if (ch != nullptr && ch->clan.id().has_value() == false)
+        joined_address = this->_server.characters.address(joined_member_name);
+        if (joined_address.expired() == false)
         {
-            weak      = ch->template weak_from_this_as<character>();
-            ch_id     = ch->id;
+            ch_id     = this->_server.characters.uid(joined_member_name).value_or(0);
             clan_name = clan->name();
             members   = clan->online_characters();
         }
@@ -453,26 +450,27 @@ clan::container::on_join(uint32_t clan_id, std::optional<std::string> new_member
         },
         members);
 
-    if (weak.expired())
+    if (joined_address.expired())
         co_return;
 
     auto before = this->_server.threads.current();
 
     // Attaching on the character's thread orders it with disconnect cleanup, which detaches by clan_id.
-    std::ignore =
-        co_await character::container::address(weak.lock())
-            .enter([this, clan_id, &clan_name](character& joined) -> async::task<void> {
-                if (this->_server.characters.find(joined.id).get() != &joined)
-                    co_return;
+    std::ignore = co_await joined_address.enter([this, clan_id, &clan_name](character& joined) -> async::task<void> {
+        if ((this->_server.characters.address(joined.id) == joined) == false)
+            co_return;
 
-                joined.clan.id(clan_id);
-                auto attached = co_await this->attach(joined);
-                if (attached)
-                {
-                    joined.update_external();
-                    joined.message(std::format(_TEXT(MESSAGE_CLAN_JOINED_SUCCESS), clan_name), MESSAGE_TYPE::NOTIFY);
-                }
-            });
+        if (joined.clan.id().has_value())
+            co_return;
+
+        joined.clan.id(clan_id);
+        auto attached = co_await this->attach(joined);
+        if (attached)
+        {
+            joined.update_external();
+            joined.message(std::format(_TEXT(MESSAGE_CLAN_JOINED_SUCCESS), clan_name), MESSAGE_TYPE::NOTIFY);
+        }
+    });
 
     if (before != nullptr)
         co_await before->switching();
@@ -493,10 +491,10 @@ async::task<void> clan::container::on_leave(uint32_t                   clan_id,
         co_return;
 
     auto deleted_member_name = deleted_member.value();
-    auto weak                = std::weak_ptr<character>();
+    auto leaving             = fb::actor::ref<character>();
     auto ch_id               = uint32_t{0};
     auto clan_name           = std::string{};
-    auto members             = std::vector<std::shared_ptr<character>>{};
+    auto members             = std::vector<fb::actor::ref<character>>{};
     auto reload              = false;
     {
         auto guard = co_await this->enter_write(clan_id);
@@ -513,12 +511,11 @@ async::task<void> clan::container::on_leave(uint32_t                   clan_id,
 
         reload = result == apply_result::RELOAD;
 
-        auto ch = this->_server.characters.find(deleted_member_name);
-        if (ch != nullptr)
+        leaving = this->_server.characters.address(deleted_member_name);
+        if (leaving.expired() == false)
         {
-            weak  = ch->template weak_from_this_as<character>();
-            ch_id = ch->id;
-            clan->detach(weak);
+            ch_id = this->_server.characters.uid(deleted_member_name).value_or(0);
+            clan->detach(ch_id, leaving);
         }
 
         clan_name = clan->name();
@@ -528,10 +525,10 @@ async::task<void> clan::container::on_leave(uint32_t                   clan_id,
     if (reload)
         co_await this->reload(clan_id);
 
-    if (weak.expired() == false)
+    if (leaving.expired() == false)
     {
         auto before = this->_server.threads.current();
-        std::ignore = co_await character::container::address(weak.lock()).enter([](character& left) {
+        std::ignore = co_await leaving.enter([](character& left) {
             return left.clan.leave(_TEXT(MESSAGE_CLAN_LEFT));
         });
 
@@ -563,10 +560,10 @@ async::task<void> clan::container::on_kick(uint32_t                   clan_id,
         co_return;
 
     auto deleted_member_name = deleted_member.value();
-    auto weak                = std::weak_ptr<character>();
+    auto leaving             = fb::actor::ref<character>();
     auto ch_id               = uint32_t{0};
     auto clan_name           = std::string{};
-    auto members             = std::vector<std::shared_ptr<character>>{};
+    auto members             = std::vector<fb::actor::ref<character>>{};
     auto reload              = false;
     {
         auto guard = co_await this->enter_write(clan_id);
@@ -583,12 +580,11 @@ async::task<void> clan::container::on_kick(uint32_t                   clan_id,
 
         reload = result == apply_result::RELOAD;
 
-        auto ch = this->_server.characters.find(deleted_member_name);
-        if (ch != nullptr)
+        leaving = this->_server.characters.address(deleted_member_name);
+        if (leaving.expired() == false)
         {
-            weak  = ch->template weak_from_this_as<character>();
-            ch_id = ch->id;
-            clan->detach(weak);
+            ch_id = this->_server.characters.uid(deleted_member_name).value_or(0);
+            clan->detach(ch_id, leaving);
         }
 
         clan_name = clan->name();
@@ -598,10 +594,10 @@ async::task<void> clan::container::on_kick(uint32_t                   clan_id,
     if (reload)
         co_await this->reload(clan_id);
 
-    if (weak.expired() == false)
+    if (leaving.expired() == false)
     {
         auto before = this->_server.threads.current();
-        std::ignore = co_await character::container::address(weak.lock()).enter([](character& kicked) {
+        std::ignore = co_await leaving.enter([](character& kicked) {
             return kicked.clan.leave(_TEXT(MESSAGE_CLAN_KICKED));
         });
 
@@ -636,7 +632,7 @@ async::task<void> clan::container::on_ally(uint32_t                clan_id,
     auto other_id = related_clan_id.value();
 
     // Bucket locks are not reentrant; never hold two clan guards at once.
-    auto members      = std::vector<std::shared_ptr<character>>{};
+    auto members      = std::vector<fb::actor::ref<character>>{};
     auto reload       = false;
     auto reload_other = false;
     {
@@ -689,7 +685,7 @@ async::task<void> clan::container::on_unally(uint32_t                clan_id,
                                              uint64_t                revision,
                                              uint64_t                related_revision)
 {
-    auto members      = std::vector<std::shared_ptr<character>>{};
+    auto members      = std::vector<fb::actor::ref<character>>{};
     auto reload       = false;
     auto reload_other = false;
     {
@@ -749,7 +745,7 @@ async::task<void> clan::container::on_enemy(uint32_t                clan_id,
 
     auto other_id = related_clan_id.value();
 
-    auto members      = std::vector<std::shared_ptr<character>>{};
+    auto members      = std::vector<fb::actor::ref<character>>{};
     auto reload       = false;
     auto reload_other = false;
     {
@@ -807,7 +803,7 @@ async::task<void> clan::container::on_unenemy(uint32_t                clan_id,
 
     auto other_id = related_clan_id.value();
 
-    auto members      = std::vector<std::shared_ptr<character>>{};
+    auto members      = std::vector<fb::actor::ref<character>>{};
     auto reload       = false;
     auto reload_other = false;
     {
@@ -865,7 +861,7 @@ async::task<void> clan::container::on_change_role(uint32_t                   cla
     if (target_name.has_value() == false)
         co_return;
 
-    auto members = std::vector<std::shared_ptr<character>>{};
+    auto members = std::vector<fb::actor::ref<character>>{};
     auto reload  = false;
     {
         auto guard = co_await this->enter_write(clan_id);
@@ -884,16 +880,15 @@ async::task<void> clan::container::on_change_role(uint32_t                   cla
 
         reload = result == apply_result::RELOAD;
 
-        for (auto& [uid, weak] : clan->characters())
+        for (auto& [uid, member] : clan->characters())
         {
             if (target_uid.has_value() && uid == target_uid.value())
                 continue;
 
-            auto shared = weak.lock();
-            if (shared == nullptr)
+            if (member.expired())
                 continue;
 
-            members.push_back(shared);
+            members.push_back(member);
         }
     }
 
@@ -918,10 +913,10 @@ async::task<void> clan::container::on_change_role(uint32_t                   cla
 
     if (target_uid.has_value() && old_role.has_value() && new_role.has_value())
     {
-        auto target = this->_server.characters.find(target_uid.value());
-        if (target != nullptr)
+        auto target = this->_server.characters.address(target_uid.value());
+        if (target.expired() == false)
         {
-            auto targets = std::vector<std::shared_ptr<character>>{target};
+            auto targets = std::vector<fb::actor::ref<character>>{target};
             auto message =
                 std::format(_TEXT(MESSAGE_CLAN_ROLE_CHANGED), role_name(old_role.value()), role_name(new_role.value()));
             this->_server.characters.foreach_enqueue(

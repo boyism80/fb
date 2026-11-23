@@ -23,7 +23,7 @@ bool character::group::enter(fb::game::group& group)
 {
     this->_owner.assert_thread();
 
-    if (this->_id == group.id() || group.enter(this->_owner.weak_from_this_as<character>()) == false)
+    if (this->_id == group.id() || group.enter(this->_owner) == false)
         return false;
 
     this->_id = group.id();
@@ -57,9 +57,10 @@ void character::group::detach()
     auto group_id = std::exchange(this->_id, std::nullopt).value();
     try
     {
-        this->_owner.server.groups.write(group_id, [weak = this->_owner.weak_from_this_as<character>()](auto& group) {
+        auto address = character::container::address(this->_owner.shared_from_this_as<character>());
+        this->_owner.server.groups.write(group_id, [&address](auto& group) {
             if (group != nullptr)
-                group->detach(weak);
+                group->detach(address);
         });
     }
     catch (const std::runtime_error&)
