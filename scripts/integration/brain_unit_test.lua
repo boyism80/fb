@@ -2417,6 +2417,42 @@ test_suite {
                             string.format("held=%s woken=%s again=%s calls=%d", tostring(held), tostring(woken),
                                 tostring(again == cast), calls)
                     end),
+                    case("a bot struck strikes the mob in its way when that ends the one behind it sooner than from afar", function()
+                        local defend      = require("brain.tasks.defend")
+                        local battle      = require("brain.policies.battle")
+                        local combat      = require("brain.policies.combat")
+                        local aid         = require("brain.tasks.aid")
+                        local snap, bound = state("rogue50")
+                        local far         = { oid = 71, hp = 4500, ratio = 1 }
+                        local near        = { oid = 72, hp = 4500, ratio = 1 }
+                        local function struck(worth, damage)
+                            local target, propose, outcome, net = battle.target, battle.propose, combat.outcome, aid.net
+                            local calls                         = 0
+                            battle.target                       = function()
+                                calls = calls + 1
+                                if calls == 1 then
+                                    return { mob = far, distance = 2, choice = { value = worth, damage = damage, time = 333 } }
+                                end
+                                return { mob = near, distance = 1, choice = { value = 9000, damage = 4500, time = 333 } }
+                            end
+                            battle.propose                      = function(found) return found.mob.oid end
+                            combat.outcome                      = function() return { time = 333 } end
+                            aid.net                             = function() return 0 end
+                            local ok, picked                    = pcall(defend.strike_back, snap, bound)
+                            battle.target, battle.propose       = target, propose
+                            combat.outcome, aid.net             = outcome, net
+                            if ok == false then
+                                error(picked)
+                            end
+                            return picked
+                        end
+                        local barred = struck(-100, 280)
+                        local drawn  = struck(100, 280)
+                        local quick  = struck(-100, 4500)
+                        return barred == 72 and drawn == 71 and quick == 71,
+                            string.format("barred=%s drawn=%s quick=%s", tostring(barred), tostring(drawn),
+                                tostring(quick))
+                    end),
                     case("a step of a plan waits for a mob on its tile and fails when it stays, never fighting through", function()
                         local travel                               = require("brain.policies.travel")
                         local battle                               = require("brain.policies.battle")

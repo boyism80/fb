@@ -144,14 +144,30 @@ end
 -- One not beside me is struck within the crew's reach, as any fight is (field.target): a warrior chased a mob that fled
 -- its blows 35 tiles round a wall, out of sight of its poet that three others held (offline WA63+PO65 seed 1, 793-806s,
 -- run 19:45).
+-- A mob in my way comes first (hunt rescue): one I cannot walk to is struck from afar for its share of the rescue alone
+-- while that strike is worth nothing of its own, and ending the mob beside me and then that one takes less time. Ringed
+-- by three 불여우 it ends in one 필살검무 each, a rogue cast 백열장, 280 a cast, 187 times in two minutes at the mobs on
+-- its poet, 34 kills against 56 (offline RO+PO seed 2, 360-480s, run 20261123-011017 against 012257).
 function M.strike_back(snap, query)
-    return battle.propose(battle.target(snap, query, function(mob)
+    local found = battle.target(snap, query, function(mob)
         local beside = math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) <= 1
         return ((battle.attacking(snap, mob) and battle.struck(snap, mob)) or party.rescue_share(snap, query, mob) > 0) and
             (beside or escort.tethered(snap, query, mob.x, mob.y, function()
                 return field.walking(snap, query, mob)
             end))
-    end))
+    end)
+    local afar  = found ~= nil and found.distance > 1 and found.choice.approach ~= true and found.choice.value < 0
+    local gate  = afar and barring(snap, query) or nil
+    if gate ~= nil and aid.net(snap, query, gate) >= 0 then
+        local left  = (found.mob.hp or 0) * (found.mob.ratio or 1)
+        local blows = found.choice.damage > 0 and left / found.choice.damage * found.choice.time or math.huge
+        local close = combat.outcome(snap, query, gate.mob).time + (snap.pace.step or data.walk) +
+            combat.outcome(snap, query, found.mob).time
+        if close < blows then
+            return battle.propose(gate)
+        end
+    end
+    return battle.propose(found)
 end
 
 return M
