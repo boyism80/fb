@@ -11,18 +11,7 @@ friend_message::friend_message(fb::game::server& server) :
 
 async::task<void> friend_message::handle(const internal_resp::FriendMessage& message)
 {
-    auto ch = this->server.characters.find(message.to_uid);
-    if (ch == nullptr)
-        co_return;
-
-    auto weak   = ch->weak_from_this_as<fb::game::character>();
-    auto before = this->server.threads.current();
-    co_await this->server.threads.switching(weak);
-
-    ch = weak.lock();
-    if (ch != nullptr)
-        ch->message(message.message, static_cast<fb::game::MESSAGE_TYPE>(message.type));
-
-    if (before != nullptr)
-        co_await before->switching();
+    std::ignore = co_await this->server.characters.address(message.to_uid).call([&message](fb::game::character& ch) {
+        ch.message(message.message, static_cast<fb::game::MESSAGE_TYPE>(message.type));
+    });
 }

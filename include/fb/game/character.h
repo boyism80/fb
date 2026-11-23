@@ -705,9 +705,13 @@ public:
     character_ptr_t operator[] (uint32_t uid) const;
     character_ptr_t operator[] (std::string_view name) const;
 
-private:
-    std::vector<character_ptr_t>     snapshot(character_predicate_t predict = nullptr) const;
+public:
+    fb::actor::ref<character>        address(uint32_t uid) const;
+    fb::actor::ref<character>        address(std::string_view name) const;
     static fb::actor::ref<character> address(const character_ptr_t& ch);
+
+private:
+    std::vector<character_ptr_t> snapshot(character_predicate_t predict = nullptr) const;
 };
 
 struct character::listener_t : public virtual life::listener_t,

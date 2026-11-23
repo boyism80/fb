@@ -86,6 +86,16 @@ std::vector<character::container::character_ptr_t> character::container::snapsho
     return targets;
 }
 
+fb::actor::ref<character> character::container::address(uint32_t uid) const
+{
+    return container::address(this->find(uid));
+}
+
+fb::actor::ref<character> character::container::address(std::string_view name) const
+{
+    return container::address(this->find(name));
+}
+
 fb::actor::ref<character> character::container::address(const character_ptr_t& ch)
 {
     auto socket = ch != nullptr ? ch->socket_ptr() : nullptr;
