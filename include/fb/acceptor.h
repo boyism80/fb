@@ -192,17 +192,11 @@ private:
                     if (entry.heartbeat == false)
                         socket.update_last_packet_time(this->now());
 
-                    auto fd      = socket.fd();
-                    auto weak    = socket.template weak_from_this_as<fb::socket<T>>();
-                    auto builder = this->threads.new_builder(weak);
-                    auto frame   = execution_context::create();
+                    auto fd    = socket.fd();
+                    auto weak  = socket.template weak_from_this_as<fb::socket<T>>();
+                    auto frame = execution_context::create();
                     frame->slot(context::local::slot_id(), context{.transaction_id = mint_transaction_id()});
-                    builder.context = execution_context::token(std::move(frame));
-                    builder.func    = [this, protocol, weak, fd, opcode = *opcode, client_version](
-                                       auto& thread) -> async::task<void> {
-                        if (this->homing())
-                            execution_context::active()->home(&thread);
-
+                    auto serve = [this, protocol, weak, fd, opcode = *opcode, client_version]() -> async::task<void> {
                         try
                         {
                             if (weak.expired())
@@ -243,10 +237,41 @@ private:
 
                     // Default: enqueue so the receive loop keeps parsing. Opt in to
                     // await_dispatch on handlers that must finish before the next packet.
-                    if (await_dispatch)
-                        co_await builder.dispatch();
+                    auto me = socket.actor();
+                    if (me.executor() != nullptr)
+                    {
+                        auto entered = std::optional<async::task<bool>>{};
+                        {
+                            auto guard = async::propagation::scoped_guard{execution_context::token(std::move(frame))};
+                            if (await_dispatch)
+                                entered.emplace(me.enter([serve](T&) {
+                                    return serve();
+                                }));
+                            else
+                                me.post([serve](T&) {
+                                    return serve();
+                                });
+                        }
+
+                        if (entered.has_value())
+                            std::ignore = co_await std::move(entered.value());
+                    }
                     else
-                        builder.enqueue();
+                    {
+                        auto builder    = this->threads.new_builder(weak);
+                        builder.context = execution_context::token(std::move(frame));
+                        builder.func    = [this, serve](auto& thread) {
+                            if (this->homing())
+                                execution_context::active()->home(&thread);
+
+                            return serve();
+                        };
+
+                        if (await_dispatch)
+                            co_await builder.dispatch();
+                        else
+                            builder.enqueue();
+                    }
                 }
 
                 stream.consume(size - sizeof(uint8_t)); // remove packet body
@@ -284,7 +309,20 @@ private:
         {
             try
             {
-                std::ignore = co_await this->on_disconnected(socket);
+                auto frame = execution_context::active();
+                if (this->homing())
+                {
+                    frame = execution_context::create();
+                    frame->home(this->threads.current());
+                }
+
+                auto started = std::optional<async::task<bool>>{};
+                {
+                    auto guard = async::propagation::scoped_guard{execution_context::token(std::move(frame))};
+                    started.emplace(this->on_disconnected(socket));
+                }
+
+                std::ignore = co_await std::move(started.value());
             }
             catch (std::exception& e)
             {
@@ -764,7 +802,7 @@ public:
 public:
     [[nodiscard]] fb::thread_switch_awaiter sleep(const fb::model::timespan& duration)
     {
-        return fb::thread_switch_awaiter(this->threads.current(), duration);
+        return fb::thread_switch_awaiter(this->threads.current(), duration, fb::thread_switch_awaiter::landing::HOME);
     }
 
 public:

@@ -36,6 +36,7 @@ public:
     [[nodiscard]] static async::propagation::token token();
     [[nodiscard]] static async::propagation::token token(async::propagation::token value);
     [[nodiscard]] static async::propagation::token token(std::shared_ptr<execution_context> value);
+    [[nodiscard]] static async::propagation::token detach(async::propagation::token value);
 
     [[nodiscard]] static std::shared_ptr<execution_context> frame(async::propagation::token value);
 
@@ -45,6 +46,7 @@ public:
 
     static void        checkpoint();
     [[nodiscard]] bool cancelled() const;
+    [[nodiscard]] bool homed() const;
 
     [[nodiscard]] fb::thread* home() const;
     void                      home(fb::thread* value);
@@ -74,12 +76,14 @@ public:
 private:
     execution_context();
     execution_context(std::shared_ptr<slot_storage> slots, std::shared_ptr<fb::actor::cell> actor, bool teardown);
+    explicit execution_context(std::shared_ptr<execution_context> origin);
 
 private:
-    std::shared_ptr<slot_storage>    _slots;
-    fb::thread*                      _home = nullptr;
-    std::shared_ptr<fb::actor::cell> _actor;
-    bool                             _teardown = false;
+    std::shared_ptr<slot_storage>      _slots;
+    fb::thread*                        _home = nullptr;
+    std::shared_ptr<fb::actor::cell>   _actor;
+    bool                               _teardown = false;
+    std::shared_ptr<execution_context> _origin;
 };
 
 } // namespace fb

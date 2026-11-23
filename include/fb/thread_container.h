@@ -363,7 +363,7 @@ public:
 
             auto started = std::optional<async::task<T>>{};
             {
-                auto guard = async::propagation::scoped_guard{execution_context::token(this->context)};
+                auto guard = async::propagation::scoped_guard{execution_context::detach(this->context)};
                 started.emplace(this->func(*target_thread));
             }
 

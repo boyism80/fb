@@ -3,6 +3,7 @@
 
 #include <async/awaitable_then.h>
 #include <async/propagation.h>
+#include <fb/actor/registry.h>
 #include <fb/cancelled.h>
 #include <fb/context.h>
 #include <fb/execution_context.h>
@@ -46,7 +47,8 @@ public:
     boost::asio::io_context& io_context;
 
 public:
-    thread_container threads;
+    thread_container    threads;
+    fb::actor::registry actors;
 
 protected:
     async_executor(boost::asio::io_context& io_context, std::string_view name, uint32_t thread_count);

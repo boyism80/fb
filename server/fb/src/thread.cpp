@@ -258,7 +258,7 @@ std::shared_ptr<fb::timer> fb::thread::settimer(fb::timer::handle_callback_type&
                                              boost::stacktrace::to_string(boost::stacktrace::stacktrace())));
     }
 
-    auto snapshot = execution_context::token();
+    auto snapshot = execution_context::detach({});
     auto ptr      = new fb::timer(
         [this, fn](const fb::model::datetime&, std::thread::id) -> async::task<void> {
             auto index    = this->_index;
@@ -291,7 +291,7 @@ std::shared_ptr<fb::timer> fb::thread::settimer(fb::timer::handle_callback_type&
 
 fb::thread_switch_awaiter fb::thread::sleep(const fb::model::timespan& delay)
 {
-    return fb::thread_switch_awaiter(this, delay);
+    return fb::thread_switch_awaiter(this, delay, fb::thread_switch_awaiter::landing::HOME);
 }
 
 void fb::thread::term(std::chrono::milliseconds value)
@@ -388,16 +388,22 @@ bool fb::thread_switch_awaiter::await_suspend(std::coroutine_handle<> handle)
     // The timer list belongs to the target thread, so the timer is set from there.
     auto target = this->_target;
     auto delay  = this->_delay;
-    auto fn     = std::function<void()>([target, delay, handle]() {
+    auto waiter = this->_landing == landing::HOME ? execution_context::token() : async::propagation::token{};
+    auto fn     = std::function<void()>([target, delay, waiter, handle]() {
+        auto resume = [waiter, handle]() {
+            if (waiter == nullptr || async::propagation::resume_elsewhere(waiter, handle) == false)
+                handle.resume();
+        };
+
         if (delay.total_milliseconds() <= 0)
         {
-            handle.resume();
+            resume();
         }
         else
         {
             target->settimer(
-                [handle](auto&, auto) -> async::task<void> {
-                    handle.resume();
+                [resume](auto&, auto) -> async::task<void> {
+                    resume();
                     co_return;
                 },
                 delay,

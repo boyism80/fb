@@ -30,6 +30,14 @@ execution_context::execution_context(std::shared_ptr<slot_storage>    slots,
     _teardown(teardown)
 { }
 
+execution_context::execution_context(std::shared_ptr<execution_context> origin) :
+    _slots(origin->_slots),
+    _home(origin->_home),
+    _actor(origin->_actor),
+    _teardown(origin->_teardown),
+    _origin(std::move(origin))
+{ }
+
 std::shared_ptr<execution_context> execution_context::create()
 {
     return std::shared_ptr<execution_context>(new execution_context());
@@ -47,7 +55,7 @@ std::shared_ptr<execution_context> execution_context::teardown(std::shared_ptr<f
 
 std::shared_ptr<execution_context> execution_context::current()
 {
-    return frame(token());
+    return active();
 }
 
 std::shared_ptr<execution_context> execution_context::active()
@@ -78,6 +86,18 @@ async::propagation::token execution_context::token(std::shared_ptr<execution_con
     return std::static_pointer_cast<void>(std::move(value));
 }
 
+async::propagation::token execution_context::detach(async::propagation::token value)
+{
+    if (value)
+        return value;
+
+    auto parent = active();
+    if (parent == nullptr || (parent->_actor == nullptr && parent->_home == nullptr))
+        return token(std::move(parent));
+
+    return token(parent->fork(nullptr));
+}
+
 std::shared_ptr<execution_context> execution_context::frame(async::propagation::token value)
 {
     if (value == nullptr)
@@ -97,7 +117,17 @@ void execution_context::install_propagation_hooks(async_executor&)
     auto& hooks = async::propagation::runtime();
 
     hooks.capture = []() -> async::propagation::token {
-        return token(active());
+        auto frame = active();
+        if (frame == nullptr || (frame->_actor == nullptr && frame->_home == nullptr))
+            return token(std::move(frame));
+
+        auto origin = frame->_origin != nullptr ? frame->_origin : frame;
+        if (origin->homed())
+            return token(std::move(origin));
+        else if (frame->_origin != nullptr)
+            return token(std::move(frame));
+        else
+            return token(std::shared_ptr<execution_context>(new execution_context(std::move(origin))));
     };
 
     hooks.install = [](async::propagation::token value) {
@@ -120,7 +150,7 @@ void execution_context::install_propagation_hooks(async_executor&)
 
     hooks.resume = [](const async::propagation::token& waiter, std::coroutine_handle<> handle) {
         auto waiting = static_cast<execution_context*>(waiter.get());
-        if (waiting == nullptr)
+        if (waiting == nullptr || waiting->_origin != nullptr)
             return false;
 
         auto& actor = waiting->actor();
@@ -151,6 +181,14 @@ void execution_context::checkpoint()
 bool execution_context::cancelled() const
 {
     return this->_actor != nullptr && this->_teardown == false && this->_actor->running() == false;
+}
+
+bool execution_context::homed() const
+{
+    if (this->_actor != nullptr)
+        return this->_actor->arrived();
+    else
+        return this->_home != nullptr && this->_home == fb::thread::current();
 }
 
 fb::thread* execution_context::home() const

@@ -122,8 +122,8 @@ template <typename T, typename F>
     };
 
     auto frame = execution_context::active();
-    if (frame == nullptr || (frame->actor() == nullptr && frame->home() == nullptr))
-        throw std::logic_error("a flow without a home cannot call actors");
+    if (frame == nullptr || frame->homed() == false)
+        throw std::logic_error("a flow that is not at its home cannot call actors");
 
     execution_context::checkpoint();
     auto answers = std::vector<std::optional<batch_answer<T, F>>>(targets.size());
@@ -204,8 +204,8 @@ template <typename T, typename F>
 [[nodiscard]] async::task<std::vector<batch_answer<T, F>>> call_each(std::vector<ref<T>> targets, F fn)
 {
     auto frame = execution_context::active();
-    if (frame == nullptr || (frame->actor() == nullptr && frame->home() == nullptr))
-        throw std::logic_error("a flow without a home cannot call actors");
+    if (frame == nullptr || frame->homed() == false)
+        throw std::logic_error("a flow that is not at its home cannot call actors");
 
     execution_context::checkpoint();
     auto answers = std::vector<std::optional<batch_answer<T, F>>>(targets.size());

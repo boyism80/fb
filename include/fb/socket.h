@@ -3,6 +3,7 @@
 
 #include <async/task.h>
 #include <async/task_completion_source.h>
+#include <fb/actor/ref.h>
 #include <fb/asio_task.h>
 #include <fb/async_executor.h>
 #include <fb/context.h>
@@ -125,6 +126,7 @@ protected:
     mutable std::mutex                _data_mutex;
     std::shared_ptr<T>                _data;
     std::atomic<T*>                   _data_raw = nullptr;
+    fb::actor::ref<T>                 _actor;
 
 public:
     rate_limiter limiter;
@@ -319,9 +321,21 @@ public:
 public:
     void data(std::shared_ptr<T> value)
     {
-        auto lock   = std::lock_guard(this->_data_mutex);
-        this->_data = value;
+        this->data(std::move(value), fb::actor::ref<T>{});
+    }
+
+    void data(std::shared_ptr<T> value, fb::actor::ref<T> actor)
+    {
+        auto lock    = std::lock_guard(this->_data_mutex);
+        this->_data  = std::move(value);
+        this->_actor = std::move(actor);
         this->_data_raw.store(this->_data.get());
+    }
+
+    fb::actor::ref<T> actor() const
+    {
+        auto lock = std::lock_guard(this->_data_mutex);
+        return this->_actor;
     }
 
 public:

@@ -881,8 +881,10 @@ int fb::lua::context::co_builder::run()
     int  sync_result = 0;
     auto lua_ptr     = &this->_lua;
 
-    auto lease     = std::weak_ptr<char>(this->_lua._lease);
-    auto rejected  = false;
+    auto lease    = std::weak_ptr<char>(this->_lua._lease);
+    auto rejected = false;
+    auto detached = std::optional<async::propagation::scoped_guard>{};
+    detached.emplace(execution_context::detach({}));
     auto immediate = async::awaitable_then_immediate(
         run_pipeline(this->_executor, this->weak, lua_ptr, lease, std::move(yield_fn), std::move(resume_fn)),
         [lua_ptr, lease, &sync_result, &rejected, has_resume](async::awaitable_result<std::optional<int>> result,
@@ -909,6 +911,7 @@ int fb::lua::context::co_builder::run()
             }
         });
 
+    detached.reset();
     if (has_resume == false)
         return lua_ptr->yield(0);
 
@@ -1486,6 +1489,7 @@ void fb::lua::run_async(context::guard g, int argc)
     if (!g)
         return;
 
+    auto detached = async::propagation::scoped_guard{execution_context::detach({})};
     async::awaitable_then(
         [argc](context::guard g) -> async::task<void> {
             // Lua errors are logged in resume; the rest are dialog cancellations.

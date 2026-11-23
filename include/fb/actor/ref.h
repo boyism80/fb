@@ -142,21 +142,25 @@ public:
     [[nodiscard]] async::task<answer_of<F>> call(F fn) const
     {
         auto frame = execution_context::active();
-        if (frame == nullptr || (frame->actor() == nullptr && frame->home() == nullptr))
-            throw std::logic_error("a flow without a home cannot call an actor");
+        if (frame == nullptr || frame->homed() == false)
+            throw std::logic_error("a flow that is not at its home cannot call an actor");
 
         execution_context::checkpoint();
-        auto owner = this->_owner.lock();
-        if (owner == nullptr)
-            co_return answer_of<F>{};
-
-        auto child   = frame->fork(owner);
-        auto arrived = co_await ref::deliver(std::move(owner), this->_target, std::move(child), std::move(fn));
+        auto answer = co_await this->send(std::move(frame), std::move(fn));
         execution_context::checkpoint();
-        if constexpr (std::is_void_v<result_of<F>>)
-            co_return arrived.state == arrival::DONE;
-        else
-            co_return std::move(arrived.value);
+        co_return answer;
+    }
+
+    template <typename F>
+    [[nodiscard]] async::task<answer_of<F>> enter(F fn) const
+    {
+        auto frame = execution_context::active();
+        if (frame == nullptr)
+            frame = execution_context::create();
+        else if (frame->homed())
+            throw std::logic_error("a flow at its home calls an actor instead of entering it");
+
+        co_return co_await this->send(std::move(frame), std::move(fn));
     }
 
     template <typename F>
@@ -173,7 +177,7 @@ public:
 
         auto child = frame->fork(owner);
         auto guard = async::propagation::scoped_guard{async::propagation::token{}};
-        async::awaitable_then(ref::deliver(std::move(owner), this->_target, std::move(child), std::move(fn)),
+        async::awaitable_then(ref::reach(std::move(owner), this->_target, std::move(child), std::move(fn)),
                               [](async::awaitable_result<reply<result_of<F>>> result) {
                                   try
                                   {
@@ -193,6 +197,21 @@ public:
     }
 
 private:
+    template <typename F>
+    async::task<answer_of<F>> send(std::shared_ptr<execution_context> frame, F fn) const
+    {
+        auto owner = this->_owner.lock();
+        if (owner == nullptr)
+            co_return answer_of<F>{};
+
+        auto child   = frame->fork(owner);
+        auto arrived = co_await ref::reach(std::move(owner), this->_target, std::move(child), std::move(fn));
+        if constexpr (std::is_void_v<result_of<F>>)
+            co_return arrived.state == arrival::DONE;
+        else
+            co_return std::move(arrived.value);
+    }
+
     template <typename F>
     static async::task<reply<result_of<F>>> arrive(std::shared_ptr<cell> owner, std::weak_ptr<T> weak, F& fn)
     {
@@ -236,7 +255,7 @@ private:
 
     template <typename F>
     static async::task<reply<result_of<F>>>
-    deliver(std::shared_ptr<cell> owner, std::weak_ptr<T> weak, std::shared_ptr<execution_context> child, F fn)
+    reach(std::shared_ptr<cell> owner, std::weak_ptr<T> weak, std::shared_ptr<execution_context> child, F fn)
     {
         for (auto hop = size_t{0}; hop < MAX_HOPS; ++hop)
         {

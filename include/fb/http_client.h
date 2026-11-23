@@ -104,7 +104,13 @@ private:
 
     [[nodiscard]] fb::thread_switch_awaiter switching(fb::thread* thread, std::string_view service = {})
     {
-        return fb::thread_switch_awaiter(thread, this->response_delay_for(service));
+        auto delay = this->response_delay_for(service);
+        auto frame = execution_context::active();
+        auto here  = fb::thread::current();
+        if (frame != nullptr && frame->homed() && here != nullptr)
+            return here->sleep(delay);
+        else
+            return fb::thread_switch_awaiter(thread, delay);
     }
 
     void pump()

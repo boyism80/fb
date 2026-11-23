@@ -83,8 +83,8 @@ public:
     [[nodiscard]] async::task<bool> stop(ref<T> target, F teardown)
     {
         auto frame = execution_context::active();
-        if (frame == nullptr || (frame->actor() == nullptr && frame->home() == nullptr))
-            throw std::logic_error("a flow without a home cannot stop an actor");
+        if (frame == nullptr || frame->homed() == false)
+            throw std::logic_error("a flow that is not at its home cannot stop an actor");
 
         execution_context::checkpoint();
         auto owner = target._owner.lock();
@@ -176,6 +176,7 @@ private:
 
     std::shared_ptr<cell> add(const void* key, std::shared_ptr<void> object, fb::thread& executor);
     std::shared_ptr<cell> find(const void* key) const;
+    std::shared_ptr<cell> lookup(const void* key) const;
     void                  insert(const void* key, std::shared_ptr<cell> entry);
     void                  erase(const void* key);
     migration             move(const void* key, fb::thread& destination);

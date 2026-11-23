@@ -313,7 +313,7 @@ public:
         if (this->func == nullptr)
             throw std::runtime_error("thread builder: func is not set");
 
-        auto resolved = execution_context::token(this->context);
+        auto detached = execution_context::detach(this->context);
         auto error    = thread::on_error(std::move(this->on_error));
         auto complete = this->on_complete ? std::move(this->on_complete) : std::function<void()>{};
 
@@ -323,11 +323,11 @@ public:
                                                 this->retry_count,
                                                 error,
                                                 std::move(complete),
-                                                std::move(resolved));
+                                                std::move(detached));
         }
         else if constexpr (std::is_same_v<T, void>)
         {
-            this->_thread.enqueue(std::move(this->func), std::move(error), std::move(complete), std::move(resolved));
+            this->_thread.enqueue(std::move(this->func), std::move(error), std::move(complete), std::move(detached));
         }
         else
         {
@@ -338,7 +338,7 @@ public:
                     if (complete)
                         complete();
                 },
-                std::move(resolved));
+                std::move(detached));
         }
     }
 
@@ -347,17 +347,17 @@ public:
         if (this->func == nullptr)
             throw std::runtime_error("thread builder: func is not set");
 
-        auto resolved = execution_context::token(this->context);
+        auto detached = execution_context::detach(this->context);
 
         if (this->retry_count > 0)
         {
-            return this->_thread.dispatch_with_retry<T>(std::move(this->func), this->retry_count, std::move(resolved));
+            return this->_thread.dispatch_with_retry<T>(std::move(this->func), this->retry_count, std::move(detached));
         }
 
         if constexpr (std::is_same_v<T, void>)
-            return this->_thread.dispatch(std::move(this->func), std::move(resolved));
+            return this->_thread.dispatch(std::move(this->func), std::move(detached));
         else
-            return this->_thread.dispatch<T>(std::move(this->func), std::move(resolved));
+            return this->_thread.dispatch<T>(std::move(this->func), std::move(detached));
     }
 
     explicit builder(thread& owner) :
@@ -369,14 +369,25 @@ public:
 // and then the caller continues on its own thread. A null target resumes on the current thread.
 class thread_switch_awaiter
 {
+public:
+    enum class landing : uint8_t
+    {
+        TARGET,
+        HOME
+    };
+
 private:
     fb::thread*         _target;
     fb::model::timespan _delay;
+    landing             _landing;
 
 public:
-    explicit thread_switch_awaiter(fb::thread* target, const fb::model::timespan& delay = {}) noexcept :
+    explicit thread_switch_awaiter(fb::thread*                target,
+                                   const fb::model::timespan& delay = {},
+                                   landing                    where = landing::TARGET) noexcept :
         _target(target),
-        _delay(delay)
+        _delay(delay),
+        _landing(where)
     { }
 
     bool await_ready() const;

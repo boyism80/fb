@@ -7,12 +7,22 @@
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace fb;
 
 async_executor::async_executor(boost::asio::io_context& context, std::string_view name, uint32_t thread_count) :
     io_context(context),
-    threads(*this, thread_count)
+    threads(*this, thread_count),
+    actors([this]() {
+        auto executors = std::vector<fb::thread*>{};
+        for (auto& [id, thread] : this->threads)
+        {
+            executors.push_back(thread.get());
+        }
+
+        return executors;
+    }())
 {
     execution_context::install_propagation_hooks(*this);
     static auto flag = std::once_flag{};

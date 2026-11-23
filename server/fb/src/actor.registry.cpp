@@ -34,12 +34,21 @@ std::shared_ptr<cell> registry::add(const void* key, std::shared_ptr<void> objec
 
 std::shared_ptr<cell> registry::find(const void* key) const
 {
+    auto found = this->lookup(key);
+    if (found == nullptr || found->running() == false)
+        return nullptr;
+
+    return found;
+}
+
+std::shared_ptr<cell> registry::lookup(const void* key) const
+{
     auto found = this->_tables.find(fb::thread::current());
     if (found == this->_tables.end())
         return nullptr;
 
     auto entry = found->second.find(key);
-    if (entry == found->second.end() || entry->second->running() == false)
+    if (entry == found->second.end())
         return nullptr;
 
     return entry->second;
@@ -65,18 +74,10 @@ void registry::erase(const void* key)
 
 registry::migration registry::move(const void* key, fb::thread& destination)
 {
-    auto moving = this->find(key);
     if (&destination == fb::thread::current())
         return migration{};
-
-    if (moving == nullptr)
-        throw std::logic_error("only an actor can move to another executor");
-
-    auto frame = execution_context::active();
-    if (frame != nullptr && frame->actor() != moving && (frame->actor() != nullptr || frame->home() != nullptr))
-        throw std::logic_error("an actor is moved by its own flow");
-
-    return migration(*this, std::move(moving), key, destination);
+    else
+        return migration(*this, this->lookup(key), key, destination);
 }
 
 registry::migration::migration(registry&             owner,
@@ -91,11 +92,14 @@ registry::migration::migration(registry&             owner,
 
 bool registry::migration::await_ready() const
 {
-    return this->_cell == nullptr;
+    return this->_destination == nullptr;
 }
 
 bool registry::migration::await_suspend(std::coroutine_handle<> handle)
 {
+    if (this->_cell == nullptr)
+        return this->_destination->resume(handle);
+
     this->_registry->erase(this->_key);
     this->_cell->depart(*this->_destination);
     this->_moved = true;
