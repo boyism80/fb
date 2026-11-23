@@ -8,6 +8,7 @@
 #include <fb/execution_context.h>
 #include <fb/thread.h>
 
+#include <coroutine>
 #include <cstddef>
 #include <exception>
 #include <memory>
@@ -22,6 +23,26 @@ namespace fb::actor {
 
 class registry
 {
+public:
+    class migration
+    {
+    private:
+        registry*             _registry = nullptr;
+        std::shared_ptr<cell> _cell;
+        const void*           _key         = nullptr;
+        fb::thread*           _destination = nullptr;
+        bool                  _moved       = false;
+
+    public:
+        migration() = default;
+        migration(registry& owner, std::shared_ptr<cell> moving, const void* key, fb::thread& destination);
+
+    public:
+        bool await_ready() const;
+        bool await_suspend(std::coroutine_handle<> handle);
+        void await_resume();
+    };
+
 private:
     static constexpr size_t MAX_HOPS = 8;
 
@@ -50,6 +71,12 @@ public:
             return std::nullopt;
 
         return ref<T>(found, object);
+    }
+
+    template <typename T>
+    [[nodiscard]] migration migrate(const std::shared_ptr<T>& object, fb::thread& destination)
+    {
+        return this->move(registry::key(object.get()), destination);
     }
 
     template <typename T, typename F>
@@ -143,7 +170,9 @@ private:
 
     std::shared_ptr<cell> add(const void* key, std::shared_ptr<void> object, fb::thread& executor);
     std::shared_ptr<cell> find(const void* key) const;
+    void                  insert(const void* key, std::shared_ptr<cell> entry);
     void                  erase(const void* key);
+    migration             move(const void* key, fb::thread& destination);
 };
 
 } // namespace fb::actor

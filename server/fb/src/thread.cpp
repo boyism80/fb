@@ -145,13 +145,16 @@ uint64_t fb::thread::turn() const
     return this->_turn;
 }
 
+bool fb::thread::post(std::function<void()> fn)
+{
+    return this->try_push(fn);
+}
+
 bool fb::thread::resume(std::coroutine_handle<> handle)
 {
-    auto fn = std::function<void()>([handle]() {
+    return this->post([handle]() {
         handle.resume();
     });
-
-    return this->try_push(fn);
 }
 
 void fb::thread::on_idle()

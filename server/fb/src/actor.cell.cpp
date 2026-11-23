@@ -39,6 +39,30 @@ fb::thread* cell::executor() const
     return this->_executor.load();
 }
 
+bool cell::resume(std::coroutine_handle<> handle)
+{
+    return this->executor()->post([self = this->shared_from_this(), handle]() {
+        if (self->arrived() || self->resume(handle) == false)
+            handle.resume();
+    });
+}
+
+void cell::depart(fb::thread& destination)
+{
+    this->_moving = &destination;
+}
+
+void cell::land()
+{
+    this->_executor = this->_moving.load();
+    this->_moving   = nullptr;
+}
+
+void cell::stay()
+{
+    this->_moving = nullptr;
+}
+
 bool cell::stop()
 {
     auto expected = status::RUNNING;

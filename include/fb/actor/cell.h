@@ -5,6 +5,7 @@
 #include <async/task_completion_source.h>
 
 #include <atomic>
+#include <coroutine>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -32,7 +33,7 @@ public:
     stale_access();
 };
 
-class cell
+class cell : public std::enable_shared_from_this<cell>
 {
 private:
     using waiter = std::shared_ptr<async::task_completion_source<void>>;
@@ -55,6 +56,10 @@ public:
     bool              arrived() const;
     bool              running() const;
     fb::thread*       executor() const;
+    bool              resume(std::coroutine_handle<> handle);
+    void              depart(fb::thread& destination);
+    void              land();
+    void              stay();
     bool              stop();
     void              finish();
     async::task<void> stopped();

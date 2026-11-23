@@ -120,7 +120,7 @@ void execution_context::install_propagation_hooks(async_executor&)
             if (actor->here())
                 return false;
 
-            return actor->executor()->resume(handle);
+            return actor->resume(handle);
         }
         else
         {

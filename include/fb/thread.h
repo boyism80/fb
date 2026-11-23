@@ -209,6 +209,7 @@ public:
     [[nodiscard]] thread_switch_awaiter sleep(const fb::model::timespan& duration);
     // clang-format on
     void               term(std::chrono::milliseconds value);
+    [[nodiscard]] bool post(std::function<void()> fn);
     [[nodiscard]] bool resume(std::coroutine_handle<> handle);
 
     [[nodiscard]] static fb::thread* current();
