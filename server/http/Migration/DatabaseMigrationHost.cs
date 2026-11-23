@@ -44,7 +44,7 @@ namespace Http.Migration
             });
 
             services.AddSingleton<MigrationScriptProvider>();
-            services.AddSingleton<MigrationTargetResolver>();
+            services.AddSingleton<MigrationTargets>();
             services.AddSingleton<DatabaseMigrationRunner>();
             return services;
         }

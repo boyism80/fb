@@ -13,7 +13,7 @@ namespace Http.Migration
 
         public IReadOnlyList<MigrationScript> GetScripts(MigrationScope scope)
         {
-            var scopeDirectory = Path.Combine(ResolveMigrationsRoot(), MigrationScopeDefinitions.ToFolderName(scope));
+            var scopeDirectory = Path.Combine(FindMigrationsRoot(), MigrationScopeDefinitions.ToFolderName(scope));
             if (!Directory.Exists(scopeDirectory))
             {
                 return Array.Empty<MigrationScript>();
@@ -39,7 +39,7 @@ namespace Http.Migration
             return scripts;
         }
 
-        private string ResolveMigrationsRoot()
+        private string FindMigrationsRoot()
         {
             if (!string.IsNullOrWhiteSpace(_options.MigrationsPath))
             {

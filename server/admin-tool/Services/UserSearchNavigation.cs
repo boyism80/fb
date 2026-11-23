@@ -18,7 +18,7 @@ namespace AdminTool.Services
 
             if (world.HasValue && world.Value > 0)
             {
-                var userId = await userService.TryResolveUserIdAsync(world.Value, searchTerm);
+                var userId = await userService.TryFindUserIdAsync(world.Value, searchTerm);
                 if (userId.HasValue)
                 {
                     navigation.NavigateTo($"/users/{userId.Value}");

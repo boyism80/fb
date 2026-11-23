@@ -231,7 +231,7 @@ namespace AdminTool.Services
                 .ToList();
 
             var senderNames = senderIds.Count > 0
-                ? await ResolveCharacterNamesAsync(world, senderIds)
+                ? await FindCharacterNamesAsync(world, senderIds)
                 : new Dictionary<uint, string>();
 
             return new UserDetailMailData
@@ -270,7 +270,7 @@ namespace AdminTool.Services
             }
         }
 
-        public async Task<string> ResolveCharacterNameAsync(uint world, uint userId)
+        public async Task<string> FindCharacterNameAsync(uint world, uint userId)
         {
             try
             {
@@ -283,7 +283,7 @@ namespace AdminTool.Services
             }
         }
 
-        public async Task<Dictionary<uint, string>> ResolveCharacterNamesAsync(uint world, IReadOnlyList<uint> userIds)
+        public async Task<Dictionary<uint, string>> FindCharacterNamesAsync(uint world, IReadOnlyList<uint> userIds)
         {
             if (userIds == null || userIds.Count == 0)
             {

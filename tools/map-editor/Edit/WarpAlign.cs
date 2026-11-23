@@ -354,7 +354,7 @@ namespace MapEditor.Edit
         public static WarpAlignPlan Plan(IReadOnlyList<WarpAlignProposal> chosen, IReadOnlyDictionary<int, List<WarpEntry>> warps, Func<int, ServerMap> mapOf, Func<int, BlockFile> blocksOf)
         {
             var skipped = new HashSet<WarpAlignProposal>();
-            var resolved = new List<Step>();
+            var accepted = new List<Step>();
             foreach (var proposal in chosen)
             {
                 if (proposal.Blocked)
@@ -404,11 +404,11 @@ namespace MapEditor.Edit
                     skipped.Add(proposal);
                     continue;
                 }
-                resolved.AddRange(steps);
+                accepted.AddRange(steps);
             }
 
             var positions = new Dictionary<WarpEntry, (int X, int Y, WarpAlignProposal Proposal)>();
-            foreach (var step in resolved.Where(s => s.NewX is int && skipped.Contains(s.Proposal) == false))
+            foreach (var step in accepted.Where(s => s.NewX is int && skipped.Contains(s.Proposal) == false))
             {
                 if (positions.TryGetValue(step.Entry, out var prev))
                 {
@@ -425,7 +425,7 @@ namespace MapEditor.Edit
             }
 
             var dests = new Dictionary<WarpEntry, (int X, int Y, WarpAlignProposal Proposal)>();
-            foreach (var step in resolved.Where(s => s.NewDestX is int && skipped.Contains(s.Proposal) == false))
+            foreach (var step in accepted.Where(s => s.NewDestX is int && skipped.Contains(s.Proposal) == false))
             {
                 if (dests.TryGetValue(step.Entry, out var prev))
                 {
@@ -442,7 +442,7 @@ namespace MapEditor.Edit
             }
 
             var arrivals = new Dictionary<(int Map, int X, int Y), WarpAlignProposal>();
-            foreach (var step in resolved.Where(s => s.NewX is int && skipped.Contains(s.Proposal) == false && (s.Entry.X != s.NewX || s.Entry.Y != s.NewY)))
+            foreach (var step in accepted.Where(s => s.NewX is int && skipped.Contains(s.Proposal) == false && (s.Entry.X != s.NewX || s.Entry.Y != s.NewY)))
             {
                 var key = (step.Map, step.NewX.Value, step.NewY.Value);
                 if (arrivals.TryGetValue(key, out var other))
@@ -463,7 +463,7 @@ namespace MapEditor.Edit
             while (again)
             {
                 again = false;
-                var current = resolved.Where(s => skipped.Contains(s.Proposal) == false && s.NewX is int && (s.Entry.X != s.NewX || s.Entry.Y != s.NewY)).ToList();
+                var current = accepted.Where(s => skipped.Contains(s.Proposal) == false && s.NewX is int && (s.Entry.X != s.NewX || s.Entry.Y != s.NewY)).ToList();
                 var leaving = current.Select(s => s.Entry).ToHashSet();
                 foreach (var step in current)
                 {
@@ -487,7 +487,7 @@ namespace MapEditor.Edit
                 }
                 applied.Add(proposal);
             }
-            foreach (var step in resolved.Where(s => skipped.Contains(s.Proposal) == false))
+            foreach (var step in accepted.Where(s => skipped.Contains(s.Proposal) == false))
             {
                 if (merged.TryGetValue(step.Entry, out var change) == false)
                 {

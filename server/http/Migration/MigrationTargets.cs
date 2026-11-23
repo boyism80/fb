@@ -1,15 +1,15 @@
 namespace Http.Migration
 {
-    public sealed class MigrationTargetResolver
+    public sealed class MigrationTargets
     {
         private readonly IConfiguration _configuration;
 
-        public MigrationTargetResolver(IConfiguration configuration)
+        public MigrationTargets(IConfiguration configuration)
         {
             _configuration = configuration;
         }
 
-        public IReadOnlyList<MigrationTarget> Resolve(MigrationProfile profile)
+        public IReadOnlyList<MigrationTarget> Find(MigrationProfile profile)
         {
             var allowedScopes = MigrationScopeDefinitions.GetScopes(profile).ToHashSet();
             var targets = new List<MigrationTarget>();

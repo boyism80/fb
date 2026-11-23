@@ -20,7 +20,7 @@ namespace AdminTool.Services
             {
                 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-                var path = ResolveMetaDatPath();
+                var path = FindMetaDatPath();
                 if (string.IsNullOrEmpty(path) || !File.Exists(path))
                 {
                     return 0;
@@ -64,7 +64,7 @@ namespace AdminTool.Services
             }
         }
 
-        private static string ResolveMetaDatPath()
+        private static string FindMetaDatPath()
         {
             var candidates = new[]
             {

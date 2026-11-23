@@ -161,7 +161,7 @@ namespace AdminTool.Services
 
         public async Task<UserDetail> GetUserByName(uint world, string name)
         {
-            var userId = await TryResolveUserIdAsync(world, name);
+            var userId = await TryFindUserIdAsync(world, name);
             if (!userId.HasValue)
             {
                 return null;
@@ -195,9 +195,9 @@ namespace AdminTool.Services
         }
 
         /// <summary>
-        /// Resolves a character UID from an exact name or numeric UID string.
+        /// Finds a character UID from an exact name or numeric UID string.
         /// </summary>
-        public async Task<uint?> TryResolveUserIdAsync(uint world, string query)
+        public async Task<uint?> TryFindUserIdAsync(uint world, string query)
         {
             if (string.IsNullOrWhiteSpace(query))
             {

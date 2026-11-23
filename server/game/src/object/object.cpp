@@ -605,7 +605,7 @@ async::task<bool> object::map(map_ptr map, std::optional<fb::model::point16_t> p
 async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t> position, map_options options)
 {
     auto weak         = this->weak_from_this_as<object>();
-    auto resolved     = position.value_or(fb::model::point16_t{0, 0});
+    auto requested    = position.value_or(fb::model::point16_t{0, 0});
     auto destroy_type = options.destroy_type;
     auto notify       = options.notify;
     try
@@ -615,7 +615,7 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
             if (options.before && co_await options.before() == false)
                 co_return false;
 
-            this->position(resolved, true);
+            this->position(requested, true);
             co_return true;
         }
 
@@ -673,9 +673,9 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
 
         // here the character is on some map.
         // set map to null.
-        auto before_position = fb::model::point16_t{resolved};
-        before_position.x    = std::min<uint16_t>(resolved.x, map->width() - 1);
-        before_position.y    = std::min<uint16_t>(resolved.y, map->height() - 1);
+        auto before_position = fb::model::point16_t{requested};
+        before_position.x    = std::min<uint16_t>(requested.x, map->width() - 1);
+        before_position.y    = std::min<uint16_t>(requested.y, map->height() - 1);
 
         if (this->_map != nullptr)
         {

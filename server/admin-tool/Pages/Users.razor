@@ -556,7 +556,7 @@
         {
             await using var scope = ScopeFactory.CreateAsyncScope();
             var userService = scope.ServiceProvider.GetRequiredService<UserService>();
-            var userId = await userService.TryResolveUserIdAsync(selectedWorld.Value, searchTerm);
+            var userId = await userService.TryFindUserIdAsync(selectedWorld.Value, searchTerm);
             if (userId.HasValue)
             {
                 Navigation.NavigateTo($"/users/{userId.Value}");

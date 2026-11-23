@@ -147,7 +147,7 @@ function M.wrap_condition(user_condition)
     end
 end
 
-local function resolve_cast_params(case, caster, target, state)
+local function cast_params(case, caster, target, state)
     local cast_type = case.cast_type or "NORMAL"
 
     local message = case.message or ""
@@ -222,7 +222,7 @@ function M.run_case(case, caster, target, slot, opts)
             break
         end
 
-        cast_type, message, oid, position = resolve_cast_params(case, caster, target, state)
+        cast_type, message, oid, position = cast_params(case, caster, target, state)
 
         local user_condition = case.condition
         if user_condition == nil then

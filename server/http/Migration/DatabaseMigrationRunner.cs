@@ -20,28 +20,28 @@ namespace Http.Migration
             """;
 
         private readonly MigrationScriptProvider _scriptProvider;
-        private readonly MigrationTargetResolver _targetResolver;
+        private readonly MigrationTargets _migrationTargets;
         private readonly DatabaseMigrationOptions _options;
         private readonly ILogger<DatabaseMigrationRunner> _logger;
 
         public DatabaseMigrationRunner(
             MigrationScriptProvider scriptProvider,
-            MigrationTargetResolver targetResolver,
+            MigrationTargets migrationTargets,
             IOptions<DatabaseMigrationOptions> options,
             ILogger<DatabaseMigrationRunner> logger)
         {
             _scriptProvider = scriptProvider;
-            _targetResolver = targetResolver;
+            _migrationTargets = migrationTargets;
             _options = options.Value;
             _logger = logger;
         }
 
         public async Task RunAsync(MigrationProfile profile, CancellationToken cancellationToken = default)
         {
-            var targets = _targetResolver.Resolve(profile);
+            var targets = _migrationTargets.Find(profile);
             if (targets.Count == 0)
             {
-                _logger.LogInformation("No migration targets resolved for profile {Profile}.", profile);
+                _logger.LogInformation("No migration targets found for profile {Profile}.", profile);
                 return;
             }
 

@@ -449,7 +449,7 @@
             case "social":
                 social = await userDetailService.LoadSocialAsync(world, (uint)UserId, core?.RealtimeState);
                 if (social.Marriage?.SpouseId is uint spouseId)
-                    spouseName = await userDetailService.ResolveCharacterNameAsync(world, spouseId);
+                    spouseName = await userDetailService.FindCharacterNameAsync(world, spouseId);
                 break;
             case "mail":
                 mailData = await userDetailService.LoadMailPageAsync(
