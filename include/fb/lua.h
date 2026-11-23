@@ -68,6 +68,9 @@ namespace fb::actor {
 template <typename T>
 class ref;
 
+template <typename T>
+class local;
+
 } // namespace fb::actor
 
 namespace fb::lua {
@@ -560,6 +563,9 @@ public:
 
     template <typename T>
     [[nodiscard]] fb::actor::ref<T> toref(int offset);
+
+    template <typename T>
+    [[nodiscard]] fb::actor::local<T> tolocal(int offset);
 
 public:
     operator lua_State* () const;

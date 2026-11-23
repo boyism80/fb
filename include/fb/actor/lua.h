@@ -60,4 +60,22 @@ fb::actor::ref<T> fb::lua::context::toref(int offset)
     return this->executor.actors.address(this->touserdata<T>(offset));
 }
 
+template <typename T>
+fb::actor::local<T> fb::lua::context::tolocal(int offset)
+{
+    auto object = this->touserdata<T>(offset);
+    if (object == nullptr)
+        return fb::actor::local<T>(nullptr);
+
+    auto found = this->executor.actors.ref_of(object);
+    if (found.has_value() == false)
+        return fb::actor::local<T>(nullptr);
+
+    auto handle = found->local();
+    if (handle.has_value() == false)
+        return fb::actor::local<T>(nullptr);
+
+    return std::move(handle.value());
+}
+
 #endif // !__ACTOR_LUA_H__
