@@ -647,12 +647,15 @@ fb::thread_switch_awaiter bot_integration_test::sleep(std::chrono::milliseconds 
 
 void bot_integration_test::assert_thread() const
 {
+    auto* seat = this->_suite_slot != 0 ? this->controller.seat_thread(this->_suite_slot) : nullptr;
+    if (seat != nullptr && seat->id() == std::this_thread::get_id())
+        return;
+
+    fb::logger::fatal("thread mismatch: {} is mutated off its seat thread", this->name());
 #if defined(DEBUG) || defined(_DEBUG)
     if (this->_suite_slot == 0)
         throw std::runtime_error(std::format("{}: suite_slot is not assigned", this->name()));
-
-    auto* seat = this->controller.seat_thread(this->_suite_slot);
-    if (seat == nullptr || seat->id() != std::this_thread::get_id())
+    else
         throw std::runtime_error(std::format("{}: test mutation on non-seat thread", this->name()));
 #endif
 }
