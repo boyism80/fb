@@ -390,12 +390,18 @@ bool map::is_active() const
     return this->sectors.any_occupied();
 }
 
-std::vector<std::shared_ptr<fb::game::object>> map::nears(const fb::model::point16_t& pivot, OBJECT_TYPE type) const
+std::vector<fb::actor::local<fb::game::object>> map::nears(const fb::model::point16_t& pivot, OBJECT_TYPE type) const
 {
+    auto result = std::vector<fb::actor::local<fb::game::object>>{};
     if (this->sectors.loaded() == false)
-        return std::vector<std::shared_ptr<fb::game::object>>{};
+        return result;
 
-    return this->sectors.objects(pivot, type);
+    for (auto& obj : this->sectors.objects(pivot, type))
+    {
+        result.emplace_back(std::move(obj));
+    }
+
+    return result;
 }
 
 std::vector<std::shared_ptr<fb::game::object>> map::belows(const fb::model::point16_t& pivot, OBJECT_TYPE type) const
@@ -466,7 +472,7 @@ void map::bulk_update(const std::vector<uint32_t>& oids)
         {
             if (oid_set.contains(nearby_obj->oid()) && target->sight(*nearby_obj))
             {
-                changed_objects.push_back(nearby_obj.get());
+                changed_objects.push_back(&*nearby_obj);
             }
         }
 

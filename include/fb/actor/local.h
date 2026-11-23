@@ -18,6 +18,9 @@ private:
     fb::thread*        _thread = nullptr;
     uint64_t           _turn   = 0;
 
+    template <typename U>
+    friend class local;
+
 public:
     local(const cell& owner, std::shared_ptr<T> target) :
         _target(std::move(target))
@@ -29,11 +32,25 @@ public:
         this->_turn   = this->_thread->turn();
     }
 
+    explicit local(std::shared_ptr<T> target) :
+        _target(std::move(target)),
+        _thread(fb::thread::current()),
+        _turn(_thread != nullptr ? _thread->turn() : 0)
+    { }
+
+    template <typename U>
+    requires std::convertible_to<U*, T*>
+    local(const local<U>& other) :
+        _target(other._target),
+        _thread(other._thread),
+        _turn(other._turn)
+    { }
+
 public:
     T* operator->() const
     {
         auto thread = fb::thread::current();
-        if (thread == nullptr || thread != this->_thread || thread->turn() != this->_turn)
+        if (thread != this->_thread || (thread != nullptr && thread->turn() != this->_turn))
             throw stale_access();
 
         return this->_target.get();
@@ -43,6 +60,25 @@ public:
     {
         return *this->operator->();
     }
+
+    [[nodiscard]] std::shared_ptr<T> shared() const
+    {
+        std::ignore = this->operator->();
+        return this->_target;
+    }
+
+    template <typename U>
+    [[nodiscard]] local<U> cast() const
+    {
+        auto casted    = local<U>();
+        casted._target = std::static_pointer_cast<U>(this->_target);
+        casted._thread = this->_thread;
+        casted._turn   = this->_turn;
+        return casted;
+    }
+
+private:
+    local() = default;
 };
 
 } // namespace fb::actor

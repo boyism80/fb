@@ -265,7 +265,7 @@ void listener_impl::on_show(object& me)
             if (me.visible(*obj) == false)
                 continue;
 
-            auto you = std::static_pointer_cast<character>(obj);
+            auto you = obj.cast<character>();
             fb::protocol::visit_client_version(you->client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
                 you->send(game_resp::show<Ver>(static_cast<character&>(me), *you));
             });
@@ -326,7 +326,7 @@ void listener_impl::on_update_external(object& me)
             if (me.hidden(*obj))
                 continue;
 
-            auto you = std::static_pointer_cast<character>(obj);
+            auto you = obj.cast<character>();
             fb::protocol::visit_client_version(you->client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
                 you->send(game_resp::update_external<Ver>(static_cast<character&>(me), *you));
             });

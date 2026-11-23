@@ -125,7 +125,7 @@ public:
     std::optional<fb::model::point16_t> step(const fb::model::point16_t& from, DIRECTION direction) const;
     const fb::model::warp*              warpable(const fb::model::point16_t& position) const;
     bool                                is_active() const;
-    std::vector<object_ptr>             nears(const fb::model::point16_t& pivot, OBJECT_TYPE type = OBJECT_TYPE::OBJECT) const;
+    std::vector<fb::actor::local<object>> nears(const fb::model::point16_t& pivot, OBJECT_TYPE type = OBJECT_TYPE::OBJECT) const;
     std::vector<object_ptr>             belows(const fb::model::point16_t& pivot, OBJECT_TYPE type = OBJECT_TYPE::OBJECT) const;
     void                                bulk_update(const std::vector<uint32_t>& oids);
     void                                rezen_force() const;

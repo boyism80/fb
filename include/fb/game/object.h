@@ -2,6 +2,7 @@
 #define __OBJECT_H__
 
 #include <async/task.h>
+#include <fb/actor/local.h>
 #include <fb/game/spell.h>
 #include <fb/lua.h>
 #include <fb/model/model.h>
@@ -176,7 +177,7 @@ public:
     virtual void                                            hide(DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT);
     virtual void                                            hide(fb::game::object& to, DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT);
     std::vector<object_ptr>                                 sight_in(OBJECT_TYPE type = OBJECT_TYPE::OBJECT) const;
-    std::vector<object_ptr>                                 nears(OBJECT_TYPE type = OBJECT_TYPE::OBJECT, bool contains_super_hide = false) const;
+    std::vector<fb::actor::local<object>>                   nears(OBJECT_TYPE type = OBJECT_TYPE::OBJECT, bool contains_super_hide = false) const;
     void                                                    thread(fb::thread* value);
     virtual fb::thread*                                     thread() const override;
     virtual void                                            update_id();

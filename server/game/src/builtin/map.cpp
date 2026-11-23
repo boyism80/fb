@@ -288,7 +288,11 @@ int builtin::map::builtin_nears(lua_State* L)
     auto nears    = std::make_shared<std::vector<std::shared_ptr<object>>>();
     auto builder  = lua->new_co_builder(map);
     builder.yield = [=](fb::game::map& map) -> async::task<void> {
-        *nears = map.nears(fb::model::point16_t{x, y}, type);
+        for (auto& obj : map.nears(fb::model::point16_t{x, y}, type))
+        {
+            nears->push_back(obj.shared());
+        }
+
         co_return;
     };
 
@@ -643,7 +647,7 @@ int builtin::map::builtin_at(lua_State* L)
         {
             if (obj->position() == position && obj->hidden() == false)
             {
-                *result_holder = obj;
+                *result_holder = obj.shared();
                 break;
             }
         }

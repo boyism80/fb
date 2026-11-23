@@ -2497,7 +2497,7 @@ void character::detect(bool value)
 
     for (auto& obj : this->nears(OBJECT_TYPE::CHARACTER))
     {
-        auto ch = std::static_pointer_cast<fb::game::character>(obj);
+        auto ch = obj.cast<fb::game::character>();
         if (ch->state() != STATE::CLOACK && ch->state() != STATE::ADV_CLOACK)
             continue;
 

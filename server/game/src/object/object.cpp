@@ -241,7 +241,7 @@ bool object::position(uint16_t x, uint16_t y, bool refresh)
 
     for (auto& obj : this->_map->nears(before))
     {
-        if (this == obj.get())
+        if (this == &*obj)
             continue;
 
         // I left the other object's sight
@@ -253,7 +253,7 @@ bool object::position(uint16_t x, uint16_t y, bool refresh)
 
     for (auto& obj : this->_map->nears(this->_position))
     {
-        if (this == obj.get())
+        if (this == &*obj)
             continue;
 
         auto seen_before = obj->sight(before);
@@ -286,7 +286,7 @@ void object::show_sight_changes(const fb::model::area<uint16_t>&    before,
     auto scan = [&](const fb::model::point16_t& at) {
         for (auto& obj : this->_map->nears(at))
         {
-            if (this == obj.get() || seen.insert(obj.get()).second == false)
+            if (this == &*obj || seen.insert(&*obj).second == false)
                 continue;
 
             auto was = before.contains(obj->_position);
@@ -630,7 +630,7 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
             // broadcast near characters
             for (const auto& x : this->_map->nears(this->_position))
             {
-                if (x.get() != this)
+                if (&*x != this)
                     this->hide(*x, destroy_type);
             }
 
@@ -683,7 +683,7 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
             {
                 for (const auto& x : this->_map->nears(this->_position))
                 {
-                    if (x.get() != this)
+                    if (&*x != this)
                         x->hide(*this);
                 }
             }
@@ -753,8 +753,8 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
             auto shown = std::vector<object*>();
             for (auto& obj : nears)
             {
-                if (obj.get() != this && obj->visible(*this))
-                    shown.push_back(obj.get());
+                if (&*obj != this && obj->visible(*this))
+                    shown.push_back(&*obj);
             }
 
             this->listener.on_show(shown, *this);
@@ -826,7 +826,7 @@ std::shared_ptr<fb::game::object> object::side(DIRECTION direction, OBJECT_TYPE 
         });
 
         if (found != nears.end())
-            result = *found;
+            result = found->shared();
     }
 
     return result;
@@ -866,13 +866,11 @@ std::vector<std::shared_ptr<fb::game::object>> object::sides(DIRECTION direction
         if (map->in_ground(front) == false)
             throw std::exception();
 
-        auto nears = map->nears(this->_position, type);
-        std::copy_if(nears.begin(), nears.end(), std::back_inserter(result), [this, &front](auto x) {
-            if (x->hidden(*this))
-                return false;
-
-            return x->position() == front;
-        });
+        for (auto& x : map->nears(this->_position, type))
+        {
+            if (x->hidden(*this) == false && x->position() == front)
+                result.push_back(x.shared());
+        }
     }
     catch (std::exception&)
     { }
@@ -909,22 +907,22 @@ std::vector<std::shared_ptr<fb::game::object>> object::sight_in(OBJECT_TYPE type
         if (this->sight(*obj) == false)
             continue;
 
-        result.push_back(std::static_pointer_cast<fb::game::object>(obj));
+        result.push_back(obj.shared());
     }
 
     return std::move(result);
 }
 
-std::vector<std::shared_ptr<fb::game::object>> object::nears(OBJECT_TYPE type, bool contains_super_hide) const
+std::vector<fb::actor::local<fb::game::object>> object::nears(OBJECT_TYPE type, bool contains_super_hide) const
 {
     this->assert_thread();
     if (this->_map == nullptr)
         return {};
 
-    auto result = std::vector<std::shared_ptr<fb::game::object>>{};
+    auto result = std::vector<fb::actor::local<fb::game::object>>{};
     for (const auto& obj : this->_map->nears(this->_position))
     {
-        if (this == obj.get())
+        if (this == &*obj)
             continue;
 
         if (!contains_super_hide && obj->hidden(*this))
@@ -933,10 +931,10 @@ std::vector<std::shared_ptr<fb::game::object>> object::nears(OBJECT_TYPE type, b
         if (obj->is(type) == false)
             continue;
 
-        result.push_back(std::static_pointer_cast<fb::game::object>(obj));
+        result.push_back(obj);
     }
 
-    return std::move(result);
+    return result;
 }
 
 double object::distance(const object& right) const

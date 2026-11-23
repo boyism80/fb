@@ -156,10 +156,10 @@ std::vector<std::weak_ptr<character>> group::nears(const fb::game::map& map, con
     // Filter only group members
     for (auto& obj : nears)
     {
-        auto ch    = std::static_pointer_cast<fb::game::character>(obj);
+        auto ch    = obj.cast<fb::game::character>();
         auto found = this->_active_members.find(ch->id);
         if (found != this->_active_members.end() && found->second.address == *ch)
-            result.push_back(ch);
+            result.push_back(ch.shared());
     }
 
     return result;

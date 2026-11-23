@@ -1066,7 +1066,7 @@ int builtin::object::builtin_nears(lua_State* L)
                 visit.insert(index);
             }
 
-            objects->push_back(nears[i]);
+            objects->push_back(nears[i].shared());
         }
 
         co_return;

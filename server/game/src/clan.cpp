@@ -251,7 +251,7 @@ std::vector<std::shared_ptr<fb::game::character>> clan::nears(const fb::game::ma
         if (obj->is(OBJECT_TYPE::CHARACTER) == false)
             continue;
 
-        auto ch = std::static_pointer_cast<fb::game::character>(obj);
+        auto ch = obj.cast<fb::game::character>();
         if (ch->clan.id().has_value() == false)
             continue;
 
@@ -259,7 +259,7 @@ std::vector<std::shared_ptr<fb::game::character>> clan::nears(const fb::game::ma
         {
             auto guard = this->_server.clans.enter_read(clan_id);
             if (ch->clan.id() == clan_id)
-                result.push_back(ch);
+                result.push_back(ch.shared());
         } // same thread
     }
 
