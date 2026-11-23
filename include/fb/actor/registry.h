@@ -13,6 +13,7 @@
 #include <exception>
 #include <memory>
 #include <optional>
+#include <shared_mutex>
 #include <stdexcept>
 #include <type_traits>
 #include <unordered_map>
@@ -49,7 +50,9 @@ private:
     using table = std::unordered_map<const void*, std::shared_ptr<cell>>;
 
 private:
-    std::unordered_map<const fb::thread*, table> _tables;
+    std::unordered_map<const fb::thread*, table>         _tables;
+    mutable std::shared_mutex                            _index_mutex;
+    std::unordered_map<const void*, std::weak_ptr<cell>> _index;
 
 public:
     explicit registry(const std::vector<fb::thread*>& executors);
@@ -71,6 +74,15 @@ public:
             return std::nullopt;
 
         return ref<T>(found, object);
+    }
+
+    template <typename T>
+    [[nodiscard]] ref<T> address(const std::shared_ptr<T>& object) const
+    {
+        if (object == nullptr)
+            return ref<T>{};
+        else
+            return ref<T>(this->indexed(registry::key(object.get())), object);
     }
 
     template <typename T>
@@ -165,6 +177,7 @@ private:
             }
 
             this->erase(registry::key(object.get()));
+            this->forget(registry::key(object.get()));
         }
 
         owner->finish();
@@ -177,6 +190,8 @@ private:
     std::shared_ptr<cell> add(const void* key, std::shared_ptr<void> object, fb::thread& executor);
     std::shared_ptr<cell> find(const void* key) const;
     std::shared_ptr<cell> lookup(const void* key) const;
+    std::weak_ptr<cell>   indexed(const void* key) const;
+    void                  forget(const void* key);
     void                  insert(const void* key, std::shared_ptr<cell> entry);
     void                  erase(const void* key);
     migration             move(const void* key, fb::thread& destination);

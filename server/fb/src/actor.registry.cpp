@@ -2,6 +2,8 @@
 
 #include <fb/thread.h>
 
+#include <mutex>
+#include <shared_mutex>
 #include <stdexcept>
 #include <utility>
 
@@ -29,7 +31,28 @@ std::shared_ptr<cell> registry::add(const void* key, std::shared_ptr<void> objec
 
     auto made = std::make_shared<cell>(std::move(object), executor);
     found->second.emplace(key, made);
+    {
+        auto lock         = std::unique_lock(this->_index_mutex);
+        this->_index[key] = made;
+    }
+
     return made;
+}
+
+std::weak_ptr<cell> registry::indexed(const void* key) const
+{
+    auto lock  = std::shared_lock(this->_index_mutex);
+    auto found = this->_index.find(key);
+    if (found == this->_index.end())
+        return std::weak_ptr<cell>{};
+    else
+        return found->second;
+}
+
+void registry::forget(const void* key)
+{
+    auto lock = std::unique_lock(this->_index_mutex);
+    this->_index.erase(key);
 }
 
 std::shared_ptr<cell> registry::find(const void* key) const

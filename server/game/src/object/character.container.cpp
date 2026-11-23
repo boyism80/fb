@@ -98,11 +98,10 @@ fb::actor::ref<character> character::container::address(std::string_view name) c
 
 fb::actor::ref<character> character::container::address(const character_ptr_t& ch)
 {
-    auto socket = ch != nullptr ? ch->socket_ptr() : nullptr;
-    if (socket == nullptr)
+    if (ch == nullptr)
         return fb::actor::ref<character>{};
     else
-        return socket->actor();
+        return ch->server.actors.address(ch);
 }
 
 std::vector<uint32_t> character::container::collect_ids(character_predicate_t predict) const
