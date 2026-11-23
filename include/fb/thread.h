@@ -71,7 +71,11 @@ public:
     using timer_list        = std::vector<std::shared_ptr<timer>>;
 
 private:
+    inline static thread_local fb::thread* _current = nullptr;
+
+private:
     uint8_t                                _index = 0;
+    uint64_t                               _turn  = 0;
     std::atomic<bool>                      _exit  = false;
     std::atomic<std::chrono::milliseconds> _term  = std::chrono::milliseconds{100};
     std::thread                            _thread;
@@ -98,7 +102,7 @@ public:
 private:
     void on_thread(uint8_t index);
     void on_idle();
-    void turn(const std::function<void()>& fn);
+    void run(const std::function<void()>& fn);
     void assert_exec() const;
     bool try_push(std::function<void()>& fn);
     void push(std::function<void()> fn);
@@ -206,6 +210,9 @@ public:
     // clang-format on
     void               term(std::chrono::milliseconds value);
     [[nodiscard]] bool resume(std::coroutine_handle<> handle);
+
+    [[nodiscard]] static fb::thread* current();
+    [[nodiscard]] uint64_t           turn() const;
 
     template <typename T = void> [[nodiscard]] builder<T> new_builder()
     {

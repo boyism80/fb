@@ -36,6 +36,7 @@ fb::thread::~thread()
 void fb::thread::on_thread(uint8_t index)
 {
     async_shared_mutex::thread_scheduler = &this->_scheduler;
+    fb::thread::_current                 = this;
 
     auto next_idle = fb::model::datetime::utc_now() + this->_term.load();
     while (this->_exit == false)
@@ -71,13 +72,13 @@ void fb::thread::on_thread(uint8_t index)
         auto now = fb::model::datetime::utc_now();
         if (func != nullptr && now < next_idle)
         {
-            this->turn(func);
+            this->run(func);
         }
         else if (func != nullptr)
         {
             this->on_idle();
             next_idle = fb::model::datetime::utc_now() + this->_term.load();
-            this->turn(func);
+            this->run(func);
         }
         else
         {
@@ -104,12 +105,13 @@ void fb::thread::on_thread(uint8_t index)
             queue.pop();
         }
 
-        this->turn(func);
+        this->run(func);
     }
 }
 
-void fb::thread::turn(const std::function<void()>& fn)
+void fb::thread::run(const std::function<void()>& fn)
 {
+    ++this->_turn;
     fn();
     execution_context::active(nullptr);
 }
@@ -131,6 +133,16 @@ void fb::thread::push(std::function<void()> fn)
     // on_thread has left its loop. Run the callback here so a lock waiter still resumes.
     if (this->try_push(fn) == false)
         fn();
+}
+
+fb::thread* fb::thread::current()
+{
+    return fb::thread::_current;
+}
+
+uint64_t fb::thread::turn() const
+{
+    return this->_turn;
 }
 
 bool fb::thread::resume(std::coroutine_handle<> handle)
@@ -167,6 +179,7 @@ void fb::thread::on_idle()
             timer->begin = now;
 
         auto index = this->_index;
+        ++this->_turn;
         execution_context::pending(timer->context);
 
         // Invoke timer->fn in place and keep this shared_ptr until the task
