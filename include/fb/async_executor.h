@@ -63,11 +63,19 @@ public:
     }
 
 protected:
+    virtual bool homing() const
+    {
+        return false;
+    }
+
     template <typename Fn>
-    static async::task<void> enter(Fn&& fn)
+    async::task<void> enter(Fn&& fn)
     {
         auto frame = execution_context::create();
         frame->slot(context::local::slot_id(), context{.transaction_id = mint_transaction_id()});
+        if (this->homing())
+            frame->home(fb::thread::current());
+
         auto guard = async::propagation::scoped_guard{execution_context::token(std::move(frame))};
         return fn();
     }
@@ -102,9 +110,9 @@ protected:
                         break;
 
                     // The callback task may suspend; keep the executor alive until it completes.
-                    async::awaitable_then(async_executor::enter([&]() {
-                                              return (shared_this.get()->*fn)();
-                                          }),
+                    async::awaitable_then(shared_this->enter([&]() {
+                        return (shared_this.get()->*fn)();
+                    }),
                                           [shared_this](async::awaitable_result<void> result) {
                                               try
                                               {
@@ -136,7 +144,7 @@ protected:
                 if (shared_this == nullptr || shared_this->_running == false)
                     co_return;
 
-                co_await async_executor::enter([&]() {
+                co_await shared_this->enter([&]() {
                     return fn(now, id);
                 });
             },
@@ -157,7 +165,7 @@ protected:
 
                 auto server  = std::static_pointer_cast<server_type>(shared_this);
                 auto handler = std::make_shared<HandlerType>(*server);
-                co_await async_executor::enter([&]() {
+                co_await shared_this->enter([&]() {
                     return handler->handle(server->now(), id);
                 });
             },
@@ -205,23 +213,22 @@ protected:
                         break;
 
                     // The callback task may suspend; keep the executor alive until it completes.
-                    async::awaitable_then(async_executor::enter(fn),
-                                          [shared_this](async::awaitable_result<void> result) {
-                                              try
-                                              {
-                                                  result();
-                                              }
-                                              catch (const fb::cancelled&)
-                                              { }
-                                              catch (const std::exception& e)
-                                              {
-                                                  fb::logger::warn(std::format("Timer callback error: {}", e.what()));
-                                              }
-                                              catch (...)
-                                              {
-                                                  fb::logger::warn("Timer callback error: Unknown exception");
-                                              }
-                                          });
+                    async::awaitable_then(shared_this->enter(fn), [shared_this](async::awaitable_result<void> result) {
+                        try
+                        {
+                            result();
+                        }
+                        catch (const fb::cancelled&)
+                        { }
+                        catch (const std::exception& e)
+                        {
+                            fb::logger::warn(std::format("Timer callback error: {}", e.what()));
+                        }
+                        catch (...)
+                        {
+                            fb::logger::warn("Timer callback error: Unknown exception");
+                        }
+                    });
                 }
             },
             boost::asio::detached);

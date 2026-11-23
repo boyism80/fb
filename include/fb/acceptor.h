@@ -622,12 +622,6 @@ protected:
     }
 
 protected:
-    virtual bool homing() const
-    {
-        return false;
-    }
-
-protected:
     virtual async::task<void> on_accepted(fb::socket<T>& socket)
     {
         co_return;

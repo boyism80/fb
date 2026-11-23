@@ -132,6 +132,7 @@ void queue::invoke_async(const std::vector<uint8_t>& message)
         frame->slot(fb::context::local::slot_id(), fb::context{.transaction_id = fb::mint_transaction_id()});
         builder.context = fb::execution_context::token(std::move(frame));
         builder.func    = [message, fn](auto& thread) -> async::task<void> {
+            fb::execution_context::active()->home(&thread);
             co_await fn(message.data() + sizeof(uint32_t) * 2);
         };
 
