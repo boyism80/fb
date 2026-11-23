@@ -1,3 +1,4 @@
+#include <fb/actor/lua.h>
 #include <fb/amqp_route.h>
 #include <fb/console.h>
 #include <fb/encoding.h>
@@ -40,16 +41,12 @@ void fb::game::server::bind_script_error(fb::lua::context& ctx, int argc)
     if (ctx.is_userdata<character>(index) == false)
         return;
 
-    auto ch = ctx.touserdata<character>(index);
+    auto ch = ctx.tolocal<character>(index);
     if (ch == nullptr || ch->role() < ROLE::ADMIN)
         return;
 
-    auto weak = ch->weak_from_this_as<character>();
-    ctx.on_error([weak](std::string_view message) {
-        auto self = weak.lock();
-        if (self == nullptr || self->role() < ROLE::ADMIN)
-            return;
-
+    auto address = character::container::address(ch.shared());
+    ctx.on_error([address](std::string_view message) {
         auto text = std::string(message);
         if (text.size() > 180)
         {
@@ -61,7 +58,7 @@ void fb::game::server::bind_script_error(fb::lua::context& ctx, int argc)
         }
 
         auto line = std::format("LUAERR: {}", text);
-        character::container::address(self).post([line](character& admin) {
+        address.post([line](character& admin) {
             if (admin.role() >= ROLE::ADMIN)
                 admin.message(line, MESSAGE_TYPE::STATE);
         });
