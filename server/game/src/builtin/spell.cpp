@@ -1,5 +1,6 @@
 #include <fb/game/builtin/spell.h>
 
+#include <fb/actor/lua.h>
 #include <fb/game/server.h>
 #include <fb/game/spell.h>
 
@@ -25,10 +26,9 @@ int builtin::spell::builtin_model(lua_State* L)
         return 0;
 
     auto model_ptr = std::make_shared<const fb::model::spell*>();
-    auto weak      = const_cast<life&>(spell->owner).weak_from_this();
-    auto builder   = lua->new_co_builder();
-    builder.weak   = weak;
-    builder.yield  = [=]() -> async::task<void> {
+    auto owner    = lua->executor.actors.address(const_cast<life&>(spell->owner).shared_from_this_as<fb::game::life>());
+    auto builder  = lua->new_co_builder(owner);
+    builder.yield = [=](fb::game::life&) -> async::task<void> {
         *model_ptr = &spell->model();
         co_return;
     };
@@ -52,14 +52,13 @@ int builtin::spell::builtin_delay(lua_State* L)
     if (spell == nullptr)
         return 0;
 
-    auto weak    = const_cast<life&>(spell->owner).weak_from_this();
-    auto builder = lua->new_co_builder();
-    builder.weak = weak;
+    auto owner   = lua->executor.actors.address(const_cast<life&>(spell->owner).shared_from_this_as<fb::game::life>());
+    auto builder = lua->new_co_builder(owner);
 
     if (argc == 1)
     {
         auto delay    = std::make_shared<uint16_t>();
-        builder.yield = [=]() -> async::task<void> {
+        builder.yield = [=](fb::game::life&) -> async::task<void> {
             *delay = spell->delay();
             co_return;
         };
@@ -72,7 +71,7 @@ int builtin::spell::builtin_delay(lua_State* L)
     else
     {
         auto value    = static_cast<uint16_t>(lua->tointeger(2));
-        builder.yield = [=]() -> async::task<void> {
+        builder.yield = [=](fb::game::life&) -> async::task<void> {
             spell->delay(value);
             co_return;
         };

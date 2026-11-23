@@ -1,5 +1,6 @@
 #include <fb/game/builtin/clan.h>
 
+#include <fb/actor/lua.h>
 #include <fb/game/clan.h>
 #include <fb/game/server.h>
 #include <fb/http_client.h>
@@ -199,24 +200,18 @@ int builtin::clan::builtin_title(lua_State* L)
     }
     else if (argc == 3)
     {
-        auto changer = lua->touserdata<fb::game::character>(2);
-        if (changer == nullptr)
+        auto changer = lua->toref<fb::game::character>(2);
+        if (changer.expired())
             return 0;
 
-        auto weak_ptr = changer->weak_from_this_as<fb::game::character>();
         auto title    = lua->tostring(3);
         auto error    = std::make_shared<std::optional<std::string>>();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak_ptr;
-        builder.yield = [=]() -> async::task<void> {
+        auto builder  = lua->new_co_builder(changer);
+        builder.yield = [=](fb::game::character& changer) -> async::task<void> {
             auto& server = static_cast<fb::game::server&>(lua->executor);
             try
             {
-                auto shared_ptr = weak_ptr.lock();
-                if (shared_ptr == nullptr)
-                    throw std::runtime_error("character is not alive");
-
-                co_await server.clans.set_title(*shared_ptr, title);
+                co_await server.clans.set_title(changer, title);
             }
             catch (fb::http_error& e)
             {
@@ -257,41 +252,35 @@ int builtin::clan::builtin_join(lua_State* L)
     if (clan == nullptr)
         return 0;
 
-    auto inviter = lua->touserdata<fb::game::character>(2);
-    if (inviter == nullptr)
+    auto inviter = lua->toref<fb::game::character>(2);
+    if (inviter.expired())
         return 0;
 
     auto target_name = lua->tostring(3);
     if (target_name.empty())
         return 0;
 
-    auto& srv       = static_cast<fb::game::server&>(lua->executor);
-    auto  is_member = false;
-    {
-        auto guard = srv.clans.try_enter_read(clan->id());
-        is_member =
-            guard.has_value() && guard->value() != nullptr && guard->value()->member(inviter->name()) != nullptr;
-    }
-
-    if (is_member == false)
-    {
-        lua->pushstring("inviter is not a member of the clan");
-        return 1;
-    }
-
-    auto weak_ptr = inviter->weak_from_this_as<fb::game::character>();
+    auto clan_id  = clan->id();
     auto error    = std::make_shared<std::optional<std::string>>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak_ptr;
-    builder.yield = [=]() -> async::task<void> {
-        auto& server = static_cast<fb::game::server&>(lua->executor);
+    auto builder  = lua->new_co_builder(inviter);
+    builder.yield = [=](fb::game::character& inviter) -> async::task<void> {
+        auto& server    = static_cast<fb::game::server&>(lua->executor);
+        auto  is_member = false;
+        {
+            auto guard = server.clans.try_enter_read(clan_id);
+            is_member =
+                guard.has_value() && guard->value() != nullptr && guard->value()->member(inviter.name()) != nullptr;
+        }
+
+        if (is_member == false)
+        {
+            *error = "inviter is not a member of the clan";
+            co_return;
+        }
+
         try
         {
-            auto shared_ptr = weak_ptr.lock();
-            if (shared_ptr == nullptr)
-                throw std::runtime_error("inviter character is not alive");
-
-            co_await server.clans.join_member(*shared_ptr, target_name);
+            co_await server.clans.join_member(inviter, target_name);
         }
         catch (fb::http_error& e)
         {
@@ -327,23 +316,17 @@ int builtin::clan::builtin_leave(lua_State* L)
     if (clan == nullptr)
         return 0;
 
-    auto leaver = lua->touserdata<fb::game::character>(2);
-    if (leaver == nullptr)
+    auto leaver = lua->toref<fb::game::character>(2);
+    if (leaver.expired())
         return 0;
 
-    auto weak_ptr = leaver->weak_from_this_as<fb::game::character>();
     auto error    = std::make_shared<std::optional<std::string>>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak_ptr;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(leaver);
+    builder.yield = [=](fb::game::character& leaver) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         try
         {
-            auto shared_ptr = weak_ptr.lock();
-            if (shared_ptr == nullptr)
-                throw std::runtime_error("leaver character is not alive");
-
-            co_await server.clans.leave_member(*shared_ptr);
+            co_await server.clans.leave_member(leaver);
         }
         catch (fb::http_error& e)
         {
@@ -379,25 +362,19 @@ int builtin::clan::builtin_kick(lua_State* L)
     if (clan == nullptr)
         return 0;
 
-    auto kicker = lua->touserdata<fb::game::character>(2);
-    if (kicker == nullptr)
+    auto kicker = lua->toref<fb::game::character>(2);
+    if (kicker.expired())
         return 0;
 
     auto target = lua->tostring(3);
 
-    auto weak_ptr = kicker->weak_from_this_as<fb::game::character>();
     auto error    = std::make_shared<std::optional<std::string>>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak_ptr;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(kicker);
+    builder.yield = [=](fb::game::character& kicker) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         try
         {
-            auto shared_ptr = weak_ptr.lock();
-            if (shared_ptr == nullptr)
-                throw std::runtime_error("kicker character is not alive");
-
-            co_await server.clans.kick_member(*shared_ptr, target);
+            co_await server.clans.kick_member(kicker, target);
         }
         catch (fb::http_error& e)
         {
@@ -436,8 +413,8 @@ int builtin::clan::builtin_change_role(lua_State* L)
         return 1;
     }
 
-    auto changer = lua->touserdata<fb::game::character>(2);
-    if (changer == nullptr)
+    auto changer = lua->toref<fb::game::character>(2);
+    if (changer.expired())
     {
         lua->pushstring("changer is not found");
         return 1;
@@ -452,19 +429,13 @@ int builtin::clan::builtin_change_role(lua_State* L)
     auto target = lua->tostring(3);
     auto role   = lua->toenum(4, CLAN_ROLE::MATE);
 
-    auto weak_ptr = changer->weak_from_this_as<fb::game::character>();
     auto error    = std::make_shared<std::optional<std::string>>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak_ptr;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(changer);
+    builder.yield = [=](fb::game::character& changer) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         try
         {
-            auto shared_ptr = weak_ptr.lock();
-            if (shared_ptr == nullptr)
-                throw std::runtime_error("character is not alive");
-
-            co_await server.clans.change_role(*shared_ptr, target, role);
+            co_await server.clans.change_role(changer, target, role);
         }
         catch (fb::http_error& e)
         {
@@ -661,8 +632,8 @@ int builtin::clan::builtin_request_ally(lua_State* L)
     if (clan == nullptr)
         return 0;
 
-    auto requester = lua->touserdata<fb::game::character>(2);
-    if (requester == nullptr)
+    auto requester = lua->toref<fb::game::character>(2);
+    if (requester.expired())
         return 0;
 
     std::optional<uint32_t> target_clan_id;
@@ -677,19 +648,13 @@ int builtin::clan::builtin_request_ally(lua_State* L)
         return 1;
     }
 
-    auto weak_ptr = requester->weak_from_this_as<fb::game::character>();
     auto error    = std::make_shared<std::optional<std::string>>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak_ptr;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(requester);
+    builder.yield = [=](fb::game::character& requester) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         try
         {
-            auto shared_ptr = weak_ptr.lock();
-            if (shared_ptr == nullptr)
-                throw std::runtime_error("character is not alive");
-
-            co_await server.clans.request_ally(*shared_ptr, target_clan_id.value());
+            co_await server.clans.request_ally(requester, target_clan_id.value());
         }
         catch (fb::http_error& e)
         {
@@ -724,8 +689,8 @@ int builtin::clan::builtin_break_ally(lua_State* L)
     if (clan == nullptr)
         return 0;
 
-    auto requester = lua->touserdata<fb::game::character>(2);
-    if (requester == nullptr)
+    auto requester = lua->toref<fb::game::character>(2);
+    if (requester.expired())
         return 0;
 
     std::optional<uint32_t> target_clan_id;
@@ -740,19 +705,13 @@ int builtin::clan::builtin_break_ally(lua_State* L)
         return 1;
     }
 
-    auto weak_ptr = requester->weak_from_this_as<fb::game::character>();
     auto error    = std::make_shared<std::optional<std::string>>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak_ptr;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(requester);
+    builder.yield = [=](fb::game::character& requester) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         try
         {
-            auto shared_ptr = weak_ptr.lock();
-            if (shared_ptr == nullptr)
-                throw std::runtime_error("character is not alive");
-
-            co_await server.clans.break_ally(*shared_ptr, target_clan_id.value());
+            co_await server.clans.break_ally(requester, target_clan_id.value());
         }
         catch (fb::http_error& e)
         {
@@ -787,8 +746,8 @@ int builtin::clan::builtin_declare_enemy(lua_State* L)
     if (clan == nullptr)
         return 0;
 
-    auto requester = lua->touserdata<fb::game::character>(2);
-    if (requester == nullptr)
+    auto requester = lua->toref<fb::game::character>(2);
+    if (requester.expired())
         return 0;
 
     std::optional<uint32_t> target_clan_id;
@@ -803,19 +762,13 @@ int builtin::clan::builtin_declare_enemy(lua_State* L)
         return 1;
     }
 
-    auto weak_ptr = requester->weak_from_this_as<fb::game::character>();
     auto error    = std::make_shared<std::optional<std::string>>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak_ptr;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(requester);
+    builder.yield = [=](fb::game::character& requester) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         try
         {
-            auto shared_ptr = weak_ptr.lock();
-            if (shared_ptr == nullptr)
-                throw std::runtime_error("character is not alive");
-
-            co_await server.clans.declare_enemy(*shared_ptr, target_clan_id.value());
+            co_await server.clans.declare_enemy(requester, target_clan_id.value());
         }
         catch (fb::http_error& e)
         {
@@ -850,8 +803,8 @@ int builtin::clan::builtin_end_enemy(lua_State* L)
     if (clan == nullptr)
         return 0;
 
-    auto requester = lua->touserdata<fb::game::character>(2);
-    if (requester == nullptr)
+    auto requester = lua->toref<fb::game::character>(2);
+    if (requester.expired())
         return 0;
 
     std::optional<uint32_t> target_clan_id;
@@ -866,19 +819,13 @@ int builtin::clan::builtin_end_enemy(lua_State* L)
         return 1;
     }
 
-    auto weak_ptr = requester->weak_from_this_as<fb::game::character>();
     auto error    = std::make_shared<std::optional<std::string>>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak_ptr;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(requester);
+    builder.yield = [=](fb::game::character& requester) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         try
         {
-            auto shared_ptr = weak_ptr.lock();
-            if (shared_ptr == nullptr)
-                throw std::runtime_error("character is not alive");
-
-            co_await server.clans.end_enemy(*shared_ptr, target_clan_id.value());
+            co_await server.clans.end_enemy(requester, target_clan_id.value());
         }
         catch (fb::http_error& e)
         {

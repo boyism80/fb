@@ -1,5 +1,6 @@
 #include <fb/game/builtin/item.h>
 
+#include <fb/actor/lua.h>
 #include <fb/game/item.h>
 #include <fb/game/server.h>
 
@@ -24,16 +25,14 @@ int builtin::item::builtin_model(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto item = lua->touserdata<fb::game::item>(1);
-    if (item == nullptr)
+    auto item = lua->toref<fb::game::item>(1);
+    if (item.expired())
         return 0;
 
     auto model_ptr = std::make_shared<const fb::model::item*>();
-    auto weak      = item->weak_from_this_as<fb::game::item>();
-    auto builder   = lua->new_co_builder();
-    builder.weak   = weak;
-    builder.yield  = [=]() -> async::task<void> {
-        *model_ptr = &item->model();
+    auto builder   = lua->new_co_builder(item);
+    builder.yield  = [=](fb::game::item& item) -> async::task<void> {
+        *model_ptr = &item.model();
         co_return;
     };
 
@@ -51,16 +50,14 @@ int builtin::item::builtin_count(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto item = lua->touserdata<fb::game::item>(1);
-    if (item == nullptr)
+    auto item = lua->toref<fb::game::item>(1);
+    if (item.expired())
         return 0;
 
     auto count    = std::make_shared<uint16_t>();
-    auto weak     = item->weak_from_this_as<fb::game::item>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *count = item->count();
+    auto builder  = lua->new_co_builder(item);
+    builder.yield = [=](fb::game::item& item) -> async::task<void> {
+        *count = item.count();
         co_return;
     };
 
@@ -78,16 +75,14 @@ int builtin::item::builtin_uid(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto item = lua->touserdata<fb::game::item>(1);
-    if (item == nullptr)
+    auto item = lua->toref<fb::game::item>(1);
+    if (item.expired())
         return 0;
 
     auto uid      = std::make_shared<uint64_t>();
-    auto weak     = item->weak_from_this_as<fb::game::item>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *uid = item->uid();
+    auto builder  = lua->new_co_builder(item);
+    builder.yield = [=](fb::game::item& item) -> async::task<void> {
+        *uid = item.uid();
         co_return;
     };
 
@@ -110,19 +105,17 @@ int builtin::item::builtin_durability(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto item = lua->touserdata<fb::game::item>(1);
-    if (item == nullptr)
+    auto item = lua->toref<fb::game::item>(1);
+    if (item.expired())
         return 0;
 
-    auto weak    = item->weak_from_this_as<fb::game::item>();
-    auto builder = lua->new_co_builder();
+    auto builder = lua->new_co_builder(item);
 
     if (argc > 1)
     {
         auto value    = lua->tointeger(2);
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            item->durability(value);
+        builder.yield = [=](fb::game::item& item) -> async::task<void> {
+            item.durability(value);
             co_return;
         };
 
@@ -135,9 +128,8 @@ int builtin::item::builtin_durability(lua_State* L)
     else
     {
         auto durability = std::make_shared<std::optional<uint32_t>>();
-        builder.weak    = weak;
-        builder.yield   = [=]() -> async::task<void> {
-            *durability = item->durability();
+        builder.yield   = [=](fb::game::item& item) -> async::task<void> {
+            *durability = item.durability();
             co_return;
         };
 

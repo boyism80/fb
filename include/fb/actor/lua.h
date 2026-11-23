@@ -1,0 +1,63 @@
+#ifndef __ACTOR_LUA_H__
+#define __ACTOR_LUA_H__
+
+#include <async/task.h>
+#include <fb/actor/ref.h>
+#include <fb/actor/registry.h>
+#include <fb/async_executor.h>
+#include <fb/lua.h>
+
+#include <functional>
+#include <utility>
+
+template <typename T>
+class fb::lua::context::target_builder
+{
+private:
+    context&          _lua;
+    fb::actor::ref<T> _target;
+
+public:
+    std::function<async::task<void>(T&)> yield;
+    std::function<async::task<int>()>    resume;
+
+public:
+    target_builder(context& lua, fb::actor::ref<T> target) :
+        _lua(lua),
+        _target(std::move(target))
+    { }
+
+public:
+    int run()
+    {
+        auto builder   = this->_lua.new_co_builder();
+        builder.resume = std::move(this->resume);
+        if (this->yield)
+        {
+            builder.yield = [target = this->_target, yield = std::move(this->yield)]() -> async::task<void> {
+                auto ran = co_await target.enter([&yield](T& object) {
+                    return yield(object);
+                });
+
+                if (ran == false)
+                    throw fb::lua::cancelled("the target of the script is gone");
+            };
+        }
+
+        return builder.run();
+    }
+};
+
+template <typename T>
+fb::lua::context::target_builder<T> fb::lua::context::new_co_builder(fb::actor::ref<T> target)
+{
+    return target_builder<T>(*this, std::move(target));
+}
+
+template <typename T>
+fb::actor::ref<T> fb::lua::context::toref(int offset)
+{
+    return this->executor.actors.address(this->touserdata<T>(offset));
+}
+
+#endif // !__ACTOR_LUA_H__

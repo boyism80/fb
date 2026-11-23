@@ -1,5 +1,6 @@
 #include <fb/game/builtin/server.h>
 
+#include <fb/actor/lua.h>
 #include <fb/amqp_route.h>
 #include <fb/config.h>
 #include <fb/encoding.h>
@@ -544,25 +545,29 @@ int builtin::server::builtin_name2ch(lua_State* L)
     auto& srv    = static_cast<fb::game::server&>(lua->executor);
     auto  argc   = lua->argc();
     auto  name   = lua->tostring(1);
-    auto  viewer = argc >= 2 ? lua->touserdata<fb::game::object>(2) : nullptr;
+    auto  viewer = argc >= 2 ? lua->toref<fb::game::object>(2) : fb::actor::ref<fb::game::object>();
 
-    character::container::character_ptr_t ch = srv.characters.find(name);
-    if (ch == nullptr)
+    auto ch = srv.characters.address(name);
+    if (ch.expired())
     {
         lua->pushnil();
         return 1;
     }
 
-    auto weak      = ch->template weak_from_this_as<character>();
     auto ch_holder = std::make_shared<std::shared_ptr<character>>();
-    auto builder   = lua->new_co_builder();
-    builder.weak   = weak;
-    builder.yield  = [=]() -> async::task<void> {
-        auto found = weak.lock();
-        if (found != nullptr && viewer != nullptr && found->hidden(*viewer))
-            found = nullptr;
+    auto builder   = lua->new_co_builder(ch);
+    builder.yield  = [=](character& ch) -> async::task<void> {
+        if (viewer.expired() == false)
+        {
+            auto role = co_await viewer.call([](fb::game::object& who) {
+                return who.is(OBJECT_TYPE::CHARACTER) ? static_cast<character&>(who).role() : ROLE::USER;
+            });
 
-        *ch_holder = found;
+            if (role.has_value() == false || ch.hidden(role.value()))
+                co_return;
+        }
+
+        *ch_holder = ch.shared_from_this_as<character>();
         co_return;
     };
 
@@ -812,25 +817,29 @@ int builtin::server::builtin_id2ch(lua_State* L)
     auto& srv    = static_cast<fb::game::server&>(lua->executor);
     auto  argc   = lua->argc();
     auto  id     = static_cast<uint32_t>(lua->tointeger(1));
-    auto  viewer = argc >= 2 ? lua->touserdata<fb::game::object>(2) : nullptr;
+    auto  viewer = argc >= 2 ? lua->toref<fb::game::object>(2) : fb::actor::ref<fb::game::object>();
 
-    character::container::character_ptr_t ch = srv.characters.find(id);
-    if (ch == nullptr)
+    auto ch = srv.characters.address(id);
+    if (ch.expired())
     {
         lua->pushnil();
         return 1;
     }
 
-    auto weak      = ch->template weak_from_this_as<character>();
     auto ch_holder = std::make_shared<std::shared_ptr<character>>();
-    auto builder   = lua->new_co_builder();
-    builder.weak   = weak;
-    builder.yield  = [=]() -> async::task<void> {
-        auto found = weak.lock();
-        if (found != nullptr && viewer != nullptr && found->hidden(*viewer))
-            found = nullptr;
+    auto builder   = lua->new_co_builder(ch);
+    builder.yield  = [=](character& ch) -> async::task<void> {
+        if (viewer.expired() == false)
+        {
+            auto role = co_await viewer.call([](fb::game::object& who) {
+                return who.is(OBJECT_TYPE::CHARACTER) ? static_cast<character&>(who).role() : ROLE::USER;
+            });
 
-        *ch_holder = found;
+            if (role.has_value() == false || ch.hidden(role.value()))
+                co_return;
+        }
+
+        *ch_holder = ch.shared_from_this_as<character>();
         co_return;
     };
 
@@ -1243,11 +1252,10 @@ int builtin::server::builtin_mknpc(lua_State* L)
         y = (uint16_t)lua->tointeger(4);
     }
 
-    auto weak       = map->weak_from_this();
+    auto place      = lua->executor.actors.address(map);
     auto npc_holder = std::make_shared<std::shared_ptr<fb::game::npc>>();
-    auto builder    = lua->new_co_builder();
-    builder.weak    = weak;
-    builder.yield   = [=]() -> async::task<void> {
+    auto builder    = lua->new_co_builder(place);
+    builder.yield   = [=](fb::game::map&) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         auto  npc    = server.make<fb::game::npc>(*model);
         std::ignore  = npc->direction(direction);
@@ -1289,13 +1297,25 @@ int builtin::server::builtin_shutdown(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto& srv   = static_cast<fb::game::server&>(lua->executor);
-    auto  actor = std::string{};
-    if (auto ch = lua->touserdata<fb::game::character>(1))
-        actor = ch->name();
+    auto& srv = static_cast<fb::game::server&>(lua->executor);
+    auto  ch  = lua->toref<fb::game::character>(1);
+    if (ch.expired())
+    {
+        std::ignore = srv.http.post("internal", "/system/shutdown", internal_reqs::Shutdown{std::string{}});
+        return 0;
+    }
 
-    std::ignore = srv.http.post("internal", "/system/shutdown", internal_reqs::Shutdown{actor});
-    return 0;
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [&srv](fb::game::character& ch) -> async::task<void> {
+        std::ignore = srv.http.post("internal", "/system/shutdown", internal_reqs::Shutdown{ch.name()});
+        co_return;
+    };
+
+    builder.resume = []() -> async::task<int> {
+        co_return 0;
+    };
+
+    return builder.run();
 }
 
 int builtin::server::builtin_crash(lua_State* L)
@@ -1353,10 +1373,8 @@ int builtin::server::builtin_assert_alive(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::object>(1);
-
-    lua->pushboolean(obj != nullptr);
+    auto obj = lua->toref<fb::game::object>(1);
+    lua->pushboolean(obj.expired() == false);
     return 1;
 }
 
@@ -1368,8 +1386,8 @@ int builtin::server::builtin_ban(lua_State* L)
 
     auto argc = lua->argc();
 
-    auto ch = lua->touserdata<fb::game::character>(1);
-    if (ch == nullptr)
+    auto ch = lua->toref<fb::game::character>(1);
+    if (ch.expired())
     {
         lua->pushboolean(false);
         lua->pushstring("Invalid character context");
@@ -1378,19 +1396,18 @@ int builtin::server::builtin_ban(lua_State* L)
 
     auto name   = lua->tostring(2);
     auto reason = lua->tostring(3);
-    auto actor  = ch->name();
     auto days   = std::optional<uint32_t>{std::nullopt};
     if (argc >= 4 && lua->is_nil(4) == false && lua->is_number(4))
         days = static_cast<uint32_t>(lua->tointeger(4));
 
     auto success  = std::make_shared<bool>(false);
     auto error    = std::make_shared<std::string>();
-    auto builder  = lua->new_co_builder();
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         try
         {
-            auto&& resp = co_await server.ban(actor, name, reason, days);
+            auto&& resp = co_await server.ban(ch.name(), name, reason, days);
             if (resp.error == 0)
                 *success = true;
             else if (resp.error == static_cast<uint32_t>(fb::model::enum_value::ERROR_CODE::BAN_NO_PRIVILEGE))
@@ -1423,25 +1440,24 @@ int builtin::server::builtin_unban(lua_State* L)
 
     auto argc = lua->argc();
 
-    auto ch = lua->touserdata<fb::game::character>(1);
-    if (ch == nullptr)
+    auto ch = lua->toref<fb::game::character>(1);
+    if (ch.expired())
     {
         lua->pushboolean(false);
         lua->pushstring("Invalid character context");
         return 2;
     }
 
-    auto name  = lua->tostring(2);
-    auto actor = ch->name();
+    auto name = lua->tostring(2);
 
     auto success  = std::make_shared<bool>(false);
     auto error    = std::make_shared<std::string>();
-    auto builder  = lua->new_co_builder();
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         try
         {
-            auto&& resp = co_await server.unban(actor, name);
+            auto&& resp = co_await server.unban(ch.name(), name);
             if (resp.error == 0)
                 *success = true;
             else if (resp.error == static_cast<uint32_t>(fb::model::enum_value::ERROR_CODE::BAN_NO_PRIVILEGE))

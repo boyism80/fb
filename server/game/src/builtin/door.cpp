@@ -1,5 +1,6 @@
 #include <fb/game/builtin/door.h>
 
+#include <fb/actor/lua.h>
 #include <fb/game/door.h>
 #include <fb/game/server.h>
 
@@ -28,18 +29,15 @@ int builtin::door::builtin_toggle(lua_State* L)
 
     auto toggled = std::make_shared<bool>(false);
     auto opened  = std::make_shared<bool>();
-    auto map     = door->map.lock();
-    if (map == nullptr)
+    auto map     = lua->executor.actors.address(door->map.lock());
+    if (map.expired())
     {
         lua->pushnil();
         return 1;
     }
 
-    auto map_id   = map->id;
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         if (door->toggle() == false)
             co_return;
@@ -52,7 +50,7 @@ int builtin::door::builtin_toggle(lua_State* L)
                                                     door->pivot.y,
                                                     door->pivot.x + size.width,
                                                     door->pivot.y + size.height);
-        server.maps.update_map_cache(map_id, area);
+        server.maps.update_map_cache(map.id, area);
         co_return;
     };
 
@@ -79,17 +77,15 @@ int builtin::door::builtin_locked(lua_State* L)
         return 0;
 
     auto locked = std::make_shared<bool>();
-    auto map    = door->map.lock();
-    if (map == nullptr)
+    auto map    = lua->executor.actors.address(door->map.lock());
+    if (map.expired())
     {
         lua->pushnil();
         return 1;
     }
 
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
         *locked = door->locked();
         co_return;
     };
@@ -114,17 +110,15 @@ int builtin::door::builtin_lock(lua_State* L)
 
     auto value  = lua->toboolean(2);
     auto locked = std::make_shared<bool>();
-    auto map    = door->map.lock();
-    if (map == nullptr)
+    auto map    = lua->executor.actors.address(door->map.lock());
+    if (map.expired())
     {
         lua->pushnil();
         return 1;
     }
 
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
         door->lock(value);
         *locked = door->locked();
         co_return;
@@ -149,17 +143,15 @@ int builtin::door::builtin_opened(lua_State* L)
         return 0;
 
     auto opened = std::make_shared<bool>();
-    auto map    = door->map.lock();
-    if (map == nullptr)
+    auto map    = lua->executor.actors.address(door->map.lock());
+    if (map.expired())
     {
         lua->pushnil();
         return 1;
     }
 
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
         *opened = door->opened();
         co_return;
     };

@@ -8,10 +8,11 @@ using namespace fb::game::dialog;
 
 std::unique_ptr<fb::game::appearance> speaker::look(const character& viewer) const
 {
+    auto object = this->object.here();
     if (this->custom != nullptr)
         return std::make_unique<fb::game::character_appearance<>>(*this->custom);
-    else if (this->object != nullptr)
-        return fb::game::appearance_factory::create(*this->object, viewer);
+    else if (object != nullptr)
+        return fb::game::appearance_factory::create(*object, viewer);
     else if (this->model != nullptr)
         return fb::game::appearance_factory::create(*this->model, viewer);
     else
@@ -20,5 +21,6 @@ std::unique_ptr<fb::game::appearance> speaker::look(const character& viewer) con
 
 uint32_t speaker::oid() const
 {
-    return this->object != nullptr && this->object->portrait() == false ? this->object->oid() : 0xFFFFFFFD;
+    auto object = this->object.here();
+    return object != nullptr && object->portrait() == false ? object->oid() : 0xFFFFFFFD;
 }

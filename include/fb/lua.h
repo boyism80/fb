@@ -63,6 +63,13 @@ class async_executor;
 
 } // namespace fb
 
+namespace fb::actor {
+
+template <typename T>
+class ref;
+
+} // namespace fb::actor
+
 namespace fb::lua {
 
 constexpr auto DEFAULT_POOL_SIZE = 1000;
@@ -543,7 +550,16 @@ public:
         int run();
     };
 
+    template <typename T>
+    class target_builder;
+
     co_builder new_co_builder();
+
+    template <typename T>
+    [[nodiscard]] target_builder<T> new_co_builder(fb::actor::ref<T> target);
+
+    template <typename T>
+    [[nodiscard]] fb::actor::ref<T> toref(int offset);
 
 public:
     operator lua_State* () const;

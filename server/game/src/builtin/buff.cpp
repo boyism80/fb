@@ -1,3 +1,4 @@
+#include <fb/actor/lua.h>
 #include <fb/game/builtin/spell.h>
 #include <fb/game/server.h>
 #include <fb/game/spell.h>
@@ -42,11 +43,11 @@ int builtin::buff::builtin_time(lua_State* L)
 
     // The buff timer reads and extends the duration on the owner's thread.
     auto weak         = buff->weak_from_this_as<fb::game::buff>();
+    auto owner        = lua->executor.actors.address(buff->owner.lock());
     auto seconds      = argc == 1 ? 0 : lua->tointeger(2);
     auto remaining_ms = std::make_shared<int64_t>(0);
-    auto builder      = lua->new_co_builder();
-    builder.weak      = buff->owner;
-    builder.yield     = [=]() -> async::task<void> {
+    auto builder      = lua->new_co_builder(owner);
+    builder.yield     = [=](fb::game::object& owner) -> async::task<void> {
         auto locked = weak.lock();
         if (locked == nullptr)
             co_return;
@@ -57,10 +58,9 @@ int builtin::buff::builtin_time(lua_State* L)
             co_return;
         }
 
-        auto owner = locked->owner.lock();
-        if (owner != nullptr && owner->buffs.find(locked->model().id) == locked)
-            owner->buffs.renew(locked->model().id,
-                               static_cast<uint32_t>(std::clamp<lua_Integer>(seconds, 0, UINT32_MAX)));
+        if (owner.buffs.find(locked->model().id) == locked)
+            owner.buffs.renew(locked->model().id,
+                              static_cast<uint32_t>(std::clamp<lua_Integer>(seconds, 0, UINT32_MAX)));
 
         co_return;
     };

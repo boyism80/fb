@@ -1,5 +1,6 @@
 #include <fb/game/builtin/mob.h>
 
+#include <fb/actor/lua.h>
 #include <fb/game/builtin/object.h>
 #include <fb/game/mob.h>
 #include <fb/game/server.h>
@@ -32,18 +33,16 @@ int builtin::mob::builtin_target(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto mob  = lua->touserdata<fb::game::mob>(1);
-    if (mob == nullptr)
+    auto mob  = lua->toref<fb::game::mob>(1);
+    if (mob.expired())
         return 0;
 
     if (argc == 1)
     {
         auto target_holder = std::make_shared<std::shared_ptr<fb::game::life>>();
-        auto weak          = mob->weak_from_this_as<fb::game::mob>();
-        auto builder       = lua->new_co_builder();
-        builder.weak       = weak;
-        builder.yield      = [=]() -> async::task<void> {
-            *target_holder = mob->target();
+        auto builder       = lua->new_co_builder(mob);
+        builder.yield      = [=](fb::game::mob& mob) -> async::task<void> {
+            *target_holder = mob.target();
             co_return;
         };
 
@@ -60,15 +59,14 @@ int builtin::mob::builtin_target(lua_State* L)
     }
     else
     {
-        auto target   = lua->touserdata<fb::game::life>(2);
-        auto weak     = mob->weak_from_this_as<fb::game::mob>();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            if (target != nullptr)
-                mob->provoke(target);
-            else
-                mob->target(nullptr);
+        auto target   = lua->toref<fb::game::life>(2);
+        auto builder  = lua->new_co_builder(mob);
+        builder.yield = [=](fb::game::mob& mob) -> async::task<void> {
+            auto held = target.here();
+            if (held != nullptr)
+                mob.provoke(held);
+            else if (target.expired())
+                mob.target(nullptr);
 
             co_return;
         };
@@ -88,18 +86,16 @@ int builtin::mob::builtin_oblivion(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto mob  = lua->touserdata<fb::game::mob>(1);
-    if (mob == nullptr)
+    auto mob  = lua->toref<fb::game::mob>(1);
+    if (mob.expired())
         return 0;
 
     if (argc == 1)
     {
         auto oblivion_holder = std::make_shared<std::shared_ptr<fb::game::life>>();
-        auto weak            = mob->weak_from_this_as<fb::game::mob>();
-        auto builder         = lua->new_co_builder();
-        builder.weak         = weak;
-        builder.yield        = [=]() -> async::task<void> {
-            *oblivion_holder = mob->oblivion();
+        auto builder         = lua->new_co_builder(mob);
+        builder.yield        = [=](fb::game::mob& mob) -> async::task<void> {
+            *oblivion_holder = mob.oblivion();
             co_return;
         };
 
@@ -116,12 +112,13 @@ int builtin::mob::builtin_oblivion(lua_State* L)
     }
     else
     {
-        auto oblivion = lua->touserdata<fb::game::life>(2);
-        auto weak     = mob->weak_from_this_as<fb::game::mob>();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            mob->oblivion(oblivion);
+        auto oblivion = lua->toref<fb::game::life>(2);
+        auto builder  = lua->new_co_builder(mob);
+        builder.yield = [=](fb::game::mob& mob) -> async::task<void> {
+            auto held = oblivion.here();
+            if (held != nullptr || oblivion.expired())
+                mob.oblivion(held);
+
             co_return;
         };
 
@@ -140,16 +137,14 @@ int builtin::mob::builtin_owner(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto mob  = lua->touserdata<fb::game::mob>(1);
-    if (mob == nullptr)
+    auto mob  = lua->toref<fb::game::mob>(1);
+    if (mob.expired())
         return 0;
 
     auto owner_holder = std::make_shared<std::shared_ptr<fb::game::character>>();
-    auto weak         = mob->weak_from_this_as<fb::game::mob>();
-    auto builder      = lua->new_co_builder();
-    builder.weak      = weak;
-    builder.yield     = [=]() -> async::task<void> {
-        *owner_holder = mob->owner.lock();
+    auto builder      = lua->new_co_builder(mob);
+    builder.yield     = [=](fb::game::mob& mob) -> async::task<void> {
+        *owner_holder = mob.owner.lock();
         co_return;
     };
 
@@ -172,16 +167,14 @@ int builtin::mob::builtin_items(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto mob  = lua->touserdata<fb::game::mob>(1);
-    if (mob == nullptr)
+    auto mob  = lua->toref<fb::game::mob>(1);
+    if (mob.expired())
         return 0;
 
     auto buffer   = std::make_shared<fb::game::mob::item_vector_t>();
-    auto weak     = mob->weak_from_this_as<fb::game::mob>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *buffer = mob->items();
+    auto builder  = lua->new_co_builder(mob);
+    builder.yield = [=](fb::game::mob& mob) -> async::task<void> {
+        *buffer = mob.items();
         co_return;
     };
 
@@ -208,18 +201,16 @@ int builtin::mob::builtin_parts(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto mob  = lua->touserdata<fb::game::mob>(1);
-    if (mob == nullptr)
+    auto mob  = lua->toref<fb::game::mob>(1);
+    if (mob.expired())
         return 0;
 
     if (argc == 1)
     {
         auto buffer   = std::make_shared<fb::game::mob::parts_vector_t>();
-        auto weak     = mob->weak_from_this_as<fb::game::mob>();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *buffer = mob->parts();
+        auto builder  = lua->new_co_builder(mob);
+        builder.yield = [=](fb::game::mob& mob) -> async::task<void> {
+            *buffer = mob.parts();
             co_return;
         };
 
@@ -238,13 +229,14 @@ int builtin::mob::builtin_parts(lua_State* L)
     }
     else
     {
-        auto part     = lua->touserdata<fb::game::mob>(2);
+        auto part     = lua->toref<fb::game::mob>(2);
         auto result   = std::make_shared<bool>(false);
-        auto weak     = mob->weak_from_this_as<fb::game::mob>();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *result = mob->add_part(part);
+        auto builder  = lua->new_co_builder(mob);
+        builder.yield = [=](fb::game::mob& mob) -> async::task<void> {
+            auto held = part.here();
+            if (held != nullptr)
+                *result = mob.add_part(held);
+
             co_return;
         };
 
@@ -263,16 +255,14 @@ int builtin::mob::builtin_body(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto mob = lua->touserdata<fb::game::mob>(1);
-    if (mob == nullptr)
+    auto mob = lua->toref<fb::game::mob>(1);
+    if (mob.expired())
         return 0;
 
     auto body_holder = std::make_shared<std::shared_ptr<fb::game::mob>>();
-    auto weak        = mob->weak_from_this_as<fb::game::mob>();
-    auto builder     = lua->new_co_builder();
-    builder.weak     = weak;
-    builder.yield    = [=]() -> async::task<void> {
-        *body_holder = mob->body();
+    auto builder     = lua->new_co_builder(mob);
+    builder.yield    = [=](fb::game::mob& mob) -> async::task<void> {
+        *body_holder = mob.body();
         co_return;
     };
 
@@ -295,18 +285,16 @@ int builtin::mob::builtin_parts_mode(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto mob  = lua->touserdata<fb::game::mob>(1);
-    if (mob == nullptr)
+    auto mob  = lua->toref<fb::game::mob>(1);
+    if (mob.expired())
         return 0;
 
     if (argc == 1)
     {
         auto mode     = std::make_shared<MOB_PARTS_MODE>(MOB_PARTS_MODE::PARTS);
-        auto weak     = mob->weak_from_this_as<fb::game::mob>();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *mode = mob->parts_mode();
+        auto builder  = lua->new_co_builder(mob);
+        builder.yield = [=](fb::game::mob& mob) -> async::task<void> {
+            *mode = mob.parts_mode();
             co_return;
         };
 
@@ -320,11 +308,9 @@ int builtin::mob::builtin_parts_mode(lua_State* L)
     else
     {
         auto mode     = static_cast<MOB_PARTS_MODE>(lua->tointeger(2));
-        auto weak     = mob->weak_from_this_as<fb::game::mob>();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            mob->parts_mode(mode);
+        auto builder  = lua->new_co_builder(mob);
+        builder.yield = [=](fb::game::mob& mob) -> async::task<void> {
+            mob.parts_mode(mode);
             co_return;
         };
 
@@ -343,18 +329,16 @@ int builtin::mob::builtin_hide(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto mob  = lua->touserdata<fb::game::mob>(1);
-    if (mob == nullptr)
+    auto mob  = lua->toref<fb::game::mob>(1);
+    if (mob.expired())
         return 0;
 
     if (argc == 1)
     {
         auto result   = std::make_shared<bool>(false);
-        auto weak     = mob->weak_from_this_as<fb::game::mob>();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *result = mob->hidden(*mob);
+        auto builder  = lua->new_co_builder(mob);
+        builder.yield = [=](fb::game::mob& mob) -> async::task<void> {
+            *result = mob.hidden(mob);
             co_return;
         };
 
@@ -368,11 +352,9 @@ int builtin::mob::builtin_hide(lua_State* L)
     else
     {
         auto value    = lua->toboolean(2);
-        auto weak     = mob->weak_from_this_as<fb::game::mob>();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            mob->hidden(value);
+        auto builder  = lua->new_co_builder(mob);
+        builder.yield = [=](fb::game::mob& mob) -> async::task<void> {
+            mob.hidden(value);
             co_return;
         };
 

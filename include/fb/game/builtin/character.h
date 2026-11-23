@@ -156,7 +156,7 @@ struct character
     static int builtin_holyday_screen(lua_State* L);
 
 private:
-    using repair_entries    = std::vector<std::pair<std::weak_ptr<fb::game::item>, double>>;
+    using repair_entries    = std::vector<std::pair<fb::actor::ref<fb::game::item>, double>>;
     using storage_rejection = std::pair<std::string, uint32_t>;
 
     // clang-format off

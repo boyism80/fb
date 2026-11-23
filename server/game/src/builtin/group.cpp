@@ -1,5 +1,6 @@
 #include <fb/game/builtin/group.h>
 
+#include <fb/actor/lua.h>
 #include <fb/game/server.h>
 
 #include <cstdint>
@@ -163,11 +164,8 @@ int builtin::group::builtin_message(lua_State* L)
         }
     }
 
-    auto error   = std::make_shared<std::optional<std::string>>();
-    auto builder = lua->new_co_builder();
-    if (master_ch != nullptr)
-        builder.weak = master_ch->template weak_from_this_as<fb::game::character>();
-
+    auto error    = std::make_shared<std::optional<std::string>>();
+    auto builder  = lua->new_co_builder();
     builder.yield = [=]() -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         try
@@ -206,27 +204,21 @@ int builtin::group::builtin_toggle(lua_State* L)
     if (group == nullptr)
         return 0;
 
-    auto actor = lua->touserdata<fb::game::character>(2);
-    if (actor == nullptr)
+    auto actor = lua->toref<fb::game::character>(2);
+    if (actor.expired())
         return 0;
 
     auto target_name = lua->tostring(3);
     if (target_name.empty())
         return 0;
 
-    auto actor_weak = actor->weak_from_this_as<fb::game::character>();
-    auto error      = std::make_shared<std::optional<std::string>>();
-    auto builder    = lua->new_co_builder();
-    builder.weak    = actor_weak;
-    builder.yield   = [=]() -> async::task<void> {
+    auto error    = std::make_shared<std::optional<std::string>>();
+    auto builder  = lua->new_co_builder(actor);
+    builder.yield = [=](fb::game::character& actor) -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         try
         {
-            auto actor_shared = actor_weak.lock();
-            if (actor_shared == nullptr)
-                throw std::runtime_error("actor character is not alive");
-
-            co_await server.groups.toggle_member(*actor_shared, target_name);
+            co_await server.groups.toggle_member(actor, target_name);
         }
         catch (std::exception& e)
         {

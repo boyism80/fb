@@ -1,3 +1,4 @@
+#include <fb/actor/lua.h>
 #include <fb/game/builtin/model.h>
 #include <fb/game/server.h>
 #include <fb/model/model.h>
@@ -52,10 +53,9 @@ int builtin::model::item::builtin_make(lua_State* L)
     }
 
     auto object_holder = std::make_shared<decltype(object)>();
-    auto weak          = object->weak_from_this_as<fb::game::object>();
-    auto builder       = lua->new_co_builder();
-    builder.weak       = weak;
-    builder.yield      = [=]() -> async::task<void> {
+    auto target        = lua->executor.actors.address(object);
+    auto builder       = lua->new_co_builder(target);
+    builder.yield      = [=](fb::game::object&) -> async::task<void> {
         std::ignore = co_await object->map(map);
         object->position(x, y);
         *object_holder = object;

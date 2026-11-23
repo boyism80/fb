@@ -1,3 +1,4 @@
+#include <fb/actor/lua.h>
 #include <fb/game/builtin/model.h>
 #include <fb/game/server.h>
 #include <fb/model/model.h>
@@ -211,10 +212,9 @@ int builtin::model::map::builtin_clone(lua_State* L)
 
     auto source   = server.maps[model->id];
     auto holder   = std::make_shared<std::shared_ptr<fb::game::map>>();
-    auto weak     = source->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=, server = &server]() -> async::task<void> {
+    auto place    = lua->executor.actors.address(source);
+    auto builder  = lua->new_co_builder(place);
+    builder.yield = [=, server = &server](fb::game::map&) -> async::task<void> {
         *holder = server->maps.clone(source);
         co_return;
     };
@@ -251,10 +251,9 @@ int builtin::model::map::builtin_instance(lua_State* L)
     auto slot     = static_cast<uint32_t>(lua->tointeger(2));
     auto source   = server.maps[model->id];
     auto holder   = std::make_shared<std::shared_ptr<fb::game::map>>();
-    auto weak     = source->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=, server = &server]() -> async::task<void> {
+    auto place    = lua->executor.actors.address(source);
+    auto builder  = lua->new_co_builder(place);
+    builder.yield = [=, server = &server](fb::game::map&) -> async::task<void> {
         auto inst = server->maps.find(source, slot);
         if (inst == nullptr)
             inst = server->maps.create_instance(source, slot);

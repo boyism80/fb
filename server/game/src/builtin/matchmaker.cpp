@@ -1,5 +1,6 @@
 #include <fb/game/builtin/matchmaker.h>
 
+#include <fb/actor/lua.h>
 #include <fb/game/matchmaker.h>
 #include <fb/game/server.h>
 
@@ -36,16 +37,11 @@ int builtin::matchmaker::builtin_mu(lua_State* L)
         return 0;
 
     auto match_type = static_cast<uint32_t>(lua->tointeger(2));
-    auto weak       = mm->owner.weak_from_this_as<fb::game::character>();
+    auto owner      = lua->executor.actors.address(mm->owner.shared_from_this_as<fb::game::character>());
     auto mu         = std::make_shared<std::optional<double>>();
-    auto builder    = lua->new_co_builder();
-    builder.weak    = weak;
-    builder.yield   = [=]() -> async::task<void> {
-        auto self = weak.lock();
-        if (self == nullptr)
-            co_return;
-
-        auto skill = self->matchmaker.get(match_type);
+    auto builder    = lua->new_co_builder(owner);
+    builder.yield   = [=](fb::game::character& self) -> async::task<void> {
+        auto skill = self.matchmaker.get(match_type);
         if (skill.has_value())
             *mu = skill->mu;
 
@@ -75,16 +71,11 @@ int builtin::matchmaker::builtin_sigma(lua_State* L)
         return 0;
 
     auto match_type = static_cast<uint32_t>(lua->tointeger(2));
-    auto weak       = mm->owner.weak_from_this_as<fb::game::character>();
+    auto owner      = lua->executor.actors.address(mm->owner.shared_from_this_as<fb::game::character>());
     auto sigma      = std::make_shared<std::optional<double>>();
-    auto builder    = lua->new_co_builder();
-    builder.weak    = weak;
-    builder.yield   = [=]() -> async::task<void> {
-        auto self = weak.lock();
-        if (self == nullptr)
-            co_return;
-
-        auto skill = self->matchmaker.get(match_type);
+    auto builder    = lua->new_co_builder(owner);
+    builder.yield   = [=](fb::game::character& self) -> async::task<void> {
+        auto skill = self.matchmaker.get(match_type);
         if (skill.has_value())
             *sigma = skill->sigma;
 
@@ -113,16 +104,11 @@ int builtin::matchmaker::builtin_queued(lua_State* L)
     if (mm == nullptr)
         return 0;
 
-    auto weak     = mm->owner.weak_from_this_as<fb::game::character>();
+    auto owner    = lua->executor.actors.address(mm->owner.shared_from_this_as<fb::game::character>());
     auto queued   = std::make_shared<bool>(false);
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        auto self = weak.lock();
-        if (self == nullptr)
-            co_return;
-
-        *queued = self->matchmaker.queued();
+    auto builder  = lua->new_co_builder(owner);
+    builder.yield = [=](fb::game::character& self) -> async::task<void> {
+        *queued = self.matchmaker.queued();
         co_return;
     };
 
@@ -144,16 +130,11 @@ int builtin::matchmaker::builtin_ticket_id(lua_State* L)
     if (mm == nullptr)
         return 0;
 
-    auto weak      = mm->owner.weak_from_this_as<fb::game::character>();
+    auto owner     = lua->executor.actors.address(mm->owner.shared_from_this_as<fb::game::character>());
     auto ticket_id = std::make_shared<std::optional<uint64_t>>();
-    auto builder   = lua->new_co_builder();
-    builder.weak   = weak;
-    builder.yield  = [=]() -> async::task<void> {
-        auto self = weak.lock();
-        if (self == nullptr)
-            co_return;
-
-        *ticket_id = self->matchmaker.ticket_id();
+    auto builder   = lua->new_co_builder(owner);
+    builder.yield  = [=](fb::game::character& self) -> async::task<void> {
+        *ticket_id = self.matchmaker.ticket_id();
         co_return;
     };
 
@@ -179,16 +160,11 @@ int builtin::matchmaker::builtin_pending_match_id(lua_State* L)
     if (mm == nullptr)
         return 0;
 
-    auto weak             = mm->owner.weak_from_this_as<fb::game::character>();
+    auto owner            = lua->executor.actors.address(mm->owner.shared_from_this_as<fb::game::character>());
     auto pending_match_id = std::make_shared<std::optional<uint64_t>>();
-    auto builder          = lua->new_co_builder();
-    builder.weak          = weak;
-    builder.yield         = [=]() -> async::task<void> {
-        auto self = weak.lock();
-        if (self == nullptr)
-            co_return;
-
-        *pending_match_id = self->matchmaker.pending_match_id();
+    auto builder          = lua->new_co_builder(owner);
+    builder.yield         = [=](fb::game::character& self) -> async::task<void> {
+        *pending_match_id = self.matchmaker.pending_match_id();
         co_return;
     };
 
@@ -215,18 +191,13 @@ int builtin::matchmaker::builtin_enqueue(lua_State* L)
         return 0;
 
     auto match_type = static_cast<uint32_t>(lua->tointeger(2));
-    auto weak       = mm->owner.weak_from_this_as<fb::game::character>();
+    auto owner      = lua->executor.actors.address(mm->owner.shared_from_this_as<fb::game::character>());
     auto error      = std::make_shared<std::optional<std::string>>();
-    auto builder    = lua->new_co_builder();
-    builder.weak    = weak;
-    builder.yield   = [=]() -> async::task<void> {
-        auto self = weak.lock();
-        if (self == nullptr)
-            co_return;
-
+    auto builder    = lua->new_co_builder(owner);
+    builder.yield   = [=](fb::game::character& self) -> async::task<void> {
         try
         {
-            co_await self->matchmaker.enqueue(match_type);
+            co_await self.matchmaker.enqueue(match_type);
         }
         catch (const std::exception& e)
         {
@@ -256,18 +227,13 @@ int builtin::matchmaker::builtin_dequeue(lua_State* L)
     if (mm == nullptr)
         return 0;
 
-    auto weak     = mm->owner.weak_from_this_as<fb::game::character>();
+    auto owner    = lua->executor.actors.address(mm->owner.shared_from_this_as<fb::game::character>());
     auto error    = std::make_shared<std::optional<std::string>>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        auto self = weak.lock();
-        if (self == nullptr)
-            co_return;
-
+    auto builder  = lua->new_co_builder(owner);
+    builder.yield = [=](fb::game::character& self) -> async::task<void> {
         try
         {
-            co_await self->matchmaker.dequeue();
+            co_await self.matchmaker.dequeue();
         }
         catch (const std::exception& e)
         {
@@ -297,16 +263,11 @@ int builtin::matchmaker::builtin_confirm(lua_State* L)
     if (mm == nullptr)
         return 0;
 
-    auto weak     = mm->owner.weak_from_this_as<fb::game::character>();
+    auto owner    = lua->executor.actors.address(mm->owner.shared_from_this_as<fb::game::character>());
     auto error    = std::make_shared<std::optional<std::string>>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        auto self = weak.lock();
-        if (self == nullptr)
-            co_return;
-
-        auto pending = self->matchmaker.pending_match_id();
+    auto builder  = lua->new_co_builder(owner);
+    builder.yield = [=](fb::game::character& self) -> async::task<void> {
+        auto pending = self.matchmaker.pending_match_id();
         if (pending.has_value() == false)
         {
             *error = "no pending match to confirm";
@@ -315,7 +276,7 @@ int builtin::matchmaker::builtin_confirm(lua_State* L)
 
         try
         {
-            co_await self->matchmaker.confirm(pending.value());
+            co_await self.matchmaker.confirm(pending.value());
         }
         catch (const std::exception& e)
         {
@@ -345,16 +306,11 @@ int builtin::matchmaker::builtin_decline(lua_State* L)
     if (mm == nullptr)
         return 0;
 
-    auto weak     = mm->owner.weak_from_this_as<fb::game::character>();
+    auto owner    = lua->executor.actors.address(mm->owner.shared_from_this_as<fb::game::character>());
     auto error    = std::make_shared<std::optional<std::string>>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        auto self = weak.lock();
-        if (self == nullptr)
-            co_return;
-
-        auto pending = self->matchmaker.pending_match_id();
+    auto builder  = lua->new_co_builder(owner);
+    builder.yield = [=](fb::game::character& self) -> async::task<void> {
+        auto pending = self.matchmaker.pending_match_id();
         if (pending.has_value() == false)
         {
             *error = "no pending match to decline";
@@ -363,7 +319,7 @@ int builtin::matchmaker::builtin_decline(lua_State* L)
 
         try
         {
-            co_await self->matchmaker.decline(pending.value());
+            co_await self.matchmaker.decline(pending.value());
         }
         catch (const std::exception& e)
         {

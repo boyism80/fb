@@ -1,5 +1,6 @@
 #include <fb/game/builtin/map.h>
 
+#include <fb/actor/lua.h>
 #include <fb/game/item.h>
 #include <fb/game/mob.h>
 #include <fb/game/server.h>
@@ -54,12 +55,23 @@ int builtin::map::builtin_spawnable_summon(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
-    lua->pushboolean(map->spawnable_summon());
-    return 1;
+    auto value    = std::make_shared<bool>();
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        *value = map.spawnable_summon();
+        co_return;
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        lua->pushboolean(*value);
+        co_return 1;
+    };
+
+    return builder.run();
 }
 
 int builtin::map::builtin_model(lua_State* L)
@@ -68,16 +80,14 @@ int builtin::map::builtin_model(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto model_ptr = std::make_shared<const fb::model::map*>();
-    auto weak      = map->weak_from_this_as<fb::game::map>();
-    auto builder   = lua->new_co_builder();
-    builder.weak   = weak;
-    builder.yield  = [=]() -> async::task<void> {
-        *model_ptr = &map->model();
+    auto builder   = lua->new_co_builder(map);
+    builder.yield  = [=](fb::game::map& map) -> async::task<void> {
+        *model_ptr = &map.model();
         co_return;
     };
 
@@ -95,12 +105,23 @@ int builtin::map::builtin_id(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
-    lua->pushinteger(map->id);
-    return 1;
+    auto value    = std::make_shared<uint32_t>();
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        *value = map.id;
+        co_return;
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        lua->pushinteger(*value);
+        co_return 1;
+    };
+
+    return builder.run();
 }
 
 int builtin::map::builtin_active(lua_State* L)
@@ -109,12 +130,23 @@ int builtin::map::builtin_active(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
-    lua->pushboolean(map->active);
-    return 1;
+    auto value    = std::make_shared<bool>();
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        *value = map.active;
+        co_return;
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        lua->pushboolean(*value);
+        co_return 1;
+    };
+
+    return builder.run();
 }
 
 int builtin::map::builtin_width(lua_State* L)
@@ -123,16 +155,14 @@ int builtin::map::builtin_width(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto width    = std::make_shared<uint16_t>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *width = map->width();
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        *width = map.width();
         co_return;
     };
 
@@ -150,16 +180,14 @@ int builtin::map::builtin_height(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto height   = std::make_shared<uint16_t>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *height = map->height();
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        *height = map.height();
         co_return;
     };
 
@@ -177,18 +205,16 @@ int builtin::map::builtin_area(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto width    = std::make_shared<uint16_t>();
     auto height   = std::make_shared<uint16_t>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *width  = map->width();
-        *height = map->height();
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        *width  = map.width();
+        *height = map.height();
         co_return;
     };
 
@@ -207,17 +233,15 @@ int builtin::map::builtin_objects(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto type     = lua->toenum(2, OBJECT_TYPE::OBJECT);
     auto objects  = std::make_shared<std::vector<std::shared_ptr<object>>>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        for (auto& [_, obj] : map->objects)
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        for (auto& [_, obj] : map.objects)
         {
             if (obj->is(type))
                 objects->push_back(obj);
@@ -246,8 +270,8 @@ int builtin::map::builtin_nears(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     if (!lua->is_table(2))
@@ -262,11 +286,9 @@ int builtin::map::builtin_nears(lua_State* L)
 
     auto type     = lua->toenum(3, OBJECT_TYPE::OBJECT);
     auto nears    = std::make_shared<std::vector<std::shared_ptr<object>>>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *nears = map->nears(fb::model::point16_t{x, y}, type);
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        *nears = map.nears(fb::model::point16_t{x, y}, type);
         co_return;
     };
 
@@ -290,12 +312,12 @@ int builtin::map::builtin_movable(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
-    auto obj = lua->touserdata<fb::game::object>(2);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::object>(2);
+    if (obj.expired())
         return 0;
 
     auto position = fb::model::point16_t();
@@ -327,51 +349,41 @@ int builtin::map::builtin_movable(lua_State* L)
         return 1;
     }
 
-    auto weak     = obj->weak_from_this_as<fb::game::object>();
-    auto map_weak = map->weak_from_this_as<fb::game::map>();
     auto result   = std::make_shared<bool>(false);
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        auto& server = static_cast<fb::game::server&>(lua->executor);
-        auto  role   = ROLE::USER;
-        if (obj->is(OBJECT_TYPE::CHARACTER))
-            role = static_cast<character*>(obj.get())->role();
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::object& obj) -> async::task<void> {
+        auto role = ROLE::USER;
+        if (obj.is(OBJECT_TYPE::CHARACTER))
+            role = static_cast<character&>(obj).role();
 
         auto pos  = position;
         auto path = std::vector<fb::model::point16_t>();
         if (is_front)
         {
-            pos = obj->position();
+            pos = obj.position();
             for (auto i = 1; i <= step; i++)
             {
-                path.push_back(obj->front_position(i));
+                path.push_back(obj.front_position(i));
             }
         }
 
-        co_await server.threads.switching(map_weak);
+        std::ignore = co_await map.call([&](fb::game::map& target) {
+            auto ignore_objects = [](const fb::game::object&) {
+                return false;
+            };
 
-        auto map_locked = map_weak.lock();
-        if (map_locked == nullptr)
-            co_return;
+            for (auto& cell : path)
+            {
+                if (target.movable(cell, ignore_objects) == false)
+                    return;
 
-        auto ignore_objects = [](const fb::game::object&) {
-            return false;
-        };
+                pos = cell;
+            }
 
-        for (auto& cell : path)
-        {
-            if (map_locked->movable(cell, ignore_objects) == false)
-                co_return;
-
-            pos = cell;
-        }
-
-        *result = map_locked->movable(pos, [=](const auto& near_obj) -> bool {
-            return near_obj.hidden(role) == false;
+            *result = target.movable(pos, [=](const auto& near_obj) -> bool {
+                return near_obj.hidden(role) == false;
+            });
         });
-
-        co_return;
     };
 
     builder.resume = [=]() -> async::task<int> {
@@ -388,20 +400,21 @@ int builtin::map::builtin_door(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
-    auto ch = lua->touserdata<character>(2);
-    if (ch == nullptr)
+    auto ch = lua->toref<character>(2);
+    if (ch.expired())
         return 0;
 
     auto door_ptr = std::make_shared<std::shared_ptr<fb::game::door>>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *door_ptr = map->doors.find(*ch);
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        auto viewer = ch.here();
+        if (viewer != nullptr)
+            *door_ptr = map.doors.find(*viewer);
+
         co_return;
     };
 
@@ -423,17 +436,15 @@ int builtin::map::builtin_doors(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto doors    = std::make_shared<std::vector<std::shared_ptr<fb::game::door>>>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
         // The container holds one entry per door tile, so a wide door appears several times.
-        for (auto it = map->doors.cbegin(); it != map->doors.cend(); ++it)
+        for (auto it = map.doors.cbegin(); it != map.doors.cend(); ++it)
         {
             if (std::find(doors->begin(), doors->end(), it->second) == doors->end())
                 doors->push_back(it->second);
@@ -462,22 +473,20 @@ int builtin::map::builtin_contains(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
-    auto you = lua->touserdata<object>(2);
-    if (you == nullptr)
+    auto you = lua->toref<object>(2);
+    if (you.expired())
         return 0;
 
     auto result   = std::make_shared<bool>(false);
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        for (auto& [fd, obj] : map->objects)
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        for (auto& [fd, obj] : map.objects)
         {
-            if (obj == you)
+            if (you == *obj)
             {
                 *result = true;
                 break;
@@ -501,19 +510,17 @@ int builtin::map::builtin_belows(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto x        = lua->tointeger(2);
     auto y        = lua->tointeger(3);
     auto type     = lua->toenum(4, OBJECT_TYPE::OBJECT);
     auto belows   = std::make_shared<std::vector<std::shared_ptr<object>>>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        for (const auto& below : map->belows(fb::model::point16_t(x, y), type))
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        for (const auto& below : map.belows(fb::model::point16_t(x, y), type))
         {
             belows->push_back(below);
         }
@@ -543,8 +550,8 @@ int builtin::map::builtin_tile(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto map  = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map  = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto x = (uint16_t)lua->tointeger(2);
@@ -553,17 +560,15 @@ int builtin::map::builtin_tile(lua_State* L)
     if (argc >= 4)
     {
         auto value    = lua->tointeger(4);
-        auto weak     = map->weak_from_this_as<fb::game::map>();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
+        auto builder  = lua->new_co_builder(map);
+        builder.yield = [=](fb::game::map& map) -> async::task<void> {
             auto& server = static_cast<fb::game::server&>(lua->executor);
-            auto  tile   = (*map)(x, y);
+            auto  tile   = (map)(x, y);
             if (tile != nullptr)
             {
                 tile->object    = value;
                 const auto area = fb::model::area<uint16_t>(x, y, x + 1, y + 1);
-                server.maps.update_map_cache(map->id, area);
+                server.maps.update_map_cache(map.id, area);
             }
 
             co_return;
@@ -586,11 +591,9 @@ int builtin::map::builtin_tile(lua_State* L)
         };
 
         auto snapshot = std::make_shared<tile_snapshot>();
-        auto weak     = map->weak_from_this_as<fb::game::map>();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            auto tile = (*map)(x, y);
+        auto builder  = lua->new_co_builder(map);
+        builder.yield = [=](fb::game::map& map) -> async::task<void> {
+            auto tile = (map)(x, y);
             if (tile != nullptr)
             {
                 snapshot->found   = true;
@@ -623,8 +626,8 @@ int builtin::map::builtin_at(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto map  = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map  = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto x        = (uint16_t)lua->tointeger(2);
@@ -632,12 +635,10 @@ int builtin::map::builtin_at(lua_State* L)
     auto type     = lua->toenum(4, OBJECT_TYPE::OBJECT);
     auto position = fb::model::point16_t{x, y};
 
-    auto weak          = map->weak_from_this_as<fb::game::map>();
     auto result_holder = std::make_shared<std::shared_ptr<object>>(nullptr);
-    auto builder       = lua->new_co_builder();
-    builder.weak       = weak;
-    builder.yield      = [=]() -> async::task<void> {
-        auto nears = map->nears(fb::model::point16_t{x, y}, type);
+    auto builder       = lua->new_co_builder(map);
+    builder.yield      = [=](fb::game::map& map) -> async::task<void> {
+        auto nears = map.nears(fb::model::point16_t{x, y}, type);
         for (const auto& obj : nears)
         {
             if (obj->position() == position && obj->hidden() == false)
@@ -669,8 +670,8 @@ int builtin::map::builtin_block(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto map  = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map  = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto x         = (uint16_t)lua->tointeger(2);
@@ -678,14 +679,12 @@ int builtin::map::builtin_block(lua_State* L)
     auto set_block = argc >= 4;
     auto block_opt = set_block ? lua->toboolean(4) : false;
     auto result    = std::make_shared<bool>();
-    auto weak      = map->weak_from_this_as<fb::game::map>();
-    auto builder   = lua->new_co_builder();
-    builder.weak   = weak;
-    builder.yield  = [=]() -> async::task<void> {
+    auto builder   = lua->new_co_builder(map);
+    builder.yield  = [=](fb::game::map& map) -> async::task<void> {
         if (set_block)
-            *result = map->block(x, y, block_opt);
+            *result = map.block(x, y, block_opt);
         else
-            *result = map->blocked(x, y);
+            *result = map.blocked(x, y);
 
         co_return;
     };
@@ -704,8 +703,8 @@ int builtin::map::builtin_bulk_update(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     if (lua->is_table(2) == false)
@@ -722,15 +721,9 @@ int builtin::map::builtin_bulk_update(lua_State* L)
         lua->pop(1);
     }
 
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        auto map = weak.lock();
-        if (map == nullptr)
-            co_return;
-
-        map->bulk_update(oids);
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        map.bulk_update(oids);
         co_return;
     };
 
@@ -747,24 +740,33 @@ int builtin::map::builtin_instance(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     if (lua->argc() < 2 || lua->is_number(2) == false)
     {
-        lua->pushboolean(map->is_instance());
-        return 1;
+        auto instance = std::make_shared<bool>(false);
+        auto builder  = lua->new_co_builder(map);
+        builder.yield = [=](fb::game::map& map) -> async::task<void> {
+            *instance = map.is_instance();
+            co_return;
+        };
+
+        builder.resume = [=]() -> async::task<int> {
+            lua->pushboolean(*instance);
+            co_return 1;
+        };
+
+        return builder.run();
     }
 
     auto slot     = static_cast<uint32_t>(lua->tointeger(2));
     auto server   = &static_cast<fb::game::server&>(lua->executor);
     auto holder   = std::make_shared<std::shared_ptr<fb::game::map>>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        auto source = map->is_instance() ? map->source() : map->weak_from_this_as<fb::game::map>().lock();
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        auto source = map.is_instance() ? map.source() : map.weak_from_this_as<fb::game::map>().lock();
         if (source == nullptr)
             co_return;
 
@@ -794,9 +796,9 @@ int builtin::map::builtin_eq(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto left  = lua->touserdata<fb::game::map>(1);
-    auto right = lua->touserdata<fb::game::map>(2);
-    lua->pushboolean(left != nullptr && right != nullptr && left.get() == right.get());
+    auto left  = lua->toref<fb::game::map>(1);
+    auto right = lua->toref<fb::game::map>(2);
+    lua->pushboolean(left.expired() == false && right.expired() == false && left == right);
     return 1;
 }
 
@@ -806,12 +808,23 @@ int builtin::map::builtin_slot(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
-    lua->pushinteger(map->slot());
-    return 1;
+    auto value    = std::make_shared<uint32_t>();
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        *value = map.slot();
+        co_return;
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        lua->pushinteger(*value);
+        co_return 1;
+    };
+
+    return builder.run();
 }
 
 int builtin::map::builtin_clone(lua_State* L)
@@ -820,17 +833,15 @@ int builtin::map::builtin_clone(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto server   = &static_cast<fb::game::server&>(lua->executor);
     auto holder   = std::make_shared<std::shared_ptr<fb::game::map>>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        auto source = map->is_instance() ? map->source() : map->weak_from_this_as<fb::game::map>().lock();
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        auto source = map.is_instance() ? map.source() : map.weak_from_this_as<fb::game::map>().lock();
         if (source == nullptr)
             co_return;
 
@@ -856,17 +867,17 @@ int builtin::map::builtin_destroy(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto server   = &static_cast<fb::game::server&>(lua->executor);
     auto result   = std::make_shared<bool>(false);
-    auto builder  = lua->new_co_builder();
-    builder.yield = [=]() -> async::task<void> {
-        if (map->is_instance())
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        if (map.is_instance())
         {
-            co_await server->maps.destroy(map);
+            co_await server->maps.destroy(map.shared_from_this_as<fb::game::map>());
             *result = true;
         }
 
@@ -887,26 +898,25 @@ int builtin::map::builtin_kick(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
-    auto ch = lua->touserdata<fb::game::character>(2);
-    if (ch == nullptr)
+    auto ch = lua->toref<fb::game::character>(2);
+    if (ch.expired())
     {
         lua->pushboolean(false);
         return 1;
     }
 
-    auto source   = map->weak_from_this_as<fb::game::map>().lock();
     auto result   = std::make_shared<bool>(false);
-    auto builder  = lua->new_co_builder();
-    builder.weak  = ch->weak_from_this_as<fb::game::character>();
-    builder.yield = [=]() -> async::task<void> {
-        if (ch->map() != source)
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        auto source = ch.map();
+        if (source == nullptr || (map == *source) == false)
             co_return;
 
-        *result = co_await source->kick(*ch);
+        *result = co_await source->kick(ch);
     };
 
     builder.resume = [=]() -> async::task<int> {
@@ -923,8 +933,8 @@ int builtin::map::builtin_set_timer(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto interval_ms = static_cast<uint32_t>(lua->tointeger(2));
@@ -956,11 +966,9 @@ int builtin::map::builtin_set_timer(lua_State* L)
 
     auto server   = &static_cast<fb::game::server&>(lua->executor);
     auto result   = std::make_shared<std::optional<uint64_t>>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *result = co_await server->script_timers.create_or_replace(*map, name, interval_ms, path, func, repeat);
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        *result = co_await server->script_timers.create_or_replace(map, name, interval_ms, path, func, repeat);
         co_return;
     };
 
@@ -982,35 +990,33 @@ int builtin::map::builtin_cancel_timer(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto server  = &static_cast<fb::game::server&>(lua->executor);
     auto success = std::make_shared<bool>(false);
-    auto weak    = map->weak_from_this_as<fb::game::map>();
-    auto builder = lua->new_co_builder();
-    builder.weak = weak;
+    auto builder = lua->new_co_builder(map);
 
     if (lua->is_number(2))
     {
         auto id       = static_cast<uint64_t>(lua->touint64(2));
-        builder.yield = [=]() -> async::task<void> {
-            *success = server->script_timers.cancel(map->id, id);
+        builder.yield = [=](fb::game::map& map) -> async::task<void> {
+            *success = server->script_timers.cancel(map.id, id);
             co_return;
         };
     }
     else if (lua->is_string(2))
     {
         auto name     = lua->tostring(2);
-        builder.yield = [=]() -> async::task<void> {
-            *success = server->script_timers.cancel(map->id, name);
+        builder.yield = [=](fb::game::map& map) -> async::task<void> {
+            *success = server->script_timers.cancel(map.id, name);
             co_return;
         };
     }
     else
     {
-        builder.yield = [=]() -> async::task<void> {
+        builder.yield = [=](fb::game::map&) -> async::task<void> {
             *success = false;
             co_return;
         };
@@ -1030,30 +1036,38 @@ int builtin::map::builtin_timer(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     if (lua->argc() < 3)
         return 0;
 
-    auto value  = static_cast<uint32_t>(lua->tointeger(2));
-    auto type   = static_cast<TIMER_TYPE>(lua->tointeger(3));
-    auto map_id = map->id;
+    auto value    = static_cast<uint32_t>(lua->tointeger(2));
+    auto type     = static_cast<TIMER_TYPE>(lua->tointeger(3));
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [=](fb::game::map& map) -> async::task<void> {
+        auto& server = static_cast<fb::game::server&>(lua->executor);
+        auto  map_id = map.id;
+        // Filter on each character's thread: snapshot predicates must not call
+        // ch->map() (assert_thread) from the caller's thread.
+        server.characters.foreach_enqueue([value, type, map_id](auto& ch) -> async::task<void> {
+            auto ch_map = ch->map();
+            if (ch_map == nullptr || ch_map->id != map_id)
+                co_return;
 
-    auto& server = static_cast<fb::game::server&>(lua->executor);
-    // Filter on each character's thread: snapshot predicates must not call
-    // ch->map() (assert_thread) from the caller's thread.
-    server.characters.foreach_enqueue([value, type, map_id](auto& ch) -> async::task<void> {
-        auto ch_map = ch->map();
-        if (ch_map == nullptr || ch_map->id != map_id)
+            ch->timer(value, type);
             co_return;
+        });
 
-        ch->timer(value, type);
         co_return;
-    });
+    };
 
-    return 0;
+    builder.resume = []() -> async::task<int> {
+        co_return 0;
+    };
+
+    return builder.run();
 }
 
 int builtin::map::builtin_spawn_mob(lua_State* L)
@@ -1062,8 +1076,8 @@ int builtin::map::builtin_spawn_mob(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     const fb::model::mob* model = nullptr;
@@ -1125,11 +1139,9 @@ int builtin::map::builtin_spawn_mob(lua_State* L)
     auto server   = &static_cast<fb::game::server&>(lua->executor);
     auto mob_ptr  = std::make_shared<std::shared_ptr<fb::game::mob>>();
     auto model_id = model->id;
-    auto map_ptr  = map->shared_from_this_as<fb::game::map>();
-    auto weak     = map->weak_from_this_as<fb::game::map>();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [server, mob_ptr, model_id, map_ptr, x, y, direction, notify]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(map);
+    builder.yield = [server, mob_ptr, model_id, x, y, direction, notify](fb::game::map& map) -> async::task<void> {
+        auto  map_ptr   = map.shared_from_this_as<fb::game::map>();
         auto* mob_model = table::mob->find(model_id);
         if (mob_model == nullptr)
         {
@@ -1171,8 +1183,8 @@ int builtin::map::builtin_mkitem(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto map = lua->touserdata<fb::game::map>(1);
-    if (map == nullptr)
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired())
         return 0;
 
     auto name  = lua->tostring(2);
@@ -1219,13 +1231,11 @@ int builtin::map::builtin_mkitem(lua_State* L)
     }
 
     auto item_holder = std::make_shared<std::shared_ptr<fb::game::item>>();
-    auto map_ptr     = map->shared_from_this_as<fb::game::map>();
-    auto weak        = map->weak_from_this_as<fb::game::map>();
-    auto builder     = lua->new_co_builder();
-    builder.weak     = weak;
-    builder.yield    = [=]() -> async::task<void> {
-        auto& server = static_cast<fb::game::server&>(lua->executor);
-        auto  item   = model->make(server);
+    auto builder     = lua->new_co_builder(map);
+    builder.yield    = [=](fb::game::map& map) -> async::task<void> {
+        auto& server  = static_cast<fb::game::server&>(lua->executor);
+        auto  map_ptr = map.shared_from_this_as<fb::game::map>();
+        auto  item    = model->make(server);
         if (co_await item->map(map_ptr, fb::model::point16_t{x, y}, {.ground_lifetime = lifetime}) == false)
             co_return;
 

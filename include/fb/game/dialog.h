@@ -1,6 +1,7 @@
 #ifndef __DIALOG_H__
 #define __DIALOG_H__
 
+#include <fb/actor/ref.h>
 #include <fb/game/appearance.h>
 #include <fb/game/dialog_type.h>
 #include <fb/game/npc.h>
@@ -33,7 +34,7 @@ using buy_entries = std::vector<buy_entry>;
 
 struct speaker
 {
-    std::shared_ptr<fb::game::object>                 object;
+    fb::actor::ref<fb::game::object>                  object;
     const fb::model::object*                          model = nullptr;
     std::shared_ptr<fb::game::character_appearance<>> custom;
 

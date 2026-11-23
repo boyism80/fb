@@ -1,5 +1,6 @@
 #include <fb/game/builtin/life.h>
 
+#include <fb/actor/lua.h>
 #include <fb/game/builtin/object.h>
 #include <fb/game/map.h>
 #include <fb/game/server.h>
@@ -86,22 +87,17 @@ int builtin::life::builtin_message(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
-    if (obj->is(OBJECT_TYPE::CHARACTER) == false)
-        return 0;
+    auto message  = lua->tostring(2);
+    auto type     = lua->toenum(3, MESSAGE_TYPE::STATE);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        if (obj.is(OBJECT_TYPE::CHARACTER))
+            static_cast<fb::game::character&>(obj).message(message, type);
 
-    auto ch      = std::static_pointer_cast<fb::game::character>(obj);
-    auto message = lua->tostring(2);
-    auto type    = lua->toenum(3, MESSAGE_TYPE::STATE);
-
-    auto weak     = ch->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        ch->message(message, type);
         co_return;
     };
 
@@ -119,18 +115,16 @@ int builtin::life::builtin_hp(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto hp_value = std::make_shared<uint64_t>();
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *hp_value = obj->stat.hp();
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            *hp_value = obj.stat.hp();
             co_return;
         };
 
@@ -145,11 +139,9 @@ int builtin::life::builtin_hp(lua_State* L)
     {
         auto value    = lua->touint64(2);
         auto notify   = argc < 3 || lua->toboolean(3);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.hp(value, notify);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.hp(value, notify);
             co_return;
         };
 
@@ -168,18 +160,16 @@ int builtin::life::builtin_mp(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto mp_value = std::make_shared<uint64_t>();
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *mp_value = obj->stat.mp();
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            *mp_value = obj.stat.mp();
             co_return;
         };
 
@@ -194,11 +184,9 @@ int builtin::life::builtin_mp(lua_State* L)
     {
         auto value    = lua->touint64(2);
         auto notify   = argc < 3 || lua->toboolean(3);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.mp(value, notify);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.mp(value, notify);
             co_return;
         };
 
@@ -217,17 +205,15 @@ int builtin::life::builtin_heal(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto value    = lua->touint64(2);
     auto notify   = argc < 3 || lua->toboolean(3);
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        std::ignore = obj->stat.heal(value, nullptr, notify);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        std::ignore = obj.stat.heal(value, nullptr, notify);
         co_return;
     };
 
@@ -247,22 +233,22 @@ int builtin::life::builtin_damage_to(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto me   = lua->touserdata<fb::game::life>(1);
-    if (me == nullptr)
+    auto me   = lua->toref<fb::game::life>(1);
+    if (me.expired())
         return 0;
 
     auto opts     = fb::game::life::damage_opts{};
-    auto targets  = std::make_shared<fb::game::life::damage_list>();
+    auto targets  = std::vector<std::pair<fb::actor::ref<fb::game::life>, uint64_t>>();
     auto opts_idx = 0;
 
     if (argc >= 3 && lua->is_userdata<fb::game::life>(2))
     {
-        auto you = lua->touserdata<fb::game::life>(2);
-        if (you == nullptr)
+        auto you = lua->toref<fb::game::life>(2);
+        if (you.expired())
             return 0;
 
         auto value = lua->touint64(3);
-        targets->emplace_back(you, value);
+        targets.emplace_back(you, value);
         opts_idx = 4;
     }
     else if (argc >= 2 && lua_istable(L, 2))
@@ -278,7 +264,7 @@ int builtin::life::builtin_damage_to(lua_State* L)
             }
 
             lua_rawgeti(L, -1, 1);
-            auto you = lua->touserdata<fb::game::life>(-1);
+            auto you = lua->toref<fb::game::life>(-1);
             lua_pop(L, 1);
 
             lua_rawgeti(L, -1, 2);
@@ -286,10 +272,10 @@ int builtin::life::builtin_damage_to(lua_State* L)
             lua_pop(L, 1);
 
             lua_pop(L, 1);
-            if (you == nullptr)
+            if (you.expired())
                 continue;
 
-            targets->emplace_back(you, value);
+            targets.emplace_back(you, value);
         }
 
         opts_idx = 3;
@@ -337,18 +323,21 @@ int builtin::life::builtin_damage_to(lua_State* L)
         lua_pop(L, 1);
     }
 
-    if (targets->empty())
+    if (targets.empty())
         return 0;
 
-    auto weak     = me->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        auto attacker = std::static_pointer_cast<fb::game::life>(weak.lock());
-        if (attacker == nullptr)
-            co_return;
+    auto builder  = lua->new_co_builder(me);
+    builder.yield = [=](fb::game::life& me) -> async::task<void> {
+        auto list = fb::game::life::damage_list();
+        for (auto& [you, value] : targets)
+        {
+            auto target = you.here();
+            if (target != nullptr)
+                list.emplace_back(target, value);
+        }
 
-        co_await attacker->damage_to(*targets, opts);
+        if (list.empty() == false)
+            co_await me.damage_to(list, opts);
     };
 
     builder.resume = []() -> async::task<int> {
@@ -365,20 +354,14 @@ int builtin::life::builtin_damage(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto me = lua->touserdata<fb::game::life>(1);
-    if (me == nullptr)
+    auto me = lua->toref<fb::game::life>(1);
+    if (me.expired())
         return 0;
 
     auto value    = lua->touint64(2);
-    auto weak     = me->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        auto target = std::static_pointer_cast<fb::game::life>(weak.lock());
-        if (target == nullptr)
-            co_return;
-
-        co_await target->damage(value, fb::game::life::damage_opts{});
+    auto builder  = lua->new_co_builder(me);
+    builder.yield = [=](fb::game::life& me) -> async::task<void> {
+        co_await me.damage(value, fb::game::life::damage_opts{});
     };
 
     builder.resume = []() -> async::task<int> {
@@ -395,17 +378,15 @@ int builtin::life::builtin_mp_up(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto value    = lua->touint64(2);
     auto notify   = argc < 3 || lua->toboolean(3);
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        std::ignore = obj->stat.mp_up(value, nullptr, notify);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        std::ignore = obj.stat.mp_up(value, nullptr, notify);
         co_return;
     };
 
@@ -423,17 +404,15 @@ int builtin::life::builtin_mp_down(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto value    = lua->touint64(2);
     auto notify   = argc < 3 || lua->toboolean(3);
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        std::ignore = obj->stat.mp_down(value, nullptr, notify);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        std::ignore = obj.stat.mp_down(value, nullptr, notify);
         co_return;
     };
 
@@ -451,18 +430,16 @@ int builtin::life::builtin_action(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto action   = lua->tointeger(2);
     auto duration = lua->tointeger(3, static_cast<int>(DURATION::SPELL));
     auto sound    = (uint8_t)lua->tointeger(4, (uint8_t)0x00);
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        obj->action(ACTION(action), DURATION(duration), sound);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        obj.action(ACTION(action), DURATION(duration), sound);
         co_return;
     };
 
@@ -480,19 +457,17 @@ int builtin::life::builtin_spell(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (lua->is_number(2))
     {
         auto index    = (int)lua->tointeger(2);
         auto spell    = std::make_shared<std::shared_ptr<fb::game::spell>>();
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *spell = obj->spells[index];
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            *spell = obj.spells[index];
             co_return;
         };
 
@@ -511,11 +486,9 @@ int builtin::life::builtin_spell(lua_State* L)
     {
         auto name     = lua->tostring(2);
         auto spell    = std::make_shared<std::shared_ptr<fb::game::spell>>();
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *spell = obj->spells.find(name);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            *spell = obj.spells.find(name);
             co_return;
         };
 
@@ -534,11 +507,9 @@ int builtin::life::builtin_spell(lua_State* L)
     {
         auto model    = lua->touserdata<fb::model::spell>(2);
         auto spell    = std::make_shared<std::shared_ptr<fb::game::spell>>();
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *spell = obj->spells.find(*model);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            *spell = obj.spells.find(*model);
             co_return;
         };
 
@@ -566,18 +537,16 @@ int builtin::life::builtin_spells(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto buffer   = std::make_shared<std::vector<std::shared_ptr<fb::game::spell>>>();
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
         for (int i = 0; i < CONTAINER_CAPACITY; i++)
         {
-            auto spell = obj->spells[i];
+            auto spell = obj.spells[i];
             if (spell != nullptr)
                 buffer->push_back(spell);
         }
@@ -607,19 +576,17 @@ int builtin::life::builtin_cast(lua_State* L)
 
     auto argc   = lua->argc();
     auto offset = 1;
-    auto obj    = lua->touserdata<fb::game::life>(offset++);
-    if (obj == nullptr)
+    auto obj    = lua->toref<fb::game::life>(offset++);
+    if (obj.expired())
         return 0;
 
-    std::shared_ptr<fb::game::object> you;
+    auto you = fb::actor::ref<fb::game::object>();
     if (argc == 2)
-        you = std::static_pointer_cast<fb::game::object>(obj);
+        you = obj;
     else if (lua->is_userdata<fb::game::object>(offset))
-        you = std::static_pointer_cast<fb::game::object>(lua->touserdata<fb::game::object>(offset++));
-    else
-        you = nullptr;
+        you = lua->toref<fb::game::object>(offset++);
 
-    if (you == nullptr)
+    if (you.expired())
         return 0;
 
     auto name  = lua->tostring(offset++);
@@ -631,12 +598,11 @@ int builtin::life::builtin_cast(lua_State* L)
     if (spell->type == SPELL_TYPE::TARGET)
         count++;
 
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        auto map = obj->map();
-        if (map == nullptr || map->objects.contains(you) == false)
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        auto target = you.here();
+        auto map    = obj.map();
+        if (target == nullptr || map == nullptr || map->objects.contains(target) == false)
             co_return;
 
         auto path = std::format("scripts/spell/{}.lua", spell->id);
@@ -649,12 +615,7 @@ int builtin::life::builtin_cast(lua_State* L)
         x->pushobject(obj);
 
         if (spell->type == SPELL_TYPE::TARGET)
-        {
-            if (you != nullptr)
-                x->pushobject(you);
-            else
-                x->pushnil();
-        }
+            x->pushobject(target);
 
         x->pushobject(spell);
         std::ignore = co_await x->call(count);
@@ -674,18 +635,16 @@ int builtin::life::builtin_cc(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto cc_value = std::make_shared<uint32_t>();
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *cc_value = static_cast<uint32_t>(obj->cc);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            *cc_value = static_cast<uint32_t>(obj.cc);
             co_return;
         };
 
@@ -699,11 +658,9 @@ int builtin::life::builtin_cc(lua_State* L)
     else
     {
         auto cc       = static_cast<CROWD_CONTROL>(lua->tointeger(2));
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->cc.set(cc);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.cc.set(cc);
             co_return;
         };
 
@@ -722,18 +679,16 @@ int builtin::life::builtin_add_cc(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto cc_value = std::make_shared<uint32_t>();
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *cc_value = static_cast<uint32_t>(obj->cc);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            *cc_value = static_cast<uint32_t>(obj.cc);
             co_return;
         };
 
@@ -747,11 +702,9 @@ int builtin::life::builtin_add_cc(lua_State* L)
     else
     {
         auto cc       = static_cast<CROWD_CONTROL>(lua->tointeger(2));
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            std::ignore = obj->cc.add(cc);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            std::ignore = obj.cc.add(cc);
             co_return;
         };
 
@@ -770,16 +723,14 @@ int builtin::life::builtin_remove_cc(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto cc       = static_cast<CROWD_CONTROL>(lua->tointeger(2));
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        std::ignore = obj->cc.remove(cc);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        std::ignore = obj.cc.remove(cc);
         co_return;
     };
 
@@ -797,16 +748,14 @@ int builtin::life::builtin_attack(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto duration = lua->toenum(2, DURATION::ATTACK);
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        co_await obj->attack(duration);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        co_await obj.attack(duration);
         co_return;
     };
 
@@ -824,18 +773,16 @@ int builtin::life::builtin_damage_rate(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto damage_rate_value = std::make_shared<uint32_t>();
-        auto weak              = obj->weak_from_this();
-        auto builder           = lua->new_co_builder();
-        builder.weak           = weak;
-        builder.yield          = [=]() -> async::task<void> {
-            *damage_rate_value = obj->damage_rate();
+        auto builder           = lua->new_co_builder(obj);
+        builder.yield          = [=](fb::game::life& obj) -> async::task<void> {
+            *damage_rate_value = obj.damage_rate();
             co_return;
         };
 
@@ -849,11 +796,9 @@ int builtin::life::builtin_damage_rate(lua_State* L)
     else
     {
         auto value    = lua->tointeger(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->damage_rate(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.damage_rate(value);
             co_return;
         };
 
@@ -872,18 +817,16 @@ int builtin::life::builtin_damage_derate(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto damage_derate_value = std::make_shared<uint32_t>();
-        auto weak                = obj->weak_from_this();
-        auto builder             = lua->new_co_builder();
-        builder.weak             = weak;
-        builder.yield            = [=]() -> async::task<void> {
-            *damage_derate_value = obj->damage_derate();
+        auto builder             = lua->new_co_builder(obj);
+        builder.yield            = [=](fb::game::life& obj) -> async::task<void> {
+            *damage_derate_value = obj.damage_derate();
             co_return;
         };
 
@@ -897,11 +840,9 @@ int builtin::life::builtin_damage_derate(lua_State* L)
     else
     {
         auto value    = lua->tointeger(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->damage_derate(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.damage_derate(value);
             co_return;
         };
 
@@ -920,18 +861,16 @@ int builtin::life::builtin_skill_damage_rate(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto skill_damage_rate_value = std::make_shared<uint32_t>();
-        auto weak                    = obj->weak_from_this();
-        auto builder                 = lua->new_co_builder();
-        builder.weak                 = weak;
-        builder.yield                = [=]() -> async::task<void> {
-            *skill_damage_rate_value = obj->skill_damage_rate();
+        auto builder                 = lua->new_co_builder(obj);
+        builder.yield                = [=](fb::game::life& obj) -> async::task<void> {
+            *skill_damage_rate_value = obj.skill_damage_rate();
             co_return;
         };
 
@@ -945,11 +884,9 @@ int builtin::life::builtin_skill_damage_rate(lua_State* L)
     else
     {
         auto value    = lua->tointeger(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->skill_damage_rate(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.skill_damage_rate(value);
             co_return;
         };
 
@@ -968,18 +905,16 @@ int builtin::life::builtin_paralysis(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto paralysis_value = std::make_shared<bool>();
-        auto weak            = obj->weak_from_this();
-        auto builder         = lua->new_co_builder();
-        builder.weak         = weak;
-        builder.yield        = [=]() -> async::task<void> {
-            *paralysis_value = obj->paralysis();
+        auto builder         = lua->new_co_builder(obj);
+        builder.yield        = [=](fb::game::life& obj) -> async::task<void> {
+            *paralysis_value = obj.paralysis();
             co_return;
         };
 
@@ -993,11 +928,9 @@ int builtin::life::builtin_paralysis(lua_State* L)
     else
     {
         auto value    = lua->toboolean(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->paralysis(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.paralysis(value);
             co_return;
         };
 
@@ -1016,18 +949,16 @@ int builtin::life::builtin_invincible(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto invincible_value = std::make_shared<bool>();
-        auto weak             = obj->weak_from_this();
-        auto builder          = lua->new_co_builder();
-        builder.weak          = weak;
-        builder.yield         = [=]() -> async::task<void> {
-            *invincible_value = obj->invincible();
+        auto builder          = lua->new_co_builder(obj);
+        builder.yield         = [=](fb::game::life& obj) -> async::task<void> {
+            *invincible_value = obj.invincible();
             co_return;
         };
 
@@ -1041,11 +972,9 @@ int builtin::life::builtin_invincible(lua_State* L)
     else
     {
         auto value    = lua->toboolean(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->invincible(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.invincible(value);
             co_return;
         };
 
@@ -1064,18 +993,16 @@ int builtin::life::builtin_cover(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto cover_value = std::make_shared<bool>();
-        auto weak        = obj->weak_from_this();
-        auto builder     = lua->new_co_builder();
-        builder.weak     = weak;
-        builder.yield    = [=]() -> async::task<void> {
-            *cover_value = obj->cover();
+        auto builder     = lua->new_co_builder(obj);
+        builder.yield    = [=](fb::game::life& obj) -> async::task<void> {
+            *cover_value = obj.cover();
             co_return;
         };
 
@@ -1089,11 +1016,9 @@ int builtin::life::builtin_cover(lua_State* L)
     else
     {
         auto value    = lua->toboolean(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->cover(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.cover(value);
             co_return;
         };
 
@@ -1112,18 +1037,16 @@ int builtin::life::builtin_delirious(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto delirious_value = std::make_shared<bool>();
-        auto weak            = obj->weak_from_this();
-        auto builder         = lua->new_co_builder();
-        builder.weak         = weak;
-        builder.yield        = [=]() -> async::task<void> {
-            *delirious_value = obj->delirious();
+        auto builder         = lua->new_co_builder(obj);
+        builder.yield        = [=](fb::game::life& obj) -> async::task<void> {
+            *delirious_value = obj.delirious();
             co_return;
         };
 
@@ -1137,11 +1060,9 @@ int builtin::life::builtin_delirious(lua_State* L)
     else
     {
         auto value    = lua->toboolean(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->delirious(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.delirious(value);
             co_return;
         };
 
@@ -1160,16 +1081,14 @@ int builtin::life::builtin_base_hp(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto value    = std::make_shared<uint64_t>();
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *value = obj->stat.base_hp();
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        *value = obj.stat.base_hp();
         co_return;
     };
 
@@ -1188,18 +1107,16 @@ int builtin::life::builtin_buff_hp(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto buff_hp_value = std::make_shared<int64_t>();
-        auto weak          = obj->weak_from_this();
-        auto builder       = lua->new_co_builder();
-        builder.weak       = weak;
-        builder.yield      = [=]() -> async::task<void> {
-            *buff_hp_value = obj->stat.buff_hp();
+        auto builder       = lua->new_co_builder(obj);
+        builder.yield      = [=](fb::game::life& obj) -> async::task<void> {
+            *buff_hp_value = obj.stat.buff_hp();
             co_return;
         };
 
@@ -1213,11 +1130,9 @@ int builtin::life::builtin_buff_hp(lua_State* L)
     else
     {
         auto value    = lua->toint64(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_hp(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_hp(value);
             co_return;
         };
 
@@ -1236,18 +1151,16 @@ int builtin::life::builtin_buff_hp_percent(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto value    = std::make_shared<float>();
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *value = obj->stat.buff_hp_percent();
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            *value = obj.stat.buff_hp_percent();
             co_return;
         };
 
@@ -1261,11 +1174,9 @@ int builtin::life::builtin_buff_hp_percent(lua_State* L)
     else
     {
         auto value    = static_cast<float>(lua_tonumber(L, 2));
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_hp_percent(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_hp_percent(value);
             co_return;
         };
 
@@ -1283,16 +1194,14 @@ int builtin::life::builtin_maxhp(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto maxhp_value = std::make_shared<uint64_t>();
-    auto weak        = obj->weak_from_this();
-    auto builder     = lua->new_co_builder();
-    builder.weak     = weak;
-    builder.yield    = [=]() -> async::task<void> {
-        *maxhp_value = obj->stat.maxhp();
+    auto builder     = lua->new_co_builder(obj);
+    builder.yield    = [=](fb::game::life& obj) -> async::task<void> {
+        *maxhp_value = obj.stat.maxhp();
         co_return;
     };
 
@@ -1310,16 +1219,14 @@ int builtin::life::builtin_base_mp(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto base_mp_value = std::make_shared<uint64_t>();
-    auto weak          = obj->weak_from_this();
-    auto builder       = lua->new_co_builder();
-    builder.weak       = weak;
-    builder.yield      = [=]() -> async::task<void> {
-        *base_mp_value = obj->stat.base_mp();
+    auto builder       = lua->new_co_builder(obj);
+    builder.yield      = [=](fb::game::life& obj) -> async::task<void> {
+        *base_mp_value = obj.stat.base_mp();
         co_return;
     };
 
@@ -1338,18 +1245,16 @@ int builtin::life::builtin_buff_mp(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto buff_mp_value = std::make_shared<int64_t>();
-        auto weak          = obj->weak_from_this();
-        auto builder       = lua->new_co_builder();
-        builder.weak       = weak;
-        builder.yield      = [=]() -> async::task<void> {
-            *buff_mp_value = obj->stat.buff_mp();
+        auto builder       = lua->new_co_builder(obj);
+        builder.yield      = [=](fb::game::life& obj) -> async::task<void> {
+            *buff_mp_value = obj.stat.buff_mp();
             co_return;
         };
 
@@ -1363,11 +1268,9 @@ int builtin::life::builtin_buff_mp(lua_State* L)
     else
     {
         auto value    = lua->toint64(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_mp(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_mp(value);
             co_return;
         };
 
@@ -1386,18 +1289,16 @@ int builtin::life::builtin_buff_mp_percent(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto value    = std::make_shared<float>();
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *value = obj->stat.buff_mp_percent();
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            *value = obj.stat.buff_mp_percent();
             co_return;
         };
 
@@ -1411,11 +1312,9 @@ int builtin::life::builtin_buff_mp_percent(lua_State* L)
     else
     {
         auto value    = static_cast<float>(lua_tonumber(L, 2));
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_mp_percent(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_mp_percent(value);
             co_return;
         };
 
@@ -1433,16 +1332,14 @@ int builtin::life::builtin_maxmp(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto maxmp_value = std::make_shared<uint64_t>();
-    auto weak        = obj->weak_from_this();
-    auto builder     = lua->new_co_builder();
-    builder.weak     = weak;
-    builder.yield    = [=]() -> async::task<void> {
-        *maxmp_value = obj->stat.maxmp();
+    auto builder     = lua->new_co_builder(obj);
+    builder.yield    = [=](fb::game::life& obj) -> async::task<void> {
+        *maxmp_value = obj.stat.maxmp();
         co_return;
     };
 
@@ -1460,16 +1357,14 @@ int builtin::life::builtin_base_str(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto base_str_value = std::make_shared<uint8_t>();
-    auto weak           = obj->weak_from_this();
-    auto builder        = lua->new_co_builder();
-    builder.weak        = weak;
-    builder.yield       = [=]() -> async::task<void> {
-        *base_str_value = obj->stat.base_str();
+    auto builder        = lua->new_co_builder(obj);
+    builder.yield       = [=](fb::game::life& obj) -> async::task<void> {
+        *base_str_value = obj.stat.base_str();
         co_return;
     };
 
@@ -1488,18 +1383,16 @@ int builtin::life::builtin_buff_str(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto buff_str_value = std::make_shared<uint8_t>();
-        auto weak           = obj->weak_from_this();
-        auto builder        = lua->new_co_builder();
-        builder.weak        = weak;
-        builder.yield       = [=]() -> async::task<void> {
-            *buff_str_value = obj->stat.buff_str();
+        auto builder        = lua->new_co_builder(obj);
+        builder.yield       = [=](fb::game::life& obj) -> async::task<void> {
+            *buff_str_value = obj.stat.buff_str();
             co_return;
         };
 
@@ -1513,11 +1406,9 @@ int builtin::life::builtin_buff_str(lua_State* L)
     else
     {
         auto value    = lua->tointeger(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_str(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_str(value);
             co_return;
         };
 
@@ -1535,16 +1426,14 @@ int builtin::life::builtin_str(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto str_value = std::make_shared<uint8_t>();
-    auto weak      = obj->weak_from_this();
-    auto builder   = lua->new_co_builder();
-    builder.weak   = weak;
-    builder.yield  = [=]() -> async::task<void> {
-        *str_value = obj->stat.str();
+    auto builder   = lua->new_co_builder(obj);
+    builder.yield  = [=](fb::game::life& obj) -> async::task<void> {
+        *str_value = obj.stat.str();
         co_return;
     };
 
@@ -1562,16 +1451,14 @@ int builtin::life::builtin_base_dex(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto base_dex_value = std::make_shared<uint8_t>();
-    auto weak           = obj->weak_from_this();
-    auto builder        = lua->new_co_builder();
-    builder.weak        = weak;
-    builder.yield       = [=]() -> async::task<void> {
-        *base_dex_value = obj->stat.base_dex();
+    auto builder        = lua->new_co_builder(obj);
+    builder.yield       = [=](fb::game::life& obj) -> async::task<void> {
+        *base_dex_value = obj.stat.base_dex();
         co_return;
     };
 
@@ -1590,18 +1477,16 @@ int builtin::life::builtin_buff_dex(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto buff_dex_value = std::make_shared<uint8_t>();
-        auto weak           = obj->weak_from_this();
-        auto builder        = lua->new_co_builder();
-        builder.weak        = weak;
-        builder.yield       = [=]() -> async::task<void> {
-            *buff_dex_value = obj->stat.buff_dex();
+        auto builder        = lua->new_co_builder(obj);
+        builder.yield       = [=](fb::game::life& obj) -> async::task<void> {
+            *buff_dex_value = obj.stat.buff_dex();
             co_return;
         };
 
@@ -1615,11 +1500,9 @@ int builtin::life::builtin_buff_dex(lua_State* L)
     else
     {
         auto value    = lua->tointeger(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_dex(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_dex(value);
             co_return;
         };
 
@@ -1637,16 +1520,14 @@ int builtin::life::builtin_dex(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto dex_value = std::make_shared<uint8_t>();
-    auto weak      = obj->weak_from_this();
-    auto builder   = lua->new_co_builder();
-    builder.weak   = weak;
-    builder.yield  = [=]() -> async::task<void> {
-        *dex_value = obj->stat.dex();
+    auto builder   = lua->new_co_builder(obj);
+    builder.yield  = [=](fb::game::life& obj) -> async::task<void> {
+        *dex_value = obj.stat.dex();
         co_return;
     };
 
@@ -1664,16 +1545,14 @@ int builtin::life::builtin_base_int(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto base_int_value = std::make_shared<uint8_t>();
-    auto weak           = obj->weak_from_this();
-    auto builder        = lua->new_co_builder();
-    builder.weak        = weak;
-    builder.yield       = [=]() -> async::task<void> {
-        *base_int_value = obj->stat.base_int();
+    auto builder        = lua->new_co_builder(obj);
+    builder.yield       = [=](fb::game::life& obj) -> async::task<void> {
+        *base_int_value = obj.stat.base_int();
         co_return;
     };
 
@@ -1692,18 +1571,16 @@ int builtin::life::builtin_buff_int(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto buff_int_value = std::make_shared<uint8_t>();
-        auto weak           = obj->weak_from_this();
-        auto builder        = lua->new_co_builder();
-        builder.weak        = weak;
-        builder.yield       = [=]() -> async::task<void> {
-            *buff_int_value = obj->stat.buff_int();
+        auto builder        = lua->new_co_builder(obj);
+        builder.yield       = [=](fb::game::life& obj) -> async::task<void> {
+            *buff_int_value = obj.stat.buff_int();
             co_return;
         };
 
@@ -1717,11 +1594,9 @@ int builtin::life::builtin_buff_int(lua_State* L)
     else
     {
         auto value    = lua->tointeger(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_int(value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_int(value);
             co_return;
         };
 
@@ -1739,16 +1614,14 @@ int builtin::life::builtin_intelligence(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto intelligence_value = std::make_shared<uint8_t>();
-    auto weak               = obj->weak_from_this();
-    auto builder            = lua->new_co_builder();
-    builder.weak            = weak;
-    builder.yield           = [=]() -> async::task<void> {
-        *intelligence_value = obj->stat.intelligence();
+    auto builder            = lua->new_co_builder(obj);
+    builder.yield           = [=](fb::game::life& obj) -> async::task<void> {
+        *intelligence_value = obj.stat.intelligence();
         co_return;
     };
 
@@ -1766,16 +1639,14 @@ int builtin::life::builtin_base_phydef(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto base_phydef_value = std::make_shared<int32_t>();
-    auto weak              = obj->weak_from_this();
-    auto builder           = lua->new_co_builder();
-    builder.weak           = weak;
-    builder.yield          = [=]() -> async::task<void> {
-        *base_phydef_value = obj->stat.base_phydef();
+    auto builder           = lua->new_co_builder(obj);
+    builder.yield          = [=](fb::game::life& obj) -> async::task<void> {
+        *base_phydef_value = obj.stat.base_phydef();
         co_return;
     };
 
@@ -1794,18 +1665,16 @@ int builtin::life::builtin_buff_phydef(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto buff_phydef_value = std::make_shared<int32_t>();
-        auto weak              = obj->weak_from_this();
-        auto builder           = lua->new_co_builder();
-        builder.weak           = weak;
-        builder.yield          = [=]() -> async::task<void> {
-            *buff_phydef_value = obj->stat.buff_phydef();
+        auto builder           = lua->new_co_builder(obj);
+        builder.yield          = [=](fb::game::life& obj) -> async::task<void> {
+            *buff_phydef_value = obj.stat.buff_phydef();
             co_return;
         };
 
@@ -1819,11 +1688,9 @@ int builtin::life::builtin_buff_phydef(lua_State* L)
     else
     {
         auto value    = lua->tointeger(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_phydef(static_cast<int32_t>(value));
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_phydef(static_cast<int32_t>(value));
             co_return;
         };
 
@@ -1841,16 +1708,14 @@ int builtin::life::builtin_phydef(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto phydef_value = std::make_shared<int8_t>();
-    auto weak         = obj->weak_from_this();
-    auto builder      = lua->new_co_builder();
-    builder.weak      = weak;
-    builder.yield     = [=]() -> async::task<void> {
-        *phydef_value = obj->stat.phydef();
+    auto builder      = lua->new_co_builder(obj);
+    builder.yield     = [=](fb::game::life& obj) -> async::task<void> {
+        *phydef_value = obj.stat.phydef();
         co_return;
     };
 
@@ -1868,16 +1733,14 @@ int builtin::life::builtin_base_magdef(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto base_magdef_value = std::make_shared<int32_t>();
-    auto weak              = obj->weak_from_this();
-    auto builder           = lua->new_co_builder();
-    builder.weak           = weak;
-    builder.yield          = [=]() -> async::task<void> {
-        *base_magdef_value = obj->stat.base_magdef();
+    auto builder           = lua->new_co_builder(obj);
+    builder.yield          = [=](fb::game::life& obj) -> async::task<void> {
+        *base_magdef_value = obj.stat.base_magdef();
         co_return;
     };
 
@@ -1896,18 +1759,16 @@ int builtin::life::builtin_buff_magdef(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto buff_magdef_value = std::make_shared<int32_t>();
-        auto weak              = obj->weak_from_this();
-        auto builder           = lua->new_co_builder();
-        builder.weak           = weak;
-        builder.yield          = [=]() -> async::task<void> {
-            *buff_magdef_value = obj->stat.buff_magdef();
+        auto builder           = lua->new_co_builder(obj);
+        builder.yield          = [=](fb::game::life& obj) -> async::task<void> {
+            *buff_magdef_value = obj.stat.buff_magdef();
             co_return;
         };
 
@@ -1921,11 +1782,9 @@ int builtin::life::builtin_buff_magdef(lua_State* L)
     else
     {
         auto value    = lua->tointeger(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_magdef(static_cast<int32_t>(value));
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_magdef(static_cast<int32_t>(value));
             co_return;
         };
 
@@ -1943,16 +1802,14 @@ int builtin::life::builtin_magdef(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto magdef_value = std::make_shared<int8_t>();
-    auto weak         = obj->weak_from_this();
-    auto builder      = lua->new_co_builder();
-    builder.weak      = weak;
-    builder.yield     = [=]() -> async::task<void> {
-        *magdef_value = obj->stat.magdef();
+    auto builder      = lua->new_co_builder(obj);
+    builder.yield     = [=](fb::game::life& obj) -> async::task<void> {
+        *magdef_value = obj.stat.magdef();
         co_return;
     };
 
@@ -1970,16 +1827,14 @@ int builtin::life::builtin_base_dam(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto base_dam_value = std::make_shared<uint8_t>();
-    auto weak           = obj->weak_from_this();
-    auto builder        = lua->new_co_builder();
-    builder.weak        = weak;
-    builder.yield       = [=]() -> async::task<void> {
-        *base_dam_value = obj->stat.base_dam();
+    auto builder        = lua->new_co_builder(obj);
+    builder.yield       = [=](fb::game::life& obj) -> async::task<void> {
+        *base_dam_value = obj.stat.base_dam();
         co_return;
     };
 
@@ -1998,18 +1853,16 @@ int builtin::life::builtin_buff_dam(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto buff_dam_value = std::make_shared<int32_t>();
-        auto weak           = obj->weak_from_this();
-        auto builder        = lua->new_co_builder();
-        builder.weak        = weak;
-        builder.yield       = [=]() -> async::task<void> {
-            *buff_dam_value = obj->stat.buff_dam();
+        auto builder        = lua->new_co_builder(obj);
+        builder.yield       = [=](fb::game::life& obj) -> async::task<void> {
+            *buff_dam_value = obj.stat.buff_dam();
             co_return;
         };
 
@@ -2023,11 +1876,9 @@ int builtin::life::builtin_buff_dam(lua_State* L)
     else
     {
         auto value    = lua->tointeger(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_dam(static_cast<int32_t>(value));
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_dam(static_cast<int32_t>(value));
             co_return;
         };
 
@@ -2045,16 +1896,14 @@ int builtin::life::builtin_dam(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto dam_value = std::make_shared<int8_t>();
-    auto weak      = obj->weak_from_this();
-    auto builder   = lua->new_co_builder();
-    builder.weak   = weak;
-    builder.yield  = [=]() -> async::task<void> {
-        *dam_value = obj->stat.dam();
+    auto builder   = lua->new_co_builder(obj);
+    builder.yield  = [=](fb::game::life& obj) -> async::task<void> {
+        *dam_value = obj.stat.dam();
         co_return;
     };
 
@@ -2072,16 +1921,14 @@ int builtin::life::builtin_base_hit(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto base_hit_value = std::make_shared<uint8_t>();
-    auto weak           = obj->weak_from_this();
-    auto builder        = lua->new_co_builder();
-    builder.weak        = weak;
-    builder.yield       = [=]() -> async::task<void> {
-        *base_hit_value = obj->stat.base_hit();
+    auto builder        = lua->new_co_builder(obj);
+    builder.yield       = [=](fb::game::life& obj) -> async::task<void> {
+        *base_hit_value = obj.stat.base_hit();
         co_return;
     };
 
@@ -2100,18 +1947,16 @@ int builtin::life::builtin_buff_hit(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto buff_hit_value = std::make_shared<int32_t>();
-        auto weak           = obj->weak_from_this();
-        auto builder        = lua->new_co_builder();
-        builder.weak        = weak;
-        builder.yield       = [=]() -> async::task<void> {
-            *buff_hit_value = obj->stat.buff_hit();
+        auto builder        = lua->new_co_builder(obj);
+        builder.yield       = [=](fb::game::life& obj) -> async::task<void> {
+            *buff_hit_value = obj.stat.buff_hit();
             co_return;
         };
 
@@ -2125,11 +1970,9 @@ int builtin::life::builtin_buff_hit(lua_State* L)
     else
     {
         auto value    = lua->tointeger(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_hit(static_cast<int32_t>(value));
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_hit(static_cast<int32_t>(value));
             co_return;
         };
 
@@ -2147,16 +1990,14 @@ int builtin::life::builtin_hit(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto hit_value = std::make_shared<int8_t>();
-    auto weak      = obj->weak_from_this();
-    auto builder   = lua->new_co_builder();
-    builder.weak   = weak;
-    builder.yield  = [=]() -> async::task<void> {
-        *hit_value = obj->stat.hit();
+    auto builder   = lua->new_co_builder(obj);
+    builder.yield  = [=](fb::game::life& obj) -> async::task<void> {
+        *hit_value = obj.stat.hit();
         co_return;
     };
 
@@ -2174,16 +2015,14 @@ int builtin::life::builtin_base_speed(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto base_speed_value = std::make_shared<uint8_t>();
-    auto weak             = obj->weak_from_this();
-    auto builder          = lua->new_co_builder();
-    builder.weak          = weak;
-    builder.yield         = [=]() -> async::task<void> {
-        *base_speed_value = obj->stat.base_speed();
+    auto builder          = lua->new_co_builder(obj);
+    builder.yield         = [=](fb::game::life& obj) -> async::task<void> {
+        *base_speed_value = obj.stat.base_speed();
         co_return;
     };
 
@@ -2202,18 +2041,16 @@ int builtin::life::builtin_buff_speed(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     if (argc == 1)
     {
         auto buff_speed_value = std::make_shared<int32_t>();
-        auto weak             = obj->weak_from_this();
-        auto builder          = lua->new_co_builder();
-        builder.weak          = weak;
-        builder.yield         = [=]() -> async::task<void> {
-            *buff_speed_value = obj->stat.buff_speed();
+        auto builder          = lua->new_co_builder(obj);
+        builder.yield         = [=](fb::game::life& obj) -> async::task<void> {
+            *buff_speed_value = obj.stat.buff_speed();
             co_return;
         };
 
@@ -2227,11 +2064,9 @@ int builtin::life::builtin_buff_speed(lua_State* L)
     else
     {
         auto value    = lua->tointeger(2);
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_speed(static_cast<int32_t>(value));
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_speed(static_cast<int32_t>(value));
             co_return;
         };
 
@@ -2249,16 +2084,14 @@ int builtin::life::builtin_speed(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto speed_value = std::make_shared<uint8_t>();
-    auto weak        = obj->weak_from_this();
-    auto builder     = lua->new_co_builder();
-    builder.weak     = weak;
-    builder.yield    = [=]() -> async::task<void> {
-        *speed_value = obj->stat.speed();
+    auto builder     = lua->new_co_builder(obj);
+    builder.yield    = [=](fb::game::life& obj) -> async::task<void> {
+        *speed_value = obj.stat.speed();
         co_return;
     };
 
@@ -2276,19 +2109,15 @@ int builtin::life::builtin_normal_attack_damage(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
-
-    obj->assert_thread();
 
     auto size     = lua->toenum(2, MOB_SIZE::SMALL);
     auto damage   = std::make_shared<uint64_t>();
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *damage = obj->normal_attack_damage(size);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        *damage = obj.normal_attack_damage(size);
         co_return;
     };
 
@@ -2307,17 +2136,15 @@ int builtin::life::builtin_update(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto level    = argc >= 2 ? lua->toenum(2, UPDATE_STATE_LEVEL::HP_MP | UPDATE_STATE_LEVEL::BASED)
                               : UPDATE_STATE_LEVEL::HP_MP | UPDATE_STATE_LEVEL::BASED;
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        obj->update(level);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        obj.update(level);
         co_return;
     };
 
@@ -2334,17 +2161,15 @@ int builtin::life::builtin_base_resist(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto type     = static_cast<RESIST>(lua->tointeger(2));
     auto value    = std::make_shared<float>();
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *value = obj->stat.base_resist(type);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        *value = obj.stat.base_resist(type);
         co_return;
     };
 
@@ -2363,19 +2188,17 @@ int builtin::life::builtin_buff_resist(lua_State* L)
         return 0;
 
     auto argc = lua->argc();
-    auto obj  = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto type = static_cast<RESIST>(lua->tointeger(2));
     if (argc == 2)
     {
         auto value    = std::make_shared<float>();
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            *value = obj->stat.buff_resist(type);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            *value = obj.stat.buff_resist(type);
             co_return;
         };
 
@@ -2389,11 +2212,9 @@ int builtin::life::builtin_buff_resist(lua_State* L)
     else
     {
         auto value    = static_cast<float>(lua_tonumber(L, 3));
-        auto weak     = obj->weak_from_this();
-        auto builder  = lua->new_co_builder();
-        builder.weak  = weak;
-        builder.yield = [=]() -> async::task<void> {
-            obj->stat.buff_resist(type, value);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.stat.buff_resist(type, value);
             co_return;
         };
 
@@ -2411,17 +2232,15 @@ int builtin::life::builtin_resist(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto obj = lua->touserdata<fb::game::life>(1);
-    if (obj == nullptr)
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
         return 0;
 
     auto type     = static_cast<RESIST>(lua->tointeger(2));
     auto value    = std::make_shared<float>();
-    auto weak     = obj->weak_from_this();
-    auto builder  = lua->new_co_builder();
-    builder.weak  = weak;
-    builder.yield = [=]() -> async::task<void> {
-        *value = obj->stat.resist(type);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        *value = obj.stat.resist(type);
         co_return;
     };
 

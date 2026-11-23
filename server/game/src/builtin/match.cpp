@@ -1,5 +1,6 @@
 #include <fb/game/builtin/match.h>
 
+#include <fb/actor/lua.h>
 #include <fb/game/character.h>
 #include <fb/game/match.h>
 #include <fb/game/server.h>
@@ -239,17 +240,27 @@ int builtin::match::builtin_team(lua_State* L)
     if (session == nullptr)
         return 0;
 
-    auto ch = lua->touserdata<fb::game::character>(2);
-    if (ch == nullptr)
+    auto ch = lua->toref<fb::game::character>(2);
+    if (ch.expired())
         return 0;
 
-    auto team = session->find(*ch);
-    if (team == nullptr)
-        lua->pushnil();
-    else
-        lua->pushobject(*team);
+    auto team     = std::make_shared<std::shared_ptr<fb::game::match::team>>();
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        *team = session->find(ch);
+        co_return;
+    };
 
-    return 1;
+    builder.resume = [=]() -> async::task<int> {
+        if (*team == nullptr)
+            lua->pushnil();
+        else
+            lua->pushobject(**team);
+
+        co_return 1;
+    };
+
+    return builder.run();
 }
 
 int builtin::match::builtin_teams(lua_State* L)
