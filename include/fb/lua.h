@@ -534,19 +534,17 @@ public:
         friend class context;
 
     private:
-        context&            _lua;
-        fb::async_executor& _executor;
+        context& _lua;
 
     public:
-        std::optional<std::weak_ptr<fb::thread_switchable>> weak;
-        std::function<async::task<void>()>                  yield;
-        std::function<async::task<int>()>                   resume;
+        std::function<async::task<void>()> yield;
+        std::function<async::task<int>()>  resume;
 
     private:
-        explicit co_builder(context& lua, fb::async_executor& executor);
+        explicit co_builder(context& lua);
 
         // clang-format off
-        static async::task<std::optional<int>> run_pipeline(fb::async_executor& executor, std::optional<std::weak_ptr<fb::thread_switchable>> weak, context* lua_ptr, std::weak_ptr<char> lease, std::function<async::task<void>()> yield_fn, std::function<async::task<int>()> resume_fn);
+        static async::task<std::optional<int>> run_pipeline(context* lua_ptr, std::weak_ptr<char> lease, std::function<async::task<void>()> yield_fn, std::function<async::task<int>()> resume_fn);
         // clang-format on
 
     public:

@@ -792,13 +792,10 @@ void context::drop(std::string_view message)
     this->release();
 }
 
-async::task<std::optional<int>>
-fb::lua::context::co_builder::run_pipeline(fb::async_executor&                                 executor,
-                                           std::optional<std::weak_ptr<fb::thread_switchable>> weak,
-                                           context*                                            lua_ptr,
-                                           std::weak_ptr<char>                                 lease,
-                                           std::function<async::task<void>()>                  yield_fn,
-                                           std::function<async::task<int>()>                   resume_fn)
+async::task<std::optional<int>> fb::lua::context::co_builder::run_pipeline(context*                           lua_ptr,
+                                                                           std::weak_ptr<char>                lease,
+                                                                           std::function<async::task<void>()> yield_fn,
+                                                                           std::function<async::task<int>()>  resume_fn)
 {
     auto& initial = lua_ptr->_initial_thread;
 
@@ -808,41 +805,12 @@ fb::lua::context::co_builder::run_pipeline(fb::async_executor&                  
             lua_ptr->fail(error, phase);
     };
 
-    auto phase = "thread switch";
+    auto phase = "yield";
     auto error = std::exception_ptr{};
     try
     {
-        if (weak.has_value())
-            co_await executor.threads.switching(*weak);
-
-        phase = "yield";
         if (yield_fn)
-        {
-            // Builtins capture the pivot as a raw pointer; pin it so a disconnect during yield cannot free it.
-            // The pin is scoped here so the last release, if any, happens on the object's thread, not the Lua thread.
-            auto pin = std::shared_ptr<fb::thread_switchable>();
-            if (weak.has_value())
-            {
-                pin = weak->lock();
-                if (pin == nullptr)
-                    throw std::runtime_error("pivot object is expired");
-            }
-
-            auto actor = pin != nullptr ? executor.actors.ref_of(pin) : std::nullopt;
-            if (actor.has_value())
-            {
-                auto ran = co_await actor->enter([&](fb::thread_switchable&) {
-                    return yield_fn();
-                });
-
-                if (ran == false)
-                    throw fb::lua::cancelled("actor stopped");
-            }
-            else
-            {
-                co_await yield_fn();
-            }
-        }
+            co_await yield_fn();
 
         if (!resume_fn)
             co_return std::nullopt;
@@ -873,20 +841,12 @@ fb::lua::context::co_builder::run_pipeline(fb::async_executor&                  
     std::rethrow_exception(error);
 }
 
-fb::lua::context::co_builder::co_builder(context& lua, fb::async_executor& executor) :
-    _lua(lua),
-    _executor(executor)
+fb::lua::context::co_builder::co_builder(context& lua) :
+    _lua(lua)
 { }
 
 int fb::lua::context::co_builder::run()
 {
-    if (this->weak.has_value())
-    {
-        auto shared = this->weak->lock();
-        if (shared == nullptr)
-            return 0;
-    }
-
     auto       yield_fn   = std::move(this->yield);
     auto       resume_fn  = std::move(this->resume);
     const auto has_resume = static_cast<bool>(resume_fn);
@@ -896,10 +856,14 @@ int fb::lua::context::co_builder::run()
 
     auto lease    = std::weak_ptr<char>(this->_lua._lease);
     auto rejected = false;
-    auto detached = std::optional<async::propagation::scoped_guard>{};
-    detached.emplace(execution_context::detach({}));
+    auto parent   = execution_context::active();
+    auto frame    = parent != nullptr ? parent->fork(nullptr) : execution_context::create();
+    frame->home(&this->_lua._initial_thread);
+
+    auto homed = std::optional<async::propagation::scoped_guard>{};
+    homed.emplace(execution_context::token(std::move(frame)));
     auto immediate = async::awaitable_then_immediate(
-        run_pipeline(this->_executor, this->weak, lua_ptr, lease, std::move(yield_fn), std::move(resume_fn)),
+        run_pipeline(lua_ptr, lease, std::move(yield_fn), std::move(resume_fn)),
         [lua_ptr, lease, &sync_result, &rejected, has_resume](async::awaitable_result<std::optional<int>> result,
                                                               bool                                        immediate) {
             try
@@ -924,7 +888,7 @@ int fb::lua::context::co_builder::run()
             }
         });
 
-    detached.reset();
+    homed.reset();
     if (has_resume == false)
         return lua_ptr->yield(0);
 
@@ -937,7 +901,7 @@ int fb::lua::context::co_builder::run()
 
 fb::lua::context::co_builder fb::lua::context::new_co_builder()
 {
-    return co_builder(*this, this->executor);
+    return co_builder(*this);
 }
 
 root::root(fb::async_executor& executor, fb::thread& thread) :
