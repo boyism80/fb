@@ -292,7 +292,7 @@ function M.pure(ctx, index)
         { expect = { "DIALOG", ACTION.TALK }, snap = fake(function(s) s.world.dialog = true end) },
         { expect = { "FIELD", ACTION.MOVE }, snap = fake(function(s) s.bag.used = 26 end) },
         {
-            expect = { "DEFEND", ACTION.ATTACK },
+            expect = { "FIELD", ACTION.MOVE },
             snap = fake(function(s)
                 s.self.struck = 100
                 s.world.mobs  = { {

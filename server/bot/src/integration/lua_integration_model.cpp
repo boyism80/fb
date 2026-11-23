@@ -1,16 +1,15 @@
+#include <fb/bot/builtin/model.h>
 #include <fb/bot/integration/lua_integration_model.h>
-
 #include <fb/model/model.h>
 
 #include <cstdint>
+#include <unordered_set>
+#include <vector>
 
 using table = fb::model::table;
+using namespace fb::bot;
 
-namespace {
-
-using CARDINAL_DIRECTION = fb::model::enum_value::CARDINAL_DIRECTION;
-
-int builtin_name2map(lua_State* L)
+int builtin::model::builtin_name2map(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -27,7 +26,7 @@ int builtin_name2map(lua_State* L)
     return 1;
 }
 
-int builtin_id2map(lua_State* L)
+int builtin::model::builtin_id2map(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -44,7 +43,7 @@ int builtin_id2map(lua_State* L)
     return 1;
 }
 
-int map_builtin_id(lua_State* L)
+int builtin::model::builtin_map_id(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -58,7 +57,7 @@ int map_builtin_id(lua_State* L)
     return 1;
 }
 
-int map_builtin_name(lua_State* L)
+int builtin::model::builtin_map_name(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -72,7 +71,7 @@ int map_builtin_name(lua_State* L)
     return 1;
 }
 
-int map_builtin_root(lua_State* L)
+int builtin::model::builtin_map_root(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -94,7 +93,7 @@ int map_builtin_root(lua_State* L)
     return 1;
 }
 
-int map_builtin_revive(lua_State* L)
+int builtin::model::builtin_map_revive(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -121,8 +120,208 @@ int map_builtin_revive(lua_State* L)
     return 1;
 }
 
-void register_cardinal_direction(lua_State* L)
+int builtin::model::builtin_promotions(lua_State* L)
 {
+    auto context = fb::lua::get(L);
+    if (context == nullptr)
+        return luaL_error(L, "integration model requires active lua context");
+
+    auto& lua = *context;
+
+    lua.new_table();
+    auto index           = 1;
+    auto promotion_table = fb::model::table::promotion;
+    for (auto& [cls, promotions] : promotion_table)
+    {
+        for (auto& [_, promotion] : promotions)
+        {
+            lua.pushinteger(index++);
+            lua.new_table();
+            lua.pushstring("name");
+            lua.pushstring(promotion.name);
+            lua.settable(-3);
+            lua.pushstring("cls");
+            lua.pushinteger(static_cast<lua_Integer>(static_cast<uint8_t>(cls)));
+            lua.settable(-3);
+            lua.pushstring("step");
+            lua.pushinteger(promotion.step);
+            lua.settable(-3);
+            lua.settable(-3);
+        }
+    }
+
+    return 1;
+}
+
+int builtin::model::builtin_world_destination(lua_State* L)
+{
+    auto context = fb::lua::get(L);
+    if (context == nullptr)
+        return luaL_error(L, "integration model requires active lua context");
+
+    auto& lua         = *context;
+    auto  parent      = static_cast<uint16_t>(lua.tointeger(1));
+    auto  id          = static_cast<uint16_t>(lua.tointeger(2));
+    auto  world_table = fb::model::table::world;
+    auto& cell        = world_table[parent][id];
+
+    lua.new_table();
+    lua.pushstring("map");
+    lua.pushinteger(cell.map);
+    lua.settable(-3);
+
+    lua.pushstring("position");
+    lua.new_table();
+    lua.pushinteger(1);
+    lua.pushinteger(cell.position.x);
+    lua.settable(-3);
+    lua.pushinteger(2);
+    lua.pushinteger(cell.position.y);
+    lua.settable(-3);
+    lua.settable(-3);
+    return 1;
+}
+
+int builtin::model::builtin_equipment_items(lua_State* L)
+{
+    using namespace fb::model::enum_value;
+
+    auto context = fb::lua::get(L);
+    if (context == nullptr)
+        return luaL_error(L, "integration model requires active lua context");
+
+    auto& lua = *context;
+
+    static const std::unordered_set<ITEM_TYPE> equipment_types = {ITEM_TYPE::WEAPON,
+                                                                  ITEM_TYPE::ARMOR,
+                                                                  ITEM_TYPE::HELMET,
+                                                                  ITEM_TYPE::RING,
+                                                                  ITEM_TYPE::SHIELD,
+                                                                  ITEM_TYPE::AUXILIARY};
+
+    lua.new_table();
+    auto index      = 1;
+    auto item_table = fb::model::table::item;
+    for (auto& [_, item] : item_table)
+    {
+        if (equipment_types.contains(item.type) == false)
+            continue;
+
+        lua.pushinteger(index++);
+        lua.new_table();
+        lua.pushstring("name");
+        lua.pushstring(item.name);
+        lua.settable(-3);
+        lua.pushstring("type");
+        lua.pushstring(enum_tostring(item.type));
+        lua.settable(-3);
+        lua.pushstring("has_condition");
+        lua.pushboolean(item.condition.empty() == false);
+        lua.settable(-3);
+        lua.settable(-3);
+    }
+
+    return 1;
+}
+
+int builtin::model::builtin_recipes(lua_State* L)
+{
+    auto context = fb::lua::get(L);
+    if (context == nullptr)
+        return luaL_error(L, "integration model requires active lua context");
+
+    auto& lua = *context;
+
+    auto push_recipe_dsl_items = [&lua](const std::vector<fb::model::dsl>& dsls) {
+        lua.new_table();
+        auto index = 1;
+        for (auto& dsl : dsls)
+        {
+            if (dsl.header != fb::model::enum_value::DSL::item)
+                continue;
+
+            auto  params      = fb::model::dsl::item(dsl.params);
+            auto  item_table2 = fb::model::table::item;
+            auto& item        = item_table2[params.id];
+
+            lua.pushinteger(index++);
+            lua.new_table();
+            lua.pushstring("name");
+            lua.pushstring(item.name);
+            lua.settable(-3);
+            lua.pushstring("count");
+            lua.pushinteger(params.count);
+            lua.settable(-3);
+            lua.pushstring("capacity");
+            lua.pushinteger(item.capacity);
+            lua.settable(-3);
+            lua.settable(-3);
+        }
+    };
+
+    lua.new_table();
+    auto index        = 1;
+    auto recipe_table = fb::model::table::recipe;
+    for (auto& recipe : recipe_table)
+    {
+        lua.pushinteger(index++);
+        lua.new_table();
+
+        lua.pushstring("source");
+        push_recipe_dsl_items(recipe.source);
+        lua.settable(-3);
+
+        lua.pushstring("success");
+        push_recipe_dsl_items(recipe.success);
+        lua.settable(-3);
+
+        lua.pushstring("failed");
+        push_recipe_dsl_items(recipe.failed);
+        lua.settable(-3);
+
+        lua.settable(-3);
+    }
+
+    return 1;
+}
+
+int builtin::model::builtin_open(lua_State* L)
+{
+    lua_newtable(L);
+
+    lua_pushcfunction(L, builtin::model::builtin_promotions);
+    lua_setfield(L, -2, "promotions");
+
+    lua_pushcfunction(L, builtin::model::builtin_world_destination);
+    lua_setfield(L, -2, "world_destination");
+
+    lua_pushcfunction(L, builtin::model::builtin_equipment_items);
+    lua_setfield(L, -2, "equipment_items");
+
+    lua_pushcfunction(L, builtin::model::builtin_recipes);
+    lua_setfield(L, -2, "recipes");
+
+    return 1;
+}
+
+// clang-format off
+IMPLEMENT_LUA_EXTENSION(fb::model::map, "fb.model.map")
+{"id",     builtin::model::builtin_map_id},
+{"name",   builtin::model::builtin_map_name},
+{"root",   builtin::model::builtin_map_root},
+{"revive", builtin::model::builtin_map_revive},
+END_LUA_EXTENSION; // clang-format on
+
+namespace fb::bot::integration {
+
+void register_model_globals(fb::lua::root& lua)
+{
+    lua.build<fb::model::map, fb::lua::luable>();
+    lua.build("name2map", builtin::model::builtin_name2map);
+    lua.build("id2map", builtin::model::builtin_id2map);
+
+    using CARDINAL_DIRECTION = fb::model::enum_value::CARDINAL_DIRECTION;
+    auto L                   = (lua_State*)lua;
     lua_newtable(L);
     lua_pushinteger(L, static_cast<lua_Integer>(CARDINAL_DIRECTION::EAST));
     lua_setfield(L, -2, "EAST");
@@ -133,26 +332,6 @@ void register_cardinal_direction(lua_State* L)
     lua_pushinteger(L, static_cast<lua_Integer>(CARDINAL_DIRECTION::NORTH));
     lua_setfield(L, -2, "NORTH");
     lua_setglobal(L, "CARDINAL_DIRECTION");
-}
-
-} // namespace
-
-// clang-format off
-IMPLEMENT_LUA_EXTENSION(fb::model::map, "fb.model.map")
-{"id",     map_builtin_id},
-{"name",   map_builtin_name},
-{"root",   map_builtin_root},
-{"revive", map_builtin_revive},
-END_LUA_EXTENSION; // clang-format on
-
-namespace fb::bot::integration {
-
-void register_model_globals(fb::lua::root& lua)
-{
-    lua.build<fb::model::map, fb::lua::luable>();
-    lua.build("name2map", builtin_name2map);
-    lua.build("id2map", builtin_id2map);
-    register_cardinal_direction((lua_State*)lua);
 }
 
 } // namespace fb::bot::integration

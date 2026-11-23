@@ -21,68 +21,6 @@ constexpr auto INTEGRATION_DEFAULT_TIMEOUT = 30s;
 constexpr auto INTEGRATION_DEFAULT_TIMEOUT = 10s;
 #endif
 
-const char* trade_type_name(trade_bot::trade_type type)
-{
-    switch (type)
-    {
-    case trade_bot::trade_type::dialog:
-        return "dialog";
-    case trade_bot::trade_type::bundle:
-        return "bundle";
-    case trade_bot::trade_type::upload:
-        return "upload";
-    case trade_bot::trade_type::money:
-        return "money";
-    case trade_bot::trade_type::close:
-        return "close";
-    case trade_bot::trade_type::lock:
-        return "lock";
-    default:
-        return "unknown";
-    }
-}
-
-void push_trade(fb::lua::context* lua, const trade_bot& resp)
-{
-    lua->new_table();
-    lua->pushstring("type");
-    lua->pushstring(trade_type_name(resp.type));
-    lua->settable(-3);
-    lua->pushstring("dialog_oid");
-    lua->pushinteger(resp.dialog_oid);
-    lua->settable(-3);
-    lua->pushstring("dialog_name");
-    lua->pushstring(resp.dialog_name);
-    lua->settable(-3);
-    lua->pushstring("dialog_reputation");
-    lua->pushinteger(resp.dialog_reputation);
-    lua->settable(-3);
-    lua->pushstring("upload_index");
-    lua->pushinteger(resp.upload_index);
-    lua->settable(-3);
-    lua->pushstring("upload_look");
-    lua->pushinteger(resp.upload_look);
-    lua->settable(-3);
-    lua->pushstring("upload_color");
-    lua->pushinteger(resp.upload_color);
-    lua->settable(-3);
-    lua->pushstring("upload_name");
-    lua->pushstring(resp.upload_name);
-    lua->settable(-3);
-    lua->pushstring("upload_mine");
-    lua->pushboolean(resp.upload_mine);
-    lua->settable(-3);
-    lua->pushstring("money");
-    lua->pushinteger(resp.money);
-    lua->settable(-3);
-    lua->pushstring("mine");
-    lua->pushboolean(resp.mine);
-    lua->settable(-3);
-    lua->pushstring("close_message");
-    lua->pushstring(resp.close_message);
-    lua->settable(-3);
-}
-
 } // namespace
 
 int builtin::game_bot::builtin_request_trade(lua_State* L)
@@ -106,8 +44,68 @@ int builtin::game_bot::builtin_request_trade(lua_State* L)
     auto bot_ptr = bot;
     auto result  = std::make_shared<trade_bot>();
 
+    auto trade_type_name = [](trade_bot::trade_type type) -> const char* {
+        switch (type)
+        {
+        case trade_bot::trade_type::dialog:
+            return "dialog";
+        case trade_bot::trade_type::bundle:
+            return "bundle";
+        case trade_bot::trade_type::upload:
+            return "upload";
+        case trade_bot::trade_type::money:
+            return "money";
+        case trade_bot::trade_type::close:
+            return "close";
+        case trade_bot::trade_type::lock:
+            return "lock";
+        default:
+            return "unknown";
+        }
+    };
+
+    auto push_trade = [trade_type_name](fb::lua::context* lua, const trade_bot& resp) {
+        lua->new_table();
+        lua->pushstring("type");
+        lua->pushstring(trade_type_name(resp.type));
+        lua->settable(-3);
+        lua->pushstring("dialog_oid");
+        lua->pushinteger(resp.dialog_oid);
+        lua->settable(-3);
+        lua->pushstring("dialog_name");
+        lua->pushstring(resp.dialog_name);
+        lua->settable(-3);
+        lua->pushstring("dialog_reputation");
+        lua->pushinteger(resp.dialog_reputation);
+        lua->settable(-3);
+        lua->pushstring("upload_index");
+        lua->pushinteger(resp.upload_index);
+        lua->settable(-3);
+        lua->pushstring("upload_look");
+        lua->pushinteger(resp.upload_look);
+        lua->settable(-3);
+        lua->pushstring("upload_color");
+        lua->pushinteger(resp.upload_color);
+        lua->settable(-3);
+        lua->pushstring("upload_name");
+        lua->pushstring(resp.upload_name);
+        lua->settable(-3);
+        lua->pushstring("upload_mine");
+        lua->pushboolean(resp.upload_mine);
+        lua->settable(-3);
+        lua->pushstring("money");
+        lua->pushinteger(resp.money);
+        lua->settable(-3);
+        lua->pushstring("mine");
+        lua->pushboolean(resp.mine);
+        lua->settable(-3);
+        lua->pushstring("close_message");
+        lua->pushstring(resp.close_message);
+        lua->settable(-3);
+    };
+
     auto builder  = lua->new_co_builder();
-    builder.yield = [lua, bot_ptr, request, validator_ref, result]() -> async::task<void> {
+    builder.yield = [lua, bot_ptr, request, validator_ref, result, trade_type_name, push_trade]() -> async::task<void> {
         auto* L_state = static_cast<lua_State*>(*lua);
 
         auto cleanup = [L_state, validator_ref]() {
@@ -122,7 +120,7 @@ int builtin::game_bot::builtin_request_trade(lua_State* L)
 
         fb::logger::debug("request_trade yield start bot_id={}", bot_ptr->id);
 
-        auto condition = [lua, validator_ref](const trade_bot& resp) -> bool {
+        auto condition = [lua, validator_ref, trade_type_name, push_trade](const trade_bot& resp) -> bool {
             auto* L_state = static_cast<lua_State*>(*lua);
             push_trade(lua, resp);
 
@@ -157,7 +155,7 @@ int builtin::game_bot::builtin_request_trade(lua_State* L)
         cleanup();
     };
 
-    builder.resume = [lua, result]() -> async::task<int> {
+    builder.resume = [lua, result, push_trade]() -> async::task<int> {
         push_trade(lua, *result);
         co_return 1;
     };

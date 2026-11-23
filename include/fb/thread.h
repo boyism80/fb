@@ -15,6 +15,7 @@
 #include <boost/stacktrace.hpp>
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <coroutine>
 #include <cstddef>
@@ -70,9 +71,10 @@ public:
     using timer_list        = std::vector<std::shared_ptr<timer>>;
 
 private:
-    uint8_t           _index = 0;
-    std::atomic<bool> _exit  = false;
-    std::thread       _thread;
+    uint8_t                                _index = 0;
+    std::atomic<bool>                      _exit  = false;
+    std::atomic<std::chrono::milliseconds> _term  = std::chrono::milliseconds{100};
+    std::thread                            _thread;
 
 private:
     std::unordered_set<const void*>                   _ptrs;
@@ -201,6 +203,7 @@ public:
     std::shared_ptr<fb::timer>          settimer(fb::timer::handle_callback_type&& fn, const fb::model::timespan& duration, fb::timer::repeat_type repeat = fb::timer::repeat_type::repeat);
     [[nodiscard]] thread_switch_awaiter sleep(const fb::model::timespan& duration);
     // clang-format on
+    void term(std::chrono::milliseconds value);
 
     template <typename T = void> [[nodiscard]] builder<T> new_builder()
     {

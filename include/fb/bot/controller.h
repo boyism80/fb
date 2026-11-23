@@ -603,7 +603,7 @@ bot<BotType>::first_of(const std::vector<uint8_t>&                              
         throw std::runtime_error("connection closed");
 
     auto self    = std::static_pointer_cast<BotType>(this->shared_from_this());
-    auto context = std::make_shared<request_erased_context>(self, opcodes.front());
+    auto context = std::make_shared<request_erased_context>(self, opcodes.front(), protocol != nullptr);
     auto chosen  = std::make_shared<uint8_t>(0);
     auto weak    = std::weak_ptr<BotType>(self);
     auto release = [weak, opcodes, context]() {
@@ -723,7 +723,7 @@ bot<BotType>::request_by_opcode(std::shared_ptr<BotType>                        
         throw std::runtime_error("connection closed");
 
     auto self_ptr = std::static_pointer_cast<BotType>(target->shared_from_this());
-    auto context  = std::make_shared<request_erased_context>(self_ptr, response_opcode);
+    auto context  = std::make_shared<request_erased_context>(self_ptr, response_opcode, true);
 
     if (timeout > 0s)
     {

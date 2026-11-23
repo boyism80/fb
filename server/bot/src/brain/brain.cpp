@@ -914,6 +914,33 @@ double brain::demand(uint16_t map, const std::unordered_set<std::string>& except
     return total;
 }
 
+std::unordered_map<uint16_t, double> brain::demands(const std::unordered_set<std::string>& except)
+{
+    auto lock   = std::lock_guard(_ledger_mutex);
+    auto result = std::unordered_map<uint16_t, double>{};
+    for (auto& [map, occupants] : _occupants)
+    {
+        auto total = 0.0;
+        for (auto& [name, rate] : occupants)
+        {
+            if (except.contains(name) == false)
+                total += rate;
+        }
+
+        result.insert({map, total});
+    }
+
+    for (auto& [source, maps] : _foreign_occupants)
+    {
+        for (auto& [map, rate] : maps)
+        {
+            result[map] += rate;
+        }
+    }
+
+    return result;
+}
+
 std::unordered_map<uint16_t, double> brain::occupied()
 {
     auto lock   = std::lock_guard(_ledger_mutex);

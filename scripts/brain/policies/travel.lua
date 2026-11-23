@@ -202,7 +202,7 @@ local function outwait(brain, bot, destination, detour)
             end
             local route = brain:route(bot, destination, trial)
             local wait  = route ~= nil and route.cost * (brain:observe(bot).pace.step or combat.walk) or 0
-            if wait > 0 and brain:watch(bot, gate.by, wait // 1 | 0) then
+            if wait > 0 and brain:watch(bot, gate.by, wait) then
                 table.remove(detour.closed, index)
                 return true
             end

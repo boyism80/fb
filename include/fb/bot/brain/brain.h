@@ -383,6 +383,7 @@ public:
     static void                occupy(const std::string& name, uint16_t map, double rate);
     static void                vacate(const std::string& name);
     static double              demand(uint16_t map, const std::unordered_set<std::string>& except);
+    static std::unordered_map<uint16_t, double> demands(const std::unordered_set<std::string>& except);
     static std::unordered_map<uint16_t, double> occupied();
     static void occupied_elsewhere(uint32_t source, std::unordered_map<uint16_t, double> maps);
     static void post(const std::string& name, uint16_t map, fb::lua::value profile);

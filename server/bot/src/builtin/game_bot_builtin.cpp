@@ -42,13 +42,15 @@ constexpr auto MAP_MOVE_TIMEOUT       = 30s;
 // Covers the login server's relogin retry window plus the gateway -> login -> game hops.
 constexpr auto LOGIN_DEFAULT_TIMEOUT = 60s;
 
-void lua_arg_error(lua_State* L, int index, const char* expected)
+} // namespace
+
+void builtin::game_bot::lua_arg_error(lua_State* L, int index, const char* expected)
 {
     luaL_error(L, "argument %d must be %s", index, expected);
 }
 
 template <typename T>
-T require_integer(lua_State* L, fb::lua::context* lua, int index)
+T builtin::game_bot::require_integer(lua_State* L, fb::lua::context* lua, int index)
 {
     if (lua->argc() < index || lua->is_number(index) == false)
         lua_arg_error(L, index, "number");
@@ -56,7 +58,7 @@ T require_integer(lua_State* L, fb::lua::context* lua, int index)
     return static_cast<T>(lua->tonumber(index));
 }
 
-std::string require_string(lua_State* L, fb::lua::context* lua, int index)
+std::string builtin::game_bot::require_string(lua_State* L, fb::lua::context* lua, int index)
 {
     if (lua->argc() < index || lua->is_string(index) == false)
         lua_arg_error(L, index, "string");
@@ -64,7 +66,7 @@ std::string require_string(lua_State* L, fb::lua::context* lua, int index)
     return lua->tostring(index);
 }
 
-const char* unified_response_opcode_error(uint8_t opcode)
+const char* builtin::game_bot::unified_response_opcode_error(uint8_t opcode)
 {
     switch (opcode)
     {
@@ -81,12 +83,7 @@ const char* unified_response_opcode_error(uint8_t opcode)
     }
 }
 
-lua_Integer opt_integer(fb::lua::context* lua, int index, lua_Integer default_value)
-{
-    return lua->tonumber(index, default_value);
-}
-
-void push_point(fb::lua::context* lua, const fb::model::point<uint16_t>& point)
+void builtin::game_bot::push_point(fb::lua::context* lua, const fb::model::point<uint16_t>& point)
 {
     lua->new_table();
     lua->pushinteger(1);
@@ -97,7 +94,7 @@ void push_point(fb::lua::context* lua, const fb::model::point<uint16_t>& point)
     lua->settable(-3);
 }
 
-void push_spawned_monster(fb::lua::context* lua, const fb::bot::spawned_monster_info& info)
+void builtin::game_bot::push_spawned_monster(fb::lua::context* lua, const fb::bot::spawned_monster_info& info)
 {
     lua->new_table();
     lua->pushstring("oid");
@@ -111,62 +108,7 @@ void push_spawned_monster(fb::lua::context* lua, const fb::bot::spawned_monster_
     lua->settable(-3);
 }
 
-std::vector<std::pair<int, int>> parse_relative_positions(fb::lua::context* lua, int index)
-{
-    std::vector<std::pair<int, int>> positions;
-    if (lua->is_table(index) == false)
-        return positions;
-
-    for (int i = 1; lua->rawgeti(index, i); lua->pop(1), ++i)
-    {
-        if (lua->is_table(-1) == false)
-            continue;
-
-        lua->rawgeti(-1, 1);
-        auto x = static_cast<int>(lua->tonumber(-1));
-        lua->pop(1);
-
-        lua->rawgeti(-1, 2);
-        auto y = static_cast<int>(lua->tonumber(-1));
-        lua->pop(1);
-
-        positions.emplace_back(x, y);
-    }
-
-    return positions;
-}
-
-std::vector<std::string> parse_string_list(fb::lua::context* lua, int index)
-{
-    std::vector<std::string> names;
-    if (lua == nullptr || lua->is_table(index) == false)
-        return names;
-
-    for (int i = 1; lua->rawgeti(index, i); lua->pop(1), ++i)
-    {
-        if (lua->is_string(-1) == false)
-            continue;
-
-        names.emplace_back(lua->tostring(-1));
-    }
-
-    return names;
-}
-
-fb::model::point<uint16_t> parse_point(fb::lua::context* lua, int index)
-{
-    lua->rawgeti(index, 1);
-    auto x = static_cast<uint16_t>(lua->tonumber(-1));
-    lua->pop(1);
-
-    lua->rawgeti(index, 2);
-    auto y = static_cast<uint16_t>(lua->tonumber(-1));
-    lua->pop(1);
-
-    return {x, y};
-}
-
-const fb::model::item* find_item_by_name(std::string_view name)
+const fb::model::item* builtin::game_bot::find_item_by_name(std::string_view name)
 {
     auto name_str   = std::string(name);
     auto item_table = fb::model::table::item;
@@ -177,8 +119,6 @@ const fb::model::item* find_item_by_name(std::string_view name)
     }
     return nullptr;
 }
-
-} // namespace
 
 // clang-format off
 IMPLEMENT_LUA_EXTENSION(game_bot, "fb.bot")
@@ -1259,7 +1199,7 @@ int builtin::game_bot::builtin_move(lua_State* L)
         return 0;
 
     auto direction = enum_parse<DIRECTION>(require_string(L, lua, 2));
-    auto step      = static_cast<int>(opt_integer(lua, 3, 1));
+    auto step      = static_cast<int>(lua->tonumber(3, 1));
     auto bot_ptr   = bot;
 
     auto builder  = lua->new_co_builder();
@@ -1474,7 +1414,7 @@ int builtin::game_bot::builtin_create_item(lua_State* L)
         return 0;
 
     auto name    = lua->tostring(2);
-    auto count   = static_cast<uint32_t>(opt_integer(lua, 3, 1));
+    auto count   = static_cast<uint32_t>(lua->tonumber(3, 1));
     auto bot_ptr = bot;
 
     auto builder  = lua->new_co_builder();
@@ -1604,7 +1544,18 @@ int builtin::game_bot::builtin_learn_spells(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    auto names   = parse_string_list(lua, 2);
+    auto names = std::vector<std::string>{};
+    if (lua->is_table(2))
+    {
+        for (int i = 1; lua->rawgeti(2, i); lua->pop(1), ++i)
+        {
+            if (lua->is_string(-1) == false)
+                continue;
+
+            names.emplace_back(lua->tostring(-1));
+        }
+    }
+
     auto bot_ptr = bot;
     auto result  = std::make_shared<size_t>(0);
 
@@ -1833,8 +1784,27 @@ int builtin::game_bot::builtin_spawn_monsters_relative(lua_State* L)
         return 0;
 
     auto name      = lua->tostring(2);
-    auto positions = parse_relative_positions(lua, 3);
-    auto bot_ptr   = bot;
+    auto positions = std::vector<std::pair<int, int>>{};
+    if (lua->is_table(3))
+    {
+        for (int i = 1; lua->rawgeti(3, i); lua->pop(1), ++i)
+        {
+            if (lua->is_table(-1) == false)
+                continue;
+
+            lua->rawgeti(-1, 1);
+            auto x = static_cast<int>(lua->tonumber(-1));
+            lua->pop(1);
+
+            lua->rawgeti(-1, 2);
+            auto y = static_cast<int>(lua->tonumber(-1));
+            lua->pop(1);
+
+            positions.emplace_back(x, y);
+        }
+    }
+
+    auto bot_ptr = bot;
 
     auto builder  = lua->new_co_builder();
     builder.yield = [bot_ptr, name, positions]() -> async::task<void> {
@@ -1858,8 +1828,16 @@ int builtin::game_bot::builtin_move_back(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    auto point    = parse_point(lua, 2);
-    auto interval = static_cast<int>(opt_integer(lua, 3, 100));
+    lua->rawgeti(2, 1);
+    auto x = static_cast<uint16_t>(lua->tonumber(-1));
+    lua->pop(1);
+
+    lua->rawgeti(2, 2);
+    auto y = static_cast<uint16_t>(lua->tonumber(-1));
+    lua->pop(1);
+
+    auto point    = fb::model::point<uint16_t>{x, y};
+    auto interval = static_cast<int>(lua->tonumber(3, 100));
     auto bot_ptr  = bot;
 
     auto builder  = lua->new_co_builder();

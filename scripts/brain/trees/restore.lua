@@ -251,7 +251,7 @@ local function restoring(mending)
             -- is weighed so, as it is paid in hp; weighed against a drink, a warrior under four 흑령 cast a 50 hp
             -- cure and drank 동동주 for its mana by turns instead of fighting (offline solo seed 101, 641s).
             when(combat.can_cast, when(has_charge, when(cure_helps,
-                pick({ act("REST", cast_cure, "cure_over_refuel", healing), refuel }, tree.compared, "cure_or_refuel")))),
+                pick({ act("REST", cast_cure, "cure_over_refuel", healing), refuel }, tree.compared, "replenish")))),
         })),
         refuel,
         when(rest.holds, mending),

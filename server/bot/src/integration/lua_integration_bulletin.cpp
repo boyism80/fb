@@ -26,46 +26,6 @@ constexpr auto INTEGRATION_DEFAULT_TIMEOUT = 30s;
 constexpr auto INTEGRATION_DEFAULT_TIMEOUT = 10s;
 #endif
 
-void push_article(fb::lua::context* lua, const bulletin_bot::article_data& article)
-{
-    lua->new_table();
-    lua->pushstring("id");
-    lua->pushinteger(article.id);
-    lua->settable(-3);
-    lua->pushstring("uname");
-    lua->pushstring(article.uname);
-    lua->settable(-3);
-    lua->pushstring("month");
-    lua->pushinteger(article.month);
-    lua->settable(-3);
-    lua->pushstring("day");
-    lua->pushinteger(article.day);
-    lua->settable(-3);
-    lua->pushstring("title");
-    lua->pushstring(article.title);
-    lua->settable(-3);
-}
-
-void push_mail(fb::lua::context* lua, const bulletin_bot::mail_data& mail)
-{
-    lua->new_table();
-    lua->pushstring("id");
-    lua->pushinteger(mail.id);
-    lua->settable(-3);
-    lua->pushstring("sender_name");
-    lua->pushstring(mail.sender_name);
-    lua->settable(-3);
-    lua->pushstring("month");
-    lua->pushinteger(mail.month);
-    lua->settable(-3);
-    lua->pushstring("day");
-    lua->pushinteger(mail.day);
-    lua->settable(-3);
-    lua->pushstring("title");
-    lua->pushstring(mail.title);
-    lua->settable(-3);
-}
-
 } // namespace
 
 namespace fb::bot {
@@ -208,7 +168,22 @@ int builtin::game_bot::builtin_bulletin_get_articles(lua_State* L)
         for (auto& article : *result)
         {
             lua->pushinteger(i++);
-            push_article(lua, article);
+            lua->new_table();
+            lua->pushstring("id");
+            lua->pushinteger(article.id);
+            lua->settable(-3);
+            lua->pushstring("uname");
+            lua->pushstring(article.uname);
+            lua->settable(-3);
+            lua->pushstring("month");
+            lua->pushinteger(article.month);
+            lua->settable(-3);
+            lua->pushstring("day");
+            lua->pushinteger(article.day);
+            lua->settable(-3);
+            lua->pushstring("title");
+            lua->pushstring(article.title);
+            lua->settable(-3);
             lua->settable(-3);
         }
 
@@ -411,7 +386,22 @@ int builtin::game_bot::builtin_bulletin_get_mails(lua_State* L)
         for (auto& mail : *result)
         {
             lua->pushinteger(i++);
-            push_mail(lua, mail);
+            lua->new_table();
+            lua->pushstring("id");
+            lua->pushinteger(mail.id);
+            lua->settable(-3);
+            lua->pushstring("sender_name");
+            lua->pushstring(mail.sender_name);
+            lua->settable(-3);
+            lua->pushstring("month");
+            lua->pushinteger(mail.month);
+            lua->settable(-3);
+            lua->pushstring("day");
+            lua->pushinteger(mail.day);
+            lua->settable(-3);
+            lua->pushstring("title");
+            lua->pushstring(mail.title);
+            lua->settable(-3);
             lua->settable(-3);
         }
 

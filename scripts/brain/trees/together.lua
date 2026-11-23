@@ -404,7 +404,10 @@ end
 -- Stepping on ahead of the member helps only where it walks to a tile: one that walks to a mob has to stand beside
 -- the mob, and the step ahead took that tile. A poet stepped from 28,14 to 28,15 in a one-tile corridor of 국내백륜동2,
 -- beside the 도깨비 its warrior walked to, and was struck there 2m25s while the warrior could not reach it (online
--- 20261115-120942, 12:16:25-12:18:50).
+-- 20261115-120942, 12:16:25-12:18:50). A walk at a mob is told by the mob it was posted with, not by a mob standing
+-- on the tile it heads for: the 유령 had stepped off that tile, a poet stepped ahead of its rogue into a one-tile way
+-- of 동부여유령굴 and stood beside the 유령, and swung at it 964 times in ten minutes while the rogue behind it found
+-- no way to it, 10 kills against 325 (online 20261122-231415 against 163926).
 local function aside(snap, facts, member, going)
     local mine  = math.abs(going.x - snap.world.x) + math.abs(going.y - snap.world.y)
     local goals = {}
@@ -419,7 +422,7 @@ local function aside(snap, facts, member, going)
             taken[other.world.x .. "," .. other.world.y] = true
         end
     end
-    local tile = taken[going.x .. "," .. going.y] == nil
+    local tile = going.mob == nil and taken[going.x .. "," .. going.y] == nil
     for dx = -2, 2 do
         for dy = -2, 2 do
             local far  = math.abs(dx) + math.abs(dy)
@@ -464,6 +467,10 @@ end
 -- one tile wide while its rogue swung at the skeletons past it, and every swing found no way (offline RO+PO 세작
 -- seed 0, 60-900s, 878 swings unreachable, run 15:23); made way for whatever it fought, a warrior stepped aside for
 -- the mob its poet cursed from afar and walked off round the floor (offline WA+PO 세작 seed 0, 409-410s, run 16:24).
+-- A crewmate's walk is made way for while it hunts and while it fights back (clear_way): made way for while it hunted
+-- alone, a poet stood at the mouth of the dead end its rogue fought back from on 흉가 91, the rogue's walk stopped at
+-- it 47 times in two minutes, and the rogue cast 백열장 187 times at mobs it could not walk to, 34 kills against 56
+-- (offline RO+PO seed 2, 360-480s, run 20261123-011017 against 012257).
 local function heading(snap, facts, member)
     local fight = member.battle
     if member.going ~= nil or type(fight) ~= "table" or fight.map ~= snap.world.map then
@@ -488,7 +495,8 @@ local function clear_way(snap, facts)
             return landing
         end
         local going = heading(snap, facts, member)
-        if going ~= nil and member.task == "FIELD" and going.map == snap.world.map and member.world.map == snap.world.map then
+        if going ~= nil and (member.task == "FIELD" or member.task == "DEFEND") and going.map == snap.world.map and
+            member.world.map == snap.world.map then
             local gap     = math.abs(going.x - snap.world.x) + math.abs(going.y - snap.world.y)
             local stopped = member.blocker ~= nil and member.blocker.x == snap.world.x and
                 member.blocker.y == snap.world.y

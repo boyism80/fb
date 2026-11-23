@@ -3,7 +3,14 @@
 
 #include <fb/bot/brain/brain.h>
 
+#include <string>
+#include <string_view>
+
 struct lua_State;
+
+namespace Json {
+class Value;
+}
 
 namespace fb::bot::builtin {
 
@@ -55,6 +62,7 @@ struct brain
     static int builtin_reservations(lua_State* L);
     static int builtin_occupy(lua_State* L);
     static int builtin_demand(lua_State* L);
+    static int builtin_demands(lua_State* L);
     static int builtin_plan(lua_State* L);
     static int builtin_planned(lua_State* L);
     static int builtin_await_plan(lua_State* L);
@@ -81,6 +89,8 @@ private:
     static fb::bot::brain::destination read_destination(lua_State* L, int index);
     static fb::bot::brain::detour      read_detour(lua_State* L, int index);
     static void                        push_mob(lua_State* L, const fb::model::mob& model);
+    static std::string                 text(std::string_view value);
+    static Json::Value                 traced(lua_State* L, int index, int depth);
 };
 
 } // namespace fb::bot::builtin

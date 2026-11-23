@@ -62,7 +62,7 @@ M.tree = when(alive, choose({
     when(has_pile, when(loot.on_pile, when(pile_pays, act("LOOT", loot.pick, "pick_up")))),
     when(combat.can_cast, choose({
         when(buff.hunting, when(has_buff, when(buff_pays, act("BUFF", buff.cast, "self_buff")))),
-        pick({ support.tend, restore.thirst, restore.refill }, tree.compared, "tend_or_quench"),
+        pick({ support.tend, restore.thirst, restore.refill }, tree.compared, "sustain"),
     })),
     when(has_pile, when(pile_pays, pickup)),
     when(has_class, when(has_upgrade, when(upgrade_pays, act("EQUIP", equip.propose, "equip")))),

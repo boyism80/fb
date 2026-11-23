@@ -26,60 +26,36 @@ constexpr auto INTEGRATION_DEFAULT_TIMEOUT = 30s;
 constexpr auto INTEGRATION_DEFAULT_TIMEOUT = 10s;
 #endif
 
-const char* dialog_ext_type_name(dialog_ext_type type)
-{
-    switch (type)
-    {
-    case dialog_ext_type::normal:
-    case dialog_ext_type::normal_no_msg:
-        return "normal";
-    case dialog_ext_type::list:
-    case dialog_ext_type::list_no_msg:
-        return "list";
-    case dialog_ext_type::input_ext:
-    case dialog_ext_type::input_ext_no_msg:
-    case dialog_ext_type::input_password:
-    case dialog_ext_type::input_password_no_msg:
-        return "input_ext";
-    case dialog_ext_type::email:
-        return "email";
-    case dialog_ext_type::look:
-        return "look";
-    default:
-        return "unknown";
-    }
-}
+} // namespace
 
-const char* dialog_type_name(dialog_type type)
+void builtin::game_bot::push_dialog_ext(fb::lua::context* lua, const dialog_ext_bot& resp)
 {
-    switch (type)
-    {
-    case dialog_type::menu:
-    case dialog_type::menu_no_ext:
-        return "menu";
-    case dialog_type::input:
-    case dialog_type::input_no_ext:
-        return "input";
-    case dialog_type::item:
-        return "item";
-    case dialog_type::slot:
-        return "slot";
-    case dialog_type::pursuit:
-        return "pursuit";
-    case dialog_type::spell:
-        return "spell";
-    case dialog_type::buy:
-        return "buy";
-    default:
-        return "unknown";
-    }
-}
+    auto type_name = [](dialog_ext_type type) -> const char* {
+        switch (type)
+        {
+        case dialog_ext_type::normal:
+        case dialog_ext_type::normal_no_msg:
+            return "normal";
+        case dialog_ext_type::list:
+        case dialog_ext_type::list_no_msg:
+            return "list";
+        case dialog_ext_type::input_ext:
+        case dialog_ext_type::input_ext_no_msg:
+        case dialog_ext_type::input_password:
+        case dialog_ext_type::input_password_no_msg:
+            return "input_ext";
+        case dialog_ext_type::email:
+            return "email";
+        case dialog_ext_type::look:
+            return "look";
+        default:
+            return "unknown";
+        }
+    };
 
-void push_dialog_ext(fb::lua::context* lua, const dialog_ext_bot& resp)
-{
     lua->new_table();
     lua->pushstring("type");
-    lua->pushstring(dialog_ext_type_name(resp.type));
+    lua->pushstring(type_name(resp.type));
     lua->settable(-3);
     lua->pushstring("subtype");
     lua->pushinteger(static_cast<lua_Integer>(resp.type));
@@ -143,11 +119,35 @@ void push_dialog_ext(fb::lua::context* lua, const dialog_ext_bot& resp)
     lua->settable(-3);
 }
 
-void push_dialog(fb::lua::context* lua, const dialog_bot& resp)
+void builtin::game_bot::push_dialog(fb::lua::context* lua, const dialog_bot& resp)
 {
+    auto type_name = [](dialog_type type) -> const char* {
+        switch (type)
+        {
+        case dialog_type::menu:
+        case dialog_type::menu_no_ext:
+            return "menu";
+        case dialog_type::input:
+        case dialog_type::input_no_ext:
+            return "input";
+        case dialog_type::item:
+            return "item";
+        case dialog_type::slot:
+            return "slot";
+        case dialog_type::pursuit:
+            return "pursuit";
+        case dialog_type::spell:
+            return "spell";
+        case dialog_type::buy:
+            return "buy";
+        default:
+            return "unknown";
+        }
+    };
+
     lua->new_table();
     lua->pushstring("type");
-    lua->pushstring(dialog_type_name(resp.type));
+    lua->pushstring(type_name(resp.type));
     lua->settable(-3);
     lua->pushstring("look");
     lua->pushinteger(resp.look);
@@ -242,7 +242,7 @@ void push_dialog(fb::lua::context* lua, const dialog_bot& resp)
 }
 
 template <typename ResponseType, void (*PushFn)(fb::lua::context*, const ResponseType&)>
-int bot_request_dialog_impl(lua_State* L)
+int builtin::game_bot::bot_request_dialog_impl(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -327,8 +327,6 @@ int bot_request_dialog_impl(lua_State* L)
 
     return builder.run();
 }
-
-} // namespace
 
 int builtin::game_bot::builtin_request_dialog(lua_State* L)
 {

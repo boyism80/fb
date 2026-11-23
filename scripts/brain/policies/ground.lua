@@ -721,23 +721,17 @@ end
 -- is not entered to take from them, while beginners weigh the walk to an empty ground against what a crowded one has
 -- left). The share is taken where a ground is picked, not in the ranking a period keeps: kept in it, three groups that
 -- chose within one period all saw 흑해골굴 empty and went there (online 170334, 17:05:11-41).
--- What others take of a map is asked once a pick (asked): asked for every floor of every ground on the list, a crew of
--- four's picks asked it 59.7M times in 6,685 decisions, the largest part of their cost (offline profile 132441).
-local function held(query, floors, crew, asked)
+-- What others take is read once a decision, for every map at once (query.demand): asked of the ledger floor by floor
+-- for every ground on the list, a crew of four's picks asked it 59.7M times in 6,685 decisions, the largest part of
+-- their cost (offline profile 132441), and asked once a pick still 44M times in 7,780 (offline profile 20261122-214842).
+local function held(query, floors, crew)
     local names  = crew ~= nil and crew.names or nil
     local wanted = 0
     local left   = 0
     for _, floor in ipairs(floors) do
-        local mobs   = floor.mobs or 0
-        local stay   = (floor.rate or 0) > 0 and (floor.stock or 0) / floor.rate or 0
-        local demand = asked ~= nil and asked[floor.map] or nil
-        if demand == nil then
-            demand = query.demand(floor.map, names)
-            if asked ~= nil then
-                asked[floor.map] = demand
-            end
-        end
-        local take = demand * stay
+        local mobs = floor.mobs or 0
+        local stay = (floor.rate or 0) > 0 and (floor.stock or 0) / floor.rate or 0
+        local take = query.demand(floor.map, names) * stay
         wanted     = wanted + mobs
         left       = left + math.max(0, mobs - take)
     end
@@ -1282,9 +1276,8 @@ local function pick(snap, query, mode, crew, guards)
     local parts            = { context, regrowth }
     local shares           = {}
     local open             = listed
-    local asked            = {}
     for index, entry in ipairs(listed) do
-        local kept = held(query, entry.candidate.floors, crew, asked)
+        local kept = held(query, entry.candidate.floors, crew)
         if kept < 1 then
             table.insert(shares, index .. ":" .. string.format("%.2f", kept))
         end
@@ -1537,13 +1530,17 @@ local function planned(bundle, floors)
     }
 end
 
-function M.hold(members, query, name)
-    local bundle = nil
-    for _, entry in ipairs(hunting.bundles) do
-        if entry.name == name then
-            bundle = entry
+function M.named(name)
+    for _, bundle in ipairs(hunting.bundles) do
+        if bundle.name == name then
+            return bundle
         end
     end
+    return nil
+end
+
+function M.hold(members, query, name)
+    local bundle = M.named(name)
     if bundle == nil then
         return nil
     end
@@ -1581,12 +1578,7 @@ local function on_bundle(snap, bundle)
 end
 
 function M.force(members, query, name)
-    local bundle = nil
-    for _, entry in ipairs(hunting.bundles) do
-        if entry.name == name then
-            bundle = entry
-        end
-    end
+    local bundle = M.named(name)
     if bundle == nil or #members == 0 then
         return nil
     end

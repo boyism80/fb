@@ -7,7 +7,6 @@ local defend   = require("brain.tasks.defend")
 local escort   = require("brain.policies.escort")
 local failure  = require("brain.policies.failure")
 local ground   = require("brain.policies.ground")
-local hunting  = require("brain.data.hunting")
 local party    = require("brain.policies.party")
 local planner  = require("brain.planner")
 local states   = require("brain.data.states")
@@ -38,6 +37,7 @@ M.offers = {}
 local picks  = {}
 local claims = {}
 local paths  = {}
+local lags   = {}
 
 local ERRANDS = { SUPPLY = true, SELL = true, OUTFIT = true, LEARN = true }
 
@@ -99,10 +99,19 @@ local function decision(snap, facts, found, revisit)
         revisit = snap.record.memory.fleeing.ends - snap.now
         result  = { kind = ACTION.HOLD }
     end
+    -- A cast or swing still cooling is held only as long as the cooldown outlasts the time from the end of a hold to
+    -- the decision made after it (lags: the wake, the wait for the thread and the decision itself): that decision
+    -- starts that much before the cooldown ends, and its cast waits out what is left where it is sent (battle.cool,
+    -- battle.step). Decided only once the cooldown was over, every cast went out a decision late: a poet under a 333ms
+    -- cooldown healed every 433 to 492ms and a warrior under a 500ms backswing swung every 631 to 780ms (online
+    -- 20261122-194438 and 162623, medians). Led by the decision's own time alone, the wake still came late and the
+    -- poet cast every 404ms (online 20261122-205258).
     local casting  = combat.casting(result)
     local cooldown = casting and combat.cooldown(snap) or
         (combat.swinging(snap, result) and combat.backswing(snap)) or 0
-    if cooldown > 0 then
+    local lag      = lags[snap.self.name or ""]
+    local lead     = lag ~= nil and lag.total / lag.count or 0
+    if cooldown > lead then
         local action, spare = idle(snap, facts, casting, cooldown)
         if action ~= nil then
             result, name, task = action, spare, module(spare)
@@ -110,8 +119,8 @@ local function decision(snap, facts, found, revisit)
             if data.shadow then
                 shadow.hold(snap, facts, name, result, casting)
             end
-            result  = { kind = ACTION.HOLD, pause = cooldown }
-            revisit = math.min(revisit or cooldown, cooldown)
+            result  = { kind = ACTION.HOLD, pause = cooldown - lead }
+            revisit = math.min(revisit or result.pause, result.pause)
         end
     elseif casting then
         local step = together.step_first(snap, facts)
@@ -227,12 +236,13 @@ local function decision(snap, facts, found, revisit)
     if data.shadow and result.kind ~= ACTION.HOLD then
         shadow.acted(snap, facts, name, result)
     end
-    result.rivals = nil
-    result.scale  = nil
-    result.state  = state
-    result.task   = name
-    result.step   = task.step ~= nil and task.step(snap) or 0
-    result.reason = name
+    result.rivals  = nil
+    result.scale   = nil
+    result.cooling = cooldown
+    result.state   = state
+    result.task    = name
+    result.step    = task.step ~= nil and task.step(snap) or 0
+    result.reason  = name
     if result.revisit ~= nil and revisit ~= nil then
         result.revisit = math.min(result.revisit, revisit)
     elseif result.revisit == nil then
@@ -442,10 +452,9 @@ function M.flee(snap, decision)
     snap.record.memory.fled = fled
     local plan              = snap.record.memory.commit or snap.record.memory.solo
     local released          = false
-    for _, bundle in ipairs(roster ~= nil and hunting.bundles or {}) do
-        for _, floor in ipairs(bundle.name == plan and bundle.floors or {}) do
-            released = released or floor.map == snap.world.map
-        end
+    local bundle            = roster ~= nil and ground.named(plan) or nil
+    for _, floor in ipairs(bundle ~= nil and bundle.floors or {}) do
+        released = released or floor.map == snap.world.map
     end
     return fled, released
 end
@@ -766,19 +775,46 @@ local paused = {}
 function M.decide(brain, bot)
     local owner = bot:name()
     local held  = paused[owner]
+    local due   = nil
     if held ~= nil then
         local left = (held.ends - clock()) // 1000
         if left > 0 and bot:hp() >= held.hp and bot:map() == held.map then
             held.decision.revisit = left
             return held.decision
         end
+        due           = left <= 0 and held.ends or nil
         paused[owner] = nil
     end
     profile.start(owner)
+    local began             = clock()
     local decision, revisit = M.first(brain, bot, nil)
+    -- A lag counts no longer than the hold it followed, and an action decided while cooling without a hold counts
+    -- the time of its own decision: the holds alone are measured after, so one decision slower than its cooldown
+    -- would lead every later one past its hold and never be measured again.
+    local lagged            = nil
+    if due ~= nil then
+        lagged = math.min((clock() - due) / 1000, held.decision.pause)
+    elseif decision ~= nil and decision.pause == nil and (decision.cooling or 0) > 0 then
+        lagged = (clock() - began) / 1000
+    end
+    if lagged ~= nil then
+        local lag   = lags[owner] or { count = 0, total = 0 }
+        lag.count   = lag.count + 1
+        lag.total   = lag.total + lagged
+        lags[owner] = lag
+    end
     profile.finish(brain, bot, owner)
     if decision ~= nil and decision.pause ~= nil then
-        paused[owner] = { ends = clock() + decision.pause * 1000, hp = bot:hp(), map = bot:map(), decision = decision }
+        -- The hold runs from the look its cooldown was read in (began), not from the end of the decision that chose
+        -- it: run from there, every cast went out later by that decision's time, a poet's every 365ms under a 333ms
+        -- cooldown (online 20261122-213551, median). A hold that has run out by now is none, and I decide again.
+        local ends = began + decision.pause * 1000
+        local left = (ends - clock()) // 1000
+        if left <= 0 then
+            return M.decide(brain, bot)
+        end
+        paused[owner]    = { ends = ends, hp = bot:hp(), map = bot:map(), decision = decision }
+        decision.revisit = math.min(decision.revisit, left)
     end
     return decision or { state = "PREPARE", reason = "idle", kind = ACTION.HOLD, revisit = revisit }
 end

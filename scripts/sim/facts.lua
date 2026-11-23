@@ -17,7 +17,9 @@ local function origin(snap, from)
 end
 
 function M.bind(mind, snap, world)
-    world = world or {}
+    world         = world or {}
+    local demands = {}
+    local alone   = {}
     local function raw_reach(perilous, shunned, from)
         return mind:reach(nil, { perilous = perilous or {}, shunned = shunned or {} }, from or origin(snap))
     end
@@ -50,17 +52,22 @@ function M.bind(mind, snap, world)
             return mind:spawns(nil, names, map or snap.world.map)
         end,
         demand = function(map, crew)
-            local excluded = { [snap.self.name or ""] = true }
-            for _, name in ipairs(crew or {}) do
-                excluded[name] = true
-            end
-            local total = 0
-            for name, entry in pairs(world.occupants or {}) do
-                if entry.map == map and excluded[name] == nil then
-                    total = total + entry.load
+            local names = crew or alone
+            local found = demands[names]
+            if found == nil then
+                local excluded = { [snap.self.name or ""] = true }
+                for _, name in ipairs(names) do
+                    excluded[name] = true
                 end
+                found = {}
+                for name, entry in pairs(world.occupants or {}) do
+                    if excluded[name] == nil then
+                        found[entry.map] = (found[entry.map] or 0) + entry.load
+                    end
+                end
+                demands[names] = found
             end
-            return total
+            return found[map] or 0
         end,
         roster = function()
             return world.roster or {}

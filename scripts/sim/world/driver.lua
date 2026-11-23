@@ -884,7 +884,7 @@ function Actor:wait(revisit)
     local ping     = (self.clock // PING + 1) * PING
     local deadline = math.min(revisit ~= nil and self.clock + math.max(revisit, 1) or self.ends, ping)
     while self.clock < math.min(deadline, self.ends) and self.me.dead == false do
-        self:advance(100)
+        self:advance(math.min(100, deadline - self.clock))
         if self:signature() ~= before then
             return
         end

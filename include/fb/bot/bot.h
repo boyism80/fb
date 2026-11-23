@@ -199,13 +199,15 @@ public:
         std::shared_ptr<fb::timer>    timer;
         std::weak_ptr<BotType>        bot_weak;
         uint8_t                       hook_cmd;
+        bool                          requested;
         std::atomic<bool>             completed{false};
         const void*                   context_ptr;
 
-        request_erased_context(std::shared_ptr<BotType> bot, uint8_t opcode) :
+        request_erased_context(std::shared_ptr<BotType> bot, uint8_t opcode, bool requested) :
             promise(std::make_shared<promise_type>()),
             bot_weak(bot),
             hook_cmd(opcode),
+            requested(requested),
             context_ptr(this)
         { }
 
@@ -227,10 +229,12 @@ public:
 
             if (auto bot = bot_weak.lock())
             {
-                fb::logger::warn("bot request timeout: bot_id={} response_opcode=0x{:02X}", bot->id, hook_cmd);
+                if (this->requested)
+                    fb::logger::warn("bot request timeout: bot_id={} response_opcode=0x{:02X}", bot->id, hook_cmd);
+
                 bot->remove_hook_by_context(hook_cmd, context_ptr);
             }
-            else
+            else if (this->requested)
             {
                 fb::logger::warn("bot request timeout: bot=<disconnected> response_opcode=0x{:02X}", hook_cmd);
             }

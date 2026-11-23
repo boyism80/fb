@@ -6,12 +6,15 @@
 #include <fb/bot/login_bot.h>
 #include <fb/bot/login_controller.h>
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <utility>
 
 using namespace fb::bot;
+
+constexpr auto TIMER_TERM = std::chrono::milliseconds{1};
 
 bot_container::bot_container(boost::asio::io_context& context, uint32_t thread_count) :
     _context(context),
@@ -21,7 +24,8 @@ bot_container::bot_container(boost::asio::io_context& context, uint32_t thread_c
 
     for (int i = 0; i < this->threads.count(); i++)
     {
-        auto thread  = this->threads.at(i);
+        auto thread = this->threads.at(i);
+        thread->term(TIMER_TERM);
         auto builder = thread->new_builder<void>();
         builder.func = [](auto& thread) -> async::task<void> {
             thread.data(std::make_unique<bot_thread_params>());

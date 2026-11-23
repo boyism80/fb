@@ -66,50 +66,19 @@ struct discovery_context
     std::vector<discovery_script> scripts;
 };
 
-std::optional<std::filesystem::path> find_integration_dir()
-{
-    constexpr std::array<const char*, 2> candidates = {
-        "../../scripts/integration",
-        "scripts/integration",
-    };
+} // namespace
 
-    for (const auto& dir : candidates)
-    {
-        std::filesystem::path p(dir);
-        if (std::filesystem::exists(p) && std::filesystem::is_directory(p))
-            return p;
-    }
-
-    return std::nullopt;
-}
-
-std::filesystem::path resolve_test_path(const std::filesystem::path& base_dir, std::string_view name)
-{
-    auto filename = std::string(name);
-    if (filename.ends_with(".lua"))
-    {
-        // use as-is
-    }
-    else if (filename.ends_with("_test"))
-    {
-        filename += ".lua";
-    }
-    else
-    {
-        filename += "_test.lua";
-    }
-
-    return base_dir / filename;
-}
-
-int lua_register_test(lua_State* L)
+int lua_integration_test::lua_register_test(lua_State* L)
 {
     auto* ctx = static_cast<discovery_context*>(lua_touserdata(L, lua_upvalueindex(1)));
     if (ctx == nullptr)
         return luaL_error(L, "register_test called outside integration test discovery");
 
-    auto             name = luaL_checkstring(L, 1);
-    discovery_script script{.path = resolve_test_path(ctx->base_dir, name)};
+    auto filename = std::string(luaL_checkstring(L, 1));
+    if (filename.ends_with(".lua") == false)
+        filename += filename.ends_with("_test") ? ".lua" : "_test.lua";
+
+    discovery_script script{.path = ctx->base_dir / filename};
 
     if (lua_istable(L, 2))
     {
@@ -144,16 +113,14 @@ int lua_register_test(lua_State* L)
     return 0;
 }
 
-int lua_localhost(lua_State* L)
+int lua_integration_test::lua_localhost(lua_State* L)
 {
     auto local = fb::config<std::string_view>("ip") == "127.0.0.1";
     lua_pushboolean(L, local);
     return 1;
 }
 
-lua_integration_test::suite_def parse_suite_table(lua_State* L, int table_index);
-
-int lua_test_suite(lua_State* L)
+int lua_integration_test::lua_test_suite(lua_State* L)
 {
     luaL_checktype(L, 1, LUA_TTABLE);
 
@@ -169,7 +136,7 @@ int lua_test_suite(lua_State* L)
     return 0;
 }
 
-void append_package_path(lua_State* L, const char* path)
+void lua_integration_test::append_package_path(lua_State* L, const char* path)
 {
     lua_getglobal(L, "package");
     lua_getfield(L, -1, "path");
@@ -181,7 +148,7 @@ void append_package_path(lua_State* L, const char* path)
     lua_pop(L, 1);
 }
 
-lua_integration_test::suite_def parse_suite_table(lua_State* L, int table_index)
+lua_integration_test::suite_def lua_integration_test::parse_suite_table(lua_State* L, int table_index)
 {
     lua_integration_test::suite_def suite;
     const auto                      idx = lua_absindex(L, table_index);
@@ -332,7 +299,7 @@ lua_integration_test::suite_def parse_suite_table(lua_State* L, int table_index)
     return suite;
 }
 
-void release_suite_refs(lua_State* L, lua_integration_test::suite_def& suite)
+void lua_integration_test::release_suite_refs(lua_State* L, lua_integration_test::suite_def& suite)
 {
     auto unref = [&](int ref) {
         if (ref != LUA_NOREF)
@@ -362,27 +329,6 @@ void release_suite_refs(lua_State* L, lua_integration_test::suite_def& suite)
         }
     }
 }
-
-lua_integration_test::suite_def load_suite_metadata(lua_State* L, const std::filesystem::path& script_path)
-{
-    suite_capture capture;
-
-    lua_pushlightuserdata(L, &capture);
-    lua_pushcclosure(L, lua_test_suite, 1);
-    lua_setglobal(L, "test_suite");
-
-    if (luaL_dofile(L, script_path.string().c_str()) != LUA_OK)
-    {
-        auto* err = lua_tostring(L, -1);
-        throw std::runtime_error(std::format("failed to load integration script '{}': {}",
-                                             script_path.string(),
-                                             err != nullptr ? err : "unknown error"));
-    }
-
-    return capture.suite;
-}
-
-} // namespace
 
 namespace fb::bot::integration {
 
@@ -414,9 +360,21 @@ uint32_t lua_integration_test::peek_bot_count(const std::filesystem::path& scrip
     lua_protocol::register_modules(L);
     append_package_path(L, "../../scripts/?.lua;../../scripts/?/init.lua;scripts/?.lua;scripts/?/init.lua");
 
-    auto suite = load_suite_metadata(L, script_path);
-    auto count = suite.bot_count;
-    release_suite_refs(L, suite);
+    suite_capture capture;
+    lua_pushlightuserdata(L, &capture);
+    lua_pushcclosure(L, lua_test_suite, 1);
+    lua_setglobal(L, "test_suite");
+
+    if (luaL_dofile(L, script_path.string().c_str()) != LUA_OK)
+    {
+        auto* err = lua_tostring(L, -1);
+        throw std::runtime_error(std::format("failed to load integration script '{}': {}",
+                                             script_path.string(),
+                                             err != nullptr ? err : "unknown error"));
+    }
+
+    auto count = capture.suite.bot_count;
+    release_suite_refs(L, capture.suite);
     lua_close(L);
 
     return count;
@@ -424,7 +382,14 @@ uint32_t lua_integration_test::peek_bot_count(const std::filesystem::path& scrip
 
 std::vector<lua_integration_test::discovered_script> lua_integration_test::catalog()
 {
-    auto base_dir = find_integration_dir();
+    auto base_dir = std::optional<std::filesystem::path>{};
+    for (const auto* dir : {"../../scripts/integration", "scripts/integration"})
+    {
+        auto path = std::filesystem::path(dir);
+        if (base_dir.has_value() == false && std::filesystem::exists(path) && std::filesystem::is_directory(path))
+            base_dir = path;
+    }
+
     if (base_dir.has_value() == false)
     {
         fb::logger::warn("integration test directory not found");
@@ -1032,24 +997,6 @@ int builtin::integration_test::builtin_sleep(lua_State* L)
     return builder.run();
 }
 
-namespace {
-
-bool log_level_equals(std::string_view level, std::string_view expected)
-{
-    if (level.size() != expected.size())
-        return false;
-
-    for (size_t i = 0; i < level.size(); ++i)
-    {
-        if (std::tolower(static_cast<unsigned char>(level[i])) != std::tolower(static_cast<unsigned char>(expected[i])))
-            return false;
-    }
-
-    return true;
-}
-
-} // namespace
-
 int builtin::integration_test::builtin_log(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -1061,6 +1008,20 @@ int builtin::integration_test::builtin_log(lua_State* L)
 
     auto level   = lua->tostring(1);
     auto message = lua->tostring(2);
+
+    auto log_level_equals = [](std::string_view level, std::string_view expected) {
+        if (level.size() != expected.size())
+            return false;
+
+        for (size_t i = 0; i < level.size(); ++i)
+        {
+            if (std::tolower(static_cast<unsigned char>(level[i])) !=
+                std::tolower(static_cast<unsigned char>(expected[i])))
+                return false;
+        }
+
+        return true;
+    };
 
     if (log_level_equals(level, "debug"))
         fb::logger::debug("{}", message);

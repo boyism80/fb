@@ -12,6 +12,7 @@ end
 
 function M.bind(brain, bot, snap)
     local demands = {}
+    local alone   = {}
     local function raw_reach(perilous, shunned, from)
         return profile.wait(bot:name(), asked("reach"), brain.reach, brain, bot,
             { perilous = perilous or {}, shunned = shunned or {} }, from)
@@ -47,13 +48,13 @@ function M.bind(brain, bot, snap)
             return brain:spawns(bot, names, map)
         end,
         demand = function(map, crew)
-            local key   = map .. "|" .. table.concat(crew or {}, ",")
-            local found = demands[key]
+            local names = crew or alone
+            local found = demands[names]
             if found == nil then
-                found = brain:demand(bot, map, crew or {})
-                demands[key] = found
+                found          = brain:demands(bot, names)
+                demands[names] = found
             end
-            return found
+            return found[map] or 0.0
         end,
         roster = function()
             return brain:roster(bot)

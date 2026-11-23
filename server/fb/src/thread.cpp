@@ -35,11 +35,9 @@ fb::thread::~thread()
 
 void fb::thread::on_thread(uint8_t index)
 {
-    constexpr auto term = 100ms;
-
     async_shared_mutex::thread_scheduler = &this->_scheduler;
 
-    auto next_idle = fb::model::datetime::utc_now() + term;
+    auto next_idle = fb::model::datetime::utc_now() + this->_term.load();
     while (this->_exit == false)
     {
         std::function<void()> func;
@@ -78,16 +76,16 @@ void fb::thread::on_thread(uint8_t index)
         else if (func != nullptr)
         {
             this->on_idle();
-            next_idle = fb::model::datetime::utc_now() + term;
+            next_idle = fb::model::datetime::utc_now() + this->_term.load();
             func();
         }
         else
         {
             this->on_idle();
-            next_idle  += term;
+            next_idle  += this->_term.load();
             auto after  = fb::model::datetime::utc_now();
             if (next_idle <= after)
-                next_idle = after + term;
+                next_idle = after + this->_term.load();
         }
     }
 
@@ -258,6 +256,11 @@ std::shared_ptr<fb::timer> fb::thread::settimer(fb::timer::handle_callback_type&
 fb::thread_switch_awaiter fb::thread::sleep(const fb::model::timespan& delay)
 {
     return fb::thread_switch_awaiter(this, delay);
+}
+
+void fb::thread::term(std::chrono::milliseconds value)
+{
+    this->_term = value;
 }
 
 void fb::thread::enqueue(handle_func_type<void>&&  fn,

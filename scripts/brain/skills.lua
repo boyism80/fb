@@ -150,6 +150,10 @@ local SKILLS = {
         return true
     end,
     [ACTION.CAST]   = function(brain, bot, action)
+        battle.cool(brain, bot)
+        if brain:active(bot) == false then
+            return false, "INTERRUPTED"
+        end
         local hp, mp = bot:hp(), bot:mp()
         if action.face ~= nil then
             brain:face(bot, action.face.x, action.face.y)

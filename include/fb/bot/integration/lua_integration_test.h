@@ -119,6 +119,13 @@ protected:
     async::task<bool>     check_should_skip() override;
 
 private:
+    static int       lua_register_test(lua_State* L);
+    static int       lua_localhost(lua_State* L);
+    static int       lua_test_suite(lua_State* L);
+    static void      append_package_path(lua_State* L, const char* path);
+    static suite_def parse_suite_table(lua_State* L, int table_index);
+    static void      release_suite_refs(lua_State* L, suite_def& suite);
+
     void init_lua();
     void load_script();
     void release_lua_refs();

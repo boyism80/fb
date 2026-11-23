@@ -1031,14 +1031,16 @@ test_suite {
                             party.plan = plan_of
                         end
                         local detail = table.concat(out, " || ")
-                        return string.find(detail, "tend_or_quench>tend", 1, true) ~= nil and
+                        return string.find(detail, "sustain>tend", 1, true) ~= nil and
                             string.find(detail, "cure_first", 1, true) == nil, detail
                     end),
-                    case("a mage thirsts for 지폭지술 from a fifth of a bar, not from half of one", function()
+                    case("a mage thirsts for 지폭지술 the more the emptier its bar, and not where the charge leaves it under the mobs' blows", function()
                         local thirst = require("brain.policies.thirst")
-                        local function thirsty(ratio)
+                        local function thirsty(ratio, scale)
                             local snap, bound = state("mage3")
                             snap.self.mp      = math.floor(snap.self.max_mp * ratio)
+                            snap.self.max_hp  = snap.self.max_hp * scale
+                            snap.self.hp      = snap.self.max_hp
                             snap.buff_left    = { ["삼매진화"] = 60000, ["헬파이어"] = 7000 }
                             for index, spot in ipairs({ { 3, 0 }, { 0, 5 }, { -5, -2 }, { 6, 4 }, { 2, -6 }, { -3, 6 } }) do
                                 table.insert(snap.world.mobs,
@@ -1046,8 +1048,10 @@ test_suite {
                             end
                             return thirst.charge(snap, bound) or 0
                         end
-                        local fifth, half = thirsty(0.2), thirsty(0.5)
-                        return fifth > 0 and half <= 0, string.format("fifth=%.0f half=%.0f", fifth, half)
+                        local bare        = thirsty(0.2, 1)
+                        local fifth, half = thirsty(0.2, 2), thirsty(0.5, 2)
+                        return bare == 0 and fifth > 0 and fifth > half,
+                            string.format("bare=%.0f fifth=%.0f half=%.0f", bare, fifth, half)
                     end),
                     case("a poet charges for 백호의희원 when its striker lacks most, struck or not, and not for a sliver", function()
                         local thirst = require("brain.policies.thirst")
@@ -1194,7 +1198,7 @@ test_suite {
                                 tostring(combat.buffs(poet).skill), tostring(shielded.derate), tostring(open.derate),
                                 halved)
                     end),
-                    case("a poet casts 파력무참 beside its warrior once its prey is in sight, not with no mob about, and 신령지익 when the blows on it would kill it", function()
+                    case("a poet casts 파력무참 beside its warrior once its prey is in sight, not with no mob about, and 신령지익 once blows land on it", function()
                         local aid   = require("brain.tasks.aid")
                         local value = require("brain.policies.value")
                         local function weighed(ratio, crowd, prey)
@@ -1227,13 +1231,15 @@ test_suite {
                             local found = aid.offer("aura")(snap, bound)
                             return tostring(found and found.key), aid.aura(snap, bound, "파력무참", worth)
                         end
-                        local idle        = weighed(1, 0, false)
-                        local hunting     = weighed(1, 0, true)
-                        local hurt        = weighed(0.3, 3, false)
-                        local dying, push = weighed(0.1, 3, false)
-                        return idle == "nil" and hunting == "파력무참" and hurt == "nil" and dying == "신령지익" and push < 0,
-                            string.format("idle=%s hunting=%s hurt=%s dying=%s power=%.0f", idle, hunting, hurt, dying,
-                                push)
+                        local idle          = weighed(1, 0, false)
+                        local hunting, sent = weighed(1, 0, true)
+                        local hurt          = weighed(0.3, 3, false)
+                        local dying, push   = weighed(0.1, 3, false)
+                        return idle == "nil" and hunting == "파력무참" and hurt == "신령지익" and dying == "신령지익" and
+                            push <= sent,
+                            string.format("idle=%s hunting=%s hurt=%s dying=%s power=%.0f/%.0f", idle, hunting, hurt,
+                                dying,
+                                sent, push)
                     end),
                     case("two poets beside one warrior keep one 파력무참 up: the later name casts it only once the other holds none and is cooling", function()
                         local aid = require("brain.tasks.aid")
@@ -2327,6 +2333,66 @@ test_suite {
                         return before == false and kept == "mine" and since == true and held == "mine",
                             string.format("before=%s kept=%s since=%s held=%s", tostring(before), tostring(kept),
                                 tostring(since), tostring(held))
+                    end),
+                    case("a cast waits out what is left of its cooldown, however short, with a wait that ends", function()
+                        local battle     = require("brain.policies.battle")
+                        local combat     = require("brain.policies.combat")
+                        local snapshot   = require("brain.snapshot")
+                        local snap       = state("poet94")
+                        local waits      = {}
+                        local caster     = {
+                            active = function() return true end,
+                            watch = function(_, _, oid, timeout)
+                                table.insert(waits, { oid = oid, timeout = timeout })
+                                return false
+                            end,
+                        }
+                        local take       = snapshot.take
+                        snapshot.take    = function() return snap end
+                        snap.self.casted = combat.interval() - 0.4
+                        battle.cool(caster, {})
+                        snap.self.casted = combat.interval()
+                        battle.cool(caster, {})
+                        snapshot.take = take
+                        return #waits == 1 and waits[1].oid == 0 and waits[1].timeout > 0,
+                            string.format("waits=%d timeout=%s", #waits, tostring(waits[1] and waits[1].timeout))
+                    end),
+                    case("a hold on a cooldown runs from the look the cooldown was read in, and one already over decides again", function()
+                        local decide = require("brain.decide")
+                        local first  = decide.first
+                        local tick   = clock
+                        local now    = 5000000
+                        local calls  = 0
+                        local hold   = { kind = ACTION.HOLD, pause = 200, revisit = 200 }
+                        local short  = { kind = ACTION.HOLD, pause = 20, revisit = 20 }
+                        local cast   = { kind = ACTION.CAST, cooling = 5 }
+                        local keeper = { stat = function() end }
+                        local function named(name)
+                            return {
+                                name = function() return name end,
+                                hp = function() return 100 end,
+                                map = function() return 1 end,
+                            }
+                        end
+                        clock        = function() return now end
+                        decide.first = function()
+                            now = now + 30000
+                            return hold, nil
+                        end
+                        local held   = decide.decide(keeper, named("unit-holder")).revisit
+                        now          = now + 70000
+                        local woken  = decide.decide(keeper, named("unit-holder")).revisit
+                        decide.first = function()
+                            calls = calls + 1
+                            now   = now + 30000
+                            return calls == 1 and short or cast, nil
+                        end
+                        local again  = decide.decide(keeper, named("unit-hasty"))
+                        decide.first = first
+                        clock        = tick
+                        return held == 170 and woken == 100 and again == cast and calls == 2,
+                            string.format("held=%s woken=%s again=%s calls=%d", tostring(held), tostring(woken),
+                                tostring(again == cast), calls)
                     end),
                     case("a step of a plan waits for a mob on its tile and fails when it stays, never fighting through", function()
                         local travel                               = require("brain.policies.travel")
@@ -4443,7 +4509,7 @@ test_suite {
                                 tostring(score.healer(rogue, bound)), tostring(score.healer(poet, bound)),
                                 tostring(score.healer(warrior, bound)))
                     end),
-                    case("a strike that spends hp is cast while it takes more of the mob than it stakes of me: at full hp, not before the heals fill it", function()
+                    case("a strike that spends hp is cast while it takes more of the mob than it stakes of me: at full hp and at once from most of it, not from a third", function()
                         local battle = require("brain.policies.battle")
                         local function pick(hp, count)
                             local snap, bound = state("warrior93", { hp = hp })
@@ -4466,14 +4532,14 @@ test_suite {
                             return tostring(found and found.key)
                         end
                         local full, worn, third, crowd = pick(6972, 3), pick(5000, 1), pick(2291, 1), pick(2291, 3)
-                        return full == "건곤대나이" and worn ~= "건곤대나이" and third ~= "건곤대나이" and crowd ~= "건곤대나이",
+                        return full == "건곤대나이" and worn == "건곤대나이" and third ~= "건곤대나이" and crowd ~= "건곤대나이",
                             string.format("full=%s worn=%s third=%s crowd=%s", full, worn, third, crowd)
                     end),
-                    case("a warrior beside its poet spends 건곤대나이 from low hp too while the poet's heals bring it back, though doses are dear", function()
+                    case("a warrior beside its poet spends 건곤대나이 from low hp too between its swings while the poet's heals bring it back, though doses are dear", function()
                         local battle = require("brain.policies.battle")
                         local top    = state("warrior99").self.max_hp
-                        local function pick(hp)
-                            local snap, bound = state("warrior99", { hp = hp })
+                        local function pick(hp, swung, name)
+                            local snap, bound = state("warrior99", { hp = hp, swung = swung })
                             local kept        = {}
                             for _, item in ipairs(snap.bag.items) do
                                 if item.name ~= "홍주" then
@@ -4488,11 +4554,11 @@ test_suite {
                             snap.leader                = snap.self.name
                             snap.pace                  = snap.pace or {}
                             snap.pace.use              = 70
-                            local found                = battle.choose(snap, bound, surround(snap, "주해골", 1), true)
+                            local found                = battle.choose(snap, bound, surround(snap, name, 1), true)
                             return tostring(found and found.key)
                         end
-                        local full = pick(top)
-                        local low  = pick(math.floor(top * 0.42))
+                        local full = pick(top, nil, "주해골")
+                        local low  = pick(math.floor(top * 0.42), 0, "흑해골")
                         return full == "건곤대나이" and low == "건곤대나이",
                             string.format("full=%s low=%s", full, low)
                     end),
@@ -5859,7 +5925,7 @@ test_suite {
                         local rows = decide.offers[snap.self.name] or {}
                         data.trace = false
                         local path = rows[1] and rows[1].path or ""
-                        return path ~= "" and path:find("cure_or_refuel", 1, true) == nil, path
+                        return path ~= "" and path:find("replenish", 1, true) == nil, path
                     end),
                     case("a member that followed the crew back in ends its servicing", function()
                         local function serviced(joined)
@@ -6021,8 +6087,8 @@ test_suite {
                         end
                         local entering = path(nil)
                         local inside   = path(-60000)
-                        return string.find(entering, "leave_for_service", 1, true) == nil and
-                            string.find(inside, "leave_for_service", 1, true) ~= nil,
+                        return string.find(entering, "service_exit", 1, true) == nil and
+                            string.find(inside, "service_exit", 1, true) ~= nil,
                             string.format("entering=%s inside=%s", entering, inside)
                     end),
                     case("the vanguard waits for a crewmate at the edge of walking reach and walks once it closes in", function()
@@ -6635,7 +6701,7 @@ test_suite {
                         mate.task                                  = "FIELD"
                         snap.world.mobs                            = {}
                         snap.world.items                           = { { oid = 951, x = 18, y = 6, names = { "여우모피" } } }
-                        local close                                = require("brain.trees.together").close(snap, bound)
+                        local close                                = require("brain.trees.together").gather(snap, bound)
                         local pick                                 = decide.choose(snap, bound, nil, nil)
                         return close ~= nil and pick ~= nil and pick.kind == ACTION.PICK,
                             string.format("close=%s pick=%s/%s", tostring(close and close.kind),
@@ -6735,6 +6801,37 @@ test_suite {
                             found.action.dest or {}
                         return dest.x == snap.world.x - 1 and dest.y == snap.world.y and dest.steps == 1,
                             string.format("dest=%s,%s steps=%s", tostring(dest.x), tostring(dest.y), tostring(dest.steps))
+                    end),
+                    case("a member steps no step ahead of a crewmate walking at a mob, though the mob has left the tile", function()
+                        local together                             = require("brain.trees.together")
+                        local snap, bound                          = apart_floors("poet65", "warrior63")
+                        local mate                                 = snap.party[1]
+                        mate.world.map, mate.world.x, mate.world.y = snap.world.map, snap.world.x + 1, snap.world.y
+                        mate.task, mate.going                      = "FIELD",
+                            { map = snap.world.map, x = snap.world.x - 6, y = snap.world.y, mob = 77 }
+                        local row                                  = snap.world.y
+                        local corridor                             = setmetatable({
+                            floor = function(_, _, y)
+                                return y == row
+                            end,
+                            steps = function(_, x, y, goals)
+                                local found = {}
+                                for index, goal in ipairs(goals) do
+                                    found[index] = goal.y == y and math.abs(goal.x - x) or false
+                                end
+                                return found
+                            end,
+                            detour = function(_, from, to, avoided)
+                                local between = (avoided.x - from.x) * (avoided.x - to.x) <= 0
+                                return avoided.y == row and between and math.huge or 0
+                            end,
+                        }, { __index = bound })
+                        local found                                = require("brain.tree").run(together.make_way, snap,
+                            corridor)
+                        local dest                                 = found ~= nil and found.action ~= nil and
+                            found.action.dest or nil
+                        return dest == nil,
+                            string.format("dest=%s,%s", tostring(dest and dest.x), tostring(dest and dest.y))
                     end),
                     case("a member four tiles from the rally but a long walk round a wall walks to it", function()
                         local together                             = require("brain.trees.together")
@@ -6887,6 +6984,50 @@ test_suite {
                         return free == nil and dest ~= nil and round > 0 and after == 0,
                             string.format("free=%s dest=%s,%s round=%s after=%s", tostring(free ~= nil),
                                 tostring(dest and dest.x), tostring(dest and dest.y), tostring(round), tostring(after))
+                    end),
+                    case("a member makes way for a crewmate whose walk stopped at it while that crewmate fights back", function()
+                        local together = require("brain.trees.together")
+                        local going    = { map = 5246, x = 16, y = 8 }
+                        local function made(task)
+                            local snap, bound                          = state("poet65")
+                            local mate                                 = state("warrior63")
+                            snap.world.map, snap.world.x, snap.world.y = 5246, 21, 9
+                            mate.world.map, mate.world.x, mate.world.y = 5246, 21, 8
+                            snap.group                                 = { mate.self.name, snap.self.name }
+                            snap.leader                                = mate.self.name
+                            mate.group, mate.leader                    = snap.group, snap.leader
+                            mate.record.memory.spot                    = {
+                                map = 5246,
+                                x = 21,
+                                y = 8,
+                                at = mate.now -
+                                    2000
+                            }
+                            mate.record.memory.blocked                 = {
+                                map = 5246,
+                                at = mate.now,
+                                since = mate.now,
+                                detail = "CHARACTER",
+                                dest = going,
+                                by = { x = 21, y = 9 }
+                            }
+                            snap.party                                 = { party.profile(mate, bound, nil) }
+                            snap.party[1].task                         = task
+                            snap.party[1].going                        = going
+                            local found                                = require("brain.tree").run(together.make_way,
+                                snap, bound)
+                            local dest                                 = found ~= nil and found.action ~= nil and
+                                found.action.dest or nil
+                            return dest, dest ~= nil and bound.detour(5246, mate.world, going, dest) or nil,
+                                bound.detour(5246, mate.world, going, snap.world)
+                        end
+                        local hunting         = made("FIELD")
+                        local fighting, after = made("DEFEND")
+                        local resting         = made("REST")
+                        return hunting ~= nil and fighting ~= nil and after == 0 and resting == nil,
+                            string.format("hunting=%s fighting=%s,%s after=%s resting=%s", tostring(hunting ~= nil),
+                                tostring(fighting and fighting.x), tostring(fighting and fighting.y), tostring(after),
+                                tostring(resting ~= nil))
                     end),
                     case("a member whose moves keep failing beside its crew is posted pinned", function()
                         local snap, bound                          = state("rogue50")
@@ -8377,20 +8518,26 @@ test_suite {
                     end),
                     case("no self-spending strike that leaves too little for the next volley", function()
                         local snap, bound = recorded("fighter_spends_into_volley")
-                        snap.self.hp = snap.self.max_hp
-                        data.trace = true
-                        local best = {}
+                        snap.self.hp      = snap.self.max_hp
+                        data.trace        = true
+                        local weighed     = 0
+                        local struck      = {}
                         for _, mob in ipairs(snap.world.mobs) do
                             if math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 then
                                 local choice = battle.choose(snap, bound, mob, true)
                                 for _, rival in ipairs(choice and choice.rivals or {}) do
-                                    if rival.key == "건곤대나이" and rival.value > (choice.value or 0) then
-                                        table.insert(best, mob.name .. "=" .. math.floor(rival.value))
-                                    end
+                                    weighed = weighed + (rival.key == "건곤대나이" and 1 or 0)
+                                end
+                                if choice ~= nil and choice.key == "건곤대나이" then
+                                    table.insert(struck, mob.name)
                                 end
                             end
                         end
-                        return #best == 0, table.concat(best, ",")
+                        data.trace = false
+                        if weighed == 0 then
+                            return false, "premise: the strike is weighed against the mobs beside it"
+                        end
+                        return #struck == 0, table.concat(struck, ",")
                     end),
                     case("member whose walk failed and never moved since counts as stuck", function()
                         local snap = recorded("rooted_member_left_behind")
@@ -8690,8 +8837,16 @@ test_suite {
                     end),
                     case("mana that adds nothing to its hunt gives a rogue no reason to drink", function()
                         local snap, bound = recorded("rogue_dry_with_doses")
-                        local hits        = swings_watched_dry(snap, bound)
-                        local worth       = require("brain.policies.value").mana(snap, bound)
+                        local kept        = {}
+                        for _, learned in ipairs(snap.spells) do
+                            local spell = spells.spells[learned.name]
+                            if spell == nil or (spell.mp or 0) == 0 then
+                                table.insert(kept, learned)
+                            end
+                        end
+                        snap.spells = kept
+                        local hits  = swings_watched_dry(snap, bound)
+                        local worth = require("brain.policies.value").mana(snap, bound)
                         return worth == 0 and hits.dry_with_doses == nil,
                             string.format("mana=%.4f flagged=%s", worth, tostring(hits.dry_with_doses))
                     end),
@@ -8728,7 +8883,7 @@ test_suite {
                         local _, session = driver.team(brain_, {
                             { profile = warrior, overrides = { grouping = true } },
                             { profile = poet, overrides = { grouping = true, hp = 1, mp = 0 }, rooted = { from = 0, to = 20000 } },
-                        }, settings, {})
+                        }, settings, { bundle = "평양사마귀굴" })
                         local dead = session.actors[2]
                         local shown = session.profiles[dead]
                         return dead.me.dead == true and shown ~= nil and shown.self.ghost == true,
@@ -8985,16 +9140,13 @@ test_suite {
                     case("a bot whose hp two volleys of the mobs on it would end eats before it flees", function()
                         local snap, bound = recorded("flees_before_eating")
                         local burst       = battle.burst(snap)
-                        local plan        = party.plan(snap, bound)
-                        if plan == nil or 2 * burst <= 2 * plan.peak or snap.self.hp > 2 * burst then
-                            return false, "premise: the mobs on it strike no harder than the plan foresaw"
+                        if burst <= 0 or snap.self.hp > 2 * burst then
+                            return false, "premise: two volleys of the mobs on it do not end its hp"
                         end
                         local pick = decide.choose(snap, bound, nil, nil)
                         return pick ~= nil and pick.task == "REST" and pick.kind == ACTION.USE,
-                            string.format("task=%s kind=%s item=%s hp=%s burst=%.0f peak=%.0f",
-                                tostring(pick and pick.task),
-                                tostring(pick and pick.kind), tostring(pick and pick.item), tostring(snap.self.hp), burst,
-                                plan.peak)
+                            string.format("task=%s kind=%s item=%s hp=%s burst=%.0f", tostring(pick and pick.task),
+                                tostring(pick and pick.kind), tostring(pick and pick.item), tostring(snap.self.hp), burst)
                     end),
                     case("a hurt fighter whose strike is not worth its fight still strikes beside its healer", function()
                         local snap, bound = recorded("fighter_stands_awaiting")

@@ -14,6 +14,7 @@
 #include <array>
 #include <deque>
 #include <chrono>
+#include <cmath>
 #include <exception>
 #include <filesystem>
 #include <format>
@@ -91,6 +92,7 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"reservations", builtin::brain::builtin_reservations},
     {"occupy",       builtin::brain::builtin_occupy},
     {"demand",       builtin::brain::builtin_demand},
+    {"demands",      builtin::brain::builtin_demands},
     {"plan",         builtin::brain::builtin_plan},
     {"planned",      builtin::brain::builtin_planned},
     {"await_plan",   builtin::brain::builtin_await_plan},
@@ -108,91 +110,6 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"engage",   builtin::brain::builtin_engage},
     {"stat",     builtin::brain::builtin_stat},
 END_LUA_EXTENSION; // clang-format on
-
-namespace {
-
-bool valid_utf8(std::string_view value)
-{
-    auto index = size_t(0);
-    while (index < value.size())
-    {
-        auto lead   = static_cast<unsigned char>(value[index]);
-        auto length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xE ? 3 : (lead >> 3) == 0x1E ? 4 : 0;
-        if (length == 0 || index + length > value.size())
-            return false;
-        for (auto next = index + 1; next < index + length; next++)
-        {
-            if ((static_cast<unsigned char>(value[next]) >> 6) != 0x2)
-                return false;
-        }
-        index += length;
-    }
-    return true;
-}
-
-std::string text(std::string_view value)
-{
-    return valid_utf8(value) ? std::string(value) : fb::utf8(value);
-}
-
-Json::Value traced(lua_State* L, int index, int depth = 0)
-{
-    index = lua_absindex(L, index);
-    if (depth > 12)
-        return Json::Value();
-    switch (lua_type(L, index))
-    {
-    case LUA_TBOOLEAN:
-        return Json::Value(lua_toboolean(L, index) != 0);
-    case LUA_TNUMBER:
-        if (lua_isinteger(L, index))
-            return Json::Value(static_cast<Json::Int64>(lua_tointeger(L, index)));
-        return Json::Value(lua_tonumber(L, index));
-    case LUA_TSTRING:
-    {
-        auto size  = size_t(0);
-        auto value = lua_tolstring(L, index, &size);
-        return Json::Value(text(std::string_view(value, size)));
-    }
-    case LUA_TTABLE:
-    {
-        auto length = lua_rawlen(L, index);
-        auto count  = size_t(0);
-        lua_pushnil(L);
-        while (lua_next(L, index) != 0)
-        {
-            count++;
-            lua_pop(L, 1);
-        }
-        if (length > 0 && length == count)
-        {
-            auto result = Json::Value(Json::arrayValue);
-            for (auto position = lua_Integer(1); position <= static_cast<lua_Integer>(length); position++)
-            {
-                lua_rawgeti(L, index, position);
-                result.append(traced(L, -1, depth + 1));
-                lua_pop(L, 1);
-            }
-            return result;
-        }
-        auto result = Json::Value(Json::objectValue);
-        lua_pushnil(L);
-        while (lua_next(L, index) != 0)
-        {
-            lua_pushvalue(L, -2);
-            auto key = std::string(lua_tostring(L, -1));
-            lua_pop(L, 1);
-            result[text(key)] = traced(L, -1, depth + 1);
-            lua_pop(L, 1);
-        }
-        return result;
-    }
-    default:
-        return Json::Value();
-    }
-}
-
-} // namespace
 
 int builtin::brain::builtin_stat(lua_State* L)
 {
@@ -1708,7 +1625,7 @@ int builtin::brain::builtin_watch(lua_State* L)
         return 0;
 
     auto oid      = static_cast<uint32_t>(lua_tointeger(L, 3));
-    auto timeout  = std::chrono::milliseconds(lua_tointeger(L, 4));
+    auto timeout  = std::chrono::milliseconds(static_cast<int64_t>(std::ceil(lua_tonumber(L, 4))));
     auto changed  = std::make_shared<bool>(false);
     auto builder  = lua->new_co_builder();
     builder.yield = [brain, bot, oid, timeout, changed]() -> async::task<void> {
@@ -1815,6 +1732,85 @@ int builtin::brain::builtin_failure(lua_State* L)
     return 1;
 }
 
+std::string builtin::brain::text(std::string_view value)
+{
+    auto index = size_t(0);
+    while (index < value.size())
+    {
+        auto lead   = static_cast<unsigned char>(value[index]);
+        auto length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xE ? 3 : (lead >> 3) == 0x1E ? 4 : 0;
+        if (length == 0 || index + length > value.size())
+            return fb::utf8(value);
+
+        for (auto next = index + 1; next < index + length; next++)
+        {
+            if ((static_cast<unsigned char>(value[next]) >> 6) != 0x2)
+                return fb::utf8(value);
+        }
+
+        index += length;
+    }
+
+    return std::string(value);
+}
+
+Json::Value builtin::brain::traced(lua_State* L, int index, int depth)
+{
+    index = lua_absindex(L, index);
+    if (depth > 12)
+        return Json::Value();
+    switch (lua_type(L, index))
+    {
+    case LUA_TBOOLEAN:
+        return Json::Value(lua_toboolean(L, index) != 0);
+    case LUA_TNUMBER:
+        if (lua_isinteger(L, index))
+            return Json::Value(static_cast<Json::Int64>(lua_tointeger(L, index)));
+        return Json::Value(lua_tonumber(L, index));
+    case LUA_TSTRING:
+    {
+        auto size  = size_t(0);
+        auto value = lua_tolstring(L, index, &size);
+        return Json::Value(builtin::brain::text(std::string_view(value, size)));
+    }
+    case LUA_TTABLE:
+    {
+        auto length = lua_rawlen(L, index);
+        auto count  = size_t(0);
+        lua_pushnil(L);
+        while (lua_next(L, index) != 0)
+        {
+            count++;
+            lua_pop(L, 1);
+        }
+        if (length > 0 && length == count)
+        {
+            auto result = Json::Value(Json::arrayValue);
+            for (auto position = lua_Integer(1); position <= static_cast<lua_Integer>(length); position++)
+            {
+                lua_rawgeti(L, index, position);
+                result.append(builtin::brain::traced(L, -1, depth + 1));
+                lua_pop(L, 1);
+            }
+            return result;
+        }
+        auto result = Json::Value(Json::objectValue);
+        lua_pushnil(L);
+        while (lua_next(L, index) != 0)
+        {
+            lua_pushvalue(L, -2);
+            auto key = std::string(lua_tostring(L, -1));
+            lua_pop(L, 1);
+            result[builtin::brain::text(key)] = builtin::brain::traced(L, -1, depth + 1);
+            lua_pop(L, 1);
+        }
+        return result;
+    }
+    default:
+        return Json::Value();
+    }
+}
+
 int builtin::brain::builtin_trace(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -1829,8 +1825,8 @@ int builtin::brain::builtin_trace(lua_State* L)
     if (bot == nullptr || lua_istable(L, 3) == false)
         return 0;
 
-    auto entry   = traced(L, 3);
-    entry["bot"] = text(bot->name());
+    auto entry   = builtin::brain::traced(L, 3, 0);
+    entry["bot"] = builtin::brain::text(bot->name());
     entry["t"]   = std::format("{:%Y-%m-%dT%H:%M:%S}",
                              std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now()));
 
@@ -2551,6 +2547,35 @@ int builtin::brain::builtin_demand(lua_State* L)
     }
 
     lua_pushnumber(L, fb::bot::brain::demand(static_cast<uint16_t>(lua_tointeger(L, 3)), except));
+    return 1;
+}
+
+int builtin::brain::builtin_demands(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot    = lua->touserdata<fb::bot::game_bot>(2);
+    auto except = std::unordered_set<std::string>{};
+    if (bot != nullptr)
+        except.insert(bot->name());
+
+    lua_pushnil(L);
+    while (lua_next(L, 3) != 0)
+    {
+        except.insert(lua->tostring(-1));
+        lua_pop(L, 1);
+    }
+
+    lua->new_table();
+    for (auto& [map, rate] : fb::bot::brain::demands(except))
+    {
+        lua->pushinteger(map);
+        lua_pushnumber(L, rate);
+        lua->settable(-3);
+    }
+
     return 1;
 }
 

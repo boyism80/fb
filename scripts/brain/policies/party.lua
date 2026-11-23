@@ -105,10 +105,11 @@ end
 -- (offline profile trio seed 4, 820-846s, run 23:51, same walker). A walk to a map has no tile of its own, so the
 -- tile its walker was heading for stands for it: without one, a poet standing where 흑해골굴 lets out beside its stairs
 -- never made way for its warrior walking in, and the three stood at the entrance of 국내성 (online WA+PO+MA
--- 150824, 15:15:46-15:16:49).
+-- 150824, 15:15:46-15:16:49). A walk at a mob says so (mob): the crewmate in its way tells such a walk from one to a
+-- tile by it (together.aside).
 local function going(snap, decision)
     if decision ~= nil and decision.kind == ACTION.MOVE and decision.dest ~= nil and decision.dest.x ~= nil then
-        return { map = decision.dest.map, x = decision.dest.x, y = decision.dest.y }
+        return { map = decision.dest.map, x = decision.dest.x, y = decision.dest.y, mob = decision.dest.mob }
     end
     local by      = M.blocker(snap)
     local blocked = snap.record.memory.blocked
@@ -119,7 +120,7 @@ local function going(snap, decision)
     if dest == nil or dest.x == nil or (dest.x == by.x and dest.y == by.y) then
         return nil
     end
-    return { map = dest.map, x = dest.x, y = dest.y }
+    return { map = dest.map, x = dest.x, y = dest.y, mob = dest.mob }
 end
 
 function M.stalled(snap, span)

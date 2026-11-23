@@ -164,13 +164,16 @@ local function leaving(snap, facts, destination)
     local here = false
     local there = false
     local maps = destination.maps or { destination.map }
+    local ground = require("brain.policies.ground").named(plan.name)
     local floors = {}
-    for _, floor in ipairs(plan.floors) do
+    for _, floor in ipairs(ground ~= nil and ground.floors or plan.floors) do
         floors[floor.map] = true
-        here              = here or floor.map == snap.world.map
-        for _, map in ipairs(maps) do
-            there = there or floor.map == map
-        end
+    end
+    for _, floor in ipairs(plan.floors) do
+        here = here or floor.map == snap.world.map
+    end
+    for _, map in ipairs(maps) do
+        there = there or floors[map] == true
     end
     if here == false or there then
         return false
@@ -178,7 +181,9 @@ local function leaving(snap, facts, destination)
     -- Leaving is the way out through the floor the crew came in by. A way that runs on through the ground and out
     -- of its far side is a walk like any other: the shop on map 929 lies past the last floor of its ground, and a
     -- warrior on the first floor, counted as leaving, took 노란비서 to the town, walked back in toward the shop and
-    -- took it again, every 4s (offline WA40+PO40 seed 2, 820-845s, run 22:46).
+    -- took it again, every 4s (offline WA40+PO40 seed 2, 820-845s, run 22:46). The ground is every floor it has, not
+    -- only the ones the plan hunts: counted by the planned floor alone, the way on through 남양2 to 남양6 left 남양 at
+    -- its first step and was leaving again (brain unit test, a way that runs on through the ground).
     local route = facts.route(maps)
     for _, hop in ipairs(route ~= nil and route.path or {}) do
         if floors[hop.map] and floors[hop.dest] == nil then

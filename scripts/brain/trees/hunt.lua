@@ -767,7 +767,7 @@ local function servicing_on_floor(snap, facts)
     return true
 end
 
-local function leave_for_service(snap, facts)
+local function head_out(snap, facts)
     local plan = party.plan(snap, facts)
     if plan == nil then
         return nil
@@ -776,12 +776,12 @@ local function leave_for_service(snap, facts)
 end
 
 return choose({
-    when(servicing_on_floor, act("FIELD", leave_for_service, "leave_for_service")),
+    when(servicing_on_floor, act("FIELD", head_out, "service_exit")),
     -- A floor I am only passing through is left for the entrance as one is for servicing, as the crew gathers there:
     -- held on it as the group's meeting point, a warrior back from the shop behind 연청산소 stood on the floor it came
     -- out on, five floors in, and its poet left the entrance to walk them alone, 72s in every one of nine seeds
     -- (offline WA40+PO40 seeds 0-8, run 07:06).
-    when(party.passing_through, act("FIELD", leave_for_service, "to_entrance")),
+    when(party.passing_through, act("FIELD", head_out, "to_entrance")),
     when(function(snap, facts)
         if field.wanted(snap, facts) then
             return true

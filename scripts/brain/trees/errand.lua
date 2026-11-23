@@ -147,7 +147,7 @@ local function lesson_trip_ok(snap, facts)
     return learn.pays(snap, facts)
 end
 
-local function not_low_or_alone(snap, facts)
+local function fit(snap, facts)
     return alone(snap) or learn.low(snap, facts) == false
 end
 
@@ -178,5 +178,5 @@ return when(alive, pick({
     }))), "sell_servicing"),
     when(free_ground, when(outfit.has_plan, when(outfit.pays, act("OUTFIT", outfit.next_step, "buy_gear"))), "outfit"),
     when(free_ground, when(learn.has_lesson,
-        when(not_low_or_alone, when(lesson_trip_ok, act("LEARN", learn.next_step, "study")))), "learn"),
+        when(fit, when(lesson_trip_ok, act("LEARN", learn.next_step, "study")))), "learn"),
 }, errand_worth), "errand")

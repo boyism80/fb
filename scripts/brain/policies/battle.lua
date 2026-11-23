@@ -2228,6 +2228,15 @@ function M.unreached(blocked, oid, map, now, visible)
     return count > 0 and kept or nil
 end
 
+-- A cast waits out what is left of its cooldown where it is sent, as a swing does (step): its decision starts before
+-- the cooldown ends, by the time a decision takes (decide.decision).
+function M.cool(brain, bot)
+    local cooling = combat.cooldown(snapshot.take(brain, bot))
+    if cooling > 0 and brain:active(bot) then
+        brain:watch(bot, 0, cooling)
+    end
+end
+
 -- Every swing waits out the previous one here, where it happens: a decision never picks a swing inside the
 -- cooldown, but the job and tutorial hunts and the clearing of a blocked path swing outside decisions, and a
 -- commoner swung 11 times in 311ms at a squirrel (job gather_offering, online). The approach walks at the
@@ -2240,7 +2249,10 @@ function M.step(brain, bot, oid, action)
     local snap  = swing and snapshot.take(brain, bot) or nil
     local pause = swing and combat.backswing(snap) or 0
     if pause > 0 and brain:active(bot) then
-        brain:watch(bot, oid, pause // 1 | 0)
+        brain:watch(bot, oid, pause)
+    end
+    if action.maneuver.kind == MANEUVER.CAST then
+        M.cool(brain, bot)
     end
     -- A mob that comes for me is waited for where I stand and struck as it steps beside me, so it spends its action on
     -- the walk (user 11-21: strike, step off, wait for it to come, strike again): walked to, a 검황 that had stepped
@@ -2254,7 +2266,7 @@ function M.step(brain, bot, oid, action)
         end
     end
     local waits = coming ~= nil and math.abs(coming.x - snap.world.x) + math.abs(coming.y - snap.world.y) - 1 or 0
-    while waits > 0 and brain:watch(bot, oid, coming.speed // 1 | 0) do
+    while waits > 0 and brain:watch(bot, oid, coming.speed) do
         waits = waits - 1
     end
     local seen   = brain:observe(bot)
