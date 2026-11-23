@@ -71,6 +71,11 @@ protected:
         return fb::protocol::internal::Service::Login;
     };
 
+    bool homing() const override final
+    {
+        return true;
+    }
+
 public:
     async::task<void> update_status();
 };

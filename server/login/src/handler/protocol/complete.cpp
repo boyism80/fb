@@ -60,7 +60,6 @@ async::task<bool> complete<V>::handle(fb::socket<fb::login::session>& session, l
                                                                                        request.nation,
                                                                                        request.divine_beast,
                                                                                        face});
-        co_await this->server.threads.switching(weak);
 
         if (response.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_ALREADY_EXISTS));

@@ -59,13 +59,10 @@ async::task<bool> create_account<V>::handle(fb::socket<fb::login::session>& sess
             {
                 fb::logger::warn("failed to release name reservation {} ({})", previous_uid.value(), e.what());
             }
-
-            co_await this->server.threads.switching(weak);
         }
 
         auto&& response1 =
             co_await this->server.http.post("internal", "/account/reserve", internal_reqs::ReserveName{world, name, 0});
-        co_await this->server.threads.switching(weak);
 
         if (response1.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_ALREADY_EXISTS));
@@ -99,8 +96,6 @@ async::task<bool> create_account<V>::handle(fb::socket<fb::login::session>& sess
                                                 init_y,                                                 // position_y
                                                 static_cast<uint8_t>(admin ? ROLE::ADMIN : ROLE::USER), // admin
                                             });
-
-        co_await this->server.threads.switching(weak);
 
         if (response2.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_ALREADY_EXISTS));

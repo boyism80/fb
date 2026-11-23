@@ -51,7 +51,6 @@ async::task<bool> change_password<V>::handle(fb::socket<fb::login::session>& ses
         auto&& resp1 = co_await this->server.http.template get<internal::response::GetUid>(
             "internal",
             std::format("/account/{}/uid/{}", world, request.name));
-        co_await this->server.threads.switching(weak);
 
         if (resp1.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_NOT_FOUND_NAME));
@@ -62,8 +61,6 @@ async::task<bool> change_password<V>::handle(fb::socket<fb::login::session>& ses
             "internal",
             "/account/change-pw",
             internal_reqs::ChangePw{world, uid, request.pw, request.new_pw, request.birthday, session.ip()});
-
-        co_await this->server.threads.switching(weak);
 
         switch (static_cast<ERROR_CODE>(resp2.error_code))
         {

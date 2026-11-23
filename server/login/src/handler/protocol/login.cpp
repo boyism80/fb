@@ -50,7 +50,6 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
         auto&& resp1 = co_await this->server.http.template get<internal::response::GetUid>(
             "internal",
             std::format("/account/{}/uid/{}", world, name));
-        co_await this->server.threads.switching(weak);
 
         if (resp1.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_NOT_FOUND_NAME));
@@ -59,7 +58,6 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
         auto&& resp2 = co_await this->server.http.post("internal",
                                                        "/account/authenticate",
                                                        internal_reqs::Authenticate{world, uid, pw, session.ip()});
-        co_await this->server.threads.switching(weak);
 
         switch (resp2.error_code)
         {
@@ -97,7 +95,6 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
             "internal",
             "/in-game/transfer",
             internal_reqs::Transfer{world, fb::protocol::internal::Service ::Game, table::map[map].host, name, true});
-        co_await this->server.threads.switching(weak);
 
         switch (static_cast<ERROR_CODE>(resp3.error))
         {
