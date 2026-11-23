@@ -11,6 +11,7 @@
 namespace fb {
 
 class async_executor;
+class thread;
 
 class execution_context
 {
@@ -33,6 +34,9 @@ public:
     static void pending(async::propagation::token value);
 
     static void install_propagation_hooks(async_executor& executor);
+
+    [[nodiscard]] fb::thread* home() const;
+    void                      home(fb::thread* value);
 
     template <typename T>
     void slot(slot_key id, T value)
@@ -58,6 +62,7 @@ private:
 
 private:
     std::shared_ptr<slot_storage> _slots;
+    fb::thread*                   _home = nullptr;
 };
 
 } // namespace fb

@@ -60,6 +60,11 @@ protected:
     uint8_t     id() const override final;
     std::string name() const override final;
 
+    bool homing() const override final
+    {
+        return true;
+    }
+
 public:
     async::task<void> update_status();
 };

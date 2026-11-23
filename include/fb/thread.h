@@ -203,7 +203,8 @@ public:
     std::shared_ptr<fb::timer>          settimer(fb::timer::handle_callback_type&& fn, const fb::model::timespan& duration, fb::timer::repeat_type repeat = fb::timer::repeat_type::repeat);
     [[nodiscard]] thread_switch_awaiter sleep(const fb::model::timespan& duration);
     // clang-format on
-    void term(std::chrono::milliseconds value);
+    void               term(std::chrono::milliseconds value);
+    [[nodiscard]] bool resume(std::coroutine_handle<> handle);
 
     template <typename T = void> [[nodiscard]] builder<T> new_builder()
     {

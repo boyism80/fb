@@ -3,7 +3,9 @@
 #include <fb/async_executor.h>
 #include <fb/context.h>
 
+#include <coroutine>
 #include <memory>
+#include <thread>
 #include <utility>
 
 using namespace fb;
@@ -95,4 +97,26 @@ void execution_context::install_propagation_hooks(async_executor&)
         if (auto* ctx = context::local::try_get())
             ctx->outbound.flush();
     };
+
+    hooks.resume = [](const async::propagation::token& waiter, std::coroutine_handle<> handle) {
+        auto waiting = static_cast<execution_context*>(waiter.get());
+        if (waiting == nullptr)
+            return false;
+
+        auto home = waiting->home();
+        if (home == nullptr || home->id() == std::this_thread::get_id())
+            return false;
+
+        return home->resume(handle);
+    };
+}
+
+fb::thread* execution_context::home() const
+{
+    return this->_home;
+}
+
+void execution_context::home(fb::thread* value)
+{
+    this->_home = value;
 }

@@ -127,6 +127,15 @@ void fb::thread::push(std::function<void()> fn)
         fn();
 }
 
+bool fb::thread::resume(std::coroutine_handle<> handle)
+{
+    auto fn = std::function<void()>([handle]() {
+        handle.resume();
+    });
+
+    return this->try_push(fn);
+}
+
 void fb::thread::on_idle()
 {
     auto now = fb::model::datetime::utc_now();

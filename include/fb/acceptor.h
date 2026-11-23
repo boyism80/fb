@@ -199,6 +199,9 @@ private:
                     builder.context = execution_context::token(std::move(frame));
                     builder.func    = [this, protocol, weak, fd, opcode = *opcode, client_version](
                                        auto& thread) -> async::task<void> {
+                        if (this->homing())
+                            execution_context::active()->home(&thread);
+
                         try
                         {
                             if (weak.expired())
@@ -575,6 +578,12 @@ protected:
     virtual bool assert_tps(const fb::socket<T>& socket) const
     {
         return true;
+    }
+
+protected:
+    virtual bool homing() const
+    {
+        return false;
     }
 
 protected:
