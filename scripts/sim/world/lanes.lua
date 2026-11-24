@@ -86,12 +86,14 @@ local function planned(home)
     plan.stall    = plan.stall or STALL
     plan.bounce   = plan.bounce or BOUNCE
     plan.queue    = plan.fixed ~= true and home .. "/queue" or nil
-    plan.alarm    = plan.guard and home .. "/alarm.jsonl" or nil
+    plan.scenes   = plan.guard and home .. "/hooks.jsonl" or nil
     plan.sample   = plan.corpus and (plan.sample or SAMPLE) or nil
     plan.corpus   = plan.corpus and home .. "/corpus" or nil
-    plan.stop     = plan.halt and home .. "/stop" or nil
+    plan.stop     = home .. "/stop"
     plan.output   = home .. "/episodes"
     plan.costs    = json.read(M.COSTS) or {}
+    plan.hooked   = plan.guard and require("sim.hooks").build(plan.hooks) or nil
+    plan.added    = plan.guard and home .. "/hooks.added.json" or nil
     for _, path in ipairs({ plan.queue, plan.corpus, plan.output }) do
         folder(path)
     end
@@ -172,7 +174,10 @@ local function perform(plan, job, progress, report)
         stall = plan.stall,
         bounce = plan.bounce,
         audit = plan.audit,
-        alarm = plan.alarm,
+        scenes = plan.scenes,
+        hooks = plan.hooked,
+        wanted = plan.hooks,
+        added = plan.added,
         recent = plan.recent,
         sample = plan.sample,
         corpus = plan.corpus,
@@ -188,9 +193,9 @@ local function perform(plan, job, progress, report)
         record = function(bot)
             table.insert(bots, bot)
         end,
-        raised = function(rule, bot)
-            progress.alarms = progress.alarms + 1
-            progress.alarm  = rule .. " " .. bot
+        fired = function(rule, bot)
+            progress.hooks = progress.hooks + 1
+            progress.hook  = rule .. " " .. bot
             report()
         end,
     }
@@ -251,7 +256,7 @@ function M.run(lane, ctx)
     local close    = tap ~= nil and dofile(tap) or nil
     local finished = {}
     local list     = ordered(plan, jobs(plan))
-    local progress = { jobs = #list, done = 0, alarms = 0 }
+    local progress = { jobs = #list, done = 0, hooks = 0 }
     local function report()
         ctx:progress(json.encode(progress))
     end

@@ -65,13 +65,13 @@ function M.flush(actor)
         closed(actor, state, name, state.open[name])
     end
     state.open  = {}
-    local alarm = actor.options.alarm
+    local notes = actor.options.scenes
     local bot   = string.gsub(actor.base.self.name or "", "[^%w_]", "_")
     for _, name in ipairs(sorted(state.worst)) do
         local worst  = state.worst[name]
         local lasted = worst.to - worst.from
-        if alarm ~= nil and (MOMENTARY[name] or lasted >= M.LASTING) then
-            local path = string.format("%s.broke.%s.%s.%s.moments", alarm, name, tostring(actor.options.tag), bot)
+        if notes ~= nil and (MOMENTARY[name] or lasted >= M.LASTING) then
+            local path = string.format("%s.broke.%s.%s.%s.moments", notes, name, tostring(actor.options.tag), bot)
             if moments.write(path, worst.before) then
                 actor:emit({ kind = "worst", rule = name, from = worst.from, to = worst.to, map = worst.map, file = path })
             end

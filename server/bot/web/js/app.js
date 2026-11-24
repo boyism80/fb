@@ -22,7 +22,7 @@ const local = iso => iso ? new Date(iso).toLocaleString('ko-KR', { hour12: false
 const laneProgress = p => [
   `작업 ${num(p.done)}개 끝`,
   p.job ? `지금 ${esc(p.job)} · 씨드 ${p.seed}${p.span ? ` · ${clock(p.clock / 1000)} / ${clock(p.span / 1000)}` : ''}` : '',
-  p.alarms ? `<span class="bad">경보 ${num(p.alarms)} · ${esc(p.alarm)}</span>` : '',
+  p.hooks ? `<span class="bad">hook ${num(p.hooks)} · ${esc(p.hook)}</span>` : '',
 ].filter(Boolean).join(' · ');
 const kind = name => name.startsWith('goal:') ? 'goal' : name.startsWith('action:') ? 'action' : 'packet';
 
@@ -102,6 +102,7 @@ const S = {
   hunters: [],
   hunt: { query: '', kind: 'all', classes: new Set(CLASSES), min: 0, max: 99, open: new Set(), more: new Set() },
   bots: { unit: null, member: 0 },
+  hooks: { run: null, total: -1, rows: [], picked: null, loading: false },
 };
 
 async function api(path, body) {
@@ -283,22 +284,22 @@ function renderIntegration() {
   const jobs = lanes.reduce((most, p) => Math.max(most, p.jobs), 0);
   const finished = lanes.reduce((t, p) => t + p.done, 0);
   const underway = lanes.reduce((t, p) => t + (p.span ? p.clock / p.span : 0), 0);
-  const alarms = lanes.reduce((t, p) => t + p.alarms, 0);
+  const hooks = lanes.reduce((t, p) => t + (p.hooks || 0), 0);
   const worked = jobs ? ` · 작업 ${num(finished)}/${num(jobs)}` : '';
-  const alarmed = jobs ? ` · 경보 ${num(alarms)}` : '';
+  const hooked = jobs ? ` · hook ${num(hooks)}` : '';
   count('i-progress', [done.length, suites.length], pair);
   $('i-meter').style.width = jobs ? `${(finished + underway) / jobs * 100}%` : suites.length ? `${(done.length - failed.length) / suites.length * 100}%` : '0%';
   $('i-meter-bad').style.width = suites.length ? `${failed.length / suites.length * 100}%` : '0%';
   $('i-progress-sub').textContent = run ? `실행 중 ${running} · 대기 ${pending}${worked}` : '-';
   count('i-result', [passed, failed.length], pair);
-  $('i-result-sub').textContent = run ? `중지 ${suites.filter(s => s.state === 'stopped').length} · 재시도 ${suites.reduce((t, s) => t + s.attempts, 0)}${alarmed}` : '-';
-  $('i-result-sub').classList.toggle('bad', alarms > 0);
+  $('i-result-sub').textContent = run ? `중지 ${suites.filter(s => s.state === 'stopped').length} · 재시도 ${suites.reduce((t, s) => t + s.attempts, 0)}${hooked}` : '-';
+  $('i-result-sub').classList.toggle('bad', hooks > 0);
   const packets = run ? run.stats.filter(r => kind(r.name) === 'packet') : [];
   count('i-requests', [packets.reduce((t, r) => t + r.count, 0), packets.reduce((t, r) => t + r.failures, 0)], pair);
   $('i-started').textContent = run ? `${local(run.started_at)} 시작 · ${run.id}` : '-';
 
   $('i-tab-plan').textContent = run ? `${done.length} / ${suites.length}` : '';
-  $('i-plan-note').textContent = run ? `${done.length} / ${suites.length}개 종료 · ${run.state === 'done' ? '끝남' : running ? '진행 중' : '대기 중'}${worked}${alarmed}` : '-';
+  $('i-plan-note').textContent = run ? `${done.length} / ${suites.length}개 종료 · ${run.state === 'done' ? '끝남' : running ? '진행 중' : '대기 중'}${worked}${hooked}` : '-';
   $('i-plan-meter').style.width = $('i-meter').style.width;
   $('i-plan-meter-bad').style.width = $('i-meter-bad').style.width;
   document.querySelector('[data-tabs="itab"] [data-tab="plan"]').classList.toggle('live', !!run && run.state !== 'done');
@@ -354,10 +355,75 @@ function renderIntegration() {
   }
 
   renderBots(run);
+  renderHooks(run, hooks);
 
   if (S.catalog && S.catalog.revision !== state.revision)
     loadCatalog();
   updateIntegrationButtons();
+}
+
+const HOOK_MARK = { WARRIOR: '전', ROGUE: '적', MAGE: '술', POET: '도' };
+
+async function loadHooks(run, total) {
+  const kept = S.hooks;
+  if (kept.loading || (kept.run === run.id && kept.total === total))
+    return;
+  kept.loading = true;
+  try {
+    const res = await fetch(`/api/runs/${run.id}/hooks.jsonl`);
+    const text = res.ok ? await res.text() : '';
+    const rows = [];
+    for (const line of text.split('\n')) {
+      try { if (line.trim()) rows.push(JSON.parse(line)); } catch { }
+    }
+    if (kept.run !== run.id)
+      kept.picked = null;
+    Object.assign(kept, { run: run.id, total, rows });
+    drawHooks();
+  } finally {
+    kept.loading = false;
+  }
+}
+
+function drawHooks() {
+  const rows = S.hooks.rows;
+  $('i-hooks-empty').hidden = rows.length > 0;
+  $('i-hooks').hidden = rows.length === 0;
+  if (!rows.length)
+    return;
+  if (S.hooks.picked === null || S.hooks.picked >= rows.length)
+    S.hooks.picked = rows.length - 1;
+  $('i-hook-list').innerHTML = rows.map((r, i) => `<tr data-hook="${i}" class="${i === S.hooks.picked ? 'active' : ''}"><td class="mono">${clock((r.t || 0) / 1000)}</td><td class="${r.fails === false ? '' : 'bad'}">${esc(r.rule)}</td><td>${esc(r.scene)} · ${esc(r.asked ?? r.seed)}</td><td>${esc(r.class || '')}</td></tr>`).reverse().join('');
+  const r = rows[S.hooks.picked];
+  $('i-hook-title').textContent = `${r.rule} · ${r.scene} 씨드 ${r.asked ?? r.seed}`;
+  $('i-hook-where').textContent = `${clock((r.t || 0) / 1000)} · 맵 ${r.map} (${r.x}, ${r.y}) · 체력 ${num(r.hp)} · 마력 ${num(r.mp)}${r.error ? ' · 식 오류: ' + r.error : ''}`;
+  const tiles = r.tiles || { rows: [], x: 0, y: 0 };
+  const cells = tiles.rows.map(line => [...line].map(ch => ({ cls: ch === '#' ? 'wall' : ch === 'W' ? 'warp' : 'floor', text: '' })));
+  const put = (x, y, cls, text) => {
+    const row = cells[y - tiles.y];
+    const cell = row && row[x - tiles.x];
+    if (cell)
+      Object.assign(cell, { cls: cell.text ? 'both' : cls, text: cell.text ? cell.text + text : text });
+  };
+  for (const mob of r.mobs || [])
+    put(mob.x, mob.y, 'mob', '몹');
+  for (const mate of r.crew || [])
+    if (mate.map === r.map)
+      put(mate.x, mate.y, 'mate', HOOK_MARK[mate.class] || '원');
+  put(r.x, r.y, 'me', HOOK_MARK[r.class] || '나');
+  const host = $('i-hook-map');
+  host.style.gridTemplateColumns = `repeat(${tiles.rows[0] ? tiles.rows[0].length : 1}, 24px)`;
+  host.innerHTML = cells.map(row => row.map(c => `<i class="${c.cls}">${esc(c.text)}</i>`).join('')).join('');
+  const crew = [{ name: r.bot, class: r.class, map: r.map, x: r.x, y: r.y, hp: r.hp, mp: r.mp, task: r.task, me: true }].concat(r.crew || []);
+  $('i-hook-crew').innerHTML = crew.map(m => `<tr><td>${esc(m.class || '')}${m.me ? ' <span class="run">발동</span>' : ''}${m.dead ? ' <span class="bad">사망</span>' : ''}</td><td class="mono">${esc(m.map)} (${esc(m.x)}, ${esc(m.y)})</td><td class="num">${num(m.hp)}</td><td class="num">${num(m.mp)}</td><td>${esc(m.task || '-')}</td></tr>`).join('');
+  $('i-hook-offers').innerHTML = (r.offers || []).map(o => `<tr><td class="mono">${esc(String(o.path || '').split('>').slice(-3).join('>'))}</td><td>${esc(o.task || '')}</td><td>${esc(o.action ?? '')}</td><td class="num">${num(Math.round(o.value || 0))}</td></tr>`).join('') || statsRows([], 4);
+  $('i-hook-recent').textContent = [`[${r.class}] 최근 행동`].concat(r.recent || []).concat(...(r.crew || []).map(m => [``, `[${m.class}] 최근 행동`].concat(m.recent || []))).join('\n');
+}
+
+function renderHooks(run, total) {
+  $('i-tab-hooks').textContent = total || '';
+  if (run && run.kind === 'integration')
+    loadHooks(run, total);
 }
 
 const MEMBER_COLORS = ['#4493f8', '#f0883e', '#3fb950', '#a371f7', '#db61a2', '#8d96a0'];
@@ -1125,6 +1191,14 @@ function bind() {
     updateIntegrationButtons();
   });
   $('i-stop').addEventListener('click', () => api('/api/runs/current/stop', {}).catch(error => notice('i-notice', error.message, true)));
+  $('i-hook-stop').addEventListener('click', () => api('/api/runs/current/stop', {}).catch(error => notice('i-notice', error.message, true)));
+  $('i-hook-list').addEventListener('click', event => {
+    const row = event.target.closest('tr[data-hook]');
+    if (row) {
+      S.hooks.picked = Number(row.dataset.hook);
+      drawHooks();
+    }
+  });
   $('l-start').addEventListener('click', async () => {
     const run = S.state && S.state.run;
     try {

@@ -4,9 +4,8 @@ local shops         = require("brain.data.shops")
 local serialize     = require("sim.serialize")
 local moments       = require("sim.moments")
 local rules         = require("sim.world.rules")
-local watch         = require("sim.world.watch")
+local hooks         = require("sim.hooks")
 local hunting       = require("brain.data.hunting")
-local party_errands = require("brain.policies.party").errands
 local learning      = require("brain.data.learning")
 local ground_policy = require("brain.policies.ground")
 local go            = require("brain.trees.go")
@@ -36,6 +35,7 @@ local M = {}
 local LIMIT  = 80
 local OIDS   = 1000000
 local PING   = 5000
+local ASKED  = 0.2
 local SCREEN = { width = 2 * combat.sight.x + 1, height = 2 * combat.sight.y + 1 }
 
 local function copy(value)
@@ -370,7 +370,7 @@ function Session:run()
             profile.fallen        = { map = actor.active.map.id, at = self.clock }
         end
         if actor.options.guard and actor.me.dead then
-            actor:violate("died")
+            hooks.event(actor, "death")
         end
         if self.goal ~= nil and self.halted ~= true and self.goal(self) then
             self.verdict = "PASS"
@@ -379,108 +379,161 @@ function Session:run()
     end
 end
 
-function Actor:violate(rule)
-    self.violated = self.violated or {}
-    if self.violated[rule] then
-        return
+function Actor:fire(name, hook, context, problem)
+    local session = self.session
+    local options = self.options
+    local label   = string.gsub(name, "[^%w_]", "_")
+    local bot     = string.gsub(self.base.self.name or "", "[^%w_]", "_")
+    if hook.fails then
+        session.verdict = "VIOLATION " .. name
     end
-    self.violated[rule]  = true
-    self.session.verdict = "VIOLATION " .. rule
-    if self.options.alarm ~= nil and self.seen_snap ~= nil then
-        serialize.dump(
-            self.options.alarm ..
-            "." ..
-            string.gsub(rule, "[^%w_]", "_") .. "." .. string.gsub(self.base.self.name or "", "[^%w_]", "_") .. ".lua",
-            self.seen_snap)
-        local stem = self.options.alarm .. "." .. string.gsub(rule, "[^%w_]", "_") .. "." ..
-            string.gsub(self.base.self.name or "", "[^%w_]", "_")
+    session.fired            = session.fired or {}
+    session.fired[hook.name] = (session.fired[hook.name] or 0) + 1
+    self.dumped              = self.dumped or {}
+    local stem               = options.scenes ~= nil and self.seen_snap ~= nil and self.dumped[name] == nil and
+        options.scenes .. "." .. label .. "." .. bot or nil
+    if stem ~= nil then
+        self.dumped[name] = true
+        serialize.dump(stem .. ".lua", self.seen_snap)
         moments.spill(self, stem .. ".moments")
-        for _, other in ipairs(self.session.actors) do
+        for _, other in ipairs(session.actors) do
+            local mate = string.gsub(other.base.self.name or "", "[^%w_]", "_")
             if other ~= self then
-                moments.spill(other,
-                    stem .. ".crew." .. string.gsub(other.base.self.name or "", "[^%w_]", "_") .. ".moments")
+                moments.spill(other, stem .. ".crew." .. mate .. ".moments")
             end
-        end
-        for _, other in ipairs(self.session.actors) do
             if other ~= self and other.seen_snap ~= nil then
-                serialize.dump(self.options.alarm .. "." .. string.gsub(rule, "[^%w_]", "_") .. "." ..
-                    string.gsub(self.base.self.name or "", "[^%w_]", "_") .. ".crew." ..
-                    string.gsub(other.base.self.name or "", "[^%w_]", "_") .. ".lua", other.seen_snap)
+                serialize.dump(stem .. ".crew." .. mate .. ".lua", other.seen_snap)
             end
         end
     end
-    self.session.halted = self.options.halt == true
-    if self.session.halted and self.options.stop ~= nil then
-        io.open(self.options.stop, "w"):close()
+    local stop = hook.stop or (hook.fails and options.halt == true and "run" or nil)
+    if stop ~= nil then
+        session.halted = true
     end
-    if self.options.alarm ~= nil then
-        local near = {}
+    if stop == "run" and options.stop ~= nil then
+        io.open(options.stop, "w"):close()
+    end
+    local rows = decide.offers[self.base.self.name or ""] or {}
+    if options.scenes ~= nil and session.fired[hook.name] <= hooks.SCENES then
+        local map   = self.active.map
+        local tiles = {}
+        for y = self.me.y - combat.sight.y, self.me.y + combat.sight.y do
+            local row = {}
+            for x = self.me.x - combat.sight.x, self.me.x + combat.sight.x do
+                table.insert(row,
+                    (map:inside(x, y) == false or map:open(x, y) == false) and "#" or map:warped(x, y) and "W" or ".")
+            end
+            table.insert(tiles, table.concat(row))
+        end
+        local mobs = {}
         for _, mob in pairs(self.active.mobs) do
-            local distance = math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y)
-            if distance <= combat.adjacent then
-                table.insert(near, mob.data.name .. ":" .. distance)
+            if math.abs(mob.x - self.me.x) <= combat.sight.x and math.abs(mob.y - self.me.y) <= combat.sight.y then
+                table.insert(mobs, { oid = mob.oid, name = mob.data.name, x = mob.x, y = mob.y })
             end
         end
-        local rows = decide.offers[self.base.self.name or ""] or {}
         local crew = {}
-        local trails = { [self.base.self.name] = self.trail }
-        for _, actor in ipairs(self.session.actors) do
-            if actor ~= self then
-                crew[actor.base.self.name] = actor.recent
-                trails[actor.base.self.name] = actor.trail
+        for _, other in ipairs(session.actors) do
+            if other ~= self then
+                table.insert(crew, {
+                    name = other.base.self.name,
+                    class = other.base.self.class,
+                    map = other.active.map.id,
+                    x = other.me.x,
+                    y = other.me.y,
+                    hp = other.me.hp,
+                    mp = other.me.mp,
+                    dead = other.me.dead == true,
+                    task = other.performing,
+                    recent = other.recent,
+                })
             end
         end
-        local file = io.open(self.options.alarm, "a")
+        local offers = {}
+        for index = 1, math.min(#rows, hooks.OFFERS) do
+            table.insert(offers,
+                { path = rows[index].path, task = rows[index].task, action = rows[index].action, value = rows[index].value })
+        end
+        session.scenes = (session.scenes or 0) + 1
+        local file     = io.open(options.scenes, "a")
         file:write(json.encode({
-            rule = rule,
-            scene = self.options.scene or "solo",
-            seed = self.session.seed,
+            id = tostring(options.tag) .. "." .. tostring(session.scenes),
+            rule = name,
+            hook = hook.name,
+            error = problem,
+            fails = hook.fails == true,
+            stop = stop,
+            scene = options.scene or "solo",
+            seed = session.seed,
+            asked = options.seed_base,
+            tag = options.tag,
             bot = self.base.self.name,
             class = self.base.self.class,
             level = self.base.self.level,
             t = self.clock,
-            map = self.active.map.id,
+            map = map.id,
             x = self.me.x,
             y = self.me.y,
             hp = self.me.hp,
             mp = self.me.mp,
-            near = near,
+            tiles = { x = self.me.x - combat.sight.x, y = self.me.y - combat.sight.y, rows = tiles },
+            mobs = mobs,
+            crew = crew,
             recent = self.recent,
             broken = rules.open(self),
-            crew = crew,
-            trails = trails,
+            offers = offers,
             task = rows[1] ~= nil and rows[1].task or nil,
             path = rows[1] ~= nil and rows[1].path or nil,
+            moments = stem ~= nil and stem .. ".moments" or nil,
+            snapshot = stem ~= nil and stem .. ".lua" or nil,
         }), "\n")
         file:close()
     end
-    if self.options.raised ~= nil then
-        self.options.raised(rule, self.base.self.name)
+    if options.fired ~= nil then
+        options.fired(name, self.base.self.name)
     end
     self:emit({
-        kind = "violation",
-        rule = rule,
+        kind = hook.fails and "violation" or "hook",
+        rule = name,
         map = self.active.map.id,
         x = self.me.x,
         y = self.me.y,
         hp = self.me.hp,
         mp = self.me.mp,
-        offers = decide.offers[self.base.self.name or ""],
+        offers = rows,
     })
 end
 
 function Actor:watch(snap, bound, decision)
-    if self.options.guard ~= true then
-        return
-    end
-    self.seen_snap = snap
-    if self.options.alarm ~= nil and self.clock >= (self.session.reported_at or 60000) then
-        self.session.reported_at = self.clock + 60000
-        local asked              = self.options.stop ~= nil and io.open(self.options.stop, "rb") or nil
+    local wall = os.clock()
+    if self.options.stop ~= nil and wall - (self.session.asked_at or -ASKED) >= ASKED then
+        self.session.asked_at = wall
+        local asked           = io.open(self.options.stop, "rb")
         if asked ~= nil then
             asked:close()
             self.session.halted = true
         end
+        local added = self.options.added ~= nil and io.open(self.options.added, "rb") or nil
+        local text  = added ~= nil and added:read("a") or nil
+        if added ~= nil then
+            added:close()
+        end
+        if text ~= self.session.added then
+            local ok, list = pcall(json.read, self.options.added)
+            if ok and (text == nil or type(list) == "table") then
+                self.session.added = text
+                self.session.hooks = hooks.build(self.options.wanted, list)
+                if self.session.hooked ~= nil then
+                    self.session.hooked.off = {}
+                end
+            end
+        end
+    end
+    if self.options.guard ~= true then
+        return
+    end
+    self.seen_snap = snap
+    if self.options.scenes ~= nil and self.clock >= (self.session.reported_at or 60000) then
+        self.session.reported_at = self.clock + 60000
         if self.options.passed ~= nil then
             self.options.passed(self.clock)
         end
@@ -488,7 +541,7 @@ function Actor:watch(snap, bound, decision)
         for _, actor in ipairs(self.session.actors) do
             total = total + (actor.me.stats.exp or 0)
         end
-        local file = io.open(self.options.alarm .. ".exp", "a")
+        local file = io.open(self.options.scenes .. ".exp", "a")
         file:write(
             json.encode({ scene = self.options.scene or "solo", seed = self.session.seed, t = self.clock, exp = total }),
             "\n")
@@ -503,46 +556,8 @@ function Actor:watch(snap, bound, decision)
     if #self.recent > 16 then
         table.remove(self.recent, 1)
     end
-    watch.check(self, snap, bound, decision, rows[1] ~= nil and rows[1].path or nil)
+    hooks.check(self, snap, bound, decision, rows[1] ~= nil and rows[1].path or nil)
     rules.check(self, snap, decision)
-    local parts = {}
-    for _, actor in ipairs(self.session.actors) do
-        table.insert(parts, table.concat({ actor.active.map.id, actor.me.x, actor.me.y, actor.me.hp, actor.me.mp,
-            actor.me.stats.kills or 0, actor.me.exp or 0 }, "|"))
-    end
-    local here = table.concat(parts, "/")
-    local seen = self.session.watched
-    if seen == nil or seen.key ~= here then
-        self.session.watched = { key = here, at = self.clock }
-    elseif self.clock - seen.at >= self.options.stall then
-        self:violate("stall")
-    end
-    local errand = decision ~= nil and (party_errands[decision.task] == true or decision.task == "ESCAPE")
-    local map    = self.active.map.id
-    local hop    = self.hop
-    local last   = self.spot_seen
-    if hop == nil or hop.map ~= map then
-        if hop ~= nil and hop.from == map and self.clock - hop.at < self.options.bounce and errand == false and
-            hop.errand == false and math.abs(self.me.x - hop.x) <= combat.sight.x and math.abs(self.me.y - hop.y) <= combat.sight.y then
-            self.bounces = self.bounces or {}
-            table.insert(self.bounces, self.clock)
-            while self.clock - self.bounces[1] > 60000 do
-                table.remove(self.bounces, 1)
-            end
-            if #self.bounces >= 3 then
-                self:violate("bounce")
-            end
-        end
-        self.hop = {
-            map = map,
-            from = hop ~= nil and hop.map or nil,
-            at = self.clock,
-            errand = errand,
-            x = last ~= nil and last.x or self.me.x,
-            y = last ~= nil and last.y or self.me.y
-        }
-    end
-    self.spot_seen = { x = self.me.x, y = self.me.y }
 end
 
 function Actor:emit(record)
@@ -2000,15 +2015,15 @@ function Actor:think()
     if audited ~= nil then
         local fresh = cold_choose(audited, bound)
         if described(decision) ~= described(fresh) then
-            if self.options.alarm ~= nil then
-                local file = io.open(self.options.alarm .. ".audit.txt", "a")
+            if self.options.scenes ~= nil then
+                local file = io.open(self.options.scenes .. ".audit.txt", "a")
                 file:write(string.format("%s %s t=%.0f map=%s %s,%s live=%s cold=%s\n",
                     tostring(self.options.scene or "solo"),
                     tostring(self.base.self.name), self.clock, tostring(snap.world.map), tostring(snap.world.x),
                     tostring(snap.world.y), described(decision), described(fresh)))
                 file:close()
             end
-            if self.options.alarm ~= nil and (M.traced or 0) < 12 then
+            if self.options.scenes ~= nil and (M.traced or 0) < 12 then
                 M.traced = (M.traced or 0) + 1
                 local trace = require("sim.trace")
                 local warm = trace.nodes(require("brain.trees.main"), function(s, b)
@@ -2033,7 +2048,7 @@ function Actor:think()
                 for name, module in pairs(saved) do
                     package.loaded[name] = module
                 end
-                local file = io.open(self.options.alarm .. ".trace.txt", "a")
+                local file = io.open(self.options.scenes .. ".trace.txt", "a")
                 file:write(string.format("== %s %s t=%.0f\n", tostring(self.options.scene or "solo"),
                     tostring(self.base.self.name),
                     self.clock))
@@ -2043,7 +2058,7 @@ function Actor:think()
                 file:close()
             end
             self.seen_snap = pristine
-            self:violate("cache_divergence")
+            hooks.event(self, "audit")
         end
     end
     self:watch(snap, bound, decision)
@@ -2133,10 +2148,11 @@ function Actor:run()
             return self:think()
         end)
         local escaping        = action ~= nil and action.task == "ESCAPE"
-        if escaping and self.escaping ~= true and self.options.alarm ~= nil then
+        if escaping and self.escaping ~= true and self.options.scenes ~= nil then
             moments.spill(self,
-                string.format("%s.flee.%s.%s.%.0f.moments", self.options.alarm, tostring(self.options.tag),
+                string.format("%s.flee.%s.%s.%.0f.moments", self.options.scenes, tostring(self.options.tag),
                     (string.gsub(self.base.self.name or "", "[^%w_]", "_")), self.clock))
+            hooks.event(self, "flee")
         end
         self.escaping  = escaping
         self.decisions = self.decisions + 1
@@ -2171,6 +2187,16 @@ function Actor:run()
                 self.memory[action.clear] = nil
             end
             self:settle(action.task, done, reason, self.clock - started)
+            self.acted = {
+                task = action.task,
+                action = action.kind,
+                key = action.key or action.buff,
+                reason = reason,
+                done = done
+            }
+            if self.options.guard then
+                hooks.event(self, "act", self.acted)
+            end
             if self.options.acts then
                 self:emit({
                     kind = "act",

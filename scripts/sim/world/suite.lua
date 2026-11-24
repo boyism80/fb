@@ -356,8 +356,8 @@ function M.teams(options)
                 if options.record ~= nil then
                     options.record({ failed = tostring(result) })
                 end
-                if options.alarm ~= nil then
-                    local file = io.open(options.alarm, "a")
+                if options.scenes ~= nil then
+                    local file = io.open(options.scenes, "a")
                     file:write(
                         require("sim.world.json").encode({
                             rule = "team_error",

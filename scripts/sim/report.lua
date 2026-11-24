@@ -133,15 +133,15 @@ function M.collect(home)
     result.shadow  = shadow
     result.ms      = result.decisions > 0 and result.decide_seconds / result.decisions * 1000 or 0
 
-    local alarm = home .. "/alarm.jsonl"
-    for _, row in ipairs(rows(alarm)) do
+    local scenes = home .. "/hooks.jsonl"
+    for _, row in ipairs(rows(scenes)) do
         local rule         = tostring(row.rule)
         result.rules[rule] = (result.rules[rule] or 0) + 1
-        if #result.violations < M.SHOWN then
+        if row.fails ~= false and #result.violations < M.SHOWN then
             table.insert(result.violations, row)
         end
     end
-    result.audit = count(alarm .. ".audit.txt")
+    result.audit = count(scenes .. ".audit.txt")
 
     for path in pairs(files) do
         for _, row in ipairs(rows(path, '"kind":"broke"')) do

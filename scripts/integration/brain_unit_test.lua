@@ -334,14 +334,40 @@ local function threatened_walk(width, height, setup)
     return walker, threat
 end
 
+local function hooked(list, steps)
+    local hooks = require("sim.hooks")
+    local fired = {}
+    local actor = {
+        clock = 0,
+        base = { self = { name = "hooked", class = "ROGUE", level = 99 } },
+        active = { map = { id = 1 }, mobs = {} },
+        me = { x = 5, y = 5, hp = 100, mp = 10, stats = { kills = 1 } },
+        session = { actors = {} },
+        options = { hooks = hooks.build(list), stall = 30000, bounce = 1000 },
+        fire = function(_, rule)
+            table.insert(fired, rule)
+        end,
+    }
+    actor.session.actors[1] = actor
+    local snap, bound = state("rogue99")
+    for _, step in ipairs(steps) do
+        actor.clock = step.at
+        for key, value in pairs(step.me or {}) do
+            actor.me[key] = value
+        end
+        hooks.check(actor, snap, bound, step.decision, step.path)
+    end
+    return table.concat(fired, " ")
+end
+
 local function dogged(snap, bound, steps)
     local fired             = {}
-    local dog               = require("sim.world.watch")
+    local dog               = require("sim.hooks")
     local actor             = {
         clock = 0,
         me = { stats = { kills = 1, exp = 0 } },
         session = { actors = {} },
-        violate = function(_, rule)
+        fire = function(_, rule)
             fired[rule] = true
         end,
     }
@@ -410,11 +436,11 @@ local function swings_watched(snap, bound)
         clock = 0,
         me = { stats = { kills = 1, exp = 0 } },
         session = { actors = {} },
-        violate = function(_, rule)
+        fire = function(_, rule)
             hits[rule] = true
         end,
     }
-    local check = require("sim.world.watch").check
+    local check = require("sim.hooks").check
     for _ = 1, 8 do
         actor.clock = actor.clock + 100
         check(actor, snap, bound, { task = "FIELD", kind = ACTION.ATTACK, key = "SWING" }, "strike")
@@ -428,11 +454,11 @@ local function swings_watched_dry(snap, bound)
         clock = 0,
         me = { stats = { kills = 1, exp = 0 }, mp = snap.self.mp, hp = snap.self.hp, max_hp = snap.self.max_hp },
         session = { actors = {} },
-        violate = function(_, rule)
+        fire = function(_, rule)
             hits[rule] = true
         end,
     }
-    local check = require("sim.world.watch").check
+    local check = require("sim.hooks").check
     for index = 1, 40 do
         actor.clock = index * 1000
         check(actor, snap, bound, { task = "DEFEND", kind = ACTION.ATTACK, key = "SWING" }, "weigh")
@@ -8316,6 +8342,52 @@ test_suite {
                                 repeated(5, 20000, { task = "FIELD", kind = ACTION.HOLD }, "x>wait_crew")).idle == true,
                             "no idle"
                     end),
+                    case("a hook a test adds fires each time its expression turns true, not while it stays true", function()
+                        local busy  = { task = "FIELD", kind = ACTION.MOVE }
+                        local fired = hooked({ { name = "low", when = "me.hp < 50" } }, {
+                            { at = 1000, me = { hp = 100 }, decision = busy },
+                            { at = 2000, me = { hp = 40 }, decision = busy },
+                            { at = 3000, me = { hp = 30 }, decision = busy },
+                            { at = 4000, me = { hp = 80 }, decision = busy },
+                            { at = 5000, me = { hp = 20 }, decision = busy },
+                        })
+                        return fired == "low low", fired
+                    end),
+                    case("a hook held by lasted fires once its condition went on that long and starts over when it breaks", function()
+                        local busy  = { task = "FIELD", kind = ACTION.MOVE }
+                        local fired = hooked({ { name = "stuck", when = "me.x == 5 and lasted(5)" } }, {
+                            { at = 1000, me = { x = 5 }, decision = busy },
+                            { at = 5000, me = { x = 5 }, decision = busy },
+                            { at = 6500, me = { x = 5 }, decision = busy },
+                            { at = 7000, me = { x = 6 }, decision = busy },
+                            { at = 8000, me = { x = 5 }, decision = busy },
+                            { at = 12000, me = { x = 5 }, decision = busy },
+                        })
+                        return fired == "stuck", fired
+                    end),
+                    case("a hook whose expression fails is told once and turned off while the others go on", function()
+                        local busy  = { task = "FIELD", kind = ACTION.MOVE }
+                        local fired = hooked({
+                            { name = "wrong", when = "me.nothing.there > 1" },
+                            { name = "cut", when = "me.hp <" },
+                            { name = "late", when = "t >= 2", once = true },
+                        }, {
+                            { at = 1000, decision = busy },
+                            { at = 2000, decision = busy },
+                            { at = 3000, decision = busy },
+                        })
+                        return fired == "hook_error:wrong hook_error:cut late", fired
+                    end),
+                    case("a basic hook takes a setting of the test and is not checked once the test turns it off", function()
+                        local idle    = {
+                            { at = 1000 }, { at = 3000 }, { at = 5000 }, { at = 7000 },
+                        }
+                        local sooner  = hooked({ { name = "nothing", seconds = 5 } }, idle)
+                        local usual   = hooked({}, idle)
+                        local skipped = hooked({ { name = "nothing", seconds = 5, off = true } }, idle)
+                        return sooner == "nothing" and usual == "" and skipped == "",
+                            string.format("sooner=%s usual=%s skipped=%s", sooner, usual, skipped)
+                    end),
                     case("watch: long waiting fires", function()
                         local snap, bound = state("poet65")
                         local fired = dogged(snap, bound,
@@ -8421,13 +8493,13 @@ test_suite {
                     case("watch: waiting counts after a root ends", function()
                         local snap, bound       = state("poet65")
                         local fired             = {}
-                        local dog               = require("sim.world.watch")
+                        local dog               = require("sim.hooks")
                         local actor             = {
                             clock = 0,
                             me = { stats = { kills = 1, exp = 0 } },
                             session = { actors = {} },
                             rooted = { from = 0, to = 10000 },
-                            violate = function(_, rule) fired[rule] = true end
+                            fire = function(_, rule) fired[rule] = true end
                         }
                         actor.session.actors[1] = actor
                         for index = 1, 40 do
@@ -9300,12 +9372,12 @@ test_suite {
                     case("watch: a bot with nothing to do for long fires", function()
                         local snap, bound       = state("poet65")
                         local fired             = {}
-                        local dog               = require("sim.world.watch")
+                        local dog               = require("sim.hooks")
                         local actor             = {
                             clock = 0,
                             me = { stats = { kills = 1, exp = 0 } },
                             session = { actors = {} },
-                            violate = function(_, rule) fired[rule] = true end
+                            fire = function(_, rule) fired[rule] = true end
                         }
                         actor.session.actors[1] = actor
                         for index = 1, 10 do
@@ -9465,12 +9537,12 @@ test_suite {
                     case("watch: waiting while a crewmate walks toward us is not idle", function()
                         local snap, bound       = apart_floors("warrior63", "poet65", { task = "FIELD" })
                         local fired             = {}
-                        local dog               = require("sim.world.watch")
+                        local dog               = require("sim.hooks")
                         local actor             = {
                             clock = 0,
                             me = { stats = { kills = 1, exp = 0 } },
                             session = { actors = {} },
-                            violate = function(_, rule) fired[rule] = true end
+                            fire = function(_, rule) fired[rule] = true end
                         }
                         actor.session.actors[1] = actor
                         for index = 1, 10 do
@@ -9824,7 +9896,7 @@ test_suite {
                             halt = true,
                             stall = 30000,
                             bounce = 1000,
-                            alarm = alarm,
+                            scenes = alarm,
                             drops = false,
                             duration = 60000,
                             arrange = function(_, here)

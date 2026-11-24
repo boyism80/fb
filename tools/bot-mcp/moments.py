@@ -24,10 +24,10 @@ def launch(test, env, log):
 
 
 def lanes(teams, seeds=(0,), solo=False, count=0, minutes=5, corpus=False, recent=None, sample=None, stall=None,
-          profile=False, audit=0, steps=False, fixed=False, start=None, scene=None, shadow=False):
+          profile=False, audit=0, steps=False, fixed=False, start=None, scene=None, shadow=False, hooks=None):
     run_id = sim.begin(sim.asked(teams, seeds, solo, count, minutes, corpus=corpus, profile=profile, audit=audit or None, steps=steps,
                                  fixed=fixed, recent=recent, sample=sample, stall=stall, start=start, scene=scene,
-                                 shadow=shadow or None))
+                                 shadow=shadow or None, hooks=hooks))
     started = time.time()
     sim.wait(run_id, 7200)
     return sim.summary(run_id, round(time.time() - started), sim.call(f'/api/runs/{run_id}/result.json'))

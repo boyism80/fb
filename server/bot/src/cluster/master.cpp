@@ -370,7 +370,7 @@ master::response master::route(const request& received)
         {
             auto name  = rest.substr(slash + 1);
             auto known = name == "summary.json" || name == "timeline.jsonl" || name == "stats.csv" ||
-                         name == "params.json" || name == "result.json";
+                         name == "params.json" || name == "result.json" || name == "hooks.jsonl";
             if (known == false || std::filesystem::exists(directory / name) == false)
                 return failed(http::status::not_found, "file not found");
 
@@ -886,7 +886,14 @@ void master::stop()
     if (this->_run.has_value() == false || this->_run->state != "running")
         return;
 
-    auto& run = this->_run.value();
+    auto& run  = this->_run.value();
+    auto  halt = std::filesystem::path{run.directory} / "stop";
+    if (run.params.isMember("sim") && std::filesystem::exists(halt) == false)
+    {
+        std::ofstream{halt};
+        return;
+    }
+
     run.state = "stopping";
     for (auto& suite : run.suites)
     {

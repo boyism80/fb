@@ -460,9 +460,34 @@ def fight_samples(since_minutes: float = 30, cls: str = '', mob: str = '', opene
 
 
 @server.tool()
-def sim_start(teams: list[str] | None = None, seeds: list[int] | None = None, solo: bool = True, lanes: int = 0, minutes: int = 0, profile: bool = False, trace: bool = False) -> dict:
-    """Start the offline world sim on the local cluster (never the remote server): the master plans the lanes, runs them on its agents and collects logs/runs/<run>/result.json. teams defaults to every roster team; lanes 0 gives one lane per agent seat; minutes 0 keeps the roster duration. Returns immediately; follow with sim_result."""
-    return sim.start(teams, seeds if seeds is not None else [0, 1, 2], solo, lanes, minutes, profile=profile, trace=trace)
+def sim_start(teams: list[str] | None = None, seeds: list[int] | None = None, solo: bool = True, lanes: int = 0, minutes: int = 0, profile: bool = False, trace: bool = False,
+              hooks: list[dict] | None = None) -> dict:
+    """Start the offline world sim on the local cluster (never the remote server): the master plans the lanes, runs them on its agents and collects logs/runs/<run>/result.json. teams defaults to every roster team; lanes 0 gives one lane per agent seat; minutes 0 keeps the roster duration. hooks adds or changes hooks for this run: {"name": "x", "when": "<Lua expression>", "on": "decide"|"act"|"flee"|"death", "stop": "lane"|"run", "once": true, "every": seconds} adds one (me, crew, mobs, decision, result, t, lasted(s), times(n, s), beside, same_tile, between, distance, any, count, broken are in scope); {"name": "idle", "seconds": 20} changes a basic hook's setting; {"name": "no_kills", "off": true} turns one off. Returns immediately; follow with sim_hooks while it runs and sim_result after."""
+    return sim.start(teams, seeds if seeds is not None else [0, 1, 2], solo, lanes, minutes, profile=profile, trace=trace, hooks=hooks)
+
+
+@server.tool()
+def sim_hooks(run_id: str, since: int = 0, limit: int = 40) -> dict:
+    """Hooks fired so far in a sim run, also while it runs: total, counts by hook and the latest scenes (n, hook, team, seed, bot, sim seconds, map and tile). since skips scenes before that n."""
+    return sim.hooks(run_id, since, limit)
+
+
+@server.tool()
+def sim_hook_add(run_id: str, hook: dict) -> dict:
+    """Add or change a hook of a sim run while it runs: the same shape as the hooks of sim_start ({"name", "when", "on", "stop", "once", "every"} for a new one, {"name": "idle", "seconds": 20} or {"name": "idle", "off": true} for a basic one). Lanes pick it up within a fraction of a second and check it from then on; sim time already passed is not looked at again. A hook of the same name replaces the one added before."""
+    return sim.hook_add(run_id, hook)
+
+
+@server.tool()
+def sim_hook(run_id: str, n: int) -> dict:
+    """One scene of a fired hook: a tile picture round the bot, the crew with hp, mp, task and recent actions, mobs in sight, the offers of that decision and the moment and snapshot files to redecide it."""
+    return sim.hook(run_id, n)
+
+
+@server.tool()
+def sim_scene(run_id: str, n: int, mode: str = 'exact', seconds: float = 30, hooks: list[dict] | None = None) -> dict:
+    """Look again at the part round a scene. mode exact reruns that one team and seed from the start until the scene's time plus seconds, recording every decision (the same run when the code is the same). mode here starts the team on the scene's map and tiles and runs seconds from there (fast; hp, mp, mobs and cooldowns are not restored). Waits and returns the run summary."""
+    return sim.scene(run_id, n, mode, seconds, hooks)
 
 
 @server.tool()
@@ -583,7 +608,7 @@ def sim_online(run_id: str, limit: int = 40) -> list:
 
 @server.tool()
 def sim_audit(alarm: str = '') -> dict:
-    """Cache-divergence audit of a guarded sim run (latest alarm file by default): decisions that differ from a recomputation with cold brain modules, grouped by live/cold decision, with snapshot dumps to replay."""
+    """Cache-divergence audit of a guarded sim run (alarm is the run's hooks.jsonl path, the latest by default): decisions that differ from a recomputation with cold brain modules, grouped by live/cold decision, with snapshot dumps to replay."""
     return sim.audit(alarm)
 
 
@@ -601,10 +626,10 @@ def sim_replay(snapshot: str) -> dict:
 
 @server.tool()
 def sim_lanes(teams: list[str], seeds: list[int] | None = None, solo: bool = False, count: int = 0, minutes: float = 5, corpus: bool = False,
-              profile: bool = False, audit: int = 0, steps: bool = False, fixed: bool = False) -> dict:
-    """Run chosen sim teams on the cluster through the master, so the run shows on the dashboard; while another run is active it waits in line. Waits and returns the run id (usable with sim_timeline, sim_overview), alarms, spilled recent moments of alarmed bots, the decision cost and, with corpus, the folder of sampled decision moments. count is the number of lanes (0 = one per agent seat); profile records function, cache and caller statistics for sim_profile; audit N redecides every Nth decision with cold caches and alarms on a difference; steps counts Lua instructions inside decisions (repeatable, slows the run); fixed gives each lane the same jobs every run, which sim_same needs (keep count the same in both runs)."""
+              profile: bool = False, audit: int = 0, steps: bool = False, fixed: bool = False, hooks: list[dict] | None = None) -> dict:
+    """Run chosen sim teams on the cluster through the master, so the run shows on the dashboard; while another run is active it waits in line. Waits and returns the run id (usable with sim_timeline, sim_overview), the hooks file, spilled recent moments of bots a hook fired on, the decision cost and, with corpus, the folder of sampled decision moments. count is the number of lanes (0 = one per agent seat); profile records function, cache and caller statistics for sim_profile; audit N redecides every Nth decision with cold caches and alarms on a difference; steps counts Lua instructions inside decisions (repeatable, slows the run); fixed gives each lane the same jobs every run, which sim_same needs (keep count the same in both runs)."""
     return moments.lanes(teams, seeds if seeds is not None else [0], solo, count, minutes, corpus, profile=profile, audit=audit, steps=steps,
-                         fixed=fixed)
+                         fixed=fixed, hooks=hooks)
 
 
 @server.tool()

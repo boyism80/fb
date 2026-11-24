@@ -55,6 +55,7 @@
         <button role="tab" data-tab="results" aria-selected="false">요청 통계<em id="i-tab-results"></em></button>
         <button role="tab" data-tab="errors" aria-selected="false">오류<em class="bad" id="i-tab-errors"></em></button>
         <button role="tab" data-tab="bots" aria-selected="false">봇 현황<em id="i-tab-bots"></em></button>
+        <button role="tab" data-tab="hooks" aria-selected="false">Hook<em class="bad" id="i-tab-hooks"></em></button>
       </div>
       <div class="panel" data-panel="itab:pick">
         <div class="tools"><button class="btn sm" id="i-all">전체 선택</button><button class="btn sm" id="i-none">선택 해제</button><button class="btn sm" id="i-failed">실패만 다시 선택</button><input class="search" id="i-search" placeholder="스위트 이름 검색" aria-label="스위트 검색"></div>
@@ -74,6 +75,21 @@
         <div class="foot"><span>누적 · ms · 모든 Agent의 응답 시간 분포를 합친 값</span></div>
       </div>
       <div class="panel errs" data-panel="itab:errors" hidden id="i-errors"></div>
+      <div class="panel" data-panel="itab:hooks" hidden>
+        <div class="empty" id="i-hooks-empty">발동한 hook이 없습니다</div>
+        <div class="split hooks" id="i-hooks" hidden>
+          <div class="side"><div class="tbl"><table><thead><tr><th>시각</th><th>hook</th><th>팀 · 씨드</th><th>봇</th></tr></thead><tbody id="i-hook-list"></tbody></table></div></div>
+          <div class="main">
+            <div class="u-top"><b id="i-hook-title">-</b><span class="faint" id="i-hook-where"></span><button class="btn sm" id="i-hook-stop">실행 중단</button></div>
+            <div class="hookmap" id="i-hook-map"></div>
+            <div class="hooklegend"><span><i class="me"></i>발동한 봇</span><span><i class="mate"></i>그룹원</span><span><i class="mob"></i>몹</span><span><i class="warp"></i>층 이동 칸</span><span><i class="wall"></i>벽</span></div>
+            <div class="tbl"><table><thead><tr><th>캐릭터</th><th>맵 · 칸</th><th class="num">체력</th><th class="num">마력</th><th>하던 일</th></tr></thead><tbody id="i-hook-crew"></tbody></table></div>
+            <div class="tbl"><table><thead><tr><th>판단 경로</th><th>할 일</th><th>행동</th><th class="num">값</th></tr></thead><tbody id="i-hook-offers"></tbody></table></div>
+            <pre class="log" id="i-hook-recent"></pre>
+          </div>
+        </div>
+        <div class="foot"><span>hook이 발동한 순간의 장면입니다. 발동해도 시험은 계속 돕니다 · 목록에서 줄을 누르면 그 장면을 봅니다</span></div>
+      </div>
       <div class="panel" data-panel="itab:bots" hidden>
         <div class="empty" id="i-bots-empty">관찰 중인 그룹·솔로가 없습니다</div>
         <div class="split units" id="i-bots" hidden>

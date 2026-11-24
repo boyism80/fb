@@ -51,16 +51,16 @@ def listed(value):
 
 def summary(run_id, seconds, found):
     home = os.path.join(RUNS, run_id)
-    alarm = os.path.join(home, 'alarm.jsonl')
+    scenes = os.path.join(home, 'hooks.jsonl')
     decisions = found.get('decisions', 0)
     return {'run': run_id, 'seconds': seconds, 'home': home, 'episodes': found.get('jobs', 0),
-            'errors': listed(found.get('errors'))[:5], 'lua_errors': sorted(scan(run_id)[2])[:10], 'alarm': alarm,
+            'errors': listed(found.get('errors'))[:5], 'lua_errors': sorted(scan(run_id)[2])[:10], 'hooks': scenes,
             'rules': found.get('rules') or {}, 'violations': listed(found.get('violations')), 'stopped': found.get('stopped', False),
             'corpus': found.get('corpus'), 'broke': found.get('broke') or {}, 'audit': found.get('audit', 0),
             'cost': {'decisions': decisions, 'decide_seconds': round(found.get('decide_seconds', 0.0), 1),
                      'ms_per_decision': round(found.get('ms', 0.0), 2), 'job_seconds': found.get('job_seconds', 0),
                      'steps_k': found.get('steps', 0), 'steps_k_per_decision': round(found.get('steps', 0) / max(decisions, 1), 1)},
-            'recent': sorted(os.path.basename(name) for name in glob.glob(alarm + '.*.moments')),
+            'recent': sorted(os.path.basename(name) for name in glob.glob(scenes + '.*.moments')),
             'shadow': found.get('shadow')}
 
 
@@ -77,12 +77,13 @@ def begin(params, target=''):
         time.sleep(2)
 
 
-def start(teams=None, seeds=(0, 1, 2), solo=True, lanes=0, minutes=0, target=TARGET, profile=False, trace=False, exp=None):
+def start(teams=None, seeds=(0, 1, 2), solo=True, lanes=0, minutes=0, target=TARGET, profile=False, trace=False, exp=None, hooks=None):
     state = call('/api/state').get('run') or {}
     if state.get('state') == 'running':
         return {'error': 'a run is active', 'run': state.get('id')}
     run_id = call('/api/runs', {'kind': 'sim', 'client': '', 'target': target,
-                                'params': asked(teams, seeds, solo, lanes, minutes, profile=profile, trace=trace, exp=exp)})['id']
+                                'params': asked(teams, seeds, solo, lanes, minutes, profile=profile, trace=trace, exp=exp,
+                                                hooks=hooks)})['id']
     return {'run': run_id, 'seeds': list(seeds), 'solo': solo, 'target': target}
 
 
@@ -149,7 +150,7 @@ def watched_scenario(teams, seeds, solo, minutes, target, on_problem, audit=0, c
     halt = on_problem == 'stop'
     run_id = begin(asked(teams, seeds, solo, None, minutes, halt=halt, audit=audit or None, corpus=corpus), target)
     started = time.time()
-    growth = os.path.join(RUNS, run_id, 'alarm.jsonl.exp')
+    growth = os.path.join(RUNS, run_id, 'hooks.jsonl.exp')
     while True:
         suites = (call('/api/state').get('run') or {}).get('suites', [])
         broken = [{'rule': 'suite_failed', 'scene': suite['name']} for suite in suites if suite.get('state') == 'failed']
@@ -162,15 +163,15 @@ def watched_scenario(teams, seeds, solo, minutes, target, on_problem, audit=0, c
         time.sleep(1)
 
 
-def latest_alarm():
+def latest_hooks():
     found = sorted(glob.glob(os.path.join(RUNS, '*', 'params.json')), key=os.path.getmtime)
-    return os.path.join(os.path.dirname(found[-1]), 'alarm.jsonl') if found else None
+    return os.path.join(os.path.dirname(found[-1]), 'hooks.jsonl') if found else None
 
 
 def audit(alarm=''):
-    alarm = alarm or latest_alarm()
+    alarm = alarm or latest_hooks()
     if alarm is None or os.path.exists(alarm + '.audit.txt') is False:
-        return {'alarm': alarm, 'count': 0, 'groups': [], 'cases': []}
+        return {'hooks': alarm, 'count': 0, 'groups': [], 'cases': []}
     pattern = re.compile(r'^(.*?) (sim\S+) t=(\d+) map=(\S+) (\S+) live=(\S*) cold=(\S*)')
     groups = collections.Counter()
     cases = []
@@ -185,13 +186,13 @@ def audit(alarm=''):
             cases.append({'scene': scene, 'bot': bot, 't': int(t), 'map': map_id, 'spot': spot, 'live': live, 'cold': cold})
     dumps = sorted(glob.glob(alarm + '.cache_divergence.*.lua'))
     traces = alarm + '.trace.txt'
-    return {'alarm': alarm, 'count': len(cases),
+    return {'hooks': alarm, 'count': len(cases),
             'groups': [{'live': live, 'cold': cold, 'count': count} for (live, cold), count in groups.most_common(20)],
             'cases': cases[:30], 'dumps': dumps, 'trace': traces if os.path.exists(traces) else None}
 
 
 def trace_of(alarm='', bot='', t=None):
-    alarm = alarm or latest_alarm()
+    alarm = alarm or latest_hooks()
     path = (alarm or '') + '.trace.txt'
     if os.path.exists(path) is False:
         return {'trace': None, 'blocks': []}
@@ -241,6 +242,90 @@ def unit(only=''):
     errors = [line.strip()[:300] for line in text.splitlines() if 'lua error' in line or 'failed to load' in line]
     return {'seconds': round(time.time() - started, 1), 'passed': sum(1 for line in lines if line.startswith('PASS')),
             'failed': [line for line in lines if line.startswith('PASS') is False], 'errors': errors[:5]}
+
+
+MARKS = {'WARRIOR': 'W', 'ROGUE': 'R', 'POET': 'P', 'MAGE': 'G'}
+
+
+def scenes_of(run_id):
+    path = os.path.join(RUNS, run_id, 'hooks.jsonl')
+    return complete_rows(path) if os.path.exists(path) else []
+
+
+def hooks(run_id, since=0, limit=40):
+    found = scenes_of(run_id)
+    listed = [{'n': index, 'id': row.get('id'), 'hook': row.get('rule'), 'team': row.get('scene'), 'seed': row.get('asked'),
+               'bot': row.get('bot'), 'class': row.get('class'), 't': round((row.get('t') or 0) / 1000, 1), 'map': row.get('map'),
+               'x': row.get('x'), 'y': row.get('y'), 'fails': row.get('fails'), 'stop': row.get('stop'), 'error': row.get('error')}
+              for index, row in enumerate(found)]
+    counts = collections.Counter(str(row.get('rule')) for row in found)
+    return {'run': run_id, 'total': len(found), 'by_hook': dict(counts.most_common()),
+            'scenes': [entry for entry in listed if entry['n'] >= since][-limit:]}
+
+
+def picture(row):
+    tiles = row.get('tiles') or {}
+    grid = [list(line) for line in tiles.get('rows') or []]
+    left, top = tiles.get('x', 0), tiles.get('y', 0)
+
+    def put(x, y, mark):
+        if x is not None and 0 <= y - top < len(grid) and 0 <= x - left < len(grid[y - top]):
+            cell = grid[y - top][x - left]
+            grid[y - top][x - left] = mark if cell in '.W#' else '*'
+
+    for mob in row.get('mobs') or []:
+        put(mob.get('x'), mob.get('y'), 'm')
+    for mate in row.get('crew') or []:
+        if mate.get('map') == row.get('map'):
+            put(mate.get('x'), mate.get('y'), MARKS.get(mate.get('class'), 'C'))
+    put(row.get('x'), row.get('y'), '@')
+    return [''.join(line) for line in grid]
+
+
+def hook(run_id, n):
+    found = scenes_of(run_id)
+    if n < 0 or n >= len(found):
+        return {'error': f'no scene {n}; the run has {len(found)}'}
+    row = dict(found[n])
+    row['picture'] = picture(row)
+    row['legend'] = '@ the bot, W R P G crewmates by class, m mob, * two on one tile, # wall, W on floor is a warp'
+    row['seconds'] = round((row.get('t') or 0) / 1000, 1)
+    row.pop('tiles', None)
+    return row
+
+
+def scene(run_id, n, mode='exact', seconds=30, hooks=None):
+    found = scenes_of(run_id)
+    if n < 0 or n >= len(found):
+        return {'error': f'no scene {n}; the run has {len(found)}'}
+    row = found[n]
+    import moments
+    if mode == 'here':
+        if row.get('moments') is None:
+            return {'error': 'this scene kept no moments to start from'}
+        return moments.lanes([row['scene']], seeds=[row.get('asked', 0)], minutes=seconds / 60, corpus=True, sample=1,
+                             scene={'file': row['moments'].replace(os.sep, '/'), 'row': 0}, hooks=hooks)
+    until = (row.get('t') or 0) / 1000 + seconds
+    return moments.lanes([row['scene']], seeds=[row.get('asked', 0)], minutes=until / 60, corpus=True, sample=1, hooks=hooks)
+
+
+def hook_add(run_id, wanted):
+    home = os.path.join(RUNS, run_id)
+    if os.path.isdir(home) is False:
+        return {'error': f'no run {run_id}'}
+    if not isinstance(wanted, dict) or not wanted.get('name'):
+        return {'error': 'a hook needs a name'}
+    path = os.path.join(home, 'hooks.added.json')
+    listed = []
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as source:
+            listed = json.load(source)
+    listed = [entry for entry in listed if entry.get('name') != wanted['name']] + [wanted]
+    with open(path + '.new', 'w', encoding='utf-8') as target:
+        json.dump(listed, target, ensure_ascii=False)
+    os.replace(path + '.new', path)
+    running = (call('/api/state').get('run') or {}).get('id') == run_id
+    return {'run': run_id, 'added': listed, 'running': running}
 
 
 def progress(run_id):
