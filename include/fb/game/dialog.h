@@ -34,7 +34,7 @@ using buy_entries = std::vector<buy_entry>;
 
 struct speaker
 {
-    fb::actor::ref<fb::game::object>                  object;
+    std::optional<fb::actor::ref<fb::game::object>>   object;
     const fb::model::object*                          model = nullptr;
     std::shared_ptr<fb::game::character_appearance<>> custom;
 
