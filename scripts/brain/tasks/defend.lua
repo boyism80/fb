@@ -160,7 +160,8 @@ function M.strike_back(snap, query)
     local gate  = afar and barring(snap, query) or nil
     if gate ~= nil and aid.net(snap, query, gate) >= 0 then
         local left  = (found.mob.hp or 0) * (found.mob.ratio or 1)
-        local blows = found.choice.damage > 0 and left / found.choice.damage * found.choice.time or math.huge
+        local dealt = found.choice.damage or 0
+        local blows = dealt > 0 and left / dealt * found.choice.time or math.huge
         local close = combat.outcome(snap, query, gate.mob).time + (snap.pace.step or data.walk) +
             combat.outcome(snap, query, found.mob).time
         if close < blows then
