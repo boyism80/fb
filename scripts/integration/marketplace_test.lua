@@ -2158,11 +2158,21 @@ test_suite({
                 return false
             end
 
+            lib.wait.pause_settle(a)
             b:chat("/HTTP보류 on " .. PURCHASE_PATH)
             local msg = select(1, purchase_item_flow(b, WEAPON_ITEM, 1))
             b:chat("/HTTP보류 send")
+            local committed = lib.wait.settle(ctx, function()
+                local committed_titles = storage_titles(ctx, b)
+                return committed_titles ~= nil and count_storage_title(committed_titles, STORAGE_PURCHASE_TITLE) == 1
+            end)
+            lib.wait.resume_settle(a)
             if msg ~= nil and msg:find(MSG_PURCHASE_OK, 1, true) ~= nil then
                 progress(b, "FAILED: held purchase reported success")
+                return false
+            end
+            if committed == false then
+                progress(b, "FAILED: held purchase never committed")
                 return false
             end
 
