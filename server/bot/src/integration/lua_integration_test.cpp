@@ -43,6 +43,8 @@ constexpr const char* TEST_REGISTRY_KEY = "fb.bot.integration.test";
 
 constexpr const char* DEFAULT_TEST_LABEL = "regular";
 
+constexpr uint32_t TEST_SLOT_BASE = 100;
+
 std::vector<std::string> g_only_tests;
 std::string              g_test_label = DEFAULT_TEST_LABEL;
 
@@ -1102,7 +1104,9 @@ int builtin::integration_test::builtin_suite_slot(lua_State* L)
     if (test == nullptr)
         return 0;
 
-    lua_pushinteger(L, static_cast<lua_Integer>(fb::config<uint32_t>("cluster:seat_base", 0) + test->suite_slot()));
+    lua_pushinteger(
+        L,
+        static_cast<lua_Integer>(TEST_SLOT_BASE + fb::config<uint32_t>("cluster:seat_base", 0) + test->suite_slot()));
     return 1;
 }
 
@@ -1123,7 +1127,9 @@ int builtin::integration_test::builtin_extra_slot(lua_State* L)
         return 1;
     }
 
-    lua_pushinteger(L, static_cast<lua_Integer>(fb::config<uint32_t>("cluster:seat_base", 0) + slot.value()));
+    lua_pushinteger(
+        L,
+        static_cast<lua_Integer>(TEST_SLOT_BASE + fb::config<uint32_t>("cluster:seat_base", 0) + slot.value()));
     return 1;
 }
 

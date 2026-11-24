@@ -148,6 +148,11 @@ uint32_t map::container::allocate_slot(slot_pool& pool)
             return slot;
     }
 
+    while (pool.by_slot.contains(pool.next))
+    {
+        pool.next++;
+    }
+
     return pool.next++;
 }
 
@@ -159,7 +164,8 @@ void map::container::release_slot(uint32_t model_id, uint32_t slot, const std::s
         return;
 
     pool.by_slot.erase(it);
-    pool.available.insert(slot);
+    if (slot < pool.next)
+        pool.available.insert(slot);
 }
 
 void map::container::register_slot(uint32_t model_id, uint32_t slot, const std::shared_ptr<fb::game::map>& map)
@@ -167,7 +173,6 @@ void map::container::register_slot(uint32_t model_id, uint32_t slot, const std::
     auto& pool = this->_slot_pools[model_id];
     pool.available.erase(slot);
     pool.by_slot[slot] = map;
-    pool.next          = std::max(pool.next, slot + 1);
 }
 
 bool map::container::load_data(uint32_t id, std::vector<char>& buffer)
