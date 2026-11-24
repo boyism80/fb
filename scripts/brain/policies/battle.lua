@@ -1879,7 +1879,10 @@ end
 
 -- A strike cast from afar (초혼비무, 쇄혼비무) lands from a tile straight off the mob with the tiles between clear, so
 -- the walk up to a mob goes by the nearest such tile when the strike weighed from there, less the walk to it, beats
--- the walk up: I stand there and weigh it again, and walk the last tiles up if it does not pay (user 11-17).
+-- the walk up: I stand there and weigh it again, and walk the last tiles up if it does not pay (user 11-17). A warp
+-- is no tile to strike from, as the step onto it takes me off the map: a 검황 walked to the way out at 27,0 of 흉노족5-
+-- to strike a 흉노 from it, landed on the floor before, walked back and stepped on it again 662 times in 166s (offline
+-- profile wppp seed 3, 221-387s, 2 kills against 26, run 20261124-103328 against 045544).
 local function waypoint(snap, facts, found, net, step, worth)
     local mob = found.mob
     if facts.steps == nil or mob.x == nil or snap.world.x == nil or (found.steps or 0) <= 0 then
@@ -1898,7 +1901,8 @@ local function waypoint(snap, facts, found, net, step, worth)
             for _, way in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
                 local tile  = { x = mob.x + way[1] * choice.reach, y = mob.y + way[2] * choice.reach }
                 local taken = tile.x < 0 or tile.y < 0 or occupant(snap, tile.x, tile.y, nil) ~= nil or
-                    (facts.floor ~= nil and facts.floor(snap.world.map, tile.x, tile.y) ~= true)
+                    (facts.floor ~= nil and facts.floor(snap.world.map, tile.x, tile.y) ~= true) or
+                    (facts.warp ~= nil and facts.warp(snap.world.map, tile.x, tile.y) == true)
                 for _, member in ipairs(snap.party or {}) do
                     taken = taken or (member.world ~= nil and member.world.map == snap.world.map and
                         member.world.x == tile.x and member.world.y == tile.y)
