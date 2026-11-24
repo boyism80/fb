@@ -773,6 +773,24 @@ local function stepped(snap, facts, place, gain)
     return gain + math.max(0, spared) * party.death(snap, facts, snap, worth) - walk
 end
 
+-- My step of a plan under blows is a step off the mobs where it leads away from them, so it is weighed as a step off
+-- is: the strike it puts off, what the bots of the plan wait for (traffic.worth) and the death the blows risk on my
+-- tile against its tile (aid.risk), less where it leads into them. Weighed by the wait alone, a poet struck by the
+-- 칼든해골 beside it swung back for 139,804 on its turn to step out of its rogue's way (brain unit test).
+function M.plan_worth(snap, facts)
+    local traffic = require("brain.policies.traffic")
+    local step    = traffic.follow(snap, facts)
+    if step == nil or step.kind ~= ACTION.MOVE then
+        return -1
+    end
+    local aid    = require("brain.tasks.aid")
+    local worth  = require("brain.policies.value").baseline(snap, facts)
+    local moved  = setmetatable({ world = { map = snap.world.map, x = step.dest.x, y = step.dest.y } }, { __index = snap })
+    local spared = aid.risk(snap, snap, snap.self.hp) - aid.risk(snap, moved, snap.self.hp)
+    return require("brain.tasks.defend").value(snap, facts) + traffic.worth(snap, facts) +
+        spared * party.death(snap, facts, snap, worth)
+end
+
 function M.step_worth(snap, facts)
     local place = spacing.place(snap, facts, stride(snap))
     if place == nil then

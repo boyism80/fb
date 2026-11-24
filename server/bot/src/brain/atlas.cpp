@@ -1458,46 +1458,69 @@ std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_
         return toward[index] <= front.range || ahead[index] + (toward[index] - front.range) == total;
     };
 
-    auto cleared = requested;
     auto claimed = std::unordered_set<uint32_t>{};
     for (const auto& mover : requested)
     {
         claimed.insert(key(mover.start));
     }
 
-    auto moved = false;
-    for (auto index = size_t{0}; index < cleared.size(); index++)
+    auto pockets = std::vector<std::vector<position>>(requested.size());
+    for (auto index = size_t{0}; index < requested.size(); index++)
     {
-        auto& mover = cleared[index];
+        const auto& mover = requested[index];
         if (index == lead.value() || mover.goal.has_value() || inside(mover.start) == false ||
             route(mover.start) == false)
             continue;
 
-        auto from   = spread(mover.start);
-        auto pocket = std::optional<position>{};
+        auto from = spread(mover.start);
         for (auto y = uint16_t{0}; y < grid->height; y++)
         {
             for (auto x = uint16_t{0}; x < grid->width; x++)
             {
                 auto at = position(x, y);
-                if (from[cell(at)] == far || route(at) || claimed.contains(key(at)))
+                if (from[cell(at)] >= limit || route(at) || claimed.contains(key(at)))
                     continue;
 
-                if (pocket.has_value() == false || from[cell(at)] < from[cell(pocket.value())])
-                    pocket = at;
+                pockets[index].push_back(at);
             }
         }
-        if (pocket.has_value() == false)
-            continue;
-
-        claimed.insert(key(pocket.value()));
-        mover.goal     = pocket;
-        mover.range    = 0;
-        mover.priority = front.priority + 1;
-        moved          = true;
+        std::stable_sort(pockets[index].begin(),
+                         pockets[index].end(),
+                         [&](const position& left, const position& right) {
+                             return from[cell(left)] < from[cell(right)];
+                         });
     }
-    if (moved == false)
-        return std::nullopt;
 
-    return solve(cleared);
+    for (auto rank = uint32_t{0}; rank < limit; rank++)
+    {
+        auto cleared = requested;
+        auto taken   = claimed;
+        auto moved   = false;
+        for (auto index = size_t{0}; index < cleared.size(); index++)
+        {
+            auto passed = uint32_t{0};
+            for (const auto& at : pockets[index])
+            {
+                if (taken.contains(key(at)))
+                    continue;
+
+                if (passed++ < rank)
+                    continue;
+
+                taken.insert(key(at));
+                cleared[index].goal     = at;
+                cleared[index].range    = 0;
+                cleared[index].priority = front.priority + 1;
+                moved                   = true;
+                break;
+            }
+        }
+        if (moved == false)
+            return std::nullopt;
+
+        auto parted = solve(cleared);
+        if (parted.has_value())
+            return parted;
+    }
+    return std::nullopt;
 }

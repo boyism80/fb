@@ -94,15 +94,28 @@ function M.bind(mind, snap, world)
             return mind:untangle(nil, map, movers, blocked, limit)
         end,
         direct = function(name, plan)
+            if world.plans ~= nil then
+                world.plans[name] = plan
+                return
+            end
             return mind:direct(name, plan)
         end,
         directed = function(name)
+            if world.plans ~= nil then
+                return world.plans[name]
+            end
             return mind:directed(name)
         end,
         present = function(name, at)
+            if world.plans ~= nil then
+                return
+            end
             return mind:present(name, at)
         end,
         presences = function(except)
+            if world.plans ~= nil then
+                return {}
+            end
             return mind:presences(except)
         end,
         region = function(map, x, y)

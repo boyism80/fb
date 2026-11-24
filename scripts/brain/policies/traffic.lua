@@ -37,16 +37,40 @@ end
 -- set off: the decision that set it off had my step to weigh and put the walk first. Handed to that plan again, a 검황
 -- that walked to strike the skeleton on its poet ended 3317 walks at once in seven minutes, cast 건곤대나이 seven times
 -- at the two mobs beside it and stood on its tile until the run ended (online 20261122-153924, 15:43:49-15:51:00).
-local function engaged(query, map, name)
+-- A healer that stands is left where it is, but for the one my walk stopped at: it stands in my way and only the plan
+-- takes it out of it, me stepping back first where it has no other way out (user 11-24). Left in place with the rest, a
+-- poet between its rogue and a 칼든해골 in a one-tile neck of 국내해골굴 stood there 100s while the rogue's walk stopped
+-- at it 36 times and no plan was made (online 20261123-063306, 06:37:50-06:39:30), and a rogue walking to the next
+-- floor of 동부여유령굴 stopped at its standing poet 23 times in 200s (offline profile rp 유령굴 seed 6, 276-480s, run
+-- 20261124-093118). A walk to a place I chose to stand on moves no healer: another place does as well.
+-- A plan holds the steps that untangle and no more: it ends once my walk is on the tile it stopped at and every bot
+-- that only made way has made its last step, and each walks on by its own decision. Made to the end of every walk,
+-- 13 of 29 plans were 6 to 48 steps long and kept their bots in step for seconds (online 20261123-063306, 110553,
+-- 112022, 150602, 153042; user 11-24: a plan is made and walked in the shortest time). A way round on which no bot
+-- makes way and my walk never takes the tile it stopped at is no plan: it is my own walk, and made a plan it held a
+-- bot that stood still on its tile for the 34 steps of another's walk round it (offline run 20261124-094621, map
+-- 5244, 322.7s).
+-- A plan is over by the time its steps take, each put off by one other action at most, for the bot it moves and for
+-- any that asks whether that bot is in one: the wait on a bot of a plan had no end, and a bot under blows that struck
+-- back on its turn kept its crew waiting for up to 18% of a poet's time (online runs of 20261116; user 11-24: a plan
+-- is made and walked in the shortest time). Counted over only by the bot it moves, a plan stays in the way of every
+-- walk stopped at that bot for as long as the bot does not decide. Every bot of a plan counts the same steps from the
+-- same time, so all drop it together.
+local function over(snap, plan)
+    local each = (snap.pace.step or data.walk) + (snap.pace.swing or data.swing)
+    return snap.now - (plan.made or 0) > (#(plan.steps or {}) - 1) * each
+end
+
+local function engaged(query, snap, name)
     local plan = query.directed(name)
-    return type(plan) == "table" and plan.map == map
+    return type(plan) == "table" and plan.map == snap.world.map and over(snap, plan) == false
 end
 
 function M.untangle(brain, bot, snap, query, destination, event, since)
     if event.gx == nil or snap.world.x == nil or query.untangle == nil then
         return false
     end
-    if engaged(query, snap.world.map, snap.self.name) then
+    if engaged(query, snap, snap.self.name) then
         return (query.directed(snap.self.name).made or 0) > since
     end
     local radius = math.max(data.sight.x, data.sight.y)
@@ -67,7 +91,8 @@ function M.untangle(brain, bot, snap, query, destination, event, since)
         if listed[name] ~= nil or at == nil or at.x == nil or math.abs(at.x - event.x) + math.abs(at.y - event.y) > radius then
             return
         end
-        if name ~= snap.self.name and aids(profile, going) then
+        local stopper = at.x == event.x and at.y == event.y and (destination.placed ~= true or destination.mob ~= nil)
+        if name ~= snap.self.name and stopper == false and aids(profile, going) then
             return
         end
         local walking = type(going) == "table" and going.x ~= nil
@@ -106,7 +131,7 @@ function M.untangle(brain, bot, snap, query, destination, event, since)
         return false
     end
     for _, name in ipairs(names) do
-        if engaged(query, snap.world.map, name) then
+        if engaged(query, snap, name) then
             return false
         end
     end
@@ -125,14 +150,34 @@ function M.untangle(brain, bot, snap, query, destination, event, since)
     if paths == nil then
         return false
     end
+    local through = 1
+    for step, at in ipairs(paths[1]) do
+        if at.x == event.x and at.y == event.y then
+            through = step
+            break
+        end
+    end
+    for index, path in ipairs(paths) do
+        local moved = 1
+        for step = 2, #path do
+            if path[step].x ~= path[step - 1].x or path[step].y ~= path[step - 1].y then
+                moved = step
+            end
+        end
+        through = movers[index].gx == nil and math.max(through, moved) or through
+    end
+    if through == 1 then
+        return false
+    end
     local id    = snap.self.name .. "@" .. tostring(snap.now)
     local parts = {}
     for index, path in ipairs(paths) do
+        local steps = { table.unpack(path, 1, through) }
         query.direct(names[index],
-            { id = id, map = snap.world.map, steps = path, done = 1, made = snap.now, members = names })
-        local last = path[#path] or {}
+            { id = id, map = snap.world.map, steps = steps, done = 1, made = snap.now, members = names })
+        local last = steps[#steps] or {}
         table.insert(parts, string.format("%s %d,%d>%s,%s/%d", names[index], movers[index].x, movers[index].y,
-            tostring(last.x), tostring(last.y), #path))
+            tostring(last.x), tostring(last.y), #steps))
     end
     log("debug", string.format("[brain:traffic] bot=%s plans %s at map=%d: %s", snap.self.name, id, snap.world.map,
         table.concat(parts, "; ")))
@@ -189,9 +234,11 @@ function M.planned(snap, facts)
     end
     local record = snap.record.failures["TRAFFIC"]
     local failed = record ~= nil and snap.now - record.age >= (plan.made or 0)
-    if plan.map ~= snap.world.map or failed then
-        log("debug", string.format("[brain:traffic] bot=%s drops %s at %s,%s done=%s/%d", snap.self.name,
-            tostring(plan.id), tostring(snap.world.x), tostring(snap.world.y), tostring(plan.done), #(plan.steps or {})))
+    local late   = over(snap, plan)
+    if plan.map ~= snap.world.map or failed or late then
+        log("debug", string.format("[brain:traffic] bot=%s drops %s at %s,%s done=%s/%d late=%s", snap.self.name,
+            tostring(plan.id), tostring(snap.world.x), tostring(snap.world.y), tostring(plan.done), #(plan.steps or {}),
+            tostring(late)))
         facts.direct(snap.self.name, nil)
         return false
     end
@@ -301,6 +348,8 @@ function M.follow(snap, facts)
         end
     end
     if finished then
+        log("debug", string.format("[brain:traffic] bot=%s ends %s in %.0fms", snap.self.name, tostring(plan.id),
+            snap.now - (plan.made or snap.now)))
         facts.direct(snap.self.name, nil)
         return nil
     end

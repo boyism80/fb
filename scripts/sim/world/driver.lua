@@ -22,6 +22,7 @@ local supply        = require("brain.tasks.supply")
 local fight         = require("brain.policies.combat")
 local value         = require("brain.policies.value")
 local travel        = require("brain.policies.travel")
+local traffic       = require("brain.policies.traffic")
 local facts         = require("sim.facts")
 local engine        = require("sim.world.engine")
 local json          = require("sim.world.json")
@@ -574,36 +575,7 @@ local function hosted(map)
     return hosts[map]
 end
 
-function Actor:enter(map, x, y)
-    self.trail = self.trail or {}
-    table.insert(self.trail,
-        string.format("%.1f -> %s(%s,%s) %s", self.clock / 1000, tostring(map), tostring(x), tostring(y),
-            tostring(self.recent ~= nil and self.recent[#self.recent] or "")))
-    if #self.trail > 12 then
-        table.remove(self.trail, 1)
-    end
-    local world = self:main(function()
-        return self.session:world(map)
-    end)
-    if world == nil then
-        return false
-    end
-    local joined = {}
-    if x == nil then
-        self:main(function()
-            local door = self:arrival(map)
-            local zone = door ~= nil and self.mind:region(map, door.x, door.y) or 0
-            if zone == 0 then
-                x, y = door ~= nil and door.x or nil, door ~= nil and door.y or nil
-                return
-            end
-            for row = 0, world.map.height - 1 do
-                for column = 0, world.map.width - 1 do
-                    joined[world.map:index(column, row)] = self.mind:region(map, column, row) == zone
-                end
-            end
-        end)
-    end
+local function vacancies(world, joined, x, y)
     local spots   = {}
     local closest = math.huge
     for row = 0, world.map.height - 1 do
@@ -620,6 +592,41 @@ function Actor:enter(map, x, y)
             end
         end
     end
+    return spots
+end
+
+function Actor:enter(map, x, y)
+    self.trail = self.trail or {}
+    table.insert(self.trail,
+        string.format("%.1f -> %s(%s,%s) %s", self.clock / 1000, tostring(map), tostring(x), tostring(y),
+            tostring(self.recent ~= nil and self.recent[#self.recent] or "")))
+    if #self.trail > 12 then
+        table.remove(self.trail, 1)
+    end
+    local world = self:main(function()
+        return self.session:world(map)
+    end)
+    if world == nil then
+        return false
+    end
+    local joined = {}
+    local landed = x ~= nil
+    if x == nil then
+        self:main(function()
+            local door = self:arrival(map)
+            local zone = door ~= nil and self.mind:region(map, door.x, door.y) or 0
+            if zone == 0 then
+                x, y = door ~= nil and door.x or nil, door ~= nil and door.y or nil
+                return
+            end
+            for row = 0, world.map.height - 1 do
+                for column = 0, world.map.width - 1 do
+                    joined[world.map:index(column, row)] = self.mind:region(map, column, row) == zone
+                end
+            end
+        end)
+    end
+    local spots = landed and world.map:open(x, y) and { { x, y } } or vacancies(world, joined, x, y)
     if #spots == 0 then
         return false
     end
@@ -1299,6 +1306,7 @@ function Actor:walk(dest, kinds, braves)
     local braved = {}
     local aim    = { map = world.map.id, x = dest.x, y = dest.y, range = dest.range }
     local target = { x = dest.x, y = dest.y }
+    local since  = self.clock
     if self.rooted ~= nil and self.clock >= self.rooted.from and self.clock < self.rooted.to then
         self.memory.blocked = { at = self.clock, since = self.rooted.from, map = world.map.id, dest = aim }
         return false, "BLOCKED"
@@ -1443,6 +1451,9 @@ function Actor:walk(dest, kinds, braves)
             end
             local yielded, alerted = false, false
             if (around == nil or #around == 0) and longer == false then
+                if dest.traffic == nil and self:untangled(path[index], dest, since) then
+                    return true, "UNTANGLED"
+                end
                 yielded, alerted, crew = self:yielded(path[index], #path - index + 1, crew)
             end
             if alerted then
@@ -1501,6 +1512,23 @@ function Actor:yielded(direction, remaining, crew)
         end
     end
     return false, false, crew
+end
+
+function Actor:untangled(direction, dest, since)
+    local world = self.active
+    local x, y  = world.map:step(self.me.x, self.me.y, direction)
+    local held  = false
+    for _, object in ipairs(world.map:at(x, y)) do
+        held = held or world.characters[object] == true
+    end
+    if held == false or dest.x == nil then
+        return false
+    end
+    local snap = self:snapshot()
+    return self:main(function()
+        return traffic.untangle(nil, nil, snap, self:bound(snap), dest, { x = x, y = y, gx = dest.x, gy = dest.y },
+            since)
+    end)
 end
 
 function Actor:vault(x, y, aim)
@@ -1898,6 +1926,7 @@ end
 function Actor:bound(snap)
     return facts.bind(self.mind, snap, {
         occupants = self.session.occupants,
+        plans = self.session.plans,
         roster = self.session:roster(self),
         ally = function(name)
             local other = self.session:find(name)
@@ -2328,6 +2357,7 @@ function M.session(mind, options)
         owners = {},
         groups = {},
         occupants = {},
+        plans = {},
         profiles = {},
     }, Session)
 end

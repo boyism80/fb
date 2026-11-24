@@ -2282,7 +2282,7 @@ test_suite {
                                         map = 22,
                                         steps = { { x = 30, y = 28 }, { x = 31, y = 28 } },
                                         done = 1,
-                                        made = 1,
+                                        made = snap.now,
                                         members = { other }
                                     })
                             end
@@ -2299,6 +2299,189 @@ test_suite {
                         return free == true and joined and held == false and kept == "first" and intruded == false,
                             string.format("free=%s freed=%s joined=%s held=%s kept=%s intruded=%s", tostring(free),
                                 tostring(freed), tostring(joined), tostring(held), tostring(kept), tostring(intruded))
+                    end),
+                    case("the bot my walk stopped at joins the plan though a healer that stands, steps out and I step in, and any other standing healer is left", function()
+                        local traffic = require("brain.policies.traffic")
+                        local function untangled(mob)
+                            local snap, bound                          = state("rogue99")
+                            local me                                   = snap.self.name
+                            local other, third                         = "untangle-peer", "untangle-third"
+                            snap.world.map, snap.world.x, snap.world.y = 2367, 19, 25
+                            snap.world.mobs                            = { mob_named("일본밀정'검", 17, 25, 9) }
+                            snap.world.occupied                        = { { x = 17, y = 25 } }
+                            local heals                                = { { slot = 1, name = "생명의기원" } }
+                            bound.roster                               = function()
+                                return {
+                                    { name = other, profile = { self = { ghost = false }, world = { map = 2367, x = 18, y = 25 }, spells = heals } },
+                                    { name = third, profile = { self = { ghost = false }, world = { map = 2367, x = 21, y = 25 }, spells = heals } },
+                                }
+                            end
+                            bound.ally                                 = function(name)
+                                return name == other and { oid = 9002, x = 18, y = 25 } or
+                                    name == third and { oid = 9003, x = 21, y = 25 } or nil
+                            end
+                            local made                                 = traffic.untangle(nil, nil, snap, bound,
+                                { range = 1, mob = mob },
+                                { x = 18, y = 25, gx = 17, gy = 25 })
+                            local theirs                               = bound.directed(other)
+                            local mine                                 = bound.directed(me)
+                            local left                                 = bound.directed(third) == nil
+                            bound.direct(other, nil)
+                            bound.direct(me, nil)
+                            bound.direct(third, nil)
+                            local out   = theirs ~= nil and theirs.steps[#theirs.steps] or {}
+                            local reach = mine ~= nil and mine.steps[#mine.steps] or {}
+                            return made, out.x, out.y, reach.x, reach.y, left, mine ~= nil and #mine.steps or 0
+                        end
+                        local made, x, y, mx, my, left, count = untangled(9)
+                        local walked, wx, wy                  = untangled(nil)
+                        return made == true and x >= 20 and y == 25 and mx == 18 and my == 25 and left and count == 4 and
+                            walked == true and wx >= 20 and wy == 25,
+                            string.format("made=%s healer=%s,%s me=%s,%s left=%s steps=%d walked=%s healer=%s,%s",
+                                tostring(made),
+                                tostring(x), tostring(y), tostring(mx), tostring(my), tostring(left), count,
+                                tostring(walked),
+                                tostring(wx), tostring(wy))
+                    end),
+                    case("a plan ends on the step that takes my walk onto the tile it stopped at, not at the end of the walk", function()
+                        local traffic                              = require("brain.policies.traffic")
+                        local snap, bound                          = state("warrior93")
+                        local me                                   = snap.self.name
+                        local other                                = "untangle-peer"
+                        snap.world.map, snap.world.x, snap.world.y = 22, 30, 27
+                        snap.world.mobs, snap.world.occupied       = {}, {}
+                        bound.roster                               = function()
+                            return { { name = other, profile = { self = { ghost = false }, world = { map = 22, x = 30, y = 28 } } } }
+                        end
+                        bound.ally                                 = function(name)
+                            return name == other and { oid = 9002, x = 30, y = 28 } or nil
+                        end
+                        local made                                 = traffic.untangle(nil, nil, snap, bound,
+                            { range = 0 },
+                            { x = 30, y = 28, gx = 30, gy = 29 })
+                        local mine                                 = bound.directed(me) or { steps = {} }
+                        local theirs                               = bound.directed(other) or { steps = {} }
+                        bound.direct(other, nil)
+                        bound.direct(me, nil)
+                        local last = mine.steps[#mine.steps] or {}
+                        return made == true and last.x == 30 and last.y == 28 and #mine.steps == #theirs.steps and
+                            #mine.steps <= 3,
+                            string.format("made=%s last=%s,%s mine=%d theirs=%d", tostring(made), tostring(last.x),
+                                tostring(last.y),
+                                #mine.steps, #theirs.steps)
+                    end),
+                    case("a plan is dropped once the time its steps take is over, and kept until then", function()
+                        local traffic = require("brain.policies.traffic")
+                        local function kept(age)
+                            local snap, bound                          = state("warrior93")
+                            local me                                   = snap.self.name
+                            snap.world.map, snap.world.x, snap.world.y = 22, 31, 28
+                            snap.now                                   = 10000
+                            bound.direct(me, {
+                                id = "t",
+                                map = 22,
+                                steps = { { x = 31, y = 28 }, { x = 30, y = 28 }, { x = 29, y = 28 } },
+                                done = 1,
+                                made = math.floor(snap.now - age),
+                                members = { me }
+                            })
+                            local planned = traffic.planned(snap, bound)
+                            local left    = bound.directed(me) ~= nil
+                            bound.direct(me, nil)
+                            return planned, left
+                        end
+                        local each        = data.walk + data.swing
+                        local fresh, held = kept(2 * each)
+                        local late, left  = kept(2 * each + 1)
+                        return fresh == true and held == true and late == false and left == false,
+                            string.format("fresh=%s held=%s late=%s left=%s", tostring(fresh), tostring(held),
+                                tostring(late),
+                                tostring(left))
+                    end),
+                    case("a poet struck on its turn of a plan walks its step before it strikes back, and strikes back while it waits", function()
+                        local main = require("brain.trees.main")
+                        local function picked(struck, turn)
+                            local snap, bound                          = state("poet99")
+                            local mate                                 = state("rogue99")
+                            local me                                   = snap.self.name
+                            local other                                = mate.self.name
+                            snap.world.map, snap.world.x, snap.world.y = 422, 14, 10
+                            mate.world.map, mate.world.x, mate.world.y = 422, 13, turn and 11 or 10
+                            local mob                                  = mob_named("칼든해골", 15, 10, 901)
+                            mob.attack                                 = "AGGRESSIVE"
+                            snap.world.mobs, snap.world.occupied       = { mob }, { { x = 15, y = 10 } }
+                            mate.world.mobs, mate.world.occupied       = { mob }, { { x = 15, y = 10 } }
+                            snap.self.struck                           = struck
+                            snap.buffs, mate.buffs                     = { "무장", "보호" }, { "무장", "보호" }
+                            mate.group, mate.leader                    = { other, me }, other
+                            snap.group, snap.leader                    = { other, me }, other
+                            mate.party                                 = { party.profile(snap, bound, nil) }
+                            snap.party                                 = { party.profile(mate, bound,
+                                { task = "FIELD", kind = ACTION.MOVE, dest = { map = 422, x = 15, y = 10, range = 1, mob = 901 } }) }
+                            bound.ally                                 = function(name)
+                                return name == other and
+                                    { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 100 } or nil
+                            end
+                            bound.direct(me, {
+                                id = "p",
+                                map = 422,
+                                steps = { { x = 14, y = 10 }, { x = 13, y = 10 }, { x = 12, y = 10 }, { x = 12, y = 10 } },
+                                done = 1,
+                                made = snap.now,
+                                members = { other, me }
+                            })
+                            bound.direct(other, {
+                                id = "p",
+                                map = 422,
+                                steps = { { x = 13, y = 10 }, { x = 13, y = 11 }, { x = 13, y = 10 }, { x = 14, y = 10 } },
+                                done = turn and 2 or 1,
+                                made = snap.now,
+                                members = { other, me }
+                            })
+                            local found = require("brain.tree").run(main, snap, bound)
+                            bound.direct(me, nil)
+                            bound.direct(other, nil)
+                            local action = found ~= nil and found.action or {}
+                            return found ~= nil and found.name or "nil", action.kind, (action.dest or {}).x
+                        end
+                        local calm, walked, to   = picked(nil, true)
+                        local hit, stepped, onto = picked(100, true)
+                        local held               = picked(100, false)
+                        return calm == "TRAFFIC" and walked == ACTION.MOVE and to == 13 and hit == "TRAFFIC" and
+                            stepped == ACTION.MOVE and onto == 13 and held == "DEFEND",
+                            string.format("calm=%s/%s>%s hit=%s/%s>%s held=%s", calm, tostring(walked), tostring(to), hit,
+                                tostring(stepped), tostring(onto), held)
+                    end),
+                    case("a striker that has to back out of a one-tile way lets its healer out past it and steps back in beside its mob", function()
+                        local _, bound = state("poet94")
+                        local scenes   = {
+                            { 10005, 11, 18, 11, 19, 12, 19, {} },
+                            { 10005, 11, 18, 10, 18, 10, 17, { { x = 9, y = 18 } } },
+                            { 10009, 13, 25, 14, 25, 15, 25, {} },
+                        }
+                        local out      = {}
+                        local solved   = true
+                        for _, scene in ipairs(scenes) do
+                            local blocked = { { x = scene[6], y = scene[7] } }
+                            for _, tile in ipairs(scene[8]) do
+                                table.insert(blocked, tile)
+                            end
+                            local paths   = bound.untangle(scene[1], {
+                                { x = scene[2], y = scene[3], gx = scene[6], gy = scene[7], range = 1, priority = 2 },
+                                { x = scene[4], y = scene[5], range = 0, priority = 0 },
+                            }, blocked, 64)
+                            local striker = paths ~= nil and paths[1][#paths[1]] or {}
+                            local healer  = paths ~= nil and paths[2][#paths[2]] or {}
+                            local beside  = striker.x ~= nil and
+                                math.abs(striker.x - scene[6]) + math.abs(striker.y - scene[7]) == 1
+                            local apart   = healer.x ~= nil and (healer.x ~= striker.x or healer.y ~= striker.y) and
+                                math.abs(healer.x - scene[6]) + math.abs(healer.y - scene[7]) > 1
+                            solved        = solved and beside and apart
+                            table.insert(out,
+                                string.format("%d: %s,%s %s,%s/%d", scene[1], tostring(striker.x), tostring(striker.y),
+                                    tostring(healer.x), tostring(healer.y), paths ~= nil and #paths[1] - 1 or -1))
+                        end
+                        return solved, table.concat(out, " ")
                     end),
                     case("a walk set off while I was in a plan is not handed to it, a plan made since the walk set off is", function()
                         local traffic = require("brain.policies.traffic")
@@ -2323,13 +2506,13 @@ test_suite {
                                 members = { me, other }
                             })
                             local result = traffic.untangle(nil, nil, snap, bound, { range = 0 },
-                                { x = 30, y = 28, gx = 30, gy = 29 }, 100)
+                                { x = 30, y = 28, gx = 30, gy = 29 }, 600)
                             local plan   = (bound.directed(me) or {}).id
                             bound.direct(me, nil)
                             return result, plan
                         end
-                        local before, kept = handed(50)
-                        local since, held  = handed(150)
+                        local before, kept = handed(500)
+                        local since, held  = handed(700)
                         return before == false and kept == "mine" and since == true and held == "mine",
                             string.format("before=%s kept=%s since=%s held=%s", tostring(before), tostring(kept),
                                 tostring(since), tostring(held))
@@ -2845,7 +3028,7 @@ test_suite {
                                 map = 22,
                                 steps = { { x = 31, y = 28 }, { x = 30, y = 28 } },
                                 done = 1,
-                                made = snap.now - 1000,
+                                made = snap.now - 600,
                                 members = { me }
                             })
                             snap.record.failures.TRAFFIC = {
@@ -2910,6 +3093,7 @@ test_suite {
                                 map = 2376,
                                 steps = { { x = 19, y = 14 }, { x = 20, y = 14 } },
                                 done = 1,
+                                made = snap.now,
                                 members = { me, other }
                             })
                             bound.direct(other,
@@ -2918,6 +3102,7 @@ test_suite {
                                     map = 2376,
                                     steps = { { x = 21, y = 13 }, { x = 22, y = 13 } },
                                     done = 1,
+                                    made = snap.now,
                                     members = { me, other }
                                 })
                             local found = require("brain.tree").run(main, snap, bound)
@@ -2960,6 +3145,7 @@ test_suite {
                                 steps = waiting and { { x = 18, y = 14 }, { x = 19, y = 14 }, { x = 20, y = 14 } } or
                                     { { x = 19, y = 14 }, { x = 20, y = 14 } },
                                 done = waiting and 2 or 1,
+                                made = snap.now,
                                 members = { me, other }
                             })
                             bound.direct(other, {
@@ -2967,6 +3153,7 @@ test_suite {
                                 map = 2376,
                                 steps = { { x = 21, y = 13 }, { x = 22, y = 13 }, { x = 23, y = 13 } },
                                 done = 1,
+                                made = snap.now,
                                 members = { me, other }
                             })
                             local found = require("brain.tree").run(main, snap, bound)

@@ -5,6 +5,7 @@ local support  = require("brain.trees.support")
 local survive  = require("brain.trees.survive")
 local together = require("brain.trees.together")
 local rest     = require("brain.tasks.rest")
+local traffic  = require("brain.policies.traffic")
 
 local choose, when, act, pick = tree.select, tree.when, tree.act, tree.pick
 
@@ -25,6 +26,11 @@ return when(defend.attacked, when(defend.holds_ground, choose({
         restore.refill,
         support.care,
         act("FIELD", together.step_off, "step_off", together.step_worth),
+        -- My step of a plan is one of my answers to the blows: every bot of the plan waits on it. Left to the plan's
+        -- own turn after this fight, a poet struck by the 칼든해골 beside it swung back on its turn to step out of its
+        -- rogue's way, and a struck bot kept its crew waiting on its step for up to 18% of a poet's time (brain unit
+        -- test; online runs of 20261116).
+        when(traffic.planned, when(traffic.stepping, act("TRAFFIC", traffic.follow, "plan_step", together.plan_worth))),
         act("DEFEND", defend.strike_back, "attack", defend.value),
     }, tree.compared, "weigh"),
     -- With nothing above worth doing, what is left for a hurt bot beside its healer is the wait for a heal, and the
