@@ -2664,10 +2664,10 @@ test_suite {
                             for _, heal in ipairs(combat.options(snap, {}).heal) do
                                 each = heal.hp > 0 and math.min(each, heal.mp / heal.hp) or each
                             end
-                            local back        = (snap.self.hp - recovery.charged(snap)) * each
-                            local short       = state("poet94")
-                            short.self.hp     = short.self.max_hp
-                            short.self.mp     = short.self.max_mp - room(back)
+                            local back    = (snap.self.hp - recovery.charged(snap)) * each
+                            local short   = state("poet94")
+                            short.self.hp = short.self.max_hp
+                            short.self.mp = short.self.max_mp - room(back)
                             return thirst.price(short, bound), back, short.self.max_mp
                         end
                         local short, back, bar = priced(function(mana) return mana / 2 end)
@@ -5700,7 +5700,7 @@ test_suite {
                                 snap.leader        = warrior.self.name
                                 bound.ally         = function(name)
                                     return name == warrior.self.name and { oid = 9001, x = 9, y = 6, percent = 100 } or
-                                    nil
+                                        nil
                                 end
                             end
                             if cursed then
@@ -5749,7 +5749,7 @@ test_suite {
                             snap.leader        = warrior.self.name
                             bound.ally         = function(name)
                                 return name == warrior.self.name and { oid = 9001, x = 9, y = 6, percent = percent } or
-                                nil
+                                    nil
                             end
                             data.trace         = true
                             local pick         = decide.choose(snap, bound, nil, nil)
@@ -6829,7 +6829,8 @@ test_suite {
                         local dest        = stepped ~= nil and stepped.dest or {}
                         return asked < 99 and struck ~= nil and struck.kind == ACTION.ATTACK and stepped ~= nil and
                             stepped.kind == ACTION.MOVE and dest.placed == true,
-                            string.format("asked=%.1f full=%s/%s thin=%s/%s placed=%s", asked, tostring(struck and struck.task),
+                            string.format("asked=%.1f full=%s/%s thin=%s/%s placed=%s", asked,
+                                tostring(struck and struck.task),
                                 tostring(struck and struck.kind), tostring(stepped and stepped.task),
                                 tostring(stepped and stepped.kind), tostring(dest.placed))
                     end),

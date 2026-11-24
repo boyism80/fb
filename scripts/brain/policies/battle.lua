@@ -1769,7 +1769,7 @@ function evaluate(snap, facts, mob, reachable)
             local known = reference.entries[ids[index]]
             if fresh[entry] == nil then
                 entry.value, entry.rank, entry.survives, entry.plan = known.value, known.rank, known.survives, known
-                .plan
+                    .plan
             end
         end
     end
@@ -2204,8 +2204,12 @@ function M.settle(memory, blocked, oid, map, action, event, now, visible, moved,
         denied[action.key] = true
         local mob          = visible[tostring(oid)]
         memory.denied      = denied
-        memory.spot        = { x = spot.x, y = spot.y, mob = mob ~= nil and mob.x ~= nil and { x = mob.x, y = mob.y } or
-        nil }
+        memory.spot        = {
+            x = spot.x,
+            y = spot.y,
+            mob = mob ~= nil and mob.x ~= nil and { x = mob.x, y = mob.y } or
+                nil
+        }
     end
     local kept, count = standing(blocked, visible, map)
     local seen        = visible[tostring(oid)]
@@ -2299,7 +2303,7 @@ function M.step(brain, bot, oid, action)
     if action.maneuver.kind == MANEUVER.CAST and action.maneuver.self ~= true and struck ~= nil and target ~= nil then
         local spell  = magic.spells[action.key] or {}
         local cost   = (spell.hp_cost or 0) > 0 and type(spell.hp) == "function" and seen.hp ~= nil and spell.hp(seen) or
-        0
+            0
         local landed = (target.ratio or 1) < (struck.ratio or 1) or
             (cost > 0 and (seen.hp or 0) - (brain:observe(bot).hp or 0) > cost / 2)
         if event.type == "REFUSED" and landed then

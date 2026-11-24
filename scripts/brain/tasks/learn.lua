@@ -113,7 +113,7 @@ local function plan(snap, query)
                 for _, name in ipairs(entry.names) do
                     if known[name] == nil then
                         local reached = learned ~= nil and (learned.taught[name] or 0) or
-                        taught(snap, query, name, entry)
+                            taught(snap, query, name, entry)
                         -- Affordable already (affordable), a lasting gain pays its price in the end: the biggest
                         -- gain first, and when to walk for it is weighed apart (worth), as gear is (outfit).
                         local gain    = math.max(0, reached - rate)
