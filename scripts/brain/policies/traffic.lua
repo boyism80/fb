@@ -55,10 +55,12 @@ end
 -- back on its turn kept its crew waiting for up to 18% of a poet's time (online runs of 20261116; user 11-24: a plan
 -- is made and walked in the shortest time). Counted over only by the bot it moves, a plan stays in the way of every
 -- walk stopped at that bot for as long as the bot does not decide. Every bot of a plan counts the same steps from the
--- same time, so all drop it together.
+-- same time, so all drop it together: the time of a step is the walk and the swing of the data, the same for every
+-- bot, not a bot's own measured pace. By that pace a one-step plan was over in about 0.5s, a rogue that had not
+-- stepped by 0.49s had its plan dropped and made again 0.8s later, and most of the 12 plans of a run were dropped as
+-- late by bots already standing on their tile (online 20261124-141616, 14:20:25; user 11-24: 0.75s a step).
 local function over(snap, plan)
-    local each = (snap.pace.step or data.walk) + (snap.pace.swing or data.swing)
-    return snap.now - (plan.made or 0) > (#(plan.steps or {}) - 1) * each
+    return snap.now - (plan.made or 0) > (#(plan.steps or {}) - 1) * (data.walk + data.swing)
 end
 
 local function engaged(query, snap, name)
