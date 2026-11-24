@@ -319,6 +319,7 @@ void base_bot::carry_over(const base_bot& source)
 
     this->_profile.ui_mode = source.ui_mode();
     this->_slot            = source.slot();
+    this->_pinned_thread   = source.pinned_thread();
 }
 
 void base_bot::add_unread(uint8_t opcode)
