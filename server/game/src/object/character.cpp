@@ -243,7 +243,7 @@ async::task<bool> character::map(std::shared_ptr<fb::game::map>      map,
         if (dest_thread != nullptr && dest_thread != this->_thread)
         {
             this->thread(dest_thread);
-            co_await dest_thread->switching();
+            co_await this->server.actors.migrate(this->shared_from_this_as<character>(), *dest_thread);
         }
     }
 
