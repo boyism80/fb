@@ -1613,7 +1613,7 @@ function Actor:travel(dest)
     local here  = self.active.map.id
     local snap  = self:snapshot()
     local kinds = {}
-    for _, id in ipairs(dest.placed and {} or self:main(function()
+    for _, id in ipairs(dest.placed and {} or dest.threats or self:main(function()
         return danger.threats(snap, facts.bind(self.mind, snap))
     end)) do
         kinds[id] = true

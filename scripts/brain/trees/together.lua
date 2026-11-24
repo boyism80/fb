@@ -5,6 +5,7 @@ local party    = require("brain.policies.party")
 local recovery = require("brain.policies.recovery")
 local score    = require("brain.policies.score")
 local spacing  = require("brain.policies.spacing")
+local terrain  = require("brain.policies.terrain")
 local tree     = require("brain.tree")
 
 local choose, when, act = tree.select, tree.when, tree.act
@@ -321,7 +322,10 @@ end
 -- Off the landing the vanguard steps toward the mobs and the rest no nearer them than the vanguard stands: stepping to
 -- the nearest tile, a warrior first on 흑해골굴3 stepped back into a dead end beside the warp home, its rogue after it,
 -- and the poet that landed last stood alone in the one-tile neck ahead of them with a skeleton on it (online trio
--- 085344, 18:07; user 11-14: the vanguard always goes in first).
+-- 085344, 18:07; user 11-14: the vanguard always goes in first). The vanguard's step is toward the mobs, so its walk
+-- keeps off none of them: kept off, a 검황 first on 부여비밀세작의집2 stood 1.7s on its landing waiting for two 일본밀정 to
+-- move, its 진선 landed on its tile meanwhile and took the one free tile beside it, and four 일본밀정 shut the two in
+-- there (online 20261124-143159, 14:35:41-14:35:45).
 local function landing_tile(snap, facts, goals, steps)
     local leading  = party.vanguard_name(snap, facts) == snap.self.name
     local vanguard = leading == false and party.vanguard(snap, facts) or nil
@@ -335,7 +339,7 @@ local function landing_tile(snap, facts, goals, steps)
             if type(walk) == "number" and (bound == false or ahead >= bound) then
                 local rank = leading and ahead or 0
                 if best == nil or rank < best.rank or (rank == best.rank and walk < best.steps) then
-                    best = { x = goal.x, y = goal.y, steps = walk, rank = rank }
+                    best = { x = goal.x, y = goal.y, steps = walk, rank = rank, threats = leading and {} or nil }
                 end
             end
         end
@@ -374,7 +378,8 @@ local function off_landing(snap, facts, member)
     end
     local steps = facts.steps ~= nil and facts.steps(snap.world.map, snap.world.x, snap.world.y, goals) or {}
     local best  = landing_tile(snap, facts, goals, steps)
-    return best ~= nil and { kind = ACTION.MOVE, dest = { map = snap.world.map, x = best.x, y = best.y, range = 0 } } or
+    return best ~= nil and
+        { kind = ACTION.MOVE, dest = { map = snap.world.map, x = best.x, y = best.y, range = 0, threats = best.threats } } or
         nil
 end
 
@@ -408,6 +413,10 @@ end
 -- on the tile it heads for: the 유령 had stepped off that tile, a poet stepped ahead of its rogue into a one-tile way
 -- of 동부여유령굴 and stood beside the 유령, and swung at it 964 times in ten minutes while the rogue behind it found
 -- no way to it, 10 kills against 325 (online 20261122-231415 against 163926).
+-- A tile my walk reaches only past a mob is no tile aside either, so the steps to it are counted strict, as a strike's
+-- are (terrain.steps): the walker clears the mob in its way, and a poet on 11,18 of the fifth floor of 동부여유령굴, walls
+-- above and right of it, chose 9,18 past the mob on 10,18 to make way for its rogue on 11,19 and swung at that mob 317
+-- and 302 times in two runs (online 20261123-110553 and 112022).
 local function aside(snap, facts, member, going)
     local mine  = math.abs(going.x - snap.world.x) + math.abs(going.y - snap.world.y)
     local goals = {}
@@ -442,7 +451,7 @@ local function aside(snap, facts, member, going)
     if facts.steps ~= nil and #goals > 0 then
         local points = { table.unpack(goals) }
         table.insert(points, { x = snap.world.x, y = snap.world.y })
-        steps  = facts.steps(snap.world.map, snap.world.x, snap.world.y, goals)
+        steps  = facts.steps(snap.world.map, snap.world.x, snap.world.y, goals, nil, true)
         toward = facts.steps(snap.world.map, going.x, going.y, points)
     end
     local here = type(toward[#goals + 1]) == "number" and toward[#goals + 1] or math.huge
@@ -489,6 +498,9 @@ local function heading(snap, facts, member)
 end
 
 local function clear_way(snap, facts)
+    if terrain.jammed(snap, facts) then
+        return nil
+    end
     for _, member in ipairs(party.members(snap)) do
         local landing = off_landing(snap, facts, member)
         if landing ~= nil then
@@ -777,18 +789,39 @@ end
 -- is: the strike it puts off, what the bots of the plan wait for (traffic.worth) and the death the blows risk on my
 -- tile against its tile (aid.risk), less where it leads into them. Weighed by the wait alone, a poet struck by the
 -- 칼든해골 beside it swung back for 139,804 on its turn to step out of its rogue's way (brain unit test).
+local function plan_spared(snap, facts, step)
+    local aid    = require("brain.tasks.aid")
+    local worth  = require("brain.policies.value").baseline(snap, facts)
+    local moved  = setmetatable({ world = { map = snap.world.map, x = step.dest.x, y = step.dest.y } }, { __index = snap })
+    local spared = aid.risk(snap, snap, snap.self.hp) - aid.risk(snap, moved, snap.self.hp)
+    return spared * party.death(snap, facts, snap, worth)
+end
+
 function M.plan_worth(snap, facts)
     local traffic = require("brain.policies.traffic")
     local step    = traffic.follow(snap, facts)
     if step == nil or step.kind ~= ACTION.MOVE then
         return -1
     end
-    local aid    = require("brain.tasks.aid")
-    local worth  = require("brain.policies.value").baseline(snap, facts)
-    local moved  = setmetatable({ world = { map = snap.world.map, x = step.dest.x, y = step.dest.y } }, { __index = snap })
-    local spared = aid.risk(snap, snap, snap.self.hp) - aid.risk(snap, moved, snap.self.hp)
     return require("brain.tasks.defend").value(snap, facts) + traffic.worth(snap, facts) +
-        spared * party.death(snap, facts, snap, worth)
+        plan_spared(snap, facts, step)
+end
+
+-- In the gap after a cast or a swing my step of a plan puts nothing off but what cools anyway, so it is walked
+-- whenever the walk fits the gap, as a step to my place is (closer), and what the bots of the plan wait for (worth
+-- nothing while a crewmate could die meanwhile, traffic.worth) is worth the death its tile risks against mine
+-- (aid.risk): at 1,500 of its 6,201 hp a 진선 whose step leads beside two 일본밀정 on 부여비밀세작의집2 stays where it
+-- stands (brain unit test, the scene of decide's idle).
+function M.plan_gap(snap, facts, gap)
+    local traffic = require("brain.policies.traffic")
+    if math.floor(gap / (snap.pace.step or data.walk) + 0.5) < 1 or traffic.planned(snap, facts) == false then
+        return nil
+    end
+    local step = traffic.follow(snap, facts)
+    if step == nil or step.kind ~= ACTION.MOVE then
+        return nil
+    end
+    return traffic.worth(snap, facts) + plan_spared(snap, facts, step) > 0 and step or nil
 end
 
 function M.step_worth(snap, facts)

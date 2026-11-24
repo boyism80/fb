@@ -39,7 +39,7 @@ local SKILLS = {
     [ACTION.MOVE]   = function(brain, bot, action)
         local arrived, event = travel.go(brain, bot, action.dest)
         if arrived == false and action.dest.mob ~= nil and event ~= nil and
-            (event.type == "BLOCKED" or event.type == "NO_ROUTE") then
+            (event.type == "BLOCKED" or event.type == "NO_ROUTE" or travel.barred(brain, bot, event)) then
             local visible = {}
             for _, mob in ipairs(brain:mobs(bot)) do
                 visible[tostring(mob.oid)] = mob

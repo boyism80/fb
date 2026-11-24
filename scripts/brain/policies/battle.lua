@@ -11,6 +11,7 @@ local recovery = require("brain.policies.recovery")
 local score    = require("brain.policies.score")
 local spacing  = require("brain.policies.spacing")
 local survival = require("brain.policies.survival")
+local terrain  = require("brain.policies.terrain")
 local value    = require("brain.policies.value")
 local query    = require("brain.query")
 local snapshot = require("brain.snapshot")
@@ -1964,10 +1965,11 @@ function M.target(snap, facts, accept)
     end
     local paths = #goals > 0 and facts.steps ~= nil and
         facts.steps(snap.world.map, snap.world.x, snap.world.y, goals, nil, true) or {}
+    local stuck = terrain.jammed(snap, facts)
     for index, entry in ipairs(near) do
         local steps     = paths[index]
-        entry.reachable = steps ~= false and entry.walled == false
         entry.steps     = type(steps) == "number" and steps or math.max(0, entry.distance - 1)
+        entry.reachable = steps ~= false and entry.walled == false and (stuck == false or entry.steps == 0)
     end
     table.sort(near, function(left, right)
         return left.steps < right.steps

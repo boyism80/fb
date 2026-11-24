@@ -226,6 +226,16 @@ local function parted(snap)
     return false
 end
 
+-- On the tile my vanguard stands on I landed after it, and I take no place until it has stepped off: every free tile
+-- beside us is a way off the landing it has yet to take, and it goes in first (user 11-14). Placed ahead of it, a 진선
+-- that landed on its 검황's tile on 1,17 of 부여비밀세작의집2 took 1,16, the one free tile beside them, in the gap after a
+-- cast, and the 검황's walks stopped at it 24 times in 38s (online 20261124-143159, 14:35:42-14:36:21).
+local function stacked(snap, query)
+    local lead = require("brain.policies.party").vanguard(snap, query)
+    return lead ~= nil and lead.self.ghost == false and lead.world.map == snap.world.map and
+        lead.world.x == snap.world.x and lead.world.y == snap.world.y
+end
+
 local function walled(snap, query, tile)
     if query.detour == nil or query.floor == nil then
         return false
@@ -256,7 +266,7 @@ function M.place(snap, query, budget)
         return places[snap][budget] or nil
     end
     local found = nil
-    if budget > 0 and snap.world.x ~= nil and parted(snap) == false then
+    if budget > 0 and snap.world.x ~= nil and parted(snap) == false and stacked(snap, query) == false then
         local taken = {}
         for _, tile in ipairs(snap.world.occupied or {}) do
             taken[tile.x .. "," .. tile.y] = true

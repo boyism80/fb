@@ -68,6 +68,10 @@ local function engaged(query, snap, name)
     return type(plan) == "table" and plan.map == snap.world.map and over(snap, plan) == false
 end
 
+function M.underway(snap, facts)
+    return facts.directed ~= nil and engaged(facts, snap, snap.self.name)
+end
+
 function M.untangle(brain, bot, snap, query, destination, event, since)
     if event.gx == nil or snap.world.x == nil or query.untangle == nil then
         return false

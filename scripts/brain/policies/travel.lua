@@ -178,6 +178,18 @@ function M.yielded(event)
         (event.type == "ENGAGED" or event.type == "UNTANGLED" or event.type == "JUMPED" or event.type == "OUTWAITED")
 end
 
+-- A walk a character stopped, with no plan underway to move it out of the way, found no way as one a wall stopped
+-- (battle.unreached). Left unknown, the walk was chosen again at once: a 검황 on 1,17 of 부여비밀세작의집2, its 진선 on
+-- 1,16, the only tile it had toward the 일본밀정 it walked at, set off 24 such walks in 38s, each stopped at the 진선 at
+-- once (online 20261124-143159, 14:35:43-14:36:21).
+function M.barred(brain, bot, event)
+    if event.type ~= "CROWDED" and (event.type ~= "OCCUPIED" or event.detail ~= "CHARACTER") then
+        return false
+    end
+    local snap = snapshot.take(brain, bot)
+    return traffic.underway(snap, query.bind(brain, bot, snap)) == false
+end
+
 -- A warp closed for the character standing on it is waited for as any blocker is (patience), each for as long as the
 -- walk through it takes: the walk goes on through it once that character steps off or leaves, and hands over to the
 -- next decision when none does (OUTWAITED), so no decision waits on news that may never come. Failed instead, it left
@@ -406,11 +418,11 @@ function M.go(brain, bot, destination)
     -- A step to a place among the mobs (spacing.place) has its blows on the way and where it ends weighed already, so
     -- the walker is warned of no mob for it: warned of the 흉노 the ground was chosen for, it kept a 검황 among three of
     -- them off every tile it stepped for, 21s on end, and the 검황 struck twice meanwhile (online 20261120-193958,
-    -- 19:42:07-19:42:28).
+    -- 19:42:07-19:42:28). A walk that names the mobs it keeps off is warned of those (together.off_landing).
     local detour = {
         closed = {},
         avoid = {},
-        threats = destination.placed and {} or danger.threats(snap, facts),
+        threats = destination.placed and {} or destination.threats or danger.threats(snap, facts),
         braved = {},
         perilous = destination.perilous or (risky and {} or party.perilous(snap, facts)),
         shunned = destination.shunned or (risky and {} or danger.shunned(snap, facts)),

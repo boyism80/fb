@@ -4,6 +4,9 @@ local M = {}
 
 local grids   = {}
 local detours = {}
+local jams    = setmetatable({}, { __mode = "k" })
+
+local SIDES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 function M.floor(source, map, x, y)
     local grid = grids[map]
@@ -71,6 +74,61 @@ function M.steps(source, map, x, y, goals, occupied, traced, strict)
         end
     end
     return found, routes
+end
+
+-- A crewmate makes way only onto a free tile, so the crewmates beside me are jammed with me while no tile is free
+-- beside me nor beside any of them I reach through them: no walk of mine on this floor passes them and no plan moves
+-- us until a mob beside us falls. A wall, a mob, a stranger and a warp are no such tile; the warp is still my way off
+-- the floor. Counted as making way all the same, a 진선 on 1,16 of 부여비밀세작의집2 and its 검황 on 1,17 stood between
+-- the warps and four 일본밀정 with no tile free: the 검황 walked 21 times at the one beside the 진선, and the 진선 walked
+-- 24 times to make way for it onto tiles past the mobs beside it, each walk a swing at that mob (online
+-- 20261124-143159, 14:35:44-14:36:33). With no crewmate beside me the mobs and walls round me are my walk's own count
+-- (steps).
+function M.jammed(snap, facts)
+    local world = snap.world
+    if jams[snap] ~= nil or world.x == nil then
+        return jams[snap] == true
+    end
+    local taken = {}
+    for _, tile in ipairs(world.occupied or {}) do
+        taken[tile.x .. "," .. tile.y] = true
+    end
+    for _, mob in ipairs(world.mobs or {}) do
+        if mob.x ~= nil then
+            taken[mob.x .. "," .. mob.y] = true
+        end
+    end
+    local crew = {}
+    for _, member in ipairs(snap.party or {}) do
+        local body = type(member.self) == "table" and member.self or {}
+        local seen = facts.ally ~= nil and body.name ~= nil and facts.ally(body.name) or nil
+        local at   = seen ~= nil and seen.x ~= nil and seen or
+            (type(member.world) == "table" and member.world.map == world.map and member.world or nil)
+        if at ~= nil and at.x ~= nil and body.ghost ~= true then
+            crew[at.x .. "," .. at.y] = true
+        end
+    end
+    local passed = { [world.x .. "," .. world.y] = true }
+    local queue  = { { x = world.x, y = world.y } }
+    local index  = 1
+    local held   = true
+    while held and queue[index] ~= nil do
+        local at = queue[index]
+        index    = index + 1
+        for _, side in ipairs(SIDES) do
+            local x, y = at.x + side[1], at.y + side[2]
+            local key  = x .. "," .. y
+            if passed[key] == nil and crew[key] == true then
+                table.insert(queue, { x = x, y = y })
+            elseif passed[key] == nil and taken[key] == nil and (facts.floor == nil or facts.floor(world.map, x, y)) and
+                (facts.warp == nil or facts.warp(world.map, x, y) ~= true) then
+                held = false
+            end
+            passed[key] = true
+        end
+    end
+    jams[snap] = held and #queue > 1
+    return jams[snap]
 end
 
 function M.detour(source, map, from, to, avoided)

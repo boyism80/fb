@@ -46,6 +46,15 @@ local function module(name)
 end
 
 local function idle(snap, facts, casting, gap)
+    -- My step of a plan comes first in the gap: every bot of the plan waits on it, and a walk takes no cast (user
+    -- 11-20: walking and casting are separate). Weighed against the cast instead, a 진선 struck beside a 일본밀정 on
+    -- 부여비밀세작의집2 held its 구름의기원 at 751,824 over its step at 102,962 (brain unit test), stood through the two
+    -- gaps of 0.2s after its casts while its 검황 waited on the step, and dropped the plan 0.8s after it was made
+    -- (online 20261124-143159, 14:35:43.2-14:35:44.0).
+    local step = together.plan_gap(snap, facts, gap)
+    if step ~= nil then
+        return step, "TRAFFIC"
+    end
     local found  = tree.run(spare, snap, facts)
     local action = found ~= nil and (found.action or found.task.propose(snap, facts)) or nil
     if action ~= nil and (action.kind ~= ACTION.MOVE or found.name == "LOOT") and
