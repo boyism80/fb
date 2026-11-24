@@ -184,9 +184,8 @@ private:
     std::mutex                                                              _load_mutex;
     std::mutex                                                              _entry_mutex;
     mutable std::atomic<std::shared_ptr<const snapshot_t>>                  _snapshot{std::make_shared<snapshot_t>()};
-
-    fb::sharded_container<fb::game::map::cache_bytes, 1024, uint64_t> _update_cache;
-    mutable std::shared_mutex                                         _update_cache_mutex;
+    fb::sharded_container<fb::game::map::cache_bytes, 1024, uint64_t>       _update_cache;
+    mutable std::shared_mutex                                               _update_cache_mutex;
 
 public:
     fb::game::server& server;
