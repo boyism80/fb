@@ -447,6 +447,38 @@ local function spy_house(who, layout, mine, theirs, setup)
     return chosen or {}, rows[1] ~= nil and rows[1].path or ""
 end
 
+local function crowded(who, spots)
+    battle.forget()
+    party.forget()
+    decide.forget()
+    local snap, bound                          = state(who)
+    snap.world.map, snap.world.x, snap.world.y = 1554, 20, 20
+    snap.world.occupied                        = {}
+    snap.buffs                                 = buffed(snap)
+    snap.group                                 = { snap.self.name }
+    local mates                                = {}
+    for index, name in ipairs({ "poet4", "poet4b" }) do
+        local mate, seen                           = state(name)
+        mate.world.map, mate.world.x, mate.world.y = 1554, 19, 19 + index
+        mate.buffs                                 = buffed(mate)
+        table.insert(snap.party, party.profile(mate, seen, { task = "AID" }))
+        table.insert(snap.group, mate.self.name)
+        mates[mate.self.name] = { oid = 9000 + index, x = mate.world.x, y = mate.world.y, percent = 100 }
+    end
+    snap.leader = snap.self.name
+    bound.ally  = function(asked)
+        return mates[asked]
+    end
+    for index, spot in ipairs(spots) do
+        local mob  = mob_named(spot[1], 20 + spot[2], 20 + spot[3], 500 + index)
+        mob.attack = "AGGRESSIVE"
+        table.insert(snap.world.mobs, mob)
+        table.insert(snap.world.occupied, { x = mob.x, y = mob.y })
+    end
+    local best = battle.choose(snap, bound, snap.world.mobs[1], true)
+    return tostring(best and best.key), best ~= nil and #(best.extra or {}) or -1
+end
+
 local function pouring(poet, striker, mine, theirs)
     party.forget()
     decide.forget()
@@ -3048,6 +3080,32 @@ test_suite {
                             recovery.ceiling(striker) == striker.self.max_mp,
                             string.format("alone=%s beside=%s charger=%s ceiling=%s", tostring(alone), tostring(beside),
                                 tostring(charger), tostring(recovery.ceiling(striker)))
+                    end),
+                    case("a 검황 beside its poets casts 포효검황 among more mobs than its floor holds in a screen, and 백호참 at one or a few", function()
+                        local crowd       = { { "흉노평민", 1, 0 }, { "흉노평민", 3, -2 }, { "흉노평민", -3, 2 }, { "흉노평민", 4, 3 },
+                            { "흉노평민", -4, -3 }, { "흉노평민", 0, 5 }, { "흉노평민", 5, -1 }, { "흉노평민", -2, -4 } }
+                        local one         = crowded("warrior3", { crowd[1] })
+                        local few         = crowded("warrior3", { crowd[1], crowd[2], crowd[3], crowd[4] })
+                        local many, swept = crowded("warrior3", crowd)
+                        return one == "백호참" and few == "백호참" and many == "포효검황" and swept == 7,
+                            string.format("one=%s few=%s many=%s/%d", one, few, many, swept)
+                    end),
+                    case("어검술 strikes the mobs in its cone and 백호참 a mob alone", function()
+                        local alone       = crowded("warrior3", { { "흉노평민", 1, 0 } })
+                        local pair, swept = crowded("warrior3", { { "흉노평민", 1, 0 }, { "흉노평민", 2, 1 } })
+                        local beside      = crowded("warrior3", { { "흉노평민", 1, 0 }, { "흉노평민", 1, 1 } })
+                        return alone == "백호참" and pair == "어검술" and swept == 1 and beside == "백호참",
+                            string.format("alone=%s pair=%s/%d beside=%s", alone, pair, swept, beside)
+                    end),
+                    case("a 검성 sweeps a wide cone with 극'백호참 and a crowd around it with 혈겁만파", function()
+                        local wide, cone  = crowded("warrior4", { { "흉노평민", 1, 0 }, { "흉노평민", 2, -1 }, { "흉노평민", 2, 1 },
+                            { "흉노평민", 3, -2 }, { "흉노평민", 3, 0 }, { "흉노평민", 3, 2 } })
+                        local round, held = crowded("warrior4", { { "흉노평민", 1, 0 }, { "흉노평민", 3, -2 }, { "흉노평민", -3, 2 },
+                            { "흉노평민", 4, 3 }, { "흉노평민", -4, -3 }, { "흉노평민", 0, 5 }, { "흉노평민", 5, -1 },
+                            { "흉노평민", -2, -4 } })
+                        local alone       = crowded("warrior4", { { "흉노평민", 1, 0 } })
+                        return wide == "극'백호참" and cone == 5 and round == "혈겁만파" and held == 7 and alone == "백호참",
+                            string.format("wide=%s/%d round=%s/%d alone=%s", wide, cone, round, held, alone)
                     end),
                     case("a member does not wait beside a crewmate across the two-wide way to a door", function()
                         local together = require("brain.trees.together")
@@ -9366,6 +9424,8 @@ test_suite {
                             local top                  = state("warrior3").self.max_hp
                             local snap, bound          = state("warrior3", { hp = math.floor(top * 0.7) })
                             local poet                 = state("poet3")
+                            snap.world.map             = 1554
+                            poet.world.map             = 1554
                             poet.world.x, poet.world.y = snap.world.x - 2, snap.world.y
                             snap.party                 = { party.profile(poet, bound, nil) }
                             snap.group                 = { snap.self.name, poet.self.name }

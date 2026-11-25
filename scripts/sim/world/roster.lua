@@ -181,6 +181,24 @@ return {
                 },
             },
             {
+                name = "profile w4pp",
+                prepared = true,
+                drops = true,
+                ground = {},
+                stock = {
+                    { name = "동동주", count = 200, copies = 5 },
+                    { name = "노란비서", count = 200 },
+                    { name = "홍주", count = 100, copies = 3 },
+                    { name = "마법의시약", count = 100 },
+                    { name = "팔과탕", count = 50 },
+                },
+                members = {
+                    { class = "WARRIOR", profile = "warrior4" },
+                    { class = "POET", profile = "poet4" },
+                    { class = "POET", profile = "poet4b" },
+                },
+            },
+            {
                 name = "profile wrpp dry",
                 prepared = true,
                 drops = true,

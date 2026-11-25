@@ -487,6 +487,20 @@ function M.striking(mob)
     return ratio > 0 and math.max(0, ratio - M.attack(mob).flee) / ratio or 0
 end
 
+-- The tiles a spell strikes at a cast, the one its mob stands on among them (caught, battle swept).
+function M.span(spell)
+    if spell.cone ~= nil then
+        return #spell.cone
+    elseif spell.role ~= "AREA" then
+        return 1
+    elseif spell.sight == true then
+        return (2 * combat.sight.x + 1) * (2 * combat.sight.y + 1)
+    elseif spell.box ~= nil then
+        return (2 * spell.box.x + 1) * (2 * spell.box.y + 1)
+    end
+    return spell.type == "TARGET" and combat.adjacent + 1 or combat.adjacent
+end
+
 function M.caught(snap, mob, spell)
     local found = {}
     for _, other in ipairs(snap.world.mobs or {}) do
@@ -496,6 +510,8 @@ function M.caught(snap, mob, spell)
         elseif spell.sight == true then
             hit = math.abs(other.x - snap.world.x) <= combat.sight.x and
                 math.abs(other.y - snap.world.y) <= combat.sight.y
+        elseif spell.box ~= nil then
+            hit = math.abs(other.x - snap.world.x) <= spell.box.x and math.abs(other.y - snap.world.y) <= spell.box.y
         elseif spell.type == "TARGET" then
             hit = mob.x ~= nil and math.abs(other.x - mob.x) + math.abs(other.y - mob.y) == 1
         else
@@ -752,6 +768,7 @@ local function compute(snap, mob, extra)
                 front  = data.front == true,
                 dash   = data.dash ~= nil,
                 clear  = data.clear,
+                cone   = data.cone,
                 delay  = amount(data.delay, me),
             })
             if data.clear ~= nil then
