@@ -893,14 +893,26 @@ local function auras(snap, query, slots, worth)
     return found
 end
 
--- 공력주입 gives a crewmate all the mana I hold, and a dose and a 공력증강 bring mine back at once, so my mana is not
--- what it costs: it costs the casts of that refill and the heals the crew may need before it lands (user 11-18: one
--- 공력주입 when a striker's mana runs low fills it, a poet's mana however much is not the loss). It is worth only the
--- mana the crewmate will spend before it would refill itself: a strike that spends all its mana keeps no more than
--- the next cast needs, so a 필살검무 rogue is worth no 공력주입 (user 11-18). What the crewmate is spared is its own
--- refill of that mana, the doses it would drink and the casts they take at the hunt's pace we share, so the emptier
--- its bar the more one 공력주입 is worth, and it comes when the bar runs low (user 11-18).
-local function transfers(snap, query, slots, worth)
+-- 공력주입 gives a crewmate all the mana I hold, whatever room its bar has, and a dose and a 공력증강 bring mine back
+-- (spells 4010, 4002). A 공력증강 fills the bar from whatever is left in it, so the mana I hold when I cast one is
+-- thrown away: poured first, it is the crewmate's for one cast of mine and the doses that make the 공력증강 castable
+-- from an empty bar (user 11-25: I charge soon anyway, so what is left goes to the striker). The pour is that first
+-- step of a charge (restore.guarded), and ahead of one it also costs the part of a charge it brings forward, the more
+-- the fuller my bar, and the death the charge risks where I stand. Three 진선 threw away a median 56,923 mana at each of
+-- their eight 공력증강 a minute beside a 검황 of 1,516 that drank 131 doses in 72 minutes, and a 도사 of 65 a median 134
+-- twelve times a minute beside a warrior that drank 73 in 24 (offline profile wppp, run 20261124-114421, and WA+PO, run
+-- 20261124-154735); priced at a whole charge whenever it was cast, the pour was worth 247,872 at the 검황's bar at a
+-- twentieth and nothing at its half, lost to every heal and was never cast (brain unit probe 11-25).
+-- It is worth the mana the crewmate takes at what that mana costs it to drink back (value.drunk), by the chance it
+-- would have drunk it: a pour costs me the doses of its 공력증강 whatever it gives, and mana poured into a bar that
+-- would have lasted to the next pour spares no dose. When the next pour comes is nobody's to tell (user 11-25), so it
+-- is taken as anywhere in the life of the bar, and the chance is the share of the bar that is empty. Counted whole, a
+-- 검황 was poured at a median 1,396 of its 1,516 mana, 240 at a time, and a warrior of 63 at 777 of 1,107, 134 at a
+-- time, a hundred pours in 24 minutes (offline profile wppp and WA+PO, run 20261124-182036). A strike that spends all
+-- its mana burns a pour at once, so a 필살검무 rogue is poured nothing (user 11-18, 11-25), and a crewmate that knows
+-- 공력증강 fills its own bar (user 11-21: 공력주입 on a crewmate with 공력증강 is a bug). The cast takes the place of
+-- the best other cast I have (displaced), and none is made while a crewmate could die within it.
+local function pours(snap, query, slots, worth, ahead, displaced)
     local found   = {}
     local charge  = combat.buffs(snap).charge
     local spells  = recovery.spells(snap).charge
@@ -911,46 +923,56 @@ local function transfers(snap, query, slots, worth)
             learned = { name = name, slot = slot }
         end
     end
-    local mp = snap.self.mp or 0
-    if learned == nil or charge == nil or spells == nil or charge.chance <= 0 or mp <= 0 or
-        combat.can_cast(snap) == false or recovery.exposed(snap, query) then
+    local mp    = snap.self.mp or 0
+    local doses = recovery.doses(snap, "mp")
+    local dose  = doses[1]
+    if learned == nil or charge == nil or spells == nil or charge.chance <= 0 or mp <= 0 or dose == nil or
+        combat.can_cast(snap) == false then
         return found
     end
-    local cast   = combat.cast(snap) / 1000
-    local refill = (1 + 1 / charge.chance) * cast * worth.value +
+    local cast = combat.cast(snap) / 1000
+    local sips = math.ceil(spells.mp / math.max(dose.amount, 1)) / charge.chance
+    local cost = (displaced or cast * worth.value) + sips * value.dosed(snap, query, worth, dose) +
         escort.margin(snap, query) * value.spend(snap, query, nil)
+    if ahead then
+        local mend  = recovery.heal(snap)
+        local back  = mend ~= nil and mend.hp > 0 and charge.cost / mend.hp or 0
+        local whole = (1 / charge.chance + back) * cast * worth.value
+        cost        = cost + mp / math.max(snap.self.max_mp or 0, 1) * whole +
+            recovery.exposure(snap, query) * party.death(snap, query, snap, worth)
+    end
+    for _, member in ipairs(party.members(snap)) do
+        local hp = member.self.hp or 0
+        if member.self.ghost == false and hp > 0 and query.ally(member.self.name) ~= nil and
+            combat.pressure(snap, member, combat.cast(snap)) >= hp then
+            cost = cost + party.death(snap, query, member, worth)
+        end
+    end
     for _, member in ipairs(party.members(snap)) do
         local ally = query.ally(member.self.name)
-        if ally ~= nil and ally.oid ~= nil and member.self.ghost == false and member.world.map == snap.world.map then
-            local room = math.max(0, (member.self.max_mp or 0) - (member.self.mp or 0))
-            local used = math.min(mp, room)
-            if recovery.draining(member) then
-                used = math.min(used, math.max(0, (recovery.opening(member) or 0) - (member.self.mp or 0)))
-            end
-            -- A crewmate that knows 공력증강 fills its own bar whenever it needs it, so mana poured into it spares it
-            -- nothing worth a cast of mine (user 11-21: 공력주입 on a crewmate with 공력증강 is a bug); only one that
-            -- drinks its mana back is spared the doses.
-            local doses = recovery.doses(member, "mp")
-            local dose  = doses[#doses]
-            local gain  = 0
-            if recovery.spells(member).charge == nil and dose ~= nil and used > 0 then
-                local model = query.item ~= nil and query.item(dose.name) or nil
-                local each  = (model ~= nil and model.price or 0) * worth.exchange +
-                    combat.cast(member) / 1000 * worth.value
-                gain        = math.min(used, dose.amount * dose.count) / dose.amount * each
-            end
-            if gain > 0 then
+        if ally ~= nil and ally.oid ~= nil and member.self.ghost == false and member.world.map == snap.world.map and
+            recovery.spells(member).charge == nil and recovery.draining(member) == false then
+            local top   = math.max(member.self.max_mp or 0, 1)
+            local room  = math.max(0, top - (member.self.mp or 0))
+            local given = math.min(mp, room)
+            local gain  = given * room / top * value.drunk(snap, query, worth, member)
+            if gain > cost then
                 table.insert(found, {
                     oid   = ally.oid,
                     slot  = learned.slot,
                     key   = learned.name,
                     cost  = mp,
-                    value = gain - cast * worth.value - refill,
+                    given = given,
+                    value = gain - cost,
                 })
             end
         end
     end
     return found
+end
+
+local function transfers(snap, query, slots, worth)
+    return pours(snap, query, slots, worth, true, nil)
 end
 
 -- A curse on the mob a crewmate fights goes ahead of the heal that crewmate is due when that order does more: either way
@@ -1087,6 +1109,29 @@ end
 function M.saved(snap, query)
     local found = saving(snap, query)
     return found ~= nil and found.averted or nil
+end
+
+-- The pour that goes before the 공력증강 I am about to cast: what is left in my bar to the crewmate it is worth most
+-- to (pours).
+function M.pour(snap, query)
+    if snap.self.ghost or #party.members(snap) == 0 then
+        return nil
+    end
+    local slots = {}
+    for _, learned in ipairs(snap.spells or {}) do
+        slots[learned.name] = learned.slot
+    end
+    local other = best_of(snap, query, function(candidate)
+        return candidate.group ~= "transfer" and candidate.value > 0
+    end)
+    local best  = nil
+    for _, candidate in ipairs(pours(snap, query, slots, value.baseline(snap, query), false,
+        other ~= nil and math.max(other.value, other.lead or other.value) or 0)) do
+        if best == nil or candidate.value > best.value then
+            best = candidate
+        end
+    end
+    return best ~= nil and action_of(snap, best) or nil
 end
 
 function M.offer(group)

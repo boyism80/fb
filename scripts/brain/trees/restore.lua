@@ -106,7 +106,12 @@ end
 -- The guard is the first step of the charge, so it is weighed as the charge is: weighed as a guard alone, a 진선 whose
 -- 백호의희원'첨 emptied its bar healed its dying warrior a little at a time instead (brain unit test; user 11-21: a bar
 -- emptied by a heal is charged at once).
+-- After the guard and before the charge goes the pour of what is left in my bar into a crewmate (aid.pour): the
+-- charge throws that mana away, so the pour is a step of the charge and is weighed as the charge is.
 local guard_first = act("GUARD", guard.cast, "guard_charge")
+local pour_first  = act("AID", function(snap, facts)
+    return require("brain.tasks.aid").pour(snap, facts)
+end, "pour_charge")
 
 local function guarded(charge)
     return tree.node(charge.name or "charge", function(snap, facts)
@@ -119,7 +124,15 @@ local function guarded(charge)
             first.worth = found.worth
             return first
         end
-        return sheltered(snap, facts) and found or nil
+        if sheltered(snap, facts) == false then
+            return nil
+        end
+        local poured = tree.run(pour_first, snap, facts)
+        if poured ~= nil then
+            poured.worth = found.worth
+            return poured
+        end
+        return found
     end)
 end
 
@@ -135,8 +148,18 @@ local function has_mana_dose(snap)
     return #recovery.doses(snap, "mp") > 0
 end
 
-local function drink(snap)
-    return { kind = ACTION.USE, item = rest.dose(recovery.doses(snap, "mp"), recovery.ceiling(snap) - (snap.self.mp or 0)) }
+local function drink(snap, facts)
+    local top = recovery.frugal(snap) and rest.mana_need(snap, facts) or recovery.ceiling(snap)
+    return { kind = ACTION.USE, item = rest.dose(recovery.doses(snap, "mp"), top - (snap.self.mp or 0)) }
+end
+
+-- A bar short of a 공력증강 is drunk up to what the 공력증강 costs, as it is stocked for (supply refilled): the charge
+-- fills the rest. Drunk for the whole bar, the dose was the largest carried, and poets drank 마법의시약, which no shop
+-- sells, 29 times in 72 minutes (offline profile wppp, run 20261124-114421); with a pour before a charge (aid.pour)
+-- that drink comes at every pour.
+local function sip(snap)
+    local short = recovery.spells(snap).charge.mp - (snap.self.mp or 0)
+    return { kind = ACTION.USE, item = rest.dose(recovery.doses(snap, "mp"), short) }
 end
 
 local function under_spend(snap, facts)
@@ -154,7 +177,7 @@ end
 
 local refuel = when(can_cast_mana, choose({
     when(has_charge, choose({
-        when(below_charge_cost, when(has_mana_dose, act("REST", drink, "drink", refueling))),
+        when(below_charge_cost, when(has_mana_dose, act("REST", sip, "drink", refueling))),
         when(lacks_prime, choose({
             when(combat.can_cast, guarded(choose({
                 when(can_heal, act("REST", cast_charge, "charge_to_heal", refueling)),

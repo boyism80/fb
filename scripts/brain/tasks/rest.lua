@@ -243,6 +243,13 @@ function M.mana_need(snap, query)
         local back   = charge ~= nil and mend ~= nil and mend.hp > 0 and math.ceil(charge.cost / mend.hp) * mend.mp or 0
         return recovery.ceiling(snap) - back
     end
+    -- Beside a crewmate that pours its mana into mine the bar is not topped up for the fights ahead: each strike drinks
+    -- what it lacks (battle.candidates), and the room left is what a pour fills (recovery.frugal). The bar a plan counts
+    -- on stays the whole bar (recovery.ceiling): counted at the least a strike needs, a 검황's crew of four took a weaker
+    -- ground, 93M exp against 184M over the same three seeds (offline profile wppp, runs 20261124-175742 and 181012).
+    if recovery.frugal(snap) and recovery.draining(snap) == false then
+        return recovery.least(snap) or 0
+    end
     local plan = ground.choose(snap, query)
     return math.min(recovery.ceiling(snap), math.max(recovery.least(snap) or 0, plan ~= nil and plan.spend or 0))
 end

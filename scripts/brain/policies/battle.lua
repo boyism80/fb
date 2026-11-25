@@ -625,9 +625,10 @@ local function candidates(snap, facts, mob, state, reachable)
     -- A strike that spends all the mana there is needs none kept for it, and a spell short of mana drinks the least
     -- dose that makes it up and is cast next (user 11-12). Kept for the strike, all the mana was held back, and a rogue
     -- that knew 백열장 never cast it at the mobs on its poet while carrying 5000 doses (offline RO+PO 세작, run 00:27).
-    local drains   = recovery.draining(snap)
-    local reserve  = drains and 0 or math.max(recovery.spare(snap), opener ~= nil and opener.mp or 0)
-    local doses    = drains and recovery.doses(snap, "mp") or {}
+    -- Nor is any kept beside a crewmate that pours its mana into mine (recovery.frugal).
+    local frugal   = recovery.frugal(snap)
+    local reserve  = frugal and 0 or math.max(recovery.spare(snap), opener ~= nil and opener.mp or 0)
+    local doses    = frugal and recovery.doses(snap, "mp") or {}
     local mp       = snap.self.mp or 0
     -- A spell that spends all the mana (헬파이어) is cast with what there is, so nothing is kept back for it and it is
     -- not drunk for: its damage grows with the mana held, and the refill after it (a dose for 공력증강, then 공력증강,

@@ -397,35 +397,46 @@ end
 -- to a warrior of 1516: it cast 건곤대나이 97 times and drank 174 doses in 100 seconds (online 061552; user 11-16: a
 -- warrior or rogue spends its strike whenever it beats a swing).
 function M.strike(snap, query, worth)
-    local base   = M.refill(snap, query, worth)
-    local doses  = recovery.doses(snap, "mp")
-    local dose   = #doses > 0 and doses[#doses].amount or recovery.purchasable(snap, "mp")
     -- A crewmate here that pours its mana into mine (공력주입) fills my bar for the casts of its own refill, 공력증강
     -- until it lands, so a point of mine costs no more than that refill spread over my bar (user 11-19: with 공력주입
     -- the striker's mana is free to spend). A strike that drains its bar is poured nothing (aid.transfers).
     local poured = math.huge
-    for _, member in ipairs(recovery.draining(snap) and {} or party.members(snap)) do
-        local charge = member.self.ghost == false and member.world.map == snap.world.map and combat.buffs(member).charge or
-            nil
-        for _, learned in ipairs(charge ~= nil and charge.chance > 0 and member.spells or {}) do
-            local spell = magic.spells[learned.name]
-            if spell ~= nil and spell.role == "TRANSFER" then
-                poured = math.min(poured, (1 + 1 / charge.chance) * combat.cast(member) / 1000 * worth.value /
-                    math.max(snap.self.max_mp or 0, 1))
-            end
-        end
+    for _, member in ipairs(recovery.draining(snap) and {} or recovery.pourers(snap)) do
+        local charge = combat.buffs(member).charge
+        poured       = math.min(poured, (1 + 1 / charge.chance) * combat.cast(member) / 1000 * worth.value /
+            math.max(snap.self.max_mp or 0, 1))
     end
-    if recovery.spells(snap).charge ~= nil then
-        return base
-    end
-    if dose <= 0 then
-        return math.min(base, poured)
-    end
-    local drink = ((snap.pace or {}).use or 0) / 1000 * worth.value / dose
-    local bag   = ((snap.bag.capacity or 0) - 2) * recovery.carriable(snap, "mp")
+    return math.min(M.drunk(snap, query, worth), poured)
+end
+
+-- What a point of mana costs the bot that drinks it back (drinker, me unless named): the dose, the time the dose takes
+-- and its share of the trip a bag of doses makes. A crewmate's is counted with my pace and our plan, which its profile
+-- does not carry.
+local function sipping(snap, query, worth, who, amount)
+    local drink = ((snap.pace or {}).use or 0) / 1000 * worth.value / amount
+    local bag   = (((who.bag or {}).capacity or 0) - 2) * recovery.carriable(who, "mp")
     local plan  = party.plan(snap, query)
     local trip  = plan ~= nil and #plan.floors > 0 and ground.servicing(snap, query, plan.floors[1]) or 0
-    return math.min(base + drink + (bag > 0 and trip * worth.value / bag or 0), poured)
+    return drink + (bag > 0 and trip * worth.value / bag or 0)
+end
+
+function M.drunk(snap, query, worth, drinker)
+    local who   = drinker or snap
+    local base  = M.refill(who, query, worth)
+    local doses = recovery.doses(who, "mp")
+    local dose  = #doses > 0 and doses[#doses].amount or recovery.purchasable(who, "mp")
+    if recovery.spells(who).charge ~= nil or dose <= 0 then
+        return base
+    end
+    return base + sipping(snap, query, worth, who, dose)
+end
+
+-- What one dose I drink costs me by the same count, whatever else fills my bar: the dose a 공력증강 is cast from after a
+-- pour emptied it (aid.pours).
+function M.dosed(snap, query, worth, dose)
+    local model = query.item ~= nil and query.item(dose.name) or nil
+    return (model ~= nil and model.price or 0) * worth.exchange +
+        dose.amount * sipping(snap, query, worth, snap, dose.amount)
 end
 
 local manas = {}

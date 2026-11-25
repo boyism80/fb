@@ -427,10 +427,20 @@ function M.rates(snap)
     return known
 end
 
+-- A strike drains the bar only while it is the one I cast: a 귀검 knows 필살검무 still, casts 백호검무 in its place
+-- (60 mana, the more damage the more mana it holds) and was counted as draining its bar, so nothing was poured into it
+-- (brain unit probe, rogue3; user 11-25: only a rogue whose strike is 필살검무 is left out of 공력주입).
 local function draining(snap)
+    local replaced = {}
     for _, learned in ipairs(snap.spells or {}) do
         local data = magic.spells[learned.name]
-        if data ~= nil and data.role == "STRIKE" and (data.damage_mp or 0) > 0 then
+        for _, name in ipairs(data ~= nil and data.replaces or {}) do
+            replaced[name] = true
+        end
+    end
+    for _, learned in ipairs(snap.spells or {}) do
+        local data = magic.spells[learned.name]
+        if data ~= nil and data.role == "STRIKE" and (data.damage_mp or 0) > 0 and replaced[learned.name] ~= true then
             return true
         end
     end
@@ -438,6 +448,35 @@ local function draining(snap)
 end
 
 M.draining = draining
+
+-- The crewmates on my map that pour their mana into mine (공력주입) and fill their own again (공력증강). A bot that
+-- charges its own bar is poured nothing (user 11-21).
+function M.pourers(snap)
+    local found = {}
+    if M.spells(snap).charge ~= nil then
+        return found
+    end
+    for _, member in ipairs(require("brain.policies.party").members(snap)) do
+        local charge = member.self.ghost == false and member.world.map == snap.world.map and fight.buffs(member).charge or
+            nil
+        for _, learned in ipairs(charge ~= nil and charge.chance > 0 and member.spells or {}) do
+            local spell = magic.spells[learned.name]
+            if spell ~= nil and spell.role == "TRANSFER" then
+                table.insert(found, member)
+                break
+            end
+        end
+    end
+    return found
+end
+
+-- Beside a crewmate that pours, I keep my bar at the least, as a strike that drains it does: a pour fills only the
+-- room the bar has, and when the next one comes is not mine to tell (user 11-25). Kept full with doses, a 검황 drank 131
+-- of them in 72 minutes at a median 1,486 of its 1,516 mana while its three 진선 threw away a median 56,923 mana at each
+-- of their eight 공력증강 a minute (offline profile wppp, run 20261124-114421).
+function M.frugal(snap)
+    return draining(snap) or #M.pourers(snap) > 0
+end
 
 -- The mana kept back is what lands a 공력증강 and what heals me first to where its cost leaves me above its floor: a
 -- landed 공력증강 fills the mana and only then takes the hp (spell 4002), so the hp it costs is healed from the mana it

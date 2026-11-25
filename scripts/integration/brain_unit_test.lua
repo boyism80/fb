@@ -447,6 +447,36 @@ local function spy_house(who, layout, mine, theirs, setup)
     return chosen or {}, rows[1] ~= nil and rows[1].path or ""
 end
 
+local function pouring(poet, striker, mine, theirs)
+    party.forget()
+    decide.forget()
+    local snap, bound                          = state(poet)
+    local mate, seen                           = state(striker)
+    local me, name                             = snap.self.name, mate.self.name
+    snap.world.map, snap.world.x, snap.world.y = 1554, 10, 10
+    mate.world.map, mate.world.x, mate.world.y = 1554, 12, 10
+    snap.world.occupied, mate.world.occupied   = {}, {}
+    snap.buffs, mate.buffs                     = buffed(snap), buffed(mate)
+    for _, extra in ipairs({ "무장", "보호" }) do
+        table.insert(snap.buffs, extra)
+        table.insert(mate.buffs, extra)
+    end
+    snap.self.mp            = math.floor(snap.self.max_mp * mine)
+    mate.self.mp            = math.floor(mate.self.max_mp * theirs)
+    snap.group, snap.leader = { name, me }, name
+    mate.group, mate.leader = snap.group, name
+    snap.party              = { party.profile(mate, seen, { task = "FIELD", kind = ACTION.ATTACK }) }
+    bound.ally              = function(asked)
+        return asked == name and { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 100 } or nil
+    end
+    local poured            = require("brain.tasks.aid").pour(snap, bound)
+    local ok, chosen        = pcall(decide.choose, snap, bound, nil, nil)
+    if ok == false then
+        error(chosen)
+    end
+    return poured, chosen or {}, snap
+end
+
 local function dogged(snap, bound, steps)
     local fired             = {}
     local dog               = require("sim.hooks")
@@ -2977,6 +3007,47 @@ test_suite {
                         bound.direct(me, nil)
                         return none == false and live == true and late == false,
                             string.format("none=%s live=%s late=%s", tostring(none), tostring(live), tostring(late))
+                    end),
+                    case("a poet about to charge pours what is left in its bar into its striker first, and charges at once when the striker's bar is full", function()
+                        local _, first = pouring("poet4", "warrior3", 0.0005, 0.2)
+                        local _, full  = pouring("poet4", "warrior3", 0.0005, 1)
+                        return first.task == "AID" and first.key == "공력주입" and first.oid == 9001 and full.task == "REST" and
+                            full.key ~= "공력주입",
+                            string.format("first=%s/%s full=%s/%s", tostring(first.task), tostring(first.key),
+                                tostring(full.task), tostring(full.kind))
+                    end),
+                    case("a pour goes where the striker's bar has room for it, not into a bar nearly full", function()
+                        local low  = pouring("poet4", "warrior3", 0.05, 0.2)
+                        local high = pouring("poet4", "warrior3", 0.05, 0.92)
+                        return low ~= nil and low.key == "공력주입" and high == nil,
+                            string.format("low=%s high=%s", tostring(low and low.key), tostring(high and high.key))
+                    end),
+                    case("a rogue whose strike spends all its mana is poured nothing, one that casts 백호검무 in its place is", function()
+                        local drained       = pouring("poet99", "rogue99", 0.05, 0.01)
+                        local kept, _, snap = pouring("poet4", "rogue3", 0.05, 0.2)
+                        local member        = party.members(snap)[1]
+                        local spends        = recovery.draining((state("rogue99")))
+                        return drained == nil and kept ~= nil and kept.key == "공력주입" and spends and
+                            recovery.draining(member) == false,
+                            string.format("drained=%s kept=%s rogue99=%s rogue3=%s", tostring(drained and drained.key),
+                                tostring(kept and kept.key), tostring(spends), tostring(recovery.draining(member)))
+                    end),
+                    case("a striker beside a poet that pours keeps no mana back for the fights ahead, and one alone or one that charges does", function()
+                        local striker, bound   = state("warrior3")
+                        local poet, seen       = state("poet4")
+                        local alone            = recovery.frugal((state("warrior3")))
+                        striker.world.map      = 1554
+                        poet.world.map         = 1554
+                        striker.group          = { striker.self.name, poet.self.name }
+                        striker.leader         = striker.self.name
+                        striker.party          = { party.profile(poet, seen, nil) }
+                        poet.group, poet.party = striker.group, { party.profile(striker, bound, nil) }
+                        local beside           = recovery.frugal(striker)
+                        local charger          = recovery.frugal(poet)
+                        return alone == false and beside and charger == false and
+                            recovery.ceiling(striker) == striker.self.max_mp,
+                            string.format("alone=%s beside=%s charger=%s ceiling=%s", tostring(alone), tostring(beside),
+                                tostring(charger), tostring(recovery.ceiling(striker)))
                     end),
                     case("a member does not wait beside a crewmate across the two-wide way to a door", function()
                         local together = require("brain.trees.together")
@@ -9373,7 +9444,7 @@ test_suite {
                     case("a poet gives its mana to a warrior out of it, not to one with its strikes' mana nor to a 필살검무 rogue", function()
                         local aid = require("brain.tasks.aid")
                         local function given(name, mp)
-                            local snap, bound          = state("poet3", { mp = 600000 })
+                            local snap, bound          = state("poet3", { mp = 150000 })
                             local mate                 = state(name,
                                 { mp = mp, max_mp = name == "warrior3" and 3916 or nil })
                             mate.world.x, mate.world.y = snap.world.x + 1, snap.world.y
