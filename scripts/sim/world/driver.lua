@@ -451,7 +451,8 @@ function Actor:fire(name, hook, context, problem)
         local offers = {}
         for index = 1, math.min(#rows, hooks.OFFERS) do
             table.insert(offers,
-                { path = rows[index].path, task = rows[index].task, action = rows[index].action, value = rows[index].value })
+                { path = rows[index].path, task = rows[index].task, action = rows[index].action, value = rows[index]
+                .value })
         end
         session.scenes = (session.scenes or 0) + 1
         local file     = io.open(options.scenes, "a")
@@ -1324,6 +1325,10 @@ function Actor:walk(dest, kinds, braves)
     local since  = self.clock
     if self.rooted ~= nil and self.clock >= self.rooted.from and self.clock < self.rooted.to then
         self.memory.blocked = { at = self.clock, since = self.rooted.from, map = world.map.id, dest = aim }
+        return false, "BLOCKED"
+    end
+    if self.me.covered == true then
+        self.memory.blocked = { at = self.clock, since = self.clock, map = world.map.id, dest = aim }
         return false, "BLOCKED"
     end
     local function goal(x, y)

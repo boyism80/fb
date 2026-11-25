@@ -288,7 +288,7 @@ return {
         ["진자천무주'첨"] = { role = "AREA", type = "NORMAL", mp = 400, damage = 1930 },
         ["진화열참주"] = { role = "ATTACK", type = "TARGET", mp = 330, damage = 1950 },
         ["진화열참주'첨"] = { role = "AREA", type = "NORMAL", mp = 400, damage = 1930 },
-        ["차폐"] = { role = "BUFF", type = "NORMAL", mp = 100, self = true, others = false, buff_time = 21 },
+        ["차폐"] = { role = "BUFF", type = "NORMAL", mp = 100, self = true, others = false, buff_time = 21, trigger = "COVER" },
         ["천공의기원"] = { role = "HEAL", type = "TARGET", mp = 100, hp = 200, self = false, group = false },
         ["천공의희원"] = { role = "HEAL", type = "TARGET", mp = 200, hp = 200, self = false, group = false },
         ["초혼비무"] = {

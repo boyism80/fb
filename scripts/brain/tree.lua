@@ -24,8 +24,26 @@ local function postpone(snap, remaining)
     end
 end
 
+-- A walk is no proposal while 차폐 roots me: the server turns down every step I send until it is over (move handler,
+-- spell 4005), and what I do in its place is the next thing worth doing from where I stand. Proposed all the same, a
+-- 진인 under it sent a walk that was turned down between every two of its casts for the 21s (offline profile wppp seed
+-- 7, 278-296s, run 20261125-060404).
+local function rooted(snap)
+    return require("brain.policies.combat").covered(snap) > 0
+end
+
 local function action_node(name, run)
-    return { kind = "act", name = name, run = run }
+    return {
+        kind = "act",
+        name = name,
+        run = function(snap, facts)
+            local found = run(snap, facts)
+            if found ~= nil and found.action ~= nil and found.action.kind == ACTION.MOVE and rooted(snap) then
+                return nil
+            end
+            return found
+        end
+    }
 end
 
 M.node = action_node

@@ -296,6 +296,7 @@ local function assess(snap, query, floor, ability, crew)
         wear    = time > 0 and taken / time * 1000 or 0,
         pain    = time > 0 and pain / time * 1000 or 0,
         press   = fought > 0 and pain / fought * 1000 or 0,
+        tempo   = time > kills * travel and kills / (time - kills * travel) * 1000 or 0,
         peak    = peak,
         stock   = stock,
         walk    = travel,

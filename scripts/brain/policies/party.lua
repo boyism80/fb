@@ -20,7 +20,8 @@ local function summary(plan)
     end
     local floors = {}
     for _, floor in ipairs(plan.floors) do
-        table.insert(floors, { map = floor.map, targets = floor.targets, kills = floor.kills, supply = floor.supply })
+        table.insert(floors,
+            { map = floor.map, targets = floor.targets, kills = floor.kills, tempo = floor.tempo, supply = floor.supply })
     end
     return {
         name = plan.name,
@@ -300,7 +301,7 @@ function M.profile(snap, query, decision)
         -- not fetched for it, as fetching is for the hunting floors (hunt stage). It holds beside the crew too:
         -- posted only once apart, a rogue rooted four tiles from its warrior at the entrance looked free, and the
         -- warrior and poet went in and waited inside without it (offline profile trio rooted seed 1, 204-262s).
-        pinned    = grouped and M.pinned(snap) or nil,
+        pinned    = grouped and (M.pinned(snap) or fight.covered(snap) > 0) or nil,
         blocker   = grouped and M.blocker(snap) or nil,
         walled    = grouped and snap.world.x ~= nil and M.walled(snap, query) or nil,
         peril     = grouped and M.peril(snap, query) or nil,

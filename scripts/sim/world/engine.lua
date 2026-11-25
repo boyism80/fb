@@ -377,9 +377,25 @@ function World:adjacent(mob, target)
     return DIRECTION.BOTTOM
 end
 
+function World:shut(object, x, y)
+    if self.characters[object] == true then
+        return object.covered == true
+    end
+    for character in pairs(self.characters) do
+        if character.covered == true and character.dead ~= true then
+            local leaving  = math.abs(object.x - character.x) + math.abs(object.y - character.y) == 1
+            local entering = math.abs(x - character.x) + math.abs(y - character.y) <= 1
+            if leaving or entering then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 function World:move(object, direction)
     local allowed, x, y = self.map:passable(object.x, object.y, direction, object)
-    if allowed ~= true then
+    if allowed ~= true or self:shut(object, x, y) then
         return false
     end
     object.facing = direction

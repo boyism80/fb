@@ -491,6 +491,13 @@ function Life:paralysis(value)
     return self.inner.paralyzed == true
 end
 
+function Life:cover(value)
+    if value ~= nil then
+        self.inner.covered = value
+    end
+    return self.inner.covered == true
+end
+
 function Life:script(path, name, ...)
     return self.inner.world:hook(self.inner, path, name, ...)
 end

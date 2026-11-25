@@ -414,29 +414,29 @@ local function spy_house(who, layout, mine, theirs, setup)
         table.insert(snap.buffs, extra)
         table.insert(mate.buffs, extra)
     end
-    snap.group, snap.leader   = { lead, lead == me and name or me }, lead
-    mate.group, mate.leader   = snap.group, lead
-    snap.record.memory.commit = spy_plan.name
-    mate.record.memory.commit = spy_plan.name
-    local posted              = setup(snap, mate, bound, mobs)
-    snap.party                = { party.profile(mate, seen, posted) }
-    bound.ally                = function(asked)
+    snap.group, snap.leader                         = { lead, lead == me and name or me }, lead
+    mate.group, mate.leader                         = snap.group, lead
+    snap.record.memory.commit                       = spy_plan.name
+    mate.record.memory.commit                       = spy_plan.name
+    local posted                                    = setup(snap, mate, bound, mobs)
+    snap.party                                      = { party.profile(mate, seen, posted) }
+    bound.ally                                      = function(asked)
         return asked == name and mate.world.map == snap.world.map and
             { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 100 } or nil
     end
-    local plan_of, vanguard_of, named_of = party.plan, party.vanguard, party.vanguard_name
-    party.plan                           = function()
+    local plan_of, vanguard_of, named_of            = party.plan, party.vanguard, party.vanguard_name
+    party.plan                                      = function()
         return spy_plan
     end
-    party.vanguard_name                  = function()
+    party.vanguard_name                             = function()
         return lead
     end
-    party.vanguard                       = function(view)
+    party.vanguard                                  = function(view)
         return lead ~= view.self.name and party.members(view)[1] or nil
     end
-    data.trace                           = true
-    local ok, chosen                     = pcall(decide.choose, snap, bound, nil, nil)
-    data.trace                           = false
+    data.trace                                      = true
+    local ok, chosen                                = pcall(decide.choose, snap, bound, nil, nil)
+    data.trace                                      = false
     party.plan, party.vanguard, party.vanguard_name = plan_of, vanguard_of, named_of
     bound.direct(me, nil)
     bound.direct(name, nil)
@@ -477,6 +477,59 @@ local function crowded(who, spots)
     end
     local best = battle.choose(snap, bound, snap.world.mobs[1], true)
     return tostring(best and best.key), best ~= nil and #(best.extra or {}) or -1
+end
+
+local function covering(comers, pocket, blocked, mana)
+    battle.forget()
+    party.forget()
+    decide.forget()
+    local cover      = require("brain.tasks.cover")
+    local lead, seen = state("warrior4")
+    local poets      = { (state("poet4")), (state("poet4b")) }
+    local team       = { lead, poets[1], poets[2] }
+    local names      = { lead.self.name, poets[1].self.name, poets[2].self.name }
+    lead.world.map   = 1576
+    local ox, oy     = open_ground(seen, 1576)
+    local spots      = { { ox + 12, oy + 6 }, { ox + 6, oy + 6 }, { ox + 12, oy + 8 } }
+    for index, member in ipairs(team) do
+        member.world.map, member.world.x, member.world.y = 1576, spots[index][1], spots[index][2]
+        member.world.mobs, member.world.occupied         = {}, {}
+        member.buffs                                     = buffed(member)
+        member.group                                     = names
+        member.leader                                    = lead.self.name
+        member.record.memory.commit                      = "흉노족5-"
+    end
+    poets[1].self.mp = math.floor(poets[1].self.max_mp * (mana or 1))
+    local views      = { seen, facts.bind(select(2, shared()), poets[1]), facts.bind(select(2, shared()), poets[2]) }
+    local idle       = { task = "FIELD", kind = ACTION.HOLD }
+    lead.party       = { party.profile(poets[1], views[2], idle), party.profile(poets[2], views[3], idle) }
+    local plan       = party.plan(lead, seen)
+    local me         = {}
+    for key, entry in pairs(poets[1]) do
+        me[key] = entry
+    end
+    local bound          = facts.bind(select(2, shared()), me)
+    me.party             = { party.profile(lead, seen, idle), party.profile(poets[2], views[3], idle) }
+    me.party[1].plan     = plan
+    me.party[1].vanguard = lead.self.name
+    if blocked then
+        me.party[2].blocker = { x = me.world.x, y = me.world.y }
+    end
+    me.world.mobs     = {}
+    me.world.occupied = {}
+    for index = 1, comers do
+        local mob  = mob_named("흉노평민", me.world.x - (pocket and 1 or 2) - index, me.world.y + (pocket and 0 or index % 2),
+            500 + index)
+        mob.attack = "AGGRESSIVE"
+        table.insert(me.world.mobs, mob)
+    end
+    for _, mob in ipairs(me.world.mobs) do
+        table.insert(me.world.occupied, { x = mob.x, y = mob.y })
+    end
+    for _, side in ipairs(pocket and { { 1, 0 }, { 0, 1 }, { 0, -1 } } or {}) do
+        table.insert(me.world.occupied, { x = me.world.x + side[1], y = me.world.y + side[2] })
+    end
+    return cover.worth(me, bound), cover.cast(me, bound) ~= nil
 end
 
 local function mustered(who, part, mana, dosed)
@@ -3008,7 +3061,8 @@ test_suite {
                         for _, struck in ipairs({ true, false }) do
                             local shut = picked(spy_layouts.sealed, struck)
                             local free = picked(open, struck)
-                            held       = held and shut.kind ~= nil and shut.kind ~= ACTION.MOVE and free.kind == ACTION.MOVE and
+                            held       = held and shut.kind ~= nil and shut.kind ~= ACTION.MOVE and
+                                free.kind == ACTION.MOVE and
                                 free.dest.x == 2 and free.dest.y == 16
                             table.insert(out, string.format("struck=%s shut=%s/%s/%s free=%s/%s>%s,%s", tostring(struck),
                                 tostring(shut.task), tostring(shut.kind), tostring(shut.key), tostring(free.task),
@@ -3034,37 +3088,40 @@ test_suite {
                         end
                         local shut, held  = picked(spy_layouts.sealed)
                         local free, aside = picked({ table.unpack(spy_layouts.sealed, 2) })
-                        return shut.kind ~= nil and shut.kind ~= ACTION.MOVE and free.kind == ACTION.MOVE and free.dest.x == 1 and
+                        return shut.kind ~= nil and shut.kind ~= ACTION.MOVE and free.kind == ACTION.MOVE and
+                            free.dest.x == 1 and
                             free.dest.y == 15 and string.find(aside, "make_way", 1, true) ~= nil,
-                            string.format("shut=%s/%s %s free=%s/%s>%s,%s %s", tostring(shut.task), tostring(shut.kind), held,
+                            string.format("shut=%s/%s %s free=%s/%s>%s,%s %s", tostring(shut.task), tostring(shut.kind),
+                                held,
                                 tostring(free.task), tostring(free.kind), tostring((free.dest or {}).x),
                                 tostring((free.dest or {}).y), aside)
                     end),
                     case("a poet struck on its turn of a plan walks its step in the gap after a cast, heals when none cools and stays off a tile that could end it", function()
                         local function picked(casted, hp)
-                            return spy_house("P", spy_layouts.asked, { 243, 1, 16 }, { 243, 1, 17 }, function(snap, mate, bound, mobs)
-                                snap.self.hp, snap.self.mp, snap.self.struck = hp, 7059, 100
-                                snap.self.casted                             = casted
-                                mate.self.hp                                 = 19306
-                                local me, name                               = snap.self.name, mate.self.name
-                                bound.direct(me, {
-                                    id = "p",
-                                    map = 243,
-                                    steps = { { x = 1, y = 16 }, { x = 2, y = 16 } },
-                                    done = 1,
-                                    made = snap.now,
-                                    members = { name, me }
-                                })
-                                bound.direct(name, {
-                                    id = "p",
-                                    map = 243,
-                                    steps = { { x = 1, y = 17 }, { x = 1, y = 16 } },
-                                    done = 1,
-                                    made = snap.now,
-                                    members = { name, me }
-                                })
-                                return { task = "DEFEND", kind = ACTION.MOVE, dest = { map = 243, x = 1, y = 15, range = 1, mob = mobs[13].oid } }
-                            end)
+                            return spy_house("P", spy_layouts.asked, { 243, 1, 16 }, { 243, 1, 17 },
+                                function(snap, mate, bound, mobs)
+                                    snap.self.hp, snap.self.mp, snap.self.struck = hp, 7059, 100
+                                    snap.self.casted                             = casted
+                                    mate.self.hp                                 = 19306
+                                    local me, name                               = snap.self.name, mate.self.name
+                                    bound.direct(me, {
+                                        id = "p",
+                                        map = 243,
+                                        steps = { { x = 1, y = 16 }, { x = 2, y = 16 } },
+                                        done = 1,
+                                        made = snap.now,
+                                        members = { name, me }
+                                    })
+                                    bound.direct(name, {
+                                        id = "p",
+                                        map = 243,
+                                        steps = { { x = 1, y = 17 }, { x = 1, y = 16 } },
+                                        done = 1,
+                                        made = snap.now,
+                                        members = { name, me }
+                                    })
+                                    return { task = "DEFEND", kind = ACTION.MOVE, dest = { map = 243, x = 1, y = 15, range = 1, mob = mobs[13].oid } }
+                                end)
                         end
                         local gap   = picked(0, 5891)
                         local ready = picked(nil, 5891)
@@ -3072,7 +3129,8 @@ test_suite {
                         return gap.task == "TRAFFIC" and gap.kind == ACTION.MOVE and gap.dest.x == 2 and gap.dest.y == 16 and
                             ready.task == "AID" and ready.kind ~= ACTION.MOVE and ready.kind ~= ACTION.HOLD and
                             low.kind == ACTION.HOLD,
-                            string.format("gap=%s/%s>%s,%s ready=%s/%s/%s low=%s/%s", tostring(gap.task), tostring(gap.kind),
+                            string.format("gap=%s/%s>%s,%s ready=%s/%s/%s low=%s/%s", tostring(gap.task),
+                                tostring(gap.kind),
                                 tostring((gap.dest or {}).x), tostring((gap.dest or {}).y), tostring(ready.task),
                                 tostring(ready.kind), tostring(ready.key), tostring(low.task), tostring(low.kind))
                     end),
@@ -3093,10 +3151,12 @@ test_suite {
                         return first.kind == ACTION.MOVE and string.find(way, "make_way", 1, true) ~= nil and
                             type(warned) == "table" and #warned == 0 and stacked.kind == ACTION.HOLD and
                             behind.kind == ACTION.MOVE,
-                            string.format("first=%s/%s>%s,%s threats=%s %s stacked=%s/%s behind=%s/%s>%s,%s", tostring(first.task),
+                            string.format("first=%s/%s>%s,%s threats=%s %s stacked=%s/%s behind=%s/%s>%s,%s",
+                                tostring(first.task),
                                 tostring(first.kind), tostring((first.dest or {}).x), tostring((first.dest or {}).y),
                                 type(warned) == "table" and tostring(#warned) or tostring(warned), way,
-                                tostring(stacked.task), tostring(stacked.kind), tostring(behind.task), tostring(behind.kind),
+                                tostring(stacked.task), tostring(stacked.kind), tostring(behind.task),
+                                tostring(behind.kind),
                                 tostring((behind.dest or {}).x), tostring((behind.dest or {}).y))
                     end),
                     case("a plan is underway for the bot it moves until the time its steps take is over", function()
@@ -3113,9 +3173,9 @@ test_suite {
                             made = snap.now,
                             members = { me }
                         })
-                        local live        = traffic.underway(snap, bound)
-                        snap.now          = snap.now + data.walk + data.swing + 1
-                        local late        = traffic.underway(snap, bound)
+                        local live = traffic.underway(snap, bound)
+                        snap.now   = snap.now + data.walk + data.swing + 1
+                        local late = traffic.underway(snap, bound)
                         bound.direct(me, nil)
                         return none == false and live == true and late == false,
                             string.format("none=%s live=%s late=%s", tostring(none), tostring(live), tostring(late))
@@ -3186,6 +3246,46 @@ test_suite {
                         local alone       = crowded("warrior4", { { "흉노평민", 1, 0 } })
                         return wide == "극'백호참" and cone == 5 and round == "혈겁만파" and held == 7 and alone == "백호참",
                             string.format("wide=%s/%d round=%s/%d alone=%s", wide, cone, round, held, alone)
+                    end),
+                    case("a 진선 with no room to step off casts 차폐 at more 흉노 coming for it than its crew ends within it", function()
+                        local many, cast = covering(6, true, false)
+                        local few        = covering(2, true, false)
+                        local open       = covering(6, false, false)
+                        local none       = covering(0, true, false)
+                        local dry, short = covering(6, true, false, 0.00005)
+                        return many > 0 and cast and few < 0 and open == -math.huge and none == -math.huge and dry > 0 and
+                            short == false,
+                            string.format("many=%.0f/%s few=%.0f open=%s none=%s dry=%.0f/%s", many, tostring(cast), few,
+                                tostring(open), tostring(none), dry, tostring(short))
+                    end),
+                    case("a 진선 standing where a crewmate's walk is stopped does not cast 차폐", function()
+                        local free = covering(6, true, false)
+                        local held = covering(6, true, true)
+                        return free > 0 and held == -math.huge, string.format("free=%.0f held=%s", free, tostring(held))
+                    end),
+                    case("under 차폐 a mob comes beside me no sooner than it ends, and no walk is proposed", function()
+                        battle.forget()
+                        local snap      = state("poet4")
+                        local mob       = mob_named("흉노평민", snap.world.x + 3, snap.world.y, 501)
+                        mob.attack      = "AGGRESSIVE"
+                        snap.world.mobs = { mob }
+                        local open      = battle.arrivals(snap, true)[1]
+                        battle.forget()
+                        local shut, bound = state("poet4")
+                        shut.world.mobs   = { mob }
+                        shut.buff_left    = { ["차폐"] = 15000 }
+                        local late        = battle.arrivals(shut, true)[1]
+                        local tree        = require("brain.tree")
+                        local walk        = tree.act("FIELD", function()
+                            return { kind = ACTION.MOVE, dest = { map = shut.world.map, x = shut.world.x + 1, y = shut.world.y } }
+                        end, "walk")
+                        local rooted      = tree.run(walk, shut, bound)
+                        local free        = tree.run(walk, snap, bound)
+                        return open ~= nil and late ~= nil and open.at < 15000 and late.at == 15000 and rooted == nil and
+                            free ~= nil,
+                            string.format("open=%s late=%s rooted=%s free=%s", tostring(open and open.at),
+                                tostring(late and late.at),
+                                tostring(rooted ~= nil), tostring(free ~= nil))
                     end),
                     case("a 검성 short of hp is filled by its 진선 at the way to the next floor, and leads them over a cast after", function()
                         local short = mustered("lead", 0.54, 1, true)

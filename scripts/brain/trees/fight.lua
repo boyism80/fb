@@ -21,6 +21,7 @@ return when(defend.attacked, when(defend.holds_ground, choose({
     pick({
         survive.flee,
         survive.guard,
+        survive.cover,
         restore.recover,
         restore.thirst,
         restore.refill,

@@ -445,11 +445,17 @@ function M.arrivals(snap, all)
     local key = all == true and "all" or "mine"
     if known[key] == nil then
         local found = {}
+        -- Under 차폐 no mob steps onto the tiles beside me, so one not there yet is beside me no sooner than it ends
+        -- (mob cover_blocks_move).
+        local shut  = combat.covered(snap)
         for _, other in ipairs(snap.world.mobs or {}) do
             if other.x ~= nil and combat.hits(other) and (all == true or M.aim(snap, other, snap) ~= "OTHER") and
                 (combat.seeks(other) or M.attacking(snap, other)) then
                 local gap = math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y) - 1
                 local at  = gap * (other.speed or math.huge)
+                if gap > 0 and shut > at then
+                    at = shut
+                end
                 if at == at and at < math.huge then
                     table.insert(found, { mob = other, at = at })
                 end

@@ -176,6 +176,17 @@ function M.invincible(snap)
     return left
 end
 
+function M.covered(snap)
+    local left = 0
+    for name, ms in pairs(snap.buff_left or NONE) do
+        local data = magic.spells[name]
+        if data ~= nil and data.trigger == "COVER" then
+            left = math.max(left, ms)
+        end
+    end
+    return left
+end
+
 function M.cover(snap)
     local emitters = {}
     local function add(buffs, world)
