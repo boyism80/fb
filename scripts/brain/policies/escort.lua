@@ -37,6 +37,7 @@ function M.member(profile)
         dealt     = profile.dealt,
         rescue    = profile.rescue,
         going     = profile.going,
+        leg       = profile.leg,
         errand    = profile.errand,
         servicing = profile.servicing,
         arrives   = profile.arrives,

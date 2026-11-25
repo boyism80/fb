@@ -236,12 +236,18 @@ local function copy(source, changes)
     return result
 end
 
+-- The bar topped up to before a ground: the whole of it less the mana that heals back what a 공력증강 costs, which the
+-- 공력증강 itself brings. Where a crew stands before its next floor the same bar is asked of it (muster).
+function M.gate_mana(who)
+    local charge = combat.buffs(who).charge
+    local mend   = recovery.heal(who)
+    local back   = charge ~= nil and mend ~= nil and mend.hp > 0 and math.ceil(charge.cost / mend.hp) * mend.mp or 0
+    return recovery.ceiling(who) - back
+end
+
 function M.mana_need(snap, query)
     if outside(snap, query) then
-        local charge = combat.buffs(snap).charge
-        local mend   = recovery.heal(snap)
-        local back   = charge ~= nil and mend ~= nil and mend.hp > 0 and math.ceil(charge.cost / mend.hp) * mend.mp or 0
-        return recovery.ceiling(snap) - back
+        return M.gate_mana(snap)
     end
     -- Beside a crewmate that pours its mana into mine the bar is not topped up for the fights ahead: each strike drinks
     -- what it lacks (battle.candidates), and the room left is what a pour fills (recovery.frugal). The bar a plan counts

@@ -7,6 +7,7 @@ local party    = require("brain.policies.party")
 local tree     = require("brain.tree")
 local aid      = require("brain.tasks.aid")
 local field    = require("brain.tasks.field")
+local muster   = require("brain.tasks.muster")
 local rest     = require("brain.tasks.rest")
 local recovery = require("brain.policies.recovery")
 local thirst   = require("brain.policies.thirst")
@@ -78,17 +79,14 @@ local function stride(snap, x, y, range)
     return math.max(range, math.abs(x - snap.world.x) + math.abs(y - snap.world.y) - leg())
 end
 
--- From floor to floor of a ground the crew waits only for those that heal it, as the vanguard's walk does (decide):
--- a striker left behind follows on its own. Waited for one and all at each exit, a 검황 among five 진선 spent 27% of its
--- time on the floor taking the way to the next one (online 20261120-205544). The crew comes in from outside all together.
+-- From floor to floor of a ground the crew goes on as it comes in from outside, all together and ready (muster; user
+-- 11-25). Waited for by where its healers stood alone, a striker left behind following on its own, a 검성 crossed at
+-- 54% of its hp with its two 진선 at 0% and 2% of their mana and died on the floor it came onto (online
+-- 20261124-194600, 19:50:07-14). Waiting for one and all at each exit once cost a 검황 among five 진선 27% of its time
+-- on the floor (online 20261120-205544).
 local function gathered(snap, facts, maps, spot, hunting)
-    local team = {}
-    for _, member in ipairs(party.members(snap)) do
-        if hunting ~= true or require("brain.policies.score").healer(member, facts) then
-            table.insert(team, member)
-        end
-    end
-    return party.gathered(snap, facts, team, maps, spot, hunting)
+    return party.gathered(snap, facts, party.members(snap), maps, spot, hunting) and
+        (hunting ~= true or muster.ready(snap, facts))
 end
 
 -- The vanguard does not judge the crew ready to go in: the leader does, and orders the crossing by moving the rally
@@ -730,10 +728,19 @@ local kept = tree.node("keep_together", function(snap, facts)
     return maneuver ~= nil and (maneuver.steps or 0) == 0 and blow or found
 end)
 
+local mustering = choose({
+    when(muster.thirsts, choose({
+        when(muster.dry, act("REST", muster.sip, "muster_sip")),
+        restore.guarded(act("REST", charge_up, "muster_charge")),
+    })),
+    act("AID", muster.heal, "muster_heal"),
+}, "muster")
+
 local on_ground = choose({
     when(recharges, restore.guarded(act("REST", recharge, "recharge"))),
     act("FIELD", occupied(free_member), "free_member"),
     act("FIELD", occupied(strike), "strike"),
+    mustering,
     when(several, choose({
         when(together.grouped, choose({
             when(not_vanguard, together.advance),

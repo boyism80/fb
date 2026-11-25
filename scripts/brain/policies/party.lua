@@ -309,6 +309,7 @@ function M.profile(snap, query, decision)
             { map = snap.record.death.map, at = snap.now - (snap.record.death.age or 0) * 1000 } or nil,
         raising   = grouped and require("brain.policies.raise").promise(snap, query) or nil,
         going     = going(snap, decision),
+        leg       = grouped and snap.record.memory.leg ~= nil and snap.record.memory.leg.map or nil,
         heading   = decision ~= nil and decision.kind == ACTION.MOVE and decision.dest ~= nil and
             (decision.dest.maps or { decision.dest.map }) or nil,
         arrives   = arrival(snap, query, decision),

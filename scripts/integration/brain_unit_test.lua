@@ -479,6 +479,86 @@ local function crowded(who, spots)
     return tostring(best and best.key), best ~= nil and #(best.extra or {}) or -1
 end
 
+local function mustered(who, part, mana, dosed)
+    battle.forget()
+    party.forget()
+    decide.forget()
+    local muster = require("brain.tasks.muster")
+    muster.forget()
+    local lead, seen = state("warrior4")
+    local poets      = { (state("poet4")), (state("poet4b")) }
+    local team       = { lead, poets[1], poets[2] }
+    local names      = { lead.self.name, poets[1].self.name, poets[2].self.name }
+    lead.self.hp     = math.floor(lead.self.max_hp * part)
+    lead.world.map   = 1576
+    local exit       = seen.route({ 1577 }).path[1]
+    local spots      = {}
+    for dx = -3, 3 do
+        for dy = -3, 3 do
+            local walk = seen.steps(1576, exit.x + dx, exit.y + dy, { { x = exit.x, y = exit.y, range = 0 } })[1]
+            if type(walk) == "number" and walk >= 1 and walk <= 3 then
+                table.insert(spots, { x = exit.x + dx, y = exit.y + dy, walk = walk })
+            end
+        end
+    end
+    table.sort(spots, function(left, right)
+        return left.walk < right.walk
+    end)
+    local mates = {}
+    for index, member in ipairs(team) do
+        member.world.map, member.world.x, member.world.y = 1576, spots[index].x, spots[index].y
+        member.world.mobs, member.world.occupied         = {}, {}
+        member.buffs                                     = buffed(member)
+        member.group                                     = names
+        member.leader                                    = lead.self.name
+        member.record.memory.commit                      = "흉노족5-"
+        mates[member.self.name]                          = { oid = 9000 + index, x = member.world.x, y = member.world.y, percent = 100 }
+    end
+    for _, poet in ipairs(poets) do
+        poet.self.mp = math.floor(poet.self.max_mp * mana)
+        if dosed == false then
+            poet.bag = { items = {}, used = 0, capacity = poet.bag.capacity }
+        end
+    end
+    local views            = { seen, facts.bind(select(2, shared()), poets[1]), facts.bind(select(2, shared()), poets[2]) }
+    local idle             = { task = "FIELD", kind = ACTION.HOLD }
+    lead.party             = { party.profile(poets[1], views[2], idle), party.profile(poets[2], views[3], idle) }
+    local plan             = party.plan(lead, seen)
+    lead.record.memory.leg = { name = plan.name, map = 1577 }
+    local me, bound        = lead, seen
+    if who == "poet" then
+        me = {}
+        for key, entry in pairs(poets[1]) do
+            me[key] = entry
+        end
+        bound                = facts.bind(select(2, shared()), me)
+        me.party             = { party.profile(lead, seen, idle), party.profile(poets[2], views[3], idle) }
+        me.party[1].plan     = plan
+        me.party[1].vanguard = lead.self.name
+    end
+    bound.ally = function(asked)
+        return mates[asked]
+    end
+    local hunt = require("brain.trees.hunt")
+    muster.ready(me, bound)
+    local early       = require("brain.tree").run(hunt, me, bound)
+    local held        = early == nil or early.action == nil or early.action.dest == nil or early.action.dest.maps == nil
+    me.now            = me.now + 10000
+    local found, path = require("brain.tree").run(hunt, me, bound)
+    local dest        = found ~= nil and found.action ~= nil and found.action.dest or nil
+    local heal        = muster.heal(me, bound)
+    return {
+        ready   = muster.ready(me, bound),
+        held    = held,
+        crossed = dest ~= nil and dest.maps ~= nil and dest.maps[1] or nil,
+        path    = type(path) == "table" and table.concat(path, ">") or "",
+        thirsts = muster.thirsts(me, bound),
+        dry     = muster.thirsts(me, bound) and muster.dry(me),
+        heal    = heal ~= nil and heal.key or nil,
+        aimed   = heal ~= nil and heal.oid == mates[lead.self.name].oid,
+    }
+end
+
 local function pouring(poet, striker, mine, theirs)
     party.forget()
     decide.forget()
@@ -3106,6 +3186,36 @@ test_suite {
                         local alone       = crowded("warrior4", { { "흉노평민", 1, 0 } })
                         return wide == "극'백호참" and cone == 5 and round == "혈겁만파" and held == 7 and alone == "백호참",
                             string.format("wide=%s/%d round=%s/%d alone=%s", wide, cone, round, held, alone)
+                    end),
+                    case("a 검성 short of hp is filled by its 진선 at the way to the next floor, and leads them over a cast after", function()
+                        local short = mustered("lead", 0.54, 1, true)
+                        local poet  = mustered("poet", 0.54, 1, true)
+                        local full  = mustered("lead", 1, 1, true)
+                        return short.ready == false and short.crossed == nil and poet.heal ~= nil and poet.aimed and
+                            full.ready and full.held and full.crossed == 1577,
+                            string.format("short=%s/%s poet=%s/%s full=%s/%s/%s", tostring(short.ready),
+                                tostring(short.crossed), tostring(poet.heal), tostring(poet.aimed), tostring(full.ready),
+                                tostring(full.held), tostring(full.crossed))
+                    end),
+                    case("진선 short of mana charge at the way to the next floor while their 검성 waits for them", function()
+                        local lead  = mustered("lead", 1, 0.02, true)
+                        local poet  = mustered("poet", 1, 0.02, true)
+                        local empty = mustered("poet", 1, 0, true)
+                        local full  = mustered("poet", 1, 1, true)
+                        return lead.ready == false and lead.crossed == nil and
+                            string.find(lead.path, "next_floor", 1, true) ~= nil and
+                            poet.thirsts and poet.dry == false and empty.thirsts and empty.dry and full.thirsts == false and
+                            full.heal == nil,
+                            string.format("lead=%s/%s/%s poet=%s/%s empty=%s/%s full=%s/%s", tostring(lead.ready),
+                                tostring(lead.crossed), lead.path, tostring(poet.thirsts), tostring(poet.dry),
+                                tostring(empty.thirsts), tostring(empty.dry), tostring(full.thirsts), tostring(full.heal))
+                    end),
+                    case("a crew with nothing to fill itself with at the way to its next floor is as ready as it gets", function()
+                        local bare = mustered("lead", 0.54, 0, false)
+                        local poet = mustered("poet", 0.54, 0, false)
+                        return bare.ready and bare.heal == nil and poet.thirsts == false and poet.heal == nil,
+                            string.format("bare=%s/%s poet=%s/%s", tostring(bare.ready), tostring(bare.heal),
+                                tostring(poet.thirsts), tostring(poet.heal))
                     end),
                     case("a member does not wait beside a crewmate across the two-wide way to a door", function()
                         local together = require("brain.trees.together")
