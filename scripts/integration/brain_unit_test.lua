@@ -482,7 +482,7 @@ local function crowded(who, spots, tune)
     return tostring(best and best.key), best ~= nil and #(best.extra or {}) or -1, best
 end
 
-local function covering(comers, pocket, blocked, mana, beneath)
+local function covering(comers, pocket, blocked, mana, beneath, kind, beside, extra)
     battle.forget()
     party.forget()
     decide.forget()
@@ -494,6 +494,9 @@ local function covering(comers, pocket, blocked, mana, beneath)
     lead.world.map   = 1576
     local ox, oy     = open_ground(seen, 1576)
     local spots      = { { ox + 12, oy + 6 }, { ox + 6, oy + 6 }, { ox + 12, oy + 8 } }
+    if extra ~= nil and extra.spot ~= nil then
+        spots[2] = { spots[1][1] + extra.spot[1], spots[1][2] + extra.spot[2] }
+    end
     for index, member in ipairs(team) do
         member.world.map, member.world.x, member.world.y = 1576, spots[index][1], spots[index][2]
         member.world.mobs, member.world.occupied         = {}, {}
@@ -521,13 +524,26 @@ local function covering(comers, pocket, blocked, mana, beneath)
     me.world.mobs     = {}
     me.world.occupied = {}
     for index = 1, comers do
-        local mob  = mob_named("흉노평민", me.world.x - (pocket and 1 or 2) - index, me.world.y + (pocket and 0 or index % 2),
+        local mob  = mob_named(kind or "흉노평민", me.world.x - (pocket and 1 or 2) - index,
+            me.world.y + (pocket and 0 or index % 2),
             500 + index)
         mob.attack = "AGGRESSIVE"
         table.insert(me.world.mobs, mob)
     end
     if beneath then
         table.insert(me.world.mobs, mob_named("흉노평민", me.world.x, me.world.y, 599))
+    end
+    for index = 1, beside or 0 do
+        local side = ({ { 1, 0 }, { 0, 1 }, { 0, -1 } })[index]
+        local mob  = mob_named(kind or "흉노평민", me.world.x + side[1], me.world.y + side[2], 550 + index)
+        mob.attack = "AGGRESSIVE"
+        table.insert(me.world.mobs, mob)
+    end
+    for index = 1, extra ~= nil and extra.lead or 0 do
+        local spot = ({ { 3, -1 }, { 4, 0 }, { 1, -3 }, { 2, -3 } })[index]
+        local mob  = mob_named(kind or "흉노평민", lead.world.x + spot[1], lead.world.y + spot[2], 570 + index)
+        mob.attack = "AGGRESSIVE"
+        table.insert(me.world.mobs, mob)
     end
     for _, mob in ipairs(me.world.mobs) do
         table.insert(me.world.occupied, { x = mob.x, y = mob.y })
@@ -3401,10 +3417,114 @@ test_suite {
                         local open       = covering(6, false, false)
                         local none       = covering(0, true, false)
                         local dry, short = covering(6, true, false, 0.00005)
-                        return many > 0 and cast and few < 0 and open == -math.huge and none == -math.huge and dry > 0 and
+                        return many > 0 and cast and few < 0 and open > 0 and none == -math.huge and dry > 0 and
                             short == false,
                             string.format("many=%.0f/%s few=%.0f open=%s none=%s dry=%.0f/%s", many, tostring(cast), few,
                                 tostring(open), tostring(none), dry, tostring(short))
+                    end),
+                    case("a 진선 casts 차폐 ahead of six 흉노전사 that come for it with room to step off, at its full mana as at a quarter of it, and not ahead of two", function()
+                        local ahead, cast = covering(6, false, false, 0.25, nil, "흉노전사")
+                        local few         = covering(2, false, false, 0.25, nil, "흉노전사")
+                        local full        = covering(6, false, false, nil, nil, "흉노전사")
+                        return ahead > 0 and cast and few < 0 and full > 0,
+                            string.format("ahead=%.0f/%s few=%s full=%s", ahead, tostring(cast), tostring(few),
+                                tostring(full))
+                    end),
+                    case("a 도사 short of mana on 24,7 of 사마귀굴 414 casts no 차폐 at the mobs behind the walls west of it, 45 steps and more by the way round", function()
+                        battle.forget()
+                        party.forget()
+                        decide.forget()
+                        local cover      = require("brain.tasks.cover")
+                        local lead, seen = state("warrior63")
+                        local poet       = (state("poet65"))
+                        local rogue      = (state("rogue50"))
+                        local team       = { lead, poet, rogue }
+                        local names      = { lead.self.name, poet.self.name, rogue.self.name }
+                        local spots      = { { 23, 4 }, { 24, 7 }, { 23, 5 } }
+                        for index, member in ipairs(team) do
+                            member.world.map, member.world.x, member.world.y = 414, spots[index][1], spots[index][2]
+                            member.world.mobs, member.world.occupied         = {}, {}
+                            member.buffs                                     = buffed(member)
+                            member.group                                     = names
+                            member.leader                                    = lead.self.name
+                            member.record.memory.commit                      = "사마귀굴"
+                        end
+                        poet.self.mp = 339
+                        local views  = { seen, facts.bind(select(2, shared()), poet), facts.bind(select(2, shared()),
+                            rogue) }
+                        local idle   = { task = "FIELD", kind = ACTION.HOLD }
+                        lead.party   = { party.profile(poet, views[2], idle), party.profile(rogue, views[3], idle) }
+                        local plan   = party.plan(lead, seen)
+                        local me     = {}
+                        for key, entry in pairs(poet) do
+                            me[key] = entry
+                        end
+                        local bound          = facts.bind(select(2, shared()), me)
+                        me.party             = { party.profile(lead, seen, idle), party.profile(rogue, views[3], idle) }
+                        me.party[1].plan     = plan
+                        me.party[1].vanguard = lead.self.name
+                        me.world.mobs        = {}
+                        me.world.occupied    = {}
+                        for index, spot in ipairs({ { "거미", 23, 14 }, { "거미", 17, 6 }, { "거미", 16, 5 }, { "거미랑", 21, 12 },
+                            { "거미", 22, 11 }, { "거미", 23, 13 }, { "거미", 22, 14 }, { "거미", 18, 9 }, { "거미랑", 20, 11 },
+                            { "거미랑", 19, 10 }, { "사마귀", 23, 12 }, { "사마귀", 19, 11 }, { "사마귀", 22, 12 }, { "사마귀랑", 17, 7 },
+                            { "사마귀랑", 16, 7 }, { "사마귀랑", 17, 5 }, { "사마귀랑", 16, 14 } }) do
+                            local mob  = mob_named(spot[1], spot[2], spot[3], 700 + index)
+                            mob.attack = "AGGRESSIVE"
+                            table.insert(me.world.mobs, mob)
+                            table.insert(me.world.occupied, { x = mob.x, y = mob.y })
+                        end
+                        local worth = cover.worth(me, bound)
+                        return plan ~= nil and worth == -math.huge,
+                            string.format("plan=%s worth=%s", tostring(plan ~= nil), tostring(worth))
+                    end),
+                    case("a 진선 with two 흉노전사 beside it already casts no 차폐 ahead of six more that come for it, as it does with none beside it", function()
+                        local free = covering(6, false, false, nil, nil, "흉노전사")
+                        local held = covering(6, false, false, nil, nil, "흉노전사", 2)
+                        return free > 0 and held < 0, string.format("free=%.0f held=%s", free, tostring(held))
+                    end),
+                    case("a 진선 diagonal to its 검성 weighs 차폐 by the blows the two tiles they share spare the 검성 of four 흉노전사 coming for it, one straight beside it by none", function()
+                        local function worth(spot, lead)
+                            return (covering(6, false, false, nil, nil, "흉노전사", nil, { spot = spot, lead = lead }))
+                        end
+                        local diagonal, straight = worth({ -1, 1 }, 4) - worth({ -1, 1 }, 0),
+                            worth({ -1, 0 }, 4) - worth({ -1, 0 }, 0)
+                        return diagonal > 0 and diagonal > straight,
+                            string.format("diagonal=%.0f straight=%.0f", diagonal, straight)
+                    end),
+                    case("a 도적 whose walk stops at its 도사 under 차폐 is given no plan, and one that has the 도사 step aside without it", function()
+                        local traffic = require("brain.policies.traffic")
+                        local function planned(covered)
+                            party.forget()
+                            local snap, bound                          = state("rogue50")
+                            local poet, pb                             = state("poet65")
+                            snap.world.map, snap.world.x, snap.world.y = 416, 15, 13
+                            poet.world.map, poet.world.x, poet.world.y = 416, 16, 13
+                            poet.world.mobs, poet.world.occupied       = {}, {}
+                            if covered then
+                                poet.buffs = { "차폐" }
+                            end
+                            snap.world.mobs     = { mob_named("사마귀랑", 16, 14, 53) }
+                            snap.world.occupied = { { x = 16, y = 14 }, { x = 16, y = 13 } }
+                            snap.group          = { snap.self.name, poet.self.name }
+                            snap.leader         = snap.self.name
+                            snap.party          = { party.profile(poet, pb, nil) }
+                            bound.roster        = function()
+                                return { { name = poet.self.name, profile = snap.party[1] } }
+                            end
+                            bound.ally          = function(name)
+                                return name == poet.self.name and { oid = 9001, x = 16, y = 13, percent = 100 } or nil
+                            end
+                            local made          = traffic.untangle(nil, nil, snap, bound, { range = 1, mob = 53 },
+                                { x = 16, y = 13, gx = 16, gy = 14 })
+                            for _, name in ipairs(snap.group) do
+                                bound.direct(name, nil)
+                            end
+                            return made
+                        end
+                        local free, held = planned(false), planned(true)
+                        return free == true and held == false,
+                            string.format("free=%s held=%s", tostring(free), tostring(held))
                     end),
                     case("a 진선 standing where a crewmate's walk is stopped does not cast 차폐", function()
                         local free = covering(6, true, false)
@@ -3549,11 +3669,16 @@ test_suite {
                                 member.group                                     = names
                                 member.leader                                    = lead.self.name
                                 member.record.memory.commit                      = "흉노족5-"
-                                mates[member.self.name]                          = { oid = 9000 + index, x = member
-                                .world.x, y = member.world.y, percent = 100 }
+                                mates[member.self.name]                          = {
+                                    oid = 9000 + index,
+                                    x = member
+                                        .world.x,
+                                    y = member.world.y,
+                                    percent = 100
+                                }
                             end
                             local views            = { seen, facts.bind(select(2, shared()), poets[1]), facts.bind(
-                            select(2, shared()), poets[2]) }
+                                select(2, shared()), poets[2]) }
                             local idle             = { task = "FIELD", kind = ACTION.HOLD }
                             lead.party             = { party.profile(poets[1], views[2], idle), party.profile(poets[2],
                                 views[3], idle) }
@@ -4437,7 +4562,7 @@ test_suite {
                                     elseif action.kind == ACTION.MOVE then
                                         for name, spot in pairs(at) do
                                             clash = clash or
-                                            (name ~= who and spot.x == action.dest.x and spot.y == action.dest.y)
+                                                (name ~= who and spot.x == action.dest.x and spot.y == action.dest.y)
                                         end
                                         at[who] = { x = action.dest.x, y = action.dest.y }
                                     end
@@ -4503,7 +4628,7 @@ test_suite {
                                 id = "r",
                                 map = 22,
                                 steps = finished and { { x = 30, y = 28 }, { x = 31, y = 28 } } or
-                                { { x = 31, y = 28 }, { x = 30, y = 28 } },
+                                    { { x = 31, y = 28 }, { x = 30, y = 28 } },
                                 done = finished and 2 or 1,
                                 made = snap.now,
                                 members = members
@@ -4580,8 +4705,8 @@ test_suite {
                                             parts[right][step - 1],
                                             parts[right][step]
                                         trades           = trades or
-                                        ((a.x ~= b.x or a.y ~= b.y) and a.x == d.x and a.y == d.y and
-                                            b.x == c.x and b.y == c.y)
+                                            ((a.x ~= b.x or a.y ~= b.y) and a.x == d.x and a.y == d.y and
+                                                b.x == c.x and b.y == c.y)
                                     end
                                 end
                             end
@@ -7018,7 +7143,7 @@ test_suite {
                             snap.party              = { party.profile(lead, bound, nil) }
                             bound.ally              = function(name)
                                 return name == lead.self.name and { oid = 9101, x = lead.world.x, y = lead.world.y } or
-                                nil
+                                    nil
                             end
                             return thirst.refill(snap, bound)
                         end

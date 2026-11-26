@@ -6,6 +6,8 @@ local value    = require("brain.policies.value")
 
 local M = {}
 
+local SIDES = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }
+
 local function cover(snap)
     for _, learned in ipairs(snap.spells or {}) do
         local spell = magic.spells[learned.name]
@@ -92,23 +94,95 @@ function M.worth(snap, query)
         if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 and
             math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 and
             spacing.besets(snap, query, mob, snap.world, {}) then
+            -- The mobs beside me strike me for the whole of it: shut in with me they are stepped off no more, and the
+            -- crew that ends them at the floor's pace is not a thing to count on. Counted until the crew would have
+            -- ended them, three 진인 of a 검황 cast it again every 21s ahead of the 흉노 coming for them, one of them
+            -- under it for its last 60 decisions with two 흉노 beside it whose hp stood still for over 30s; it fled at
+            -- DOOMED, and the crew fled in each of three seeds and ended 49 mobs for 88 (offline profile wppp seeds 6-8,
+            -- 326-349s, run 20261126-110110 against 20261126-102459; user 11-26: not cast with mobs beside me already).
             local _, high = combat.spread(snap, mob)
             here          = here + 1
-            held          = held + high * ended(here) / mob.speed
+            held          = held + high * open / mob.speed
         end
     end
+    local comers = {}
+    local goals  = {}
     for _, arrival in ipairs(battle.arrivals(snap, true)) do
         local mob = arrival.mob
-        if (mob.speed or 0) > 0 and arrival.at < open and
-            math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) > 1 and
-            spacing.comes(snap, query, mob, snap.world, {}) then
+        if (mob.speed or 0) > 0 and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) > 1 then
+            local mine   = spacing.comes(snap, query, mob, snap.world, {})
+            local chaser = mine == false and party.chaser(snap, mob, snap.world) or nil
+            if mine or chaser ~= nil then
+                table.insert(comers,
+                    { mob = mob, at = arrival.at, mine = mine, chased = chaser ~= nil and chaser.name or nil })
+                table.insert(goals, { x = mob.x, y = mob.y, range = 1 })
+            end
+        end
+    end
+    -- A mob that comes for me is beside me by its walk, not by the tiles between us, and one with no way to me never
+    -- is. With every mob in sight that would come for any of us counted by the tiles between, a 도사 on 24,7 of
+    -- 사마귀굴 414 cast 차폐 six times on end, every 21s, at 17 mobs six to nine tiles off behind the walls west of it,
+    -- 45 to 60 steps by the way round, its 전사 and 도적 standing by it (offline profile trio seed 6, 245-351s, run
+    -- 20261126-100424; user 11-26: only the mobs that come for me count).
+    local walks = #goals > 0 and query.steps ~= nil and
+        query.steps(snap.world.map, snap.world.x, snap.world.y, goals, nil, true) or {}
+    for index, comer in ipairs(comers) do
+        local walk = walks[index]
+        comer.at   = walk == false and math.huge or math.max(comer.at, (walk or 0) * comer.mob.speed)
+    end
+    table.sort(comers, function(left, right)
+        return left.at < right.at
+    end)
+    local blows = {}
+    local crowd = 0
+    for _, comer in ipairs(comers) do
+        local mob = comer.mob
+        if comer.at < open and comer.mine == false then
+            crowd = crowd + 1
+        elseif comer.at < open then
             local _, high   = combat.spread(snap, mob)
-            local reach     = arrival.at + combat.kiting(snap, query, mob)
+            local reach     = comer.at + combat.kiting(snap, query, mob)
             here            = here + 1
             kept            = kept + high * math.max(0, ended(here) - reach) / mob.speed
             coming[mob.oid] = ended(here) > reach and "strikes" or "ended"
+            table.insert(blows, high * math.max(0, ended(here) - comer.at) / mob.speed)
         end
     end
+    -- Ahead of the blows it is cast for what those mobs, as many as I have free sides, would deal from when they stand
+    -- beside me until the crew ends them, whatever of it my mana would heal off: a blow not taken is never worse than
+    -- one healed (user 11-26: where the mobs that come for me threaten me and the fight lasts the 21s or more it is
+    -- cast whatever my mana, as fewer blows from the start cost nothing). The fight that lasts by me is all of ours, the
+    -- mobs that come for my crewmates too, as the crew stays by me (below); where it ends sooner the crew waits out the
+    -- rest of the 21s, and that wait is the price.
+    local taken = {}
+    for _, tile in ipairs(snap.world.occupied or {}) do
+        taken[tile.x .. "," .. tile.y] = true
+    end
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x ~= nil then
+            taken[mob.x .. "," .. mob.y] = true
+        end
+    end
+    for _, member in ipairs(party.members(snap)) do
+        if member.world.map == snap.world.map and member.world.x ~= nil then
+            taken[member.world.x .. "," .. member.world.y] = true
+        end
+    end
+    local free = 0
+    for _, side in ipairs(SIDES) do
+        local x, y = snap.world.x + side[1], snap.world.y + side[2]
+        if taken[x .. "," .. y] == nil and (query.floor == nil or query.floor(snap.world.map, x, y)) then
+            free = free + 1
+        end
+    end
+    table.sort(blows, function(left, right)
+        return left > right
+    end)
+    local dealt = 0
+    for index = 1, math.min(free, #blows) do
+        dealt = dealt + blows[index]
+    end
+    kept = math.max(kept, dealt)
     if kept <= 0 then
         return -math.huge
     end
@@ -135,8 +209,45 @@ function M.worth(snap, query)
     if held > 0 then
         cost = cost + stays * death + math.min(snap.self.hp, held) * point
     end
-    local stay = pace > 0 and math.min(open, here * each) or 0
-    return gain - cost - (open - stay) / 1000 * worth.value * (#party.members(snap) + 1)
+    local stay   = pace > 0 and math.min(open, (here + crowd) * each) or 0
+    -- The tiles beside me are shut to the mobs, and those of them that are beside a crewmate striking at arm's length
+    -- too take none of the mobs that come for it: as many of those stand beside it as it has sides left open, and the
+    -- blows of the rest are spared it while the fight lasts by me. It is added to a cover worth weighing for the mobs
+    -- that come for me, never its reason (user 11-26: the four tiles help the striker too, as a bonus; that the fight
+    -- lasts and a blow is a great one must hold all the same). A 진선 diagonal to its 검성 with four 흉노전사 coming
+    -- for the 검성 gains by them over one straight beside it, and the same with none coming for it (brain unit test).
+    local score  = require("brain.policies.score")
+    local spared = 0
+    for _, member in ipairs(party.members(snap)) do
+        if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and
+            score.melee(member, query) then
+            local sides, shut = 0, 0
+            for _, side in ipairs(SIDES) do
+                local x, y = member.world.x + side[1], member.world.y + side[2]
+                if taken[x .. "," .. y] == nil and (x ~= snap.world.x or y ~= snap.world.y) and
+                    (query.floor == nil or query.floor(snap.world.map, x, y)) then
+                    sides = sides + 1
+                    shut  = shut + (math.abs(x - snap.world.x) + math.abs(y - snap.world.y) == 1 and 1 or 0)
+                end
+            end
+            local blows = {}
+            for _, comer in ipairs(comers) do
+                if comer.chased == member.self.name and comer.at < stay then
+                    local _, high = combat.spread(member, comer.mob)
+                    table.insert(blows, high * (stay - comer.at) / comer.mob.speed)
+                end
+            end
+            table.sort(blows, function(left, right)
+                return left > right
+            end)
+            local shed = 0
+            for index = sides - shut + 1, math.min(sides, #blows) do
+                shed = shed + blows[index]
+            end
+            spared = spared + math.min(member.self.hp or 0, shed)
+        end
+    end
+    return gain + spared * point - cost - (open - stay) / 1000 * worth.value * (#party.members(snap) + 1)
 end
 
 return M

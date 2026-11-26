@@ -58,6 +58,19 @@ end
 -- that struck back on its turn kept its crew waiting for up to 18% of a poet's time (online runs of 20261116); the
 -- plan then ended by its time, 0.75s a step from when it was made (user 11-24), and a bot struck on its turn has since
 -- walked its step first (fight, plan_step).
+-- A crewmate under 차폐 walks no step until it is over (tree rooted), so it is no bot of a plan and its tile is shut
+-- as a wall's: planned for as the others are, it called the plan off on its turn and my walk asked for the next one,
+-- 61 plans of 549 so ended in 24 8-minute seeds (offline profile trio, run 20261126-091806).
+local function rooted(profile)
+    for _, name in ipairs(type(profile) == "table" and profile.buffs or {}) do
+        local spell = magic.spells[name]
+        if spell ~= nil and spell.trigger == "COVER" then
+            return true
+        end
+    end
+    return false
+end
+
 local function engaged(query, snap, name)
     local plan = query.directed(name)
     return type(plan) == "table" and plan.map == snap.world.map
@@ -238,8 +251,14 @@ function M.untangle(brain, bot, snap, query, destination, event, since)
     local taken  = { [snap.world.x .. "," .. snap.world.y] = true }
     local held   = false
     local stood  = {}
+    local bound  = {}
     local function join(name, at, going, profile)
         if listed[name] ~= nil or at == nil or at.x == nil or math.abs(at.x - event.x) + math.abs(at.y - event.y) > radius then
+            return
+        end
+        if name ~= snap.self.name and rooted(profile) then
+            listed[name] = true
+            table.insert(bound, { x = at.x, y = at.y })
             return
         end
         local stopper = at.x == event.x and at.y == event.y and (destination.placed ~= true or destination.mob ~= nil)
@@ -300,6 +319,12 @@ function M.untangle(brain, bot, snap, query, destination, event, since)
         if taken[tile.x .. "," .. tile.y] == nil and shut[tile.x .. "," .. tile.y] == nil then
             shut[tile.x .. "," .. tile.y] = true
             table.insert(blocked, { x = tile.x, y = tile.y })
+        end
+    end
+    for _, tile in ipairs(bound) do
+        if shut[tile.x .. "," .. tile.y] == nil then
+            shut[tile.x .. "," .. tile.y] = true
+            table.insert(blocked, tile)
         end
     end
     local fixed = { table.unpack(blocked) }
