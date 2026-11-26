@@ -406,8 +406,9 @@ return {
             end
             local parts = {}
             for _, other in ipairs(actor.session.actors) do
-                table.insert(parts, table.concat({ other.active.map.id, other.me.x, other.me.y, other.me.hp, other.me.mp,
-                    other.me.stats.kills or 0, other.me.exp or 0 }, "|"))
+                table.insert(parts, table.concat(
+                    { other.active.map.id, other.me.x, other.me.y, other.me.hp, other.me.mp,
+                        other.me.stats.kills or 0, other.me.exp or 0 }, "|"))
             end
             local here = table.concat(parts, "/")
             local seen = c.shared

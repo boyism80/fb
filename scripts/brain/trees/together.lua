@@ -802,7 +802,8 @@ end
 local function plan_spared(snap, facts, step)
     local aid    = require("brain.tasks.aid")
     local worth  = require("brain.policies.value").baseline(snap, facts)
-    local moved  = setmetatable({ world = { map = snap.world.map, x = step.dest.x, y = step.dest.y } }, { __index = snap })
+    local moved  = setmetatable({ world = { map = snap.world.map, x = step.dest.x, y = step.dest.y } },
+        { __index = snap })
     local spared = aid.risk(snap, snap, snap.self.hp) - aid.risk(snap, moved, snap.self.hp)
     return spared * party.death(snap, facts, snap, worth)
 end

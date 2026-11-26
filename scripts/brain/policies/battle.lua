@@ -1225,7 +1225,7 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
             volley      = volley + drawn[index].blow
             local cover = hp + escort.ready(crew, drawn[index].wait)
             worst       = volley > 0 and math.max(worst, math.max(0, math.min(1, (2 * volley - cover) / volley))) or
-            worst
+                worst
         end
         p_die = 1 - (1 - p_die) * (1 - worst)
     end

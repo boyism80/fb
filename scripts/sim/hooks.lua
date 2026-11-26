@@ -171,10 +171,10 @@ function M.build(asked, added)
     for _, wanted in ipairs(wants) do
         local hook = known[wanted.name]
         if hook == nil then
-            hook = { name = wanted.name, on = "decide", custom = true }
+            hook                = { name = wanted.name, on = "decide", custom = true }
             local test, problem = load("return " .. tostring(wanted.when), "hook " .. tostring(wanted.name), "t", env)
-            hook.problem = test == nil and tostring(problem) or nil
-            hook.when    = function(context, state)
+            hook.problem        = test == nil and tostring(problem) or nil
+            hook.when           = function(context, state)
                 current.actor, current.state, current.now = context.actor, state, context.now
                 local view                                = context.view()
                 env.me, env.crew, env.mobs                = view.me, view.crew, view.mobs
@@ -214,20 +214,20 @@ local function listed(actor)
 end
 
 local function run(actor, hook, context)
-    local hooked     = actor.hooked
-    local state      = hooked.states[hook.name]
+    local hooked = actor.hooked
+    local state  = hooked.states[hook.name]
     if state == nil then
-        state                     = { fired = {} }
+        state                    = { fired = {} }
         hooked.states[hook.name] = state
     end
-    local session    = actor.session
-    session.hooked   = session.hooked or { off = {}, shared = {} }
+    local session  = actor.session
+    session.hooked = session.hooked or { off = {}, shared = {} }
     if session.hooked.off[hook.name] then
         return
     end
-    context.shared                    = session.hooked.shared[hook.name] or {}
+    context.shared                   = session.hooked.shared[hook.name] or {}
     session.hooked.shared[hook.name] = context.shared
-    local ok, active, detail          = true, nil, nil
+    local ok, active, detail         = true, nil, nil
     if hook.problem ~= nil then
         ok, active = false, hook.problem
     else

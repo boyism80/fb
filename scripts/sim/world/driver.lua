@@ -451,8 +451,13 @@ function Actor:fire(name, hook, context, problem)
         local offers = {}
         for index = 1, math.min(#rows, hooks.OFFERS) do
             table.insert(offers,
-                { path = rows[index].path, task = rows[index].task, action = rows[index].action, value = rows[index]
-                .value })
+                {
+                    path = rows[index].path,
+                    task = rows[index].task,
+                    action = rows[index].action,
+                    value = rows[index]
+                        .value
+                })
         end
         session.scenes = (session.scenes or 0) + 1
         local file     = io.open(options.scenes, "a")
