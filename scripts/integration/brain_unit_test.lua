@@ -3421,6 +3421,122 @@ test_suite {
                             string.format("bare=%s/%s poet=%s/%s", tostring(bare.ready), tostring(bare.heal),
                                 tostring(poet.thirsts), tostring(poet.heal))
                     end),
+                    case("a 검성 waiting at the way to its next floor for a 진선 nine steps off tells its wait, and the 진선 walks to it", function()
+                        local function waited(who, told)
+                            battle.forget()
+                            party.forget()
+                            decide.forget()
+                            local muster = require("brain.tasks.muster")
+                            muster.forget()
+                            local lead, seen = state("warrior4")
+                            local poets      = { (state("poet4")), (state("poet4b")) }
+                            local team       = { lead, poets[1], poets[2] }
+                            local names      = { lead.self.name, poets[1].self.name, poets[2].self.name }
+                            lead.world.map   = 1576
+                            local exit       = seen.route({ 1577 }).path[1]
+                            local near, far  = {}, nil
+                            for dx = -3, 3 do
+                                for dy = -3, 3 do
+                                    local walk = seen.steps(1576, exit.x + dx, exit.y + dy,
+                                        { { x = exit.x, y = exit.y, range = 0 } })[1]
+                                    if type(walk) == "number" and walk >= 1 and walk <= 3 then
+                                        table.insert(near, { x = exit.x + dx, y = exit.y + dy, walk = walk })
+                                    end
+                                end
+                            end
+                            table.sort(near, function(left, right)
+                                return left.walk < right.walk
+                            end)
+                            for dx = -12, 12 do
+                                for dy = -12, 12 do
+                                    local x, y = near[1].x + dx, near[1].y + dy
+                                    local walk = x >= 0 and y >= 0 and
+                                        seen.steps(1576, near[1].x, near[1].y, { { x = x, y = y, range = 0 } })[1] or nil
+                                    if type(walk) == "number" and walk >= 9 and (far == nil or walk < far.walk) then
+                                        far = { x = x, y = y, walk = walk }
+                                    end
+                                end
+                            end
+                            if far == nil or #near < 2 then
+                                return { path = "no tile: " .. tostring(far ~= nil) .. "/" .. #near, lead = {} }
+                            end
+                            local spots = { near[1], near[2], far }
+                            local mates = {}
+                            for index, member in ipairs(team) do
+                                member.world.map, member.world.x, member.world.y = 1576, spots[index].x, spots[index].y
+                                member.world.mobs, member.world.occupied         = {}, {}
+                                member.buffs                                     = buffed(member)
+                                member.group                                     = names
+                                member.leader                                    = lead.self.name
+                                member.record.memory.commit                      = "흉노족5-"
+                                mates[member.self.name]                          = { oid = 9000 + index, x = member
+                                .world.x, y = member.world.y, percent = 100 }
+                            end
+                            local views            = { seen, facts.bind(select(2, shared()), poets[1]), facts.bind(
+                            select(2, shared()), poets[2]) }
+                            local idle             = { task = "FIELD", kind = ACTION.HOLD }
+                            lead.party             = { party.profile(poets[1], views[2], idle), party.profile(poets[2],
+                                views[3], idle) }
+                            local plan             = party.plan(lead, seen)
+                            lead.record.memory.leg = { name = plan.name, map = 1577 }
+                            local me, bound        = lead, seen
+                            if who == "poet" then
+                                me = {}
+                                for key, entry in pairs(poets[2]) do
+                                    me[key] = entry
+                                end
+                                bound                = facts.bind(select(2, shared()), me)
+                                me.party             = {
+                                    party.profile(lead, seen,
+                                        { task = "FIELD", kind = ACTION.HOLD, gathering = told or nil }),
+                                    party.profile(poets[1], views[2], idle)
+                                }
+                                me.party[1].plan     = plan
+                                me.party[1].vanguard = lead.self.name
+                            end
+                            bound.ally = function(asked)
+                                return mates[asked]
+                            end
+                            local walked = who == "poet" and require("brain.trees.together").advance or
+                                require("brain.trees.hunt")
+                            if who == "lead" then
+                                muster.ready(me, bound)
+                                require("brain.tree").run(walked, me, bound)
+                                me.now = me.now + 10000
+                            end
+                            local found, path = require("brain.tree").run(walked, me, bound)
+                            local action      = found ~= nil and found.action or {}
+                            for _ = 1, 3 do
+                                if who == "lead" and action.kind == ACTION.MOVE and action.dest ~= nil and action.dest.x ~= nil and
+                                    action.dest.maps == nil then
+                                    me.world.x, me.world.y = action.dest.x, action.dest.y
+                                    mates[me.self.name].x  = action.dest.x
+                                    mates[me.self.name].y  = action.dest.y
+                                    found, path            = require("brain.tree").run(walked, me, bound)
+                                    action                 = found ~= nil and found.action or {}
+                                end
+                            end
+                            return {
+                                kind    = action.kind,
+                                leashed = action.leashed,
+                                told    = action.gathering,
+                                dest    = action.dest,
+                                path    = type(path) == "table" and table.concat(path, ">") or "",
+                                lead    = { x = lead.world.x, y = lead.world.y },
+                            }
+                        end
+                        local lead  = waited("lead")
+                        local stays = waited("poet", false)
+                        local comes = waited("poet", true)
+                        return lead.kind == ACTION.HOLD and lead.told == true and lead.leashed == nil and
+                            string.find(stays.path, "close_in", 1, true) == nil and
+                            comes.kind == ACTION.MOVE and comes.dest ~= nil and comes.dest.x == comes.lead.x and
+                            comes.dest.y == comes.lead.y,
+                            string.format("lead=%s/%s/%s stays=%s/%s comes=%s/%s/%s", tostring(lead.kind),
+                                tostring(lead.told),
+                                lead.path, tostring(stays.kind), stays.path, tostring(comes.kind),
+                                tostring(comes.dest ~= nil and comes.dest.x), comes.path)
+                    end),
                     case("a member does not wait beside a crewmate across the two-wide way to a door", function()
                         local together = require("brain.trees.together")
                         local door     = { x = 30, y = 30 }

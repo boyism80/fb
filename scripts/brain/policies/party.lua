@@ -292,6 +292,7 @@ function M.profile(snap, query, decision)
         fleeing   = grouped and snap.record.memory.fleeing or nil,
         joined    = grouped and snap.record.memory.joined or nil,
         leashed   = grouped and decision ~= nil and decision.leashed == true or nil,
+        gathering = grouped and decision ~= nil and decision.gathering == true or nil,
         looted    = snap.record.memory.looted or 0,
         task      = decision ~= nil and decision.task or nil,
         errand    = grouped and decision ~= nil and M.errands[decision.task] and decision.dest or nil,

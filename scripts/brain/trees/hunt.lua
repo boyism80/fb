@@ -130,9 +130,15 @@ local function stage(snap, facts, maps, hunting, ready)
         }
     end
     local spot = hunting == true and snap.world or exit
+    -- The wait there for the crew is told (gathering), so a crewmate farther off than gathered counts walks to where
+    -- I wait, as each member walks to the entrance coming in from outside (follow_entry): told to no one, a 도적 nine
+    -- steps from its 전사 at the way off 사마귀굴 414 waited for the 전사 to walk on while the 전사 waited for it within
+    -- eight, and the three stood 183s (offline profile trio seed 19, 297-480s, run 20261126-021227). It is its own
+    -- word, not the leash's: the leash also keeps a crewmate under blows from stepping off them (together step_off),
+    -- which a wait at the way on does not ask for.
     if ready(snap, facts, maps, { map = snap.world.map, x = spot.x, y = spot.y }, hunting) == false then
         return (hunting == true and together.to_rally(snap, facts)) or together.waiting(snap, facts, exit) or
-            { kind = ACTION.HOLD }
+            { kind = ACTION.HOLD, gathering = hunting == true or nil }
     end
     return { kind = ACTION.MOVE, dest = { maps = maps } }
 end

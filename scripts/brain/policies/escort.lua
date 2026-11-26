@@ -47,6 +47,7 @@ function M.member(profile)
         raising   = profile.raising,
         joined    = profile.joined,
         leashed   = profile.leashed,
+        gathering = profile.gathering,
         looted    = profile.looted or 0,
         healed    = profile.healed,
         landing   = profile.landing,

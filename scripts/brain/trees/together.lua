@@ -609,6 +609,11 @@ end
 
 local function close_in(snap, facts)
     local lead = waiting_lead(snap, facts)
+    if lead == nil then
+        local gathering = party.vanguard(snap, facts)
+        lead            = gathering ~= nil and gathering.gathering == true and gathering.world.map == snap.world.map and
+            gathering.world.x ~= nil and gathering or nil
+    end
     return lead ~= nil and to_vanguard(snap, facts, lead, escort.reach() - data.adjacent) or nil
 end
 
