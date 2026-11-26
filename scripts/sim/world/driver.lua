@@ -1240,15 +1240,19 @@ function Actor:attack(action)
     if maneuver.kind == MANEUVER.USE then
         event = self:consume(maneuver.item, 1) and "DONE" or "REFUSED"
     elseif maneuver.kind == MANEUVER.CAST then
-        local mp       = self.me.mp
-        local ok       = self:cast(maneuver.slot, maneuver.self and nil or action.oid, maneuver.self)
-        local _, ended = self:sighted(action.oid)
+        local mp         = self.me.mp
+        local seen       = { hp = self.me.hp, mp = self.me.mp }
+        local aimed      = self:sighted(action.oid)
+        local struck     = aimed ~= nil and { ratio = aimed.hp / aimed.max_hp } or nil
+        local ok         = self:cast(maneuver.slot, maneuver.self and nil or action.oid, maneuver.self)
+        local mob, ended = self:sighted(action.oid)
+        local target     = mob ~= nil and { ratio = mob.hp / mob.max_hp, hp = mob.data.hp } or nil
         if ended == "KILLED" then
             event = "KILLED"
         elseif ok and (self.me.mp < mp or (maneuver.cost or 0) == 0) then
-            event = "DONE"
+            event = battle.answered(action, "DONE", seen, self.me.hp, struck, target)
         else
-            event = "REFUSED"
+            event = battle.answered(action, "REFUSED", seen, self.me.hp, struck, target)
         end
     else
         event = self:engage(action.oid, maneuver.steps, maneuver.leeway, maneuver.via)

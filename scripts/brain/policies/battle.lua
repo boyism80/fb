@@ -2519,6 +2519,32 @@ end
 -- the swing is sent, which engage records: timed from the reply instead, every swing also waited the
 -- round trip (DEFEND held 1746s longer over the solo scenario), and an engage that only approached
 -- held back the next swing as if it had swung.
+-- A spell at a mob that took none of its damage was cast at no one: the server takes the mana and strikes only
+-- what stands in front, and the mob's hp bar, sent before the cast is answered, stays where it was. Taken as cast,
+-- a warrior whose skeleton had stepped off cast 건곤대나이 three times in 0.9s at full hp (online trio 113100). It is
+-- refused then, as a cast the server turned down is. Only a blow the bar would show is told so: the bar counts
+-- whole percents. A strike that took the mob's hp off its bar or its hp off mine landed, the server taking a
+-- strike's hp only once it struck, whatever my mana shows: judged by the mana alone, a strike cast as the mana a
+-- poet gave came in was refused, and so was one whose mob's bar came after the cast was answered, 11 of the 30
+-- refused at the mob beside them, and a warrior refused swung at full hp at that mob until it died (online
+-- 20261122-122910, 12 of 12 full-hp swings). The hp counts as spent when it fell nearer the strike's cost than
+-- nothing.
+function M.answered(action, event, seen, hp, struck, target)
+    if action.maneuver.kind ~= MANEUVER.CAST or action.maneuver.self == true or struck == nil or target == nil then
+        return event
+    end
+    local spell  = magic.spells[action.key] or {}
+    local cost   = (spell.hp_cost or 0) > 0 and type(spell.hp) == "function" and seen.hp ~= nil and spell.hp(seen) or 0
+    local landed = (target.ratio or 1) < (struck.ratio or 1) or (cost > 0 and (seen.hp or 0) - (hp or 0) > cost / 2)
+    if event == "REFUSED" and landed then
+        return "DONE"
+    elseif event == "DONE" and landed == false and (action.damage or 0) >= (target.hp or math.huge) / 100 then
+        return "REFUSED"
+    else
+        return event
+    end
+end
+
 function M.step(brain, bot, oid, action)
     local swing = action.maneuver.kind == MANEUVER.SWING
     local snap  = swing and snapshot.take(brain, bot) or nil
@@ -2555,26 +2581,10 @@ function M.step(brain, bot, oid, action)
     for _, mob in ipairs(brain:mobs(bot)) do
         target = mob.oid == oid and mob or target
     end
-    -- A spell at a mob that took none of its damage was cast at no one: the server takes the mana and strikes only
-    -- what stands in front, and the mob's hp bar, sent before the cast is answered, stays where it was. Taken as cast,
-    -- a warrior whose skeleton had stepped off cast 건곤대나이 three times in 0.9s at full hp (online trio 113100). It is
-    -- refused then, as a cast the server turned down is. Only a blow the bar would show is told so: the bar counts
-    -- whole percents. A strike that took the mob's hp off its bar or its hp off mine landed, the server taking a
-    -- strike's hp only once it struck, whatever my mana shows: judged by the mana alone, a strike cast as the mana a
-    -- poet gave came in was refused, and so was one whose mob's bar came after the cast was answered, 11 of the 30
-    -- refused at the mob beside them, and a warrior refused swung at full hp at that mob until it died (online
-    -- 20261122-122910, 12 of 12 full-hp swings). The hp counts as spent when it fell nearer the strike's cost than
-    -- nothing.
-    if action.maneuver.kind == MANEUVER.CAST and action.maneuver.self ~= true and struck ~= nil and target ~= nil then
-        local spell  = magic.spells[action.key] or {}
-        local cost   = (spell.hp_cost or 0) > 0 and type(spell.hp) == "function" and seen.hp ~= nil and spell.hp(seen) or
-            0
-        local landed = (target.ratio or 1) < (struck.ratio or 1) or
-            (cost > 0 and (seen.hp or 0) - (brain:observe(bot).hp or 0) > cost / 2)
-        if event.type == "REFUSED" and landed then
-            event = { type = "DONE" }
-        elseif event.type == "DONE" and landed == false and (action.damage or 0) >= (target.hp or math.huge) / 100 then
-            event = { type = "REFUSED" }
+    if action.maneuver.kind == MANEUVER.CAST then
+        local told = M.answered(action, event.type, seen, brain:observe(bot).hp, struck, target)
+        if told ~= event.type then
+            event = { type = told }
         end
     end
     if target ~= nil and target.x ~= nil and M.vault_past(brain, bot, event, target.x, target.y) then
