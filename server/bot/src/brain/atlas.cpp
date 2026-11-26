@@ -1293,14 +1293,14 @@ std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_
 
             auto next     = std::vector<std::optional<position>>(count);
             auto reserved = std::unordered_map<uint32_t, size_t>{};
-            auto standing = std::unordered_map<uint32_t, size_t>{};
+            auto standing = std::unordered_map<uint32_t, std::vector<size_t>>{};
             auto order    = std::vector<size_t>{};
             for (auto index = size_t{0}; index < count; index++)
             {
                 if (gone[index])
                     continue;
 
-                standing.insert_or_assign(key(current[index]), index);
+                standing[key(current[index])].push_back(index);
                 order.push_back(index);
             }
             auto weight = [&](size_t index) {
@@ -1328,7 +1328,9 @@ std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_
                 };
                 auto taken = [&](const position& at) {
                     auto found = standing.find(key(at));
-                    return found != standing.end() && found->second != index;
+                    return found != standing.end() && std::ranges::any_of(found->second, [index](size_t other) {
+                               return other != index;
+                           });
                 };
                 std::stable_sort(candidates.begin(),
                                  candidates.end(),
@@ -1351,17 +1353,34 @@ std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_
                 pushing.insert(index);
                 for (auto& candidate : candidates)
                 {
-                    if ((forbid.has_value() && candidate == forbid.value()) || reserved.contains(key(candidate)))
+                    if (forbid.has_value() && candidate == forbid.value())
                         continue;
 
-                    auto other = standing.find(key(candidate));
-                    if (other != standing.end() && other->second != index && pushing.contains(other->second))
+                    auto kept = reserved.find(key(candidate));
+                    if (kept != reserved.end() && (candidate != here || current[kept->second] != here))
+                        continue;
+
+                    auto found  = standing.find(key(candidate));
+                    auto others = std::vector<size_t>{};
+                    if (candidate != here && found != standing.end())
+                        others = found->second;
+
+                    if (std::ranges::any_of(others, [&pushing](size_t other) {
+                            return pushing.contains(other);
+                        }))
                         continue;
 
                     reserved.insert_or_assign(key(candidate), index);
                     next[index] = candidate;
-                    if (other != standing.end() && other->second != index && next[other->second].has_value() == false &&
-                        push(other->second, here) == false)
+
+                    auto cleared = true;
+                    for (auto other : others)
+                    {
+                        if (next[other].has_value() == false && push(other, here) == false)
+                            cleared = false;
+                    }
+
+                    if (cleared == false)
                     {
                         auto held = reserved.find(key(candidate));
                         if (held != reserved.end() && held->second == index)

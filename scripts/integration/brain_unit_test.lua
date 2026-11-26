@@ -4623,6 +4623,53 @@ test_suite {
                                 tostring(free),
                                 tostring(walks), tostring(far), tostring(walked), tostring(beside))
                     end),
+                    case("a 도적 whose walk stops at its 전사 and its 도사 standing on one tile has both step off that tile and steps onto it", function()
+                        local traffic = require("brain.policies.traffic")
+                        local function planned(first, second)
+                            party.forget()
+                            local snap, bound                          = state("rogue50")
+                            local mates                                = { first = { state(first) }, second = { state(second) } }
+                            local one, two                             = mates.first[1], mates.second[1]
+                            local spots                                = { [one.self.name] = { 16, 13 }, [two.self.name] = { 16, 13 } }
+                            snap.world.map, snap.world.x, snap.world.y = 416, 15, 13
+                            for _, mate in ipairs({ one, two }) do
+                                mate.world.map, mate.world.x, mate.world.y = 416, 16, 13
+                                mate.world.mobs, mate.world.occupied       = {}, {}
+                            end
+                            snap.world.mobs     = { mob_named("사마귀랑", 16, 14, 53) }
+                            snap.world.occupied = { { x = 16, y = 14 }, { x = 16, y = 13 } }
+                            snap.group          = { snap.self.name, one.self.name, two.self.name }
+                            snap.leader         = snap.self.name
+                            snap.party          = { party.profile(one, mates.first[2], nil), party.profile(two,
+                                mates.second[2], nil) }
+                            bound.roster        = function()
+                                return {
+                                    { name = one.self.name, profile = snap.party[1] },
+                                    { name = two.self.name, profile = snap.party[2] },
+                                }
+                            end
+                            bound.ally          = function(name)
+                                local at = spots[name]
+                                return at ~= nil and { oid = 9001, x = at[1], y = at[2], percent = 100 } or nil
+                            end
+                            local made          = traffic.untangle(nil, nil, snap, bound, { range = 1, mob = 53 },
+                                { x = 16, y = 13, gx = 16, gy = 14 })
+                            local ends          = {}
+                            for _, name in ipairs(snap.group) do
+                                local plan = bound.directed(name)
+                                local last = plan ~= nil and plan.steps[#plan.steps] or {}
+                                table.insert(ends, string.format("%s,%s", tostring(last.x), tostring(last.y)))
+                                bound.direct(name, nil)
+                            end
+                            return made == true and ends[1] == "16,13" and ends[2] ~= "16,13" and ends[3] ~= "16,13" and
+                                ends[2] ~= ends[3],
+                                string.format("made=%s 도적=%s %s=%s %s=%s", tostring(made), ends[1], first,
+                                    ends[2], second, ends[3])
+                        end
+                        local held, shown   = planned("warrior63", "poet65")
+                        local other, listed = planned("poet65", "warrior63")
+                        return held and other, shown .. " | " .. listed
+                    end),
                     case("a bot of a plan steps onto a tile a crewmate leaves at that step only once it has left", function()
                         local traffic                              = require("brain.policies.traffic")
                         local snap, bound                          = state("warrior93")
