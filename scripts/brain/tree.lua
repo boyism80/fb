@@ -32,13 +32,22 @@ local function rooted(snap)
     return require("brain.policies.combat").covered(snap) > 0
 end
 
+-- Nor is a walk of my own a proposal while a plan moves me: I keep the tile my part left me on until every bot of
+-- the plan has walked its part, and walk only the steps of the plan, or off the ground (user 11-26: the plan stops my
+-- steps and nothing else).
+local function held(snap, facts, found)
+    return found.name ~= "TRAFFIC" and found.name ~= "ESCAPE" and
+        require("brain.policies.traffic").underway(snap, facts)
+end
+
 local function action_node(name, run)
     return {
         kind = "act",
         name = name,
         run = function(snap, facts)
             local found = run(snap, facts)
-            if found ~= nil and found.action ~= nil and found.action.kind == ACTION.MOVE and rooted(snap) then
+            if found ~= nil and found.action ~= nil and found.action.kind == ACTION.MOVE and
+                (rooted(snap) or held(snap, facts, found)) then
                 return nil
             end
             return found

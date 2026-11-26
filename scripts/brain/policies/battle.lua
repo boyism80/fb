@@ -914,10 +914,13 @@ local function candidates(snap, facts, mob, state, reachable)
     end
     -- An ambush is one more blow struck on the cast's cooldown, cloaked or not: offered only under the cloak, a rogue
     -- whose 투명 a swing had spent swung on alone while the cast stood idle (online 120559).
+    -- Moved by a plan I keep the tile it has me on, and an ambush lands me off it (user 11-26: a 도적 keeping its tile
+    -- for the plan would leave it by 비영승보).
+    local kept = require("brain.policies.traffic").underway(snap, facts)
     for name, slot in pairs(known) do
         local spell   = magic.spells[name]
         local landing = spell ~= nil and spell.role == "AMBUSH" and (spell.mp or 0) <= (snap.self.mp or 0) and
-            adjacent and gated(snap, facts, mob) == false and lands(snap, facts, mob) or nil
+            kept == false and adjacent and gated(snap, facts, mob) == false and lands(snap, facts, mob) or nil
         if landing ~= nil and strands(snap, facts, mob) == false then
             add({
                 key = name,
@@ -2230,7 +2233,11 @@ function M.target(snap, facts, accept)
     end
     local paths = #goals > 0 and facts.steps ~= nil and
         facts.steps(snap.world.map, snap.world.x, snap.world.y, goals, nil, true) or {}
-    local stuck = terrain.jammed(snap, facts)
+    -- Moved by a plan I walk only its steps (tree held), and a strike walked up to is a walk of my own: keeping 16,13 of
+    -- 사마귀굴 416 for a plan, a 전사 left it for 16,14 by the swing it walked up to a 거미랑 with, and the plan was
+    -- called off (offline profile trio seed 16, 389.95s, run 20261126-083130; user 11-26: the plan stops my steps and
+    -- nothing else).
+    local stuck = terrain.jammed(snap, facts) or require("brain.policies.traffic").underway(snap, facts)
     for index, entry in ipairs(near) do
         local steps     = paths[index]
         entry.steps     = type(steps) == "number" and steps or math.max(0, entry.distance - 1)

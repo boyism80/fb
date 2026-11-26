@@ -2725,33 +2725,60 @@ test_suite {
                                 tostring(last.y),
                                 #mine.steps, #theirs.steps)
                     end),
-                    case("a plan is dropped once the time its steps take is over, and kept until then", function()
+                    case("a plan is kept however long its steps take, and a step failed since it was made calls it off for every bot of it", function()
                         local traffic = require("brain.policies.traffic")
-                        local function kept(age)
+                        local function kept(age, failed)
                             local snap, bound                          = state("warrior93")
                             local me                                   = snap.self.name
+                            local others                               = { "plan-second", "plan-third" }
                             snap.world.map, snap.world.x, snap.world.y = 22, 31, 28
-                            snap.now                                   = 10000
-                            bound.direct(me, {
-                                id = "t",
-                                map = 22,
-                                steps = { { x = 31, y = 28 }, { x = 30, y = 28 }, { x = 29, y = 28 } },
-                                done = 1,
-                                made = math.floor(snap.now - age),
-                                members = { me }
-                            })
+                            snap.now                                   = 100000
+                            local members                              = { me, others[1], others[2] }
+                            for index, name in ipairs(members) do
+                                bound.direct(name, {
+                                    id = "t",
+                                    map = 22,
+                                    steps = { { x = 31, y = 27 + index }, { x = 30, y = 27 + index } },
+                                    done = 1,
+                                    made = math.floor(snap.now - age),
+                                    members = members
+                                })
+                            end
+                            bound.direct("plan-other",
+                                {
+                                    id = "u",
+                                    map = 22,
+                                    steps = { { x = 1, y = 1 } },
+                                    done = 1,
+                                    made = 0,
+                                    members = { "plan-other" }
+                                })
+                            if failed then
+                                snap.record.failures.TRAFFIC = {
+                                    failures = 1,
+                                    duration = 100,
+                                    age = 500,
+                                    level = snap.self.level,
+                                    reason = "OCCUPIED",
+                                    map = snap.world.map
+                                }
+                            end
                             local planned = traffic.planned(snap, bound)
-                            local left    = bound.directed(me) ~= nil
-                            bound.direct(me, nil)
-                            return planned, left
+                            local left    = 0
+                            for _, name in ipairs(members) do
+                                left = left + (bound.directed(name) ~= nil and 1 or 0)
+                                bound.direct(name, nil)
+                            end
+                            local spared = bound.directed("plan-other") ~= nil
+                            bound.direct("plan-other", nil)
+                            return planned, left, spared
                         end
-                        local each        = data.walk + data.swing
-                        local fresh, held = kept(2 * each)
-                        local late, left  = kept(2 * each + 1)
-                        return fresh == true and held == true and late == false and left == false,
-                            string.format("fresh=%s held=%s late=%s left=%s", tostring(fresh), tostring(held),
-                                tostring(late),
-                                tostring(left))
+                        local long, all    = kept(60000, false)
+                        local off, none, u = kept(60000, true)
+                        return long == true and all == 3 and off == false and none == 0 and u == true,
+                            string.format("long=%s kept=%d failed=%s kept=%d other=%s", tostring(long), all,
+                                tostring(off), none,
+                                tostring(u))
                     end),
                     case("a poet struck on its turn of a plan walks its step before it strikes back, and strikes back while it waits", function()
                         local main = require("brain.trees.main")
@@ -3206,7 +3233,7 @@ test_suite {
                                 tostring(behind.kind),
                                 tostring((behind.dest or {}).x), tostring((behind.dest or {}).y))
                     end),
-                    case("a plan is underway for the bot it moves until the time its steps take is over", function()
+                    case("a plan is underway for the bot it moves until it is walked or called off, however long that takes", function()
                         local traffic     = require("brain.policies.traffic")
                         local snap, bound = state("warrior99")
                         local me          = snap.self.name
@@ -3221,11 +3248,14 @@ test_suite {
                             members = { me }
                         })
                         local live = traffic.underway(snap, bound)
-                        snap.now   = snap.now + data.walk + data.swing + 1
-                        local late = traffic.underway(snap, bound)
+                        snap.now   = snap.now + 60000
+                        local long = traffic.underway(snap, bound)
                         bound.direct(me, nil)
-                        return none == false and live == true and late == false,
-                            string.format("none=%s live=%s late=%s", tostring(none), tostring(live), tostring(late))
+                        local over = traffic.underway(snap, bound)
+                        return none == false and live == true and long == true and over == false,
+                            string.format("none=%s live=%s long=%s over=%s", tostring(none), tostring(live),
+                                tostring(long),
+                                tostring(over))
                     end),
                     case("a poet about to charge pours what is left in its bar into its striker first, and charges at once when the striker's bar is full", function()
                         local _, first = pouring("poet4", "warrior3", 0.0005, 0.2)
@@ -4358,6 +4388,241 @@ test_suite {
                             string.format("sound=%s steps=%d lead=%d,%d rogue=%d,%d", tostring(sound), length, lead.x,
                                 lead.y, rogue.x, rogue.y)
                     end),
+                    case("three bots walk a plan of five steps to its end in whatever order they decide, none ending its part while another still walks", function()
+                        local traffic     = require("brain.policies.traffic")
+                        local base, bound = state("warrior63")
+                        local paths       = {
+                            { name = "plan-warrior", steps = { { 15, 13 }, { 14, 13 }, { 14, 13 }, { 13, 13 }, { 13, 13 } } },
+                            { name = "plan-poet", steps = { { 16, 14 }, { 16, 13 }, { 15, 13 }, { 14, 13 }, { 14, 13 } } },
+                            { name = "plan-rogue", steps = { { 16, 13 }, { 15, 13 }, { 15, 12 }, { 15, 13 }, { 16, 13 } } },
+                        }
+                        local names       = {}
+                        for _, path in ipairs(paths) do
+                            table.insert(names, path.name)
+                        end
+                        local function walked(seed)
+                            local at, ended = {}, {}
+                            for _, path in ipairs(paths) do
+                                local steps = {}
+                                for _, step in ipairs(path.steps) do
+                                    table.insert(steps, { x = step[1], y = step[2] })
+                                end
+                                at[path.name] = { x = steps[1].x, y = steps[1].y }
+                                bound.direct(path.name,
+                                    { id = "five", map = 416, steps = steps, done = 1, made = base.now, members = names })
+                            end
+                            bound.ally         = function(name)
+                                local spot = at[name]
+                                return spot ~= nil and { oid = 9001, x = spot.x, y = spot.y, percent = 100 } or nil
+                            end
+                            local early, clash = false, false
+                            local turn         = seed
+                            for _ = 1, 240 do
+                                turn      = (turn * 1103515245 + 12345) % 2147483648
+                                local who = names[turn // 65536 % #names + 1]
+                                if ended[who] == nil then
+                                    local snap   = setmetatable({
+                                        self  = setmetatable({ name = who }, { __index = base.self }),
+                                        world = { map = 416, x = at[who].x, y = at[who].y, mobs = {}, occupied = {} },
+                                        party = {},
+                                        group = {},
+                                    }, { __index = base })
+                                    local action = traffic.follow(snap, bound)
+                                    if action == nil then
+                                        ended[who] = true
+                                        for _, path in ipairs(paths) do
+                                            local last = path.steps[#path.steps]
+                                            early = early or at[path.name].x ~= last[1] or at[path.name].y ~= last[2]
+                                        end
+                                    elseif action.kind == ACTION.MOVE then
+                                        for name, spot in pairs(at) do
+                                            clash = clash or
+                                            (name ~= who and spot.x == action.dest.x and spot.y == action.dest.y)
+                                        end
+                                        at[who] = { x = action.dest.x, y = action.dest.y }
+                                    end
+                                end
+                            end
+                            local arrived = true
+                            for _, path in ipairs(paths) do
+                                local last = path.steps[#path.steps]
+                                arrived = arrived and at[path.name].x == last[1] and at[path.name].y == last[2]
+                                bound.direct(path.name, nil)
+                            end
+                            return early, clash, arrived
+                        end
+                        local left, bumped, short = 0, 0, 0
+                        for seed = 1, 40 do
+                            local early, clash, arrived = walked(seed)
+                            left                        = left + (early and 1 or 0)
+                            bumped                      = bumped + (clash and 1 or 0)
+                            short                       = short + (arrived and 0 or 1)
+                        end
+                        return left == 0 and bumped == 0 and short == 0,
+                            string.format("orders=40 ended early=%d stepped onto a bot=%d short of the end=%d", left,
+                                bumped, short)
+                    end),
+                    case("a bot a plan moves proposes no walk of its own, its casts go on, and it walks the steps of the plan and off the ground", function()
+                        local tree        = require("brain.tree")
+                        local snap, bound = state("poet4")
+                        local me          = snap.self.name
+                        local function offered(task, kind)
+                            local node = tree.act(task, function()
+                                return kind == ACTION.MOVE and
+                                    { kind = ACTION.MOVE, dest = { map = snap.world.map, x = snap.world.x + 1, y = snap.world.y } } or
+                                    { kind = kind }
+                            end, "probe")
+                            return tree.run(node, snap, bound) ~= nil
+                        end
+                        local free = offered("FIELD", ACTION.MOVE)
+                        bound.direct(me, {
+                            id = "h",
+                            map = snap.world.map,
+                            steps = { { x = snap.world.x, y = snap.world.y }, { x = snap.world.x, y = snap.world.y } },
+                            done = 1,
+                            made = snap.now,
+                            members = { me }
+                        })
+                        local walk, cast  = offered("FIELD", ACTION.MOVE), offered("AID", ACTION.CAST)
+                        local step, flees = offered("TRAFFIC", ACTION.MOVE), offered("ESCAPE", ACTION.MOVE)
+                        bound.direct(me, nil)
+                        return free and walk == false and cast and step and flees,
+                            string.format("free=%s walk=%s cast=%s step=%s flees=%s", tostring(free), tostring(walk),
+                                tostring(cast),
+                                tostring(step), tostring(flees))
+                    end),
+                    case("a bot under 차폐 with a step of its plan left calls the plan off for every bot of it, and one that has walked its part does not", function()
+                        local traffic = require("brain.policies.traffic")
+                        local function walked(rooted, finished)
+                            local snap, bound                          = state("poet4")
+                            local me                                   = snap.self.name
+                            local members                              = { me, "plan-second" }
+                            snap.world.map, snap.world.x, snap.world.y = 22, 31, 28
+                            snap.buff_left                             = rooted and { ["차폐"] = 15000 } or {}
+                            bound.direct(me, {
+                                id = "r",
+                                map = 22,
+                                steps = finished and { { x = 30, y = 28 }, { x = 31, y = 28 } } or
+                                { { x = 31, y = 28 }, { x = 30, y = 28 } },
+                                done = finished and 2 or 1,
+                                made = snap.now,
+                                members = members
+                            })
+                            bound.direct("plan-second", {
+                                id = "r",
+                                map = 22,
+                                steps = { { x = 31, y = 29 }, { x = 30, y = 29 } },
+                                done = 1,
+                                made = snap.now,
+                                members = members
+                            })
+                            local action = traffic.follow(snap, bound)
+                            local mine   = bound.directed(me) ~= nil
+                            local other  = bound.directed("plan-second") ~= nil
+                            bound.direct(me, nil)
+                            bound.direct("plan-second", nil)
+                            return action ~= nil and action.kind == ACTION.MOVE, mine, other
+                        end
+                        local step, mine, other  = walked(false, false)
+                        local none, gone, called = walked(true, false)
+                        local _, _, kept         = walked(true, true)
+                        return step and mine and other and none == false and gone == false and called == false and kept,
+                            string.format(
+                                "free: step=%s mine=%s other=%s rooted: step=%s mine=%s other=%s walked: other=%s",
+                                tostring(step), tostring(mine), tostring(other), tostring(none), tostring(gone),
+                                tostring(called),
+                                tostring(kept))
+                    end),
+                    case("a 도적 whose walk stops at its 전사 and its 도사 standing on one tile is given no plan that has two of them trade tiles", function()
+                        local traffic = require("brain.policies.traffic")
+                        local function planned(first, second)
+                            party.forget()
+                            local snap, bound                          = state("rogue50")
+                            local mates                                = { first = { state(first) }, second = { state(second) } }
+                            local one, two                             = mates.first[1], mates.second[1]
+                            local spots                                = { [one.self.name] = { 16, 13 }, [two.self.name] = { 16, 13 } }
+                            snap.world.map, snap.world.x, snap.world.y = 416, 15, 13
+                            for _, mate in ipairs({ one, two }) do
+                                mate.world.map, mate.world.x, mate.world.y = 416, 16, 13
+                                mate.world.mobs, mate.world.occupied       = {}, {}
+                            end
+                            snap.world.mobs     = { mob_named("사마귀랑", 16, 14, 53) }
+                            snap.world.occupied = { { x = 16, y = 14 }, { x = 16, y = 13 } }
+                            snap.group          = { snap.self.name, one.self.name, two.self.name }
+                            snap.leader         = snap.self.name
+                            snap.party          = { party.profile(one, mates.first[2], nil), party.profile(two,
+                                mates.second[2], nil) }
+                            bound.roster        = function()
+                                return {
+                                    { name = one.self.name, profile = snap.party[1] },
+                                    { name = two.self.name, profile = snap.party[2] },
+                                }
+                            end
+                            bound.ally          = function(name)
+                                local at = spots[name]
+                                return at ~= nil and { oid = 9001, x = at[1], y = at[2], percent = 100 } or nil
+                            end
+                            local made          = traffic.untangle(nil, nil, snap, bound, { range = 1, mob = 53 },
+                                { x = 16, y = 13, gx = 16, gy = 14 })
+                            local parts         = {}
+                            for _, name in ipairs(snap.group) do
+                                local plan = bound.directed(name)
+                                if plan ~= nil then
+                                    table.insert(parts, plan.steps)
+                                end
+                                bound.direct(name, nil)
+                            end
+                            local trades = false
+                            for left = 1, #parts do
+                                for right = left + 1, #parts do
+                                    for step = 2, math.min(#parts[left], #parts[right]) do
+                                        local a, b, c, d = parts[left][step - 1], parts[left][step],
+                                            parts[right][step - 1],
+                                            parts[right][step]
+                                        trades           = trades or
+                                        ((a.x ~= b.x or a.y ~= b.y) and a.x == d.x and a.y == d.y and
+                                            b.x == c.x and b.y == c.y)
+                                    end
+                                end
+                            end
+                            return made, trades
+                        end
+                        local made, trades  = planned("warrior63", "poet65")
+                        local other, traded = planned("poet65", "warrior63")
+                        return trades == false and traded == false,
+                            string.format("warrior first: made=%s trades=%s, poet first: made=%s trades=%s",
+                                tostring(made),
+                                tostring(trades), tostring(other), tostring(traded))
+                    end),
+                    case("a bot a plan moves walks up to no mob to strike it and strikes the one beside it, and walks up to it once the plan is over", function()
+                        local function aimed(x, held)
+                            local snap, bound                          = state("warrior63")
+                            snap.world.map, snap.world.x, snap.world.y = 416, 16, 13
+                            snap.world.mobs                            = { mob_named("거미", x, 13, 207) }
+                            snap.world.occupied                        = { { x = x, y = 13 } }
+                            if held then
+                                bound.direct(snap.self.name, {
+                                    id = "k",
+                                    map = 416,
+                                    steps = { { x = 16, y = 13 }, { x = 16, y = 13 } },
+                                    done = 1,
+                                    made = snap.now,
+                                    members = { snap.self.name }
+                                })
+                            end
+                            local found = battle.target(snap, bound, any)
+                            bound.direct(snap.self.name, nil)
+                            return found ~= nil,
+                                found ~= nil and (found.choice.approach == true or found.choice.walk ~= nil)
+                        end
+                        local free, walks = aimed(18, false)
+                        local far, walked = aimed(18, true)
+                        local beside      = aimed(17, true)
+                        return free and walks and walked == false and beside,
+                            string.format("free: found=%s walks=%s held: found=%s walks=%s beside: found=%s",
+                                tostring(free),
+                                tostring(walks), tostring(far), tostring(walked), tostring(beside))
+                    end),
                     case("a bot of a plan steps onto a tile a crewmate leaves at that step only once it has left", function()
                         local traffic                              = require("brain.policies.traffic")
                         local snap, bound                          = state("warrior93")
@@ -5381,6 +5646,42 @@ test_suite {
                         local out    = offered({ 2, 24 }, { 2, 25 })
                         return open and pocket == false and out,
                             string.format("open=%s pocket=%s out=%s", tostring(open), tostring(pocket), tostring(out))
+                    end),
+                    case("a rogue a plan moves is offered no 비영승보, which would land it off the tile the plan has it on", function()
+                        local function offered(planned)
+                            battle.forget()
+                            local snap, bound          = state("rogue50")
+                            local me                   = snap.self.name
+                            snap.world.map             = 94
+                            snap.world.x, snap.world.y = 10, 26
+                            snap.self.cloaked          = true
+                            local mob                  = mob_named("가재장", 10, 25, 101)
+                            snap.world.mobs            = { mob }
+                            if planned then
+                                bound.direct(me, {
+                                    id = "a",
+                                    map = 94,
+                                    steps = { { x = 10, y = 26 }, { x = 10, y = 26 } },
+                                    done = 1,
+                                    made = snap.now,
+                                    members = { me }
+                                })
+                            end
+                            local before = data.trace
+                            data.trace = true
+                            local choice = battle.choose(snap, bound, mob, true)
+                            data.trace = before
+                            bound.direct(me, nil)
+                            for _, entry in ipairs(choice ~= nil and choice.rivals or {}) do
+                                if entry.key == "비영승보" then
+                                    return true
+                                end
+                            end
+                            return false
+                        end
+                        local free, kept = offered(false), offered(true)
+                        return free == true and kept == false,
+                            string.format("free=%s kept=%s", tostring(free), tostring(kept))
                     end),
                     case("an ambush is not offered when every tile it lands on is taken", function()
                         local function offered(crowd)

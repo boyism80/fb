@@ -51,26 +51,76 @@ end
 -- makes way and my walk never takes the tile it stopped at is no plan: it is my own walk, and made a plan it held a
 -- bot that stood still on its tile for the 34 steps of another's walk round it (offline run 20261124-094621, map
 -- 5244, 322.7s).
--- A plan is over by the time its steps take, each put off by one other action at most, for the bot it moves and for
--- any that asks whether that bot is in one: the wait on a bot of a plan had no end, and a bot under blows that struck
--- back on its turn kept its crew waiting for up to 18% of a poet's time (online runs of 20261116; user 11-24: a plan
--- is made and walked in the shortest time). Counted over only by the bot it moves, a plan stays in the way of every
--- walk stopped at that bot for as long as the bot does not decide. Every bot of a plan counts the same steps from the
--- same time, so all drop it together: the time of a step is the walk and the swing of the data, the same for every
--- bot, not a bot's own measured pace. By that pace a one-step plan was over in about 0.5s, a rogue that had not
--- stepped by 0.49s had its plan dropped and made again 0.8s later, and most of the 12 plans of a run were dropped as
--- late by bots already standing on their tile (online 20261124-141616, 14:20:25; user 11-24: 0.75s a step).
-local function over(snap, plan)
-    return snap.now - (plan.made or 0) > (#(plan.steps or {}) - 1) * (data.walk + data.swing)
-end
-
+-- A plan lasts until each of its bots has walked its part or one of them cannot: a step that fails, a bot off its part
+-- or off the map calls it off for all of them at once (cancel), so none waits on a part that is walked no more and none
+-- walks on alone (user 11-26: the bot whose step failed tells it and the plan is called off there and then; with that
+-- there is no time a plan has to be walked in). Before, the wait on a bot of a plan had no end, and a bot under blows
+-- that struck back on its turn kept its crew waiting for up to 18% of a poet's time (online runs of 20261116); the
+-- plan then ended by its time, 0.75s a step from when it was made (user 11-24), and a bot struck on its turn has since
+-- walked its step first (fight, plan_step).
 local function engaged(query, snap, name)
     local plan = query.directed(name)
-    return type(plan) == "table" and plan.map == snap.world.map and over(snap, plan) == false
+    return type(plan) == "table" and plan.map == snap.world.map
+end
+
+local function cancel(snap, facts, plan, why)
+    log("debug", string.format("[brain:traffic] bot=%s drops %s at %s,%s done=%s/%d why=%s", snap.self.name,
+        tostring(plan.id), tostring(snap.world.x), tostring(snap.world.y), tostring(plan.done), #(plan.steps or {}), why))
+    for _, name in ipairs(plan.members or {}) do
+        local other = facts.directed(name)
+        if type(other) == "table" and other.id == plan.id then
+            facts.direct(name, nil)
+        end
+    end
 end
 
 function M.underway(snap, facts)
     return facts.directed ~= nil and engaged(facts, snap, snap.self.name)
+end
+
+-- The steps of a plan are walked one at a time, a bot onto its tile once no other bot of the plan stands on it
+-- (follow), so steps no such order walks are no plan: it would hold its bots for good. The calculator keeps one bot a
+-- tile and of two on one tile sees one: for a 도적 on 15,13 of 사마귀굴 416 walking at the landing 16,13, where its
+-- 전사 and its 도사 stood, it had the 도적 and the 전사 trade tiles, and the two waited on each other for 6.7s, until
+-- the 전사 left the tile by a swing it walked up to (offline profile trio seed 16, 383.3-390.0s, run
+-- 20261126-083130). A bot gone through a warp is in no bot's way.
+local function walkable(query, map, paths)
+    local at, length = {}, 0
+    for index, path in ipairs(paths) do
+        at[index] = path[1]
+        length    = math.max(length, #path)
+    end
+    local function taken(index, tile)
+        for other, stood in ipairs(at) do
+            if other ~= index and stood.x == tile.x and stood.y == tile.y and
+                (query.warp == nil or query.warp(map, stood.x, stood.y) ~= true) then
+                return true
+            end
+        end
+        return false
+    end
+    for step = 2, length do
+        local left = {}
+        for index, path in ipairs(paths) do
+            local target = path[step]
+            if target ~= nil and (target.x ~= at[index].x or target.y ~= at[index].y) then
+                left[index] = target
+            end
+        end
+        local moved = true
+        while moved and next(left) ~= nil do
+            moved = false
+            for index, target in pairs(left) do
+                if taken(index, target) == false then
+                    at[index], left[index], moved = target, nil, true
+                end
+            end
+        end
+        if next(left) ~= nil then
+            return false
+        end
+    end
+    return true
 end
 
 -- A walk at a mob that no plan takes past the crewmate it stopped at leaves the strikers behind a crewmate that keeps
@@ -290,10 +340,18 @@ function M.untangle(brain, bot, snap, query, destination, event, since)
     if through == 1 then
         return false
     end
+    local walked = {}
+    for index, path in ipairs(paths) do
+        walked[index] = { table.unpack(path, 1, through) }
+    end
+    if walkable(query, snap.world.map, walked) == false then
+        log("debug", string.format("[brain:traffic] bot=%s has no plan at map=%d %d,%d: no order walks its steps",
+            snap.self.name, snap.world.map, snap.world.x, snap.world.y))
+        return false
+    end
     local id    = snap.self.name .. "@" .. tostring(snap.now)
     local parts = {}
-    for index, path in ipairs(paths) do
-        local steps = { table.unpack(path, 1, through) }
+    for index, steps in ipairs(walked) do
         query.direct(names[index],
             { id = id, map = snap.world.map, steps = steps, done = 1, made = snap.now, members = names })
         local last = steps[#steps] or {}
@@ -355,12 +413,8 @@ function M.planned(snap, facts)
     end
     local record = snap.record.failures["TRAFFIC"]
     local failed = record ~= nil and snap.now - record.age >= (plan.made or 0)
-    local late   = over(snap, plan)
-    if plan.map ~= snap.world.map or failed or late then
-        log("debug", string.format("[brain:traffic] bot=%s drops %s at %s,%s done=%s/%d late=%s", snap.self.name,
-            tostring(plan.id), tostring(snap.world.x), tostring(snap.world.y), tostring(plan.done), #(plan.steps or {}),
-            tostring(late)))
-        facts.direct(snap.self.name, nil)
+    if plan.map ~= snap.world.map or failed then
+        cancel(snap, facts, plan, failed and "step" or "map")
         return false
     end
     return true
@@ -418,7 +472,14 @@ end
 -- waiting on one out of sight, a poet held in 국내성 for minutes after its rogue had crossed (online 174502, 17:46:27).
 -- A bot whose part stepped it aside keeps that tile while any other bot of the plan walks: back on the tile it waited
 -- on as soon as its own part ended, a poet took again the tile its rogue had to step to, and their vanguard stood 45s
--- before the door (online 180725, 18:09:41-18:10:21). A part that ends on a warp ends one step before it, and my own
+-- before the door (online 180725, 18:09:41-18:10:21). One that has just stepped and not yet counted the step is still
+-- on its part: taken as off it, a 전사 pushed to the end of a dead end ended its part 0.58s into a plan of five steps,
+-- walked back onto the tile its 도사 had yet to step to, and the 도사 and the 도적 dropped the plan at their third
+-- step (offline profile trio seed 13, 339.2-340.6s, run 20261126-064151). A crewmate fallen with steps left walks them
+-- no more, and the plan is called off; so is it by me under 차폐 with a step left, as I send no step until it is over
+-- and the server would turn each down (tree rooted): a step that fails, known before it is sent (brain unit test). A
+-- step waits for any bot of the plan on its tile to leave it, whatever step that bot has counted. A part that ends on
+-- a warp ends one step before it, and my own
 -- walk takes me through: walked as a step on this map, the walk went on after the warp and came back to its tile, by a
 -- 비영사천문 that left the vanguard 123 steps away (online 180725, 18:10:21).
 function M.follow(snap, facts)
@@ -433,7 +494,7 @@ function M.follow(snap, facts)
     local done  = plan.done or 1
     local last  = #steps
     if plan.map ~= snap.world.map then
-        facts.direct(snap.self.name, nil)
+        cancel(snap, facts, plan, "map")
         return nil
     end
     if last > 1 and facts.warp ~= nil and facts.warp(plan.map, steps[last].x, steps[last].y) == true then
@@ -445,7 +506,7 @@ function M.follow(snap, facts)
         moved = true
     end
     if same(steps[done], snap.world.x, snap.world.y) == false then
-        facts.direct(snap.self.name, nil)
+        cancel(snap, facts, plan, "off")
         return nil
     end
     if moved then
@@ -453,14 +514,32 @@ function M.follow(snap, facts)
         facts.direct(snap.self.name, plan)
     end
     local finished = done >= last
-    local aside    = finished and last == #steps
+    if finished == false and combat.covered(snap) > 0 then
+        cancel(snap, facts, plan, "rooted")
+        return nil
+    end
+    local aside  = finished and last == #steps
+    local fallen = {}
+    for _, member in ipairs(party.members(snap)) do
+        fallen[member.self.name] = member.self.ghost == true
+    end
     for _, name in ipairs(plan.members or {}) do
-        local other = name ~= snap.self.name and facts.directed(name) or nil
-        local seen  = type(other) == "table" and facts.ally(name) or nil
-        if seen ~= nil and seen.x ~= nil and other.id == plan.id and (aside or (other.done or 1) < done) and
-            (other.done or 1) < #(other.steps or {}) and same((other.steps or {})[other.done or 1], seen.x, seen.y) then
+        local other  = name ~= snap.self.name and facts.directed(name) or nil
+        local seen   = type(other) == "table" and facts.ally(name) or nil
+        local walked = type(other) == "table" and other.steps or {}
+        local at     = type(other) == "table" and other.done or 1
+        if type(other) == "table" and other.id == plan.id and at < #walked and fallen[name] == true then
+            cancel(snap, facts, plan, "fallen")
+            return nil
+        end
+        if seen ~= nil and seen.x ~= nil and other.id == plan.id and at < #walked and
+            same(walked[at], seen.x, seen.y) == false and same(walked[at + 1], seen.x, seen.y) then
+            at = at + 1
+        end
+        if seen ~= nil and seen.x ~= nil and other.id == plan.id and (aside or at < done) and at < #walked and
+            same(walked[at], seen.x, seen.y) then
             local reason = string.format("%s for %s at %d,%d done=%d/%d mine=%d/%d aside=%s", tostring(plan.id), name,
-                seen.x, seen.y, other.done or 1, #(other.steps or {}), done, #steps, tostring(aside))
+                seen.x, seen.y, at, #walked, done, #steps, tostring(aside))
             if waits[snap.self.name] ~= reason then
                 waits[snap.self.name] = reason
                 log("debug", string.format("[brain:traffic] bot=%s waits %s", snap.self.name, reason))
@@ -480,8 +559,7 @@ function M.follow(snap, facts)
     local target = steps[done + 1]
     for _, name in ipairs(plan.members or {}) do
         local other = name ~= snap.self.name and facts.directed(name) or nil
-        local seen  = type(other) == "table" and other.id == plan.id and (other.done or 1) == done and facts.ally(name) or
-            nil
+        local seen  = type(other) == "table" and other.id == plan.id and facts.ally(name) or nil
         if seen ~= nil and seen.x == target.x and seen.y == target.y then
             local reason = string.format("%s for %s to leave %d,%d mine=%d/%d", tostring(plan.id), name, target.x,
                 target.y, done, #steps)

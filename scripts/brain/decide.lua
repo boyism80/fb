@@ -57,9 +57,13 @@ local function idle(snap, facts, casting, gap)
     end
     local found  = tree.run(spare, snap, facts)
     local action = found ~= nil and (found.action or found.task.propose(snap, facts)) or nil
-    if action ~= nil and (action.kind ~= ACTION.MOVE or found.name == "LOOT") and
+    local kept   = traffic.underway(snap, facts)
+    if action ~= nil and (action.kind ~= ACTION.MOVE or (found.name == "LOOT" and kept == false)) and
         (casting == false or combat.casting(action) == false) then
         return action, found.name
+    end
+    if kept then
+        return nil, nil
     end
     local closer = together.closer(snap, facts, gap)
     if closer ~= nil then
@@ -107,6 +111,8 @@ local function decision(snap, facts, found, revisit)
     if result.kind == ACTION.MOVE and result.dest ~= nil and value.recoiling(snap, facts, result.dest) then
         revisit = snap.record.memory.fleeing.ends - snap.now
         result  = { kind = ACTION.HOLD }
+    elseif result.kind == ACTION.MOVE and name ~= "TRAFFIC" and name ~= "ESCAPE" and traffic.underway(snap, facts) then
+        result = { kind = ACTION.HOLD }
     end
     -- A cast or swing still cooling is held only as long as the cooldown outlasts the time from the end of a hold to
     -- the decision made after it (lags: the wake, the wait for the thread and the decision itself): that decision

@@ -24,20 +24,14 @@ return choose({
     -- plan waits on it. Weighed beside poisoning and resting, a mage put its step off for 38s while its rogue stood
     -- waiting (online 20261115-120942, 12:13:31-12:14:09; user 11-15). Waiting on another's step I do what is worth
     -- most from where I stand: ordered first, a poet waited 14s without one heal and its vanguard died (online 180725).
-    when(traffic.planned, choose({
-        when(traffic.stepping, pick({
-            tree.act("TRAFFIC", traffic.follow, "traffic", traffic.worth),
-            when(together.grouped, support.rescue),
-            when(together.grouped, support.save),
-            survive.flee,
-        }, tree.compared, "step")),
-        pick({
-            tree.act("TRAFFIC", traffic.follow, "traffic", traffic.worth),
-            when(together.grouped, support.rescue),
-            when(together.grouped, support.tend),
-            survive.steady,
-        }, tree.compared, "traffic"),
-    }), "planned"),
+    -- Waiting or keeping my tile for the plan, only my walks are off (tree held) and everything else goes on as it
+    -- would, heals, strikes and buffs alike (user 11-26: as under 차폐, the plan stops my steps and nothing else).
+    when(traffic.planned, when(traffic.stepping, pick({
+        tree.act("TRAFFIC", traffic.follow, "traffic", traffic.worth),
+        when(together.grouped, support.rescue),
+        when(together.grouped, support.save),
+        survive.flee,
+    }, tree.compared, "step")), "planned"),
     when(together.grouped, support.urgent),
     -- A step a mob blocks is weighed among the ways on, not answered with a strike at once: struck at once, a 검황 that
     -- had just stepped onto a floor, its tile of arrival free behind it and its poets a second away, cast 동귀어진 at
