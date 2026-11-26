@@ -730,8 +730,13 @@ M.advance = choose({
 -- the next floor). Beside a mob I stay for that walk, as leaving it costs the fight its target. Elsewhere the tile
 -- is weighed with the blows taken there and the swings given up off a mob's side (spacing.place). A bot alone has
 -- no entrance to meet at and takes its tile wherever it fights.
+-- Under 차폐 there is no tile to take: every step is turned down until it is over (tree rooted). Asked all the same, a
+-- 진선 that had cast it with two 흉노평민 beside it had its 금강불체 put off for a step first (step_first) 36 times in
+-- 8.3s, each step turned down, cast nothing in all that time and died from its full 751,200 hp (offline profile w4pp
+-- seed 7, 242.8-251.2s, run 20261125-153926).
 local function placed(snap, facts, budget)
-    if budget <= 0 or snap.world.x == nil or (M.grouped(snap) and M.on_ground(snap, facts) == false) then
+    if budget <= 0 or snap.world.x == nil or combat.covered(snap) > 0 or
+        (M.grouped(snap) and M.on_ground(snap, facts) == false) then
         return nil
     end
     local lead = waiting_lead(snap, facts)
@@ -814,7 +819,8 @@ end
 -- stands (brain unit test, the scene of decide's idle).
 function M.plan_gap(snap, facts, gap)
     local traffic = require("brain.policies.traffic")
-    if math.floor(gap / (snap.pace.step or data.walk) + 0.5) < 1 or traffic.planned(snap, facts) == false then
+    if math.floor(gap / (snap.pace.step or data.walk) + 0.5) < 1 or combat.covered(snap) > 0 or
+        traffic.planned(snap, facts) == false then
         return nil
     end
     local step = traffic.follow(snap, facts)

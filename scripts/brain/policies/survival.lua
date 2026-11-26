@@ -230,6 +230,12 @@ end
 
 local approaching = setmetatable({}, { __mode = "k" })
 
+-- Those closing in are the mobs that come for me, as the server picks a mob's target (party.chaser): the one that
+-- dealt it most, else the nearest in its sight. Counted for every seeking mob in sight, a 검성 at 52% of its hp with
+-- one 진선 five steps off and the other at the corner of its sight weighed three more 흉노 on it for 121,000 hp a
+-- second on top of the 24,000 of the one beside it, more than the 140,000 the 진선 near it kept up, found the fight
+-- lost and fled it; counted so, the same moment was a fight it won (offline profile w4pp seed 15, 265.2s, run
+-- 20261125-173920, replayed).
 local function approach(snap)
     local world = snap.world
     local byspell = approaching[world]
@@ -241,8 +247,11 @@ local function approach(snap)
     local found = byspell[buffs]
     if found == nil or found.phydef ~= snap.self.phydef then
         found = { phydef = snap.self.phydef }
+        local party = require("brain.policies.party")
         for _, seen in ipairs(world.mobs or {}) do
-            if seen.x ~= nil and combat.seeks(seen) and combat.hits(seen) and (seen.speed or 0) > 0 then
+            local chaser = seen.x ~= nil and combat.seeks(seen) and combat.hits(seen) and (seen.speed or 0) > 0 and
+                party.chaser(snap, seen, world) or nil
+            if chaser ~= nil and chaser.name == snap.self.name then
                 local distance = math.abs(seen.x - world.x) + math.abs(seen.y - world.y)
                 table.insert(found, {
                     oid = seen.oid,

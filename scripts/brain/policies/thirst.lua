@@ -198,6 +198,29 @@ function M.charge(snap, query)
     return quenched[snap] or nil
 end
 
+-- What the heal a full bar casts does for the crewmate it does most for, cast once the charge has landed (aid.mends):
+-- the cast I make now with the bar I have is the next one of that heal put off by the charge's time, so the charge is
+-- worth that heal against the one my bar still affords. Worth the skills that wait on the bar alone (quench), a 진선
+-- under 30,000 mana cast 신령의기원 4.5 times and 생명의기원 0.6 times, 10,000 and 5,000 hp where its 봉황의기원 is
+-- 30,000, for 3.3s at the median before its 공력증강 landed, 222 times in twelve 8-minute seeds, and its 검성 fled 5 of
+-- the 9 times it did with both of its 진선 so (offline profile w4pp, runs 20261125-143554 and 20261125-154947).
+-- Only a bar that no longer holds that heal gains it: one that still does casts it now.
+local function fresh(snap, query, need)
+    local charging = combat.buffs(snap).charge
+    local charger  = recovery.spells(snap).charge
+    if charging == nil or charger == nil or charging.chance <= 0 or (snap.self.mp or 0) < charger.mp or
+        (snap.self.mp or 0) >= need.mp then
+        return nil
+    end
+    local aid  = require("brain.tasks.aid")
+    local land = combat.cast(snap) / charging.chance
+    local best = 0
+    for _, member in ipairs(party.members(snap)) do
+        best = math.max(best, aid.mends(snap, query, member, land, need, false))
+    end
+    return best
+end
+
 -- A bar emptied, short of the strongest heal of a set cost a full bar casts on a crewmate, is charged for those skills
 -- as charge weighs it but for the hp the charge takes, which is not priced by the time it takes to come back: with
 -- every poet of the crew dry that time had no end, three 진선 at 3,000-30,000 mana, no mob beside them, priced a charge
@@ -216,7 +239,12 @@ function M.refill(snap, query)
     if need == nil or recovery.free(snap) >= need.mp then
         return nil
     end
-    return quench(snap, query, false)
+    local skills = quench(snap, query, false)
+    local plain  = fresh(snap, query, need)
+    if skills == nil and plain == nil then
+        return nil
+    end
+    return (skills or 0) + (plain or 0)
 end
 
 local priced = setmetatable({}, { __mode = "k" })

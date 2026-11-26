@@ -953,11 +953,21 @@ local function overrun(left, hurt)
     return hurt == math.huge and 1 or (hurt > 0 and math.exp(-left / hurt) or 0)
 end
 
--- A strike that spends hp is cast at once unless the heals bring back within a cast what a strike from my full bar
--- spends: there the strike from the full bar deals more for the same cast, so it waits that short refill (user 11-16:
--- the same mana deals more after the heals; 11-18: a low warrior strikes from full hp). Where the heals take longer, a
--- strike from any part of the bar deals the same a second, twice the heals' flow, and waiting only holds the fuel back
--- (user 11-19: strike at once, wait only where the cost is great), so its cost is the stake of the blows and its mana.
+-- A strike that spends hp is fuel: it deals the same a second from any part of the bar, twice the heals' flow, so
+-- the fuller bar gains it no damage (user 11-19: strike at once), only the bar the blows of the mobs still on me
+-- find after it. So it waits for the heals to fill the bar by the share of the fight on me that is not the mob it
+-- strikes, the hp the others have left against this one's, and by the part of what it spends that the heals do not
+-- bring back within its cast: a mob alone is struck at once, the strike's hp coming back in the pause after it, and
+-- so is one where the heals keep the bar up at the strike's pace.
+-- Struck at once whoever was on it, a 검성 beside two 진선 struck from 61% of its bar at the median, kept 46% of it and
+-- fled in 8 of 24 8-minute seeds, six of them from 2% to 9% of it (offline profile w4pp seeds 6-29, run
+-- 20261125-191131). Held for the full bar at every strike, it fled in 4 (run 20261125-182905), but a 전사 beside its
+-- 도적 and 도사 cast 건곤대나이 2,780 times for 3,731 and made 256 kills a seed at the median for 269 (offline profile
+-- trio seeds 0-7, runs 20261125-202951 and 20261125-201905). Held by the share of the others alone, the 검성 fled in 6
+-- (run 20261125-220558), but at 60% of its bar with a 흉노전사 beside it and three more a step off it swung, its 백호참
+-- 765,912 against the swing's 798,324, where the strike left it above two volleys of them (brain unit test). Held by
+-- both, the 검성 fled in 6 (run 20261125-234018) and the 전사 of the trio cast 건곤대나이 3,875 times (run
+-- 20261125-233013).
 -- Weighed instead by the rate of the whole fight struck now and from full, the two came out level, one term turned
 -- them either way, and a 검황 beside its poets swung at 90% of its hp (brain unit probes, 11-19). From full hp there
 -- is nothing to wait for, but the stake is still there: skipped there alone, a strike from just below full hp paid a
@@ -1033,23 +1043,53 @@ local function delay(snap, facts, mob, entry, regen, taken, loss, worth)
     -- down to 13% of its bar, staking nothing for it, and fled at 7% (offline profile wrpp seed 0, run
     -- 20261119-172855); a 검황 cast 동귀어진 beside a 흉노 that ended its 10 hp a second later (offline profile wmpp
     -- seeds 0 and 1, run 20261119-165212). The mob I strike and leave alive strikes back at once.
-    local sudden = #beset > 0 and combat.imminent(snap, beset) or 0
-    if sudden > 0 then
-        local ready = escort.ready(escort.present(snap, facts), combat.cast(snap))
+    -- The mobs coming for me stand beside me too before the heals have climbed back what the strike spent, as many as
+    -- my sides hold, and the flight weighs them the moment they do: weighed above the line of the one 흉노무사 at its
+    -- side alone, a 검성 at 19% of its hp cast 극'백호참 down to 10% with a 흉노평민 and a 흉노전사 a step off (brain
+    -- replay of the scene), cast 백호참 twice more down to 4%, and fled at 6% with two at its side, 3s after a 포효검황
+    -- from its full bar and out of the hunt for the 3 minutes left of it (online 20261125-103919, 10:46:55-58).
+    local ready  = escort.ready(escort.present(snap, facts), combat.cast(snap))
+    local doomed = function()
+        local sudden = #beset > 0 and combat.imminent(snap, beset) or 0
+        if sudden <= 0 then
+            return 0
+        end
         local after = math.max(0, math.min(1, (2 * sudden - thin - ready) / sudden))
         local now   = math.max(0, math.min(1, (2 * sudden - hp - ready) / sudden))
-        risk        = 1 - (1 - risk) * (1 - math.max(0, after - now))
+        return math.max(0, after - now)
     end
+    local added  = doomed()
+    local beside = {}
+    for _, hit in ipairs(beset) do
+        beside[hit.mob] = true
+    end
+    for _, arrival in ipairs(M.arrivals(snap)) do
+        if #beset >= data.adjacent or arrival.at > exposed then
+            break
+        end
+        if beside[arrival.mob] == nil and (arrival.mob.oid ~= mob.oid or kills == false) then
+            table.insert(beset, { mob = arrival.mob, count = 1 })
+            added = math.max(added, doomed())
+        end
+    end
+    risk = 1 - (1 - risk) * (1 - added)
     local dear = worth > 0 and loss > 0 and risk * loss / worth or 0
-    if recovery.spells(snap).charge ~= nil or heal <= 0 or debt / heal > entry.time / 1000 then
+    if recovery.spells(snap).charge ~= nil or heal <= 0 then
         return dear
+    end
+    local others = 0
+    for _, hit in ipairs(beset) do
+        if hit.mob.oid ~= mob.oid then
+            others = others + (hit.mob.hp or 0) * (hit.mob.ratio or 1)
+        end
     end
     -- From full hp the strike deals what it deals a point now for every point it has then: counted a point of damage
     -- for each point of hp, a 백호참 that a 흉노전사's defense held to 0.42 a point came out 13% the faster from full hp,
     -- and a 검황 beside its poets waited nine seconds a strike (brain unit probe, 11-19).
     local wait   = (top - hp) / heal
     local fuller = land(entry.damage * top / hp) - land(entry.damage) - entry.melee * wait
-    return (fuller > 0 and wait or 0) + dear
+    local sinks  = math.max(0, 1 - heal * entry.time / 1000 / spent)
+    return (fuller > 0 and others > 0 and wait * sinks * others / (others + left) or 0) + dear
 end
 
 -- The fight ahead of a blow is weighed with what I can do in it and what it leaves me after (combat.outcome): the step
@@ -1732,6 +1772,65 @@ local function longer(entry, other)
     return ahead(entry, other)
 end
 
+-- The hp I come to from a bar while I hold back what spends it, and the wait to it: what the crew's heals and mine bring
+-- before the mobs coming for me are at my side and their blows outpace them, no more than my healers' mana holds.
+-- With no healer beside me there is nothing to wait for.
+local function crest(snap, facts, hp)
+    local crew = escort.present(snap, facts)
+    if crew == nil then
+        return hp, 0
+    end
+    local room   = math.min(snap.self.max_hp - hp, crew.stock)
+    local crit   = 1 + data.critical.chance * (data.critical.factor - 1)
+    local net    = party.regained(snap, facts)
+    local gained = 0
+    local wait   = 0
+    for _, arrival in ipairs(M.arrivals(snap)) do
+        local span = math.max(0, arrival.at - wait)
+        if net <= 0 or gained + net * span / 1000 >= room then
+            break
+        end
+        gained, wait      = gained + net * span / 1000, wait + span
+        local least, most = combat.spread(snap, arrival.mob)
+        net               = net -
+            ((arrival.mob.speed or 0) > 0 and (least + most) / 2 * crit * 1000 / arrival.mob.speed or 0)
+    end
+    if net <= 0 then
+        return hp + gained, wait
+    end
+    return hp + room, wait + (room - gained) / net * 1000
+end
+
+-- What a cast made of hp gains by waiting for that hp, the cast as it would then be weighed, and what each point of
+-- that hp adds to it: the same cast from the fuller bar, less the wait at what my hunt's time is worth and the part of
+-- its cooldown the wait is.
+local function deferred(snap, facts, mob, entry, found, baseline, loss, mana)
+    local hp         = snap.self.hp
+    local high, wait = crest(snap, facts, hp)
+    if high <= hp then
+        return 0, 0, 0
+    end
+    local share = high / hp
+    local extra = {}
+    for index, hit in ipairs(entry.extra or {}) do
+        extra[index] = { mob = hit.mob, damage = hit.damage * share }
+    end
+    local later = estimate(copy(snap, { self = copy(snap.self, { hp = high }) }), facts, mob,
+        copy(entry, { damage = entry.damage * share, hp = entry.hp * share, extra = extra }), baseline, loss, mana)
+    local slip  = math.max(0, later) * wait / (entry.delay * 1000)
+    return later - found - wait / 1000 * baseline.value - slip, later, (later - found) / (high - hp)
+end
+
+-- What a strike that spends hp takes from a cast held for the fuller bar: the bar it leaves comes to a lower one before
+-- the mobs are on me, or to the same one later, and the cast is worth that much less, cast at once after the strike
+-- where that is the better of the two.
+local function put_off(snap, facts, held, spent, worth)
+    local hp         = snap.self.hp
+    local high, wait = crest(snap, facts, hp - spent)
+    local kept       = math.max(-held.slope * spent, held.slope * (high - hp) - wait / 1000 * worth)
+    return math.max(0, held.gain - kept)
+end
+
 function evaluate(snap, facts, mob, reachable)
     local baseline = value.baseline(snap, facts)
     local loss     = party.death(snap, facts, snap, baseline)
@@ -1770,20 +1869,57 @@ function evaluate(snap, facts, mob, reachable)
     local reference = M.focused(snap) and recalled(snap, owner, key, ids) or nil
     local lefts     = {}
     local fresh     = {}
-    local weigh     = function(entry)
+    local measured  = {}
+    local measure   = function(entry)
+        if measured[entry] == nil then
+            entry.applied   = state.applied
+            -- The rest of a fight with a mob I cannot walk to is fought from where I stand too: fought on with blows,
+            -- 백열장 at a mob out of a warrior's reach came out worth a whole melee kill and was cast at mobs on nobody
+            -- 8,468 times in a run (offline, run 18:59).
+            measured[entry] = table.pack((entry.outcomes ~= nil and gamble or estimate)(snap, facts,
+                reachable == false and copy(mob, { walled = true }) or mob, entry, baseline, loss,
+                (entry.kind == "STRIKE" or entry.drain or entry.kind == "CAST" and (entry.hp or 0) < 0) and
+                value.strike(snap, facts, baseline) or
+                entry.kind == "USE" and value.restock(snap, facts, mob, -(entry.mp or 0)) or mana))
+        end
+        return measured[entry]
+    end
+    -- A cast made of hp that comes back once in minutes deals by the hp I hold as I cast it, so one cast while the crew
+    -- is still filling my bar throws away what the fuller bar would have dealt: a 검성 at 51% of its hp, its two 진선
+    -- healing it and no 흉노 within five tiles, cast 혈겁만파 for 623,586 on each where its full bar deals 1,230,606,
+    -- drew all it struck and fled at 2,208 hp 16s later (online 20261125-075700, 08:01:01-17). It is held while the
+    -- hp the heals bring before the mobs coming for me outpace them (crest) makes more of it than the wait costs:
+    -- then a swing is worth more than it by that much, and a strike that spends hp pays what it takes from the cast
+    -- (put_off). A strike with no such cooldown is not held, its hp being fuel that deals the same whenever it is
+    -- spent (delay; user 11-19), nor is a cast that would not beat a swing from the fuller bar either.
+    local holds     = nil
+    local holding   = function()
+        if holds == nil then
+            holds = { gains = {} }
+            for _, entry in ipairs(melee ~= nil and listed or {}) do
+                if entry.kind == "CAST" and (entry.hp or 0) < 0 and (entry.delay or 0) > 0 and entry.outcomes == nil then
+                    local gain, later, slope = deferred(snap, facts,
+                        reachable == false and copy(mob, { walled = true }) or mob, entry, measure(entry)[1], baseline,
+                        loss, value.strike(snap, facts, baseline))
+                    if gain > 0 and later > melee.value then
+                        holds.gains[entry] = gain
+                        if holds.gain == nil or gain > holds.gain then
+                            holds.gain, holds.slope = gain, slope
+                        end
+                    end
+                end
+            end
+        end
+        return holds
+    end
+    local weigh
+    weigh           = function(entry)
         entry.applied = state.applied
         local left
         if entry == melee then
             entry.value, entry.survives, left, entry.plan = table.unpack(swung, 1, 4)
         else
-            -- The rest of a fight with a mob I cannot walk to is fought from where I stand too: fought on with blows,
-            -- 백열장 at a mob out of a warrior's reach came out worth a whole melee kill and was cast at mobs on nobody
-            -- 8,468 times in a run (offline, run 18:59).
-            entry.value, entry.survives, left, entry.plan = (entry.outcomes ~= nil and gamble or estimate)(snap, facts,
-                reachable == false and copy(mob, { walled = true }) or mob, entry, baseline, loss,
-                (entry.kind == "STRIKE" or entry.drain or entry.kind == "CAST" and (entry.hp or 0) < 0) and
-                value.strike(snap, facts, baseline) or
-                entry.kind == "USE" and value.restock(snap, facts, mob, -(entry.mp or 0)) or mana)
+            entry.value, entry.survives, left, entry.plan = table.unpack(measure(entry), 1, 4)
         end
         -- A spell that hits harder than a swing is worth the swing and the extra damage, less what its mana
         -- would make in a strike that mana holds back: counted free, 백열장 beat every swing and took the mana a
@@ -1835,7 +1971,16 @@ function evaluate(snap, facts, mob, reachable)
         if entry.kind == "CAST" and (entry.damage or 0) > 0 and entry.maneuver.self ~= true and entry.moves ~= true then
             entry.value = entry.value + drawing(snap, facts, mob, entry.damage)
         end
-        entry.value  = entry.value - M.holding(snap, facts, mob, entry.damage) - M.stolen(snap, facts, mob, entry)
+        entry.value = entry.value - M.holding(snap, facts, mob, entry.damage) - M.stolen(snap, facts, mob, entry)
+        local held  = (entry.hp or 0) < 0 and entry ~= melee and holding() or nil
+        if held ~= nil and held.gains[entry] ~= nil then
+            if fresh[melee] == nil then
+                weigh(melee)
+            end
+            entry.value = math.min(entry.value, melee.value - held.gains[entry])
+        elseif held ~= nil and held.gain ~= nil then
+            entry.value = entry.value - put_off(snap, facts, held, -entry.hp, baseline.value)
+        end
         entry.rank   = entry.spared ~= nil and
             entry.value + entry.spared * (snap.pace.step or data.walk) / 1000 * baseline.value or nil
         lefts[entry] = left
@@ -1934,11 +2079,19 @@ function evaluate(snap, facts, mob, reachable)
     return best
 end
 
+-- The hp a fight asks of me is that of the fights that are mine: the crowd's for whoever stands in front of the crew
+-- (rest crowded), a mob that comes for me (aim) for a crewmate behind it. Asked of the nearest seeking mob in sight
+-- whoever it came for, a 진선 behind its 검성 needed 660,000 to 187,330,000 hp of its 751,200, 7,500,000 at the median,
+-- was short at any hp below full and cast its heal on itself before its 검성 in 30 of 32 such moments, at 67% of its
+-- bar with its 검성 at 25% at the median, a mob striking it in one of them (offline profile w4pp seeds 6-17, run
+-- 20261125-143554, every such moment replayed).
 function M.need(snap, facts)
+    local front   = #party.members(snap) == 0 and snap.self.name or party.vanguard_name(snap, facts)
+    local leading = front == nil or front == snap.self.name
     local nearest = nil
     local closest = math.huge
     for _, mob in ipairs(snap.world.mobs) do
-        if mob.x ~= nil and combat.seeks(mob) and combat.hits(mob) then
+        if mob.x ~= nil and combat.seeks(mob) and combat.hits(mob) and (leading or M.aim(snap, mob, snap) == "ME") then
             local distance = math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y)
             if distance < closest then
                 nearest = mob

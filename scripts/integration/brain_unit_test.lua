@@ -447,7 +447,7 @@ local function spy_house(who, layout, mine, theirs, setup)
     return chosen or {}, rows[1] ~= nil and rows[1].path or ""
 end
 
-local function crowded(who, spots)
+local function crowded(who, spots, tune)
     battle.forget()
     party.forget()
     decide.forget()
@@ -475,11 +475,14 @@ local function crowded(who, spots)
         table.insert(snap.world.mobs, mob)
         table.insert(snap.world.occupied, { x = mob.x, y = mob.y })
     end
+    if tune ~= nil then
+        tune(snap)
+    end
     local best = battle.choose(snap, bound, snap.world.mobs[1], true)
-    return tostring(best and best.key), best ~= nil and #(best.extra or {}) or -1
+    return tostring(best and best.key), best ~= nil and #(best.extra or {}) or -1, best
 end
 
-local function covering(comers, pocket, blocked, mana)
+local function covering(comers, pocket, blocked, mana, beneath)
     battle.forget()
     party.forget()
     decide.forget()
@@ -3247,6 +3250,77 @@ test_suite {
                         return wide == "극'백호참" and cone == 5 and round == "혈겁만파" and held == 7 and alone == "백호참",
                             string.format("wide=%s/%d round=%s/%d alone=%s", wide, cone, round, held, alone)
                     end),
+                    case("a 검성 its 진선 are filling holds 혈겁만파 for its full bar and swings, and casts it from the full bar", function()
+                        local far = { { "흉노평민", 3, -2 }, { "흉노평민", -3, 2 }, { "흉노평민", 4, 3 }, { "흉노평민", -4, -3 },
+                            { "흉노평민", 0, 5 }, { "흉노평민", 5, -1 }, { "흉노평민", -2, -4 } }
+                        local function at(share)
+                            return (crowded("warrior4", far, function(snap)
+                                snap.self.hp   = math.floor(snap.self.max_hp * share)
+                                snap.buff_left = { ["포효검황"] = 100000 }
+                            end))
+                        end
+                        local half, nearly, full = at(0.5), at(0.95), at(1)
+                        return half == "SWING" and nearly == "SWING" and full == "혈겁만파",
+                            string.format("half=%s nearly=%s full=%s", half, nearly, full)
+                    end),
+                    case("포효검황 and 혈겁만파 are both held below the full bar, and the better of them is cast from it", function()
+                        local far = { { "흉노평민", 3, -2 }, { "흉노평민", -3, 2 }, { "흉노평민", 4, 3 }, { "흉노평민", -4, -3 },
+                            { "흉노평민", 0, 5 }, { "흉노평민", 5, -1 }, { "흉노평민", -2, -4 } }
+                        local function at(share)
+                            return (crowded("warrior4", far, function(snap)
+                                snap.self.hp = math.floor(snap.self.max_hp * share)
+                            end))
+                        end
+                        local half, full = at(0.5), at(1)
+                        return half == "SWING" and full == "혈겁만파", string.format("half=%s full=%s", half, full)
+                    end),
+                    case("a strike is weighed as before where no cast is held: both cooling, or one not worth a swing at a mob alone", function()
+                        local far     = { { "흉노평민", 3, -2 }, { "흉노평민", -3, 2 }, { "흉노평민", 4, 3 }, { "흉노평민", -4, -3 },
+                            { "흉노평민", 0, 5 }, { "흉노평민", 5, -1 }, { "흉노평민", -2, -4 } }
+                        local cooling = crowded("warrior4", far, function(snap)
+                            snap.self.hp   = math.floor(snap.self.max_hp * 0.5)
+                            snap.buff_left = { ["포효검황"] = 100000, ["혈겁만파"] = 100000 }
+                        end)
+                        local alone   = crowded("warrior4", { { "흉노평민", 1, 0 } }, function(snap)
+                            snap.self.hp   = math.floor(snap.self.max_hp * 0.5)
+                            snap.buff_left = { ["포효검황"] = 100000 }
+                        end)
+                        return cooling == "백호참" and alone == "백호참", string.format("cooling=%s alone=%s", cooling, alone)
+                    end),
+                    case("a 검성 at 80% of its bar casts 백호참 at once at a 흉노평민 alone, and holds it for its fuller bar with two more of them at its sides", function()
+                        local function picked(spots)
+                            return (crowded("warrior4", spots, function(snap)
+                                snap.self.hp   = math.floor(snap.self.max_hp * 0.8)
+                                snap.buff_left = { ["포효검황"] = 100000, ["혈겁만파"] = 100000 }
+                            end))
+                        end
+                        local alone = picked({ { "흉노평민", 1, 0 } })
+                        local beset = picked({ { "흉노평민", 1, 0 }, { "흉노평민", 0, 1 }, { "흉노평민", 0, -1 } })
+                        return alone == "백호참" and beset == "SWING", string.format("alone=%s beset=%s", alone, beset)
+                    end),
+                    case("with three 흉노전사 a step from its side a 검성 holds the strike that would leave it under two volleys of them, not the one that leaves it above", function()
+                        local function weighed(gap)
+                            data.trace         = true
+                            local key, _, best = crowded("warrior4",
+                                { { "흉노전사", 1, 0 }, { "흉노전사", 0, gap }, { "흉노전사", 0, -gap }, { "흉노전사", -gap, 0 } },
+                                function(snap)
+                                    snap.self.hp   = math.floor(snap.self.max_hp * 0.6)
+                                    snap.buff_left = { ["포효검황"] = 100000, ["혈겁만파"] = 100000 }
+                                end)
+                            data.trace         = false
+                            local found        = { key = key }
+                            for _, rival in ipairs(best ~= nil and best.rivals or {}) do
+                                found[rival.key] = rival.value
+                            end
+                            return found
+                        end
+                        local near, far = weighed(2), weighed(6)
+                        return near.key == "백호참" and near["어검술"] < near.SWING and near["백호참"] > near.SWING and
+                            far["어검술"] > far.SWING,
+                            string.format("near=%s %.0f/%.0f/%.0f far=%.0f/%.0f", near.key, near["어검술"], near["백호참"],
+                                near.SWING,
+                                far["어검술"], far.SWING)
+                    end),
                     case("a 진선 with no room to step off casts 차폐 at more 흉노 coming for it than its crew ends within it", function()
                         local many, cast = covering(6, true, false)
                         local few        = covering(2, true, false)
@@ -3286,6 +3360,36 @@ test_suite {
                             string.format("open=%s late=%s rooted=%s free=%s", tostring(open and open.at),
                                 tostring(late and late.at),
                                 tostring(rooted ~= nil), tostring(free ~= nil))
+                    end),
+                    case("under 차폐 a 진선 between two 흉노평민 takes no step before a cast or between casts, as it does without it", function()
+                        local together = require("brain.trees.together")
+                        local function stepping(shut)
+                            battle.forget()
+                            party.forget()
+                            local snap, bound                          = state("poet4")
+                            local ox, oy                               = open_ground(bound, 1575)
+                            local lead, seen                           = state("warrior3")
+                            snap.world.map, snap.world.x, snap.world.y = 1575, ox + 1, oy
+                            lead.world.map, lead.world.x, lead.world.y = 1575, ox + 3, oy + 2
+                            local west                                 = mob_named("흉노평민", ox, oy, 901)
+                            local east                                 = mob_named("흉노평민", ox + 2, oy, 902)
+                            west.attack, east.attack                   = "AGGRESSIVE", "AGGRESSIVE"
+                            snap.world.mobs, lead.world.mobs           = { west, east }, { west, east }
+                            snap.self.hp                               = math.floor(snap.self.max_hp * 0.5)
+                            snap.self.struck                           = 0
+                            snap.buff_left                             = shut and { ["차폐"] = 15000 } or {}
+                            local names                                = { lead.self.name, snap.self.name }
+                            snap.group, snap.leader                    = names, names[1]
+                            lead.group, lead.leader                    = names, names[1]
+                            snap.party                                 = { party.profile(lead, seen, { task = "FIELD" }) }
+                            return together.step_off(snap, bound) ~= nil, together.step_first(snap, bound) ~= nil,
+                                together.closer(snap, bound, combat.interval()) ~= nil
+                        end
+                        local off, first, gap    = stepping(false)
+                        local held, before, idle = stepping(true)
+                        return off and first and gap and held == false and before == false and idle == false,
+                            string.format("free=%s/%s/%s shut=%s/%s/%s", tostring(off), tostring(first), tostring(gap),
+                                tostring(held), tostring(before), tostring(idle))
                     end),
                     case("a 검성 short of hp is filled by its 진선 at the way to the next floor, and leads them over a cast after", function()
                         local short = mustered("lead", 0.54, 1, true)
@@ -6265,8 +6369,8 @@ test_suite {
                         local function fatal(boxed)
                             local snap, bound, mob = poets_beside(0.13)
                             local x, y = snap.world.x, snap.world.y
-                            local mobs = { mob, mob_named("흉노전사", x, y - 1, 902), mob_named("흉노전사", x + 2, y + 2, 903),
-                                mob_named("흉노전사", x - 2, y + 2, 904), mob_named("흉노전사", x + 2, y - 2, 905) }
+                            local mobs = { mob, mob_named("흉노전사", x, y - 1, 902), mob_named("흉노전사", x - 2, y - 2, 903),
+                                mob_named("흉노전사", x - 2, y + 2, 904), mob_named("흉노전사", x - 3, y + 1, 905) }
                             for _, seen in ipairs(mobs) do
                                 seen.attack = "AGGRESSIVE"
                             end
@@ -6280,6 +6384,133 @@ test_suite {
                         local open, boxed = fatal(false), fatal(true)
                         return open == false and boxed == true,
                             string.format("open=%s boxed=%s", tostring(open), tostring(boxed))
+                    end),
+                    case("the fight a warrior beside its poets weighs holds the 흉노전사 that come for it, not those nearer a poet", function()
+                        local survival = require("brain.policies.survival")
+                        local function closing(dx)
+                            local snap, bound, mob = poets_beside(0.5)
+                            local x, y             = snap.world.x, snap.world.y
+                            local mobs             = { mob, mob_named("흉노전사", x + dx, y - 3, 902),
+                                mob_named("흉노전사", x + dx, y + 3, 903) }
+                            for _, seen in ipairs(mobs) do
+                                seen.attack = "AGGRESSIVE"
+                            end
+                            snap.world.mobs = mobs
+                            return survival.contact(snap, mob, 60000).extra
+                        end
+                        local mine, theirs = closing(-1), closing(3)
+                        return mine > 1 and theirs == 0, string.format("mine=%.2f theirs=%.2f", mine, theirs)
+                    end),
+                    case("a 진선 behind its 검성 needs no hp for the 흉노전사 its 검성 fights, and the hp of that fight once the mob comes for it or it hunts alone", function()
+                        local function need(crewed, aimed)
+                            battle.forget()
+                            local snap, bound                          = state("poet4")
+                            local lead                                 = state("warrior4")
+                            local ox, oy                               = open_ground(bound, 1575)
+                            snap.world.map, snap.world.x, snap.world.y = 1575, ox + 3, oy
+                            lead.world.map, lead.world.x, lead.world.y = 1575, ox + 1, oy
+                            local mob                                  = mob_named("흉노전사", ox, oy, 901)
+                            mob.attack                                 = "AGGRESSIVE"
+                            snap.world.mobs, lead.world.mobs           = { mob }, { mob }
+                            if crewed then
+                                local names             = { lead.self.name, snap.self.name }
+                                snap.group, snap.leader = names, names[1]
+                                lead.group, lead.leader = names, names[1]
+                                snap.party              = { party.profile(lead, bound, nil) }
+                            end
+                            if aimed then
+                                snap.record.memory.dealt = { ["901"] = { damage = 1000, map = 1575, at = snap.now } }
+                            end
+                            return battle.need(snap, bound)
+                        end
+                        local behind, mine, alone = need(true, false), need(true, true), need(false, false)
+                        return behind == 0 and mine > 0 and alone > 0,
+                            string.format("behind=%.0f mine=%.0f alone=%.0f", behind, mine, alone)
+                    end),
+                    case("two 진선 nearly out of mana keep up for their 검성 the heals their full bars keep up, and hold ready only what their mana pays for", function()
+                        local escort = require("brain.policies.escort")
+                        local function crew(share)
+                            local snap, bound                          = state("warrior4")
+                            local ox, oy                               = open_ground(bound, 1575)
+                            local one, two                             = state("poet4"), state("poet4")
+                            two.self.name                              = two.self.name .. "b"
+                            snap.world.map, snap.world.x, snap.world.y = 1575, ox + 1, oy
+                            one.world.map, one.world.x, one.world.y    = 1575, ox + 3, oy - 1
+                            two.world.map, two.world.x, two.world.y    = 1575, ox + 3, oy + 1
+                            one.self.mp                                = math.floor(one.self.max_mp * share)
+                            two.self.mp                                = math.floor(two.self.max_mp * share)
+                            local names                                = { snap.self.name, one.self.name, two.self.name }
+                            snap.group, snap.leader                    = names, names[1]
+                            one.group, two.group                       = names, names
+                            one.leader, two.leader                     = names[1], names[1]
+                            snap.party                                 = { party.profile(one, bound, nil),
+                                party.profile(two, bound, nil) }
+                            local found                                = escort.present(snap, bound)
+                            return found.heal, found.stock
+                        end
+                        local full, held = crew(1)
+                        local dry, left  = crew(0.02)
+                        return full > 0 and dry == full and left < held,
+                            string.format("full=%.0f/%.0f dry=%.0f/%.0f", full, held, dry, left)
+                    end),
+                    case("a 진선 at the hp its last 공력증강 left it needs the hp the next one takes once its mana is down to the heals that bring it back", function()
+                        local rest = require("brain.tasks.rest")
+                        local cost = 0
+                        local function asked(mana)
+                            battle.forget()
+                            local snap, bound                          = state("poet4")
+                            local ox, oy                               = open_ground(bound, 1575)
+                            snap.world.map, snap.world.x, snap.world.y = 1575, ox, oy
+                            snap.world.mobs                            = {}
+                            cost                                       = combat.buffs(snap).charge.cost
+                            snap.self.hp                               = snap.self.max_hp - cost
+                            snap.self.mp                               = mana
+                            return rest.asked(snap, bound), snap.self.max_mp
+                        end
+                        local low        = asked(12000)
+                        local full, most = asked(1000000)
+                        full             = asked(most)
+                        return cost > 0 and low >= cost and full < cost,
+                            string.format("cost=%.0f low=%.0f full=%.0f", cost, low, full)
+                    end),
+                    case("a 진선 whose bar no longer holds its 봉황의기원 weighs a 공력증강 by the 봉황의기원 after it on its wounded 검성, and not while the bar holds one", function()
+                        local thirst = require("brain.policies.thirst")
+                        local function refill(mana)
+                            battle.forget()
+                            local snap, bound                          = state("poet4")
+                            local lead                                 = state("warrior4")
+                            local ox, oy                               = open_ground(bound, 1575)
+                            snap.world.map, snap.world.x, snap.world.y = 1575, ox + 3, oy
+                            lead.world.map, lead.world.x, lead.world.y = 1575, ox + 1, oy
+                            lead.self.hp                               = math.floor(lead.self.max_hp * 0.2)
+                            local mobs                                 = { mob_named("흉노전사", ox, oy, 901),
+                                mob_named("흉노전사", ox + 1, oy - 1, 902), mob_named("흉노전사", ox + 1, oy + 1, 903) }
+                            for _, seen in ipairs(mobs) do
+                                seen.attack = "AGGRESSIVE"
+                            end
+                            snap.world.mobs, lead.world.mobs = mobs, mobs
+                            lead.record.memory.battle        = { map = 1575, oid = 901 }
+                            snap.self.mp                     = mana
+                            local kept                       = {}
+                            for _, learned in ipairs(snap.spells) do
+                                if learned.name ~= "백호의희원" and learned.name ~= "백호의희원'첨" then
+                                    table.insert(kept, learned)
+                                end
+                            end
+                            snap.spells             = kept
+                            local names             = { lead.self.name, snap.self.name }
+                            snap.group, snap.leader = names, names[1]
+                            lead.group, lead.leader = names, names[1]
+                            snap.party              = { party.profile(lead, bound, nil) }
+                            bound.ally              = function(name)
+                                return name == lead.self.name and { oid = 9101, x = lead.world.x, y = lead.world.y } or
+                                nil
+                            end
+                            return thirst.refill(snap, bound)
+                        end
+                        local dry, held = refill(8000), refill(12000)
+                        return dry ~= nil and dry > 0 and held == nil,
+                            string.format("dry=%s held=%s", tostring(dry), tostring(held))
                     end),
                     case("a mob that strikes no blows leaves no step off to weigh in the fight after a strike", function()
                         local snap, bound, mob, crew = poets_beside(0.5)

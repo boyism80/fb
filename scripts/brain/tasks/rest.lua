@@ -8,6 +8,7 @@ local ground   = require("brain.policies.ground")
 local near     = require("brain.policies.near")
 local party    = require("brain.policies.party")
 local recovery = require("brain.policies.recovery")
+local score    = require("brain.policies.score")
 local value    = require("brain.policies.value")
 
 local M = {}
@@ -77,6 +78,22 @@ local function crowded(snap, query, plan)
     return (front == nil or front == snap.self.name) and volleys(snap, plan) or 2 * battle.burst(snap)
 end
 
+-- What my next 공력증강 takes is hp a healer needs once its bar is down to the mana that brings that hp back: the charge
+-- leaves me at its floor where I hold less than it takes, and the heals that keep me above the worst blow in my sight
+-- after it are cast from the bar the charge would throw away. Left to the heals weighed among the crew, a 진선 came to
+-- its 공력증강 at the 47% of its hp its last one had left and was left at 100 to 34,000 hp 53 times of 545, 42 of them
+-- with no more than 25,000 mana (offline profile w4pp, 24 8-minute seeds, run 20261125-163712).
+local function owed(snap, query)
+    local charge = combat.buffs(snap).charge
+    local heal   = recovery.heal(snap)
+    if charge == nil or heal == nil or heal.hp <= 0 or heal.mp <= 0 or score.healer(snap, query) == false then
+        return 0
+    end
+    local kept = charge.cost + math.max(battle.reachable(snap), 2 * battle.burst(snap))
+    local lack = kept - snap.self.hp
+    return lack > 0 and recovery.spendable(snap) <= lack / heal.hp * heal.mp and kept or 0
+end
+
 -- The hp coming before the ground (extra) answers what the ground asks of me, never the mobs about me here.
 local function short(snap, query, extra)
     local threat = danger.threat(snap, ahead(snap, query))
@@ -88,7 +105,7 @@ local function short(snap, query, extra)
         ((at_gate(snap, query, plan) and toppable(snap)) or
             (threat > 0 and later <= threat) or
             hp <= battle.reachable(snap) or hp <= 2 * battle.burst(snap) or later <= crowded(snap, query, plan) or
-            later <= ground.need(snap, query) or hp <= battle.need(snap, query))
+            later <= ground.need(snap, query) or hp <= battle.need(snap, query) or snap.self.hp < owed(snap, query))
 end
 
 local function low(snap, query)
@@ -274,7 +291,7 @@ end
 function M.asked(snap, query)
     local plan = party.plan(snap, query)
     return math.max(danger.threat(snap, ahead(snap, query)), ground.need(snap, query), battle.need(snap, query),
-        battle.reachable(snap), volleys(snap, plan))
+        battle.reachable(snap), volleys(snap, plan), owed(snap, query))
 end
 
 -- Hp brought back to one of us below the hp it needs (need, posted by each crewmate of itself) is worth its share of

@@ -122,6 +122,11 @@ end
 -- 공력증강 refills the mana, so a heal on a cooldown comes back each time it is ready (user 11-20). Counted by its heals
 -- with no cooldown beside me alone, a 검황 and its poets on 흉노족 weighed a fight the plan held safe as lost and
 -- fled their first fight on every seed (offline profiles wrpp and wppp, run 20261119-172855).
+-- What it keeps up is counted at the bar its 공력증강 keeps (score.rested), and what it holds this moment is its stock
+-- (ready): a heal made of the mana it is cast with is as large as the bar then. Counted at the bar of the moment, two
+-- 진선 at 22,500 and 1,500 mana kept up 181,875 hp a second for their 검성, against 281,063 from their full bars, a
+-- fight with the 흉노 about it at 186,000 a second came out 19 minutes long and lost, and it fled at 46% of its hp a
+-- cast before both had charged (offline profile w4pp seed 9, 307.1s, run 20261125-154947).
 function M.crew(members, query)
     local keys  = {}
     local heals = {}
@@ -136,7 +141,7 @@ function M.crew(members, query)
         table.insert(keys, score.signature(member, member.mode or ""))
         table.insert(names, member.self.name)
         local hps    = score.capability(member, query).hps
-        heals[index] = hps.others
+        heals[index] = score.capability(score.rested(member), query).hps.others
         heal         = heal + heals[index]
         stock        = stock + hps.stock
         bonus        = math.max(bonus, combat.group.bonus[member.self.class] or 0)
