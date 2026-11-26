@@ -2657,6 +2657,47 @@ test_suite {
                                 tostring(walked),
                                 tostring(wx), tostring(wy))
                     end),
+                    case("a 전사 whose walk at a 거미 stops at its 도사 at the mouth of a dead end has the 도사 come in behind it and its 도적 take the mouth", function()
+                        local traffic = require("brain.policies.traffic")
+                        party.forget()
+                        local snap, bound                          = state("warrior63")
+                        local rogue, rb                            = state("rogue50")
+                        local poet, pb                             = state("poet65")
+                        local spots                                = { [rogue.self.name] = { 15, 12 }, [poet.self.name] = { 16, 13 } }
+                        snap.world.map, snap.world.x, snap.world.y = 416, 15, 13
+                        for _, mate in ipairs({ rogue, poet }) do
+                            mate.world.map, mate.world.x, mate.world.y = 416, spots[mate.self.name][1],
+                                spots[mate.self.name][2]
+                            mate.world.mobs, mate.world.occupied       = {}, {}
+                        end
+                        snap.world.mobs     = { mob_named("거미", 17, 13, 24), mob_named("사마귀랑", 16, 14, 60),
+                            mob_named("사마귀", 16, 13, 49) }
+                        snap.world.occupied = { { x = 17, y = 13 }, { x = 16, y = 14 }, { x = 16, y = 13 } }
+                        snap.group          = { snap.self.name, rogue.self.name, poet.self.name }
+                        snap.leader         = snap.self.name
+                        snap.party          = { party.profile(rogue, rb, nil), party.profile(poet, pb, nil) }
+                        bound.roster        = function()
+                            return {
+                                { name = rogue.self.name, profile = snap.party[1] },
+                                { name = poet.self.name, profile = snap.party[2] },
+                            }
+                        end
+                        bound.ally          = function(name)
+                            local at = spots[name]
+                            return at ~= nil and { oid = 9001, x = at[1], y = at[2], percent = 100 } or nil
+                        end
+                        local made          = traffic.untangle(nil, nil, snap, bound, { range = 1, mob = 24 },
+                            { x = 16, y = 13, gx = 17, gy = 13 })
+                        local function ends(name)
+                            local plan = bound.directed(name)
+                            local step = plan ~= nil and plan.steps[#plan.steps] or {}
+                            bound.direct(name, nil)
+                            return string.format("%s,%s", tostring(step.x), tostring(step.y))
+                        end
+                        local healer, striker, mine = ends(poet.self.name), ends(rogue.self.name), ends(snap.self.name)
+                        return made == true and healer == "14,13" and striker == "15,13" and mine == "13,13",
+                            string.format("made=%s 도사=%s 도적=%s 전사=%s", tostring(made), healer, striker, mine)
+                    end),
                     case("a plan ends on the step that takes my walk onto the tile it stopped at, not at the end of the walk", function()
                         local traffic                              = require("brain.policies.traffic")
                         local snap, bound                          = state("warrior93")

@@ -2,6 +2,7 @@ local data   = require("brain.data.combat")
 local magic  = require("brain.data.spells")
 local combat = require("brain.policies.combat")
 local party  = require("brain.policies.party")
+local score  = require("brain.policies.score")
 local value  = require("brain.policies.value")
 
 local M = {}
@@ -72,6 +73,99 @@ function M.underway(snap, facts)
     return facts.directed ~= nil and engaged(facts, snap, snap.self.name)
 end
 
+-- A walk at a mob that no plan takes past the crewmate it stopped at leaves the strikers behind a crewmate that keeps
+-- off the mobs, the mobs on it out of their reach: that crewmate comes in behind them instead, to a tile my side of
+-- it, and a striker takes the tile my walk stopped from, the one the mobs then come to, I myself where the way lets
+-- me and another of us beside it where not; the rest are pushed. Asked for the walk alone, the calculator had no plan
+-- for a 전사 behind its 도사 at the mouth of the four tiles west of the landing of 사마귀굴 416, its 도적 in the tile
+-- north of it, as the only tile beside the 거미 and the 사마귀랑 it walked at was the 도사's own, and the three stood
+-- there for the last 60s of the run (offline profile trio seed 22, 420-480s, run 20261126-055111, the scene put to the
+-- calculator; user 11-26: the striker gives way, the 도사 comes in behind and the 도적 fights at the mouth). A plan
+-- counts only where it ends with that crewmate on its tile and the striker on mine.
+local function behind(snap, query, movers, names, stood, blocked, destination, event)
+    movers, names = { table.unpack(movers) }, { table.unpack(names) }
+    for _, bot in ipairs(stood) do
+        table.insert(movers, { x = bot.x, y = bot.y, range = 0, priority = 0 })
+        table.insert(names, bot.name)
+    end
+    local stopper = nil
+    for index, mover in ipairs(movers) do
+        stopper = (mover.x == event.x and mover.y == event.y) and index or stopper
+    end
+    if destination.mob == nil or stopper == nil or query.walled == nil then
+        return movers, names, nil
+    end
+    local melee = { [snap.self.name] = score.melee(snap, query) }
+    for _, member in ipairs(party.members(snap)) do
+        melee[member.self.name] = score.melee(member, query)
+    end
+    if melee[names[stopper]] ~= false then
+        return movers, names, nil
+    end
+    local walls = { { x = event.x, y = event.y } }
+    for _, tile in ipairs(blocked) do
+        table.insert(walls, tile)
+    end
+    local reach = #movers
+    local goals = {}
+    for dx = -reach, reach do
+        for dy = -(reach - math.abs(dx)), reach - math.abs(dx) do
+            local x, y = snap.world.x + dx, snap.world.y + dy
+            if (dx ~= 0 or dy ~= 0) and x >= 0 and y >= 0 and (query.floor == nil or query.floor(snap.world.map, x, y)) and
+                (query.warp == nil or query.warp(snap.world.map, x, y) ~= true) then
+                table.insert(goals, { x = x, y = y, range = 0 })
+            end
+        end
+    end
+    local steps = #goals > 0 and query.walled(snap.world.map, snap.world.x, snap.world.y, goals, walls) or {}
+    local rooms = {}
+    for index, goal in ipairs(goals) do
+        if type(steps[index]) == "number" and steps[index] <= reach then
+            table.insert(rooms, { x = goal.x, y = goal.y, steps = steps[index] })
+        end
+    end
+    table.sort(rooms, function(left, right)
+        if left.steps ~= right.steps then
+            return left.steps < right.steps
+        elseif left.x ~= right.x then
+            return left.x < right.x
+        else
+            return left.y < right.y
+        end
+    end)
+    local fronts = { 1 }
+    for index, name in ipairs(names) do
+        if index ~= 1 and index ~= stopper and melee[name] == true then
+            table.insert(fronts, index)
+        end
+    end
+    for _, room in ipairs(rooms) do
+        for _, front in ipairs(fronts) do
+            local asked, order = {}, {}
+            local function add(index, gx, gy, priority)
+                table.insert(asked,
+                    { x = movers[index].x, y = movers[index].y, gx = gx, gy = gy, range = 0, priority = priority })
+                table.insert(order, names[index])
+            end
+            add(stopper, room.x, room.y, 2)
+            add(front, snap.world.x, snap.world.y, 1)
+            for index in ipairs(movers) do
+                if index ~= stopper and index ~= front then
+                    add(index, nil, nil, 0)
+                end
+            end
+            local paths = query.untangle(snap.world.map, asked, blocked, LIMIT)
+            local came  = paths ~= nil and paths[1][#paths[1]] or nil
+            local stood = paths ~= nil and paths[2][#paths[2]] or nil
+            if came ~= nil and came.x == room.x and came.y == room.y and stood ~= nil and stood.x == snap.world.x and
+                stood.y == snap.world.y then
+                return asked, order, paths
+            end
+        end
+    end
+    return movers, names, nil
+end
+
 function M.untangle(brain, bot, snap, query, destination, event, since)
     if event.gx == nil or snap.world.x == nil or query.untangle == nil then
         return false
@@ -93,12 +187,15 @@ function M.untangle(brain, bot, snap, query, destination, event, since)
     local listed = { [snap.self.name] = true }
     local taken  = { [snap.world.x .. "," .. snap.world.y] = true }
     local held   = false
+    local stood  = {}
     local function join(name, at, going, profile)
         if listed[name] ~= nil or at == nil or at.x == nil or math.abs(at.x - event.x) + math.abs(at.y - event.y) > radius then
             return
         end
         local stopper = at.x == event.x and at.y == event.y and (destination.placed ~= true or destination.mob ~= nil)
         if name ~= snap.self.name and stopper == false and aids(profile, going) then
+            listed[name] = true
+            table.insert(stood, { name = name, x = at.x, y = at.y })
             return
         end
         local walking = type(going) == "table" and going.x ~= nil
@@ -142,35 +239,53 @@ function M.untangle(brain, bot, snap, query, destination, event, since)
         end
     end
     local blocked = {}
+    local shut    = {}
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and taken[mob.x .. "," .. mob.y] == nil then
+        if mob.x ~= nil and shut[mob.x .. "," .. mob.y] == nil then
+            shut[mob.x .. "," .. mob.y] = true
             table.insert(blocked, { x = mob.x, y = mob.y })
         end
     end
     for _, tile in ipairs(snap.world.occupied or {}) do
-        if taken[tile.x .. "," .. tile.y] == nil then
+        if taken[tile.x .. "," .. tile.y] == nil and shut[tile.x .. "," .. tile.y] == nil then
+            shut[tile.x .. "," .. tile.y] = true
             table.insert(blocked, { x = tile.x, y = tile.y })
         end
     end
-    local paths = query.untangle(snap.world.map, movers, blocked, LIMIT)
-    if paths == nil then
-        return false
+    local fixed = { table.unpack(blocked) }
+    for _, bot in ipairs(stood) do
+        table.insert(fixed, { x = bot.x, y = bot.y })
     end
+    local paths   = query.untangle(snap.world.map, movers, fixed, LIMIT)
     local through = 1
-    for step, at in ipairs(paths[1]) do
-        if at.x == event.x and at.y == event.y then
-            through = step
-            break
+    if paths == nil then
+        movers, names, paths = behind(snap, query, movers, names, stood, blocked, destination, event)
+        if paths == nil then
+            return false
         end
-    end
-    for index, path in ipairs(paths) do
-        local moved = 1
-        for step = 2, #path do
-            if path[step].x ~= path[step - 1].x or path[step].y ~= path[step - 1].y then
-                moved = step
+        for _, path in ipairs(paths) do
+            for step = 2, #path do
+                if path[step].x ~= path[step - 1].x or path[step].y ~= path[step - 1].y then
+                    through = math.max(through, step)
+                end
             end
         end
-        through = movers[index].gx == nil and math.max(through, moved) or through
+    else
+        for step, at in ipairs(paths[1]) do
+            if at.x == event.x and at.y == event.y then
+                through = step
+                break
+            end
+        end
+        for index, path in ipairs(paths) do
+            local moved = 1
+            for step = 2, #path do
+                if path[step].x ~= path[step - 1].x or path[step].y ~= path[step - 1].y then
+                    moved = step
+                end
+            end
+            through = movers[index].gx == nil and math.max(through, moved) or through
+        end
     end
     if through == 1 then
         return false
