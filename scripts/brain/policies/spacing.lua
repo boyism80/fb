@@ -215,8 +215,16 @@ end
 -- A crewmate on another floor is past every tile of mine, and the walk to it is the rally's. With the blows alone
 -- left to weigh, a poet two tiles from the stairs its rogue had crossed stepped back off the skeleton on it after
 -- every blow and took that step again with the rally, 15s on the spot (offline profile 50+65 form seed 1, 629-644s,
--- run 20:51).
+-- run 20:51). A crewmate fallen on my floor holds the crew there for its raise (raise.abandoned), so no rally walks me
+-- off meanwhile: weighed as parted, the 진선 by the corpse of their 검황, one of their crew on the floor before, had
+-- their step off gated out 269 times while the 흉노 coming for them stood beside the corpse, and the 검황 lay unraised
+-- for 35s (offline staged scenes profile wppp seed 6 and wrpp seed 7, run 20261126-164259).
 local function parted(snap)
+    for _, member in ipairs(require("brain.policies.party").members(snap)) do
+        if member.self.ghost and member.world.map == snap.world.map then
+            return false
+        end
+    end
     for _, member in ipairs(require("brain.policies.party").members(snap)) do
         local map = member.world.map
         if member.self.ghost == false and map ~= snap.world.map and ground.floor_at(map) ~= nil then
@@ -246,6 +254,60 @@ local function walled(snap, query, tile)
         end
     end
     return false
+end
+
+-- Where a mob that comes for me stands once it has walked to my side at a tile: its own tile if it is beside the tile
+-- already, else the free tiles beside the tile nearest to it.
+local function standing(snap, query, mob, tile, taken)
+    if math.abs(mob.x - tile.x) + math.abs(mob.y - tile.y) == 1 then
+        return { { x = mob.x, y = mob.y } }
+    end
+    local found, near = {}, math.huge
+    for _, offset in ipairs(OFFSETS) do
+        local x, y = tile.x + offset[1], tile.y + offset[2]
+        if taken[x .. "," .. y] == nil and (query.floor == nil or query.floor(snap.world.map, x, y)) then
+            local gap = math.abs(mob.x - x) + math.abs(mob.y - y)
+            if gap < near then
+                found, near = { { x = x, y = y } }, gap
+            elseif gap == near then
+                table.insert(found, { x = x, y = y })
+            end
+        end
+    end
+    return found
+end
+
+-- A crewmate fallen on my floor is raised once no mob stands beside its corpse (raise.worth), so a tile where a mob
+-- that comes for me would stand beside that corpse holds the raise off while I stand there, at the time the fallen
+-- and the crew left there go without it, as its raise is worth (user 11-26: the 도사 keeps alive by its distance
+-- while the mobs about let go, and raises then). Weighed without it, a mob stood beside the corpse of their 검황 in
+-- 465 of the 887 decisions its 진선 made while it lay there, most of them mobs coming for a 진선, and it was raised
+-- 6-21s after it fell or not within 35s (offline staged scenes, run 20261126-164259). Counted only while a raise is to
+-- come (raise.soonest): with none, there is nothing to hold off.
+local function holding(snap, query, tiles, taken, horizon)
+    local result = nothing(#tiles)
+    local party  = require("brain.policies.party")
+    local raise  = require("brain.policies.raise")
+    local worth  = nil
+    for _, member in ipairs(party.members(snap)) do
+        local corpse = member.world
+        if member.self.ghost and corpse.map == snap.world.map and corpse.x ~= nil and raise.soonest(snap, member) ~= nil then
+            worth      = worth or require("brain.policies.value").baseline(snap, query)
+            local cost = (party.alone(snap, member, 1, worth) + worth.value) * horizon / 1000
+            for index, tile in ipairs(tiles) do
+                local held = false
+                for _, mob in ipairs(snap.world.mobs or {}) do
+                    if held == false and mob.x ~= nil and combat.hits(mob) and M.comes(snap, query, mob, tile, taken) then
+                        for _, at in ipairs(standing(snap, query, mob, tile, taken)) do
+                            held = held or math.abs(at.x - corpse.x) + math.abs(at.y - corpse.y) <= 1
+                        end
+                    end
+                end
+                result[index] = result[index] + (held and cost or 0)
+            end
+        end
+    end
+    return result
 end
 
 local places = setmetatable({}, { __mode = "k" })
@@ -458,6 +520,7 @@ function M.place(snap, query, budget)
                     risk[index] = need * recovery.strain(view, query) * death
                 end
             end
+            local hold  = holding(snap, query, tiles, taken, horizon)
             local reach = escort.reach()
             local kept  = far == nil or far[1] <= reach
             for index = 2, #tiles do
@@ -478,7 +541,7 @@ function M.place(snap, query, budget)
                         (walled(snap, query, tiles[index]) == false or
                             query.detour(snap.world.map, member.world, snap.world, tiles[index]) ~= math.huge) and steps
                 end
-                local eased  = risk[1] - risk[index]
+                local eased  = risk[1] - risk[index] + hold[1] - hold[index]
                 local spared = struck[1] - struck[index] - lost[index] + trap[1] - trap[index] + eased
                 local closer = fought == nil and costs[1] - costs[index] or 0
                 local gain   = fought == nil and costs[1] + struck[1] - costs[index] - struck[index] + eased or spared

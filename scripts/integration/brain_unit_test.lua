@@ -482,6 +482,39 @@ local function crowded(who, spots, tune)
     return tostring(best and best.key), best ~= nil and #(best.extra or {}) or -1, best
 end
 
+local function beset(share, hp)
+    battle.forget()
+    party.forget()
+    decide.forget()
+    local snap, bound                          = state("warrior4")
+    snap.world.map, snap.world.x, snap.world.y = 1554, 20, 20
+    snap.world.occupied                        = {}
+    snap.buffs                                 = buffed(snap)
+    snap.group                                 = { snap.self.name }
+    local mates                                = {}
+    for index, name in ipairs({ "poet4", "poet4b" }) do
+        local mate, seen                           = state(name)
+        mate.world.map, mate.world.x, mate.world.y = 1554, 19, 19 + index
+        mate.buffs                                 = buffed(mate)
+        mate.self.mp                               = math.floor(mate.self.max_mp * share)
+        table.insert(snap.party, party.profile(mate, seen, { task = "AID" }))
+        table.insert(snap.group, mate.self.name)
+        mates[mate.self.name] = { oid = 9000 + index, x = mate.world.x, y = mate.world.y, percent = 100 }
+    end
+    snap.leader = snap.self.name
+    bound.ally  = function(asked)
+        return mates[asked]
+    end
+    for index, spot in ipairs({ { 1, 0 }, { 0, -1 }, { 0, 1 } }) do
+        local mob  = mob_named("흉노전사", 20 + spot[1], 20 + spot[2], 500 + index)
+        mob.attack = "AGGRESSIVE"
+        table.insert(snap.world.mobs, mob)
+        table.insert(snap.world.occupied, { x = mob.x, y = mob.y })
+    end
+    snap.self.hp = math.floor(snap.self.max_hp * hp)
+    return snap, bound, snap.world.mobs[1]
+end
+
 local function covering(comers, pocket, blocked, mana, beneath, kind, beside, extra)
     battle.forget()
     party.forget()
@@ -1800,6 +1833,211 @@ test_suite {
                         return shrine > 3 and early ~= nil and early.kind == ACTION.HOLD and late == nil,
                             string.format("shrine=%.1f early=%s late=%s", shrine, tostring(early and early.kind),
                                 tostring(late and late.kind))
+                    end),
+                    case("a fallen poet does not raise itself beside mobs that strike before its heal lands, and waits on its corpse", function()
+                        local raise  = require("brain.policies.raise")
+                        local danger = require("brain.policies.danger")
+                        local function ghost(mobs, waited, mana)
+                            local snap, bound                          = state("poet99")
+                            snap.world.map, snap.world.x, snap.world.y = 494, 10, 10
+                            snap.self.ghost                            = true
+                            snap.self.hp                               = 0
+                            snap.self.mp                               = math.floor(snap.self.max_mp * mana)
+                            snap.record.death                          = { map = 494, x = 10, y = 10, age = waited, left = 1000, money = 0, items = {} }
+                            for index, spot in ipairs(mobs and { { 11, 10 }, { 10, 11 }, { 10, 9 } } or {}) do
+                                table.insert(snap.world.mobs, mob_named("도깨비", spot[1], spot[2], 9200 + index))
+                            end
+                            return raise.self_cast(snap, bound), raise.wait(snap, bound), danger.revival(snap, bound)
+                        end
+                        local clear, idle          = ghost(false, 1, 1)
+                        local beside, held, shrine = ghost(true, 1, 1)
+                        local _, late              = ghost(true, shrine + 10, 1)
+                        local _, dry               = ghost(true, 1, 0)
+                        return clear ~= nil and beside == nil and held ~= nil and held.kind == ACTION.HOLD and
+                            late == nil and
+                            dry == nil,
+                            string.format("clear=%s idle=%s beside=%s held=%s late=%s dry=%s shrine=%.1f",
+                                tostring(clear ~= nil),
+                                tostring(idle ~= nil), tostring(beside ~= nil), tostring(held and held.kind),
+                                tostring(late and late.kind), tostring(dry and dry.kind), shrine)
+                    end),
+                    case("a poet raises a fallen crewmate that cannot raise itself and leaves one that can to its own raise", function()
+                        local raise = require("brain.policies.raise")
+                        local function scene(name, mana)
+                            local snap, bound                          = state("poet99")
+                            local mate                                 = state(name)
+                            mate.self.name                             = "fallen"
+                            snap.world.map, snap.world.x, snap.world.y = 494, 10, 10
+                            mate.world.map, mate.world.x, mate.world.y = 494, 12, 10
+                            mate.self.mp                               = math.floor(mate.self.max_mp * mana)
+                            local profile                              = party.profile(mate, bound, nil)
+                            profile.self.ghost                         = true
+                            profile.fallen                             = { map = 494, at = snap.now - 1000 }
+                            snap.party                                 = { profile }
+                            snap.group, snap.leader                    = { snap.self.name, mate.self.name },
+                                snap.self.name
+                            bound.ally                                 = function(who)
+                                return who == mate.self.name and { oid = 9100, x = 12, y = 10, percent = 0 } or nil
+                            end
+                            return raise.cast(snap, bound) ~= nil, raise.promise(snap, bound) ~= nil
+                        end
+                        local striker, sworn = scene("warrior99", 1)
+                        local poet, pledged  = scene("poet99", 1)
+                        local dry, owed      = scene("poet99", 0)
+                        return striker and sworn and poet == false and pledged == false and dry and owed,
+                            string.format("striker=%s/%s poet=%s/%s dry=%s/%s", tostring(striker), tostring(sworn),
+                                tostring(poet), tostring(pledged), tostring(dry), tostring(owed))
+                    end),
+                    case("a crew holds its ground for a fallen poet that raises itself, and leaves one out of mana or off the floor", function()
+                        local raise = require("brain.policies.raise")
+                        local function scene(mana, map)
+                            local snap, bound                                = state("warrior99")
+                            local fallen                                     = state("poet99")
+                            snap.world.map, snap.world.x, snap.world.y       = 494, 10, 10
+                            fallen.world.map, fallen.world.x, fallen.world.y = map, 11, 10
+                            fallen.self.mp                                   = math.floor(fallen.self.max_mp * mana)
+                            local ghost                                      = party.profile(fallen, bound, nil)
+                            ghost.self.ghost                                 = true
+                            ghost.fallen                                     = { map = 494, at = snap.now - 1000 }
+                            snap.party                                       = { ghost }
+                            snap.group, snap.leader                          = { snap.self.name, fallen.self.name },
+                                snap.self.name
+                            return raise.abandoned(snap, party.members(snap)[1], ghost.fallen)
+                        end
+                        local able = scene(1, 494)
+                        local dry  = scene(0, 494)
+                        local gone = scene(1, 493)
+                        return able == false and dry == true and gone == true,
+                            string.format("able=%s dry=%s gone=%s", tostring(able), tostring(dry), tostring(gone))
+                    end),
+                    case("a fallen 검성 waits on its corpse for the answer its 진선 has yet to give, and walks once it refuses or with no raiser", function()
+                        local raise = require("brain.policies.raise")
+                        local function ghost(answer, poet)
+                            local snap, bound                          = state("warrior99")
+                            local mate                                 = state(poet and "poet99" or "warrior99")
+                            mate.self.name                             = "mate"
+                            snap.world.map, snap.world.x, snap.world.y = 494, 10, 10
+                            mate.world.map, mate.world.x, mate.world.y = 494, 11, 10
+                            snap.self.ghost                            = true
+                            snap.record.death                          = { map = 494, x = 10, y = 10, age = 0.1, left = 1000, money = 0, items = {} }
+                            local profile                              = party.profile(mate, bound, nil)
+                            profile.raising                            = answer ~= nil and
+                            answer(snap.self.name, snap.now) or nil
+                            snap.party                                 = { profile }
+                            snap.group, snap.leader                    = { snap.self.name, mate.self.name },
+                                mate.self.name
+                            return raise.wait(snap, bound)
+                        end
+                        local pending = ghost(nil, true)
+                        local refused = ghost(function(name, now)
+                            return { name = name, at = now, refused = true }
+                        end, true)
+                        local none    = ghost(nil, false)
+                        return pending ~= nil and pending.kind == ACTION.HOLD and refused == nil and none == nil,
+                            string.format("pending=%s refused=%s none=%s", tostring(pending and pending.kind),
+                                tostring(refused and refused.kind), tostring(none and none.kind))
+                    end),
+                    case("a crew holds its ground for a fallen 검성 beside a fallen 진선 that raises itself, and leaves one beside a 진선 out of mana", function()
+                        local raise = require("brain.policies.raise")
+                        local function scene(mana)
+                            local snap, bound                          = state("rogue99")
+                            local lead                                 = state("warrior99")
+                            local poet                                 = state("poet99")
+                            snap.world.map, snap.world.x, snap.world.y = 494, 10, 10
+                            lead.world.map, lead.world.x, lead.world.y = 494, 11, 10
+                            poet.world.map, poet.world.x, poet.world.y = 494, 12, 10
+                            poet.self.mp                               = math.floor(poet.self.max_mp * mana)
+                            local fallen                               = party.profile(lead, bound, nil)
+                            fallen.self.ghost                          = true
+                            fallen.fallen                              = { map = 494, at = snap.now - 1000 }
+                            local down                                 = party.profile(poet, bound, nil)
+                            down.self.ghost                            = true
+                            down.fallen                                = { map = 494, at = snap.now - 1000 }
+                            snap.party                                 = { fallen, down }
+                            snap.group, snap.leader                    = { snap.self.name, lead.self.name, poet.self
+                                .name }, lead.self.name
+                            return raise.abandoned(snap, party.members(snap)[1], fallen.fallen)
+                        end
+                        local rising, dry = scene(1), scene(0)
+                        return rising == false and dry == true,
+                            string.format("rising=%s dry=%s", tostring(rising), tostring(dry))
+                    end),
+                    case("a fallen 검성 waits for a 진선 that promised without a time yet, as for one that has not answered", function()
+                        local raise                                = require("brain.policies.raise")
+                        local snap, bound                          = state("warrior99")
+                        local mate                                 = state("poet99")
+                        mate.self.name                             = "mate"
+                        snap.world.map, snap.world.x, snap.world.y = 494, 10, 10
+                        mate.world.map, mate.world.x, mate.world.y = 494, 11, 10
+                        snap.self.ghost                            = true
+                        snap.record.death                          = { map = 494, x = 10, y = 10, age = 0.1, left = 1000, money = 0, items = {} }
+                        local profile                              = party.profile(mate, bound, nil)
+                        profile.raising                            = { name = snap.self.name, at = snap.now }
+                        snap.party                                 = { profile }
+                        snap.group, snap.leader                    = { snap.self.name, mate.self.name }, mate.self.name
+                        local held                                 = raise.wait(snap, bound)
+                        return held ~= nil and held.kind == ACTION.HOLD,
+                            string.format("held=%s", tostring(held and held.kind))
+                    end),
+                    case("a fallen 진선 beside its 검성 whose 백호의희원 is cooling down does not raise itself with 흉노무사 two tiles off that strike before its heals let it stand a blow, and raises with them far off", function()
+                        local raise = require("brain.policies.raise")
+                        local function ghost(gap)
+                            battle.forget()
+                            party.forget()
+                            local snap, bound                          = state("poet4b")
+                            local x, y                                 = open_ground(bound, 1576)
+                            snap.world.map, snap.world.x, snap.world.y = 1576, x, y
+                            snap.self.ghost                            = true
+                            snap.self.hp                               = 0
+                            snap.self.mp                               = 285000
+                            snap.buff_left                             = { ["백호의희원"] = 100000, ["백호의희원'첨"] = 100000 }
+                            snap.record.death                          = { map = 1576, x = x, y = y, age = 1, left = 1000, money = 0, items = {} }
+                            local mate                                 = state("warrior4")
+                            mate.world.map, mate.world.x, mate.world.y = 1576, x - 3, y
+                            snap.party                                 = { party.profile(mate, bound, nil) }
+                            snap.group, snap.leader                    = { mate.self.name, snap.self.name },
+                                mate.self.name
+                            for index, spot in ipairs({ { gap, 0 }, { 0, gap } }) do
+                                local mob  = mob_named("흉노무사", x + spot[1], y + spot[2], 600 + index)
+                                mob.attack = "AGGRESSIVE"
+                                table.insert(snap.world.mobs, mob)
+                            end
+                            return raise.self_cast(snap, bound)
+                        end
+                        local near, far = ghost(2), ghost(7)
+                        return near == nil and far ~= nil,
+                            string.format("near=%s far=%s", tostring(near and near.kind), tostring(far and far.kind))
+                    end),
+                    case("a 진선 holds the raise of its 검성 while a 흉노 beside the corpse may strike before its heal, and raises once none is", function()
+                        local raise = require("brain.policies.raise")
+                        local function scene(beside)
+                            battle.forget()
+                            party.forget()
+                            local snap, bound                          = state("poet4")
+                            local mate                                 = state("warrior4")
+                            local x, y                                 = open_ground(bound, 1576)
+                            snap.world.map, snap.world.x, snap.world.y = 1576, x - 2, y
+                            mate.world.map, mate.world.x, mate.world.y = 1576, x, y
+                            local profile                              = party.profile(mate, bound, nil)
+                            profile.self.ghost, profile.self.hp        = true, 0
+                            profile.fallen                             = { map = 1576, at = snap.now - 1000 }
+                            snap.party                                 = { profile }
+                            snap.group, snap.leader                    = { mate.self.name, snap.self.name },
+                                mate.self.name
+                            bound.ally                                 = function(name)
+                                return name == mate.self.name and { oid = 9100, x = x, y = y, percent = 0 } or nil
+                            end
+                            if beside then
+                                local mob  = mob_named("흉노평민", x + 1, y, 501)
+                                mob.attack = "AGGRESSIVE"
+                                table.insert(snap.world.mobs, mob)
+                            end
+                            local cast = raise.cast(snap, bound)
+                            return cast ~= nil and raise.raised(snap, bound, cast) or nil
+                        end
+                        local held, clear = scene(true), scene(false)
+                        return held ~= nil and held < 0 and clear ~= nil and clear > 0,
+                            string.format("held=%s clear=%s", tostring(held), tostring(clear))
                     end),
                     case("a ward a crewmate keeps up on me leaves my build as it is and is counted on me while it is off", function()
                         local score = require("brain.policies.score")
@@ -3410,6 +3648,60 @@ test_suite {
                             string.format("near=%s %.0f/%.0f/%.0f far=%.0f/%.0f", near.key, near["어검술"], near["백호참"],
                                 near.SWING,
                                 far["어검술"], far.SWING)
+                    end),
+                    case("a 검성 under three 흉노전사 its 진선 cannot heal it past at once counts on their 부활 once the mobs have left it, and on none where they have no mana for it", function()
+                        local raise = require("brain.policies.raise")
+                        local function soon(share)
+                            local found = "unset"
+                            crowded("warrior4", { { "흉노전사", 1, 0 }, { "흉노전사", 0, -1 }, { "흉노전사", 0, 1 } }, function(snap)
+                                for _, member in ipairs(snap.party) do
+                                    member.self.mp = math.floor((member.self.max_mp or 0) * share)
+                                end
+                                snap.self.hp = math.floor(snap.self.max_hp * 0.13)
+                                found        = raise.soonest(snap, snap)
+                            end)
+                            return found
+                        end
+                        local low, none = soon(0.01), soon(0)
+                        return type(low) == "number" and low < 10 and none == nil,
+                            string.format("low=%s none=%s", tostring(low), tostring(none))
+                    end),
+                    case("a 검성 whose 진선 have both fallen counts on the 부활 they bring once they have raised themselves, and on none where they kept no mana", function()
+                        local raise = require("brain.policies.raise")
+                        local function soon(share)
+                            local found = "unset"
+                            crowded("warrior4", { { "흉노전사", 1, 0 }, { "흉노전사", 0, -1 }, { "흉노전사", 0, 1 } }, function(snap)
+                                for _, member in ipairs(snap.party) do
+                                    member.self.ghost = true
+                                    member.self.hp    = 0
+                                    member.self.mp    = math.floor((member.self.max_mp or 0) * share)
+                                end
+                                snap.self.hp = math.floor(snap.self.max_hp * 0.13)
+                                found        = raise.soonest(snap, snap)
+                            end)
+                            return found
+                        end
+                        local able, none = soon(1), soon(0)
+                        return type(able) == "number" and able < 10 and none == nil,
+                            string.format("able=%s none=%s", tostring(able), tostring(none))
+                    end),
+                    case("a 검성 counts on the raise of 진선 too frail to last the mobs it leaves them while they keep the mana to raise themselves first, and on none with the mana for one raise", function()
+                        local raise = require("brain.policies.raise")
+                        local function soon(mana, hp)
+                            local snap = beset(1, 0.13)
+                            for _, member in ipairs(snap.party) do
+                                member.self.hp = hp or member.self.hp
+                                member.self.mp = mana or member.self.mp
+                            end
+                            return raise.soonest(snap, snap)
+                        end
+                        local frail, stood = soon(10000, 100), soon(10000, nil)
+                        local lone, hale   = soon(599, 100), soon(599, nil)
+                        return type(frail) == "number" and type(stood) == "number" and frail > stood and lone == nil and
+                            type(hale) == "number",
+                            string.format("frail=%s stood=%s lone=%s hale=%s", tostring(frail), tostring(stood),
+                                tostring(lone),
+                                tostring(hale))
                     end),
                     case("a 진선 with no room to step off casts 차폐 at more 흉노 coming for it than its crew ends within it", function()
                         local many, cast = covering(6, true, false)
@@ -8084,6 +8376,129 @@ test_suite {
                         return near == 902 and far == 902 and out == 0,
                             string.format("near=%s far=%s out=%s", tostring(near), tostring(far), tostring(out))
                     end),
+                    case("a 진선 steps off where the 흉노전사 coming for it would stand beside its 검성's corpse, and not beside its 검성 alive", function()
+                        local spacing = require("brain.policies.spacing")
+                        local raise   = require("brain.policies.raise")
+                        local function placed(ghost)
+                            battle.forget()
+                            party.forget()
+                            local snap, bound                          = state("poet4")
+                            local mate                                 = state("warrior4")
+                            local x, y                                 = open_ground(bound, 1576)
+                            snap.world.map, snap.world.x, snap.world.y = 1576, x, y
+                            mate.world.map, mate.world.x, mate.world.y = 1576, x + 2, y
+                            local profile                              = party.profile(mate, bound, nil)
+                            profile.self.ghost                         = ghost
+                            profile.self.hp                            = ghost and 0 or profile.self.hp
+                            profile.fallen                             = ghost and { map = 1576, at = snap.now - 1000 } or
+                            nil
+                            snap.party                                 = { profile }
+                            snap.group, snap.leader                    = { mate.self.name, snap.self.name },
+                                mate.self.name
+                            snap.world.mobs                            = { mob_named("흉노전사", x + 2, y + 1, 501) }
+                            return spacing.place(snap, bound, 1), mate.world, raise.soonest(snap, profile)
+                        end
+                        local off, corpse, soon = placed(true)
+                        local alive             = placed(false)
+                        local apart             = off ~= nil and
+                        math.abs(off.x - corpse.x) + math.abs(off.y - corpse.y) >= 3
+                        return soon ~= nil and apart and off.spared > 0 and (alive == nil or alive.spared <= 0),
+                            string.format("soon=%s off=%s spared=%s alive=%s/%s", tostring(soon),
+                                off and (off.x .. "," .. off.y) or "stay", tostring(off and off.spared),
+                                alive and (alive.x .. "," .. alive.y) or "stay", tostring(alive and alive.spared))
+                    end),
+                    case("a 진선 that promised a raise walks to see its 검성's corpse, not when it sees it nor when another 진선 is sooner", function()
+                        local raise = require("brain.policies.raise")
+                        local function walked(seen, rival)
+                            battle.forget()
+                            party.forget()
+                            local snap, bound                          = state("poet4")
+                            local mate                                 = state("warrior4")
+                            local x, y                                 = open_ground(bound, 1576)
+                            snap.world.map, snap.world.x, snap.world.y = 1576, x - 1, y
+                            mate.world.map, mate.world.x, mate.world.y = 1576, x + 3, y
+                            local profile                              = party.profile(mate, bound, nil)
+                            profile.self.ghost                         = true
+                            profile.self.hp                            = 0
+                            profile.fallen                             = { map = 1576, at = snap.now - 1000 }
+                            snap.party                                 = { profile }
+                            snap.group, snap.leader                    = { mate.self.name, snap.self.name },
+                                mate.self.name
+                            if rival then
+                                local other                                   = state("poet4b")
+                                other.world.map, other.world.x, other.world.y = 1576, x + 3, y + 1
+                                local posted                                  = party.profile(other, bound, nil)
+                                posted.raising                                = { name = mate.self.name, at = snap.now, eta = 1 }
+                                table.insert(snap.party, posted)
+                                table.insert(snap.group, other.self.name)
+                            end
+                            bound.ally   = function(name)
+                                return seen and name == mate.self.name and { oid = 9100, x = x + 3, y = y, percent = 0 } or
+                                nil
+                            end
+                            local action = raise.approach(snap, bound)
+                            local gain   = action ~= nil and raise.approached(snap, bound) or nil
+                            return action, gain, raise.promise(snap, bound)
+                        end
+                        local walk, gain, promise = walked(false, false)
+                        local sighted             = walked(true, false)
+                        local beaten              = walked(false, true)
+                        local toward              = walk ~= nil and walk.kind == ACTION.MOVE and walk.dest.range >= 1 and
+                            walk.dest.x ~= nil
+                        return toward and gain ~= nil and gain > 0 and sighted == nil and beaten == nil,
+                            string.format("promise=%s walk=%s gain=%s sighted=%s beaten=%s",
+                                tostring(promise and (promise.eta or (promise.refused and "refused"))),
+                                tostring(walk and walk.kind), tostring(gain), tostring(sighted ~= nil),
+                                tostring(beaten ~= nil))
+                    end),
+                    case("a 진선 with a crewmate dying weighs the raise of its fallen 검성 among its urgent answers and takes the greater", function()
+                        local support = require("brain.trees.support")
+                        local raise   = require("brain.policies.raise")
+                        local aid     = require("brain.tasks.aid")
+                        battle.forget()
+                        party.forget()
+                        local snap, bound                             = state("poet4")
+                        local mate                                    = state("warrior4")
+                        local rogue                                   = state("rogue99")
+                        local x, y                                    = open_ground(bound, 1576)
+                        snap.world.map, snap.world.x, snap.world.y    = 1576, x, y
+                        mate.world.map, mate.world.x, mate.world.y    = 1576, x + 3, y
+                        rogue.world.map, rogue.world.x, rogue.world.y = 1576, x, y + 2
+                        rogue.self.hp                                 = math.floor(rogue.self.max_hp * 0.05)
+                        local fallen                                  = party.profile(mate, bound, nil)
+                        fallen.self.ghost, fallen.self.hp             = true, 0
+                        fallen.fallen                                 = { map = 1576, at = snap.now - 1000 }
+                        snap.party                                    = { fallen, party.profile(rogue, bound, nil) }
+                        snap.group, snap.leader                       = { mate.self.name, rogue.self.name, snap.self
+                            .name }, mate.self.name
+                        bound.ally                                    = function(name)
+                            if name == mate.self.name then
+                                return { oid = 9100, x = x + 3, y = y, percent = 0 }
+                            elseif name == rogue.self.name then
+                                return { oid = 9101, x = x, y = y + 2, percent = 5 }
+                            end
+                            return nil
+                        end
+                        local mob                                     = mob_named("흉노전사", x, y + 3, 501)
+                        mob.attack                                    = "AGGRESSIVE"
+                        snap.world.mobs                               = { mob }
+                        local urgent                                  = aid.urgent(snap, bound)
+                        local heal                                    = urgent ~= nil and
+                        aid.worth("urgent")(snap, bound, urgent) or nil
+                        local cast                                    = raise.cast(snap, bound)
+                        local worth                                   = cast ~= nil and raise.raised(snap, bound, cast) or
+                        nil
+                        local found                                   = require("brain.tree").run(support.urgent, snap,
+                            bound)
+                        local key                                     = found ~= nil and found.name or nil
+                        local raised                                  = found ~= nil and found.action ~= nil and
+                        found.action.raise ~= nil
+                        local want                                    = worth ~= nil and heal ~= nil and worth > heal
+                        return urgent ~= nil and cast ~= nil and raised == want,
+                            string.format("urgent=%s heal=%s raise=%s picked=%s raised=%s", tostring(urgent ~= nil),
+                                tostring(heal),
+                                tostring(worth), tostring(key), tostring(raised))
+                    end),
                     case("a bot takes no place a crewmate is walking to", function()
                         local spacing = require("brain.policies.spacing")
                         local function placed(going)
@@ -10536,7 +10951,7 @@ test_suite {
                         return quiet == 0 and held >= 600 and found ~= nil and found.name == "GUARD",
                             string.format("quiet=%.0f held=%.0f found=%s", quiet, held, tostring(found and found.name))
                     end),
-                    case("a poet raises a crewmate only where the mana left heals it before the mobs beside it end it again", function()
+                    case("a poet raises a crewmate once no mob beside it strikes before the heal lands, whatever mana it has to heal", function()
                         local raise = require("brain.policies.raise")
                         local function raising(mp, mobs)
                             local snap, bound             = state("poet3", { mp = mp })
@@ -10563,8 +10978,63 @@ test_suite {
                             return worth ~= nil and worth > 0
                         end
                         local healed, dry, clear = raising(750000, 3), raising(400, 3), raising(400, 0)
-                        return healed and dry == false and clear,
+                        return healed == false and dry == false and clear,
                             string.format("healed=%s dry=%s clear=%s", tostring(healed), tostring(dry), tostring(clear))
+                    end),
+                    case("a flight from a death its crew would raise costs the way out and back for the 검성 and both 진선, and the way out alone where they cannot", function()
+                        local escape = require("brain.tasks.escape")
+                        local danger = require("brain.policies.danger")
+                        local value  = require("brain.policies.value")
+                        local raise  = require("brain.policies.raise")
+                        local function priced(share)
+                            local snap, bound, mob = beset(share, 0.13)
+                            local worth            = value.baseline(snap, bound)
+                            local dest             = escape.flee(snap, bound, mob, "DOOMED").dest
+                            local trip             = value.trip(snap, bound, dest, worth)
+                            local stay             = 0.72 * party.raised_death(snap, bound, snap, worth)
+                            local flight           = stay - escape.worth(snap, bound, mob, 0.72, "DOOMED")
+                            local back             = trip.time
+                            if trip.leap then
+                                back = bound.route(dest.maps).cost * (snap.pace.step or data.walk) / 1000
+                            end
+                            return flight, (trip.cost + back * worth.value) * 3,
+                                trip.cost + party.alone(snap, snap, trip.time, worth), raise.soonest(snap, snap),
+                                worth.value
+                        end
+                        local able, whole, _, soon, rate = priced(1)
+                        local dry, _, alone, none        = priced(0)
+                        return rate > 0 and soon ~= nil and none == nil and math.abs(able - whole) <= whole * 1e-9 and
+                            math.abs(dry - alone) <= alone * 1e-9 and able > dry,
+                            string.format("able=%.0f whole=%.0f soon=%s dry=%.0f alone=%.0f none=%s rate=%.0f", able,
+                                whole,
+                                tostring(soon), dry, alone, tostring(none), rate)
+                    end),
+                    case("the 진선 that take a fallen 검성's mobs over lose no more than their own deaths with the raise to come, weighed against a flight", function()
+                        local danger      = require("brain.policies.danger")
+                        local value       = require("brain.policies.value")
+                        local raise       = require("brain.policies.raise")
+                        local snap, bound = beset(1, 0.13)
+                        local worth       = value.baseline(snap, bound)
+                        local away        = raise.soonest(snap, snap)
+                        local whole       = party.raised_death(snap, bound, snap, worth)
+                        local own         = danger.loss(snap, bound, worth, away) + party.alone(snap, snap, away, worth)
+                        local heirs       = 0
+                        for _, member in ipairs(party.members(snap)) do
+                            heirs = heirs + party.raised_death(snap, bound, member, worth)
+                        end
+                        local plain = party.death(snap, bound, snap, worth)
+                        return away ~= nil and whole > own and whole <= own + heirs and plain > whole,
+                            string.format("whole=%.0f own=%.0f heirs=%.0f plain=%.0f away=%s", whole, own, heirs, plain,
+                                tostring(away))
+                    end),
+                    case("a 검성 seven in ten to die beside two 진선 that would raise it takes no flight, and takes it where they have no mana left", function()
+                        local escape = require("brain.tasks.escape")
+                        local function flight(share)
+                            local snap, bound, mob = beset(share, 0.13)
+                            return escape.worth(snap, bound, mob, 0.72, "DOOMED")
+                        end
+                        local able, dry = flight(1), flight(0)
+                        return able < 0 and dry > 0, string.format("able=%.0f dry=%.0f", able, dry)
                     end),
                     case("a crewmate that can raise and heal me makes my flight cost the crew's walk, one short of mana does not", function()
                         local raise = require("brain.policies.raise")

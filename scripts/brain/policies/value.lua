@@ -804,7 +804,8 @@ function M.trip(snap, query, dest, worth)
             chance = 0,
             decay = 0,
             period = 0,
-            risky = false
+            risky = false,
+            leap = true
         }
     end
     return walk(snap, query, dest, worth, nil, best)

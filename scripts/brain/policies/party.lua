@@ -951,16 +951,38 @@ end
 -- The mobs on a member that falls turn to whoever they reach next (chaser) and strike it until the crew left ends them,
 -- that hp priced as the one struck prices it (value.vigor): with the walk from the shrine gone from a death 부활 mends,
 -- the fight a fallen vanguard leaves its healers is what its death still costs them (user 11-20).
-local function bequeathed(snap, query, member, worth, left)
+-- Weighed against a flight, the one that takes the mobs over loses no more than its own death with the raise that
+-- brings it back: its hp is not worth more than the death it keeps off (user 11-26: with 부활 a poet's death and a
+-- crew's fall are no failure). Priced by its whole bar, a 흉노전사 passing from a 검성 to its 진선 cost the 751,200 hp
+-- of the 진선 at 1,327 a point, 997M, the 검성's death came to billions beside two 진선 that would raise it, and of
+-- 561 flights bots began on 11-25 and 11-26, 65 were still taken with the way back counted (brain moments replay of
+-- the recorded decisions).
+local function bequeathed(snap, query, member, worth, left, raised)
     local value = require("brain.policies.value")
-    local total = 0
+    local owed  = {}
+    local heirs = {}
     for _, mob in ipairs(left.mobs) do
         local heir = M.chaser(snap, mob, snap.world, member.self.name)
         if heir ~= nil then
             local life  = (mob.hp or 0) * (mob.ratio or 1) / math.max(left.rate, 1e-9)
             local taken = math.min(heir.member.self.hp, fight.blow(heir.member, mob) * life * 1000 / mob.speed)
-            total       = total + taken * value.vigor(heir.member, query, worth, value.spend(snap, query, nil))
+            local name  = heir.member.self.name
+            if owed[name] == nil then
+                owed[name] = 0
+                table.insert(heirs, heir.member)
+            end
+            owed[name] = owed[name] + taken * value.vigor(heir.member, query, worth, value.spend(snap, query, nil))
         end
+    end
+    local total = 0
+    for _, heir in ipairs(heirs) do
+        local harm = owed[heir.self.name]
+        local back = raised and require("brain.policies.raise").soonest(snap, heir) or nil
+        if back ~= nil then
+            local away = math.min(danger.revival(heir, query), back)
+            harm       = math.min(harm, danger.loss(heir, query, worth, away) + M.alone(snap, heir, away, worth))
+        end
+        total = total + harm
     end
     return total
 end
@@ -990,7 +1012,7 @@ local function priced(snap, query, member, worth, raised)
             away = math.min(away, back)
         end
         known[worth] = danger.loss(member, query, worth, away) + M.alone(snap, member, away, worth) +
-            bequeathed(snap, query, member, worth, left)
+            bequeathed(snap, query, member, worth, left, raised)
     end
     return known[worth]
 end

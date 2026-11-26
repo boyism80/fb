@@ -349,22 +349,38 @@ function M.worth(snap, query, mob, chance, cause)
     if cause == "HEMMED" then
         stay = math.max(0, snap.now - (snap.record.memory.blocked.since or snap.now)) / 1000 * worth.value
     end
-    local trip = value.trip(snap, query, M.flee(snap, query, mob, cause).dest, worth)
+    local dest = M.flee(snap, query, mob, cause).dest
+    local trip = value.trip(snap, query, dest, worth)
     if trip == nil then
         return -math.huge
+    end
+    local there = 0
+    for _, member in ipairs(party.members(snap)) do
+        if member.self.ghost == false and member.world.map == snap.world.map then
+            there = there + 1
+        end
+    end
+    -- A raise I can count on (raise.soonest) turns my death into a short wait on the floor, while my flight takes me
+    -- and every crewmate there off it for the way out and the way back, a leap walked back from where it lands (a
+    -- fleeing crewmate sends the crew after it, user 11-06; user 11-26: a flight loses the whole time back, so a crew
+    -- with a raise to count on stays and is raised where it falls). Priced by the way out alone and for me alone, a
+    -- warrior seven in ten to die, that death 26.9M with the raise 1.8s away, took a 4.8s leap at 10.2M against the
+    -- 19.5M of staying, and its rogue and two 진선 left after it (offline staged scene profile wrpp seed 7, 18.5s, run
+    -- 20261126-152836). A flight off a tile I am walled in on weighs the time lost there, no death, and keeps its
+    -- price, as does a stranded member's, priced by its trip's risk.
+    if cause ~= "HEMMED" and cause ~= "STRANDED" and raise.soonest(snap, snap) ~= nil then
+        local back = trip.time
+        if trip.leap then
+            local route = query.route(dest.maps)
+            back        = route ~= nil and route.cost * (snap.pace.step or data.walk) / 1000 or back
+        end
+        return stay - (trip.cost + back * worth.value) * (1 + there)
     end
     -- A crewmate that can raise me where I fall and heal me right after turns my death into a short wait on the
     -- ground, while my flight takes the whole crew off it (a fleeing crewmate sends the crew after it, user 11-06):
     -- counted as mine alone, a raised 진인 fled with 50 hp and its warrior and rogue at full hp ran with it (online
     -- 04:59, user 11-18: with a raiser near the crew does not flee unless it lacks the mana to heal the raised).
-    local crew = 0
-    if raise.reviver(snap) ~= nil then
-        for _, member in ipairs(party.members(snap)) do
-            if member.self.ghost == false and member.world.map == snap.world.map then
-                crew = crew + 1
-            end
-        end
-    end
+    local crew = raise.reviver(snap) ~= nil and there or 0
     local cost = (cause == "STRANDED" and trip.risk or trip.cost) * (1 + crew)
     return stay - cost - party.alone(snap, snap, trip.time or 0, worth)
 end

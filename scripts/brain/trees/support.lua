@@ -9,19 +9,22 @@ local M = {}
 
 M.rescue = act("AID", aid.urgent, "rescue", aid.worth("urgent"))
 
+M.raise = act("AID", raise.cast, "raise", raise.raised)
+
 -- A heal a crewmate cannot wait for is weighed against the 공력증강 that fills the bar it would come from
 -- (restore.refill): put first, three 진선 at 3,000-30,000 mana with no mob beside them healed their dying 검황 1,000 at a
 -- time for 15s and never charged (online 20261121-030327, 03:08:35-50; user 11-21: a bar emptied by 백호의희원 is
--- charged at once).
+-- charged at once). A crewmate fallen meanwhile is one more answer there: left out, the raise went unweighed in the 20
+-- decisions of 887 that 진선 made here while their 검성 lay dead (offline staged scenes, run 20261126-164259).
 local function wanted(snap, facts)
     return aid.urgent(snap, facts) ~= nil
 end
 
-M.urgent = tree.when(wanted, pick({ M.rescue, restore.refill }, tree.compared, "urgent"), "urgent")
+M.urgent = tree.when(wanted, pick({ M.rescue, restore.refill, M.raise }, tree.compared, "urgent"), "urgent")
 
 M.save = act("AID", aid.save, "save", aid.saved)
 
-M.raise = act("AID", raise.cast, "raise", raise.raised)
+M.approach = act("AID", raise.approach, "raise_walk", raise.approached)
 
 -- A heal comes before a walk: the walk toward the crew is walked in the gap between casts (decide.idle), and when
 -- nothing is left to heal, after the leader (hunt). Weighed as one more answer beside the heals, the walk took the cast,
@@ -29,6 +32,7 @@ M.raise = act("AID", raise.cast, "raise", raise.raised)
 -- 21% and 46% of their bars (online 20261120-203417, 20:37:45-20:38:05; user 11-21: healing comes before walking).
 M.care = pick({
     M.raise,
+    M.approach,
     act("AID", aid.offer("heal"), "heal", aid.worth("heal")),
     act("AID", aid.offer("debuff"), "debuff", aid.worth("debuff")),
     act("AID", aid.offer("curse"), "curse", aid.worth("curse")),
@@ -40,6 +44,7 @@ M.care = pick({
 
 M.tend = pick({
     M.raise,
+    M.approach,
     act("AID", aid.offer("heal"), "heal", aid.spared("heal")),
     act("AID", aid.offer("debuff"), "debuff", aid.spared("debuff")),
     act("AID", aid.offer("curse"), "curse", aid.spared("curse")),
