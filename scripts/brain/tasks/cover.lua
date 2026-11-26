@@ -60,6 +60,15 @@ function M.worth(snap, query)
             return -math.huge
         end
     end
+    -- A mob on my own tile lands no blow on me, as the server's mobs strike the tile beside them and walk at no one on
+    -- their own, and 차폐 shuts it in there, where no crewmate strikes it (battle.target). Cast there, a 도사 landed on
+    -- a 거미랑 on 사마귀굴 416 cast it on that tile and again as it ran out, and its 전사 and 도적 stood by it for the
+    -- rest of the run (offline profile trio seed 13, 342.8s and 363.9s, run 20261126-034004).
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x == snap.world.x and mob.y == snap.world.y then
+            return -math.huge
+        end
+    end
     local battle  = require("brain.policies.battle")
     local spacing = require("brain.policies.spacing")
     local plan    = party.plan(snap, query)

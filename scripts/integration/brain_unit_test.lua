@@ -526,6 +526,9 @@ local function covering(comers, pocket, blocked, mana, beneath)
         mob.attack = "AGGRESSIVE"
         table.insert(me.world.mobs, mob)
     end
+    if beneath then
+        table.insert(me.world.mobs, mob_named("흉노평민", me.world.x, me.world.y, 599))
+    end
     for _, mob in ipairs(me.world.mobs) do
         table.insert(me.world.occupied, { x = mob.x, y = mob.y })
     end
@@ -3336,6 +3339,12 @@ test_suite {
                         local free = covering(6, true, false)
                         local held = covering(6, true, true)
                         return free > 0 and held == -math.huge, string.format("free=%.0f held=%s", free, tostring(held))
+                    end),
+                    case("a 진선 on the tile a 흉노평민 stands on does not cast 차폐, whatever comes for it", function()
+                        local free   = covering(6, true, false)
+                        local shared = covering(6, true, false, nil, true)
+                        return free > 0 and shared == -math.huge,
+                            string.format("free=%.0f shared=%s", free, tostring(shared))
                     end),
                     case("under 차폐 a mob comes beside me no sooner than it ends, and no walk is proposed", function()
                         battle.forget()
