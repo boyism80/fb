@@ -11,6 +11,7 @@ local ground_policy = require("brain.policies.ground")
 local go            = require("brain.trees.go")
 local battle        = require("brain.policies.battle")
 local combat        = require("brain.data.combat")
+local growth        = require("brain.data.growth")
 local items         = require("brain.data.items")
 local danger        = require("brain.policies.danger")
 local escort        = require("brain.policies.escort")
@@ -369,8 +370,13 @@ function Session:run()
             profile.self          = ghost
             profile.fallen        = { map = actor.active.map.id, at = self.clock }
         end
-        if actor.options.guard and actor.me.dead then
-            hooks.event(actor, "death")
+        if actor.me.dead == false then
+            actor.mourned = nil
+        elseif actor.mourned ~= true then
+            actor.mourned = true
+            if actor.options.guard then
+                hooks.event(actor, "death")
+            end
         end
         if self.goal ~= nil and self.halted ~= true and self.goal(self) then
             self.verdict = "PASS"
@@ -694,7 +700,9 @@ function Actor:leave(result)
             taken = stats.taken - stay.taken,
             swings = stats.swings - stay.swings,
             hits = stats.hits - stay.hits,
-            died = self.me.dead,
+            died = self.me.dead or (self.deaths or 0) > 0,
+            deaths = self.deaths or 0,
+            raises = self.raises or 0,
         },
     })
     self.stay = nil
@@ -845,7 +853,7 @@ function Actor:snapshot()
         gear = copy(base.gear),
         bag = copy(self.bag),
         world = { map = self.active.map.id, no_spell = (self.active.map.option & self.active.enums.MAP_OPTION.DISABLE_SPELL) ~= 0, x = me.x, y = me.y, mobs = self:visible(), occupied = self:filled(), items = self:piles(), dialog = false, aside = {} },
-        record = { failures = failures, memory = self.memory },
+        record = { failures = failures, memory = self.memory, death = self:fallen() },
         pace = {},
         now = self.clock,
         persona = base.persona or {},
@@ -853,6 +861,53 @@ function Actor:snapshot()
         leader = leader,
         party = profiles,
     })
+end
+
+function Actor:fallen()
+    local fell = self.fell
+    if fell == nil then
+        return nil
+    end
+    return {
+        map = fell.map,
+        x = fell.x,
+        y = fell.y,
+        age = (self.clock - fell.at) / 1000,
+        items = fell.items,
+        money = fell.money,
+        left = 0,
+    }
+end
+
+function Actor:mourn()
+    local me = self.me
+    if me.dead and (self.fell == nil or self.fell.raised ~= nil) then
+        local items = {}
+        for _, item in ipairs(self.bag.items or {}) do
+            items[item.name] = (items[item.name] or 0) + (item.count or 0)
+        end
+        local levels = growth[self.base.self.class]
+        local now    = levels ~= nil and levels[me.level or self.base.self.level] or nil
+        local after  = levels ~= nil and levels[(me.level or self.base.self.level) + 1] or nil
+        if now ~= nil and after ~= nil then
+            me.exp = me.exp - math.min(math.max(0, me.exp - now.exp), (after.exp - now.exp) * combat.penalty.exp)
+        end
+        self.fell   = { at = me.died or self.clock, map = self.active.map.id, x = me.x, y = me.y, items = items, money =
+        self.money }
+        self.deaths = (self.deaths or 0) + 1
+    elseif me.dead == false and self.fell ~= nil and self.fell.raised == nil then
+        self.fell.raised = me.raised or self.clock
+        self.raises      = (self.raises or 0) + 1
+        self:emit({
+            kind = "raised",
+            source = "world",
+            map = self.active.map.id,
+            x = me.x,
+            y = me.y,
+            waited = self.fell.raised - self.fell.at,
+            own = me.raiser == me.oid,
+        })
+    end
 end
 
 function Actor:cloaked()
@@ -911,7 +966,8 @@ function Actor:wait(revisit)
     local before   = self:signature()
     local ping     = (self.clock // PING + 1) * PING
     local deadline = math.min(revisit ~= nil and self.clock + math.max(revisit, 1) or self.ends, ping)
-    while self.clock < math.min(deadline, self.ends) and self.me.dead == false do
+    local fallen   = self.me.dead
+    while self.clock < math.min(deadline, self.ends) and self.me.dead == fallen do
         self:advance(math.min(100, deadline - self.clock))
         if self:signature() ~= before then
             return
@@ -1874,7 +1930,9 @@ function Actor:perform(action)
             forecast = self.occupied[action.occupy.map],
         })
     end
-    if action.kind == ACTION.ATTACK then
+    if self.me.dead and (action.kind == ACTION.MOVE or action.kind == ACTION.TALK) then
+        return false, "DEAD"
+    elseif action.kind == ACTION.ATTACK then
         return self:attack(action)
     elseif action.kind == ACTION.MOVE then
         local arrived, reason = self:travel(action.dest)
@@ -1927,6 +1985,8 @@ function Actor:perform(action)
     elseif action.kind == ACTION.FORGET then
         if action.key ~= nil then
             self.memory[action.key] = nil
+        else
+            self.fell = nil
         end
         return true
     end
@@ -1959,7 +2019,7 @@ function Actor:bound(snap)
         roster = self.session:roster(self),
         ally = function(name)
             local other = self.session:find(name)
-            if other == nil or other.transit or other.active ~= self.active or other.me.dead or
+            if other == nil or other.transit or other.active ~= self.active or
                 self.active.map:sight(self.me, other.me) == false then
                 return nil
             end
@@ -2157,7 +2217,8 @@ function Actor:think()
 end
 
 function Actor:run()
-    while self.clock < self.ends and self.me.dead == false and self.departed == nil do
+    while self.clock < self.ends and self.departed == nil do
+        self:mourn()
         local action, revisit = self:main(function()
             return self:think()
         end)
@@ -2270,7 +2331,9 @@ function Actor:run()
         level = self.base.self.level,
         class = self.base.self.class,
         time = self.clock,
-        died = self.me.dead,
+        died = self.me.dead or (self.deaths or 0) > 0,
+        deaths = self.deaths or 0,
+        raises = self.raises or 0,
         grouped = group ~= nil,
         visits = self.visits,
         tasks = self.tasks,
@@ -2465,6 +2528,15 @@ function Session:join(profile, overrides, at)
     if actor:enter(map, origin.x, origin.y) == false then
         return nil, "NO_SPOT"
     end
+    if start ~= nil and start.ghost == true then
+        actor.me.hp   = 0
+        actor.me.dead = true
+        actor.me.died = self.clock
+        first.map:leave(actor.me)
+    elseif start ~= nil and start.hp ~= nil then
+        actor.me.hp = math.max(1, math.min(actor.me.max_hp, start.hp))
+        actor.me.mp = math.min(actor.me.max_mp or 0, start.mp or actor.me.mp)
+    end
     self.owners[actor.me] = actor
     table.insert(self.actors, actor)
     if options.prepared then
@@ -2486,7 +2558,9 @@ function Actor:summary()
         level = base.self.level,
         map = self.visits[1] and self.visits[1].map or 0,
         time = self.clock,
-        died = self.me.dead,
+        died = self.me.dead or (self.deaths or 0) > 0,
+        deaths = self.deaths or 0,
+        raises = self.raises or 0,
         departed = self.departed,
         kills = stats.kills,
         exp = self.me.exp - (base.self.exp or 0),
@@ -2603,6 +2677,14 @@ function M.team(mind, profiles, options, ground)
     end
     session.planned = planned
     session.goal    = options.goal ~= nil and M.goals[options.goal] or nil
+    if options.arrange ~= nil then
+        for _ = 1, 2 do
+            for _, actor in ipairs(actors) do
+                local snap              = actor:snapshot()
+                session.profiles[actor] = party.profile(snap, actor:bound(snap), nil)
+            end
+        end
+    end
     session:run()
     local results = {}
     for _, actor in ipairs(actors) do

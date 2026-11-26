@@ -268,7 +268,16 @@ function World:damage(attacker, target, value, options)
         end
         if target.hp == 0 then
             target.dead = true
+            target.died = self.now
             self.map:leave(target)
+            local names = {}
+            for name in pairs(target.buffs) do
+                table.insert(names, name)
+            end
+            table.sort(names)
+            for _, name in ipairs(names) do
+                self:unbuff(target, name)
+            end
         end
     end
 end

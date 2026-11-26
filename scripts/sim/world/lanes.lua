@@ -35,16 +35,34 @@ local function staged(scene, name)
     end
     local record = assert(load(assert(line, "no row " .. tostring(scene.row) .. " in " .. scene.file)))()
     local snap   = record.snap or record
-    local stood  = { { class = snap.self.class, world = snap.world } }
+    local stood  = { { class = snap.self.class, world = snap.world, self = snap.self } }
     for _, member in ipairs(snap.party or {}) do
-        table.insert(stood, { class = member.self.class, world = member.world })
+        table.insert(stood, { class = member.self.class, world = member.world, self = member.self })
     end
-    local spots = {}
+    local spots  = {}
+    local fallen = nil
+    if scene.ghosts ~= nil then
+        fallen = {}
+        for _, index in ipairs(scene.ghosts) do
+            fallen[index] = true
+        end
+    end
     for _, team in ipairs(roster.team.teams) do
         for index, want in ipairs(team.name == name and team.members or {}) do
             for _, entry in ipairs(stood) do
                 if spots[index] == nil and entry.taken == nil and entry.class == want.class and entry.world.x ~= nil then
-                    spots[index] = { map = entry.world.map, x = entry.world.x, y = entry.world.y }
+                    local ghost = entry.self.ghost == true
+                    if fallen ~= nil then
+                        ghost = fallen[index] == true
+                    end
+                    spots[index] = {
+                        map = entry.world.map,
+                        x = entry.world.x,
+                        y = entry.world.y,
+                        hp = ghost == false and (entry.self.hp or 0) > 0 and entry.self.hp or nil,
+                        mp = entry.self.mp,
+                        ghost = ghost,
+                    }
                     entry.taken  = true
                 end
             end
@@ -78,6 +96,9 @@ local function planned(home)
     if plan.scene ~= nil then
         plan.start, plan.placed = staged(plan.scene, plan.teams[1])
     end
+    for _, stage in ipairs(plan.stages or {}) do
+        stage.start, stage.placed = staged(stage, stage.team)
+    end
     plan.home     = home
     plan.seeds    = plan.seeds or { 0, 1, 2 }
     plan.duration = math.floor((plan.minutes or 0) * 60000)
@@ -104,6 +125,20 @@ local function jobs(plan)
     local found = {}
     local index = 0
     local span  = "|" .. tostring(plan.duration)
+    if plan.stages ~= nil then
+        for _, stage in ipairs(plan.stages) do
+            index = index + 1
+            table.insert(found, {
+                index = index,
+                seed = stage.seed or plan.seeds[1],
+                team = stage.team,
+                key = "team|" .. stage.team .. span,
+                start = stage.start,
+                placed = stage.placed,
+            })
+        end
+        return found
+    end
     for _, seed in ipairs(plan.seeds) do
         for _, name in ipairs(plan.teams) do
             index = index + 1
@@ -182,14 +217,14 @@ local function perform(plan, job, progress, report)
         sample = plan.sample,
         corpus = plan.corpus,
         output = plan.output,
-        arrange = plan.start ~= nil and function()
+        arrange = (job.start or plan.start) ~= nil and function()
             local spots = {}
-            for index, spot in ipairs(plan.start) do
-                spots[index] = { map = spot.map, x = spot.x, y = spot.y }
+            for index, spot in ipairs(job.start or plan.start) do
+                spots[index] = { map = spot.map, x = spot.x, y = spot.y, hp = spot.hp, mp = spot.mp, ghost = spot.ghost }
             end
             return spots
         end or nil,
-        placed = plan.placed,
+        placed = job.placed or plan.placed,
         record = function(bot)
             table.insert(bots, bot)
         end,

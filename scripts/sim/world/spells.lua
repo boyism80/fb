@@ -1,5 +1,7 @@
 local M = {}
 
+local magic = require("brain.data.spells")
+
 local TABLE = "../game/json/spell.json"
 
 local index = nil
@@ -82,10 +84,15 @@ function M.cast(world, me, name, target)
     end
     local SPELL_TYPE = world.enums.SPELL_TYPE
     if model.kind == SPELL_TYPE.TARGET then
-        if target == nil or target.inner.dead or world.map:sight(me.inner, target.inner) == false then
+        local raises = (magic.spells[name] or {}).role == "REVIVE"
+        if target == nil or (target.inner.dead and raises == false) or world.map:sight(me.inner, target.inner) == false then
             return true
         end
+        local fallen = target.inner.dead
         script.on_cast(me, target, model)
+        if fallen and target.inner.dead == false then
+            target.inner.raiser = me.inner.oid
+        end
     elseif model.kind == SPELL_TYPE.INPUT then
         script.on_cast(me, model, "")
     else

@@ -365,6 +365,18 @@ function Life:heal(value)
     inner.hp    = math.min(inner.max_hp, inner.hp + value)
 end
 
+function Life:revive()
+    local inner = self.inner
+    if inner.dead ~= true then
+        return false
+    end
+    inner.dead   = false
+    inner.hp     = math.max(inner.hp or 0, combat.penalty.revive_hp)
+    inner.raised = inner.world.now
+    inner.world.map:enter(inner)
+    return true
+end
+
 function Life:assert(...)
     local inner = self.inner
     local STATE = inner.world.enums.STATE
