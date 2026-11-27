@@ -49,7 +49,7 @@ local function waiting(snap, facts, action)
     return 2 * trip.time * rate
 end
 
-local function errand_worth(snap, facts, found)
+local function weighed(snap, facts, found)
     local worth    = found.worth or found.task.value(snap, facts)
     local deserted = value.deserted(snap, facts, found.action)
     local leaving  = found.action.kind == ACTION.MOVE or found.action.kind == ACTION.HOLD
@@ -124,19 +124,29 @@ local function errand_worth(snap, facts, found)
         action.dest  = dest
         found.action = action
     end
-    local errand  = snap.record.memory.errand
-    local started = errand ~= nil and errand.name == found.name
-    local cost    = deserted + waiting(snap, facts, found.action)
+    local cost = deserted + waiting(snap, facts, found.action)
     if snap.record.memory.servicing ~= nil and found.name ~= "LEARN" and found.name ~= "OUTFIT" and worth - cost <= 0 then
-        return started and math.huge or 1
+        return 1
     end
     if worth > -math.huge and worth < math.huge then
         worth = worth - cost
-        if started and worth > 0 then
-            worth = math.huge
-        end
     end
     return worth > 0 and worth or nil
+end
+
+local function continues(snap, facts, found)
+    return weighed(snap, facts, found) ~= nil
+end
+
+local function certain(snap, facts, found)
+    return weighed(snap, facts, found) == math.huge
+end
+
+local function started(name)
+    return function(snap)
+        local errand = snap.record.memory.errand
+        return errand ~= nil and errand.name == name
+    end
 end
 
 local function servicing(snap)
@@ -155,28 +165,46 @@ local function free_ground(snap)
     return require("brain.policies.party").pin(snap) == nil
 end
 
-return when(alive, pick({
-    when(group.offered, when(group.free_now, act("GROUP", group.propose, "invite", group.value)), "join"),
-    when(board.wanted, choose({
-        when(board.in_cabin, act("BOARD", board.land, "ferry_land", board.value)),
-        when(board.at_sailor, act("BOARD", board.board, "ferry_board", board.value)),
-        when(board.at_seller, act("BOARD", board.buy, "ferry_ticket", board.value)),
-        when(board.needs_ticket, act("BOARD", board.to_seller, "to_ferry_ticket", board.value)),
-        when(board.has_ticket, act("BOARD", board.to_sailor, "to_ferry_sailor", board.value)),
-    }), "ferry"),
-    when(free_ground, when(supply.ordered, when(supply.sold_somewhere, choose({
-        when(supply.at_shop, act("SUPPLY", supply.buy, "buy_supply")),
-        act("SUPPLY", supply.walk, "to_supply"),
-    }))), "supply"),
-    when(free_ground, when(no_group_record, when(sell.has_goods, choose({
-        when(sell.at_buyer, act("SELL", sell.sell, "sell", sell.sell_worth)),
-        when(alone, when(sell.has_route, when(walk_pays, act("SELL", sell.walk, "to_buyer", sell.walk_worth)))),
-    }))), "sell"),
-    when(free_ground, when(servicing, when(sell.has_goods, choose({
-        when(sell.at_buyer, act("SELL", sell.sell, "sell_servicing", sell.sell_worth)),
-        when(sell.has_route, act("SELL", sell.walk, "to_buyer_servicing", sell.walk_worth)),
-    }))), "sell_servicing"),
-    when(free_ground, when(outfit.has_plan, when(outfit.pays, act("OUTFIT", outfit.next_step, "buy_gear"))), "outfit"),
-    when(free_ground, when(learn.has_lesson,
-        when(fit, when(lesson_trip_ok, act("LEARN", learn.next_step, "study")))), "learn"),
-}, errand_worth), "errand")
+local join = when(group.offered, when(group.free_now, act("GROUP", group.propose, "invite", group.value)), "join")
+
+local ferry = when(board.wanted, choose({
+    when(board.in_cabin, act("BOARD", board.land, "ferry_land", board.value)),
+    when(board.at_sailor, act("BOARD", board.board, "ferry_board", board.value)),
+    when(board.at_seller, act("BOARD", board.buy, "ferry_ticket", board.value)),
+    when(board.needs_ticket, act("BOARD", board.to_seller, "to_ferry_ticket", board.value)),
+    when(board.has_ticket, act("BOARD", board.to_sailor, "to_ferry_sailor", board.value)),
+}), "ferry")
+
+local supplies = when(free_ground, when(supply.ordered, when(supply.sold_somewhere, choose({
+    when(supply.at_shop, act("SUPPLY", supply.buy, "buy_supply")),
+    act("SUPPLY", supply.walk, "to_supply"),
+}))), "supply")
+
+local sale = when(free_ground, when(no_group_record, when(sell.has_goods, choose({
+    when(sell.at_buyer, act("SELL", sell.sell, "sell", sell.sell_worth)),
+    when(alone, when(sell.has_route, when(walk_pays, act("SELL", sell.walk, "to_buyer", sell.walk_worth)))),
+}))), "sell")
+
+local servicing_sale = when(free_ground, when(servicing, when(sell.has_goods, choose({
+    when(sell.at_buyer, act("SELL", sell.sell, "sell_servicing", sell.sell_worth)),
+    when(sell.has_route, act("SELL", sell.walk, "to_buyer_servicing", sell.walk_worth)),
+}))), "sell_servicing")
+
+local gear = when(free_ground,
+    when(outfit.has_plan, when(outfit.pays, act("OUTFIT", outfit.next_step, "buy_gear"))), "outfit")
+
+local lesson = when(free_ground, when(learn.has_lesson,
+    when(fit, when(lesson_trip_ok, act("LEARN", learn.next_step, "study")))), "learn")
+
+return when(alive, choose({
+    tree.only(ferry, certain),
+    when(started("SUPPLY"), tree.only(supplies, continues), "resume_supply"),
+    when(started("SELL"), choose({
+        tree.only(sale, continues),
+        tree.only(servicing_sale, continues),
+    }), "resume_sell"),
+    when(started("OUTFIT"), tree.only(gear, continues), "resume_outfit"),
+    when(started("LEARN"), tree.only(lesson, continues), "resume_learn"),
+    when(learn.essential, tree.only(lesson, certain), "essential"),
+    pick({ join, ferry, supplies, sale, servicing_sale, gear, lesson }, weighed),
+}), "errand")

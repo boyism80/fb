@@ -7,7 +7,7 @@ local recovery = require("brain.policies.recovery")
 local value    = require("brain.policies.value")
 local rest     = require("brain.tasks.rest")
 
-local WORKING = { care = true, weigh = true, rescue = true, strike = true, cure = true, cure_first = true }
+local WORKING = { cooling = true, strike = true }
 local TRIPS   = { OUTFIT = true, LEARN = true, SELL = true }
 
 local function counted(state, active)

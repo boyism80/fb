@@ -207,6 +207,16 @@ function M.ready(snap, query)
     return true
 end
 
+-- From floor to floor of a ground the crew goes on as it comes in from outside, all together and ready (muster; user
+-- 11-25). Waited for by where its healers stood alone, a striker left behind following on its own, a 검성 crossed at
+-- 54% of its hp with its two 진선 at 0% and 2% of their mana and died on the floor it came onto (online
+-- 20261124-194600, 19:50:07-14). Waiting for one and all at each exit once cost a 검황 among five 진선 27% of its time
+-- on the floor (online 20261120-205544).
+function M.gathered(snap, query, maps, spot, hunting)
+    return party.gathered(snap, query, party.members(snap), maps, spot, hunting) and
+        (hunting ~= true or M.ready(snap, query))
+end
+
 function M.forget()
     settled = {}
 end

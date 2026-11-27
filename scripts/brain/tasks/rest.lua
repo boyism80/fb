@@ -161,6 +161,10 @@ function M.holds(snap, query)
     return extra <= 0 or short(snap, query, extra)
 end
 
+function M.charge(snap)
+    return { kind = ACTION.CAST, slot = recovery.spells(snap).charge.slot }
+end
+
 function M.dose(doses, deficit)
     for _, entry in ipairs(doses) do
         if entry.amount >= deficit then

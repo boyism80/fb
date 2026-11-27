@@ -108,32 +108,20 @@ end
 -- emptied by a heal is charged at once).
 -- After the guard and before the charge goes the pour of what is left in my bar into a crewmate (aid.pour): the
 -- charge throws that mana away, so the pour is a step of the charge and is weighed as the charge is.
-local guard_first = act("GUARD", guard.cast, "guard_charge")
+local function charge_worth(snap)
+    return snap.given.worth
+end
+
+local guard_first = act("GUARD", guard.cast, "guard_charge", charge_worth)
 local pour_first  = act("AID", function(snap, facts)
     return require("brain.tasks.aid").pour(snap, facts)
-end, "pour_charge")
+end, "pour_charge", charge_worth)
 
 local function guarded(charge)
-    return tree.node(charge.name or "charge", function(snap, facts)
-        local found = tree.run(charge, snap, facts)
-        if found == nil then
-            return nil
-        end
-        local first = guard_pays(snap, facts) and tree.run(guard_first, snap, facts) or nil
-        if first ~= nil then
-            first.worth = found.worth
-            return first
-        end
-        if sheltered(snap, facts) == false then
-            return nil
-        end
-        local poured = tree.run(pour_first, snap, facts)
-        if poured ~= nil then
-            poured.worth = found.worth
-            return poured
-        end
-        return found
-    end)
+    return tree.given(charge, choose({
+        when(guard_pays, guard_first, "guard_pays"),
+        when(sheltered, choose({ pour_first, tree.source("cast") }), "sheltered"),
+    }), charge.name or "charge")
 end
 
 local function can_heal(snap)

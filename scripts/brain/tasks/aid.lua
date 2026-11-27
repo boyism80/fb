@@ -1165,6 +1165,31 @@ function M.worth(group)
     end
 end
 
+function M.valued(group)
+    return function(snap, query)
+        local found = best_of(snap, query, function(candidate)
+            return candidate.group == group and gainful(candidate)
+        end)
+        return found ~= nil and found.value or nil
+    end
+end
+
+function M.led(group)
+    return function(snap, query)
+        local found = best_of(snap, query, function(candidate)
+            return candidate.group == group and gainful(candidate)
+        end)
+        return found ~= nil and found.lead or nil
+    end
+end
+
+function M.first(group)
+    local offer, led = M.offer(group), M.led(group)
+    return function(snap, query)
+        return led(snap, query) ~= nil and offer(snap, query) or nil
+    end
+end
+
 function M.wanted(snap, query)
     return best_of(snap, query, gainful) ~= nil
 end
@@ -1199,8 +1224,8 @@ function M.forgone(snap, query)
     return forgone[snap]
 end
 
-function M.spared(group)
-    local worth = M.worth(group)
+function M.spared(group, measure)
+    local worth = measure or M.worth(group)
     return function(snap, query)
         local found = worth(snap, query)
         return found ~= nil and found - M.forgone(snap, query) or nil

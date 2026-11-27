@@ -27,6 +27,35 @@ function M.cast(snap)
     return { kind = ACTION.CAST, slot = learned.slot, key = learned.name }
 end
 
+function M.off_way(snap)
+    if snap.world.x == nil then
+        return true
+    end
+    for _, member in ipairs(party.members(snap)) do
+        if member.blocker ~= nil and member.world.map == snap.world.map and member.blocker.x == snap.world.x and
+            member.blocker.y == snap.world.y then
+            return false
+        end
+    end
+    return true
+end
+
+-- A mob on my own tile lands no blow on me, as the server's mobs strike the tile beside them and walk at no one on
+-- their own, and 차폐 shuts it in there, where no crewmate strikes it (battle.target). Cast there, a 도사 landed on
+-- a 거미랑 on 사마귀굴 416 cast it on that tile and again as it ran out, and its 전사 and 도적 stood by it for the
+-- rest of the run (offline profile trio seed 13, 342.8s and 363.9s, run 20261126-034004).
+function M.alone(snap)
+    if snap.world.x == nil then
+        return true
+    end
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x == snap.world.x and mob.y == snap.world.y then
+            return false
+        end
+    end
+    return true
+end
+
 -- 차폐 shuts the mobs out of my tile and the four beside it for its 21s, shuts in those already on them, and roots me
 -- for all of it (spell 4005; mob cover_blocks_move, move handler): the mobs that come for me land no blow, the ones
 -- beside me land theirs, and neither I nor the crew that stays by a rooted crewmate walks on until it is over (user
@@ -55,21 +84,6 @@ function M.worth(snap, query)
     local learned, spell = cover(snap)
     if learned == nil or snap.world.x == nil then
         return nil
-    end
-    for _, member in ipairs(party.members(snap)) do
-        if member.blocker ~= nil and member.world.map == snap.world.map and member.blocker.x == snap.world.x and
-            member.blocker.y == snap.world.y then
-            return -math.huge
-        end
-    end
-    -- A mob on my own tile lands no blow on me, as the server's mobs strike the tile beside them and walk at no one on
-    -- their own, and 차폐 shuts it in there, where no crewmate strikes it (battle.target). Cast there, a 도사 landed on
-    -- a 거미랑 on 사마귀굴 416 cast it on that tile and again as it ran out, and its 전사 and 도적 stood by it for the
-    -- rest of the run (offline profile trio seed 13, 342.8s and 363.9s, run 20261126-034004).
-    for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x == snap.world.x and mob.y == snap.world.y then
-            return -math.huge
-        end
     end
     local battle  = require("brain.policies.battle")
     local spacing = require("brain.policies.spacing")

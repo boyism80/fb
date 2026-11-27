@@ -88,9 +88,26 @@ function M.when(test, child, name)
     return { kind = "when", test = test, child = child, name = label }
 end
 
+local function trailed(found, walked)
+    if walked ~= "" then
+        found.via = found.via ~= nil and (walked .. ">" .. found.via) or walked
+    end
+    return found
+end
+
 local function runnable(child)
     if child.run ~= nil then
-        return child
+        return {
+            kind = "act",
+            name = child.name,
+            run = function(snap, facts)
+                local found = child.run(snap, facts)
+                if found ~= nil and child.name ~= nil then
+                    return trailed(found, child.name)
+                end
+                return found
+            end,
+        }
     end
     return {
         kind = "act",
@@ -99,7 +116,7 @@ local function runnable(child)
         run = function(snap, facts)
             local found, path = run_tree(child, snap, facts)
             if found ~= nil then
-                found.via = table.concat(path, ">")
+                return trailed(found, table.concat(path, ">"))
             end
             return found
         end,
@@ -112,6 +129,71 @@ function M.pick(children, measure, name)
         wrapped[index] = runnable(child)
     end
     return { kind = "pick", children = wrapped, measure = measure, name = name }
+end
+
+function M.only(child, test, name)
+    return {
+        kind = "act",
+        name = name,
+        child = child,
+        run = function(snap, facts)
+            local found, path = nil, nil
+            if child.run ~= nil then
+                found = child.run(snap, facts)
+            else
+                found, path = run_tree(child, snap, facts)
+            end
+            if found == nil or test(snap, facts, found) == false then
+                return nil
+            end
+            if path ~= nil then
+                return trailed(found, table.concat(path, ">"))
+            elseif child.name ~= nil then
+                return trailed(found, child.name)
+            end
+            return found
+        end,
+    }
+end
+
+function M.given(source, child, name)
+    local nested = runnable(child)
+    return {
+        kind = "act",
+        name = name,
+        child = source,
+        inner = nested,
+        run = function(snap, facts)
+            local found = nil
+            if source.run ~= nil then
+                found = source.run(snap, facts)
+            else
+                local path = nil
+                found, path = run_tree(source, snap, facts)
+                if found ~= nil then
+                    trailed(found, table.concat(path, ">"))
+                end
+            end
+            if found == nil then
+                return nil
+            end
+            local before = snap.given
+            snap.given   = found
+            local chosen = nested.run(snap, facts)
+            snap.given   = before
+            return chosen
+        end,
+    }
+end
+
+function M.source(name)
+    return {
+        kind = "act",
+        name = name,
+        run = function(snap)
+            return snap.given
+        end,
+    }
 end
 
 function M.postpone(snap, remaining)
@@ -137,14 +219,60 @@ function M.act(name, propose, node, worth)
         if action == nil then
             return nil
         end
+        local trail  = action.trail
+        action.trail = nil
         return {
             name = name,
             task = module(name),
             state = state_of(name),
             action = action,
+            via = trail,
             worth = worth ~= nil and worth(snap, facts, action) or nil
         }
     end)
+end
+
+function M.plain(label, propose)
+    return {
+        kind = "act",
+        name = label,
+        run = function(snap, facts)
+            local action = propose(snap, facts)
+            return action ~= nil and { action = action } or nil
+        end,
+    }
+end
+
+function M.proposed(child)
+    return function(snap, facts)
+        local found, path = run_tree(child, snap, facts)
+        if found == nil then
+            return nil
+        end
+        local walked = trailed(found, table.concat(path, ">")).via
+        local own    = found.action.trail
+        if walked ~= nil and walked ~= "" then
+            found.action.trail = own ~= nil and (walked .. ">" .. own) or walked
+        end
+        return found.action
+    end
+end
+
+function M.fought(propose)
+    return function(snap, facts)
+        local action = propose(snap, facts)
+        if action == nil then
+            return nil
+        end
+        local maneuver = action.kind == ACTION.ATTACK and (action.maneuver or {}) or nil
+        if action.kind == ACTION.MOVE then
+            action.trail = "approach"
+        elseif maneuver ~= nil then
+            action.trail = maneuver.kind == MANEUVER.USE and "drink" or
+                maneuver.kind == MANEUVER.CAST and "cast" or "swing"
+        end
+        return action
+    end
 end
 
 function M.run(root, snap, facts)

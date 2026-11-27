@@ -18,7 +18,8 @@ M.notified = flee.notified
 -- that knew it never cast it once in 20,352 fights over 30 hours, while the fight forecast counted on it.
 M.guard = tree.act("GUARD", guard.cast, "guard", guard.worth)
 
-M.cover = tree.act("GUARD", cover.cast, "cover", cover.worth)
+M.cover = when(cover.off_way,
+    when(cover.alone, tree.act("GUARD", cover.cast, "cover", cover.worth), "alone"), "off_way")
 
 M.aura = tree.act("AID", aid.offer("aura"), "aura", aid.worth("aura"))
 

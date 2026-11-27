@@ -795,6 +795,14 @@ function M.vanguard(snap, query)
     return nil
 end
 
+function M.leads(snap)
+    return snap.leader == snap.self.name
+end
+
+function M.fronts(snap, query)
+    return M.vanguard_name(snap, query) == snap.self.name
+end
+
 -- What the mobs beside me take and what I set against them, posted so the leader can weigh a rescue for a
 -- crewmate it cannot see. What I set against them is the damage I have dealt them over the time I have been at it:
 -- a poet healing under blows kills nothing. Counted by the spell damage it could deal while it fought one, a poet

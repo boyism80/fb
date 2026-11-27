@@ -197,6 +197,11 @@ function M.pays(snap, query)
     return worth(snap, query) > 0
 end
 
+function M.essential(snap, query)
+    local found = plan(snap, query)
+    return found ~= nil and found.value == math.huge
+end
+
 M.low = rest.low
 
 function M.value(snap, query)

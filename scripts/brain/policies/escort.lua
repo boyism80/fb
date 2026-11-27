@@ -188,6 +188,10 @@ function M.reach()
     return math.min(combat.sight.x, combat.sight.y)
 end
 
+function M.leg()
+    return math.min(combat.sight.x, combat.sight.y) - combat.adjacent
+end
+
 function M.steps(snap, query, member, tiles)
     local known = fields[snap]
     if known == nil then

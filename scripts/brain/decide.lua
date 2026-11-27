@@ -19,9 +19,8 @@ local traffic  = require("brain.policies.traffic")
 local value    = require("brain.policies.value")
 local tree     = require("brain.tree")
 local main     = require("brain.trees.main")
-local hunt     = require("brain.trees.hunt")
-local spare    = require("brain.trees.idle")
-local together = require("brain.trees.together")
+local gap      = require("brain.trees.gap")
+local gather   = require("brain.tasks.gather")
 
 for _, entry in ipairs({
     { value, "baseline" }, { ground, "ranked" }, { ground, "party" }, { party, "plan" }, { party, "offer" },
@@ -45,55 +44,6 @@ local function module(name)
     return require("brain.tasks." .. string.lower(name))
 end
 
-local function idle(snap, facts, casting, gap)
-    -- My step of a plan comes first in the gap: every bot of the plan waits on it, and a walk takes no cast (user
-    -- 11-20: walking and casting are separate). Weighed against the cast instead, a 진선 struck beside a 일본밀정 on
-    -- 부여비밀세작의집2 held its 구름의기원 at 751,824 over its step at 102,962 (brain unit test), stood through the two
-    -- gaps of 0.2s after its casts while its 검황 waited on the step, and dropped the plan 0.8s after it was made
-    -- (online 20261124-143159, 14:35:43.2-14:35:44.0).
-    local step = together.plan_gap(snap, facts, gap)
-    if step ~= nil then
-        return step, "TRAFFIC"
-    end
-    local found  = tree.run(spare, snap, facts)
-    local action = found ~= nil and (found.action or found.task.propose(snap, facts)) or nil
-    local kept   = traffic.underway(snap, facts)
-    if action ~= nil and (action.kind ~= ACTION.MOVE or (found.name == "LOOT" and kept == false)) and
-        (casting == false or combat.casting(action) == false) then
-        return action, found.name
-    end
-    if kept then
-        return nil, nil
-    end
-    local closer = together.closer(snap, facts, gap)
-    if closer ~= nil then
-        return closer, "FIELD"
-    end
-    -- Off the ground the gap walks the steps of my own way on that fit in it, the walk the hunt gives me (after the
-    -- crew, to the entrance), and stands where the hunt waits (user 11-20: healing goes on while walking, the crew is
-    -- never left for it). Held still, a poet cast 신령의기원 30 times by the entrance after its crew had gone in and
-    -- stood 12s (offline profile wppp seed 1, 66-78s, run 20261119-190721).
-    local steps = math.floor(gap / (snap.pace.step or data.walk) + 0.5)
-    if steps > 0 and together.grouped(snap) and together.on_ground(snap, facts) == false then
-        local onward = tree.run(hunt, snap, facts)
-        local walk   = onward ~= nil and onward.action or nil
-        if walk ~= nil and walk.kind == ACTION.MOVE and walk.dest ~= nil then
-            local dest = {}
-            for key, entry in pairs(walk.dest) do
-                dest[key] = entry
-            end
-            dest.steps = math.min((dest.steps or 0) > 0 and dest.steps or steps, steps)
-            local move = {}
-            for key, entry in pairs(walk) do
-                move[key] = entry
-            end
-            move.dest = dest
-            return move, onward.name
-        end
-    end
-    return nil, nil
-end
-
 local function describe(action)
     if action == nil then
         return "-"
@@ -108,11 +58,14 @@ local function decision(snap, facts, found, revisit)
     local result            = found.action or (task.propose ~= nil and
             profile.measure(snap.self.name, "propose:" .. name, task.propose, snap, facts)) or
         { kind = ACTION.TASK }
+    local stages            = {}
     if result.kind == ACTION.MOVE and result.dest ~= nil and value.recoiling(snap, facts, result.dest) then
         revisit = snap.record.memory.fleeing.ends - snap.now
         result  = { kind = ACTION.HOLD }
+        table.insert(stages, "walk:recoiling")
     elseif result.kind == ACTION.MOVE and name ~= "TRAFFIC" and name ~= "ESCAPE" and traffic.underway(snap, facts) then
         result = { kind = ACTION.HOLD }
+        table.insert(stages, "walk:plan_held")
     end
     -- A cast or swing still cooling is held only as long as the cooldown outlasts the time from the end of a hold to
     -- the decision made after it (lags: the wake, the wait for the thread and the decision itself): that decision
@@ -127,9 +80,11 @@ local function decision(snap, facts, found, revisit)
     local lag      = lags[snap.self.name or ""]
     local lead     = lag ~= nil and lag.total / lag.count or 0
     if cooldown > lead then
-        local action, spare = idle(snap, facts, casting, cooldown)
-        if action ~= nil then
-            result, name, task = action, spare, module(spare)
+        snap.gap            = { span = cooldown, casting = casting }
+        local spare, walked = tree.run(gap, snap, facts)
+        snap.gap            = nil
+        if spare.cooling ~= true then
+            result, name, task = spare.action, spare.name, module(spare.name)
         else
             if data.shadow then
                 shadow.hold(snap, facts, name, result, casting)
@@ -137,10 +92,12 @@ local function decision(snap, facts, found, revisit)
             result  = { kind = ACTION.HOLD, pause = cooldown - lead }
             revisit = math.min(revisit or result.pause, result.pause)
         end
+        table.insert(stages, table.concat(walked, ">") .. (spare.via ~= nil and ">" .. spare.via or ""))
     elseif casting then
-        local step = together.step_first(snap, facts)
+        local step = gather.step_first(snap, facts)
         if step ~= nil then
             result, name, task = step, "FIELD", module("FIELD")
+            table.insert(stages, "walk:step_first")
         end
     end
     if data.journal then
@@ -218,6 +175,7 @@ local function decision(snap, facts, found, revisit)
         leg = leg ~= math.huge and leg or nil
         if leg ~= nil and leg <= 0 then
             result = { kind = ACTION.HOLD, leashed = true }
+            table.insert(stages, "walk:leashed")
         elseif leg ~= nil then
             local dest = {}
             for key, entry in pairs(result.dest) do
@@ -263,7 +221,7 @@ local function decision(snap, facts, found, revisit)
     elseif result.revisit == nil then
         result.revisit = revisit
     end
-    return result
+    return result, table.concat(stages, ">")
 end
 
 local hops = {}
@@ -284,11 +242,11 @@ function M.choose(snap, facts, current, sink)
     if found == nil then
         return nil, revisit
     end
-    local route   = table.concat(path, ">") .. (found.via ~= nil and ">" .. found.via or "")
     local result  = nil
+    local staged  = ""
     local awaited = planner.stale(snap)
     if current == nil or (found.name ~= current and states.required[current] == nil) then
-        result = decision(snap, facts, found, revisit)
+        result, staged = decision(snap, facts, found, revisit)
         -- A plan made for another state holds what goes where the plan says (planner), not what I do under blows on a
         -- floor of the hunt without leaving it: held there too, a 검황 shut in by four 흉노 stood on the plan its
         -- crew's deaths kept outdating, 22s without a blow back, and died (online 20261120-214242, 21:53:33-55; the
@@ -297,7 +255,7 @@ function M.choose(snap, facts, current, sink)
             local dest  = result.dest
             local stays = found.name == "FIELD" and result.kind ~= ACTION.TASK and
                 (dest == nil or (dest.maps == nil and (dest.map == nil or dest.map == snap.world.map))) and
-                together.on_ground(snap, facts) and defend.attacked(snap, facts)
+                gather.on_ground(snap, facts) and defend.attacked(snap, facts)
             if stays == false then
                 result = {
                     state = found.state,
@@ -307,9 +265,12 @@ function M.choose(snap, facts, current, sink)
                     kind = ACTION.HOLD,
                     awaits = awaited
                 }
+                staged = "wait:plan"
             end
         end
     end
+    local route = table.concat(path, ">") .. (found.via ~= nil and ">" .. found.via or "") ..
+        (staged ~= "" and ">" .. staged or "")
     if sink ~= nil and sink.alarm ~= nil then
         trace.alarm(sink.brain, sink.bot, snap, sink.alarm, current, result ~= nil and result.task or found.name, route)
     end

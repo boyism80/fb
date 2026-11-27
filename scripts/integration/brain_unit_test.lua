@@ -614,6 +614,9 @@ local function covering(comers, pocket, blocked, mana, beneath, kind, beside, ex
     for _, side in ipairs(pocket and { { 1, 0 }, { 0, 1 }, { 0, -1 } } or {}) do
         table.insert(me.world.occupied, { x = me.world.x + side[1], y = me.world.y + side[2] })
     end
+    if cover.off_way(me) == false or cover.alone(me) == false then
+        return -math.huge, cover.cast(me, bound) ~= nil
+    end
     return cover.worth(me, bound), cover.cast(me, bound) ~= nil
 end
 
@@ -3799,7 +3802,7 @@ test_suite {
                             table.insert(me.world.mobs, mob)
                             table.insert(me.world.occupied, { x = mob.x, y = mob.y })
                         end
-                        local worth = cover.worth(me, bound)
+                        local worth = cover.off_way(me) and cover.alone(me) and cover.worth(me, bound) or -math.huge
                         return plan ~= nil and worth == -math.huge,
                             string.format("plan=%s worth=%s", tostring(plan ~= nil), tostring(worth))
                     end),
@@ -3887,7 +3890,7 @@ test_suite {
                                 tostring(rooted ~= nil), tostring(free ~= nil))
                     end),
                     case("under 차폐 a 진선 between two 흉노평민 takes no step before a cast or between casts, as it does without it", function()
-                        local together = require("brain.trees.together")
+                        local gather = require("brain.tasks.gather")
                         local function stepping(shut)
                             battle.forget()
                             party.forget()
@@ -3907,8 +3910,8 @@ test_suite {
                             snap.group, snap.leader                    = names, names[1]
                             lead.group, lead.leader                    = names, names[1]
                             snap.party                                 = { party.profile(lead, seen, { task = "FIELD" }) }
-                            return together.step_off(snap, bound) ~= nil, together.step_first(snap, bound) ~= nil,
-                                together.closer(snap, bound, combat.interval()) ~= nil
+                            return gather.step_off(snap, bound) ~= nil, gather.step_first(snap, bound) ~= nil,
+                                gather.closer(snap, bound, combat.interval()) ~= nil
                         end
                         local off, first, gap    = stepping(false)
                         local held, before, idle = stepping(true)
@@ -4068,8 +4071,8 @@ test_suite {
                                 tostring(comes.dest ~= nil and comes.dest.x), comes.path)
                     end),
                     case("a member does not wait beside a crewmate across the two-wide way to a door", function()
-                        local together = require("brain.trees.together")
-                        local door     = { x = 30, y = 30 }
+                        local gather = require("brain.tasks.gather")
+                        local door   = { x = 30, y = 30 }
                         local function waited(beside)
                             local snap, bound = state("mage95")
                             snap.world.map, snap.world.x, snap.world.y = 22, 31, 28
@@ -4080,7 +4083,7 @@ test_suite {
                                 snap.party = { party.profile(mate, bound, nil) }
                                 snap.group = { mate.self.name, snap.self.name }
                             end
-                            return together.waiting(snap, bound, door), bound
+                            return gather.waiting(snap, bound, door), bound
                         end
                         local alone        = waited(false)
                         local moved, bound = waited(true)
@@ -4514,9 +4517,9 @@ test_suite {
                                 tostring(warrior.y), tostring(poet.x), tostring(poet.y))
                     end),
                     case("a member waits before a two-tile door on one tile whichever door tile its way starts at", function()
-                        local together = require("brain.trees.together")
-                        local settled  = true
-                        local trail    = {}
+                        local gather  = require("brain.tasks.gather")
+                        local settled = true
+                        local trail   = {}
                         for _, at in ipairs({ { 30, 28 }, { 31, 28 }, { 31, 29 }, { 30, 27 } }) do
                             local snap, bound = state("mage91")
                             snap.world.map, snap.world.x, snap.world.y = 3178, at[1], at[2]
@@ -4528,7 +4531,7 @@ test_suite {
                                 if stop == false then
                                     local route = bound.route({ 5244 })
                                     local exit  = route ~= nil and route.path ~= nil and route.path[1] or nil
-                                    local moved = exit ~= nil and together.waiting(snap, bound, exit) or nil
+                                    local moved = exit ~= nil and gather.waiting(snap, bound, exit) or nil
                                     if moved == nil then
                                         stop = true
                                     else
@@ -4749,7 +4752,7 @@ test_suite {
                             string.format("seen=%s gone=%s landed=%s", seen_lead, gone_lead, landed_lead)
                     end),
                     case("a crewmate on its way to me does not leave me parted, one that stays outside does", function()
-                        local together = require("brain.trees.together")
+                        local gather = require("brain.tasks.gather")
                         local function judged(coming)
                             local snap, bound                          = state("mage91")
                             local mate, seen                           = state("mage95")
@@ -4763,7 +4766,7 @@ test_suite {
                                 { task = "FIELD", kind = ACTION.MOVE, dest = { maps = { 5375 } } } or
                                 { task = "FIELD", kind = ACTION.HOLD }
                             snap.party                                 = { party.profile(mate, seen, decision) }
-                            return together.apart(snap, bound), together.parted(snap, bound)
+                            return gather.apart(snap, bound), gather.parted(snap, bound)
                         end
                         local apart_in, parted_in   = judged(true)
                         local apart_out, parted_out = judged(false)
@@ -4772,19 +4775,19 @@ test_suite {
                                 tostring(parted_in), tostring(apart_out), tostring(parted_out))
                     end),
                     case("the tile beside the way down to a ground is a lane, and a member waits for its crew off it", function()
-                        local together                             = require("brain.trees.together")
+                        local gather                               = require("brain.tasks.gather")
                         local snap, bound                          = state("mage95")
                         local beside                               = bound.lane(22, 31, 29)
                         local open                                 = bound.lane(22, 31, 28)
                         local door                                 = { x = 30, y = 30 }
                         snap.world.map, snap.world.x, snap.world.y = 22, 31, 29
                         snap.world.mobs                            = {}
-                        local moved                                = together.waiting(snap, bound, door)
+                        local moved                                = gather.waiting(snap, bound, door)
                         local dest                                 = moved ~= nil and moved.dest or {}
                         local off                                  = dest.x ~= nil and
                             bound.lane(22, dest.x, dest.y) == false
                         snap.world.x, snap.world.y                 = 31, 28
-                        local stays                                = together.waiting(snap, bound, door)
+                        local stays                                = gather.waiting(snap, bound, door)
                         return beside and open == false and off and stays == nil,
                             string.format("beside=%s open=%s dest=%s,%s stays=%s", tostring(beside), tostring(open),
                                 tostring(dest.x), tostring(dest.y), tostring(stays))
@@ -7174,7 +7177,7 @@ test_suite {
                             string.format("whole=%s (%s) hurt=%s (%s)", whole, path, hurt, cure)
                     end),
                     case("a 3rd promotion warrior steps off the 흉노전사 its 백호참 left alive while its poets heal", function()
-                        local together                             = require("brain.trees.together")
+                        local gather                               = require("brain.tasks.gather")
                         local defend                               = require("brain.tasks.defend")
                         local snap, bound                          = state("warrior3")
                         local ox, oy                               = open_ground(bound, 1575)
@@ -7199,9 +7202,9 @@ test_suite {
                         one.leader, two.leader                     = names[1], names[1]
                         snap.party                                 = { party.profile(one, bound, nil), party.profile(two,
                             bound, nil) }
-                        local step                                 = together.step_worth(snap, bound)
+                        local step                                 = gather.step_worth(snap, bound)
                         local strike                               = defend.value(snap, bound)
-                        local moved                                = together.step_off(snap, bound)
+                        local moved                                = gather.step_off(snap, bound)
                         local dest                                 = moved ~= nil and moved.dest or {}
                         local off                                  = dest.x ~= nil and
                             math.abs(dest.x - mob.x) + math.abs(dest.y - mob.y) > 1
@@ -7210,7 +7213,7 @@ test_suite {
                                 tostring(dest.x), tostring(dest.y))
                     end),
                     case("a low warrior swings beside a skeleton its poet's heals keep up with", function()
-                        local together               = require("brain.trees.together")
+                        local gather                 = require("brain.tasks.gather")
                         local defend                 = require("brain.tasks.defend")
                         local warrior, guard         = apart_floors("warrior63", "poet65")
                         local partner                = warrior.party[1]
@@ -7223,13 +7226,13 @@ test_suite {
                         warrior.self.hp              = math.floor(warrior.self.max_hp * 0.8)
                         warrior.self.struck          = 0
                         warrior.record.memory.battle = { map = warrior.world.map, oid = 501 }
-                        local step                   = together.step_worth(warrior, guard)
+                        local step                   = gather.step_worth(warrior, guard)
                         local strike                 = defend.value(warrior, guard)
                         return step == nil or step <= strike,
                             string.format("step=%s strike=%s", tostring(step), tostring(strike))
                     end),
                     case("a low warrior at a third of its hp steps off two skeletons once its poet has no mana to heal it", function()
-                        local together               = require("brain.trees.together")
+                        local gather                 = require("brain.tasks.gather")
                         local defend                 = require("brain.tasks.defend")
                         local warrior, guard         = apart_floors("warrior63", "poet65")
                         local partner                = warrior.party[1]
@@ -7244,7 +7247,7 @@ test_suite {
                         warrior.self.hp              = math.floor(warrior.self.max_hp * 0.35)
                         warrior.self.struck          = 0
                         warrior.record.memory.battle = { map = warrior.world.map, oid = 501 }
-                        local step                   = together.step_worth(warrior, guard)
+                        local step                   = gather.step_worth(warrior, guard)
                         local strike                 = defend.value(warrior, guard)
                         return step ~= nil and step > strike,
                             string.format("step=%s strike=%s", tostring(step), tostring(strike))
@@ -7744,7 +7747,7 @@ test_suite {
                             end
                             snap.world.mobs  = mobs
                             snap.self.struck = 0
-                            local step       = require("brain.trees.together").step_worth(snap, bound)
+                            local step       = require("brain.tasks.gather").step_worth(snap, bound)
                             local strike     = require("brain.tasks.defend").value(snap, bound)
                             return step ~= nil and step > strike,
                                 string.format("%s/%s", tostring(step), tostring(strike))
@@ -7991,7 +7994,7 @@ test_suite {
                         end
                         local found, pick, path, fuel = hunting(420)
                         local _, _, _, apart          = hunting(22)
-                        local struck                  = path:match("strike$") ~= nil
+                        local struck                  = path:match(">strike$") ~= nil or path:match(">strike>") ~= nil
                         return found ~= nil and found.choice.key ~= "화염주" and fuel > 0 and apart == 0 and struck == false,
                             string.format("key=%s fuel=%s apart=%s pick=%s/%s path=%s",
                                 tostring(found and found.choice.key),
@@ -8030,7 +8033,8 @@ test_suite {
                         mate.leader  = snap.self.name
                         local read   = party.vanguard_name(mate, seen)
                         return posted == mate.self.name and read == mate.self.name and pick ~= nil and
-                            path:match("strike$") == nil and path:match("advance_crew") ~= nil,
+                            path:match(">strike$") == nil and path:match(">strike>") == nil and
+                            path:match("advance_crew") ~= nil,
                             string.format("posted=%s read=%s pick=%s/%s path=%s", tostring(posted), tostring(read),
                                 tostring(pick and pick.task), tostring(pick and pick.kind), path)
                     end),
@@ -8447,13 +8451,13 @@ test_suite {
                                 tostring(rogue.world.x), tostring(rogue.world.y), tostring(round))
                     end),
                     case("the gap between casts walks the steps that fit toward a far crewmate", function()
-                        local together                             = require("brain.trees.together")
+                        local gather                               = require("brain.tasks.gather")
                         local snap, bound                          = apart_floors("poet65", "rogue50")
                         local mate                                 = snap.party[1]
                         mate.world.map, mate.world.x, mate.world.y = snap.world.map, snap.world.x + data.adjacent + 4,
                             snap.world.y
-                        local step                                 = together.closer(snap, bound, combat.interval() - 100)
-                        local short                                = together.closer(snap, bound, data.walk / 4)
+                        local step                                 = gather.closer(snap, bound, combat.interval() - 100)
+                        local short                                = gather.closer(snap, bound, data.walk / 4)
                         local dest                                 = step ~= nil and step.dest or {}
                         local walks                                = bound.steps(snap.world.map, mate.world.x,
                             mate.world.y, {
@@ -8467,13 +8471,13 @@ test_suite {
                                 tostring(short and short.kind))
                     end),
                     case("off the ground the gap between casts waits at the entrance and never jumps", function()
-                        local together                             = require("brain.trees.together")
+                        local gather                               = require("brain.tasks.gather")
                         local go                                   = require("brain.trees.go")
                         local snap, bound                          = apart_floors("poet65", "rogue50")
                         local mate                                 = snap.party[1]
                         mate.world.map, mate.world.x, mate.world.y = snap.world.map, snap.world.x + data.adjacent + 4,
                             snap.world.y
-                        local inside                               = together.closer(snap, bound, combat.interval() - 100)
+                        local inside                               = gather.closer(snap, bound, combat.interval() - 100)
                         local detour                               = { avoid = {}, closed = {} }
                         go.choose(snap, bound, inside ~= nil and inside.dest or {}, detour)
                         local stepped = #detour.jumps
@@ -8483,17 +8487,17 @@ test_suite {
                         snap.world.map, mate.world.map = 22, 22
                         snap.world.x, snap.world.y = 146, 20
                         mate.world.x, mate.world.y = 48, 150
-                        local outside = together.closer(snap, bound, combat.interval() - 100)
+                        local outside = gather.closer(snap, bound, combat.interval() - 100)
                         return inside ~= nil and stepped == 0 and tripped > 0 and outside == nil,
                             string.format("inside=%s jumps=%s trip=%s outside=%s", tostring(inside and inside.kind),
                                 tostring(stepped), tostring(tripped), tostring(outside and outside.kind))
                     end),
                     case("a crewmate beside me keeps the gap between casts still, and a mob beside me keeps a striker", function()
-                        local together                             = require("brain.trees.together")
+                        local gather                               = require("brain.tasks.gather")
                         local snap, bound                          = apart_floors("poet65", "rogue50")
                         local mate                                 = snap.party[1]
                         mate.world.map, mate.world.x, mate.world.y = snap.world.map, snap.world.x - 1, snap.world.y
-                        local near                                 = together.closer(snap, bound, combat.interval())
+                        local near                                 = gather.closer(snap, bound, combat.interval())
                         local warrior, guard                       = apart_floors("warrior63", "poet65")
                         local partner                              = warrior.party[1]
                         partner.world.map                          = warrior.world.map
@@ -8501,13 +8505,13 @@ test_suite {
                         partner.world.y                            = warrior.world.y
                         warrior.world.mobs                         = { mob_named("칼든해골", warrior.world.x - 1,
                             warrior.world.y, 501) }
-                        local fighting                             = together.closer(warrior, guard, combat.interval())
+                        local fighting                             = gather.closer(warrior, guard, combat.interval())
                         return near == nil and fighting == nil,
                             string.format("near=%s fighting=%s", tostring(near and near.kind),
                                 tostring(fighting and fighting.kind))
                     end),
                     case("a poet the skeleton beside it comes for steps off it between casts", function()
-                        local together                             = require("brain.trees.together")
+                        local gather                               = require("brain.tasks.gather")
                         local snap, bound                          = apart_floors("poet65", "warrior63")
                         local mate                                 = snap.party[1]
                         mate.world.map, mate.world.x, mate.world.y = snap.world.map, snap.world.x + 3, snap.world.y
@@ -8515,7 +8519,7 @@ test_suite {
                             501)
                         snap.world.mobs                            = { skeleton }
                         local chaser                               = party.chaser(snap, skeleton, snap.world)
-                        local step                                 = together.closer(snap, bound, combat.interval())
+                        local step                                 = gather.closer(snap, bound, combat.interval())
                         local dest                                 = step ~= nil and step.dest or {}
                         local off                                  = dest.x ~= nil and
                             math.abs(dest.x - skeleton.x) + math.abs(dest.y - skeleton.y) > 1
@@ -8525,7 +8529,7 @@ test_suite {
                                 tostring(step and step.kind), tostring(dest.x), tostring(dest.y))
                     end),
                     case("a poet whose swing outdoes its spell still steps off the mob that comes for it", function()
-                        local together                             = require("brain.trees.together")
+                        local gather                               = require("brain.tasks.gather")
                         local score                                = require("brain.policies.score")
                         local snap, bound                          = apart_floors("poet65", "warrior63")
                         local mate                                 = snap.party[1]
@@ -8540,7 +8544,7 @@ test_suite {
                                 blow          = score.capability(snap, bound).blow
                             end
                         end
-                        local step = together.closer(snap, bound, combat.interval())
+                        local step = gather.closer(snap, bound, combat.interval())
                         local dest = step ~= nil and step.dest or {}
                         local off  = dest.x ~= nil and math.abs(dest.x - skeleton.x) + math.abs(dest.y - skeleton.y) > 1
                         return blow.adjacent >= blow.ranged and blow.heal > blow.adjacent and step ~= nil and off,
@@ -8549,13 +8553,13 @@ test_suite {
                                 blow.heal or -1, tostring(step and step.kind), tostring(dest.x), tostring(dest.y))
                     end),
                     case("a mage alone steps off the mob that comes for it between casts", function()
-                        local together    = require("brain.trees.together")
+                        local gather      = require("brain.tasks.gather")
                         local crewed      = apart_floors("poet65", "warrior63")
                         local snap, bound = state("mage60")
                         snap.world.map    = crewed.world.map
                         local skeleton    = mob_named("칼든해골", snap.world.x - 1, snap.world.y, 501)
                         snap.world.mobs   = { skeleton }
-                        local step        = together.closer(snap, bound, combat.interval())
+                        local step        = gather.closer(snap, bound, combat.interval())
                         local dest        = step ~= nil and step.dest or {}
                         local off         = dest.x ~= nil and
                             math.abs(dest.x - skeleton.x) + math.abs(dest.y - skeleton.y) > 1
@@ -8592,15 +8596,15 @@ test_suite {
                                 tostring(stepped and stepped.kind), tostring(dest.placed))
                     end),
                     case("a warrior alone keeps by the mob it swings at, a step off it at most, and a mage alone with no mob about stays", function()
-                        local together       = require("brain.trees.together")
+                        local gather         = require("brain.tasks.gather")
                         local crewed         = apart_floors("poet65", "warrior63")
                         local warrior, guard = state("warrior63")
                         warrior.world.map    = crewed.world.map
                         warrior.world.mobs   = { mob_named("칼든해골", warrior.world.x - 1, warrior.world.y, 501) }
-                        local fighting       = together.closer(warrior, guard, combat.interval())
+                        local fighting       = gather.closer(warrior, guard, combat.interval())
                         local mage, bound    = state("mage60")
                         mage.world.map       = crewed.world.map
-                        local idle           = together.closer(mage, bound, combat.interval())
+                        local idle           = gather.closer(mage, bound, combat.interval())
                         local dest           = fighting ~= nil and fighting.dest or {}
                         local stepped        = fighting ~= nil and fighting.kind == ACTION.MOVE and
                             dest.map == warrior.world.map and dest.x ~= nil and
@@ -8815,14 +8819,14 @@ test_suite {
                     end),
                     case("within its crew's reach a poet's step off the mob on it is worth the blows it spares", function()
                         local spacing                              = require("brain.policies.spacing")
-                        local together                             = require("brain.trees.together")
+                        local gather                               = require("brain.tasks.gather")
                         local snap, bound                          = apart_floors("poet65", "warrior63")
                         local mate                                 = snap.party[1]
                         mate.world.map, mate.world.x, mate.world.y = snap.world.map, snap.world.x + 1, snap.world.y
                         snap.world.mobs                            = { mob_named("칼든해골", snap.world.x - 1,
                             snap.world.y, 501) }
                         local place                                = spacing.place(snap, bound, 1)
-                        local worth                                = together.close_worth(snap, bound)
+                        local worth                                = gather.close_worth(snap, bound)
                         return place ~= nil and place.spared > 0 and place.closer < 0 and worth ~= nil and worth > 0,
                             string.format("place=%s spared=%s closer=%s worth=%s",
                                 place and (place.x .. "," .. place.y) or "stay", tostring(place and place.spared),
@@ -9097,7 +9101,7 @@ test_suite {
                         mate.task                                  = "FIELD"
                         snap.world.mobs                            = {}
                         snap.world.items                           = { { oid = 951, x = 18, y = 6, names = { "여우모피" } } }
-                        local close                                = require("brain.trees.together").gather(snap, bound)
+                        local close                                = require("brain.tasks.gather").gather(snap, bound)
                         local pick                                 = decide.choose(snap, bound, nil, nil)
                         return close ~= nil and pick ~= nil and pick.kind == ACTION.PICK,
                             string.format("close=%s pick=%s/%s", tostring(close and close.kind),
@@ -11069,7 +11073,7 @@ test_suite {
                         party.plan = function()
                             return nil
                         end
-                        local ok, result = pcall(require("brain.trees.together").on_ground, snap, bound)
+                        local ok, result = pcall(require("brain.tasks.gather").on_ground, snap, bound)
                         party.plan = real
                         return ok and result == false, tostring(result)
                     end),
