@@ -11,7 +11,7 @@ return {
         local effect = 162
         local delay = 300
 
-        if spell.damage_area(me, me:nears(OBJECT_TYPE.LIFE, 6, 5), sp, { damage = damage, hp = hp, mp = mp, sound = sound, effect = { me = effect } }) and me:is(OBJECT_TYPE.CHARACTER) then
+        if spell.damage_area(me, me:nears(OBJECT_TYPE.LIFE, 6, 5), sp, { damage = damage, hp = hp, mp = mp, sound = sound, effect = { me = effect }, physical = true }) and me:is(OBJECT_TYPE.CHARACTER) then
             me:spell(sp):delay(delay)
         end
     end,

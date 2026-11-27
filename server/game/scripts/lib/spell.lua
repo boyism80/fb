@@ -893,7 +893,7 @@ function M.damage_area(me, you, spell, opts)
     end
 
     if #targets > 0 then
-        me:damage_to(targets, { critical = false, rate = skill_rate, physical = false })
+        me:damage_to(targets, { critical = false, rate = skill_rate, physical = opts.physical == true })
     end
 
     me:sound(sound)
