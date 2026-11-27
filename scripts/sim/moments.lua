@@ -30,6 +30,19 @@ local function inputs(actor, snap, bound)
     return { occupants = actor.session.occupants, roster = roster, allies = allies }
 end
 
+function M.plans(actor, bound)
+    local options = actor.options
+    if bound.directed == nil or ((options.recent or 0) <= 0 and options.corpus == nil) then
+        return nil
+    end
+    local found = {}
+    for _, other in ipairs(actor.session.actors) do
+        local name  = other.base.self.name
+        found[name] = bound.directed(name)
+    end
+    return serialize.frozen(found)
+end
+
 local function roster_of(moment)
     local named = {}
     for _, profile in ipairs(moment.snap.party or {}) do
@@ -42,7 +55,7 @@ local function roster_of(moment)
     return roster
 end
 
-function M.keep(actor, snap, bound, decision)
+function M.keep(actor, snap, bound, decision, plans)
     local options = actor.options
     local length  = options.recent or 0
     local every   = options.corpus ~= nil and options.sample or 0
@@ -53,6 +66,8 @@ function M.keep(actor, snap, bound, decision)
     if length <= 0 and sampled == false then
         return
     end
+    local world  = inputs(actor, snap, bound)
+    world.plans  = plans
     local moment = serialize.frozen({
         scene = options.scene or "solo",
         seed  = actor.session.seed,
@@ -60,7 +75,7 @@ function M.keep(actor, snap, bound, decision)
         t     = actor.clock,
         order = memory.count,
         snap  = snap,
-        world = inputs(actor, snap, bound),
+        world = world,
         chose = trace.described(decision),
         path  = path_of(snap),
     })
@@ -130,6 +145,7 @@ function M.redo(mind, moment, traced)
         ally = function(name)
             return (world.allies or {})[name]
         end,
+        plans = world.plans,
     })
     if traced then
         return trace.nodes(require("brain.trees.main"), function(seen, bound_)

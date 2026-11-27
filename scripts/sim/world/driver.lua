@@ -2084,8 +2084,9 @@ function Actor:think()
     local audited           = self.options.audit ~= nil and ((self.decisions or 0) + 1) % self.options.audit == 0 and
         detached(snap) or nil
     local pristine          = audited ~= nil and detached(snap) or nil
+    local plans             = moments.plans(self, bound)
     local decision, revisit = decide.choose(snap, bound, nil, nil)
-    moments.keep(self, snap, bound, decision)
+    moments.keep(self, snap, bound, decision, plans)
     if audited ~= nil then
         local fresh = cold_choose(audited, bound)
         if described(decision) ~= described(fresh) then

@@ -115,7 +115,7 @@ local function planned(home)
     plan.costs    = json.read(M.COSTS) or {}
     plan.hooked   = plan.guard and require("sim.hooks").build(plan.hooks) or nil
     plan.added    = plan.guard and home .. "/hooks.added.json" or nil
-    for _, path in ipairs({ plan.queue, plan.corpus, plan.output }) do
+    for _, path in pairs({ plan.queue, plan.corpus, plan.output }) do
         folder(path)
     end
     return plan
