@@ -743,7 +743,9 @@ local function compute(snap, mob, extra)
     for _, learned in ipairs(snap.spells or {}) do
         local data = magic.spells[learned.name]
         if data ~= nil and OFFENSE[data.role] and (data.limit == nil or (mob.hp or 0) <= data.limit) then
-            local value = M.mitigate(amount(data.damage, me), M.resistance(mob.ward), resist(mob, "MAGIC"))
+            local value = data.physical == true and
+                M.mitigate(amount(data.damage, me), mob.defense or 0, resist(mob, "PHYSICAL")) or
+                M.mitigate(amount(data.damage, me), M.resistance(mob.ward), resist(mob, "MAGIC"))
             local hits  = 1
             if data.role == "AREA" and data.sight == true then
                 hits = 1 + (extra or 0)

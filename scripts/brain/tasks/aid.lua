@@ -528,12 +528,20 @@ local function debuffs(snap, query, slots, worth)
         local chosen  = type(shared) == "table" and shared.map == snap.world.map and seen[shared.oid] or nil
         local ally    = own == false and query.ally(member.self.name) or nil
         local current = own and snap.self.hp or standing(member, ally)
+        local awaited = {}
         if chosen ~= nil then
             table.insert(list, chosen)
+            for _, oid in ipairs(shared.awaiting ~= nil and shared.awaiting.mobs or {}) do
+                local held = seen[oid]
+                awaited[oid] = true
+                if held ~= nil and held ~= chosen then
+                    table.insert(list, held)
+                end
+            end
         end
         if member.world.map == snap.world.map and member.world.x ~= nil then
             for _, near in ipairs(snap.world.mobs or {}) do
-                if near ~= chosen and near.x ~= nil and combat.hits(near) and
+                if near ~= chosen and awaited[near.oid] == nil and near.x ~= nil and combat.hits(near) and
                     math.abs(near.x - member.world.x) + math.abs(near.y - member.world.y) == 1 then
                     table.insert(list, near)
                 end
@@ -563,11 +571,16 @@ local function debuffs(snap, query, slots, worth)
                     local cut    = own == false and from.time < math.huge and
                         math.max(0, from.time - after.time) / 1000 or 0
                     kept         = math.max(kept, M.relief(snap, query, mob, cut, from.time / 1000))
-                    if saved > 0 or kept > 0 then
+                    -- A curse on a mob a striker holds its strike for is worth what the strike gains by it, every one
+                    -- of them the strike waits for: weighed by the fight alone, the 혼마술 on a 흉노평민 its 검황 held a
+                    -- strike for was none of a 진선's choices, and three 진선 cast 신령의기원 while the 검황 swung at it
+                    -- five times (offline profile wppp seed 8, 287.4-290.0s, run 20261127-020849).
+                    local due    = awaited[mob.oid] ~= nil and spell.stats ~= nil and shared.awaiting.gain or 0
+                    if saved > 0 or kept > 0 or due > 0 then
                         local fought = own == false and spell.stats ~= nil and value.fought(snap, member, seen) or nil
-                        local sooner = from.time < math.huge and after.time > 0 and
+                        local sooner = due + (from.time < math.huge and after.time > 0 and
                             combat.cast(snap) * (1 / after.time - 1 / from.time) * combat.gain(mob, member) *
-                            (mob.ratio or 1) or 0
+                            (mob.ratio or 1) or 0)
                         table.insert(found, {
                             oid = mob.oid,
                             slot = slot,
@@ -577,7 +590,7 @@ local function debuffs(snap, query, slots, worth)
                             ticks = ticked(snap, mob, name),
                             fighter = fought ~= nil and fought.oid == mob.oid and member or nil,
                             sooner = sooner,
-                            value = saved * combat.gain(mob, member) * (mob.ratio or 1) + kept -
+                            value = saved * combat.gain(mob, member) * (mob.ratio or 1) + kept + due -
                                 (cost or 0) * value.spend(snap, query, mob),
                         })
                     end

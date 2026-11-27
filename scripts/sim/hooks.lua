@@ -43,6 +43,8 @@ local function seen(actor, snap, decision, path, result)
             max_mp = snap ~= nil and snap.self.max_mp or nil,
             kills = actor.me.stats.kills or 0,
             dead = actor.me.dead == true,
+            held = ((actor.memory or {}).battle or {}).awaiting ~= nil and
+                (actor.clock - actor.memory.battle.awaiting.since) / 1000 or nil,
         },
         crew = {},
         mobs = {},
@@ -85,6 +87,7 @@ local function seen(actor, snap, decision, path, result)
             x = mob.x,
             y = mob.y,
             hp = mob.hp,
+            cursed = (mob.buffs or {})["혼마술"] ~= nil or (mob.buffs or {})["저주"] ~= nil,
         })
     end
     return found

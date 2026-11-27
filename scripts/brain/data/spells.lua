@@ -320,7 +320,8 @@ return {
             mp = 600,
             delay = 180,
             damage = function(me) return (me.hp * 11) // 10 end,
-            hp_spend = function(me) return me.hp // 2 end
+            hp_spend = function(me) return me.hp // 2 end,
+            physical = true
         },
         ["필살검무"] = {
             role = "STRIKE",
@@ -366,7 +367,8 @@ return {
             mp = 600,
             delay = 300,
             damage = function(me) return (me.hp * 3) // 4 end,
-            hp_spend = function(me) return me.hp // 2 end
+            hp_spend = function(me) return me.hp // 2 end,
+            physical = true
         },
         ["화열참주"] = { role = "ATTACK", type = "TARGET", mp = 250, damage = 740 },
         ["화열참주'첨"] = { role = "AREA", type = "NORMAL", mp = 330, damage = 720 },

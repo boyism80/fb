@@ -180,6 +180,15 @@ end
 -- of their hp were worth a full kill each to the 혈겁만파 four seconds later, and a 검성 spent half its bar on them, 300만
 -- hp in eleven seconds with its 백호참, its two 진선 came to the next floor at 0.5% and 2% of their mana and it died
 -- there (online 20261124-194600, 19:49:54-19:50:14).
+local function held_back(snap, mob, entry)
+    if entry == nil or (entry.delay or 0) <= 0 or (entry.tiles or 0) <= 1 then
+        return 0
+    end
+    local floor = ground.floor_at(snap.world.map)
+    return (floor ~= nil and floor.density or 0) * (entry.tiles - 1) * combat.gain(mob, snap) *
+        math.min(1, (entry.damage or 0) / math.max(mob.hp or 0, 1))
+end
+
 local function aside_gain(snap, extra, mob, entry)
     local total = 0
     for _, hit in ipairs(extra or {}) do
@@ -188,12 +197,7 @@ local function aside_gain(snap, extra, mob, entry)
             total = total + combat.gain(hit.mob, snap) * math.min(hit.damage, remaining) / math.max(hit.mob.hp or 0, 1)
         end
     end
-    if entry ~= nil and (entry.delay or 0) > 0 and (entry.tiles or 0) > 1 then
-        local floor = ground.floor_at(snap.world.map)
-        total       = total - (floor ~= nil and floor.density or 0) * (entry.tiles - 1) * combat.gain(mob, snap) *
-            math.min(1, (entry.damage or 0) / math.max(mob.hp or 0, 1))
-    end
-    return total
+    return total - held_back(snap, mob, entry)
 end
 
 local RECENT = 2
@@ -649,6 +653,16 @@ local function sighted(snap, mob)
         (math.abs(mob.x - snap.world.x) <= data.sight.x and math.abs(mob.y - snap.world.y) <= data.sight.y)
 end
 
+local function taken(snap, mob, name, assist)
+    local weak = combat.debuffs(snap, copy(mob, { applied = combat.marks(snap, mob.oid), assist = assist }))
+    for _, choice in ipairs(combat.options(snap, combat.exposed(mob, weak)).offense) do
+        if choice.name == name then
+            return choice.damage
+        end
+    end
+    return 0
+end
+
 local function candidates(snap, facts, mob, state, reachable)
     local target    = combat.exposed(mob, combat.debuffs(snap, copy(mob, { applied = state.applied })))
     local options   = combat.options(snap, target)
@@ -725,7 +739,10 @@ local function candidates(snap, facts, mob, state, reachable)
             local extra = {}
             if area then
                 for _, other in ipairs(combat.caught(snap, mob, spell)) do
-                    table.insert(extra, { mob = other, damage = choice.damage })
+                    table.insert(extra, {
+                        mob = other,
+                        damage = spell.physical == true and taken(snap, other, choice.name) or choice.damage
+                    })
                 end
             end
             local drunk = dose ~= nil and math.min(dose.amount, (snap.self.max_mp or 0) - mp) or 0
@@ -1347,6 +1364,7 @@ local function remembered(snap, mob)
     local memory = snap.record.memory.battle
     if memory ~= nil and memory.oid == mob.oid then
         state.opened = memory.opened == true
+        state.since  = memory.awaiting ~= nil and memory.awaiting.since or nil
         -- A spell refused at a mob is refused again only from where it was refused at the mob where it stood: what
         -- the server refused was that cast across those tiles, and once the mob stepped off a strike that hits the
         -- tile in front of me strikes it again when it steps back. Kept for my tile alone, a warrior whose 백호참 met
@@ -1860,8 +1878,18 @@ function evaluate(snap, facts, mob, reachable)
     for _, floor in ipairs(plan ~= nil and plan.floors or {}) do
         hemmed = hemmed and floor.map ~= snap.world.map
     end
-    local owner   = snap.self.name or ""
-    local key     = tostring(mob.oid or mob.name) .. "|" .. tostring(reachable ~= false)
+    local owner  = snap.self.name or ""
+    local crew   = escort.backing(snap, facts)
+    local marked = {}
+    for name in pairs(state.applied) do
+        table.insert(marked, name)
+    end
+    for name in pairs(crew ~= nil and crew.assist or {}) do
+        table.insert(marked, "+" .. name)
+    end
+    table.sort(marked)
+    local key     = tostring(mob.oid or mob.name) .. "|" .. tostring(reachable ~= false) .. "|" ..
+        table.concat(marked, ",")
     local ids     = {}
     local counted = {}
     for index, entry in ipairs(listed) do
@@ -1873,6 +1901,11 @@ function evaluate(snap, facts, mob, reachable)
     local lefts     = {}
     local fresh     = {}
     local measured  = {}
+    local priced    = function(entry)
+        return (entry.kind == "STRIKE" or entry.drain or entry.kind == "CAST" and (entry.hp or 0) < 0) and
+            value.strike(snap, facts, baseline) or
+            entry.kind == "USE" and value.restock(snap, facts, mob, -(entry.mp or 0)) or mana
+    end
     local measure   = function(entry)
         if measured[entry] == nil then
             entry.applied   = state.applied
@@ -1880,10 +1913,7 @@ function evaluate(snap, facts, mob, reachable)
             -- 백열장 at a mob out of a warrior's reach came out worth a whole melee kill and was cast at mobs on nobody
             -- 8,468 times in a run (offline, run 18:59).
             measured[entry] = table.pack((entry.outcomes ~= nil and gamble or estimate)(snap, facts,
-                reachable == false and copy(mob, { walled = true }) or mob, entry, baseline, loss,
-                (entry.kind == "STRIKE" or entry.drain or entry.kind == "CAST" and (entry.hp or 0) < 0) and
-                value.strike(snap, facts, baseline) or
-                entry.kind == "USE" and value.restock(snap, facts, mob, -(entry.mp or 0)) or mana))
+                reachable == false and copy(mob, { walled = true }) or mob, entry, baseline, loss, priced(entry)))
         end
         return measured[entry]
     end
@@ -1914,6 +1944,85 @@ function evaluate(snap, facts, mob, reachable)
             end
         end
         return holds
+    end
+    -- A strike at a mob a crewmate's 혼마술 or 저주 is still to land on deals what the weakened mob takes only once it
+    -- has landed (user 11-27: every strike's first blow should fall on a cursed mob, the striker no trading blows with
+    -- one meanwhile). It is held, a swing worth more than it by the gain, while the strike at the weakened mob is worth
+    -- more than the one now by more than the wait for it: the crewmate's landing on my floor and a cast of it, or as
+    -- long as I have held it already, so a curse that does not come is waited for no longer than it has been.
+    -- Struck at once, 84% to 95% of the mobs a crew's strikes met bore the curse by the first strike, and the poets
+    -- cursed the rest a median 0.3s after it, healing until then, or landed a second after their vanguard that struck
+    -- on its landing (offline profiles w4pp, wppp, wrpp, wmpp seeds 6-15, runs 20261126-220927 and 223651).
+    -- A strike that hits many mobs waits for the curse on every one it would hit, a cast of it for as many as the
+    -- crewmates cast at once (user 11-27: 포효검황, 혈겁만파 and 분혼경천 deal physical damage, cast once all bear the
+    -- curse). The cast elsewhere on the floor it gives up is the same whether it waits or not: weighed with what the
+    -- cursed blow would give up, a 포효검황 among nine 흉노 its 진선 were to curse came out at 2,579만 against 3,164만
+    -- now and was cast with one of them cursed (offline profile w4pp, 216.3s, run 20261127-041456).
+    local dues      = nil
+    local awaiting  = function()
+        if dues == nil then
+            dues         = {}
+            local assist = crew ~= nil and next(crew.assist) ~= nil and crew.assist or nil
+            if melee ~= nil and assist ~= nil then
+                local bare    = combat.debuffs(snap, copy(mob, { applied = state.applied }))
+                local laid    = combat.debuffs(snap, copy(mob, { applied = state.applied, assist = assist }))
+                local options = combat.options(snap, combat.exposed(mob, laid))
+                local dealt   = {}
+                for _, choice in ipairs(options.strike) do
+                    dealt[choice.name] = choice.damage
+                end
+                for _, choice in ipairs(options.offense) do
+                    dealt[choice.name] = choice.damage
+                end
+                local casters = 0
+                for _, member in ipairs(crew.members) do
+                    local able = false
+                    for _, learned in ipairs(member.spells or {}) do
+                        local spell = magic.spells[learned.name]
+                        able = able or spell ~= nil and spell.role == "DEBUFF" and spell.stats ~= nil and
+                            type(spell.mp or 0) == "number" and (spell.mp or 0) <= (member.self.mp or 0)
+                    end
+                    casters = casters + (able and 1 or 0)
+                end
+                for _, entry in ipairs(listed) do
+                    if (entry.kind == "STRIKE" or entry.kind == "CAST") and entry.outcomes == nil and
+                        (entry.damage or 0) > 0 and casters > 0 then
+                        local left  = {}
+                        local extra = entry.extra
+                        if laid.defense > bare.defense and (dealt[entry.key] or 0) > entry.damage then
+                            table.insert(left, mob.oid)
+                        end
+                        if (magic.spells[entry.key] or {}).physical == true and #(entry.extra or {}) > 0 then
+                            extra = {}
+                            for _, hit in ipairs(entry.extra) do
+                                local cursed = taken(snap, hit.mob, entry.key, assist)
+                                if cursed > hit.damage then
+                                    table.insert(left, hit.mob.oid)
+                                end
+                                table.insert(extra, { mob = hit.mob, damage = math.max(cursed, hit.damage) })
+                            end
+                        end
+                        if #left > 0 then
+                            local wait   = math.max((crew.delay or 0) + combat.cast(snap) * math.ceil(#left / casters),
+                                state.since ~= nil and snap.now - state.since or 0)
+                            local primed = copy(entry, {
+                                damage = math.max(dealt[entry.key] or 0, entry.damage),
+                                extra = extra,
+                                applied = copy(state.applied, assist)
+                            })
+                            local later  = estimate(snap, facts,
+                                reachable == false and copy(mob, { walled = true }) or mob, primed, baseline, loss,
+                                priced(entry)) + held_back(snap, mob, primed) - held_back(snap, mob, entry)
+                            local gain   = later - measure(entry)[1] - wait / 1000 * baseline.value
+                            if gain > 0 and later > melee.value then
+                                dues[entry] = { gain = gain, mobs = left }
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        return dues
     end
     local weigh
     weigh           = function(entry)
@@ -1983,6 +2092,13 @@ function evaluate(snap, facts, mob, reachable)
             entry.value = math.min(entry.value, melee.value - held.gains[entry])
         elseif held ~= nil and held.gain ~= nil then
             entry.value = entry.value - put_off(snap, facts, held, -entry.hp, baseline.value)
+        end
+        local due = entry ~= melee and awaiting()[entry] or nil
+        if due ~= nil then
+            if fresh[melee] == nil then
+                weigh(melee)
+            end
+            entry.value = math.min(entry.value, melee.value - due.gain)
         end
         entry.rank   = entry.spared ~= nil and
             entry.value + entry.spared * (snap.pace.step or data.walk) / 1000 * baseline.value or nil
@@ -2060,14 +2176,19 @@ function evaluate(snap, facts, mob, reachable)
         end
         picked()
     end
-    if reference == nil and M.focused(snap) then
+    local due = nil
+    for _, held in pairs(dues or {}) do
+        due = (due == nil or held.gain > due.gain) and held or due
+    end
+    if reference == nil and M.focused(snap) and due == nil then
         remember(snap, facts, owner, key, ids, listed, lefts, best)
     end
     endings[snap] = endings[snap] or {}
     endings[snap][ended(mob, reachable)] = ending
     best = best or last
     if best ~= nil then
-        best.safest = safest
+        best.safest   = safest
+        best.awaiting = due ~= nil and (dues or {})[best] == nil and due or nil
     end
     if data.shadow then
         require("brain.shadow").battle(snap, facts, mob, reachable, listed, best, ending, safest, baseline.value,
@@ -2386,6 +2507,7 @@ function M.propose(found, extra)
         maneuver = maneuver,
         key = drinking and maneuver.item or found.choice.key,
         opener = found.choice.opener == true,
+        awaiting = found.choice.awaiting,
         moves = found.choice.moves == true,
         debuff = found.choice.debuff,
         mob = found.mob.name,
@@ -2462,7 +2584,12 @@ function M.settle(memory, blocked, oid, map, action, event, now, visible, moved,
     if memory == nil or memory.oid ~= oid or memory.map ~= map then
         memory = { oid = oid, map = map, opened = false }
     end
-    memory.opened = memory.opened or action.opener == true
+    memory.opened   = memory.opened or action.opener == true
+    memory.awaiting = action.awaiting ~= nil and {
+        gain = action.awaiting.gain,
+        mobs = action.awaiting.mobs,
+        since = memory.awaiting ~= nil and memory.awaiting.since or now
+    } or nil
     if action.debuff ~= nil and event.type == "DONE" then
         memory.applied                = memory.applied or {}
         memory.applied[action.debuff] = now
