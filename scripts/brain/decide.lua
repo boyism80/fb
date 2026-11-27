@@ -269,8 +269,15 @@ function M.choose(snap, facts, current, sink)
             end
         end
     end
-    local route = table.concat(path, ">") .. (found.via ~= nil and ">" .. found.via or "") ..
+    local walked = table.concat(path, ">") .. (found.via ~= nil and ">" .. found.via or "") ..
         (staged ~= "" and ">" .. staged or "")
+    local names  = {}
+    for name in string.gmatch(walked, "[^>]+") do
+        if name ~= names[#names] then
+            table.insert(names, name)
+        end
+    end
+    local route = table.concat(names, ">")
     if sink ~= nil and sink.alarm ~= nil then
         trace.alarm(sink.brain, sink.bot, snap, sink.alarm, current, result ~= nil and result.task or found.name, route)
     end

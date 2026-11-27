@@ -149,8 +149,8 @@ local on_ground = choose({
     mustering,
     when(floor.several, choose({
         when(gather.grouped, choose({
-            when(not_vanguard, together.advance),
-            when(party.stays, together.advance),
+            when(not_vanguard, together.advance, "behind"),
+            when(party.stays, together.advance, "stays"),
         })),
         when(floor.other_floor_ready, act("FIELD", occupied(next_floor), "next_floor")),
     })),

@@ -173,13 +173,13 @@ local refuel = when(can_cast_mana, choose({
             }))),
         })),
 
-    })),
+    }), "charging"),
     when(function(snap)
         return has_charge(snap) == false
     end, when(under_spend, choose({
         when(combat.can_cast, when(surge_ready, act("REST", cast_surge, "surge", refueling))),
         when(has_mana_dose, act("REST", drink, "drink", refueling)),
-    }))),
+    })), "drinking"),
 }), "refuel")
 
 local function has_edible(snap, facts)

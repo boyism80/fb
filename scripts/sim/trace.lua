@@ -28,7 +28,7 @@ function M.nodes(main_tree, choose, snap, bound)
             end
             node.test = function(...)
                 local result = test(...)
-                log[#log + 1] = tostring(node.name) .. "?" .. tostring(result)
+                log[#log + 1] = tostring(node.label or node.name) .. "?" .. tostring(result)
                 return result
             end
         end

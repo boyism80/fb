@@ -85,7 +85,7 @@ end
 function M.when(test, child, name)
     local info  = debug.getinfo(test, "S")
     local label = name or (info.short_src:match("([%w_]+)%.lua$") .. ":" .. info.linedefined)
-    return { kind = "when", test = test, child = child, name = label }
+    return { kind = "when", test = test, child = child, name = name, label = label }
 end
 
 local function trailed(found, walked)
@@ -177,10 +177,15 @@ function M.given(source, child, name)
             if found == nil then
                 return nil
             end
+            local origin = found.via
             local before = snap.given
+            found.via    = nil
             snap.given   = found
             local chosen = nested.run(snap, facts)
             snap.given   = before
+            if chosen ~= nil and origin ~= nil then
+                chosen.via = chosen.via ~= nil and (origin .. ">" .. chosen.via) or origin
+            end
             return chosen
         end,
     }
