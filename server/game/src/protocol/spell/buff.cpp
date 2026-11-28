@@ -28,7 +28,7 @@ void spell_buff::serialize(fb::stream_writer<big_endian>& writer) const
     if (duration_ms < 0)
         duration_ms = 0;
 
-    writer.write<uint32_t>(static_cast<uint32_t>(duration_ms / 1000));
+    writer.write<uint32_t>(static_cast<uint32_t>((duration_ms + 999) / 1000));
 }
 #else
 void spell_buff::deserialize(fb::stream_reader<big_endian>& reader)
