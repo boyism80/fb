@@ -48,17 +48,13 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
         this->server.assert_account(name, pw);
 
         auto   world = fb::config<uint32_t>("world");
-        auto&& resp1 = co_await this->server.http.template get<internal::response::GetUid>(
-            "internal",
-            std::format("/account/{}/uid/{}", world, name));
+        auto&& resp1 = co_await this->server.http.template get<internal::response::GetUid>("internal", std::format("/account/{}/uid/{}", world, name));
 
         if (resp1.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_NOT_FOUND_NAME));
 
         auto   uid   = resp1.uid;
-        auto&& resp2 = co_await this->server.http.post("internal",
-                                                       "/account/authenticate",
-                                                       internal_reqs::Authenticate{world, uid, pw, session.ip()});
+        auto&& resp2 = co_await this->server.http.post("internal", "/account/authenticate", internal_reqs::Authenticate{world, uid, pw, session.ip()});
 
         switch (resp2.error_code)
         {
@@ -82,20 +78,16 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
             auto return_map_id = table::map[map].return_to.value();
             if (table::map->contains(return_map_id) == false)
             {
-                fb::logger::fatal("Character {} login failed: return_to map {} does not exist (source map {})",
-                                  name,
-                                  return_map_id,
-                                  map);
+                fb::logger::fatal("Character {} login failed: return_to map {} does not exist (source map {})", name, return_map_id, map);
                 throw id_exception(_TEXT(MESSAGE_NOT_READY_GAME_SERVER));
             }
 
             map = return_map_id;
         }
 
-        auto&& resp3 = co_await this->server.http.post(
-            "internal",
-            "/in-game/transfer",
-            internal_reqs::Transfer{world, fb::protocol::internal::Service ::Game, table::map[map].host, name, true});
+        auto&& resp3 = co_await this->server.http.post("internal",
+                                                       "/in-game/transfer",
+                                                       internal_reqs::Transfer{world, fb::protocol::internal::Service ::Game, table::map[map].host, name, true});
 
         switch (static_cast<ERROR_CODE>(resp3.error))
         {
@@ -136,16 +128,14 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
 
         // Game C2S 0x10 flags: TRANSFER_PARAM::UI_MODE = 0x04, then CLIENT_UI_MODE.
         auto flags = uint8_t{0};
-        if (session_data->client_version == fb::protocol::CLIENT_VERSION::v651 &&
-            session_data->ui_mode == fb::protocol::CLIENT_UI_MODE::NEW)
+        if (session_data->client_version == fb::protocol::CLIENT_VERSION::v651 && session_data->ui_mode == fb::protocol::CLIENT_UI_MODE::NEW)
             flags = 0x04;
 
         writer.write<uint8_t>(flags);
         if (flags == 0x04)
             writer.write<uint8_t>(static_cast<uint8_t>(session_data->ui_mode));
 
-        co_await this->server
-            .transfer(session, resp3.ip, resp3.port, internal::Service::Login, world, table::map[map].host, parameter);
+        co_await this->server.transfer(session, resp3.ip, resp3.port, internal::Service::Login, world, table::map[map].host, parameter);
         co_return true;
     }
     catch (login_exception& e)
@@ -203,8 +193,7 @@ std::string login<V>::build_ban_message(std::string_view reason, const std::opti
 
     ban_message += '\n';
     if (expire_date.has_value())
-        ban_message += std::format(_TEXT(MESSAGE_ACCOUNT_BAN_EXPIRE_DATE),
-                                   fb::model::datetime(expire_date.value()).to_local().to_string());
+        ban_message += std::format(_TEXT(MESSAGE_ACCOUNT_BAN_EXPIRE_DATE), fb::model::datetime(expire_date.value()).to_local().to_string());
     else
         ban_message += _TEXT(MESSAGE_ACCOUNT_BAN_PERMANENT);
 
@@ -212,8 +201,7 @@ std::string login<V>::build_ban_message(std::string_view reason, const std::opti
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-std::string login<V>::build_maintenance_message(const std::optional<std::string>& message,
-                                                const std::optional<std::string>& end_time)
+std::string login<V>::build_maintenance_message(const std::optional<std::string>& message, const std::optional<std::string>& end_time)
 {
     auto maintenance_message = std::string(_TEXT(MESSAGE_MAINTENANCE_IN_PROGRESS));
     if (message.has_value() && !message.value().empty())
@@ -223,8 +211,7 @@ std::string login<V>::build_maintenance_message(const std::optional<std::string>
 
     if (end_time.has_value() && !end_time.value().empty())
     {
-        maintenance_message += "\n" + std::format(_TEXT(MESSAGE_MAINTENANCE_END_TIME),
-                                                  fb::model::datetime(end_time.value()).to_local().to_string());
+        maintenance_message += "\n" + std::format(_TEXT(MESSAGE_MAINTENANCE_END_TIME), fb::model::datetime(end_time.value()).to_local().to_string());
     }
 
     return maintenance_message;

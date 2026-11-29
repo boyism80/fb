@@ -47,8 +47,7 @@ system_storage_box service::system_storage::from_system_storage_dto(const fb::pr
     return box;
 }
 
-void service::system_storage::prune_expired_boxes(std::vector<system_storage_box>& boxes,
-                                                  const fb::model::datetime&       now)
+void service::system_storage::prune_expired_boxes(std::vector<system_storage_box>& boxes, const fb::model::datetime& now)
 {
     boxes.erase(std::remove_if(boxes.begin(),
                                boxes.end(),
@@ -112,14 +111,13 @@ async::task<void> service::system_storage::sync(character& ch)
     co_return;
 }
 
-async::task<service::system_storage::create_result>
-service::system_storage::create(uint32_t                           world,
-                                std::string_view                   user_name,
-                                std::string_view                   external_ref,
-                                std::string_view                   title,
-                                std::string_view                   message,
-                                const std::vector<fb::model::dsl>& attachments,
-                                const std::optional<std::string>&  expire_date)
+async::task<service::system_storage::create_result> service::system_storage::create(uint32_t                           world,
+                                                                                    std::string_view                   user_name,
+                                                                                    std::string_view                   external_ref,
+                                                                                    std::string_view                   title,
+                                                                                    std::string_view                   message,
+                                                                                    const std::vector<fb::model::dsl>& attachments,
+                                                                                    const std::optional<std::string>&  expire_date)
 {
     const auto name    = user_name.empty() ? std::nullopt : std::make_optional(std::string(user_name));
     const auto request = internal_reqs::WriteSystemStorageBox{world,
@@ -188,8 +186,7 @@ fb::async_generator<void> service::system_storage::distribute_coroutine()
             try
             {
                 const auto& fetch_url = std::format("/storage/system/{}", *world);
-                auto&&      resp =
-                    co_await this->server.http.get<internal_resp::GetSystemStorageBoxes>("internal", fetch_url);
+                auto&&      resp      = co_await this->server.http.get<internal_resp::GetSystemStorageBoxes>("internal", fetch_url);
                 if (resp.error == 0)
                 {
                     auto fetched = std::vector<system_storage_box>{};
@@ -199,11 +196,9 @@ fb::async_generator<void> service::system_storage::distribute_coroutine()
                         if (box.expired(now))
                             continue;
 
-                        const auto already_tracked = std::any_of(this->_pending_boxes.cbegin(),
-                                                                 this->_pending_boxes.cend(),
-                                                                 [&](const system_storage_box& existing) {
-                                                                     return existing.id == box.id;
-                                                                 });
+                        const auto already_tracked = std::any_of(this->_pending_boxes.cbegin(), this->_pending_boxes.cend(), [&](const system_storage_box& existing) {
+                            return existing.id == box.id;
+                        });
 
                         if (!already_tracked)
                             new_box_seen = true;

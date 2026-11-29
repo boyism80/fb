@@ -96,11 +96,11 @@ local function explain(snap, query, crew, best)
             local context = escort.context(rested, query, mob, crew, floor.density, ability.refill.hp)
             local result  = survival.fight(rested, query, mob, context)
             local own     = combat.outcome(rested, query, mob, floor.density, context.aid)
-            log("debug", string.format(
-                "[sim:why] %s lv=%d hp=%d mp=%d %s mob=%s hp=%d count=%d share=%.2f aid=%.2f fight=%.0fms own=%.0fms casts=%d taken=%.0f healed=%.0f ending=%.0f",
-                snap.self.class, snap.self.level, rested.self.max_hp, rested.self.max_mp or 0, best.name, mob.name,
-                mob.hp or 0, entry.count, context.share or -1, context.aid or 0, result.time, own.time, own.casts or 0,
-                result.taken, result.healed, result.ending))
+            log("debug",
+                string.format("[sim:why] %s lv=%d hp=%d mp=%d %s mob=%s hp=%d count=%d share=%.2f aid=%.2f fight=%.0fms own=%.0fms casts=%d taken=%.0f healed=%.0f ending=%.0f",
+                    snap.self.class, snap.self.level, rested.self.max_hp, rested.self.max_mp or 0, best.name, mob.name,
+                    mob.hp or 0, entry.count, context.share or -1, context.aid or 0, result.time, own.time, own.casts or 0,
+                    result.taken, result.healed, result.ending))
         end
     end
 end
@@ -180,8 +180,7 @@ function M.run(options)
             solos[key][index] = best ~= nil and best.rate or 0
             if options.trace then
                 local floor = best ~= nil and best.floors[#best.floors] or nil
-                log("debug", string.format(
-                    "[sim:trace] %s lv=%d hp=%d mp=%d phydef=%d money=%d map=%d spells=%d best=%s floors=%d rate=%.1f margin=%.2f deaths=%.4f targets=%s",
+                log("debug", string.format("[sim:trace] %s lv=%d hp=%d mp=%d phydef=%d money=%d map=%d spells=%d best=%s floors=%d rate=%.1f margin=%.2f deaths=%.4f targets=%s",
                     snap.self.class, snap.self.level, snap.self.max_hp, snap.self.max_mp, snap.self.phydef,
                     snap.self.money, snap.world.map, #snap.spells, best ~= nil and best.name or "nil",
                     best ~= nil and #best.floors or 0, best ~= nil and best.rate or 0, best ~= nil and best.margin or 0,

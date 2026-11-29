@@ -92,8 +92,7 @@ local function do_sub7_complete(me, npc)
     if b == DIALOG_RESULT.PREV or b == DIALOG_RESULT.QUIT then
         return false
     end
-    local code = me:exchange(
-        { ['item'] = { ["건강한아기원숭이"] = 1 } },
+    local code = me:exchange({ ['item'] = { ["건강한아기원숭이"] = 1 } },
         { ['item'] = { ["초코바나나"] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

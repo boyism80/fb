@@ -31,8 +31,7 @@ async::task<castle::container::entity_ptr> castle::container::fetch(uint32_t id)
     if (!world)
         co_return nullptr;
 
-    auto&& resp =
-        co_await this->_server.http.get<internal_resp::CastleList>("internal", std::format("/castle/{}", *world));
+    auto&& resp = co_await this->_server.http.get<internal_resp::CastleList>("internal", std::format("/castle/{}", *world));
 
     // An unknown owner must not be cached as no owner; a failed fetch is not cached and is retried.
     if (static_cast<fb::model::enum_value::ERROR_CODE>(resp.error) != fb::model::enum_value::ERROR_CODE::NONE)
@@ -43,9 +42,7 @@ async::task<castle::container::entity_ptr> castle::container::fetch(uint32_t id)
         if (entry.divine_beast != id)
             continue;
 
-        auto castle =
-            this->_server.make<fb::game::castle>(static_cast<fb::model::enum_value::DIVINE_BEAST>(entry.divine_beast),
-                                                 entry.owner_clan_id);
+        auto castle = this->_server.make<fb::game::castle>(static_cast<fb::model::enum_value::DIVINE_BEAST>(entry.divine_beast), entry.owner_clan_id);
         castle->load(entry);
         co_return castle;
     }
@@ -105,8 +102,7 @@ async::task<void> castle::container::refresh()
     auto resp = internal_resp::CastleList{};
     try
     {
-        resp =
-            co_await this->_server.http.get<internal_resp::CastleList>("internal", std::format("/castle/{}", *world));
+        resp = co_await this->_server.http.get<internal_resp::CastleList>("internal", std::format("/castle/{}", *world));
     }
     catch (const std::exception& e)
     {
@@ -147,8 +143,7 @@ void castle::container::on_owner_changed(const std::optional<uint32_t>& previous
         members);
 }
 
-async::task<castle::siege_start_result> castle::container::start_siege(fb::model::enum_value::DIVINE_BEAST divine_beast,
-                                                                       uint64_t                            siege_key)
+async::task<castle::siege_start_result> castle::container::start_siege(fb::model::enum_value::DIVINE_BEAST divine_beast, uint64_t siege_key)
 {
     auto world = fb::config<std::optional<uint32_t>>("world");
     if (!world)
@@ -158,13 +153,9 @@ async::task<castle::siege_start_result> castle::container::start_siege(fb::model
     auto resp = internal_resp::UpdatedCastle{};
     try
     {
-        resp = co_await this->_server.http.post(
-            "internal",
-            "/castle/siege/start",
-            fb::protocol::internal::request::StartCastleSiege{*world,
-                                                              fb::config<uint32_t>("id"),
-                                                              static_cast<uint8_t>(id),
-                                                              siege_key});
+        resp = co_await this->_server.http.post("internal",
+                                                "/castle/siege/start",
+                                                fb::protocol::internal::request::StartCastleSiege{*world, fb::config<uint32_t>("id"), static_cast<uint8_t>(id), siege_key});
     }
     catch (const fb::http_error& e)
     {
@@ -201,12 +192,9 @@ async::task<bool> castle::container::finish_siege(fb::model::enum_value::DIVINE_
     auto resp = internal_resp::UpdatedCastle{};
     try
     {
-        resp = co_await this->_server.http.post(
-            "internal",
-            "/castle/siege/finish",
-            fb::protocol::internal::request::FinishCastleSiege{*world,
-                                                               fb::config<uint32_t>("id"),
-                                                               static_cast<uint8_t>(id)});
+        resp = co_await this->_server.http.post("internal",
+                                                "/castle/siege/finish",
+                                                fb::protocol::internal::request::FinishCastleSiege{*world, fb::config<uint32_t>("id"), static_cast<uint8_t>(id)});
     }
     catch (const fb::http_error& e)
     {
@@ -227,8 +215,7 @@ async::task<bool> castle::container::finish_siege(fb::model::enum_value::DIVINE_
 }
 
 // The siege stays pending until internal records its end, so a failed save can be retried with the same winner.
-async::task<castle::siege_end_result> castle::container::end_siege(fb::model::enum_value::DIVINE_BEAST divine_beast,
-                                                                   const std::optional<uint32_t>&      winner_clan_id)
+async::task<castle::siege_end_result> castle::container::end_siege(fb::model::enum_value::DIVINE_BEAST divine_beast, const std::optional<uint32_t>& winner_clan_id)
 {
     auto id       = static_cast<uint32_t>(divine_beast);
     auto winner   = winner_clan_id;
@@ -256,22 +243,14 @@ async::task<castle::siege_end_result> castle::container::end_siege(fb::model::en
     {
         if (world)
         {
-            auto&& updated = co_await this->_server.http.post(
-                "internal",
-                "/castle/siege/end",
-                fb::protocol::internal::request::EndCastleSiege{*world,
-                                                                fb::config<uint32_t>("id"),
-                                                                static_cast<uint8_t>(id),
-                                                                siege_id,
-                                                                winner});
-            if (static_cast<fb::model::enum_value::ERROR_CODE>(updated.error) ==
-                fb::model::enum_value::ERROR_CODE::NONE)
+            auto&& updated =
+                co_await this->_server.http.post("internal",
+                                                 "/castle/siege/end",
+                                                 fb::protocol::internal::request::EndCastleSiege{*world, fb::config<uint32_t>("id"), static_cast<uint8_t>(id), siege_id, winner});
+            if (static_cast<fb::model::enum_value::ERROR_CODE>(updated.error) == fb::model::enum_value::ERROR_CODE::NONE)
                 resp = updated;
             else
-                fb::logger::warn("castle: failed to end siege {} for divine_beast {} (error : {})",
-                                 siege_id,
-                                 id,
-                                 updated.error);
+                fb::logger::warn("castle: failed to end siege {} for divine_beast {} (error : {})", siege_id, id, updated.error);
         }
     }
     catch (const std::exception& e)

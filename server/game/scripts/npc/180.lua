@@ -70,8 +70,7 @@ return {
             return
         end
 
-        local code = me:exchange(
-            { ['money'] = 10000 },
+        local code = me:exchange({ ['money'] = 10000 },
             { ['item'] = { ['쇠도끼'] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

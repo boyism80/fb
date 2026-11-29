@@ -96,16 +96,10 @@ void game_bot_controller::initialize()
 
     for (auto& discovered : lua_integration_test::discover_scripts())
     {
-        this->enqueue_test(
-            std::make_unique<lua_integration_test>(*this, discovered.path, discovered.serial, discovered.extra_slot),
-            discovered.serial,
-            discovered.extra_slot);
+        this->enqueue_test(std::make_unique<lua_integration_test>(*this, discovered.path, discovered.serial, discovered.extra_slot), discovered.serial, discovered.extra_slot);
     }
 
-    fb::logger::info("Integration test controller initialized: parallel={} serial={} logic_seats={}",
-                     this->_parallel_queue.size(),
-                     this->_serial_queue.size(),
-                     this->_logic_seats);
+    fb::logger::info("Integration test controller initialized: parallel={} serial={} logic_seats={}", this->_parallel_queue.size(), this->_serial_queue.size(), this->_logic_seats);
 
     this->_suite_start = std::chrono::steady_clock::now();
     this->try_schedule_parallel();
@@ -654,11 +648,7 @@ async::task<void> game_bot_controller::on_bot_connected(game_bot& bot)
 
     // Do not complete transfer here — TCP connect is not enough.
     // Wait until login finishes (oid/inited) via show/update_external hooks.
-    fb::logger::debug("bot transfer login send: bot={} bot_id={} transfer_buffer_bytes={} inited={}",
-                      bot.name(),
-                      bot.id,
-                      bot.transfer_buffer().size(),
-                      bot.inited());
+    fb::logger::debug("bot transfer login send: bot={} bot_id={} transfer_buffer_bytes={} inited={}", bot.name(), bot.id, bot.transfer_buffer().size(), bot.inited());
 
     using login_request = fb::protocol::game::request::login<fb::protocol::CLIENT_VERSION::v550>;
     bot.send(login_request(bot.transfer_buffer()), false, true);
@@ -668,10 +658,7 @@ async::task<void> game_bot_controller::on_bot_connected(game_bot& bot)
 
 async::task<void> game_bot_controller::on_bot_disconnected(game_bot& bot)
 {
-    fb::logger::debug("Bot {} disconnected from integration testing (bot_id={} inited={})",
-                      bot.name(),
-                      bot.id,
-                      bot.inited());
+    fb::logger::debug("Bot {} disconnected from integration testing (bot_id={} inited={})", bot.name(), bot.id, bot.inited());
     co_return;
 }
 
@@ -696,14 +683,11 @@ async::task<std::shared_ptr<fb::bot::game_bot>> fb::bot::game_bot::login(const f
         game->move_owner(this->id, gateway->id);
 
     auto ip = container.ipv4(fb::config<std::string_view>("ip"));
-    gateway->connect(
-        boost::asio::ip::tcp::endpoint(boost::asio::ip::address::from_string(ip), fb::config<uint16_t>("port")));
+    gateway->connect(boost::asio::ip::tcp::endpoint(boost::asio::ip::address::from_string(ip), fb::config<uint16_t>("port")));
     return task;
 }
 
-async::task<void> game_bot_controller::on_integration_hook_execution(uint8_t                     opcode,
-                                                                     game_bot&                   bot,
-                                                                     const fb::protocol::header& header)
+async::task<void> game_bot_controller::on_integration_hook_execution(uint8_t opcode, game_bot& bot, const fb::protocol::header& header)
 {
     auto* test = this->owner_of(bot.id);
     if (test == nullptr)
@@ -757,8 +741,7 @@ void game_bot_controller::unhook_opcode(bot_integration_test* test, uint8_t opco
 
 bool game_bot_controller::has_more_tests() const
 {
-    return this->_parallel_queue.empty() == false || this->_serial_queue.empty() == false ||
-           this->_active_seats.empty() == false;
+    return this->_parallel_queue.empty() == false || this->_serial_queue.empty() == false || this->_active_seats.empty() == false;
 }
 
 bool game_bot_controller::has_failures() const
@@ -820,14 +803,11 @@ void game_bot_controller::print_final_test_results()
 
     if (failed_tests == 0)
     {
-        fb::logger::info(fb::console::color::light_green,
-                         "ALL TESTS PASSED! Integration test suite completed successfully.");
+        fb::logger::info(fb::console::color::light_green, "ALL TESTS PASSED! Integration test suite completed successfully.");
     }
     else
     {
-        fb::logger::fatal(fb::console::color::light_red,
-                          "{} TEST(S) FAILED! Integration test suite has failures.",
-                          failed_tests);
+        fb::logger::fatal(fb::console::color::light_red, "{} TEST(S) FAILED! Integration test suite has failures.", failed_tests);
     }
 
     fb::logger::info(fb::console::color::cyan, "=== END OF INTEGRATION TEST RESULTS ===");

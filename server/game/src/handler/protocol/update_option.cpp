@@ -55,9 +55,7 @@ async::task<bool> update_option<V>::handle(fb::socket<character>& session, game_
 }
 
 template <>
-async::task<bool> update_option<fb::protocol::CLIENT_VERSION::v651>::handle(
-    fb::socket<character>&                                        session,
-    game_reqs::update_option<fb::protocol::CLIENT_VERSION::v651>& request)
+async::task<bool> update_option<fb::protocol::CLIENT_VERSION::v651>::handle(fb::socket<character>& session, game_reqs::update_option<fb::protocol::CLIENT_VERSION::v651>& request)
 {
     auto ch = session.self();
     if (request.options.empty())

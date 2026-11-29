@@ -109,8 +109,7 @@ local function run_wedding_dress_sale(me, npc)
             return
         end
         if ex_sel == 1 then
-            local code = me:exchange(
-                { ['item'] = { ["웨딩드레스12"] = 1, ["웨딩드레스18"] = 1 } },
+            local code = me:exchange({ ['item'] = { ["웨딩드레스12"] = 1, ["웨딩드레스18"] = 1 } },
                 { ['item'] = { ["웨딩드레스22"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
@@ -140,8 +139,7 @@ local function run_wedding_dress_sale(me, npc)
             return
         end
         if ex_sel == 1 then
-            local code = me:exchange(
-                { ['item'] = { ["웨딩드레스18"] = 1, ["웨딩드레스22"] = 1 } },
+            local code = me:exchange({ ['item'] = { ["웨딩드레스18"] = 1, ["웨딩드레스22"] = 1 } },
                 { ['item'] = { ["웨딩드레스25"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
@@ -177,8 +175,7 @@ local function run_garimbin_wing_exchange(me, npc)
         return
     end
     if sel == 1 then
-        local code = me:exchange(
-            { ['item'] = { ["웨딩드레스25"] = 1, ["천사의깃털"] = 10 } },
+        local code = me:exchange({ ['item'] = { ["웨딩드레스25"] = 1, ["천사의깃털"] = 10 } },
             { ['item'] = { ["가릉빈가의날개옷"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

@@ -40,8 +40,7 @@ test_suite {
             }
             bot1:direction("RIGHT")
 
-            bot1:request(
-                resp.message,
+            bot1:request(resp.message,
                 protocol.front_info(),
                 function(packet)
                     if packet.type ~= "STATE" then

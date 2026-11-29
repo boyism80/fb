@@ -113,9 +113,7 @@ void log_collector::worker_run()
         if (sent < batch.size())
         {
             std::unique_lock<std::mutex> lock(this->_buffer_mutex);
-            this->_buffer.insert(this->_buffer.begin(),
-                                 std::make_move_iterator(batch.begin() + static_cast<std::ptrdiff_t>(sent)),
-                                 std::make_move_iterator(batch.end()));
+            this->_buffer.insert(this->_buffer.begin(), std::make_move_iterator(batch.begin() + static_cast<std::ptrdiff_t>(sent)), std::make_move_iterator(batch.end()));
             if (this->_buffer.size() > MAX_BUFFERED_LOGS)
             {
                 auto dropped = this->_buffer.size() - MAX_BUFFERED_LOGS;
@@ -168,8 +166,7 @@ size_t log_collector::publish(const std::vector<Json::Value>& batch)
 
         this->_next_connect = now + RECONNECT_INTERVAL;
         auto amqp           = std::make_unique<fb::amqp::socket>();
-        if (amqp->connect(this->_hostname, this->_port, this->_uid, this->_pwd, "/") == false ||
-            amqp->confirm_select() == false)
+        if (amqp->connect(this->_hostname, this->_port, this->_uid, this->_pwd, "/") == false || amqp->confirm_select() == false)
         {
             fb::logger::warn("Failed to connect to log RabbitMQ at {}:{}", this->_hostname, this->_port);
             return 0;

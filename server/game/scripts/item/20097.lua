@@ -10,8 +10,7 @@ return {
             return
         end
 
-        local code = me:exchange(
-            { ['item'] = { ['낡은금고'] = 1, ['무쇠망치'] = 1 } },
+        local code = me:exchange({ ['item'] = { ['낡은금고'] = 1, ['무쇠망치'] = 1 } },
             { ['item'] = { ['낡은봉투'] = 1 } }
         )
         if code == enum.exchange_result.LACK_CAPACITY then

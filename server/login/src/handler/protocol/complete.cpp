@@ -42,8 +42,8 @@ async::task<bool> complete<V>::handle(fb::socket<fb::login::session>& session, l
             throw id_exception(_TEXT(MESSAGE_CLIENT_GENDER_INVALID));
 
         auto divine_beast = static_cast<DIVINE_BEAST>(request.divine_beast);
-        if (divine_beast != DIVINE_BEAST::VERMILION_BIRD && divine_beast != DIVINE_BEAST::WHITE_TIGER &&
-            divine_beast != DIVINE_BEAST::BLACK_TORTOISE && divine_beast != DIVINE_BEAST::AZURE_DRAGON)
+        if (divine_beast != DIVINE_BEAST::VERMILION_BIRD && divine_beast != DIVINE_BEAST::WHITE_TIGER && divine_beast != DIVINE_BEAST::BLACK_TORTOISE &&
+            divine_beast != DIVINE_BEAST::AZURE_DRAGON)
             throw id_exception(_TEXT(MESSAGE_CLIENT_DIVINE_BEAST_INVALID));
 
         auto world = fb::config<uint32_t>("world");
@@ -51,15 +51,10 @@ async::task<bool> complete<V>::handle(fb::socket<fb::login::session>& session, l
         if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
             face = request.face;
 
-        auto&& response = co_await this->server.http.post("internal",
-                                                          "/account/make",
-                                                          internal_reqs::MakeCharacter{world,
-                                                                                       session_data->pk,
-                                                                                       request.hair,
-                                                                                       request.gender,
-                                                                                       request.nation,
-                                                                                       request.divine_beast,
-                                                                                       face});
+        auto&& response =
+            co_await this->server.http.post("internal",
+                                            "/account/make",
+                                            internal_reqs::MakeCharacter{world, session_data->pk, request.hair, request.gender, request.nation, request.divine_beast, face});
 
         if (response.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_ALREADY_EXISTS));

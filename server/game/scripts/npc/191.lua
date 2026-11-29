@@ -81,8 +81,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local code = me:exchange(
-                { ['item'] = REQUIRED_ITEMS },
+            local code = me:exchange({ ['item'] = REQUIRED_ITEMS },
                 { ['item'] = { [REWARD_400] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

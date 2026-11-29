@@ -83,9 +83,7 @@ void life::kill(DESTROY_TYPE destroy_type)
 void life::handle_death(std::shared_ptr<fb::game::object> killer)
 { }
 
-life::damage_settle life::damage_targets(const damage_list&    targets,
-                                         const damage_opts&    opts,
-                                         std::shared_ptr<life> attacker)
+life::damage_settle life::damage_targets(const damage_list& targets, const damage_opts& opts, std::shared_ptr<life> attacker)
 {
     auto settle = damage_settle{};
 
@@ -124,28 +122,27 @@ async::task<void> life::settle_deaths(mob_vector dead)
 
     for (auto& [id, mobs] : groups)
     {
-        std::ignore =
-            co_await this->server.actors.address(mobs.front()).enter([this, id](mob& front) -> async::task<void> {
-                auto path = std::format("scripts/mob/{}.lua", id);
-                auto func = "on_mob_die";
-                auto lua  = this->server.lua.open(path, func);
-                if (!lua)
-                    co_return;
+        std::ignore = co_await this->server.actors.address(mobs.front()).enter([this, id](mob& front) -> async::task<void> {
+            auto path = std::format("scripts/mob/{}.lua", id);
+            auto func = "on_mob_die";
+            auto lua  = this->server.lua.open(path, func);
+            if (!lua)
+                co_return;
 
-                lua->pushobject(front);
-                try
-                {
-                    std::ignore = co_await fb::lua::call(std::move(lua), front.weak_from_this_as<mob>(), 1);
-                }
-                catch (std::exception& e)
-                {
-                    fb::logger::fatal("error in ON_MOB_DIE_{}: {}", id, e.what());
-                }
-                catch (...)
-                {
-                    fb::logger::fatal("unknown error in ON_MOB_DIE_{}", id);
-                }
-            });
+            lua->pushobject(front);
+            try
+            {
+                std::ignore = co_await fb::lua::call(std::move(lua), front.weak_from_this_as<mob>(), 1);
+            }
+            catch (std::exception& e)
+            {
+                fb::logger::fatal("error in ON_MOB_DIE_{}: {}", id, e.what());
+            }
+            catch (...)
+            {
+                fb::logger::fatal("unknown error in ON_MOB_DIE_{}", id);
+            }
+        });
 
         co_await this->reward_kill(id, mobs);
         for (auto& m : mobs)
@@ -201,20 +198,19 @@ async::task<void> life::settle_character_deaths(const character_vector& dead, st
         if (ch == nullptr)
             continue;
 
-        std::ignore =
-            co_await character::container::address(ch).enter([&killer](character& victim) -> async::task<void> {
-                // HP already zero from damage; skip if already settled as ghost.
-                if (victim.stat.hp() != 0)
-                    co_return;
+        std::ignore = co_await character::container::address(ch).enter([&killer](character& victim) -> async::task<void> {
+            // HP already zero from damage; skip if already settled as ghost.
+            if (victim.stat.hp() != 0)
+                co_return;
 
-                if (victim.state() == STATE::GHOST || victim.settling_death())
-                    co_return;
+            if (victim.state() == STATE::GHOST || victim.settling_death())
+                co_return;
 
-                // settle_death awaits penalty on this map thread, then detaches death_warp.
-                // Do not co_await map() here — that would migrate this damage coroutine
-                // onto the victim's destination map thread.
-                co_await victim.settle_death(killer);
-            });
+            // settle_death awaits penalty on this map thread, then detaches death_warp.
+            // Do not co_await map() here — that would migrate this damage coroutine
+            // onto the victim's destination map thread.
+            co_await victim.settle_death(killer);
+        });
     }
 }
 
@@ -226,29 +222,27 @@ async::task<void> life::invoke_on_mob_damaged(const damage_list& targets)
         if (target == nullptr || target->is(OBJECT_TYPE::MOB) == false)
             continue;
 
-        auto m = std::static_pointer_cast<mob>(target);
-        std::ignore =
-            co_await this->server.actors.address(m).enter([this, &attacker](mob& damaged) -> async::task<void> {
-                auto lua =
-                    this->server.lua.open(std::format("scripts/mob/{}.lua", damaged.model().id), "on_mob_damaged");
-                if (!lua)
-                    co_return;
+        auto m      = std::static_pointer_cast<mob>(target);
+        std::ignore = co_await this->server.actors.address(m).enter([this, &attacker](mob& damaged) -> async::task<void> {
+            auto lua = this->server.lua.open(std::format("scripts/mob/{}.lua", damaged.model().id), "on_mob_damaged");
+            if (!lua)
+                co_return;
 
-                lua->pushobject(damaged);
-                lua->pushobject(attacker);
-                try
-                {
-                    std::ignore = co_await fb::lua::call(std::move(lua), damaged.weak_from_this_as<mob>(), 2);
-                }
-                catch (std::exception& e)
-                {
-                    fb::logger::warn("error in on_mob_damaged {}: {}", damaged.model().id, e.what());
-                }
-                catch (...)
-                {
-                    fb::logger::warn("unknown error in on_mob_damaged {}", damaged.model().id);
-                }
-            });
+            lua->pushobject(damaged);
+            lua->pushobject(attacker);
+            try
+            {
+                std::ignore = co_await fb::lua::call(std::move(lua), damaged.weak_from_this_as<mob>(), 2);
+            }
+            catch (std::exception& e)
+            {
+                fb::logger::warn("error in on_mob_damaged {}: {}", damaged.model().id, e.what());
+            }
+            catch (...)
+            {
+                fb::logger::warn("unknown error in on_mob_damaged {}", damaged.model().id);
+            }
+        });
     }
 }
 
@@ -402,13 +396,12 @@ bool life::calculate_miss(life& you) const
 
 uint64_t life::calculate_damage(uint64_t value, const life& target, bool critical, float rate, bool physical) const
 {
-    auto def = physical ? static_cast<int>(target.stat.phydef()) : -static_cast<int>(target.stat.magdef());
-    auto n   = (100 - def) / 10;
+    auto def               = physical ? static_cast<int>(target.stat.phydef()) : -static_cast<int>(target.stat.magdef());
+    auto n                 = (100 - def) / 10;
     auto defensive_percent = -125 + (n * (2 * 14.75f - (n - 1) / 2.0f)) / 2.0f;
     auto damage            = value - static_cast<uint64_t>(defensive_percent * (value / 100.0f));
 
-    auto resist = physical ? target.stat.resist(fb::model::enum_value::RESIST::PHYSICAL)
-                           : target.stat.resist(fb::model::enum_value::RESIST::MAGIC);
+    auto resist = physical ? target.stat.resist(fb::model::enum_value::RESIST::PHYSICAL) : target.stat.resist(fb::model::enum_value::RESIST::MAGIC);
     damage      = static_cast<uint64_t>(damage * (1.0f - resist));
 
     if (physical && target.direction() == this->direction())

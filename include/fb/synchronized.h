@@ -438,9 +438,7 @@ public:
         std::shared_lock<std::shared_mutex> _lock;
         bool                                _async_locked = false;
 
-        async_read_guard(const synchronized&                   owner,
-                         std::shared_lock<std::shared_mutex>&& lock,
-                         bool                                  async_locked) noexcept :
+        async_read_guard(const synchronized& owner, std::shared_lock<std::shared_mutex>&& lock, bool async_locked) noexcept :
             _owner(&owner),
             _lock(std::move(lock)),
             _async_locked(async_locked)

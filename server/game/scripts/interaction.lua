@@ -690,8 +690,7 @@ return {
 
     on_matchmaking_proposed = function(me, match_id, match_type, confirm_seconds)
         me:timer(confirm_seconds, TIMER_TYPE.DECREASE)
-        me:message(
-            string.format('매치가 제안되었습니다. %d초 안에 수락해 주세요. (유형: %d)', confirm_seconds, match_type),
+        me:message(string.format('매치가 제안되었습니다. %d초 안에 수락해 주세요. (유형: %d)', confirm_seconds, match_type),
             MESSAGE_TYPE.STATE
         )
 
@@ -734,13 +733,11 @@ return {
         if outcome == 1 then
             me:timer(1200, TIMER_TYPE.INCREASE)
             if reason == 0 then
-                me:message(
-                    string.format('상대가 응답하지 않아 대기를 이어갑니다. (유형: %d)', match_type),
+                me:message(string.format('상대가 응답하지 않아 대기를 이어갑니다. (유형: %d)', match_type),
                     MESSAGE_TYPE.STATE
                 )
             else
-                me:message(
-                    string.format('다른 플레이어가 거절하여 대기를 이어갑니다. (유형: %d)', match_type),
+                me:message(string.format('다른 플레이어가 거절하여 대기를 이어갑니다. (유형: %d)', match_type),
                     MESSAGE_TYPE.STATE
                 )
             end

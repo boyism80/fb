@@ -46,10 +46,7 @@ internal::Service fb::game::server::service() const
     return internal::Service::Game;
 }
 
-void fb::game::server::send(object&                     object,
-                            const fb::protocol::header& header,
-                            fb::game::scope             scope,
-                            send_option                 options)
+void fb::game::server::send(object& object, const fb::protocol::header& header, fb::game::scope scope, send_option options)
 {
     auto weak   = object.weak_from_this_as<fb::game::object>();
     auto stream = fb::stream();
@@ -112,13 +109,12 @@ void fb::game::server::send(object&                     object,
                 }
                 else
                 {
-                    member.post(
-                        [shared_stream, condition = options.condition, encrypt = options.encrypt](character& to) {
-                            if (condition && condition(to) == false)
-                                return;
+                    member.post([shared_stream, condition = options.condition, encrypt = options.encrypt](character& to) {
+                        if (condition && condition(to) == false)
+                            return;
 
-                            to.send(*shared_stream, encrypt);
-                        });
+                        to.send(*shared_stream, encrypt);
+                    });
                 }
             }
         }
@@ -233,9 +229,7 @@ async::task<bool> fb::game::server::save(character& ch)
         auto payload = this->save_payload(*locked);
         locked.reset();
 
-        auto&& resp = co_await this->http.post("internal",
-                                               "/in-game/save",
-                                               internal_reqs::Save{world, payload, fb::config<uint8_t>("id")});
+        auto&& resp = co_await this->http.post("internal", "/in-game/save", internal_reqs::Save{world, payload, fb::config<uint8_t>("id")});
         success     = resp.success;
     }
     catch (...)
@@ -254,10 +248,7 @@ async::task<bool> fb::game::server::save(character& ch)
     co_return success;
 }
 
-async::task<internal_resp::Ban> fb::game::server::ban(std::string_view               actor,
-                                                      std::string_view               name,
-                                                      std::string_view               reason,
-                                                      const std::optional<uint32_t>& days)
+async::task<internal_resp::Ban> fb::game::server::ban(std::string_view actor, std::string_view name, std::string_view reason, const std::optional<uint32_t>& days)
 {
     auto name_str = std::string(name);
     auto target   = this->characters.world(name_str);
@@ -271,9 +262,7 @@ async::task<internal_resp::Ban> fb::game::server::ban(std::string_view          
 
     auto   reason_str = std::string(reason);
     auto   actor_str  = std::string(actor);
-    auto&& resp       = co_await this->http.post("internal",
-                                           "/ban/add",
-                                           internal_reqs::Ban{world, name_str, reason_str, days, actor_str});
+    auto&& resp       = co_await this->http.post("internal", "/ban/add", internal_reqs::Ban{world, name_str, reason_str, days, actor_str});
     co_return std::move(resp);
 }
 
@@ -290,7 +279,7 @@ async::task<internal_resp::Unban> fb::game::server::unban(std::string_view actor
         throw std::runtime_error("교차 서버에서는 접속 중인 플레이어만 제재할 수 있습니다.");
 
     auto   actor_str = std::string(actor);
-    auto&& resp = co_await this->http.post("internal", "/ban/remove", internal_reqs::Unban{world, name_str, actor_str});
+    auto&& resp      = co_await this->http.post("internal", "/ban/remove", internal_reqs::Unban{world, name_str, actor_str});
     co_return std::move(resp);
 }
 
@@ -301,15 +290,12 @@ internal::SavePayload fb::game::server::save_payload(const character& ch) const
     auto achievements = std::vector<internal::Achievement>();
     for (auto& [id, achievement] : ch.achievements)
     {
-        achievements.push_back(
-            internal::Achievement{ch.id, id, achievement->text, achievement->icon, achievement->color});
+        achievements.push_back(internal::Achievement{ch.id, id, achievement->text, achievement->icon, achievement->color});
     }
 
     auto matchmaking_skills = ch.matchmaker.to_protocol();
     auto collection_unlocks = ch.collections.to_protocol(ch.id);
-    auto snapshot_time =
-        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch())
-            .count();
+    auto snapshot_time      = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 
     return internal::SavePayload(ch.to_protocol(),
                                  items,
@@ -371,10 +357,7 @@ async::task<void> fb::game::server::save(fb::thread& thread)
             auto failed = false;
             try
             {
-                std::ignore = co_await this->http.post(
-                    "internal",
-                    "/in-game/save-batch",
-                    internal_reqs::SaveBatch{world, std::move(batch), fb::config<uint8_t>("id")});
+                std::ignore = co_await this->http.post("internal", "/in-game/save-batch", internal_reqs::SaveBatch{world, std::move(batch), fb::config<uint8_t>("id")});
             }
             catch (std::exception& e)
             {
@@ -447,17 +430,16 @@ async::task<void> fb::game::server::update_status()
 {
     try
     {
-        auto world = fb::config<std::optional<uint32_t>>("world");
-        std::ignore =
-            co_await this->http.post("internal",
-                                     "/server/heartbeat",
-                                     internal_reqs::Heartbeat{world,
-                                                              internal::Service::Game,
-                                                              this->id(),
-                                                              this->name(),
-                                                              fb::config<std::string_view>("ip"),
-                                                              fb::config<uint16_t>("port"),
-                                                              static_cast<uint32_t>(this->characters.size())});
+        auto world  = fb::config<std::optional<uint32_t>>("world");
+        std::ignore = co_await this->http.post("internal",
+                                               "/server/heartbeat",
+                                               internal_reqs::Heartbeat{world,
+                                                                        internal::Service::Game,
+                                                                        this->id(),
+                                                                        this->name(),
+                                                                        fb::config<std::string_view>("ip"),
+                                                                        fb::config<uint16_t>("port"),
+                                                                        static_cast<uint32_t>(this->characters.size())});
     }
     catch (const std::exception& e)
     {

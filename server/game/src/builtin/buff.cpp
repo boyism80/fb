@@ -59,8 +59,7 @@ int builtin::buff::builtin_time(lua_State* L)
         }
 
         if (owner.buffs.find(locked->model().id) == locked)
-            owner.buffs.renew(locked->model().id,
-                              static_cast<uint32_t>(std::clamp<lua_Integer>(seconds, 0, UINT32_MAX)));
+            owner.buffs.renew(locked->model().id, static_cast<uint32_t>(std::clamp<lua_Integer>(seconds, 0, UINT32_MAX)));
 
         co_return;
     };

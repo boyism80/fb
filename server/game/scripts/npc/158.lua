@@ -65,8 +65,7 @@ return {
                 if btn == DIALOG_RESULT.PREV then
                     goto NPC_158_0004
                 end
-                local ex_code = me:exchange(
-                    { ['item'] = required_jungki },
+                local ex_code = me:exchange({ ['item'] = required_jungki },
                     { ['item'] = { ['무기제조법'] = 1 } }
                 )
                 if ex_code == enum.exchange_result.LACK_COST then

@@ -15,11 +15,7 @@ unsettled_requests::unsettled_requests(character& owner) :
     _owner(owner)
 { }
 
-std::optional<uint64_t> unsettled_requests::add(UNSETTLED_TYPE                         type,
-                                                uint64_t                               target,
-                                                uint64_t                               money,
-                                                const std::vector<items::escrow_part>& parts,
-                                                Json::Value                            detail)
+std::optional<uint64_t> unsettled_requests::add(UNSETTLED_TYPE type, uint64_t target, uint64_t money, const std::vector<items::escrow_part>& parts, Json::Value detail)
 {
     auto id = this->_owner.server.ids.next();
     if (this->_owner.items.hold(id, money, parts) == false)
@@ -122,11 +118,7 @@ std::vector<unsettled_requests::dto> unsettled_requests::to_protocol() const
     dtos.reserve(this->_entries.size());
     for (const auto& [id, request] : this->_entries)
     {
-        dtos.push_back(dto{this->_owner.id,
-                           id,
-                           static_cast<uint8_t>(request.type),
-                           request.target,
-                           Json::writeString(builder, request.detail)});
+        dtos.push_back(dto{this->_owner.id, id, static_cast<uint8_t>(request.type), request.target, Json::writeString(builder, request.detail)});
     }
 
     return dtos;
@@ -178,10 +170,7 @@ async::task<void> unsettled_requests::settle()
                 break;
 
             default:
-                fb::logger::warn("unsettled.settle unknown type user={} request={} type={}",
-                                 owner_id,
-                                 id,
-                                 static_cast<int>(type));
+                fb::logger::warn("unsettled.settle unknown type user={} request={} type={}", owner_id, id, static_cast<int>(type));
                 break;
             }
         }

@@ -23,8 +23,7 @@ function run(ctx, index)
                 table.insert(expected_failed, item.name)
             end
 
-            log("debug", string.format(
-                "Scenario 3-1: Expected items: %s or %s",
+            log("debug", string.format("Scenario 3-1: Expected items: %s or %s",
                 table.concat(expected_success, ", "),
                 table.concat(expected_failed, ", ")))
 
@@ -41,8 +40,7 @@ function run(ctx, index)
                 end
             end
 
-            local packet = bot:request(
-                resp.message,
+            local packet = bot:request(resp.message,
                 protocol.item_combine(slots),
                 function(r)
                     return r.type == "STATE"
@@ -92,8 +90,7 @@ function run_failure(ctx)
     bot:create_item("뢰진도", 1)
 
     log("debug", "Scenario 3-2: Try to combine items with no recipe")
-    bot:request(
-        resp.message,
+    bot:request(resp.message,
         protocol.item_combine({ 0, 1, 2, 3, 4 }),
         function(r)
             return r.type == "STATE"
@@ -122,8 +119,7 @@ function run_extra(ctx)
         end
     end
 
-    local packet = bot:request(
-        resp.message,
+    local packet = bot:request(resp.message,
         protocol.item_combine(slots),
         function(r)
             local text = r.text or ""

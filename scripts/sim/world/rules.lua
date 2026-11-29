@@ -148,8 +148,7 @@ local function mates(actor)
 end
 
 local function seen(actor, mate)
-    return mate.active == actor.active and math.abs(mate.me.x - actor.me.x) <= data.sight.x and
-        math.abs(mate.me.y - actor.me.y) <= data.sight.y
+    return mate.active == actor.active and math.abs(mate.me.x - actor.me.x) <= data.sight.x and math.abs(mate.me.y - actor.me.y) <= data.sight.y
 end
 
 local function cheapest(spells, test)
@@ -176,8 +175,7 @@ local function guards(spell)
 end
 
 local function casting(decision)
-    return decision ~= nil and (decision.kind == ACTION.CAST or
-        (decision.kind == ACTION.ATTACK and decision.maneuver ~= nil and decision.maneuver.kind == MANEUVER.CAST))
+    return decision ~= nil and (decision.kind == ACTION.CAST or (decision.kind == ACTION.ATTACK and decision.maneuver ~= nil and decision.maneuver.kind == MANEUVER.CAST))
 end
 
 local function marked(snap, oid)
@@ -199,9 +197,7 @@ local function bare(actor, snap, crew)
         if spell ~= nil and weakens(spell) and (spell.mp or 0) <= (actor.me.mp or 0) then
             for _, mate in ipairs(crew) do
                 for _, mob in pairs(seen(actor, mate) and actor.active.mobs or {}) do
-                    if mob.dead ~= true and mob.locked == mate.me and
-                        math.abs(mob.x - mate.me.x) + math.abs(mob.y - mate.me.y) == 1 and
-                        marked(snap, mob.oid)[learned.name] == nil then
+                    if mob.dead ~= true and mob.locked == mate.me and math.abs(mob.x - mate.me.x) + math.abs(mob.y - mate.me.y) == 1 and marked(snap, mob.oid)[learned.name] == nil then
                         return true
                     end
                 end
@@ -261,8 +257,7 @@ local function struck_by(actor, snap, crew, state)
                     cause  = mine > 0 and mine >= hitter and "mine" or (hitter > 0 and "switched" or "untouched"),
                     gap    = gap,
                     free   = free_tile(actor),
-                    guard  = guard ~= nil and guard <= (me.mp or 0) and
-                        require("brain.policies.combat").invincible(snap) <= 0,
+                    guard  = guard ~= nil and guard <= (me.mp or 0) and require("brain.policies.combat").invincible(snap) <= 0,
                     hp     = me.hp,
                 })
             end
@@ -318,8 +313,7 @@ function M.check(actor, snap, decision)
         apart         = apart or (hunting and ground.floor_at(mate.active.map.id) ~= nil and near == false)
         hitter        = hitter or (near and mend(mate.spells) < mine)
         fed           = fed or (near and knows(mate.spells, strikes))
-        rooted        = rooted or
-            (hunting and mate.active == actor.active and near == false and (profile.pinned == true or profile.walled == true))
+        rooted        = rooted or (hunting and mate.active == actor.active and near == false and (profile.pinned == true or profile.walled == true))
         drawn         = drawn or (target ~= nil and target.locked == mate.me)
     end
 

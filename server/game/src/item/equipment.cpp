@@ -15,9 +15,7 @@
 
 using table = fb::model::table;
 
-fb::game::equipment::equipment(fb::game::server&           server,
-                               const fb::model::equipment& model,
-                               const initial_params&       params) :
+fb::game::equipment::equipment(fb::game::server& server, const fb::model::equipment& model, const initial_params& params) :
     item(server, model, params)
 {
     this->_durability = model.durability;
@@ -184,12 +182,10 @@ std::string fb::game::equipment::tip_message() const
     auto&             model = this->model();
 
     sstream << this->name() << std::endl;
-    sstream << "내구성: " << std::to_string(this->_durability) << '/' << std::to_string(model.durability) << ' '
-            << std::fixed << std::setprecision(1) << (this->_durability / (float)model.durability) * 100 << '%'
-            << std::endl;
+    sstream << "내구성: " << std::to_string(this->_durability) << '/' << std::to_string(model.durability) << ' ' << std::fixed << std::setprecision(1)
+            << (this->_durability / (float)model.durability) * 100 << '%' << std::endl;
     sstream << this->mid_message();
-    sstream << "무장:   " << std::to_string(model.defensive_physical) << " Hit:  " << std::to_string(model.hit)
-            << " Dam:  " << std::to_string(model.damage);
+    sstream << "무장:   " << std::to_string(model.defensive_physical) << " Hit:  " << std::to_string(model.hit) << " Dam:  " << std::to_string(model.damage);
 
     if (model.base_hp)
         sstream << std::left << std::setw(14) << std::endl << "체력치 상승:" << std::to_string(model.base_hp);
@@ -198,12 +194,10 @@ std::string fb::game::equipment::tip_message() const
         sstream << std::left << std::setw(14) << std::endl << "마력치 상승:" << std::to_string(model.base_mp);
 
     if (model.hp_percentage != 0.0f)
-        sstream << std::left << std::setw(14) << std::endl
-                << "최대체력 퍼센트:" << std::fixed << std::setprecision(1) << model.hp_percentage << '%';
+        sstream << std::left << std::setw(14) << std::endl << "최대체력 퍼센트:" << std::fixed << std::setprecision(1) << model.hp_percentage << '%';
 
     if (model.mp_percentage != 0.0f)
-        sstream << std::left << std::setw(14) << std::endl
-                << "최대마력 퍼센트:" << std::fixed << std::setprecision(1) << model.mp_percentage << '%';
+        sstream << std::left << std::setw(14) << std::endl << "최대마력 퍼센트:" << std::fixed << std::setprecision(1) << model.mp_percentage << '%';
 
     if (model.strength)
         sstream << std::left << std::setw(14) << std::endl << "힘 상승:" << std::to_string(model.strength);

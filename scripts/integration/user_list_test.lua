@@ -69,8 +69,7 @@ test_suite {
             end
 
             for _ = 1, 7 do
-                local packet = ctx:bot(0):request(
-                    resp.user_list,
+                local packet = ctx:bot(0):request(resp.user_list,
                     protocol.user_list(),
                     function()
                         return true

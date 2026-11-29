@@ -59,8 +59,7 @@ end
 -- in it is what keeps me alive and striking (user 11-29: the corpse first, then keep off the mobs).
 function M.on_pile(snap)
     local death = snap.record.death
-    return snap.self.ghost == false and death ~= nil and death.map == snap.world.map and death.x == snap.world.x and
-        death.y == snap.world.y and #M.piles(snap) > 0
+    return snap.self.ghost == false and death ~= nil and death.map == snap.world.map and death.x == snap.world.x and death.y == snap.world.y and #M.piles(snap) > 0
 end
 
 -- A slot a death left empty takes the piece in my bag that guards most, the highest defense first and then the most
@@ -78,9 +77,7 @@ function M.lost(snap, query)
     for _, item in ipairs(snap.bag.items or {}) do
         local data   = open[item.type] and query.item(item.name) or nil
         local outfit = outfits[item.name]
-        if data ~= nil and (refused[item.name] or 0) < snap.self.level and
-            (outfit == nil or outfit.gender == nil or outfit.gender == snap.self.gender) and
-            ((data.defense or 0) > guard or ((data.defense or 0) == guard and (data.hp or 0) > body)) then
+        if data ~= nil and (refused[item.name] or 0) < snap.self.level and (outfit == nil or outfit.gender == nil or outfit.gender == snap.self.gender) and ((data.defense or 0) > guard or ((data.defense or 0) == guard and (data.hp or 0) > body)) then
             found, guard, body = item.name, data.defense or 0, data.hp or 0
         end
     end
@@ -97,8 +94,7 @@ function M.profit(snap, query, action)
         lost = lost + math.max(0, count - (counts[name] or 0)) * (item ~= nil and item.price or 0)
     end
     local peril = value.peril(snap, query, { map = death.map, x = death.x, y = death.y })
-    return (1 - peril) * lost * worth.exchange - value.cost(snap, query, action, worth) -
-        peril * party.death(snap, query, snap, worth)
+    return (1 - peril) * lost * worth.exchange - value.cost(snap, query, action, worth) - peril * party.death(snap, query, snap, worth)
 end
 
 return M

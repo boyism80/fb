@@ -118,8 +118,7 @@ local function run_intro_and_accept(me, npc)
 end
 
 local function run_turn_in(me, npc)
-    local code = me:exchange(
-        { ['item'] = { [ITEM_OLD_ENVELOPE] = 1 } },
+    local code = me:exchange({ ['item'] = { [ITEM_OLD_ENVELOPE] = 1 } },
         { ['item'] = { [ITEM_BLACK_DAGGER] = 1 } }
     )
     if code == enum.exchange_result.OK then

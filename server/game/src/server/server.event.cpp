@@ -141,9 +141,7 @@ async::task<bool> fb::game::server::on_disconnected(fb::socket<character>& socke
     {
         try
         {
-            auto resp = co_await this->http.post("internal",
-                                                 "/in-game/logout",
-                                                 internal_reqs::Logout{world, name, fb::config<uint8_t>("id")});
+            auto resp = co_await this->http.post("internal", "/in-game/logout", internal_reqs::Logout{world, name, fb::config<uint8_t>("id")});
             if (resp.success == false)
                 fb::logger::fatal("Character {} logout failed: {}", name, resp.reason.value_or(""));
         }

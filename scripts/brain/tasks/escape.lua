@@ -32,8 +32,7 @@ local function teleports(snap)
         known[learned.name] = true
     end
     for _, spell in ipairs(teleport.spells) do
-        if known[spell.name] and (spell.ghost == true) == false and (spell.mp or 0) <= (snap.self.mp or 0) and
-            spell.via ~= "CARDINAL" then
+        if known[spell.name] and (spell.ghost == true) == false and (spell.mp or 0) <= (snap.self.mp or 0) and spell.via ~= "CARDINAL" then
             return true
         end
     end
@@ -77,8 +76,7 @@ local function hemmed(snap, query)
     -- the mobs beside me; one I jump past by the ambush toward where the walk was going is jumped by the walk.
     local worth = value.baseline(snap, query)
     local death = party.raised_death(snap, query, snap, worth)
-    local leap  = (combat.cast(snap) + data.transfer) / 1000 * worth.value +
-        value.stay(snap, query, combat.cast(snap), worth)
+    local leap  = (combat.cast(snap) + data.transfer) / 1000 * worth.value + value.stay(snap, query, combat.cast(snap), worth)
     local aim   = type(blocked.dest) == "table" and blocked.dest.x ~= nil and blocked.dest or nil
     for _, mob in ipairs(snap.world.mobs or {}) do
         if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 then
@@ -223,13 +221,11 @@ function M.crew_notice(snap)
     end
     for _, member in ipairs(party.members(snap)) do
         local notice = member.fleeing
-        if notice ~= nil and notice.at ~= nil and notice.at > entry.at and
-            ground.same_ground(notice.map, snap.world.map) and member.self.ghost == false then
+        if notice ~= nil and notice.at ~= nil and notice.at > entry.at and ground.same_ground(notice.map, snap.world.map) and member.self.ghost == false then
             return notice
         end
         local fallen = member.fallen
-        if fallen ~= nil and fallen.at > entry.at and ground.same_ground(fallen.map, snap.world.map) and
-            raise.abandoned(snap, member, fallen) then
+        if fallen ~= nil and fallen.at > entry.at and ground.same_ground(fallen.map, snap.world.map) and raise.abandoned(snap, member, fallen) then
             return fallen
         end
     end
@@ -266,12 +262,10 @@ local function rally(snap, query, mob)
         for _, map in ipairs(member.heading or {}) do
             staying = staying or map == snap.world.map
         end
-        if member.self.ghost == false and world.map == snap.world.map and world.x ~= nil and staying and
-            member.task ~= "ESCAPE" then
+        if member.self.ghost == false and world.map == snap.world.map and world.x ~= nil and staying and member.task ~= "ESCAPE" then
             local distance = math.abs(world.x - snap.world.x) + math.abs(world.y - snap.world.y)
             local after    = snap.self.hp - flow * math.max(0, distance - range) * step
-            if distance > range and distance < best and after > 0 and
-                danger.winnable(state(snap, after // 1 | 0, snap.self.mp or 0), query, mob, escort.crew({ member }, query)) then
+            if distance > range and distance < best and after > 0 and danger.winnable(state(snap, after // 1 | 0, snap.self.mp or 0), query, mob, escort.crew({ member }, query)) then
                 found = { map = world.map, x = world.x, y = world.y, range = range }
                 best  = distance
             end
@@ -296,19 +290,16 @@ function M.flee(snap, query, mob, cause)
     if data.journal then
         local crew = escort.present(snap, query)
         log("debug",
-            string.format(
-                "[brain:escape] bot=%s map=%s hp=%s/%s mp=%s cause=%s mob=%s dmg=%s adjacent=%.0f crew=%d party=%d",
+            string.format("[brain:escape] bot=%s map=%s hp=%s/%s mp=%s cause=%s mob=%s dmg=%s adjacent=%.0f crew=%d party=%d",
                 snap.self.name or "", tostring(snap.world.map), tostring(snap.self.hp), tostring(snap.self.max_hp),
                 tostring(snap.self.mp), tostring(cause), tostring(mob ~= nil and mob.name),
                 tostring(mob ~= nil and mob.damage),
                 battle.burst(snap), crew ~= nil and #crew.members or 0, #(snap.party or {})))
     end
-    local meet = cause ~= nil and cause ~= "IMMINENT" and cause ~= "HEMMED" and cause ~= "CREW" and cause ~= "DOOMED" and
-        rally(snap, query, mob) or nil
+    local meet = cause ~= nil and cause ~= "IMMINENT" and cause ~= "HEMMED" and cause ~= "CREW" and cause ~= "DOOMED" and rally(snap, query, mob) or nil
     local last = snap.record.memory.fleeing
     local going = M.fleeing_here(snap) ~= nil
-    local again = last ~= nil and last.map == snap.world.map and going == false and cause ~= "CREW" and
-        (snap.now or 0) - last.ends < survival.respawn(mob)
+    local again = last ~= nil and last.map == snap.world.map and going == false and cause ~= "CREW" and (snap.now or 0) - last.ends < survival.respawn(mob)
     return {
         kind = ACTION.MOVE,
         cause = cause ~= nil and (cause .. ":" .. tostring(mob.name)) or nil,
@@ -318,27 +309,24 @@ function M.flee(snap, query, mob, cause)
             at = snap.now or 0,
             ends = (snap.now or 0) + 2 * data.sight.x * (snap.pace.step or data.walk),
         } or nil,
-        proven = meet == nil and ((cause == "FATAL" and
-            danger.winnable(score.rested(snap, "REFILL"), query, mob, danger.company(snap, query)) == false) or cause == "HEMMED" or again),
+        proven = meet == nil and
+            ((cause == "FATAL" and danger.winnable(score.rested(snap, "REFILL"), query, mob, danger.company(snap, query)) == false) or cause == "HEMMED" or again),
         hemmed = cause == "HEMMED" or again,
         revive = survival.respawn(mob),
         -- A crewmate's flight sends me out to where the group meets, the entrance (party.regrouping), as my own does:
         -- sent to any town of my nation in haste, the crew took 귀환 to towns of their own and walked back from
         -- each, and a crew one step from the door leapt instead of walking out (offline 131343 seed 1).
-        dest = meet or (cause ~= "HEMMED" and cause ~= "DOOMED" and regroup(snap, query)) or
-            {
-                maps = teleport.returns[snap.self.nation],
-                urgent = cause == "IMMINENT" or cause == "HEMMED" or cause == "DOOMED" or cause == "CREW" or
-                    escort.present(snap, query) == nil
-            },
+        dest = meet or (cause ~= "HEMMED" and cause ~= "DOOMED" and regroup(snap, query)) or {
+            maps = teleport.returns[snap.self.nation],
+            urgent = cause == "IMMINENT" or cause == "HEMMED" or cause == "DOOMED" or cause == "CREW" or escort.present(snap, query) == nil
+        },
         forget = snap.record.death ~= nil
     }
 end
 
 function M.worth(snap, query, mob, chance, cause)
     local blocked = snap.record.memory.blocked
-    if cause ~= "HEMMED" and type(blocked) == "table" and blocked.map == snap.world.map and
-        snap.now - blocked.at < combat.cast(snap) then
+    if cause ~= "HEMMED" and type(blocked) == "table" and blocked.map == snap.world.map and snap.now - blocked.at < combat.cast(snap) then
         return -math.huge
     end
     if cause == "CREW" then

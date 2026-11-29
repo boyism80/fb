@@ -447,8 +447,7 @@ std::shared_ptr<fb::game::map> map::container::name2map(std::string_view name) c
     return nullptr;
 }
 
-std::shared_ptr<fb::game::map> map::container::create_instance(const std::shared_ptr<fb::game::map>& source,
-                                                               uint32_t                              slot)
+std::shared_ptr<fb::game::map> map::container::create_instance(const std::shared_ptr<fb::game::map>& source, uint32_t slot)
 {
     if (source == nullptr || slot == 0)
         return nullptr;
@@ -593,8 +592,7 @@ std::shared_ptr<fb::game::map> map::container::choice_by_capacity(const std::sha
     return this->clone(source);
 }
 
-std::shared_ptr<fb::game::map> map::container::choice_by_group(character&                            ch,
-                                                               const std::shared_ptr<fb::game::map>& source)
+std::shared_ptr<fb::game::map> map::container::choice_by_group(character& ch, const std::shared_ptr<fb::game::map>& source)
 {
     auto group_id = ch.group.id();
     if (group_id.has_value() == false)
@@ -796,8 +794,7 @@ async::task<void> map::container::rebuild_rezens()
                 {
                     auto& before = current[i]->model();
                     auto& after  = (*latest)[i];
-                    same = before.begin == after.begin && before.end == after.end && before.count == after.count &&
-                           before.mob == after.mob && before.rezen == after.rezen &&
+                    same = before.begin == after.begin && before.end == after.end && before.count == after.count && before.mob == after.mob && before.rezen == after.rezen &&
                            before.condition.size() == after.condition.size();
                     for (size_t j = 0; same && j < before.condition.size(); j++)
                     {
@@ -868,11 +865,8 @@ void map::container::erase_map_cache(uint32_t map_id, const fb::model::point16_t
     }
 }
 
-std::optional<fb::stream> map::container::map_update_stream(character&                  ch,
-                                                            const fb::game::map&        map,
-                                                            const fb::model::point16_t& position,
-                                                            const fb::model::size8_t&   size,
-                                                            uint16_t                    crc)
+std::optional<fb::stream>
+map::container::map_update_stream(character& ch, const fb::game::map& map, const fb::model::point16_t& position, const fb::model::size8_t& size, uint16_t crc)
 {
     if (map.is_instance())
     {
@@ -886,9 +880,8 @@ std::optional<fb::stream> map::container::map_update_stream(character&          
         return fb::stream(bytes.data(), bytes.size());
     }
 
-    const auto hash = static_cast<uint64_t>(map.model().id) << 48 | static_cast<uint64_t>(position.x) << 32 |
-                      static_cast<uint64_t>(position.y) << 16 | static_cast<uint64_t>(size.width) << 8 |
-                      static_cast<uint64_t>(size.height);
+    const auto hash = static_cast<uint64_t>(map.model().id) << 48 | static_cast<uint64_t>(position.x) << 32 | static_cast<uint64_t>(position.y) << 16 |
+                      static_cast<uint64_t>(size.width) << 8 | static_cast<uint64_t>(size.height);
 
     std::optional<fb::stream> stream;
     auto                      apply_cache_bytes = [&stream, crc](const auto& cache_bytes) {

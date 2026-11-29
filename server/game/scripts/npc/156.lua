@@ -215,8 +215,7 @@ local function run_amber_helmet_craft(me, npc, colors, has_prev)
     if confirm_opt ~= 1 then
         return DIALOG_RESULT.NEXT
     end
-    local code = me:exchange(
-        { ['item'] = { [gem_name] = 1, [ITEM_IRON_DUST] = HELMET_IRON_DUST_COUNT } },
+    local code = me:exchange({ ['item'] = { [gem_name] = 1, [ITEM_IRON_DUST] = HELMET_IRON_DUST_COUNT } },
         { ['item'] = { [helmet_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

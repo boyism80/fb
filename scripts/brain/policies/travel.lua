@@ -16,8 +16,7 @@ local function remember_block(brain, bot, event, destination, walls)
     local now   = snapshot.take(brain, bot).now
     local prior = brain:recall(bot, "blocked")
     local since = now
-    if type(prior) == "table" and prior.map == event.map and prior.since ~= nil and
-        (now - prior.at < combat.rerank or (walls and prior.walls)) then
+    if type(prior) == "table" and prior.map == event.map and prior.since ~= nil and (now - prior.at < combat.rerank or (walls and prior.walls)) then
         since = prior.since
     end
     local dest = {
@@ -38,8 +37,7 @@ local function remember_block(brain, bot, event, destination, walls)
             walls = walls,
             dest = dest,
             by = by,
-            goal =
-                goal
+            goal = goal
         })
 end
 
@@ -174,8 +172,7 @@ end
 -- with nothing to do while its crew waited beside it (online 20261115-132144, 13:24:09-13:24:37). A walk counted in
 -- steps also yields to the decision taken where a jump set it down (JUMPED, journey).
 function M.yielded(event)
-    return event ~= nil and
-        (event.type == "ENGAGED" or event.type == "UNTANGLED" or event.type == "JUMPED" or event.type == "OUTWAITED")
+    return event ~= nil and (event.type == "ENGAGED" or event.type == "UNTANGLED" or event.type == "JUMPED" or event.type == "OUTWAITED")
 end
 
 -- A walk a character stopped, with no plan underway to move it out of the way, found no way as one a wall stopped
@@ -307,12 +304,10 @@ local function journey(brain, bot, destination, detour, since)
                 log("debug", string.format("[brain:travel] bot=%s clearing ended %s", bot:name(), fought.type))
                 return false, { type = "ENGAGED", map = event.map, x = event.x, y = event.y, oid = event.oid }
             end
-        elseif event.type == "OCCUPIED" and event.detail == "CHARACTER" and
-            rerouted(brain, bot, destination, detour, event) then
+        elseif event.type == "OCCUPIED" and event.detail == "CHARACTER" and rerouted(brain, bot, destination, detour, event) then
             log("debug", string.format("[brain:travel] bot=%s turns from warp %d,%d at map=%d", bot:name(), event.gx,
                 event.gy, event.map))
-        elseif event.type == "OCCUPIED" and event.detail == "CHARACTER" and destination.traffic == nil and
-            traffic.untangle(brain, bot, snapshot.take(brain, bot), query.bind(brain, bot, snapshot.take(brain, bot)),
+        elseif event.type == "OCCUPIED" and event.detail == "CHARACTER" and destination.traffic == nil and traffic.untangle(brain, bot, snapshot.take(brain, bot), query.bind(brain, bot, snapshot.take(brain, bot)),
                 destination, event, since) then
             return false, { type = "UNTANGLED", map = event.map, x = event.x, y = event.y }
         elseif event.type == "OCCUPIED" then

@@ -28,8 +28,7 @@ gateway_bot_controller::gateway_bot_controller(bot_container& container) :
 
 void gateway_bot_controller::initialize()
 {
-    this->bind_timer(&gateway_bot_controller::on_bot_spawn,
-                     std::chrono::milliseconds(fb::config<uint32_t>("interval")));
+    this->bind_timer(&gateway_bot_controller::on_bot_spawn, std::chrono::milliseconds(fb::config<uint32_t>("interval")));
 
     this->container.link.on("scale", [this](const Json::Value& message) {
         auto target = message["users"].asUInt();
@@ -70,8 +69,7 @@ void gateway_bot_controller::scale(uint32_t target)
 
 async::task<void> gateway_bot_controller::on_bot_spawn()
 {
-    auto endpoint = boost::asio::ip::tcp::endpoint(boost::asio::ip::address::from_string(fb::config<std::string>("ip")),
-                                                   fb::config<uint16_t>("port"));
+    auto endpoint = boost::asio::ip::tcp::endpoint(boost::asio::ip::address::from_string(fb::config<std::string>("ip")), fb::config<uint16_t>("port"));
     auto spawned  = this->_spawned.load();
     auto target   = this->_target.load();
     auto count    = target > spawned ? std::min(target - spawned, fb::config<uint32_t>("spawn_per_interval")) : 0u;
@@ -97,8 +95,7 @@ void gateway_bot_controller::relogin(const fb::bot::base_bot& source, const fb::
     if (online > this->_target)
         return;
 
-    auto endpoint = boost::asio::ip::tcp::endpoint(boost::asio::ip::address::from_string(fb::config<std::string>("ip")),
-                                                   fb::config<uint16_t>("port"));
+    auto endpoint = boost::asio::ip::tcp::endpoint(boost::asio::ip::address::from_string(fb::config<std::string>("ip")), fb::config<uint16_t>("port"));
     auto bot      = this->create();
     bot->profile(source.profile());
     bot->credential(credential);

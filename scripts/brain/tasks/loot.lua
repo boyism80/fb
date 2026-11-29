@@ -92,11 +92,9 @@ local function yielding(snap, item)
     local key  = table.concat({ tostring(snap.record.memory.lane), snap.self.name or "", item.oid }, "|")
     for _, member in ipairs(party.members(snap)) do
         local world = member.world
-        if member.self.ghost == false and world.map == snap.world.map and world.x ~= nil and
-            (member.looted or 0) < mine and (member.bag.capacity or 0) > (member.bag.used or 0) then
+        if member.self.ghost == false and world.map == snap.world.map and world.x ~= nil and (member.looted or 0) < mine and (member.bag.capacity or 0) > (member.bag.used or 0) then
             spotted[key] = spotted[key] or snap.now
-            local patience = ((math.abs(world.x - item.x) + math.abs(world.y - item.y)) * step + data.swing) *
-                (1 + mine - (member.looted or 0))
+            local patience = ((math.abs(world.x - item.x) + math.abs(world.y - item.y)) * step + data.swing) * (1 + mine - (member.looted or 0))
             if snap.now - spotted[key] < patience then
                 return true
             end
@@ -116,12 +114,7 @@ function M.pile(snap, query)
     for _, item in ipairs(snap.world.items) do
         local cost = math.abs(item.x - snap.world.x) + math.abs(item.y - snap.world.y)
         local gain = priced(item.names) * rates.exchange - cost * step * rates.value
-        if stuck[tostring(item.oid)] == nil and
-            near.visible(snap, { map = snap.world.map, x = item.x, y = item.y }) and worth(snap, item.names) and
-            (covered(snap, item) == false or (reach and cost == 1)) and (tight == false or cost <= 1) and
-            (best == nil or gain > best) and
-            yielding(snap, item) == false and
-            (query.warp == nil or query.warp(snap.world.map, item.x, item.y) == false) then
+        if stuck[tostring(item.oid)] == nil and near.visible(snap, { map = snap.world.map, x = item.x, y = item.y }) and worth(snap, item.names) and (covered(snap, item) == false or (reach and cost == 1)) and (tight == false or cost <= 1) and (best == nil or gain > best) and yielding(snap, item) == false and (query.warp == nil or query.warp(snap.world.map, item.x, item.y) == false) then
             found = item
             best  = gain
         end
@@ -209,12 +202,10 @@ local function walked(snap, query, item)
     -- it and the stairs for five minutes with its crew behind it (offline profile trio rooted seed 3, 325-575s, run
     -- 05:22).
     local direct             = math.abs(item.x - snap.world.x) + math.abs(item.y - snap.world.y)
-    local steps              = query.steps ~= nil and
-        query.steps(snap.world.map, snap.world.x, snap.world.y, { { x = item.x, y = item.y, range = 0 } })[1] or direct
-    local cost               = type(steps) == "number" and value.cost(snap, query, move, worth) +
-        math.max(0, steps - direct) * (snap.pace.step or data.walk) / 1000 * worth.value or math.huge
-    local delta              = (1 + lead) * (1 - peril) * total * worth.exchange - cost / (1 + lead) -
-        peril * party.death(snap, query, snap, worth) / (1 + lead)
+    local steps              = query.steps ~= nil and query.steps(snap.world.map, snap.world.x, snap.world.y, { { x = item.x, y = item.y, range = 0 } })[1] or direct
+    local cost               = type(steps) == "number" and value.cost(snap, query, move, worth) + math.max(0, steps - direct) * (snap.pace.step or data.walk) / 1000 * worth.value or
+        math.huge
+    local delta              = (1 + lead) * (1 - peril) * total * worth.exchange - cost / (1 + lead) - peril * party.death(snap, query, snap, worth) / (1 + lead)
     if data.journal then
         log("debug",
             string.format("[brain:loot] bot=%s t=%s map=%s names=%s price=%s exchange=%s peril=%s delta=%.0f piles=%d",

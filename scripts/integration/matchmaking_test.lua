@@ -84,8 +84,7 @@ local function f1_register(bot, option, member)
         return false
     end
     if bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, OPT_MATCHMAKING), function(p)
-            return p.type ==
-                "pursuit"
+            return p.type == "pursuit"
         end, DIALOG_WAIT_MS) == nil then
         progress(bot, "FAILED: MATCHMAKING MENU DID NOT OPEN")
         return false
@@ -126,8 +125,7 @@ local function f1_register_await_proposal(bot, option)
         return false
     end
     if bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, OPT_MATCHMAKING), function(p)
-            return p.type ==
-                "pursuit"
+            return p.type == "pursuit"
         end, DIALOG_WAIT_MS) == nil then
         progress(bot, "FAILED: MATCHMAKING MENU DID NOT OPEN")
         return false
@@ -154,8 +152,7 @@ local function f1_fail_not_group_master(bot)
     end
 
     local caught, packet = pcall(function()
-        return bot:request_dialog_ext(
-            protocol.dialog("PURSUIT", 0, "", 0, 0, OPT_MATCHMAKING),
+        return bot:request_dialog_ext(protocol.dialog("PURSUIT", 0, "", 0, 0, OPT_MATCHMAKING),
             function(p)
                 return p.type == "normal"
                     and p.message ~= nil
@@ -168,8 +165,7 @@ local function f1_fail_not_group_master(bot)
         return false
     end
 
-    return bot:request_dialog(
-        protocol.dialog("NORMAL", 0, "", 0, 0, "", "NEXT"),
+    return bot:request_dialog(protocol.dialog("NORMAL", 0, "", 0, 0, "", "NEXT"),
         function(p) return p.type == "pursuit" end,
         DIALOG_WAIT_MS) ~= nil
 end
@@ -213,8 +209,7 @@ local function poll_until(ctx, condition, timeout_ms)
 end
 
 local function revive(bot)
-    local hp = bot:request(
-        resp.update_internal,
+    local hp = bot:request(resp.update_internal,
         protocol.chat(false, string.format("/체력바꾸기 %d", MAX_HP)),
         function(p)
             return p.ch_hp ~= nil and p.ch_hp > 0
@@ -225,8 +220,7 @@ local function revive(bot)
         return false
     end
 
-    local mp = bot:request(
-        resp.update_internal,
+    local mp = bot:request(resp.update_internal,
         protocol.chat(false, string.format("/마력바꾸기 %d", MAX_MP)),
         function(p)
             return p.ch_mp ~= nil and p.ch_mp > 0
@@ -282,8 +276,7 @@ local function finish_match(ctx, bot_indices, fatal_pos)
             return false
         end
 
-        local dead = bot:request(
-            resp.update_internal,
+        local dead = bot:request(resp.update_internal,
             cast,
             function(p)
                 return p.ch_hp == 0
@@ -303,8 +296,7 @@ local function finish_match(ctx, bot_indices, fatal_pos)
         return false
     end
 
-    local ended = fatal:request(
-        resp.message,
+    local ended = fatal:request(resp.message,
         cast,
         function(p)
             return is_state_text(p, MSG_MATCH_ENDED)
@@ -434,8 +426,7 @@ test_suite {
             -- The group ticket lists the members it was queued with, so taking in a member ends it.
             local f = ctx:bot(5)
             progress(a, "STEP 4-1: QUEUED LEADER A TAKES IN F AND LEAVES THE QUEUE")
-            local dropped = a:request(
-                resp.message,
+            local dropped = a:request(resp.message,
                 protocol.group(f:name()),
                 function(p)
                     return is_state_text(p, MSG_QUEUE_DROPPED_BY_MEMBER)
@@ -447,8 +438,7 @@ test_suite {
             end
 
             progress(a, "STEP 4-2: A KICKS F AND REGISTERS MATCH 2 AGAIN")
-            local kicked = a:request_on(
-                f,
+            local kicked = a:request_on(f,
                 resp.message,
                 protocol.group(f:name()),
                 function(p)
@@ -464,8 +454,7 @@ test_suite {
             end
 
             progress(b, "STEP 5: B LEAVES GROUP, AB UNREGISTER")
-            local cancelled = b:request_on(
-                a,
+            local cancelled = b:request_on(a,
                 resp.message,
                 protocol.group(b:name()),
                 function(p)
@@ -479,8 +468,7 @@ test_suite {
             end
 
             progress(a, "STEP 6: RE-FORM AB THEN REGISTER FIVE PLAYERS")
-            local joined = a:request(
-                resp.message,
+            local joined = a:request(resp.message,
                 protocol.group(b:name()),
                 function(p)
                     return is_state_text(p, MSG_GROUP_JOINED)
@@ -503,8 +491,7 @@ test_suite {
 
             -- A player queued alone leaves the queue when joining a group, or the two tickets would split the group.
             progress(f, "STEP 6-1: QUEUED E JOINS F'S GROUP AND LEAVES THE QUEUE")
-            local left = f:request_on(
-                e,
+            local left = f:request_on(e,
                 resp.message,
                 protocol.group(e:name()),
                 function(p)
@@ -646,8 +633,7 @@ test_suite {
             e:chat(string.format("/HTTP지연 %s %d", MATCHMAKING_SERVICE, DECLINE_DELAY_MS))
             ctx:sleep(300)
             e:take_messages()
-            local declined = e:request(
-                resp.message,
+            local declined = e:request(resp.message,
                 protocol.dialog("LIST", 0, "", 2, 0, "", "NEXT"),
                 function(p)
                     return is_state_text(p, "매치를 거절했습니다.")
@@ -675,13 +661,11 @@ test_suite {
                 return abort_remaining(f, "FAILED: F1 MENU DID NOT OPEN (DEQUEUE)")
             end
             if f:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, OPT_MATCHMAKING), function(p)
-                    return p.type ==
-                        "pursuit"
+                    return p.type == "pursuit"
                 end, DIALOG_WAIT_MS) == nil then
                 return abort_remaining(f, "FAILED: MATCHMAKING MENU DID NOT OPEN (DEQUEUE)")
             end
-            local left = f:request(
-                resp.message,
+            local left = f:request(resp.message,
                 protocol.dialog("PURSUIT", 0, "", 0, 0, OPT_YES),
                 function(p)
                     return is_state_text(p, MSG_REGISTER_CANCEL)

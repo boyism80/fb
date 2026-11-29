@@ -7,8 +7,7 @@ local M = {}
 function M.set_option(bot, option_name, enabled, label)
     label = label or option_name
     for _ = 1, 2 do
-        local packet = bot:request(
-            resp.message,
+        local packet = bot:request(resp.message,
             protocol.update_option(option_name, false),
             function(p)
                 return p.type == "STATE" and p.text:find(label, 1, true) ~= nil

@@ -17,8 +17,7 @@ return {
                 return
             end
             if sel == 1 then
-                local code = me:exchange(
-                    { ['item'] = { ["훈제연어"] = 5 } },
+                local code = me:exchange({ ['item'] = { ["훈제연어"] = 5 } },
                     { ['item'] = { ["당근케이크"] = 10 } }
                 )
                 if code == enum.exchange_result.LACK_COST then

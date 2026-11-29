@@ -56,18 +56,14 @@ async::task<bool> chat<V>::handle(fb::socket<character>& session, game_reqs::cha
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> chat<V>::try_command(fb::actor::self<character> ch,
-                                       std::weak_ptr<character>   weak,
-                                       game_reqs::chat<V>&        request)
+async::task<bool> chat<V>::try_command(fb::actor::self<character> ch, std::weak_ptr<character> weak, game_reqs::chat<V>& request)
 {
     auto lua = this->server.lua.open("scripts/interaction.lua", "on_chat");
     if (!lua)
     {
         if (request.message.empty() == false && request.message[0] == '/')
         {
-            fb::logger::warn("try_command: dropping slash command (lua unavailable) name={} msg={}",
-                             ch->name(),
-                             request.message);
+            fb::logger::warn("try_command: dropping slash command (lua unavailable) name={} msg={}", ch->name(), request.message);
             co_return true;
         }
 
@@ -85,9 +81,7 @@ async::task<bool> chat<V>::try_command(fb::actor::self<character> ch,
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-void chat<V>::handle_normal_chat(fb::actor::self<character>            ch,
-                                 game_reqs::chat<V>&                   request,
-                                 const std::shared_ptr<fb::game::map>& map)
+void chat<V>::handle_normal_chat(fb::actor::self<character> ch, game_reqs::chat<V>& request, const std::shared_ptr<fb::game::map>& map)
 {
     if (map == nullptr)
         return;

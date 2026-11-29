@@ -35,9 +35,7 @@ public:
         std::atomic<bool>                  completed;
         std::weak_ptr<game_bot_controller> controller_weak;
 
-        transfer_context(std::shared_ptr<promise_type>      promise,
-                         uint32_t                           source_bot_id,
-                         std::weak_ptr<game_bot_controller> controller) :
+        transfer_context(std::shared_ptr<promise_type> promise, uint32_t source_bot_id, std::weak_ptr<game_bot_controller> controller) :
             promise(promise),
             source_bot_id(source_bot_id),
             controller_weak(controller)
@@ -71,21 +69,19 @@ public:
                 if (bot != nullptr)
                 {
                     bot->executor().actors.address(bot).post([source_bot_id = this->source_bot_id](game_bot& late) {
-                        fb::logger::warn(
-                            "bot transfer timeout: source_bot_id={} name={} oid={} map={} pos=({},{}) inited={}",
-                            source_bot_id,
-                            late.name(),
-                            late.oid(),
-                            late.map(),
-                            late.position().x,
-                            late.position().y,
-                            late.inited());
+                        fb::logger::warn("bot transfer timeout: source_bot_id={} name={} oid={} map={} pos=({},{}) inited={}",
+                                         source_bot_id,
+                                         late.name(),
+                                         late.oid(),
+                                         late.map(),
+                                         late.position().x,
+                                         late.position().y,
+                                         late.inited());
                     });
                 }
                 else
                 {
-                    fb::logger::warn("bot transfer timeout: source_bot_id={} (bot already removed from controller)",
-                                     source_bot_id);
+                    fb::logger::warn("bot transfer timeout: source_bot_id={} (bot already removed from controller)", source_bot_id);
                 }
 
                 controller->remove_transfer_context(source_bot_id);
@@ -155,11 +151,7 @@ private:
     {
         if (bot.oid() != 0 && bot.oid() != response.oid)
         {
-            bot.sight.show(response.oid,
-                           point<uint16_t>(response.x, response.y),
-                           response.look,
-                           response.color,
-                           response.name);
+            bot.sight.show(response.oid, point<uint16_t>(response.x, response.y), response.look, response.color, response.name);
             if (response.look < game_bot::sight::ITEM_LOOK)
                 bot.notice("sight", response.oid);
         }

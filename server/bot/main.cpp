@@ -30,16 +30,13 @@ int main(int argc, char** argv)
 
     // Parse command line options
     po::options_description desc("Bot Test Options");
-    desc.add_options()("help,h", "Show help message")(
-        "mode,m",
-        po::value<string>()->default_value("load"),
-        "Test mode: 'load' for load testing, 'integration' for integration testing")(
+    desc.add_options()("help,h",
+                       "Show help message")("mode,m", po::value<string>()->default_value("load"), "Test mode: 'load' for load testing, 'integration' for integration testing")(
         "config,c",
         po::value<string>()->default_value("config/config.dev.json"),
-        "Configuration file path")(
-        "test,t",
-        po::value<string>()->default_value(""),
-        "Integration mode: comma-separated test names to run (e.g. skill,matchmaking), regardless of label")(
+        "Configuration file path")("test,t",
+                                   po::value<string>()->default_value(""),
+                                   "Integration mode: comma-separated test names to run (e.g. skill,matchmaking), regardless of label")(
         "label,l",
         po::value<string>()->default_value(""),
         "Integration mode: run the tests registered with this label (regular, script, explorer). Empty runs regular")(
@@ -48,35 +45,26 @@ int main(int argc, char** argv)
         "Client profile for bots without one (550, 565, 651, 651:new). Empty uses client:version in the config")(
         "target",
         po::value<string>()->default_value(""),
-        "Server address (ip:port) that replaces ip and port in the config. Empty uses the config")(
-        "set",
-        po::value<vector<string>>()->composing(),
-        "Override a config value (key:path=value), repeatable")(
+        "Server address (ip:port) that replaces ip and port in the config. Empty uses the config")("set",
+                                                                                                   po::value<vector<string>>()->composing(),
+                                                                                                   "Override a config value (key:path=value), repeatable")(
         "cluster",
         po::bool_switch()->default_value(false),
         "Report to a cluster agent through stdout and read commands from stdin")(
         "role",
         po::value<string>()->default_value(""),
-        "Cluster role: 'master' serves the dashboard, 'agent' runs tests for a master. Empty runs --mode standalone")(
-        "listen",
-        po::value<string>()->default_value("127.0.0.1:8089"),
-        "Master: dashboard and agent address")("web",
-                                               po::value<string>()->default_value("web"),
-                                               "Master: dashboard directory")(
-        "token",
-        po::value<string>()->default_value(""),
-        "Master and agent: shared token. Without it the master accepts local agents only")(
+        "Cluster role: 'master' serves the dashboard, 'agent' runs tests for a master. Empty runs --mode standalone")("listen",
+                                                                                                                      po::value<string>()->default_value("127.0.0.1:8089"),
+                                                                                                                      "Master: dashboard and agent address")(
+        "web",
+        po::value<string>()->default_value("web"),
+        "Master: dashboard directory")("token", po::value<string>()->default_value(""), "Master and agent: shared token. Without it the master accepts local agents only")(
         "master",
         po::value<string>()->default_value("ws://127.0.0.1:8089"),
-        "Agent: master address")(
-        "name",
-        po::value<string>()->default_value(""),
-        "Agent: display name, also the key that keeps its account range. Empty uses the host name")(
+        "Agent: master address")("name", po::value<string>()->default_value(""), "Agent: display name, also the key that keeps its account range. Empty uses the host name")(
         "seats",
         po::value<uint32_t>()->default_value(0),
-        "Agent: integration seats. 0 uses thread:logic in the config")("max-bots",
-                                                                       po::value<uint32_t>()->default_value(500),
-                                                                       "Agent: load test bot capacity");
+        "Agent: integration seats. 0 uses thread:logic in the config")("max-bots", po::value<uint32_t>()->default_value(500), "Agent: load test bot capacity");
 
     po::variables_map vm;
     try

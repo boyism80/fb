@@ -38,8 +38,7 @@ function M.weighed(snap, facts, found)
     for _, member in ipairs(party.members(snap)) do
         fighting = fighting or (member.task == "DEFEND" and member.self.ghost == false)
     end
-    if leaving and (deserted > 0 or fighting or (snap.record.memory.servicing == nil and
-            M.alone(snap) == false and found.name ~= "SUPPLY")) then
+    if leaving and (deserted > 0 or fighting or (snap.record.memory.servicing == nil and M.alone(snap) == false and found.name ~= "SUPPLY")) then
         return nil
     end
     -- Servicing before the ground is hunted keeps off the maps it could not cross alone: those of mobs I cannot beat
@@ -48,8 +47,7 @@ function M.weighed(snap, facts, found)
     -- held to it (user 11-17). Told by single mobs alone, a 귀검 that beat each 흉노 crossed 흉노족2 for a gear shop, was
     -- hemmed in by thirteen and fled at 42% (online 044949, 04:51).
     local servicing = snap.record.memory.servicing
-    local before    = (servicing ~= nil and servicing.leave ~= true) or
-        (servicing == nil and snap.record.memory.serviced == nil)
+    local before    = (servicing ~= nil and servicing.leave ~= true) or (servicing == nil and snap.record.memory.serviced == nil)
     if before and found.action.kind == ACTION.MOVE and found.action.dest ~= nil then
         local avoided = party.perilous(snap, facts)
         for _, id in ipairs(danger.hazards(snap, facts)) do
@@ -76,8 +74,7 @@ function M.weighed(snap, facts, found)
             local deadly = nil
             for _, hop in ipairs(route.path or {}) do
                 for _, map in ipairs({ hop.map, hop.dest }) do
-                    local floor = map ~= snap.world.map and ends[map] == nil and crossed[map] == nil and
-                        ground.floor_at(map) or nil
+                    local floor = map ~= snap.world.map and ends[map] == nil and crossed[map] == nil and ground.floor_at(map) or nil
                     if floor ~= nil then
                         crossed[map] = true
                         local judged = ground.evaluate(rested, facts, floor, ability, nil)

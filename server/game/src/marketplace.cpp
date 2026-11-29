@@ -66,8 +66,7 @@ marketplace::marketplace(character& owner) :
     _owner(owner)
 { }
 
-async::task<marketplace::listing>
-marketplace::list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t price, uint16_t expire_hours)
+async::task<marketplace::listing> marketplace::list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t price, uint16_t expire_hours)
 {
     auto weak = this->_owner.weak_from_this_as<fb::game::character>();
     if (weak.expired())
@@ -97,7 +96,7 @@ marketplace::list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t pric
         throw std::runtime_error(std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_LIST_ITEM_WITH_ERROR), "price"));
 
     auto total_sale_amount = static_cast<uint64_t>(count) * price;
-    auto listing_fee = static_cast<uint64_t>(total_sale_amount * fb::model::const_value::marketplace::listing_fee);
+    auto listing_fee       = static_cast<uint64_t>(total_sale_amount * fb::model::const_value::marketplace::listing_fee);
     if (this->_owner.money() < listing_fee)
         throw std::runtime_error(_TEXT(MESSAGE_MARKETPLACE_INSUFFICIENT_MONEY_FOR_LISTING_FEE));
 
@@ -128,20 +127,17 @@ marketplace::list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t pric
     auto unknown    = false;
     try
     {
-        auto world    = this->_owner.world();
-        auto deadline = std::chrono::duration_cast<std::chrono::milliseconds>(
-                            (std::chrono::system_clock::now() + REQUEST_TTL).time_since_epoch())
-                            .count();
-        auto&& resp = co_await this->_owner.server.http.post(
-            "marketplace",
-            "/marketplace/list",
-            mp_reqs::List{
-                world,
-                this->_owner.id,
-                id,
-                mp::Item{this->_owner.id, model.id, count, durability, custom_name, uid},
-                price,
-                deadline
+        auto   world    = this->_owner.world();
+        auto   deadline = std::chrono::duration_cast<std::chrono::milliseconds>((std::chrono::system_clock::now() + REQUEST_TTL).time_since_epoch()).count();
+        auto&& resp     = co_await this->_owner.server.http.post("marketplace",
+                                                             "/marketplace/list",
+                                                             mp_reqs::List{
+                                                                 world,
+                                                                 this->_owner.id,
+                                                                 id,
+                                                                 mp::Item{this->_owner.id, model.id, count, durability, custom_name, uid},
+                                                                 price,
+                                                                 deadline
         });
 
         error_code = static_cast<fb::model::enum_value::ERROR_CODE>(resp.error);
@@ -191,9 +187,7 @@ marketplace::list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t pric
         log_data["listing_id"]   = static_cast<Json::UInt64>(id);
         log_data["error"]        = enum_tostring(error_code);
         this->_owner.server.log.write("marketplace_list_failed", log_data);
-        throw std::runtime_error(rejection_message(
-            error_code,
-            std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_LIST_ITEM), static_cast<uint32_t>(error_code))));
+        throw std::runtime_error(rejection_message(error_code, std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_LIST_ITEM), static_cast<uint32_t>(error_code))));
     }
     else
     {
@@ -207,11 +201,7 @@ marketplace::list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t pric
         co_return marketplace::listing{
             .id           = id,
             .seller_id    = this->_owner.id,
-            .item_data    = {.owner       = this->_owner.id,
-                             .model       = model.id,
-                             .count       = count,
-                             .durability  = durability,
-                             .custom_name = custom_name},
+            .item_data    = {.owner = this->_owner.id, .model = model.id, .count = count, .durability = durability, .custom_name = custom_name},
             .price        = price,
             .listing_fee  = listing_fee,
             .state        = 0,
@@ -250,8 +240,7 @@ async::task<bool> marketplace::cancel(uint64_t id)
         log_data["error"]        = static_cast<Json::Int64>(resp.error);
         this->_owner.server.log.write("marketplace_cancel_failed", log_data);
         throw std::runtime_error(
-            rejection_message(static_cast<fb::model::enum_value::ERROR_CODE>(resp.error),
-                              std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_CANCEL_LISTING), resp.error)));
+            rejection_message(static_cast<fb::model::enum_value::ERROR_CODE>(resp.error), std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_CANCEL_LISTING), resp.error)));
     }
 
     // Log successful cancellation
@@ -330,24 +319,19 @@ async::task<marketplace::listing> marketplace::purchase(uint64_t listing_id, uin
     auto refund     = uint64_t{0};
     try
     {
-        auto world    = this->_owner.world();
-        auto deadline = std::chrono::duration_cast<std::chrono::milliseconds>(
-                            (std::chrono::system_clock::now() + REQUEST_TTL).time_since_epoch())
-                            .count();
-        auto   req  = mp_reqs::Purchase{world, this->_owner.id, listing_id, purchase_count, purchase_id, deadline};
-        auto&& resp = co_await this->_owner.server.http.post("marketplace", "/marketplace/purchase", req);
-        error_code  = static_cast<fb::model::enum_value::ERROR_CODE>(resp.error);
+        auto   world    = this->_owner.world();
+        auto   deadline = std::chrono::duration_cast<std::chrono::milliseconds>((std::chrono::system_clock::now() + REQUEST_TTL).time_since_epoch()).count();
+        auto   req      = mp_reqs::Purchase{world, this->_owner.id, listing_id, purchase_count, purchase_id, deadline};
+        auto&& resp     = co_await this->_owner.server.http.post("marketplace", "/marketplace/purchase", req);
+        error_code      = static_cast<fb::model::enum_value::ERROR_CODE>(resp.error);
         switch (error_code)
         {
         case fb::model::enum_value::ERROR_CODE::NONE:
             purchased = marketplace::listing{
-                .id           = listing_id,
-                .seller_id    = 0, // Not provided in response
-                .item_data    = {.owner       = resp.item.owner,
-                                 .model       = resp.item.model,
-                                 .count       = resp.item.count,
-                                 .durability  = resp.item.durability,
-                                 .custom_name = resp.item.custom_name},
+                .id        = listing_id,
+                .seller_id = 0, // Not provided in response
+                .item_data =
+                    {.owner = resp.item.owner, .model = resp.item.model, .count = resp.item.count, .durability = resp.item.durability, .custom_name = resp.item.custom_name},
                 .price        = 0, // Not provided in response
                 .listing_fee  = 0,
                 .state        = 0,
@@ -404,9 +388,7 @@ async::task<marketplace::listing> marketplace::purchase(uint64_t listing_id, uin
         log_data["purchase_id"]  = static_cast<Json::UInt64>(purchase_id);
         log_data["error"]        = enum_tostring(error_code);
         this->_owner.server.log.write("marketplace_purchase_failed", log_data);
-        throw std::runtime_error(rejection_message(
-            error_code,
-            std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_PURCHASE_ITEM), static_cast<uint32_t>(error_code))));
+        throw std::runtime_error(rejection_message(error_code, std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_PURCHASE_ITEM), static_cast<uint32_t>(error_code))));
     }
     else
     {
@@ -431,12 +413,7 @@ async::task<marketplace::search_result> marketplace::search(const search_option&
     {
         resp = co_await this->_owner.server.http.post("marketplace",
                                                       "/marketplace/search",
-                                                      mp_reqs::Search{option.item_name,
-                                                                      option.min_price,
-                                                                      option.max_price,
-                                                                      option.seller_id,
-                                                                      option.sort_by,
-                                                                      option.page});
+                                                      mp_reqs::Search{option.item_name, option.min_price, option.max_price, option.seller_id, option.sort_by, option.page});
     }
     catch (const fb::http_error& e)
     {
@@ -461,19 +438,17 @@ async::task<marketplace::search_result> marketplace::search(const search_option&
             created_date_opt = fb::model::datetime(listing.created_date);
 
         result.listings.push_back(marketplace::listing{
-            .id        = listing.id,
-            .seller_id = listing.seller_id,
-            .item_data = {.owner       = listing.item.owner,
-                          .model       = listing.item.model,
-                          .count       = listing.item.count,
-                          .durability  = listing.item.durability,
-                          .custom_name = listing.item.custom_name},
-            .price     = listing.price,
-            .listing_fee =
-                static_cast<uint64_t>(static_cast<double>(static_cast<uint64_t>(listing.item.count) * listing.price) *
-                                      fb::model::const_value::marketplace::listing_fee),
-            .state        = 0,
-            .expire_date  = expire_date_opt,
+            .id          = listing.id,
+            .seller_id   = listing.seller_id,
+            .item_data   = {.owner       = listing.item.owner,
+                            .model       = listing.item.model,
+                            .count       = listing.item.count,
+                            .durability  = listing.item.durability,
+                            .custom_name = listing.item.custom_name},
+            .price       = listing.price,
+            .listing_fee = static_cast<uint64_t>(static_cast<double>(static_cast<uint64_t>(listing.item.count) * listing.price) * fb::model::const_value::marketplace::listing_fee),
+            .state       = 0,
+            .expire_date = expire_date_opt,
             .created_date = created_date_opt,
             .purchase     = std::nullopt
         });
@@ -482,8 +457,7 @@ async::task<marketplace::search_result> marketplace::search(const search_option&
     co_return result;
 }
 
-async::task<std::vector<marketplace::listing>> marketplace::get_listings(const std::vector<uint64_t>& listing_ids,
-                                                                         uint32_t                     buyer_id)
+async::task<std::vector<marketplace::listing>> marketplace::get_listings(const std::vector<uint64_t>& listing_ids, uint32_t buyer_id)
 {
     if (listing_ids.empty())
         co_return std::vector<marketplace::listing>{};
@@ -492,10 +466,9 @@ async::task<std::vector<marketplace::listing>> marketplace::get_listings(const s
     auto resp = mp_resp::GetListings{};
     try
     {
-        resp = co_await this->_owner.server.http.post(
-            "marketplace",
-            "/marketplace/get-listings",
-            mp_reqs::GetListings{listing_ids, buyer_id > 0 ? std::optional<uint32_t>(buyer_id) : std::nullopt});
+        resp = co_await this->_owner.server.http.post("marketplace",
+                                                      "/marketplace/get-listings",
+                                                      mp_reqs::GetListings{listing_ids, buyer_id > 0 ? std::optional<uint32_t>(buyer_id) : std::nullopt});
     }
     catch (const fb::http_error& e)
     {
@@ -528,25 +501,21 @@ async::task<std::vector<marketplace::listing>> marketplace::get_listings(const s
             if (!pi.created_date.empty())
                 purchase_created_date_opt = fb::model::datetime(pi.created_date);
 
-            purchase_info_opt = marketplace::purchase_info{.purchase_count = pi.purchase_count,
-                                                           .purchase_price = pi.purchase_price,
-                                                           .created_date   = purchase_created_date_opt};
+            purchase_info_opt = marketplace::purchase_info{.purchase_count = pi.purchase_count, .purchase_price = pi.purchase_price, .created_date = purchase_created_date_opt};
         }
 
         result.push_back(marketplace::listing{
-            .id        = listing.id,
-            .seller_id = listing.seller_id,
-            .item_data = {.owner       = listing.item.owner,
-                          .model       = listing.item.model,
-                          .count       = listing.item.count,
-                          .durability  = listing.item.durability,
-                          .custom_name = listing.item.custom_name},
-            .price     = listing.price,
-            .listing_fee =
-                static_cast<uint64_t>(static_cast<double>(static_cast<uint64_t>(listing.item.count) * listing.price) *
-                                      fb::model::const_value::marketplace::listing_fee),
-            .state        = static_cast<uint8_t>(listing.state),
-            .expire_date  = expire_date_opt,
+            .id          = listing.id,
+            .seller_id   = listing.seller_id,
+            .item_data   = {.owner       = listing.item.owner,
+                            .model       = listing.item.model,
+                            .count       = listing.item.count,
+                            .durability  = listing.item.durability,
+                            .custom_name = listing.item.custom_name},
+            .price       = listing.price,
+            .listing_fee = static_cast<uint64_t>(static_cast<double>(static_cast<uint64_t>(listing.item.count) * listing.price) * fb::model::const_value::marketplace::listing_fee),
+            .state       = static_cast<uint8_t>(listing.state),
+            .expire_date = expire_date_opt,
             .created_date = created_date_opt,
             .purchase     = purchase_info_opt
         });
@@ -584,10 +553,7 @@ async::task<void> marketplace::settle_list(uint64_t listing_id)
     auto created = std::optional<bool>{};
     try
     {
-        auto&& resp =
-            co_await this->_owner.server.http.post("marketplace",
-                                                   "/marketplace/abort-list",
-                                                   mp_reqs::AbortList{world, this->_owner.id, listing_id, item, 0});
+        auto&& resp = co_await this->_owner.server.http.post("marketplace", "/marketplace/abort-list", mp_reqs::AbortList{world, this->_owner.id, listing_id, item, 0});
         if (resp.error == 0)
             created = resp.created;
         else
@@ -626,10 +592,7 @@ async::task<void> marketplace::settle_purchase(uint64_t purchase_id)
     auto purchased = std::optional<bool>{};
     try
     {
-        auto&& resp = co_await this->_owner.server.http.post(
-            "marketplace",
-            "/marketplace/abort-purchase",
-            mp_reqs::AbortPurchase{world, this->_owner.id, listing_id, purchase_id});
+        auto&& resp = co_await this->_owner.server.http.post("marketplace", "/marketplace/abort-purchase", mp_reqs::AbortPurchase{world, this->_owner.id, listing_id, purchase_id});
         if (resp.error == 0)
             purchased = resp.purchased;
         else

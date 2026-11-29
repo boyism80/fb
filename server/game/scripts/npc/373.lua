@@ -18,8 +18,7 @@ return {
         end
 
         local opt = OPTIONS[sel]
-        local code = me:exchange(
-            { ['money'] = opt.cost },
+        local code = me:exchange({ ['money'] = opt.cost },
             { ['item'] = { [opt.item] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

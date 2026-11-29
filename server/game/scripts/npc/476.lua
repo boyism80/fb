@@ -269,8 +269,7 @@ local function handle_jingogyun_7(me, npc, q_jingo)
         return true
     end
     if sel == 1 then
-        local code = me:exchange(
-            { ['item'] = { ["바람의토템"] = 4 } },
+        local code = me:exchange({ ['item'] = { ["바람의토템"] = 4 } },
             { ['item'] = { ["영력구슬"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

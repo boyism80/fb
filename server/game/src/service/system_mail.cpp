@@ -52,8 +52,7 @@ bool service::system_mail::expired(const fb::game::system_mail& mail, const fb::
     return mail.expire_date.has_value() && mail.expire_date.value() < now;
 }
 
-void service::system_mail::prune_expired_mails(std::vector<fb::game::system_mail>& mails,
-                                               const fb::model::datetime&          now)
+void service::system_mail::prune_expired_mails(std::vector<fb::game::system_mail>& mails, const fb::model::datetime& now)
 {
     mails.erase(std::remove_if(mails.begin(),
                                mails.end(),
@@ -68,22 +67,15 @@ service::system_mail::system_mail(fb::game::server& server) :
     _sending(send_coroutine())
 { }
 
-async::task<std::optional<bool>> service::system_mail::create(uint32_t                          world,
-                                                              uint32_t                          sender,
-                                                              std::string_view                  title,
-                                                              std::string_view                  contents,
-                                                              const std::optional<std::string>& expire_date)
+async::task<std::optional<bool>>
+service::system_mail::create(uint32_t world, uint32_t sender, std::string_view title, std::string_view contents, const std::optional<std::string>& expire_date)
 {
     try
     {
         auto&& resp = co_await this->server.http.post(
             "internal",
             "/mail/system",
-            internal_reqs::WriteSystemMail{world,
-                                           sender,
-                                           std::string(title),
-                                           std::string(contents),
-                                           expire_date.has_value() ? expire_date.value() : std::string{}});
+            internal_reqs::WriteSystemMail{world, sender, std::string(title), std::string(contents), expire_date.has_value() ? expire_date.value() : std::string{}});
         co_return resp.error == 0;
     }
     catch (const std::exception& e)
@@ -143,11 +135,9 @@ fb::async_generator<void> service::system_mail::send_coroutine()
                     if (expired(mail, now))
                         continue;
 
-                    const auto already_tracked = std::any_of(this->_pending_mails.cbegin(),
-                                                             this->_pending_mails.cend(),
-                                                             [&](const fb::game::system_mail& existing) {
-                                                                 return existing.id == mail.id;
-                                                             });
+                    const auto already_tracked = std::any_of(this->_pending_mails.cbegin(), this->_pending_mails.cend(), [&](const fb::game::system_mail& existing) {
+                        return existing.id == mail.id;
+                    });
 
                     if (!already_tracked)
                         new_mail_seen = true;
@@ -169,8 +159,7 @@ fb::async_generator<void> service::system_mail::send_coroutine()
         auto collect       = [pending_mails, recipients, mutex](auto& ch) -> async::task<void> {
             for (const auto& mail : *pending_mails)
             {
-                auto eligible =
-                    mail.created_before.has_value() == false || ch->created_date() < mail.created_before.value();
+                auto eligible = mail.created_before.has_value() == false || ch->created_date() < mail.created_before.value();
                 if (eligible && !ch->mail_box.contains_system_mail(mail.id))
                 {
                     auto _ = std::lock_guard(*mutex);
@@ -216,22 +205,15 @@ fb::async_generator<void> service::system_mail::send_coroutine()
                 const auto end = std::min(i + chunk_limit, eligible.size());
 
                 auto chunk_users = std::vector<uint32_t>{};
-                chunk_users.assign(eligible.begin() + static_cast<std::ptrdiff_t>(i),
-                                   eligible.begin() + static_cast<std::ptrdiff_t>(end));
+                chunk_users.assign(eligible.begin() + static_cast<std::ptrdiff_t>(i), eligible.begin() + static_cast<std::ptrdiff_t>(end));
                 const auto chunk_users_to_mark = chunk_users;
 
                 try
                 {
-                    auto&& resp =
-                        co_await this->server.http.post("internal",
-                                                        "/mail/send-system-mail",
-                                                        internal_reqs::SendSystemMail{*world,
-                                                                                      mail.id,
-                                                                                      mail.sender,
-                                                                                      std::move(chunk_users),
-                                                                                      mail.title,
-                                                                                      mail.contents,
-                                                                                      fb::config<uint32_t>("id")});
+                    auto&& resp = co_await this->server.http.post(
+                        "internal",
+                        "/mail/send-system-mail",
+                        internal_reqs::SendSystemMail{*world, mail.id, mail.sender, std::move(chunk_users), mail.title, mail.contents, fb::config<uint32_t>("id")});
 
                     if (resp.error != 0)
                     {

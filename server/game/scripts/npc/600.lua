@@ -54,8 +54,7 @@ return {
             if sel2 ~= 1 then
                 goto MENU
             end
-            local code = me:exchange(
-                { ['money'] = price },
+            local code = me:exchange({ ['money'] = price },
                 { ['item'] = { ["비패교환증"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
@@ -98,8 +97,7 @@ return {
             end
             local names = { "파랑문파비패", "노랑문파비패", "초록문파비패", "보라문파비패", "연두문파비패" }
             local name = names[sel2]
-            local code = me:exchange(
-                { ['item'] = { ["비패교환증"] = 1 } },
+            local code = me:exchange({ ['item'] = { ["비패교환증"] = 1 } },
                 { ['item'] = { [name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

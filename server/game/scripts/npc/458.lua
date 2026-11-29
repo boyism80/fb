@@ -18,8 +18,7 @@ return {
                 return
             end
             if sub == 1 then
-                local code = me:exchange(
-                    { ['item'] = { ["홍성초"] = 1 } },
+                local code = me:exchange({ ['item'] = { ["홍성초"] = 1 } },
                     { ['item'] = { ["빨간양말"] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
@@ -55,8 +54,7 @@ return {
             end
             local need = (sub == 1) and 100 or 200
             local reward_name = (sub == 1) and "산타모자" or "산타클로스옷"
-            local code = me:exchange(
-                { ['item'] = { ["빨간양말"] = need } },
+            local code = me:exchange({ ['item'] = { ["빨간양말"] = need } },
                 { ['item'] = { [reward_name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

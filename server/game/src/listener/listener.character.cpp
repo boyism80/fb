@@ -103,11 +103,7 @@ void listener_impl::on_update_option(character& ch)
     });
 }
 
-void listener_impl::on_update_map(character&                  ch,
-                                  const map&                  map,
-                                  const fb::model::point16_t& position,
-                                  const fb::model::size8_t&   size,
-                                  uint16_t                    crc)
+void listener_impl::on_update_map(character& ch, const map& map, const fb::model::point16_t& position, const fb::model::size8_t& size, uint16_t crc)
 {
     auto stream = this->server.maps.map_update_stream(ch, map, position, size, crc);
     if (stream.has_value())
@@ -142,24 +138,15 @@ void listener_impl::on_level_up(character& me)
         return static_cast<character&>(o).client_version == ver;
     };
 
-    this->server.send(me,
-                      game_resp::effect_v550(me, 0x02),
-                      scope::PIVOT,
-                      {.with_me = matches(me, cv::v550), .condition = [matches](object& o) {
-                           return matches(o, cv::v550);
-                       }});
-    this->server.send(me,
-                      game_resp::effect_v565(me, 0x02),
-                      scope::PIVOT,
-                      {.with_me = matches(me, cv::v565), .condition = [matches](object& o) {
-                           return matches(o, cv::v565);
-                       }});
-    this->server.send(me,
-                      game_resp::effect_v651(me, 0x02),
-                      scope::PIVOT,
-                      {.with_me = matches(me, cv::v651), .condition = [matches](object& o) {
-                           return matches(o, cv::v651);
-                       }});
+    this->server.send(me, game_resp::effect_v550(me, 0x02), scope::PIVOT, {.with_me = matches(me, cv::v550), .condition = [matches](object& o) {
+                                                                               return matches(o, cv::v550);
+                                                                           }});
+    this->server.send(me, game_resp::effect_v565(me, 0x02), scope::PIVOT, {.with_me = matches(me, cv::v565), .condition = [matches](object& o) {
+                                                                               return matches(o, cv::v565);
+                                                                           }});
+    this->server.send(me, game_resp::effect_v651(me, 0x02), scope::PIVOT, {.with_me = matches(me, cv::v651), .condition = [matches](object& o) {
+                                                                               return matches(o, cv::v651);
+                                                                           }});
 }
 
 void listener_impl::on_update(character& me, UPDATE_STATE_LEVEL level)
@@ -180,12 +167,7 @@ void listener_impl::on_update(character& me, UPDATE_STATE_LEVEL level)
     }
 }
 
-async::task<void> listener_impl::on_transfer(character&                  me,
-                                             map&                        map,
-                                             const fb::model::point16_t& position,
-                                             std::string_view            ip,
-                                             uint16_t                    port,
-                                             const transfer_option&      option)
+async::task<void> listener_impl::on_transfer(character& me, map& map, const fb::model::point16_t& position, std::string_view ip, uint16_t port, const transfer_option& option)
 {
     me.ping_state().enabled = false;
 
@@ -224,13 +206,7 @@ async::task<void> listener_impl::on_transfer(character&                  me,
 
     auto socket_ptr = me.socket_ptr();
     if (socket_ptr != nullptr)
-        co_await this->server.transfer(*socket_ptr,
-                                       ip,
-                                       port,
-                                       internal::Service::Game,
-                                       me.world(),
-                                       option.host.value_or(map.model().host),
-                                       stream);
+        co_await this->server.transfer(*socket_ptr, ip, port, internal::Service::Game, me.world(), option.host.value_or(map.model().host), stream);
 
     constexpr auto transferred_socket_lifetime = std::chrono::seconds(10);
 
@@ -283,10 +259,7 @@ void listener_impl::on_update_position(character& ch)
     ch.send(game_resp::position(ch));
 }
 
-void listener_impl::on_move_confirm(character&                  ch,
-                                    const fb::model::point16_t& before,
-                                    const fb::model::point16_t& viewport,
-                                    uint8_t                     walk_queue_slot)
+void listener_impl::on_move_confirm(character& ch, const fb::model::point16_t& before, const fb::model::point16_t& viewport, uint8_t walk_queue_slot)
 {
     auto thread = ch.thread();
     if (thread == nullptr)
@@ -353,9 +326,7 @@ async::task<void> listener_impl::on_show_user_list(character& ch)
 
             {
                 auto lock = std::lock_guard(*mutex);
-                ranked->emplace_back(other->level(),
-                                     other->stat.base_hp() + other->stat.base_mp() * 2,
-                                     std::move(entry));
+                ranked->emplace_back(other->level(), other->stat.base_hp() + other->stat.base_mp() * 2, std::move(entry));
             }
 
             co_return;
@@ -410,10 +381,7 @@ void listener_impl::on_show_bulletin(character& ch)
     ch.send(game_resp::bulletin_sections());
 }
 
-void listener_impl::on_show_bulletin(character&                          ch,
-                                     const fb::model::bulletin&          section,
-                                     const std::list<bulletin::article>& articles,
-                                     BULLETIN_BUTTON_ENABLE              flag)
+void listener_impl::on_show_bulletin(character& ch, const fb::model::bulletin& section, const std::list<bulletin::article>& articles, BULLETIN_BUTTON_ENABLE flag)
 {
     ch.send(game_resp::bulletin_articles(section, articles, flag));
 }
@@ -423,19 +391,12 @@ void listener_impl::on_show_bulletin(character& ch, const bulletin::article& art
     ch.send(game_resp::bulletin_article(article, flag));
 }
 
-void listener_impl::on_show_mail_box(character&                            ch,
-                                     const std::vector<mail_box::summary>& mails,
-                                     MAIL_BUTTON_ENABLE                    flag)
+void listener_impl::on_show_mail_box(character& ch, const std::vector<mail_box::summary>& mails, MAIL_BUTTON_ENABLE flag)
 {
     auto dto = std::vector<internal::MailSummary>();
     for (auto& summary : mails)
     {
-        dto.push_back(internal::MailSummary{summary.id,
-                                            summary.user,
-                                            summary.sender,
-                                            summary.read,
-                                            summary.title,
-                                            summary.created_date});
+        dto.push_back(internal::MailSummary{summary.id, summary.user, summary.sender, summary.read, summary.title, summary.created_date});
     }
 
     ch.send(game_resp::bulletin_mails(dto, flag));
@@ -443,29 +404,18 @@ void listener_impl::on_show_mail_box(character&                            ch,
 
 void listener_impl::on_show_mail_box(character& ch, const mail_box::mail& mail, MAIL_BUTTON_ENABLE flag)
 {
-    auto dto = internal::Mail{mail.id,
-                              mail.user,
-                              mail.sender,
-                              mail.title,
-                              mail.contents,
-                              mail.read,
-                              mail.created_date,
-                              std::nullopt};
+    auto dto = internal::Mail{mail.id, mail.user, mail.sender, mail.title, mail.contents, mail.read, mail.created_date, std::nullopt};
     ch.send(game_resp::bulletin_mail(dto, flag));
 }
 
-void listener_impl::on_show_bulletin_message(character&            ch,
-                                             std::string_view      message,
-                                             bool                  success,
-                                             BULLETIN_MESSAGE_TYPE action)
+void listener_impl::on_show_bulletin_message(character& ch, std::string_view message, bool success, BULLETIN_MESSAGE_TYPE action)
 {
     ch.send(game_resp::bulletin_message(message, success, action));
 }
 
 void listener_impl::on_show_world_map(character& ch, uint32_t id, uint16_t index)
 {
-    auto use_offset_new =
-        ch.client_version == fb::protocol::CLIENT_VERSION::v651 && ch.ui_mode == fb::protocol::CLIENT_UI_MODE::NEW;
+    auto use_offset_new = ch.client_version == fb::protocol::CLIENT_VERSION::v651 && ch.ui_mode == fb::protocol::CLIENT_UI_MODE::NEW;
     ch.send(game_resp::map_worlds(id, index, use_offset_new));
 }
 
@@ -538,11 +488,7 @@ void listener_impl::on_friends_sync(character& ch, uint8_t enabled)
     ch.send(game_resp::friends_sync(enabled));
 }
 
-void listener_impl::on_holyday_screen(character&                       ch,
-                                      uint8_t                          screen,
-                                      uint8_t                          hair,
-                                      fb::model::enum_value::DIRECTION direction,
-                                      const fb::model::point<uint8_t>& position)
+void listener_impl::on_holyday_screen(character& ch, uint8_t screen, uint8_t hair, fb::model::enum_value::DIRECTION direction, const fb::model::point<uint8_t>& position)
 {
     ch.send(game_resp::holyday_screen(screen, hair, direction, position));
 }

@@ -109,9 +109,7 @@ private:
     void push(std::function<void()> fn);
 
     template <typename T>
-    async::task<T> dispatch_with_retry(handle_func_type<T>&&     fn,
-                                       size_t                    max_retries,
-                                       async::propagation::token context = {})
+    async::task<T> dispatch_with_retry(handle_func_type<T>&& fn, size_t max_retries, async::propagation::token context = {})
     {
         auto fn_holder = std::make_shared<handle_func_type<T>>(std::move(fn));
         for (size_t attempt = 0;; ++attempt)
@@ -143,33 +141,28 @@ private:
     }
 
     template <typename T>
-    void enqueue_with_retry(handle_func_type<T>&&     fn,
-                            size_t                    max_retries,
-                            handle_error_type         error,
-                            std::function<void()>     on_complete,
-                            async::propagation::token context = {})
+    void enqueue_with_retry(handle_func_type<T>&& fn, size_t max_retries, handle_error_type error, std::function<void()> on_complete, async::propagation::token context = {})
     {
-        async::awaitable_then(
-            this->dispatch_with_retry<T>(std::move(fn), max_retries, std::move(context)),
-            [error = std::move(error), on_complete = std::move(on_complete)](async::awaitable_result<T> result) {
-                try
-                {
-                    result();
-                    if (on_complete)
-                        on_complete();
-                }
-                catch (const fb::cancelled&)
-                { }
-                catch (std::exception& e)
-                {
-                    error(e);
-                }
-                catch (...)
-                {
-                    auto unknown = std::runtime_error("unknown error");
-                    error(unknown);
-                }
-            });
+        async::awaitable_then(this->dispatch_with_retry<T>(std::move(fn), max_retries, std::move(context)),
+                              [error = std::move(error), on_complete = std::move(on_complete)](async::awaitable_result<T> result) {
+                                  try
+                                  {
+                                      result();
+                                      if (on_complete)
+                                          on_complete();
+                                  }
+                                  catch (const fb::cancelled&)
+                                  { }
+                                  catch (std::exception& e)
+                                  {
+                                      error(e);
+                                  }
+                                  catch (...)
+                                  {
+                                      auto unknown = std::runtime_error("unknown error");
+                                      error(unknown);
+                                  }
+                              });
     }
 
 public:
@@ -227,61 +220,51 @@ public:
     void enqueue(handle_func_type<void>&& fn, handle_error_type&& error, std::function<void()>&& callback, async::propagation::token context = {});
     // clang-format on
 
-    template <typename ReturnType> void enqueue(handle_func_type<ReturnType>&&      fn,
-                                                handle_error_type&&                 error,
-                                                std::function<void(ReturnType&&)>&& callback,
-                                                async::propagation::token           context = {})
+    template <typename ReturnType> void
+    enqueue(handle_func_type<ReturnType>&& fn, handle_error_type&& error, std::function<void(ReturnType&&)>&& callback, async::propagation::token context = {})
     {
         auto fn_holder = std::make_shared<handle_func_type<ReturnType>>(std::move(fn));
-        this->push([fn_holder = std::move(fn_holder),
-                    error     = std::move(error),
-                    callback  = std::move(callback),
-                    context   = std::move(context),
-                    this]() {
+        this->push([fn_holder = std::move(fn_holder), error = std::move(error), callback = std::move(callback), context = std::move(context), this]() {
             execution_context::pending(context);
-            async::awaitable_then((*fn_holder)(*this),
-                                  [fn_holder, error = std::move(error), callback = std::move(callback)](
-                                      async::awaitable_result<ReturnType> result) {
-                                      try
-                                      {
-                                          if (callback)
-                                              callback(result());
-                                          else
-                                              result();
-                                      }
-                                      catch (const fb::cancelled&)
-                                      { }
-                                      catch (std::exception& e)
-                                      {
-                                          error(e);
-                                      }
-                                      catch (...)
-                                      {
-                                          auto unknown = std::runtime_error("unknown error");
-                                          error(unknown);
-                                      }
-                                  });
+            async::awaitable_then((*fn_holder)(*this), [fn_holder, error = std::move(error), callback = std::move(callback)](async::awaitable_result<ReturnType> result) {
+                try
+                {
+                    if (callback)
+                        callback(result());
+                    else
+                        result();
+                }
+                catch (const fb::cancelled&)
+                { }
+                catch (std::exception& e)
+                {
+                    error(e);
+                }
+                catch (...)
+                {
+                    auto unknown = std::runtime_error("unknown error");
+                    error(unknown);
+                }
+            });
         });
     }
 
-    template <typename ReturnType> async::task<ReturnType> dispatch(handle_func_type<ReturnType>&& fn,
-                                                                    async::propagation::token      context = {})
+    template <typename ReturnType> async::task<ReturnType> dispatch(handle_func_type<ReturnType>&& fn, async::propagation::token context = {})
     {
         auto promise   = std::make_shared<async::task_completion_source<ReturnType>>();
         auto fn_holder = std::make_shared<handle_func_type<ReturnType>>(std::move(fn));
         this->push([fn_holder = std::move(fn_holder), promise, context = std::move(context), this]() {
             execution_context::pending(context);
-            async::awaitable_then((*fn_holder)(*this),
-                                  [fn_holder, promise](async::awaitable_result<ReturnType> result) {
-                                      try
-                                      {
-                                          promise->set_value(result());
-                                      }
-                                      catch (...)
-                                      {
-                                          promise->set_exception(std::current_exception());
-                                      }
-                                  });
+            async::awaitable_then((*fn_holder)(*this), [fn_holder, promise](async::awaitable_result<ReturnType> result) {
+                try
+                {
+                    promise->set_value(result());
+                }
+                catch (...)
+                {
+                    promise->set_exception(std::current_exception());
+                }
+            });
         });
 
         return promise->task();
@@ -319,11 +302,7 @@ public:
 
         if (this->retry_count > 0)
         {
-            this->_thread.enqueue_with_retry<T>(std::move(this->func),
-                                                this->retry_count,
-                                                error,
-                                                std::move(complete),
-                                                std::move(detached));
+            this->_thread.enqueue_with_retry<T>(std::move(this->func), this->retry_count, error, std::move(complete), std::move(detached));
         }
         else if constexpr (std::is_same_v<T, void>)
         {
@@ -379,9 +358,7 @@ private:
     landing             _landing;
 
 public:
-    explicit thread_switch_awaiter(fb::thread*                target,
-                                   const fb::model::timespan& delay = {},
-                                   landing                    where = landing::TARGET) noexcept :
+    explicit thread_switch_awaiter(fb::thread* target, const fb::model::timespan& delay = {}, landing where = landing::TARGET) noexcept :
         _target(target),
         _delay(delay),
         _landing(where)

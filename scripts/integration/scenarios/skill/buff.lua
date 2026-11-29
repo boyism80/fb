@@ -18,8 +18,7 @@ local LURE_MP = 50
 local OBLIVION_MP = 60
 
 local function request_phydef(bot)
-    local info = bot:request(
-        resp.internal_info,
+    local info = bot:request(resp.internal_info,
         protocol.self_info(),
         function(_)
             return true
@@ -80,8 +79,7 @@ local function make_phydef_debuff_case(name, mp_cost, phydef_delta, dispel_name,
             end
 
             state.expected_mp_dispel = caster:mp() - state.dispel_mp
-            local dispel_result = caster:request(
-                resp.update_internal,
+            local dispel_result = caster:request(resp.update_internal,
                 protocol.spell_cast("TARGET", dispel_slot, "", target:oid(), target:position()),
                 function(p)
                     return p.ch_mp == state.expected_mp_dispel
@@ -126,8 +124,7 @@ local function offset_target_aside(target, state)
 end
 
 local function lure_mob(caster, lure_slot, mob)
-    local lure_ok = caster:request(
-        resp.action,
+    local lure_ok = caster:request(resp.action,
         protocol.spell_cast("TARGET", lure_slot, "", mob.oid, mob.position),
         function(packet)
             return packet.oid == caster:oid()
@@ -137,8 +134,7 @@ end
 
 local function cast_oblivion_on_mob(caster, oblivion_slot, mob, state)
     state.expected_mp = state.expected_mp - OBLIVION_MP
-    local result = caster:request(
-        resp.update_internal,
+    local result = caster:request(resp.update_internal,
         protocol.spell_cast("TARGET", oblivion_slot, "", mob.oid, mob.position),
         function(packet)
             return packet.ch_mp == state.expected_mp
@@ -164,8 +160,7 @@ end
 local function attack_until_mobs_dead(caster, ctx, mob_oids, label)
     local dead = {}
 
-    log("debug", string.format(
-        "[%s] attack_until_mobs_dead begin caster_oid=%s targets=%s",
+    log("debug", string.format("[%s] attack_until_mobs_dead begin caster_oid=%s targets=%s",
         label,
         tostring(caster:oid()),
         table.concat(mob_oids, ",")))
@@ -195,8 +190,7 @@ local function attack_until_mobs_dead(caster, ctx, mob_oids, label)
         end
 
         if loop == 1 or loop % 50 == 0 then
-            log("debug", string.format(
-                "[%s] attack loop=%d alive=%s pos=(%d,%d) direction=BOTTOM",
+            log("debug", string.format("[%s] attack loop=%d alive=%s pos=(%d,%d) direction=BOTTOM",
                 label,
                 loop,
                 table.concat(alive_oids, ","),
@@ -204,8 +198,7 @@ local function attack_until_mobs_dead(caster, ctx, mob_oids, label)
                 caster:position()[2]))
         end
 
-        caster:request(
-            resp.action,
+        caster:request(resp.action,
             protocol.attack(),
             function(packet)
                 return packet.oid == caster:oid() and packet.value == "ATTACK"
@@ -214,8 +207,7 @@ local function attack_until_mobs_dead(caster, ctx, mob_oids, label)
     end
 
     ctx:unhook("die")
-    log("debug", string.format(
-        "[%s] attack_until_mobs_dead timeout after %d loops, dead=%s",
+    log("debug", string.format("[%s] attack_until_mobs_dead timeout after %d loops, dead=%s",
         label,
         ATTACK_MAX_LOOPS,
         table.concat(mob_oids, ",")))
@@ -382,8 +374,7 @@ local CASES = {
 
             local distorted = false
             for _ = 1, 20 do
-                local chat = state.buff_target:request(
-                    resp.chat,
+                local chat = state.buff_target:request(resp.chat,
                     protocol.chat(false, state.poison_probe),
                     function(packet)
                         return packet.oid == state.buff_target:oid() and packet.type == "NORMAL"
@@ -438,8 +429,7 @@ local CASES = {
             end
 
             state.expected_mp_dispel = state.expected_mp - state.dispel_mp
-            local dispel_result = caster:request_on(
-                target,
+            local dispel_result = caster:request_on(target,
                 resp.message,
                 protocol.spell_cast("TARGET", dispel_slot, "", target:oid(), target:position()),
                 function(pkt)
@@ -458,8 +448,7 @@ local CASES = {
             caster:mp(state.expected_mp_dispel)
 
             -- After cleanse, chat message body must match the message sent to server.
-            local clean_chat = state.buff_target:request(
-                resp.chat,
+            local clean_chat = state.buff_target:request(resp.chat,
                 protocol.chat(false, state.poison_probe),
                 function(packet)
                     return packet.oid == state.buff_target:oid()
@@ -517,8 +506,7 @@ local CASES = {
             end
 
             state.expected_mp_recover = caster:mp() - 40
-            local cleared = caster:request(
-                resp.update_cc,
+            local cleared = caster:request(resp.update_cc,
                 protocol.spell_cast("TARGET", recover_slot, "", caster:oid(), caster:position()),
                 function(p)
                     if p.sight == false then
@@ -573,8 +561,7 @@ local CASES = {
                 return false
             end
 
-            local blocked = target:request(
-                resp.position,
+            local blocked = target:request(resp.position,
                 protocol.move("RIGHT", target:oid(), target:position()),
                 function(p)
                     return skill.positions_equal(p.abs, state.original_position)
@@ -592,8 +579,7 @@ local CASES = {
             end
 
             state.expected_mp_dispel = caster:mp() - 30
-            local dispel_result = caster:request(
-                resp.update_internal,
+            local dispel_result = caster:request(resp.update_internal,
                 protocol.spell_cast("TARGET", dispel_slot, "", target:oid(), target:position()),
                 function(p)
                     return p.ch_mp == state.expected_mp_dispel
@@ -838,8 +824,7 @@ local CASES = {
                 state.expected_mp = state.expected_mp - LURE_MP
 
                 if cast_oblivion_on_mob(caster, state.oblivion_slot, mob, state) == false then
-                    log("debug", string.format(
-                        "[차폐] 망각 failed mob=%d oid=%s expected_mp=%s actual_mp=%d",
+                    log("debug", string.format("[차폐] 망각 failed mob=%d oid=%s expected_mp=%s actual_mp=%d",
                         i,
                         tostring(mob.oid),
                         tostring(state.expected_mp),
@@ -851,8 +836,7 @@ local CASES = {
             caster:sleep(COVER_WAIT_MS)
 
             if caster:hp() ~= state.caster_hp_before then
-                log("debug", string.format(
-                    "[차폐] caster hp changed before=%d after=%d",
+                log("debug", string.format("[차폐] caster hp changed before=%d after=%d",
                     state.caster_hp_before,
                     caster:hp()))
                 return finish_cover_oblivion_test(caster, target, state, false)
@@ -1221,8 +1205,7 @@ local CASES = {
                 return false
             end
 
-            local spawn = caster:request(
-                resp.update,
+            local spawn = caster:request(resp.update,
                 protocol.chat(false, "/몬스터범위생성 초급유령 1"),
                 function(packet)
                     return packet.object_count == 4
@@ -1233,8 +1216,7 @@ local CASES = {
 
             for i = 1, spawn.object_count do
                 local mob = spawn.objects_data[i]
-                local lure_ok = caster:request(
-                    resp.action,
+                local lure_ok = caster:request(resp.action,
                     protocol.spell_cast("TARGET", state.lure_slot, "", mob.oid, { mob.x, mob.y }),
                     function(packet)
                         return packet.oid == caster:oid()

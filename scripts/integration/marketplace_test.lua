@@ -123,10 +123,8 @@ local function dump_dialog(bot, label, packet)
         end
         items = table.concat(parts, ",")
     end
-    progress(
-        bot,
-        string.format(
-            "DIALOG[%s] type=%s msg=%q lists=%q slots=[%s] items=[%s]",
+    progress(bot,
+        string.format("DIALOG[%s] type=%s msg=%q lists=%q slots=[%s] items=[%s]",
             label,
             tostring(packet.type),
             tostring(packet.message),
@@ -245,10 +243,8 @@ local function list_slot_for_item(bot, item_name, slot_packet)
         end
     end
 
-    progress(
-        bot,
-        string.format(
-            "list_slot_for_item item=%s invent_0=%s dialog_slots_1based=[%s]",
+    progress(bot,
+        string.format("list_slot_for_item item=%s invent_0=%s dialog_slots_1based=[%s]",
             item_name,
             tostring(invent_0),
             table.concat(dialog_slots_1based, ",")
@@ -310,8 +306,7 @@ local function receive_storage(bot, title)
         local detail, err = open_storage_entry_detail(bot, title)
         if detail == nil then
             last_err = err
-            progress(
-                bot,
+            progress(bot,
                 string.format("receive_storage open failed attempt=%d title=%s err=%s", attempt, title, tostring(err))
             )
             close_marketplace_menu(bot)
@@ -356,10 +351,8 @@ end
 -- options.confirm_only sends the YES without waiting for the result and returns "".
 local function list_item_flow(bot, item_name, count, price, options)
     options = options or {}
-    progress(
-        bot,
-        string.format(
-            "list_item_flow start item=%s count=%s price=%s money=%s invent=%s",
+    progress(bot,
+        string.format("list_item_flow start item=%s count=%s price=%s money=%s invent=%s",
             item_name,
             tostring(count),
             tostring(price),
@@ -609,10 +602,8 @@ end
 local function purchase_selected_item(bot, item_name, purchase_count, listing_count)
     listing_count = listing_count or 1
     local need_count_input = purchase_count ~= nil and purchase_count > 1
-    progress(
-        bot,
-        string.format(
-            "purchase_selected_item item=%s count=%s listings=%d money=%s",
+    progress(bot,
+        string.format("purchase_selected_item item=%s count=%s listings=%d money=%s",
             item_name,
             tostring(purchase_count),
             listing_count,
@@ -662,8 +653,7 @@ local function purchase_selected_item(bot, item_name, purchase_count, listing_co
     if packet.type == "input" then
         progress(bot, "purchase send count=" .. tostring(purchase_count))
         if purchase_count > 1 then
-            packet = bot:request_dialog(
-                protocol.dialog("INPUT", 0, tostring(purchase_count), 0, 0, "", "NEXT"),
+            packet = bot:request_dialog(protocol.dialog("INPUT", 0, tostring(purchase_count), 0, 0, "", "NEXT"),
                 function(p)
                     return p.type == "pursuit"
                 end
@@ -677,8 +667,7 @@ local function purchase_selected_item(bot, item_name, purchase_count, listing_co
                 return p.type == "normal" and p.message ~= nil
             end)
         else
-            packet = bot:request_dialog_ext(
-                protocol.dialog("INPUT", 0, tostring(purchase_count), 0, 0, "", "NEXT"),
+            packet = bot:request_dialog_ext(protocol.dialog("INPUT", 0, tostring(purchase_count), 0, 0, "", "NEXT"),
                 function(p)
                     return p.type == "normal"
                 end
@@ -836,8 +825,7 @@ end
 local function wait_purchase_released(ctx, bot, step)
     return lib.wait.settle(ctx, function()
         return bot:money() == WEAPON_LIST_PRICE + 1000
-            and script_step.run_script(
-                bot,
+            and script_step.run_script(bot,
                 "test/integration",
                 "verify_money_released",
                 step,
@@ -931,10 +919,8 @@ local function wait_item_deducted(ctx, bot, item_name, expected_money)
     local deducted = lib.wait.settle(ctx, function()
         return bot:has_item_by_name(item_name) == false and bot:money() == expected_money
     end, function(attempt)
-        progress(
-            bot,
-            string.format(
-                "deduct not settled yet attempt=%d has_item=%s money=%d expected=%d",
+        progress(bot,
+            string.format("deduct not settled yet attempt=%d has_item=%s money=%d expected=%d",
                 attempt,
                 tostring(bot:has_item_by_name(item_name)),
                 bot:money(),
@@ -946,8 +932,7 @@ local function wait_item_deducted(ctx, bot, item_name, expected_money)
         return true, nil
     end
     return false,
-        string.format(
-            "escrow not deducted has_item=%s money=%d expected=%d",
+        string.format("escrow not deducted has_item=%s money=%d expected=%d",
             tostring(bot:has_item_by_name(item_name)),
             bot:money(),
             expected_money
@@ -984,8 +969,7 @@ local function combine_sources(bot)
     end
     local packet = bot:request(resp.message, protocol.item_combine(slots), function(p)
         return p.text ~= nil
-            and (
-                p.text:find(MSG_MIX_SUCCESS, 1, true) ~= nil
+            and (p.text:find(MSG_MIX_SUCCESS, 1, true) ~= nil
                 or p.text:find(MSG_MIX_FAILED, 1, true) ~= nil
                 or p.text:find(MSG_INVENTORY_OVERFLOW, 1, true) ~= nil
             )
@@ -1038,8 +1022,7 @@ local function wait_storage_title(ctx, bot, title)
         last_err = err
         return titles ~= nil and count_storage_title(titles, title) > 0
     end, function(attempt)
-        progress(
-            bot,
+        progress(bot,
             string.format("storage entry not arrived yet attempt=%d title=%s err=%s", attempt, title, tostring(last_err))
         )
     end)
@@ -1579,8 +1562,7 @@ test_suite({
                             progress(seller, "FAILED: " .. g_lock_err)
                             return false
                         end
-                        g_lock_ok, g_lock_err =
-                            check_listing_locked(seller, WEAPON_ITEM, listing_fee(1, WEAPON_LIST_PRICE))
+                        g_lock_ok, g_lock_err = check_listing_locked(seller, WEAPON_ITEM, listing_fee(1, WEAPON_LIST_PRICE))
                         if g_lock_ok and g_list_msg ~= nil then
                             g_lock_ok, g_lock_err = false, "list finished before the lock was probed"
                         end
@@ -1607,10 +1589,8 @@ test_suite({
                 return false
             end
             if a:has_item_by_name(WEAPON_ITEM) == false or a:money() ~= fee then
-                progress(
-                    a,
-                    string.format(
-                        "FAILED: escrow display changed has_item=%s money=%d expected=%d",
+                progress(a,
+                    string.format("FAILED: escrow display changed has_item=%s money=%d expected=%d",
                         tostring(a:has_item_by_name(WEAPON_ITEM)),
                         a:money(),
                         fee
@@ -1711,8 +1691,7 @@ test_suite({
                             progress(bot, "FAILED: " .. g_lock_err)
                             return false
                         end
-                        g_lock_ok, g_lock_err =
-                            check_listing_locked(seller, WEAPON_ITEM, listing_fee(1, WEAPON_LIST_PRICE))
+                        g_lock_ok, g_lock_err = check_listing_locked(seller, WEAPON_ITEM, listing_fee(1, WEAPON_LIST_PRICE))
                         if g_lock_ok and g_list_msg ~= nil then
                             g_lock_ok, g_lock_err = false, "list finished before the lock was probed"
                         end
@@ -1806,8 +1785,7 @@ test_suite({
 
             a:chat("/HTTP장애 " .. MARKETPLACE_SERVICE .. " off")
             local released = lib.wait.settle(ctx, function()
-                return script_step.run_script(
-                    a,
+                return script_step.run_script(a,
                     "test/integration",
                     "verify_money_released",
                     "E1_FEE_RELEASED",
@@ -1873,10 +1851,8 @@ test_suite({
                 return false
             end
 
-            progress(
-                b,
-                string.format(
-                    "P2: verify after purchase cache=%d expected<=%d",
+            progress(b,
+                string.format("P2: verify after purchase cache=%d expected<=%d",
                     b:money(),
                     g_pay_amount - WEAPON_LIST_PRICE
                 )
@@ -1952,10 +1928,8 @@ test_suite({
             local purchase_ok = g_purchase_msg ~= nil and g_purchase_msg:find(MSG_PURCHASE_OK, 1, true) ~= nil
             local cancel_ok = g_cancel_msg ~= nil and g_cancel_msg:find(MSG_CANCEL_OK, 1, true) ~= nil
             if purchase_ok == cancel_ok then
-                progress(
-                    a,
-                    string.format(
-                        "FAILED: expected exactly one winner purchase=%s cancel=%s p=%s c=%s",
+                progress(a,
+                    string.format("FAILED: expected exactly one winner purchase=%s cancel=%s p=%s c=%s",
                         tostring(purchase_ok),
                         tostring(cancel_ok),
                         tostring(g_purchase_msg),
@@ -2119,8 +2093,7 @@ test_suite({
 
             if
                 b:money() ~= WEAPON_LIST_PRICE + 1000
-                or script_step.run_script(
-                    b,
+                or script_step.run_script(b,
                     "test/integration",
                     "verify_money_released",
                     "R2_REFUNDED",
@@ -2314,8 +2287,7 @@ test_suite({
 
             local cost = "money=" .. EXCHANGE_COST
             local overflow = BUNDLE_CAPACITY - BUNDLE_PREP_COUNT + 9
-            local ok, detail = script_step.run_script(
-                a,
+            local ok, detail = script_step.run_script(a,
                 "test/integration",
                 "exchange_items",
                 "X1",
@@ -2327,8 +2299,7 @@ test_suite({
                 progress(a, "FAILED: X1 " .. tostring(detail))
                 return false
             end
-            ok, detail = script_step.run_script(
-                a,
+            ok, detail = script_step.run_script(a,
                 "test/integration",
                 "verify_items",
                 "X1_KEPT",
@@ -2341,8 +2312,7 @@ test_suite({
             progress(a, "X1 PASSED")
 
             local fit = BUNDLE_CAPACITY - BUNDLE_PREP_COUNT
-            ok, detail = script_step.run_script(
-                a,
+            ok, detail = script_step.run_script(a,
                 "test/integration",
                 "exchange_items",
                 "X2",
@@ -2354,8 +2324,7 @@ test_suite({
                 progress(a, "FAILED: X2 " .. tostring(detail))
                 return false
             end
-            ok, detail = script_step.run_script(
-                a,
+            ok, detail = script_step.run_script(a,
                 "test/integration",
                 "verify_items",
                 "X2_GRANTED",
@@ -2397,13 +2366,11 @@ test_suite({
                 progress(a, "FAILED: C1 combine not refused msg=" .. tostring(text))
                 return false
             end
-            local ok, detail = script_step.run_script(
-                a,
+            local ok, detail = script_step.run_script(a,
                 "test/integration",
                 "verify_items",
                 "C1_KEPT",
-                string.format(
-                    "%s=1,%s=1,%s=0,%s=0",
+                string.format("%s=1,%s=1,%s=0,%s=0",
                     RECIPE_SOURCES[1],
                     RECIPE_SOURCES[2],
                     RECIPE_SUCCESS,
@@ -2453,8 +2420,7 @@ test_suite({
                 progress(a, "FAILED: C2 combine refused msg=" .. tostring(text))
                 return false
             end
-            local ok, detail = script_step.run_script(
-                a,
+            local ok, detail = script_step.run_script(a,
                 "test/integration",
                 "verify_items",
                 "C2_GRANTED",

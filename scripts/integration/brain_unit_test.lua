@@ -421,8 +421,7 @@ local function spy_house(who, layout, mine, theirs, setup)
     local posted                                    = setup(snap, mate, bound, mobs)
     snap.party                                      = { party.profile(mate, seen, posted) }
     bound.ally                                      = function(asked)
-        return asked == name and mate.world.map == snap.world.map and
-            { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 100 } or nil
+        return asked == name and mate.world.map == snap.world.map and { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 100 } or nil
     end
     local plan_of, vanguard_of, named_of            = party.plan, party.vanguard, party.vanguard_name
     party.plan                                      = function()
@@ -784,8 +783,7 @@ local function as_healer(snap, bound)
     for key, value in pairs(snap) do
         view[key] = value
     end
-    view.self, view.bag, view.spells, view.buffs, view.pace, view.persona =
-        poet.self, poet.bag, poet.spells, poet.buffs, poet.pace, poet.persona
+    view.self, view.bag, view.spells, view.buffs, view.pace, view.persona = poet.self, poet.bag, poet.spells, poet.buffs, poet.pace, poet.persona
     view.world                                                            = world
     view.record                                                           = { memory = { serviced = 0 }, failures = {} }
     view.party                                                            = { {
@@ -865,8 +863,7 @@ local function scene(name, members, options)
         for key, entry in pairs(snap) do
             ready[key] = entry
         end
-        ready.bag       = options.bare and { items = {}, used = 0, capacity = snap.bag.capacity } or
-            driver.stocked(snap.bag.capacity)
+        ready.bag       = options.bare and { items = {}, used = 0, capacity = snap.bag.capacity } or driver.stocked(snap.bag.capacity)
         ready.spells    = driver.versed(snap.spells or {})
         snap            = ready
         local overrides = { grouping = true }
@@ -981,8 +978,7 @@ test_suite {
                         local early    = snapshot.cooling({ now = 11000, buff_left = { ["헬파이어"] = 3000 } }, cooled)
                         local late     = snapshot.cooling({ now = 32000 }, cooled)
                         local formula  = combat.cooled(nil, "백호의희원", 1000)
-                        return early["초혼비무"] == 20000 and early["헬파이어"] == 3000 and late["초혼비무"] == nil and
-                            formula == nil,
+                        return early["초혼비무"] == 20000 and early["헬파이어"] == 3000 and late["초혼비무"] == nil and formula == nil,
                             string.format("early=%s late=%s formula=%s", tostring(early["초혼비무"]),
                                 tostring(late["초혼비무"]), tostring(formula))
                     end),
@@ -1051,8 +1047,7 @@ test_suite {
                         local later       = thirsty(0.2, 5000)
                         local half        = thirsty(0.5, 0)
                         local full        = thirsty(1, 0)
-                        return ready ~= nil and ready > 0 and cast and soon < ready and later < soon and
-                            half ~= nil and half < ready and full == nil,
+                        return ready ~= nil and ready > 0 and cast and soon < ready and later < soon and half ~= nil and half < ready and full == nil,
                             string.format("ready=%s soon=%s later=%s half=%s full=%s cast=%s", tostring(ready),
                                 tostring(soon), tostring(later), tostring(half), tostring(full), tostring(cast))
                     end),
@@ -1103,12 +1098,10 @@ test_suite {
                             snap.world.map, snap.world.x, snap.world.y = floor, 10, 10
                             lead.world.map, lead.world.x, lead.world.y = floor, 11, 10
                             snap.self.mp                               = math.floor((snap.self.max_mp or 0) * mp)
-                            snap.self.hp                               = beside and math.floor(snap.self.max_hp * 0.4) or
-                                snap.self.hp
-                            snap.world.mobs                            = beside and
-                                { mob_named("흉노전사", 10, 11, 7001), mob_named("흉노전사", 9, 10, 7002), mob_named("흉노평민", 10,
-                                    9,
-                                    7003), mob_named("흉노평민", 9, 11, 7004) } or {}
+                            snap.self.hp                               = beside and math.floor(snap.self.max_hp * 0.4) or snap.self.hp
+                            snap.world.mobs                            = beside and { mob_named("흉노전사", 10, 11, 7001), mob_named("흉노전사", 9, 10, 7002), mob_named("흉노평민", 10,
+                                9,
+                                7003), mob_named("흉노평민", 9, 11, 7004) } or {}
                             snap.world.occupied                        = {}
                             snap.buffs                                 = {}
                             for _, learned in ipairs(snap.spells) do
@@ -1148,13 +1141,11 @@ test_suite {
                         local full = picked(1, false)
                         local near = picked(0.01, true)
                         local function charged(seen)
-                            return string.find(seen, "charge", 1, true) ~= nil or
-                                string.find(seen, "refill", 1, true) ~= nil
+                            return string.find(seen, "charge", 1, true) ~= nil or string.find(seen, "refill", 1, true) ~= nil
                         end
-                        return string.find(dry, "REST/", 1, true) ~= nil and charged(dry) and charged(full) == false and
-                            string.find(near, "recharge", 1, true) == nil and
-                            string.find(near, "charge_thirst", 1, true) == nil and
-                            string.find(near, "refill", 1, true) == nil,
+                        return
+                            string.find(dry, "REST/", 1, true) ~= nil and charged(dry) and charged(full) == false and string.find(near, "recharge", 1, true) == nil and
+                            string.find(near, "charge_thirst", 1, true) == nil and string.find(near, "refill", 1, true) == nil,
                             string.format("dry=%s full=%s near=%s", dry, full, near)
                     end),
                     case("a poet whose bar a heal emptied charges before it heals its dying warrior a little at a time", function()
@@ -1198,16 +1189,14 @@ test_suite {
                             snap.group                                 = { snap.self.name, lead.self.name, mate.self
                                 .name }
                             snap.leader                                = lead.self.name
-                            snap.party                                 = { party.profile(lead, seen, nil), party.profile(
-                                mate, seen, nil) }
+                            snap.party                                 = { party.profile(lead, seen, nil), party.profile(mate, seen, nil) }
                             bound.ally                                 = function(name)
                                 for _, member in ipairs({ lead, mate }) do
                                     if member.self.name == name then
                                         return {
                                             oid = name == lead.self.name and 9101 or 9102,
                                             x = member.world.x,
-                                            y =
-                                                member.world.y
+                                            y = member.world.y
                                         }
                                     end
                                 end
@@ -1319,8 +1308,7 @@ test_suite {
                             ok and tostring(chosen and chosen.task) or ("error " .. tostring(chosen)),
                             tostring(ok and chosen and chosen.kind),
                             dest ~= nil and string.format("%s,%s", tostring(dest.x), tostring(dest.y)) or "-")
-                        return ok and chosen ~= nil and chosen.task == "FIELD" and chosen.kind == ACTION.MOVE and
-                            dest ~= nil and beside == false, detail
+                        return ok and chosen ~= nil and chosen.task == "FIELD" and chosen.kind == ACTION.MOVE and dest ~= nil and beside == false, detail
                     end),
                     case("a poet with a full bar beside a 흉노 heals where it stands", function()
                         local first, sight = state("poet4")
@@ -1432,8 +1420,7 @@ test_suite {
                             party.plan = plan_of
                         end
                         local detail = table.concat(out, " || ")
-                        return string.find(detail, "sustain>tend", 1, true) ~= nil and
-                            string.find(detail, "cure_first", 1, true) == nil, detail
+                        return string.find(detail, "sustain>tend", 1, true) ~= nil and string.find(detail, "cure_first", 1, true) == nil, detail
                     end),
                     case("a mage thirsts for 지폭지술 the more the emptier its bar, the mobs' blows about it or not", function()
                         local thirst = require("brain.policies.thirst")
@@ -1513,8 +1500,7 @@ test_suite {
                             snap.group                                 = { mate.self.name, snap.self.name }
                             snap.leader                                = mate.self.name
                             bound.ally                                 = function(name)
-                                return name == mate.self.name and
-                                    { oid = 9001, x = 9, y = 4, percent = math.floor(100 * (1 - lack)) } or nil
+                                return name == mate.self.name and { oid = 9001, x = 9, y = 4, percent = math.floor(100 * (1 - lack)) } or nil
                             end
                             local found                                = aid.offer("heal")(snap, bound)
                             return tostring(found and found.key)
@@ -1614,8 +1600,12 @@ test_suite {
                                 if fought and index == 1 then
                                     snap.record.memory.dealt = {}
                                     for _, oid in ipairs(oids) do
-                                        snap.record.memory.dealt[tostring(oid)] = { damage = 3000000, map = 1576, at =
-                                        snap.now, since = snap.now - 10000 }
+                                        snap.record.memory.dealt[tostring(oid)] = {
+                                            damage = 3000000,
+                                            map = 1576,
+                                            at = snap.now,
+                                            since = snap.now - 10000
+                                        }
                                     end
                                 end
                                 snap.group, snap.leader = group, group[1]
@@ -1675,10 +1665,8 @@ test_suite {
                                     tostring(hurt and hurt.key), tostring(hurt and hurt.oid),
                                     tostring(whole and whole.key),
                                     tostring(whole and whole.oid), tostring(front), table.concat(lines, " ")),
-                                hurt ~= nil and hurt.oid == 9101 and whole ~= nil and whole.oid == 9101 and
-                                front ~= behind.snap.self.name and
-                                rest.safe(behind.snap, behind.bound) >= behind.snap.self.max_hp and
-                                rest.safe(poet.snap, poet.bound) < poet.snap.self.max_hp
+                                hurt ~= nil and hurt.oid == 9101 and whole ~= nil and whole.oid == 9101 and front ~= behind.snap.self.name and
+                                rest.safe(behind.snap, behind.bound) >= behind.snap.self.max_hp and rest.safe(poet.snap, poet.bound) < poet.snap.self.max_hp
                         end)
                         party.plan               = plan_of
                         if ok == false then
@@ -1730,8 +1718,7 @@ test_suite {
                             local function placed(index, posted)
                                 local snap                                 = state(names[index])
                                 snap.world.map, snap.world.x, snap.world.y = 1575, ox + spots[index][1], oy
-                                snap.self.hp                               = math.floor(snap.self.max_hp *
-                                spots[index][2])
+                                snap.self.hp                               = math.floor(snap.self.max_hp * spots[index][2])
                                 snap.world.mobs                            = {}
                                 snap.group, snap.leader                    = group, group[1]
                                 snap.party                                 = {}
@@ -1754,8 +1741,7 @@ test_suite {
                                 posted = next
                             end
                             local found = aid.offer("heal")(placed(2, posted), bound)
-                            return found ~= nil and found.kind == ACTION.MOVE and found.dest ~= nil and
-                            found.dest.x == ox + apart
+                            return found ~= nil and found.kind == ACTION.MOVE and found.dest ~= nil and found.dest.x == ox + apart
                         end
                         local near, far = offered(5), offered(12)
                         return near == false and far == true,
@@ -1775,8 +1761,7 @@ test_suite {
                                 local snap                                 = state(names[index])
                                 local spot                                 = spots[index]
                                 snap.world.map, snap.world.x, snap.world.y = 1576, spot[1], spot[2]
-                                snap.self.hp                               = spot[3] > 1 and spot[3] or
-                                math.floor(snap.self.max_hp * spot[3])
+                                snap.self.hp                               = spot[3] > 1 and spot[3] or math.floor(snap.self.max_hp * spot[3])
                                 snap.world.mobs                            = mobs
                                 snap.group, snap.leader                    = group, group[1]
                                 snap.record.memory.ground                  = "흉노족5-"
@@ -1805,18 +1790,16 @@ test_suite {
                             local found, walked = require("brain.tree").run(require("brain.trees.main"), lead, bound)
                             local action        = found ~= nil and found.action or {}
                             return table.concat(walked or {}, ">"), action.leg ~= nil and action.leg.map or nil,
-                                action.dest ~= nil and
-                                string.format("%s:%s,%s", tostring(action.dest.map), tostring(action.dest.x),
+                                action.dest ~= nil and string.format("%s:%s,%s", tostring(action.dest.map), tostring(action.dest.x),
                                     tostring(action.dest.y)) or ""
                         end
                         local clear, leg, dest = decided({})
                         local sighted          = decided({ mob_named("흉노평민", 26, 34, 501) })
                         spots[1][3]            = 0.23
                         local low              = decided({})
-                        return string.find(clear, "floor_done>hunt>on_ground>next_floor", 1, true) ~= nil and leg == 1577 and
-                            string.find(sighted, "floor_done", 1, true) == nil and
-                            string.find(sighted, "upkeep", 1, true) ~= nil and
-                            string.find(low, "floor_done>hunt>on_ground>next_floor", 1, true) ~= nil,
+                        return
+                            string.find(clear, "floor_done>hunt>on_ground>next_floor", 1, true) ~= nil and leg == 1577 and string.find(sighted, "floor_done", 1, true) == nil and
+                            string.find(sighted, "upkeep", 1, true) ~= nil and string.find(low, "floor_done>hunt>on_ground>next_floor", 1, true) ~= nil,
                             string.format("clear=%s leg=%s dest=%s sighted=%s low=%s", clear, tostring(leg), dest,
                                 sighted, low)
                     end),
@@ -1863,9 +1846,7 @@ test_suite {
                         lead.gap            = nil
                         local action        = found ~= nil and found.action or {}
                         local path          = table.concat(walked or {}, ">") .. ">" .. tostring(found and found.via)
-                        return action.kind == ACTION.MOVE and string.find(path, "onward", 1, true) ~= nil and
-                            action.dest ~= nil and
-                            (action.dest.steps or 0) > 0,
+                        return action.kind == ACTION.MOVE and string.find(path, "onward", 1, true) ~= nil and action.dest ~= nil and (action.dest.steps or 0) > 0,
                             string.format("path=%s kind=%s steps=%s", path, tostring(action.kind),
                                 tostring(action.dest and action.dest.steps))
                     end),
@@ -1897,7 +1878,7 @@ test_suite {
                             if crewed then
                                 snap.group, snap.leader = { w.self.name, p1.self.name, snap.self.name }, w.self.name
                                 p1.group, p1.leader, w.group, w.leader = snap.group, snap.leader, snap.group, snap
-                                .leader
+                                    .leader
                                 for _, each in ipairs({ p1, w }) do
                                     each.record.memory.ground, each.record.memory.commit = "흉노족5-", "흉노족5-"
                                 end
@@ -1907,12 +1888,10 @@ test_suite {
                             local last, through = require("brain.tree").run(require("brain.trees.restore").recuperate,
                                 snap, bound)
                             return table.concat(walked or {}, ">") ..
-                                ">" .. tostring(found and found.via) .. " | last=" ..
-                                table.concat(through or {}, ">") .. ">" .. tostring(last and last.via)
+                                ">" .. tostring(found and found.via) .. " | last=" .. table.concat(through or {}, ">") .. ">" .. tostring(last and last.via)
                         end
                         local crewed, alone = decided(true), decided(false)
-                        return string.find(crewed, "to_shrine", 1, true) == nil and
-                            string.find(alone, "to_shrine", 1, true) ~= nil,
+                        return string.find(crewed, "to_shrine", 1, true) == nil and string.find(alone, "to_shrine", 1, true) ~= nil,
                             string.format("crewed=%s alone=%s", crewed, alone)
                     end),
                     case("a 진선 counts its own heal as help though its crew beside it heals more, as a healer is healed by the others only in danger, and a 검성 beside the same crew does not", function()
@@ -1931,9 +1910,8 @@ test_suite {
                             snap.group, snap.leader                    = { snap.self.name, p1.self.name, p2.self.name },
                                 snap.self.name
                             p1.group, p1.leader, p2.group, p2.leader   = snap.group, snap.leader, snap.group, snap
-                            .leader
-                            snap.party                                 = { party.profile(p1, bound, nil), party.profile(
-                            p2, bound, nil) }
+                                .leader
+                            snap.party                                 = { party.profile(p1, bound, nil), party.profile(p2, bound, nil) }
                             local crew                                 = require("brain.policies.escort").present(snap,
                                 bound)
                             local cure                                 = require("brain.policies.recovery").mending(snap,
@@ -2004,8 +1982,7 @@ test_suite {
                             return table.concat(walked or {}, ">") .. ">" .. tostring(found and found.via)
                         end
                         local fed, bare, alone = decided(true, true), decided(true, false), decided(false, false)
-                        return string.find(fed, "cure", 1, true) == nil and string.find(bare, "cure", 1, true) == nil and
-                            string.find(alone, "cure", 1, true) ~= nil,
+                        return string.find(fed, "cure", 1, true) == nil and string.find(bare, "cure", 1, true) == nil and string.find(alone, "cure", 1, true) ~= nil,
                             string.format("fed=%s bare=%s alone=%s", fed, bare, alone)
                     end),
                     case("a crew sweeps a ground alike whether or not its heals are on their delays right now", function()
@@ -2074,11 +2051,10 @@ test_suite {
                         }
                         combat.cover(warrior)
                         local shielded, open = table.unpack(warrior.world.mobs)
-                        local halved         = combat.strike(warrior, bound, shielded) /
-                            combat.strike(warrior, bound, open)
-                        return near.rate == 2 and corner.rate == 2 and far.rate == nil and struck / plain > 1.9 and
-                            combat.buffs(poet).skill == 2 and shielded.derate == 2 and open.derate == nil and
-                            math.abs(halved - 0.5) < 0.01,
+                        local halved         = combat.strike(warrior, bound, shielded) / combat.strike(warrior, bound, open)
+                        return
+                            near.rate == 2 and corner.rate == 2 and far.rate == nil and struck / plain > 1.9 and combat.buffs(poet).skill == 2 and shielded.derate == 2 and
+                            open.derate == nil and math.abs(halved - 0.5) < 0.01,
                             string.format("rates=%s/%s/%s blows=%.0f/%.0f skill=%s derates=%s/%s halved=%.3f",
                                 tostring(near.rate), tostring(corner.rate), tostring(far.rate), struck, plain,
                                 tostring(combat.buffs(poet).skill), tostring(shielded.derate), tostring(open.derate),
@@ -2102,8 +2078,7 @@ test_suite {
                             snap.group                                 = { mate.self.name, snap.self.name }
                             snap.leader                                = mate.self.name
                             bound.ally                                 = function(name)
-                                return name == mate.self.name and { oid = 9001, x = x, y = y - 1, percent = ratio * 100 } or
-                                    nil
+                                return name == mate.self.name and { oid = 9001, x = x, y = y - 1, percent = ratio * 100 } or nil
                             end
                             local spots                                = { { 1, -1 }, { -1, -1 }, { 0, -2 } }
                             for index = 1, crowd do
@@ -2121,8 +2096,7 @@ test_suite {
                         local hunting, sent = weighed(1, 0, true)
                         local hurt          = weighed(0.3, 3, false)
                         local dying, push   = weighed(0.1, 3, false)
-                        return idle == "nil" and hunting == "파력무참" and hurt == "신령지익" and dying == "신령지익" and
-                            push <= sent,
+                        return idle == "nil" and hunting == "파력무참" and hurt == "신령지익" and dying == "신령지익" and push <= sent,
                             string.format("idle=%s hunting=%s hurt=%s dying=%s power=%.0f/%.0f", idle, hunting, hurt,
                                 dying,
                                 sent, push)
@@ -2220,9 +2194,9 @@ test_suite {
                         local bare, plain    = poet(300, 8696, 4, { ["금강불체"] = { tries = 9, hits = 9 } })
                         unhealed(bare)
                         local guarded = require("brain.tree").run(main, bare, plain)
-                        return worth > 0 and cast ~= nil and cast.roll == "금강불체" and idle < 0 and
-                            guard.cast(short, few) == nil and held > worth and found ~= nil and found.name == "REST" and
-                            guarded ~= nil and guarded.name == "GUARD",
+                        return
+                            worth > 0 and cast ~= nil and cast.roll == "금강불체" and idle < 0 and guard.cast(short, few) == nil and held > worth and found ~= nil and
+                            found.name == "REST" and guarded ~= nil and guarded.name == "GUARD",
                             string.format("worth=%.0f cast=%s idle=%.0f short=%s sure=%.0f healed=%s bare=%s", worth,
                                 tostring(cast and cast.roll), idle, tostring(guard.cast(short, few) ~= nil), held,
                                 tostring(found and found.name), tostring(guarded and guarded.name))
@@ -2242,8 +2216,7 @@ test_suite {
                         local held        = combat.pressure(long, long, window)
                         local closing     = combat.pressure(ending, ending, window)
                         local open        = combat.pressure(bare, bare, window)
-                        return battle.burst(long) == 0 and held == 0 and closing > 0 and closing < open and
-                            guard.cast(long, bound) == nil and battle.burst(bare) > 0,
+                        return battle.burst(long) == 0 and held == 0 and closing > 0 and closing < open and guard.cast(long, bound) == nil and battle.burst(bare) > 0,
                             string.format("burst=%.0f/%.0f pressure=%.0f/%.0f/%.0f cast=%s", battle.burst(long),
                                 battle.burst(bare), held, closing, open, tostring(guard.cast(long, bound) ~= nil))
                     end),
@@ -2274,8 +2247,8 @@ test_suite {
                         local walked      = pile ~= nil and loot.walked(snap, bound) or nil
                         local dry, plain  = rogue(0)
                         local none        = loot.pile(dry, plain)
-                        return pile ~= nil and seize ~= nil and seize.face.x == 11 and seize.face.y == 10 and
-                            seize.looted == 1 and seized ~= nil and seized > 0 and walked == -math.huge and none == nil,
+                        return pile ~= nil and seize ~= nil and seize.face.x == 11 and seize.face.y == 10 and seize.looted == 1 and seized ~= nil and seized > 0 and
+                            walked == -math.huge and none == nil,
                             string.format("pile=%s seize=%s seized=%s walked=%s dry=%s", tostring(pile ~= nil),
                                 tostring(seize ~= nil), tostring(seized), tostring(walked), tostring(none ~= nil))
                     end),
@@ -2306,8 +2279,7 @@ test_suite {
                         local crowd, held = scene(true)
                         local risky       = raise.cast(crowd, held)
                         local peril       = risky ~= nil and raise.raised(crowd, held, risky) or nil
-                        return cast ~= nil and cast.oid == 9100 and worth ~= nil and worth > 0 and peril ~= nil and
-                            peril < worth,
+                        return cast ~= nil and cast.oid == 9100 and worth ~= nil and worth > 0 and peril ~= nil and peril < worth,
                             string.format("cast=%s worth=%s crowded=%s", tostring(cast and cast.oid), tostring(worth),
                                 tostring(peril))
                     end),
@@ -2320,8 +2292,12 @@ test_suite {
                             mate.world.map, mate.world.x, mate.world.y = 1576, 14, 17
                             local profile                              = party.profile(mate, bound, nil)
                             profile.self.ghost                         = true
-                            profile.fallen                             = { map = 1576, x = 14, y = 17, at = snap.now -
-                            1000 }
+                            profile.fallen                             = {
+                                map = 1576,
+                                x = 14,
+                                y = 17,
+                                at = snap.now - 1000
+                            }
                             snap.party                                 = { profile }
                             snap.group, snap.leader                    = { snap.self.name, mate.self.name },
                                 mate.self.name
@@ -2350,20 +2326,22 @@ test_suite {
                             mate.world.map, mate.world.x, mate.world.y = 1576, 30, 30
                             local profile                              = party.profile(mate, bound, nil)
                             profile.self.ghost                         = true
-                            profile.fallen                             = { map = 1576, x = 30, y = 30, at = snap.now -
-                            1000 }
+                            profile.fallen                             = {
+                                map = 1576,
+                                x = 30,
+                                y = 30,
+                                at = snap.now - 1000
+                            }
                             snap.party                                 = { profile }
                             snap.group, snap.leader                    = { snap.self.name, mate.self.name },
                                 mate.self.name
                             bound.ally                                 = function(name)
                                 return name == mate.self.name and { oid = 9100, x = 30, y = 30, percent = 0 } or nil
                             end
-                            snap.world.mobs                            = { mob_named("흉노전사", 31, 30, 9201), mob_named(
-                            "흉노평민", 30, 29, 9202) }
+                            snap.world.mobs                            = { mob_named("흉노전사", 31, 30, 9201), mob_named("흉노평민", 30, 29, 9202) }
                             snap.record.memory.dealt                   = {}
                             for index = 1, struck do
-                                snap.record.memory.dealt[tostring(9200 + index)] =
-                                { damage = 50000, map = 1576, at = snap.now, since = snap.now - 5000 }
+                                snap.record.memory.dealt[tostring(9200 + index)] = { damage = 50000, map = 1576, at = snap.now, since = snap.now - 5000 }
                             end
                             local cast = raise.cast(snap, bound)
                             return cast ~= nil and raise.raised(snap, bound, cast) or -1
@@ -2381,8 +2359,12 @@ test_suite {
                             mate.world.map, mate.world.x, mate.world.y           = 1575, ox, oy
                             local profile                                        = party.profile(mate, bound, nil)
                             profile.self.ghost                                   = true
-                            profile.fallen                                       = { map = 1575, x = ox, y = oy, at =
-                            snap.now - 1000 }
+                            profile.fallen                                       = {
+                                map = 1575,
+                                x = ox,
+                                y = oy,
+                                at = snap.now - 1000
+                            }
                             snap.party                                           = { profile }
                             snap.group, snap.leader                              = { snap.self.name, mate.self.name },
                                 mate.self.name
@@ -2394,8 +2376,7 @@ test_suite {
                                 mob_named("흉노평민", ox - 1, oy, 9202) }
                             snap.record.memory.dealt                             = {}
                             for index = 1, struck do
-                                snap.record.memory.dealt[tostring(9200 + index)] =
-                                { damage = 50000, map = 1575, at = snap.now, since = snap.now - 5000 }
+                                snap.record.memory.dealt[tostring(9200 + index)] = { damage = 50000, map = 1575, at = snap.now, since = snap.now - 5000 }
                             end
                             local found, walked = require("brain.tree").run(require("brain.trees.main"), snap, bound)
                             local raise         = require("brain.policies.raise")
@@ -2406,12 +2387,10 @@ test_suite {
                         local one, strike, held     = scene(1, 2)
                         local near, step, _, ox, oy = scene(2, 2)
                         local all                   = scene(2, 3)
-                        local off                   = step.dest ~= nil and
-                        math.abs(step.dest.x - ox) + math.abs(step.dest.y - oy) or -1
-                        return string.find(one, "claim_corpse", 1, true) ~= nil and strike.oid == 9202 and held <= 0 and
-                            string.find(near, "make_room", 1, true) ~= nil and step.kind == ACTION.MOVE and off >= 3 and
-                            string.find(all, "claim_corpse", 1, true) == nil and
-                            string.find(all, "make_room", 1, true) == nil,
+                        local off                   = step.dest ~= nil and math.abs(step.dest.x - ox) + math.abs(step.dest.y - oy) or -1
+                        return
+                            string.find(one, "claim_corpse", 1, true) ~= nil and strike.oid == 9202 and held <= 0 and string.find(near, "make_room", 1, true) ~= nil and
+                            step.kind == ACTION.MOVE and off >= 3 and string.find(all, "claim_corpse", 1, true) == nil and string.find(all, "make_room", 1, true) == nil,
                             string.format("one=%s oid=%s held=%.0f near=%s off=%d all=%s", one, tostring(strike.oid),
                                 held, near, off, all)
                     end),
@@ -2461,8 +2440,7 @@ test_suite {
                             snap.self.ghost                            = true
                             snap.record.death                          = { map = 494, x = 10, y = 10, age = waited, left = 1000, money = 0, items = {} }
                             local profile                              = party.profile(mate, bound, nil)
-                            profile.raising                            = refused and
-                                { name = snap.self.name, at = snap.now, refused = true } or
+                            profile.raising                            = refused and { name = snap.self.name, at = snap.now, refused = true } or
                                 { name = snap.self.name, at = snap.now, eta = 2000 }
                             snap.party                                 = { profile }
                             snap.group, snap.leader                    = { snap.self.name, mate.self.name },
@@ -2472,8 +2450,7 @@ test_suite {
                         local early, shrine = ghost(1, false)
                         local late          = ghost(shrine + 10, false)
                         local refused       = ghost(1, true)
-                        return shrine > 3 and early ~= nil and early.kind == ACTION.HOLD and late ~= nil and
-                            late.kind == ACTION.HOLD and refused == nil,
+                        return shrine > 3 and early ~= nil and early.kind == ACTION.HOLD and late ~= nil and late.kind == ACTION.HOLD and refused == nil,
                             string.format("shrine=%.1f early=%s late=%s refused=%s", shrine,
                                 tostring(early and early.kind),
                                 tostring(late and late.kind), tostring(refused and refused.kind))
@@ -2498,8 +2475,7 @@ test_suite {
                         local _, back = answer(1)
                         local early   = answer(1)
                         local late    = answer(back + 10)
-                        return back > 3 and early ~= nil and early.refused == nil and early.eta ~= nil and late ~= nil and
-                            late.refused == true and late.eta == nil,
+                        return back > 3 and early ~= nil and early.refused == nil and early.eta ~= nil and late ~= nil and late.refused == true and late.eta == nil,
                             string.format("back=%.1f early=%s/%s late=%s/%s", back, tostring(early and early.eta),
                                 tostring(early and early.refused), tostring(late and late.eta),
                                 tostring(late and late.refused))
@@ -2516,8 +2492,7 @@ test_suite {
                             snap.self.hp                               = 0
                             snap.record.death                          = { map = 494, x = 10, y = 10, age = 0.1, left = 1000, money = 0, items = {} }
                             local profile                              = party.profile(mate, bound, nil)
-                            profile.raising                            = refused and
-                            { name = snap.self.name, at = snap.now, refused = true } or nil
+                            profile.raising                            = refused and { name = snap.self.name, at = snap.now, refused = true } or nil
                             snap.party                                 = { profile }
                             snap.group, snap.leader                    = { snap.self.name, mate.self.name },
                                 mate.self.name
@@ -2553,21 +2528,19 @@ test_suite {
                                 snap.self.name
                             other.group, other.leader                            = snap.group, snap.leader
                             snap.record.memory.ground, snap.record.memory.commit = "부여비밀세작의집", "부여비밀세작의집"
-                            snap.party                                           = mate ~= nil and
-                            { party.profile(other, bound, nil) } or {}
+                            snap.party                                           = mate ~= nil and { party.profile(other, bound, nil) } or {}
                             if mate == nil then
                                 snap.group, snap.leader = {}, nil
                             end
                             local found, walked = require("brain.tree").run(require("brain.trees.main"), snap, bound)
-                            return table.concat(walked or {}, ">") ..
-                                ">" .. tostring(found and found.via) .. ":" .. tostring(found and found.name),
+                            return table.concat(walked or {}, ">") .. ">" .. tostring(found and found.via) .. ":" .. tostring(found and found.name),
                                 require("brain.policies.raise").covered(snap, bound)
                         end
                         local poet, dry    = path("poet99", 300), path("poet99", 299)
                         local behind, near = path("poet99", 300, 242)
                         local _, away      = path("poet99", 300, 3)
-                        return string.find(poet, "flee", 1, true) == nil and string.find(dry, "flee", 1, true) ~= nil and
-                            string.find(behind, "flee", 1, true) == nil and near == true and away == false,
+                        return string.find(poet, "flee", 1, true) == nil and string.find(dry, "flee", 1, true) ~= nil and string.find(behind, "flee", 1, true) == nil and
+                            near == true and away == false,
                             string.format("poet=%s dry=%s behind=%s near=%s away=%s", poet, dry, behind, tostring(near),
                                 tostring(away))
                     end),
@@ -2603,11 +2576,9 @@ test_suite {
                             p1.group, p1.leader                                  = snap.group, snap.leader
                             snap.record.memory.ground, snap.record.memory.commit = "흉노족5-", "흉노족5-"
                             snap.party                                           = { party.profile(p1, bound, nil) }
-                            local found, walked                                  = require("brain.tree").run(
-                            require("brain.trees.main"), snap, bound)
+                            local found, walked                                  = require("brain.tree").run(require("brain.trees.main"), snap, bound)
                             snap.gap                                             = { span = 1000, casting = true }
-                            local spare                                          = require("brain.tree").run(
-                            require("brain.trees.gap"), snap, bound)
+                            local spare                                          = require("brain.tree").run(require("brain.trees.gap"), snap, bound)
                             snap.gap                                             = nil
                             local best, guard                                    = nil, -math.huge
                             for _, name in ipairs(worn) do
@@ -2625,9 +2596,9 @@ test_suite {
                         local first, picked        = raised(near, true)
                         local clear, worn, _, best = raised(far, false)
                         local beset, held, gapped  = raised(near, false)
-                        return string.find(first, "pick_corpse", 1, true) ~= nil and picked.kind == ACTION.PICK and
-                            string.find(clear, "wear_lost", 1, true) ~= nil and worn.item == best and
-                            string.find(beset, "wear_lost", 1, true) == nil and gapped.kind == ACTION.EQUIP,
+                        return
+                            string.find(first, "pick_corpse", 1, true) ~= nil and picked.kind == ACTION.PICK and string.find(clear, "wear_lost", 1, true) ~= nil and
+                            worn.item == best and string.find(beset, "wear_lost", 1, true) == nil and gapped.kind == ACTION.EQUIP,
                             string.format("first=%s clear=%s/%s best=%s beset=%s gap=%s/%s", first, clear,
                                 tostring(worn.item), tostring(best),
                                 beset, tostring(gapped.kind), tostring(gapped.item))
@@ -2639,8 +2610,7 @@ test_suite {
                             snap.world.map, snap.world.x, snap.world.y           = 1576, 16, 34
                             p1.world.map, p1.world.x, p1.world.y                 = 1576, 20, 34
                             snap.self.hp                                         = hp
-                            snap.record.death                                    = death and
-                            { map = 1576, x = 16, y = 34, age = 20, left = 1000, money = 0, items = {} } or nil
+                            snap.record.death                                    = death and { map = 1576, x = 16, y = 34, age = 20, left = 1000, money = 0, items = {} } or nil
                             snap.record.memory.rising                            = true
                             snap.world.mobs                                      = { mob_named("흉노전사", 17, 34, 981),
                                 mob_named("흉노평민", 18, 36, 982) }
@@ -2652,17 +2622,17 @@ test_suite {
                             local raise                                          = require("brain.policies.raise")
                             local rising                                         = raise.rising(snap, bound)
                             snap.record.memory.rising                            = rising
-                            local found, walked                                  = require("brain.tree").run(
-                            require("brain.trees.main"), snap, bound)
+                            local found, walked                                  = require("brain.tree").run(require("brain.trees.main"), snap, bound)
                             return table.concat(walked or {}, ">") .. ">" .. tostring(found and found.via),
                                 found and found.action or {}
                         end
                         local fresh, held   = raised(50, true)
                         local picked, still = raised(50, false)
                         local hale, struck  = raised(1300000, false)
-                        return held.kind ~= ACTION.ATTACK and still.kind ~= ACTION.ATTACK and
-                            (string.find(picked, "risen", 1, true) ~= nil or string.find(picked, "frail", 1, true) ~= nil) and
-                            string.find(hale, "risen", 1, true) == nil and string.find(hale, "frail", 1, true) == nil,
+                        return
+                            held.kind ~= ACTION.ATTACK and still.kind ~= ACTION.ATTACK and
+                            (string.find(picked, "risen", 1, true) ~= nil or string.find(picked, "frail", 1, true) ~= nil) and string.find(hale, "risen", 1, true) == nil and
+                            string.find(hale, "frail", 1, true) == nil,
                             string.format("fresh=%s/%s picked=%s/%s hale=%s/%s", fresh, tostring(held.kind), picked,
                                 tostring(still.kind), hale,
                                 tostring(struck.kind))
@@ -2683,17 +2653,19 @@ test_suite {
                                 if stands == false or index == 2 then
                                     profile.self.ghost = true
                                     profile.self.hp    = 0
-                                    profile.fallen     = { map = 1575, x = ox + 3 * index, y = oy + 3, at = snap.now -
-                                    1000 }
+                                    profile.fallen     = {
+                                        map = 1575,
+                                        x = ox + 3 * index,
+                                        y = oy + 3,
+                                        at = snap.now - 1000
+                                    }
                                 end
                                 table.insert(snap.party, profile)
                                 table.insert(names, mate.self.name)
                             end
                             snap.group, snap.leader = names, snap.self.name
                             snap.record.memory.ground, snap.record.memory.commit = "흉노족5-", "흉노족5-"
-                            snap.world.mobs = beside and
-                                { mob_named("흉노전사", ox + 1, oy, 961), mob_named("흉노평민", ox, oy + 1, 962) } or
-                                { mob_named("흉노전사", ox + 6, oy, 961) }
+                            snap.world.mobs = beside and { mob_named("흉노전사", ox + 1, oy, 961), mob_named("흉노평민", ox, oy + 1, 962) } or { mob_named("흉노전사", ox + 6, oy, 961) }
                             if beside then
                                 snap.self.struck = 100
                                 snap.record.memory.struck = { ["961"] = snap.now, ["962"] = snap.now }
@@ -2704,9 +2676,9 @@ test_suite {
                         local beset, step  = scene(true, false)
                         local quiet, hold  = scene(false, false)
                         local helped, with = scene(true, true)
-                        return string.find(beset, "orphaned", 1, true) ~= nil and step.kind ~= ACTION.ATTACK and
-                            string.find(quiet, "await_healers", 1, true) ~= nil and hold.kind == ACTION.HOLD and
-                            string.find(helped, "orphaned", 1, true) == nil,
+                        return
+                            string.find(beset, "orphaned", 1, true) ~= nil and step.kind ~= ACTION.ATTACK and string.find(quiet, "await_healers", 1, true) ~= nil and
+                            hold.kind == ACTION.HOLD and string.find(helped, "orphaned", 1, true) == nil,
                             string.format("beset=%s/%s quiet=%s/%s helped=%s/%s", beset, tostring(step.kind), quiet,
                                 tostring(hold.kind), helped,
                                 tostring(with.kind))
@@ -2765,10 +2737,9 @@ test_suite {
                         local alone     = scene(apart, far, 1)
                         local behind    = scene(near, far, 2)
                         local close     = scene(near, { ox + 4, oy }, 2)
-                        return string.find(led, "to_corpse", 1, true) ~= nil and dest.x == far[1] and dest.y == far[2] and
-                            string.find(alone, "to_corpse", 1, true) == nil and
-                            string.find(behind, "go_back", 1, true) == nil and
-                            string.find(close, "go_back", 1, true) ~= nil,
+                        return
+                            string.find(led, "to_corpse", 1, true) ~= nil and dest.x == far[1] and dest.y == far[2] and string.find(alone, "to_corpse", 1, true) == nil and
+                            string.find(behind, "go_back", 1, true) == nil and string.find(close, "go_back", 1, true) ~= nil,
                             string.format("led=%s dest=%s,%s alone=%s behind=%s close=%s", led, tostring(dest.x),
                                 tostring(dest.y), alone, behind, close)
                     end),
@@ -2802,8 +2773,7 @@ test_suite {
                             snap.record.memory.ground, snap.record.memory.commit = "흉노족5-", "흉노족5-"
                             w.record.memory.ground, w.record.memory.commit       = "흉노족5-", "흉노족5-"
                             snap.party                                           = { party.profile(w, bound, nil) }
-                            local found, walked                                  = require("brain.tree").run(
-                            require("brain.trees.main"), snap, bound)
+                            local found, walked                                  = require("brain.tree").run(require("brain.trees.main"), snap, bound)
                             return table.concat(walked or {}, ">") .. ">" .. tostring(found and found.via)
                         end
                         local able, none = path(339780), path(339780, false)
@@ -2836,11 +2806,9 @@ test_suite {
                             bound.ally                                           = function(name)
                                 return name == mate.self.name and { oid = 9001, x = 3, y = 13, percent = 10 } or nil
                             end
-                            local found, walked                                  = require("brain.tree").run(
-                            require("brain.trees.main"), snap, bound)
+                            local found, walked                                  = require("brain.tree").run(require("brain.trees.main"), snap, bound)
                             local action                                         = found ~= nil and found.action or {}
-                            local path                                           = table.concat(walked or {}, ">") ..
-                            ">" .. tostring(found and found.via)
+                            local path                                           = table.concat(walked or {}, ">") .. ">" .. tostring(found and found.via)
                             return path, action, snap, bound
                         end
                         local full, act            = raised(math.floor(state("poet99").self.max_mp * 0.76), true)
@@ -2859,12 +2827,11 @@ test_suite {
                         local buried               = raise.rising(ghost, bound)
                         ghost.self.hp              = math.floor(ghost.self.max_hp * 0.9)
                         local stood                = raise.rising(ghost, bound)
-                        return string.find(full, "risen", 1, true) ~= nil and act.oid ~= 9001 and
-                            string.find(short, "risen", 1, true) ~= nil and string.find(short, "charge", 1, true) ~= nil and
-                            string.find(steady, "risen", 1, true) == nil and
-                            fell == true and low == true and up == nil and buried == true and stood == nil,
-                            string.format(
-                                "full=%s oid=%s | short=%s | steady=%s oid=%s | fell=%s low=%s up=%s buried=%s stood=%s",
+                        return
+                            string.find(full, "risen", 1, true) ~= nil and act.oid ~= 9001 and string.find(short, "risen", 1, true) ~= nil and
+                            string.find(short, "charge", 1, true) ~= nil and string.find(steady, "risen", 1, true) == nil and fell == true and low == true and up == nil and
+                            buried == true and stood == nil,
+                            string.format("full=%s oid=%s | short=%s | steady=%s oid=%s | fell=%s low=%s up=%s buried=%s stood=%s",
                                 full, tostring(act.oid), short, steady, tostring(settled.oid), tostring(fell),
                                 tostring(low),
                                 tostring(up), tostring(buried), tostring(stood))
@@ -2893,10 +2860,9 @@ test_suite {
                         bound.ally                                           = function(name)
                             return name == mate.self.name and { oid = 9001, x = 4, y = 16, percent = 50 } or nil
                         end
-                        local found, walked                                  = require("brain.tree").run(
-                        require("brain.trees.main"), snap, bound)
+                        local found, walked                                  = require("brain.tree").run(require("brain.trees.main"), snap, bound)
                         local path                                           = table.concat(walked or {}, ">") ..
-                        ">" .. tostring(found and found.via) .. ":" .. tostring(found and found.name)
+                            ">" .. tostring(found and found.via) .. ":" .. tostring(found and found.name)
                         return string.find(path, "charge", 1, true) ~= nil and string.find(path, "flee", 1, true) == nil,
                             string.format("path=%s key=%s", path, tostring(found and found.action and found.action.key))
                     end),
@@ -2919,9 +2885,7 @@ test_suite {
                         local beside, held, shrine = ghost(true, 1, 1)
                         local _, late              = ghost(true, shrine + 10, 1)
                         local _, dry               = ghost(true, 1, 0)
-                        return clear ~= nil and beside == nil and held ~= nil and held.kind == ACTION.HOLD and
-                            late ~= nil and late.kind == ACTION.HOLD and
-                            dry == nil,
+                        return clear ~= nil and beside == nil and held ~= nil and held.kind == ACTION.HOLD and late ~= nil and late.kind == ACTION.HOLD and dry == nil,
                             string.format("clear=%s idle=%s beside=%s held=%s late=%s dry=%s shrine=%.1f",
                                 tostring(clear ~= nil),
                                 tostring(idle ~= nil), tostring(beside ~= nil), tostring(held and held.kind),
@@ -2987,8 +2951,7 @@ test_suite {
                             snap.self.ghost                            = true
                             snap.record.death                          = { map = 494, x = 10, y = 10, age = 0.1, left = 1000, money = 0, items = {} }
                             local profile                              = party.profile(mate, bound, nil)
-                            profile.raising                            = answer ~= nil and
-                                answer(snap.self.name, snap.now) or nil
+                            profile.raising                            = answer ~= nil and answer(snap.self.name, snap.now) or nil
                             snap.party                                 = { profile }
                             snap.group, snap.leader                    = { snap.self.name, mate.self.name },
                                 mate.self.name
@@ -3127,12 +3090,9 @@ test_suite {
                         end
                         local bare, warded = warrior(false, true), warrior(true, true)
                         local alone, aided = warrior(false, false), warrior(true, false)
-                        local kept         = score.signature(bare, "") == score.signature(warded, "") and
-                            defence(bare) == defence(warded)
-                        local stranger     = score.signature(alone, "") == score.signature(aided, "") and
-                            defence(alone) == defence(aided)
-                        local planned      = defence(bare) < defence(alone) and
-                            score.signature(bare, "") ~= score.signature(alone, "")
+                        local kept         = score.signature(bare, "") == score.signature(warded, "") and defence(bare) == defence(warded)
+                        local stranger     = score.signature(alone, "") == score.signature(aided, "") and defence(alone) == defence(aided)
+                        local planned      = defence(bare) < defence(alone) and score.signature(bare, "") ~= score.signature(alone, "")
                         return kept and stranger and planned,
                             string.format("kept=%s stranger=%s planned=%s defence=%s/%s/%s/%s", tostring(kept),
                                 tostring(stranger), tostring(planned), tostring(defence(bare)), tostring(defence(warded)),
@@ -3298,8 +3258,7 @@ test_suite {
                             return name == mate.self.name and { oid = 9001, x = 9, y = 4, percent = 100 } or nil
                         end
                         local found                                = aid.offer("debuff")(snap, bound)
-                        local kept_                                = found ~= nil and
-                            require("brain.policies.battle").tally({}, found.oid, found, "DONE", 0, 5375) or {}
+                        local kept_                                = found ~= nil and require("brain.policies.battle").tally({}, found.oid, found, "DONE", 0, 5375) or {}
                         local entry                                = kept_[tostring(found ~= nil and found.oid or 0)]
                         return found ~= nil and (found.ticks or 0) > 0 and entry ~= nil and entry.damage == found.ticks,
                             string.format("key=%s ticks=%s posted=%s", tostring(found and found.key),
@@ -3318,10 +3277,8 @@ test_suite {
                         snap.group, snap.leader                    = { snap.self.name, mate.self.name }, snap.self.name
                         local found                                = require("brain.tree").run(together.make_way, snap,
                             bound)
-                        local dest                                 = found ~= nil and found.action ~= nil and
-                            found.action.dest or nil
-                        local door                                 = dest ~= nil and
-                            bound.warp(30, dest.x, dest.y) == true
+                        local dest                                 = found ~= nil and found.action ~= nil and found.action.dest or nil
+                        local door                                 = dest ~= nil and bound.warp(30, dest.x, dest.y) == true
                         return dest ~= nil and door == false,
                             string.format("dest=%s,%s door=%s", tostring(dest and dest.x), tostring(dest and dest.y),
                                 tostring(door))
@@ -3349,8 +3306,7 @@ test_suite {
                         rolls                    = combat.tallied(rolls, "금강불체", false)
                         snap.record.memory.rolls = rolls
                         local seen               = combat.rolled(snap, "금강불체", 0.3)
-                        return math.abs(first - 0.3) < 1e-9 and math.abs(seen - 1.3 / 3) < 1e-9 and
-                            rolls["금강불체"].tries == 2 and rolls["금강불체"].hits == 1,
+                        return math.abs(first - 0.3) < 1e-9 and math.abs(seen - 1.3 / 3) < 1e-9 and rolls["금강불체"].tries == 2 and rolls["금강불체"].hits == 1,
                             string.format("first=%.3f seen=%.3f", first, seen)
                     end),
                     case("at 99 gear has a worth to read and is pending only while it would be walked for", function()
@@ -3391,12 +3347,10 @@ test_suite {
                         memory.joined_crew                = { table.unpack(names) }
                         memory.joined                     = 300
                         local before                      = part.lapped(snap)
-                        local detail                      = string.format(
-                            "errand=%s lapped=%s whole=%s broken=%s late=%s before=%s",
+                        local detail                      = string.format("errand=%s lapped=%s whole=%s broken=%s late=%s before=%s",
                             tostring(errand), tostring(lapped), tostring(whole), tostring(broken), tostring(joined_late),
                             tostring(before))
-                        return errand == false and lapped and whole == false and broken and joined_late == false and
-                            before == false, detail
+                        return errand == false and lapped and whole == false and broken and joined_late == false and before == false, detail
                     end),
                     case("promo3 crews pick grounds and report top ranks", function()
                         local score = require("brain.policies.score")
@@ -3437,15 +3391,13 @@ test_suite {
                                 if rank > 8 then
                                     break
                                 end
-                                local name = entry.candidate ~= nil and entry.candidate.bundle ~= nil and
-                                    entry.candidate.bundle.name or "?"
+                                local name = entry.candidate ~= nil and entry.candidate.bundle ~= nil and entry.candidate.bundle.name or "?"
                                 table.insert(tops, string.format("%d:%s:%.0f/%d", rank, name, entry.rate or 0,
                                     entry.finish or 0))
                             end
                             ok = ok and plan ~= nil
                             local able = score.capability(score.rested(members[1]), bound)
-                            log("debug", string.format(
-                                "[unit] promo3 ground %s pick=%s rate=%.0f floors=%s dens=%.3f dps=%.0f/%.0f burst=%.0f heal=%.0f top=%s",
+                            log("debug", string.format("[unit] promo3 ground %s pick=%s rate=%.0f floors=%s dens=%.3f dps=%.0f/%.0f burst=%.0f heal=%.0f top=%s",
                                 crew[1], tostring(plan and plan.name), plan and plan.rate or -1,
                                 tostring(plan and #plan.floors), plan and plan.density or -1, able.dps.single,
                                 able.dps.melee, able.burst, able.hps.others, table.concat(tops, ",")))
@@ -3454,8 +3406,7 @@ test_suite {
                                 local held = ground.hold(members, bound, name)
                                 local forced = ground.force(members, bound, name)
                                 if held ~= nil then
-                                    table.insert(watched, string.format(
-                                        "%s:hold=%.0f/%df:force=%.0f/%df:peak=%.0f",
+                                    table.insert(watched, string.format("%s:hold=%.0f/%df:force=%.0f/%df:peak=%.0f",
                                         name, held.rate or 0, #held.floors,
                                         forced ~= nil and forced.rate or -1,
                                         forced ~= nil and #forced.floors or 0, held.peak or 0))
@@ -3523,8 +3474,7 @@ test_suite {
                         local near   = aimed(1, 0)
                         local far    = aimed(4, 0)
                         local beside = aimed(4, 0, true)
-                        return near ~= "초혼비무" and near ~= "쇄혼비무" and (far == "초혼비무" or far == "쇄혼비무") and
-                            (beside == "초혼비무" or beside == "쇄혼비무"),
+                        return near ~= "초혼비무" and near ~= "쇄혼비무" and (far == "초혼비무" or far == "쇄혼비무") and (beside == "초혼비무" or beside == "쇄혼비무"),
                             string.format("near=%s far=%s beside=%s", near, far, beside)
                     end),
                     case("a warrior goes by the nearest 초혼비무 tile when the strike there beats walking up", function()
@@ -3575,16 +3525,14 @@ test_suite {
                             end)
                             local tile     = found ~= nil and found.via or nil
                             local approach = found ~= nil and found.choice.approach == true
-                            return tile ~= nil and string.format("%d,%d", tile.x - ox, tile.y - oy) or
-                                (approach and "walk" or tostring(found and found.choice.key))
+                            return tile ~= nil and string.format("%d,%d", tile.x - ox, tile.y - oy) or (approach and "walk" or tostring(found and found.choice.key))
                         end
                         local straight = via(6, 0, true)
                         local aside    = via(5, 1, true)
                         local behind   = via(2, 0, true)
                         local corner   = via(3, 2, true)
                         local without  = via(6, 0, false)
-                        return straight == "2,0" and aside == "1,1" and behind == "walk" and corner == "-1,2" and
-                            without == "walk",
+                        return straight == "2,0" and aside == "1,1" and behind == "walk" and corner == "-1,2" and without == "walk",
                             string.format("straight=%s aside=%s behind=%s corner=%s without=%s", straight, aside, behind,
                                 corner, without)
                     end),
@@ -3632,8 +3580,7 @@ test_suite {
                             table.sort(heals, function(a, b)
                                 return tonumber(a:match(":(%d+)")) > tonumber(b:match(":(%d+)"))
                             end)
-                            log("debug", string.format(
-                                "[unit] promo3 skill %s mob=%sx%d pick=%s strike=%s offense=%s heal=%s burst=%.0f",
+                            log("debug", string.format("[unit] promo3 skill %s mob=%sx%d pick=%s strike=%s offense=%s heal=%s burst=%.0f",
                                 name, mob, count, tostring(found and found.key),
                                 table.concat({ strikes[1], strikes[2], strikes[3] }, ","),
                                 table.concat({ offense[1], offense[2], offense[3] }, ","),
@@ -3674,8 +3621,7 @@ test_suite {
                                 refill = math.max(refill, floor.mobs / floor.supply)
                             end
                         end
-                        local weak = plan ~= nil and
-                            (string.find(plan.name, "흑해골", 1, true) ~= nil or string.find(plan.name, "흑령", 1, true) ~= nil)
+                        local weak = plan ~= nil and (string.find(plan.name, "흑해골", 1, true) ~= nil or string.find(plan.name, "흑령", 1, true) ~= nil)
                         return plan ~= nil and weak ~= true and ghost ~= nil and clear > 0 and clear < refill,
                             string.format("pick=%s rate=%.0f ghost_floors=%s clear=%.1f refill=%.1f",
                                 tostring(plan and plan.name),
@@ -3728,8 +3674,7 @@ test_suite {
                                 deadly = deadly or (mob ~= nil and danger.deadly(rested[1], bound, mob, crew or false))
                             end
                         end
-                        return haunted ~= nil and #haunted.floors >= 1 and result ~= nil and result.rate <= 0 and
-                            deadly == false,
+                        return haunted ~= nil and #haunted.floors >= 1 and result ~= nil and result.rate <= 0 and deadly == false,
                             string.format("floors=%s cut_rate=%s deadly=%s", tostring(haunted and #haunted.floors),
                                 tostring(result and result.rate), tostring(deadly))
                     end),
@@ -3751,8 +3696,8 @@ test_suite {
                         end
                         local town = crew_at(22, 16, 103)
                         local shop = crew_at(30, 10, 10)
-                        return town ~= nil and shop ~= nil and town.name == shop.name and #town.floors == #shop.floors and
-                            math.abs(ground.lap(town) - ground.lap(shop)) < 1e-6 and
+                        return
+                            town ~= nil and shop ~= nil and town.name == shop.name and #town.floors == #shop.floors and math.abs(ground.lap(town) - ground.lap(shop)) < 1e-6 and
                             math.abs(town.rate - shop.rate) < 1e-6,
                             string.format("town=%s/%d/%.1f/%.0f shop=%s/%d/%.1f/%.0f", tostring(town and town.name),
                                 town and #town.floors or 0, town and ground.lap(town) or -1, town and town.rate or -1,
@@ -3800,10 +3745,8 @@ test_suite {
                         local spare, _, _, kept                     = planned(0.005, floors)
                         local taken                                 = planned(0.3, floors)
                         local share                                 = mobs > 0 and math.min(1, 0.005 * stay / mobs) or 1
-                        return free ~= "nil" and kept >= rate * (1 - share) and taken ~= free and type(kills) == "number" and
-                            kills > 0,
-                            string.format(
-                                "free=%s spare=%s taken=%s posted kills=%s rate=%.0f kept=%.0f stay=%.1f mobs=%s",
+                        return free ~= "nil" and kept >= rate * (1 - share) and taken ~= free and type(kills) == "number" and kills > 0,
+                            string.format("free=%s spare=%s taken=%s posted kills=%s rate=%.0f kept=%.0f stay=%.1f mobs=%s",
                                 free, spare, taken, tostring(kills), rate, kept, stay, tostring(mobs))
                     end),
                     case("a plan made from a copied snapshot with fresh modules is the plan made in place", function()
@@ -3857,8 +3800,7 @@ test_suite {
                             if type(left) ~= type(right) then
                                 return path .. " " .. tostring(left) .. " ~= " .. tostring(right)
                             elseif type(left) ~= "table" then
-                                return left ~= right and path .. " " .. tostring(left) .. " ~= " .. tostring(right) or
-                                    nil
+                                return left ~= right and path .. " " .. tostring(left) .. " ~= " .. tostring(right) or nil
                             end
                             for key, entry in pairs(left) do
                                 local found = differ(entry, right[key], path .. "." .. tostring(key))
@@ -3908,8 +3850,7 @@ test_suite {
                         local elsewhere                         = require("brain.policies.ground")
                         package.loaded["brain.policies.ground"] = loaded
                         local away                              = elsewhere.choose(far, bound2)
-                        return chosen ~= nil and other ~= nil and away ~= nil and other.name ~= chosen.name and
-                            away.name ~= chosen.name,
+                        return chosen ~= nil and other ~= nil and away ~= nil and other.name ~= chosen.name and away.name ~= chosen.name,
                             string.format("chosen=%s held=%s far=%s", tostring(chosen and chosen.name),
                                 tostring(other and other.name), tostring(away and away.name))
                     end),
@@ -4010,8 +3951,7 @@ test_suite {
                                 }
                             end
                             bound.ally                                 = function(name)
-                                return name == other and { oid = 9002, x = 18, y = 25 } or
-                                    name == third and { oid = 9003, x = 21, y = 25 } or nil
+                                return name == other and { oid = 9002, x = 18, y = 25 } or name == third and { oid = 9003, x = 21, y = 25 } or nil
                             end
                             local made                                 = traffic.untangle(nil, nil, snap, bound,
                                 { range = 1, mob = mob },
@@ -4028,8 +3968,7 @@ test_suite {
                         end
                         local made, x, y, mx, my, left, count = untangled(9)
                         local walked, wx, wy                  = untangled(nil)
-                        return made == true and x >= 20 and y == 25 and mx == 18 and my == 25 and left and count == 4 and
-                            walked == true and wx >= 20 and wy == 25,
+                        return made == true and x >= 20 and y == 25 and mx == 18 and my == 25 and left and count == 4 and walked == true and wx >= 20 and wy == 25,
                             string.format("made=%s healer=%s,%s me=%s,%s left=%s steps=%d walked=%s healer=%s,%s",
                                 tostring(made),
                                 tostring(x), tostring(y), tostring(mx), tostring(my), tostring(left), count,
@@ -4098,8 +4037,7 @@ test_suite {
                         bound.direct(other, nil)
                         bound.direct(me, nil)
                         local last = mine.steps[#mine.steps] or {}
-                        return made == true and last.x == 30 and last.y == 28 and #mine.steps == #theirs.steps and
-                            #mine.steps <= 3,
+                        return made == true and last.x == 30 and last.y == 28 and #mine.steps == #theirs.steps and #mine.steps <= 3,
                             string.format("made=%s last=%s,%s mine=%d theirs=%d", tostring(made), tostring(last.x),
                                 tostring(last.y),
                                 #mine.steps, #theirs.steps)
@@ -4180,8 +4118,7 @@ test_suite {
                             snap.party                                 = { party.profile(mate, bound,
                                 { task = "FIELD", kind = ACTION.MOVE, dest = { map = 422, x = 15, y = 10, range = 1, mob = 901 } }) }
                             bound.ally                                 = function(name)
-                                return name == other and
-                                    { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 100 } or nil
+                                return name == other and { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 100 } or nil
                             end
                             bound.direct(me, {
                                 id = "p",
@@ -4208,8 +4145,7 @@ test_suite {
                         local calm, walked, to   = picked(nil, true)
                         local hit, stepped, onto = picked(100, true)
                         local held               = picked(100, false)
-                        return calm == "TRAFFIC" and walked == ACTION.MOVE and to == 13 and hit == "TRAFFIC" and
-                            stepped == ACTION.MOVE and onto == 13 and held == "DEFEND",
+                        return calm == "TRAFFIC" and walked == ACTION.MOVE and to == 13 and hit == "TRAFFIC" and stepped == ACTION.MOVE and onto == 13 and held == "DEFEND",
                             string.format("calm=%s/%s>%s hit=%s/%s>%s held=%s", calm, tostring(walked), tostring(to), hit,
                                 tostring(stepped), tostring(onto), held)
                     end),
@@ -4233,8 +4169,7 @@ test_suite {
                             }, blocked, 64)
                             local striker = paths ~= nil and paths[1][#paths[1]] or {}
                             local healer  = paths ~= nil and paths[2][#paths[2]] or {}
-                            local beside  = striker.x ~= nil and
-                                math.abs(striker.x - scene[6]) + math.abs(striker.y - scene[7]) == 1
+                            local beside  = striker.x ~= nil and math.abs(striker.x - scene[6]) + math.abs(striker.y - scene[7]) == 1
                             local apart   = healer.x ~= nil and (healer.x ~= striker.x or healer.y ~= striker.y) and
                                 math.abs(healer.x - scene[6]) + math.abs(healer.y - scene[7]) > 1
                             solved        = solved and beside and apart
@@ -4457,8 +4392,7 @@ test_suite {
                         if ok == false then
                             error(arrived)
                         end
-                        return arrived == false and event ~= nil and event.type == "OCCUPIED" and walks == 1 and
-                            watched == 1 and chosen == 0,
+                        return arrived == false and event ~= nil and event.type == "OCCUPIED" and walks == 1 and watched == 1 and chosen == 0,
                             string.format("arrived=%s event=%s walks=%d watched=%d chosen=%d", tostring(arrived),
                                 tostring(event and event.type), walks, watched, chosen)
                     end),
@@ -4515,8 +4449,7 @@ test_suite {
                         for _, struck in ipairs({ true, false }) do
                             local shut = picked(spy_layouts.sealed, struck)
                             local free = picked(open, struck)
-                            held       = held and shut.kind ~= nil and shut.kind ~= ACTION.MOVE and free.kind ~= nil and
-                                free.kind ~= ACTION.MOVE
+                            held       = held and shut.kind ~= nil and shut.kind ~= ACTION.MOVE and free.kind ~= nil and free.kind ~= ACTION.MOVE
                             table.insert(out, string.format("struck=%s shut=%s/%s/%s free=%s/%s>%s,%s", tostring(struck),
                                 tostring(shut.task), tostring(shut.kind), tostring(shut.key), tostring(free.task),
                                 tostring(free.kind), tostring((free.dest or {}).x), tostring((free.dest or {}).y)))
@@ -4541,9 +4474,8 @@ test_suite {
                         end
                         local shut, held  = picked(spy_layouts.sealed)
                         local free, aside = picked({ table.unpack(spy_layouts.sealed, 2) })
-                        return shut.kind ~= nil and shut.kind ~= ACTION.MOVE and free.kind == ACTION.MOVE and
-                            free.dest.x == 1 and
-                            free.dest.y == 15 and string.find(aside, "make_way", 1, true) ~= nil,
+                        return shut.kind ~= nil and shut.kind ~= ACTION.MOVE and free.kind == ACTION.MOVE and free.dest.x == 1 and free.dest.y == 15 and
+                            string.find(aside, "make_way", 1, true) ~= nil,
                             string.format("shut=%s/%s %s free=%s/%s>%s,%s %s", tostring(shut.task), tostring(shut.kind),
                                 held,
                                 tostring(free.task), tostring(free.kind), tostring((free.dest or {}).x),
@@ -4579,9 +4511,9 @@ test_suite {
                         local gap   = picked(0, 5891)
                         local ready = picked(nil, 5891)
                         local low   = picked(0, 1500)
-                        return gap.task == "TRAFFIC" and gap.kind == ACTION.MOVE and gap.dest.x == 2 and gap.dest.y == 16 and
-                            ready.task == "AID" and ready.kind ~= ACTION.MOVE and ready.kind ~= ACTION.HOLD and
-                            low.kind == ACTION.HOLD,
+                        return
+                            gap.task == "TRAFFIC" and gap.kind == ACTION.MOVE and gap.dest.x == 2 and gap.dest.y == 16 and ready.task == "AID" and ready.kind ~= ACTION.MOVE and
+                            ready.kind ~= ACTION.HOLD and low.kind == ACTION.HOLD,
                             string.format("gap=%s/%s>%s,%s ready=%s/%s/%s low=%s/%s", tostring(gap.task),
                                 tostring(gap.kind),
                                 tostring((gap.dest or {}).x), tostring((gap.dest or {}).y), tostring(ready.task),
@@ -4601,8 +4533,8 @@ test_suite {
                         local stacked = landed(spy_layouts.closed, { 243, 1, 17 })
                         local behind  = landed(spy_layouts.landed, { 243, 2, 17 })
                         local warned  = first.dest ~= nil and first.dest.threats
-                        return first.kind == ACTION.MOVE and string.find(way, "make_way", 1, true) ~= nil and
-                            type(warned) == "table" and #warned == 0 and stacked.kind == ACTION.HOLD and
+                        return
+                            first.kind == ACTION.MOVE and string.find(way, "make_way", 1, true) ~= nil and type(warned) == "table" and #warned == 0 and stacked.kind == ACTION.HOLD and
                             behind.kind == ACTION.MOVE,
                             string.format("first=%s/%s>%s,%s threats=%s %s stacked=%s/%s behind=%s/%s>%s,%s",
                                 tostring(first.task),
@@ -4639,8 +4571,7 @@ test_suite {
                     case("a poet about to charge pours what is left in its bar into its striker first, and charges at once when the striker's bar is full", function()
                         local _, first = pouring("poet4", "warrior3", 0.0005, 0.2)
                         local _, full  = pouring("poet4", "warrior3", 0.0005, 1)
-                        return first.task == "AID" and first.key == "공력주입" and first.oid == 9001 and full.task == "REST" and
-                            full.key ~= "공력주입",
+                        return first.task == "AID" and first.key == "공력주입" and first.oid == 9001 and full.task == "REST" and full.key ~= "공력주입",
                             string.format("first=%s/%s full=%s/%s", tostring(first.task), tostring(first.key),
                                 tostring(full.task), tostring(full.kind))
                     end),
@@ -4655,8 +4586,7 @@ test_suite {
                         local kept, _, snap = pouring("poet4", "rogue3", 0.05, 0.2)
                         local member        = party.members(snap)[1]
                         local spends        = recovery.draining((state("rogue99")))
-                        return drained == nil and kept ~= nil and kept.key == "공력주입" and spends and
-                            recovery.draining(member) == false,
+                        return drained == nil and kept ~= nil and kept.key == "공력주입" and spends and recovery.draining(member) == false,
                             string.format("drained=%s kept=%s rogue99=%s rogue3=%s", tostring(drained and drained.key),
                                 tostring(kept and kept.key), tostring(spends), tostring(recovery.draining(member)))
                     end),
@@ -4672,8 +4602,7 @@ test_suite {
                         poet.group, poet.party = striker.group, { party.profile(striker, bound, nil) }
                         local beside           = recovery.frugal(striker)
                         local charger          = recovery.frugal(poet)
-                        return alone == false and beside and charger == false and
-                            recovery.ceiling(striker) == striker.self.max_mp,
+                        return alone == false and beside and charger == false and recovery.ceiling(striker) == striker.self.max_mp,
                             string.format("alone=%s beside=%s charger=%s ceiling=%s", tostring(alone), tostring(beside),
                                 tostring(charger), tostring(recovery.ceiling(striker)))
                     end),
@@ -4796,8 +4725,7 @@ test_suite {
                             return found
                         end
                         local near, far = weighed(2), weighed(6)
-                        return near.key == "백호참" and near["어검술"] < near.SWING and near["백호참"] > near.SWING and
-                            far["어검술"] > far.SWING,
+                        return near.key == "백호참" and near["어검술"] < near.SWING and near["백호참"] > near.SWING and far["어검술"] > far.SWING,
                             string.format("near=%s %.0f/%.0f/%.0f far=%.0f/%.0f", near.key, near["어검술"], near["백호참"],
                                 near.SWING,
                                 far["어검술"], far.SWING)
@@ -4822,8 +4750,7 @@ test_suite {
                             snap.group                                 = { snap.self.name, mate.self.name }
                             snap.leader                                = snap.self.name
                             bound.ally                                 = function(asked)
-                                return asked == mate.self.name and
-                                    { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 100 } or nil
+                                return asked == mate.self.name and { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 100 } or nil
                             end
                             for index, spot in ipairs({ { "흉노전사", 24, 19 }, { "흉노평민", 26, 20 } }) do
                                 local mob  = mob_named(spot[1], spot[2], spot[3], 500 + index)
@@ -4845,8 +4772,7 @@ test_suite {
                         local kept          = function(gap)
                             return gap >= 0 and gap <= sight
                         end
-                        return free > sight and kept(pinned) and kept(walled) and inside == sight and kept(striker) and
-                            near == sight,
+                        return free > sight and kept(pinned) and kept(walled) and inside == sight and kept(striker) and near == sight,
                             string.format("free=%d pinned=%d walled=%d inside=%d striker=%d near=%d sight=%d", free,
                                 pinned, walled, inside, striker, near, sight)
                     end),
@@ -4867,8 +4793,7 @@ test_suite {
                         snap.group                                 = { snap.self.name, mate.self.name }
                         snap.leader                                = snap.self.name
                         bound.ally                                 = function(asked)
-                            return asked == mate.self.name and
-                                { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 100 } or nil
+                            return asked == mate.self.name and { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 100 } or nil
                         end
                         for index, spot in ipairs({ { "흉노전사", 24, 19 }, { "흉노평민", 26, 20 } }) do
                             local mob  = mob_named(spot[1], spot[2], spot[3], 500 + index)
@@ -4888,8 +4813,7 @@ test_suite {
                             dest = { map = snap.world.map, x = dest.x, y = dest.y, range = 0 },
                         }
                         local held                = dest.x ~= nil and walk.leash(snap, bound, "FIELD", bare)
-                        return step ~= nil and dest.engaged == true and free == nil and type(held) == "number" and
-                            held <= 0,
+                        return step ~= nil and dest.engaged == true and free == nil and type(held) == "number" and held <= 0,
                             string.format("step=%s,%s engaged=%s free=%s held=%s", tostring(dest.x), tostring(dest.y),
                                 tostring(dest.engaged), tostring(free), tostring(held))
                     end),
@@ -4941,8 +4865,7 @@ test_suite {
                         end
                         local frail, stood = soon(10000, 100), soon(10000, nil)
                         local lone, hale   = soon(599, 100), soon(599, nil)
-                        return type(frail) == "number" and type(stood) == "number" and frail > stood and lone == nil and
-                            type(hale) == "number",
+                        return type(frail) == "number" and type(stood) == "number" and frail > stood and lone == nil and type(hale) == "number",
                             string.format("frail=%s stood=%s lone=%s hale=%s", tostring(frail), tostring(stood),
                                 tostring(lone),
                                 tostring(hale))
@@ -4953,8 +4876,7 @@ test_suite {
                         local open       = covering(6, false, false)
                         local none       = covering(0, true, false)
                         local dry, short = covering(6, true, false, 0.00005)
-                        return many > 0 and cast and few < 0 and open > 0 and none == -math.huge and dry > 0 and
-                            short == false,
+                        return many > 0 and cast and few < 0 and open > 0 and none == -math.huge and dry > 0 and short == false,
                             string.format("many=%.0f/%s few=%.0f open=%s none=%s dry=%.0f/%s", many, tostring(cast), few,
                                 tostring(open), tostring(none), dry, tostring(short))
                     end),
@@ -5097,8 +5019,7 @@ test_suite {
                         end, "walk")
                         local rooted      = tree.run(walk, shut, bound)
                         local free        = tree.run(walk, snap, bound)
-                        return open ~= nil and late ~= nil and open.at < 15000 and late.at == 15000 and rooted == nil and
-                            free ~= nil,
+                        return open ~= nil and late ~= nil and open.at < 15000 and late.at == 15000 and rooted == nil and free ~= nil,
                             string.format("open=%s late=%s rooted=%s free=%s", tostring(open and open.at),
                                 tostring(late and late.at),
                                 tostring(rooted ~= nil), tostring(free ~= nil))
@@ -5137,8 +5058,7 @@ test_suite {
                         local short = mustered("lead", 0.54, 1, true)
                         local poet  = mustered("poet", 0.54, 1, true)
                         local full  = mustered("lead", 1, 1, true)
-                        return short.ready == false and short.crossed == nil and poet.heal ~= nil and poet.aimed and
-                            full.ready and full.held and full.crossed == 1577,
+                        return short.ready == false and short.crossed == nil and poet.heal ~= nil and poet.aimed and full.ready and full.held and full.crossed == 1577,
                             string.format("short=%s/%s poet=%s/%s full=%s/%s/%s", tostring(short.ready),
                                 tostring(short.crossed), tostring(poet.heal), tostring(poet.aimed), tostring(full.ready),
                                 tostring(full.held), tostring(full.crossed))
@@ -5148,10 +5068,9 @@ test_suite {
                         local poet  = mustered("poet", 1, 0.02, true)
                         local empty = mustered("poet", 1, 0, true)
                         local full  = mustered("poet", 1, 1, true)
-                        return lead.ready == false and lead.crossed == nil and
-                            string.find(lead.path, "next_floor", 1, true) ~= nil and
-                            poet.thirsts and poet.dry == false and empty.thirsts and empty.dry and full.thirsts == false and
-                            full.heal == nil,
+                        return
+                            lead.ready == false and lead.crossed == nil and string.find(lead.path, "next_floor", 1, true) ~= nil and poet.thirsts and poet.dry == false and
+                            empty.thirsts and empty.dry and full.thirsts == false and full.heal == nil,
                             string.format("lead=%s/%s/%s poet=%s/%s empty=%s/%s full=%s/%s", tostring(lead.ready),
                                 tostring(lead.crossed), lead.path, tostring(poet.thirsts), tostring(poet.dry),
                                 tostring(empty.thirsts), tostring(empty.dry), tostring(full.thirsts), tostring(full.heal))
@@ -5192,8 +5111,7 @@ test_suite {
                             for dx = -12, 12 do
                                 for dy = -12, 12 do
                                     local x, y = near[1].x + dx, near[1].y + dy
-                                    local walk = x >= 0 and y >= 0 and
-                                        seen.steps(1576, near[1].x, near[1].y, { { x = x, y = y, range = 0 } })[1] or nil
+                                    local walk = x >= 0 and y >= 0 and seen.steps(1576, near[1].x, near[1].y, { { x = x, y = y, range = 0 } })[1] or nil
                                     if type(walk) == "number" and walk >= 9 and (far == nil or walk < far.walk) then
                                         far = { x = x, y = y, walk = walk }
                                     end
@@ -5219,8 +5137,7 @@ test_suite {
                                     percent = 100
                                 }
                             end
-                            local views            = { seen, facts.bind(select(2, shared()), poets[1]), facts.bind(
-                                select(2, shared()), poets[2]) }
+                            local views            = { seen, facts.bind(select(2, shared()), poets[1]), facts.bind(select(2, shared()), poets[2]) }
                             local idle             = { task = "FIELD", kind = ACTION.HOLD }
                             lead.party             = { party.profile(poets[1], views[2], idle), party.profile(poets[2],
                                 views[3], idle) }
@@ -5244,8 +5161,7 @@ test_suite {
                             bound.ally = function(asked)
                                 return mates[asked]
                             end
-                            local walked = who == "poet" and require("brain.trees.together").advance or
-                                require("brain.trees.hunt").tree
+                            local walked = who == "poet" and require("brain.trees.together").advance or require("brain.trees.hunt").tree
                             if who == "lead" then
                                 muster.ready(me, bound)
                                 require("brain.tree").run(walked, me, bound)
@@ -5254,8 +5170,7 @@ test_suite {
                             local found, path = require("brain.tree").run(walked, me, bound)
                             local action      = found ~= nil and found.action or {}
                             for _ = 1, 3 do
-                                if who == "lead" and action.kind == ACTION.MOVE and action.dest ~= nil and action.dest.x ~= nil and
-                                    action.dest.maps == nil then
+                                if who == "lead" and action.kind == ACTION.MOVE and action.dest ~= nil and action.dest.x ~= nil and action.dest.maps == nil then
                                     me.world.x, me.world.y = action.dest.x, action.dest.y
                                     mates[me.self.name].x  = action.dest.x
                                     mates[me.self.name].y  = action.dest.y
@@ -5275,10 +5190,9 @@ test_suite {
                         local lead  = waited("lead")
                         local stays = waited("poet", false)
                         local comes = waited("poet", true)
-                        return lead.kind == ACTION.HOLD and lead.told == true and lead.leashed == nil and
-                            string.find(stays.path, "close_in", 1, true) == nil and
-                            comes.kind == ACTION.MOVE and comes.dest ~= nil and comes.dest.x == comes.lead.x and
-                            comes.dest.y == comes.lead.y,
+                        return
+                            lead.kind == ACTION.HOLD and lead.told == true and lead.leashed == nil and string.find(stays.path, "close_in", 1, true) == nil and
+                            comes.kind == ACTION.MOVE and comes.dest ~= nil and comes.dest.x == comes.lead.x and comes.dest.y == comes.lead.y,
                             string.format("lead=%s/%s/%s stays=%s/%s comes=%s/%s/%s", tostring(lead.kind),
                                 tostring(lead.told),
                                 lead.path, tostring(stays.kind), stays.path, tostring(comes.kind),
@@ -5352,9 +5266,7 @@ test_suite {
                         local left   = bound.directed(me)
                         bound.direct(me, nil)
                         local dest = walks ~= nil and walks.dest or {}
-                        return walks ~= nil and walks.kind == ACTION.MOVE and dest.x == 30 and dest.y == 29 and
-                            ends == nil and
-                            left == nil,
+                        return walks ~= nil and walks.kind == ACTION.MOVE and dest.x == 30 and dest.y == 29 and ends == nil and left == nil,
                             string.format("walks=%s dest=%s,%s ends=%s left=%s", tostring(walks and walks.kind),
                                 tostring(dest.x), tostring(dest.y), tostring(ends), tostring(left))
                     end),
@@ -5381,8 +5293,7 @@ test_suite {
                         local again                  = planner.current(fresh, held)
                         local priced, through        = scene(false)
                         local valued                 = planner.latest(priced, through)
-                        return read == made and planner.stale(snap) == key and again ~= nil and
-                            planner.stale(fresh) == nil and valued ~= nil and planner.stale(priced) == nil and
+                        return read == made and planner.stale(snap) == key and again ~= nil and planner.stale(fresh) == nil and valued ~= nil and planner.stale(priced) == nil and
                             waited == 0,
                             string.format("read=%s stale=%s fresh=%s priced=%s waited=%d", tostring(read == made),
                                 tostring(planner.stale(snap) == key), tostring(planner.stale(fresh)),
@@ -5434,10 +5345,9 @@ test_suite {
                         stale(poet, guards)
                         planner.current(poet, guards)
                         local guarded = decide.choose(poet, guards, nil, nil)
-                        return fresh ~= nil and fresh.task == "FIELD" and fresh.kind ~= ACTION.HOLD and waits ~= nil and
-                            waits.task == "FIELD" and waits.kind == ACTION.HOLD and waits.awaits ~= nil and
-                            guarded ~= nil and
-                            guarded.task == "GUARD" and guarded.awaits == nil and planner.stale(poet) ~= nil,
+                        return
+                            fresh ~= nil and fresh.task == "FIELD" and fresh.kind ~= ACTION.HOLD and waits ~= nil and waits.task == "FIELD" and waits.kind == ACTION.HOLD and
+                            waits.awaits ~= nil and guarded ~= nil and guarded.task == "GUARD" and guarded.awaits == nil and planner.stale(poet) ~= nil,
                             string.format("fresh=%s/%s waits=%s/%s/%s guarded=%s/%s", tostring(fresh and fresh.task),
                                 tostring(fresh and fresh.kind), tostring(waits and waits.task),
                                 tostring(waits and waits.kind),
@@ -5546,11 +5456,10 @@ test_suite {
                         if ok == false then
                             error(found)
                         end
-                        return found.first == false and found.event ~= nil and found.event.type == "JUMPED" and
-                            travel.yielded(found.event) and found.landed == "632:7,22" and found.second == true and
-                            jumps == 1 and entered == 0 and here.map == west.map and far() == data.adjacent,
-                            string.format(
-                                "first=%s event=%s landed=%s second=%s jumps=%d entered=%d walks=%d at=%d:%d,%d",
+                        return
+                            found.first == false and found.event ~= nil and found.event.type == "JUMPED" and travel.yielded(found.event) and found.landed == "632:7,22" and
+                            found.second == true and jumps == 1 and entered == 0 and here.map == west.map and far() == data.adjacent,
+                            string.format("first=%s event=%s landed=%s second=%s jumps=%d entered=%d walks=%d at=%d:%d,%d",
                                 tostring(found.first), tostring(found.event and found.event.type), found.landed,
                                 tostring(found.second), jumps, entered, walks, here.map, here.x, here.y)
                     end),
@@ -5690,8 +5599,7 @@ test_suite {
                             bound.direct(me, {
                                 id = "g",
                                 map = 2376,
-                                steps = waiting and { { x = 18, y = 14 }, { x = 19, y = 14 }, { x = 20, y = 14 } } or
-                                    { { x = 19, y = 14 }, { x = 20, y = 14 } },
+                                steps = waiting and { { x = 18, y = 14 }, { x = 19, y = 14 }, { x = 20, y = 14 } } or { { x = 19, y = 14 }, { x = 20, y = 14 } },
                                 done = waiting and 2 or 1,
                                 made = snap.now,
                                 members = { me, other }
@@ -5862,8 +5770,7 @@ test_suite {
                             snap.leader                                = lead.self.name
                             lead.group, lead.leader                    = snap.group, lead.self.name
                             poet.group, poet.leader                    = snap.group, lead.self.name
-                            snap.party                                 = { party.profile(lead, seen, nil), party.profile(
-                                poet, seen, nil) }
+                            snap.party                                 = { party.profile(lead, seen, nil), party.profile(poet, seen, nil) }
                             local plan                                 = {
                                 id = "a",
                                 map = 2376,
@@ -5959,10 +5866,9 @@ test_suite {
                         local gone_lead   = picked(false, false)
                         local landed_lead = picked(false, true)
                         local floor       = tostring(plan.floors[1].map)
-                        return string.find(seen_lead, "maps=" .. floor, 1, true) == nil and
-                            string.find(gone_lead, "maps=" .. floor, 1, true) == nil and
-                            string.find(landed_lead, "follow_entry", 1, true) ~= nil and
-                            string.find(landed_lead, "/" .. ACTION.MOVE .. " maps=" .. floor, 1, true) ~= nil,
+                        return
+                            string.find(seen_lead, "maps=" .. floor, 1, true) == nil and string.find(gone_lead, "maps=" .. floor, 1, true) == nil and
+                            string.find(landed_lead, "follow_entry", 1, true) ~= nil and string.find(landed_lead, "/" .. ACTION.MOVE .. " maps=" .. floor, 1, true) ~= nil,
                             string.format("seen=%s gone=%s landed=%s", seen_lead, gone_lead, landed_lead)
                     end),
                     case("a crewmate on its way to me does not leave me parted, one that stays outside does", function()
@@ -5976,8 +5882,7 @@ test_suite {
                             snap.group                                 = { mate.self.name, snap.self.name }
                             snap.leader                                = mate.self.name
                             mate.group, mate.leader                    = snap.group, mate.self.name
-                            local decision                             = coming and
-                                { task = "FIELD", kind = ACTION.MOVE, dest = { maps = { 5375 } } } or
+                            local decision                             = coming and { task = "FIELD", kind = ACTION.MOVE, dest = { maps = { 5375 } } } or
                                 { task = "FIELD", kind = ACTION.HOLD }
                             snap.party                                 = { party.profile(mate, seen, decision) }
                             return gather.apart(snap, bound), gather.parted(snap, bound)
@@ -5998,8 +5903,7 @@ test_suite {
                         snap.world.mobs                            = {}
                         local moved                                = gather.waiting(snap, bound, door)
                         local dest                                 = moved ~= nil and moved.dest or {}
-                        local off                                  = dest.x ~= nil and
-                            bound.lane(22, dest.x, dest.y) == false
+                        local off                                  = dest.x ~= nil and bound.lane(22, dest.x, dest.y) == false
                         snap.world.x, snap.world.y                 = 31, 28
                         local stays                                = gather.waiting(snap, bound, door)
                         return beside and open == false and off and stays == nil,
@@ -6037,14 +5941,12 @@ test_suite {
                                 seen[key]  = true
                                 if step > 1 then
                                     local before = at(index, step - 1)
-                                    sound        = sound and
-                                        math.abs(here.x - before.x) + math.abs(here.y - before.y) <= 1
+                                    sound        = sound and math.abs(here.x - before.x) + math.abs(here.y - before.y) <= 1
                                     for other = 1, #paths do
                                         local there = at(other, step)
                                         local was   = at(other, step - 1)
-                                        sound       = sound and (other == index or
-                                            not (there.x == before.x and there.y == before.y and was.x == here.x and
-                                                was.y == here.y and (here.x ~= before.x or here.y ~= before.y)))
+                                        sound       = sound and
+                                            (other == index or not (there.x == before.x and there.y == before.y and was.x == here.x and was.y == here.y and (here.x ~= before.x or here.y ~= before.y)))
                                     end
                                 end
                             end
@@ -6103,8 +6005,7 @@ test_suite {
                                         end
                                     elseif action.kind == ACTION.MOVE then
                                         for name, spot in pairs(at) do
-                                            clash = clash or
-                                                (name ~= who and spot.x == action.dest.x and spot.y == action.dest.y)
+                                            clash = clash or (name ~= who and spot.x == action.dest.x and spot.y == action.dest.y)
                                         end
                                         at[who] = { x = action.dest.x, y = action.dest.y }
                                     end
@@ -6135,9 +6036,7 @@ test_suite {
                         local me          = snap.self.name
                         local function offered(task, kind)
                             local node = tree.act(task, function()
-                                return kind == ACTION.MOVE and
-                                    { kind = ACTION.MOVE, dest = { map = snap.world.map, x = snap.world.x + 1, y = snap.world.y } } or
-                                    { kind = kind }
+                                return kind == ACTION.MOVE and { kind = ACTION.MOVE, dest = { map = snap.world.map, x = snap.world.x + 1, y = snap.world.y } } or { kind = kind }
                             end, "probe")
                             return tree.run(node, snap, bound) ~= nil
                         end
@@ -6169,8 +6068,7 @@ test_suite {
                             bound.direct(me, {
                                 id = "r",
                                 map = 22,
-                                steps = finished and { { x = 30, y = 28 }, { x = 31, y = 28 } } or
-                                    { { x = 31, y = 28 }, { x = 30, y = 28 } },
+                                steps = finished and { { x = 30, y = 28 }, { x = 31, y = 28 } } or { { x = 31, y = 28 }, { x = 30, y = 28 } },
                                 done = finished and 2 or 1,
                                 made = snap.now,
                                 members = members
@@ -6194,8 +6092,7 @@ test_suite {
                         local none, gone, called = walked(true, false)
                         local _, _, kept         = walked(true, true)
                         return step and mine and other and none == false and gone == false and called == false and kept,
-                            string.format(
-                                "free: step=%s mine=%s other=%s rooted: step=%s mine=%s other=%s walked: other=%s",
+                            string.format("free: step=%s mine=%s other=%s rooted: step=%s mine=%s other=%s walked: other=%s",
                                 tostring(step), tostring(mine), tostring(other), tostring(none), tostring(gone),
                                 tostring(called),
                                 tostring(kept))
@@ -6246,9 +6143,7 @@ test_suite {
                                         local a, b, c, d = parts[left][step - 1], parts[left][step],
                                             parts[right][step - 1],
                                             parts[right][step]
-                                        trades           = trades or
-                                            ((a.x ~= b.x or a.y ~= b.y) and a.x == d.x and a.y == d.y and
-                                                b.x == c.x and b.y == c.y)
+                                        trades           = trades or ((a.x ~= b.x or a.y ~= b.y) and a.x == d.x and a.y == d.y and b.x == c.x and b.y == c.y)
                                     end
                                 end
                             end
@@ -6328,8 +6223,7 @@ test_suite {
                                 table.insert(ends, string.format("%s,%s", tostring(last.x), tostring(last.y)))
                                 bound.direct(name, nil)
                             end
-                            return made == true and ends[1] == "16,13" and ends[2] ~= "16,13" and ends[3] ~= "16,13" and
-                                ends[2] ~= ends[3],
+                            return made == true and ends[1] == "16,13" and ends[2] ~= "16,13" and ends[3] ~= "16,13" and ends[2] ~= ends[3],
                                 string.format("made=%s 도적=%s %s=%s %s=%s", tostring(made), ends[1], first,
                                     ends[2], second, ends[3])
                         end
@@ -6357,8 +6251,7 @@ test_suite {
                         bound.direct(me, nil)
                         bound.direct(other, nil)
                         local dest = walks ~= nil and walks.dest or {}
-                        return waits ~= nil and waits.kind == ACTION.HOLD and walks ~= nil and walks.kind == ACTION.MOVE and
-                            dest.x == 30 and dest.y == 25,
+                        return waits ~= nil and waits.kind == ACTION.HOLD and walks ~= nil and walks.kind == ACTION.MOVE and dest.x == 30 and dest.y == 25,
                             string.format("waits=%s walks=%s dest=%s,%s", tostring(waits and waits.kind),
                                 tostring(walks and walks.kind), tostring(dest.x), tostring(dest.y))
                     end),
@@ -6383,8 +6276,7 @@ test_suite {
                         bound.direct(me, nil)
                         bound.direct(other, nil)
                         local dest = walks ~= nil and walks.dest or {}
-                        return waits ~= nil and waits.kind == ACTION.HOLD and walks ~= nil and walks.kind == ACTION.MOVE and
-                            dest.x == 29 and dest.y == 26,
+                        return waits ~= nil and waits.kind == ACTION.HOLD and walks ~= nil and walks.kind == ACTION.MOVE and dest.x == 29 and dest.y == 26,
                             string.format("waits=%s walks=%s dest=%s,%s", tostring(waits and waits.kind),
                                 tostring(walks and walks.kind), tostring(dest.x), tostring(dest.y))
                     end),
@@ -6415,13 +6307,11 @@ test_suite {
                             end
                             local decision = decide.choose(snap, bound, nil, nil)
                             local dest     = decision ~= nil and decision.dest or {}
-                            return decision ~= nil and decision.kind == ACTION.MOVE and
-                                (dest.maps or { dest.map })[1] == 1575
+                            return decision ~= nil and decision.kind == ACTION.MOVE and (dest.maps or { dest.map })[1] == 1575
                         end
                         local inside, apart  = order(false), order(true)
                         local stale, ordered = enters(nil), inside ~= nil and enters(inside)
-                        return inside ~= nil and inside.name == "sim1_0" and inside.map == 1575 and apart == nil and
-                            stale == false and ordered,
+                        return inside ~= nil and inside.name == "sim1_0" and inside.map == 1575 and apart == nil and stale == false and ordered,
                             string.format("inside=%s@%s:%s,%s apart=%s stale=%s ordered=%s",
                                 tostring(inside and inside.name), tostring(inside and inside.map),
                                 tostring(inside and inside.x),
@@ -6436,8 +6326,7 @@ test_suite {
                                 if member.self.name == snap.leader then
                                     member.world, member.heading, member.task = { map = 93, x = 25, y = 23 }, nil,
                                         "FIELD"
-                                    member.rally = rally_at_self and { name = snap.self.name, map = 14, x = 137, y = 88 } or
-                                        { name = member.self.name, map = 93, x = 25, y = 23 }
+                                    member.rally = rally_at_self and { name = snap.self.name, map = 14, x = 137, y = 88 } or { name = member.self.name, map = 93, x = 25, y = 23 }
                                 end
                             end
                             local decision = decide.choose(snap, bound, nil, nil)
@@ -6446,8 +6335,7 @@ test_suite {
                         end
                         local stay, _ = decided(true)
                         local go, dest = decided(false)
-                        return stay ~= nil and stay.kind == ACTION.HOLD and go ~= nil and go.kind == ACTION.MOVE and
-                            (dest.map == 93 or (dest.maps or {})[1] ~= nil),
+                        return stay ~= nil and stay.kind == ACTION.HOLD and go ~= nil and go.kind == ACTION.MOVE and (dest.map == 93 or (dest.maps or {})[1] ~= nil),
                             string.format("stay=%s go=%s", tostring(stay and stay.kind), tostring(go and go.kind))
                     end),
                     case("a leader at a door it reaches round a wall walks the way to it, not a move it has already made", function()
@@ -6469,8 +6357,7 @@ test_suite {
                         snap.leader    = snap.self.name
                         local decision = decide.choose(snap, bound, nil, nil)
                         local dest     = decision ~= nil and decision.dest or {}
-                        local made     = decision ~= nil and decision.kind == ACTION.MOVE and dest.map == snap.world.map and
-                            dest.x ~= nil and
+                        local made     = decision ~= nil and decision.kind == ACTION.MOVE and dest.map == snap.world.map and dest.x ~= nil and
                             math.abs(dest.x - snap.world.x) + math.abs(dest.y - snap.world.y) <= (dest.range or 0)
                         return decision ~= nil and made == false,
                             string.format("kind=%s dest=%s,%s range=%s steps=%s", tostring(decision and decision.kind),
@@ -6546,8 +6433,7 @@ test_suite {
                         snap.world.x, snap.world.y = 218, 107
                         local far = value.trip(snap, view, { maps = { 2263 } }, worth)
                         local function first(trip)
-                            return trip ~= nil and trip.route ~= nil and trip.route.path ~= nil and
-                                trip.route.path[1] ~= nil and trip.route.path[1].dest or nil
+                            return trip ~= nil and trip.route ~= nil and trip.route.path ~= nil and trip.route.path[1] ~= nil and trip.route.path[1].dest or nil
                         end
                         return first(near) == 22 and first(far) == 3180,
                             string.format("near=%s far=%s", tostring(first(near)), tostring(first(far)))
@@ -6623,8 +6509,7 @@ test_suite {
                         for _, hop in ipairs(path ~= nil and path.path or {}) do
                             ferry_hop = ferry_hop or hop.ferry == true
                         end
-                        return known[jungle] == true and known[beach] == true and path ~= nil and ferry_hop and
-                            path.cost > 0,
+                        return known[jungle] == true and known[beach] == true and path ~= nil and ferry_hop and path.cost > 0,
                             string.format("jungle=%s beach=%s path=%s ferry=%s cost=%s",
                                 tostring(known[jungle]), tostring(known[beach]), tostring(path ~= nil),
                                 tostring(ferry_hop), tostring(path and path.cost))
@@ -6654,21 +6539,17 @@ test_suite {
                         local island_name = nil
                         for _, option in ipairs(plan ~= nil and plan.options or {}) do
                             local name = option.name or ""
-                            if string.find(name, "고균", 1, true) or string.find(name, "가릉", 1, true) or
-                                string.find(name, "폭염", 1, true) then
+                            if string.find(name, "고균", 1, true) or string.find(name, "가릉", 1, true) or string.find(name, "폭염", 1, true) then
                                 if (option.rate or 0) > island_rate then
                                     island_rate = option.rate or 0
                                     island_name = name
                                 end
                             end
                         end
-                        local island = plan ~= nil and (
-                            string.find(plan.name, "고균", 1, true) ~= nil or
-                            string.find(plan.name, "가릉", 1, true) ~= nil or
-                            string.find(plan.name, "폭염", 1, true) ~= nil)
+                        local island = plan ~= nil and
+                            (string.find(plan.name, "고균", 1, true) ~= nil or string.find(plan.name, "가릉", 1, true) ~= nil or string.find(plan.name, "폭염", 1, true) ~= nil)
                         return jungle ~= nil and beach ~= nil and island_name ~= nil,
-                            string.format(
-                                "jungle=%s beach=%s flame=%s pick=%s island=%s rate=%.0f best_island=%s ir=%.0f",
+                            string.format("jungle=%s beach=%s flame=%s pick=%s island=%s rate=%.0f best_island=%s ir=%.0f",
                                 tostring(jungle and jungle.name), tostring(beach and beach.name),
                                 tostring(flame and flame.name), tostring(plan and plan.name),
                                 tostring(island), plan and plan.rate or -1,
@@ -6697,8 +6578,7 @@ test_suite {
                             member.record.memory.commit = "고균도절벽"
                         end
                         local forced = require("brain.policies.party").compute(members[1], bound)
-                        return forced ~= nil and forced.name == "고균도절벽" and
-                            (natural == nil or natural.name ~= "고균도절벽"),
+                        return forced ~= nil and forced.name == "고균도절벽" and (natural == nil or natural.name ~= "고균도절벽"),
                             string.format("natural=%s forced=%s", tostring(natural and natural.name),
                                 tostring(forced and forced.name))
                     end),
@@ -6776,8 +6656,7 @@ test_suite {
                             return false, "kept " .. #kept
                         end
                         local _, again = moments.redo(brain_, kept[3])
-                        return kept[1].t == 3 and kept[3].t == 5 and kept[3].chose == trace.described(decision) and
-                            trace.described(again) == kept[3].chose,
+                        return kept[1].t == 3 and kept[3].t == 5 and kept[3].chose == trace.described(decision) and trace.described(again) == kept[3].chose,
                             string.format("first=%s last=%s chose=%s again=%s", tostring(kept[1].t), tostring(kept[3].t),
                                 tostring(kept[3].chose), trace.described(again))
                     end),
@@ -6804,9 +6683,9 @@ test_suite {
                         rules.note(actor, "apart", true)
                         actor.clock = 5500
                         rules.flush(actor)
-                        return #open == 1 and open[1].from == 1000 and #emitted == 2 and emitted[1].from == 1000 and
-                            emitted[1].to == 4000 and emitted[2].from == 5000 and emitted[2].to == 5500 and
-                            #rules.open(actor) == 0,
+                        return
+                            #open == 1 and open[1].from == 1000 and #emitted == 2 and emitted[1].from == 1000 and emitted[1].to == 4000 and emitted[2].from == 5000 and
+                            emitted[2].to == 5500 and #rules.open(actor) == 0,
                             string.format("open=%d emitted=%d first=%s-%s", #open, #emitted,
                                 tostring(emitted[1] and emitted[1].from), tostring(emitted[1] and emitted[1].to))
                     end),
@@ -6941,8 +6820,7 @@ test_suite {
                         local rows = decide.offers[snap.self.name] or {}
                         data.trace = false
                         local path = rows[1] ~= nil and rows[1].path or ""
-                        return found ~= nil and near[found.mob.oid] == true and
-                            string.find(path, "next_floor", 1, true) == nil,
+                        return found ~= nil and near[found.mob.oid] == true and string.find(path, "next_floor", 1, true) == nil,
                             string.format("prey=%s path=%s", tostring(found and found.mob.oid), path)
                     end),
                     case("a vanguard takes no prey across a wall from its poet, though the wall is within sight", function()
@@ -6951,8 +6829,7 @@ test_suite {
                         local escort      = require("brain.policies.escort")
                         local across      = 0
                         for _, mob in ipairs(snap.world.mobs) do
-                            local seen  = math.abs(mob.x - poet.world.x) <= data.sight.x and
-                                math.abs(mob.y - poet.world.y) <= data.sight.y
+                            local seen  = math.abs(mob.x - poet.world.x) <= data.sight.x and math.abs(mob.y - poet.world.y) <= data.sight.y
                             local steps = escort.steps(snap, bound, party.members(snap)[1], { { x = mob.x, y = mob.y } })
                                 [1]
                             if seen and type(steps) == "number" and steps > data.sight.x + data.sight.y then
@@ -6964,8 +6841,7 @@ test_suite {
                         end
                         local plan   = party.plan(snap, bound)
                         local picked = require("brain.tasks.field").target(snap, bound, plan.floors[1].targets)
-                        local walk   = picked ~= nil and
-                            escort.steps(snap, bound, party.members(snap)[1], { { x = picked.mob.x, y = picked.mob.y } })
+                        local walk   = picked ~= nil and escort.steps(snap, bound, party.members(snap)[1], { { x = picked.mob.x, y = picked.mob.y } })
                             [1] or nil
                         return picked == nil or (type(walk) == "number" and walk <= math.min(data.sight.x, data.sight.y)),
                             string.format("across=%d picked=%s walk=%s", across, tostring(picked and picked.mob.oid),
@@ -6989,11 +6865,9 @@ test_suite {
                         snap.self.mp              = snap.self.max_mp
                         local escort              = require("brain.policies.escort")
                         local picked              = require("brain.tasks.field").target(snap, bound, targets)
-                        local walk                = picked ~= nil and
-                            escort.steps(snap, bound, party.members(snap)[1], { { x = picked.mob.x, y = picked.mob.y } })
+                        local walk                = picked ~= nil and escort.steps(snap, bound, party.members(snap)[1], { { x = picked.mob.x, y = picked.mob.y } })
                             [1] or nil
-                        return picked ~= nil and picked.choice.approach ~= true and type(walk) == "number" and
-                            walk > data.sight.x + data.sight.y,
+                        return picked ~= nil and picked.choice.approach ~= true and type(walk) == "number" and walk > data.sight.x + data.sight.y,
                             string.format("picked=%s key=%s approach=%s walk=%s", tostring(picked and picked.mob.oid),
                                 tostring(picked and picked.choice.key), tostring(picked and picked.choice.approach),
                                 tostring(walk))
@@ -7085,8 +6959,7 @@ test_suite {
                         local pick     = found ~= nil and battle.propose(found) or nil
                         local walked   = pick ~= nil and pick.kind == ACTION.MOVE
                         local maneuver = pick == nil and {} or walked and pick.dest or pick.maneuver or {}
-                        return pick ~= nil and (walked or pick.kind == ACTION.ATTACK) and (maneuver.steps or 0) > 1 and
-                            maneuver.leeway == require("brain.policies.escort").reach(),
+                        return pick ~= nil and (walked or pick.kind == ACTION.ATTACK) and (maneuver.steps or 0) > 1 and maneuver.leeway == require("brain.policies.escort").reach(),
                             string.format("kind=%s key=%s steps=%s leeway=%s", tostring(pick and pick.kind),
                                 tostring(pick and pick.key),
                                 tostring(maneuver.steps), tostring(maneuver.leeway))
@@ -7140,8 +7013,7 @@ test_suite {
                             local mate  = { x = 1, y = 0 }
                             map:enter(mate)
                             world.characters[mate] = true
-                            local walker = setmetatable(
-                                {
+                            local walker = setmetatable({
                                     active = world,
                                     me = { x = 0, y = 0 },
                                     clock = 0,
@@ -7256,9 +7128,9 @@ test_suite {
                                 return true
                             end,
                         }, { __index = facts }), mate.world.x, mate.world.y)
-                        return behind ~= nil and behind.x == snap.world.x + 2 and behind.y == snap.world.y and
-                            beside ~= nil and beside.x == snap.world.x + 1 and beside.y == snap.world.y - 1 and
-                            warped == nil,
+                        return
+                            behind ~= nil and behind.x == snap.world.x + 2 and behind.y == snap.world.y and beside ~= nil and beside.x == snap.world.x + 1 and
+                            beside.y == snap.world.y - 1 and warped == nil,
                             string.format("behind=%s,%s beside=%s,%s warped=%s", tostring(behind and behind.x),
                                 tostring(behind and behind.y), tostring(beside and beside.x),
                                 tostring(beside and beside.y),
@@ -7281,8 +7153,7 @@ test_suite {
                         local found = require("brain.tree").run(require("brain.trees.main"), snap, bound)
                         local fresh = decide.choose(snap, bound, nil, nil)
                         local kept = decide.choose(snap, bound, "LOOT", nil)
-                        return found ~= nil and found.name ~= "LOOT" and fresh ~= nil and fresh.task == "LOOT" and
-                            kept == nil,
+                        return found ~= nil and found.name ~= "LOOT" and fresh ~= nil and fresh.task == "LOOT" and kept == nil,
                             string.format("found=%s fresh=%s kept=%s", tostring(found and found.name),
                                 tostring(fresh and fresh.task), tostring(kept and kept.task))
                     end),
@@ -7299,21 +7170,18 @@ test_suite {
                             snap.world.mobs                                                = { stag, squirrel }
                             snap.record.memory.battle                                      = {
                                 map = snap.world.map,
-                                oid =
-                                    target
+                                oid = target
                             }
                             snap.self.struck                                               = struck
                             return snap, bound, stag, squirrel
                         end
                         local snap, bound, stag, squirrel = commoner(120000, 102)
                         local decision = decide.choose(snap, bound, nil, nil)
-                        local calm = decision ~= nil and decision.task ~= "ESCAPE" and
-                            battle.attacking(snap, stag) == false and
-                            battle.attacking(snap, squirrel) and battle.pressed(snap) == false
+                        local calm = decision ~= nil and decision.task ~= "ESCAPE" and battle.attacking(snap, stag) == false and battle.attacking(snap, squirrel) and
+                            battle.pressed(snap) == false
                         local hit, _, _, bitten = commoner(500, 102)
                         local provoked, _, angry = commoner(500, 101)
-                        return calm and battle.pressed(hit) and battle.attacking(provoked, angry) and
-                            battle.attacking(hit, bitten),
+                        return calm and battle.pressed(hit) and battle.attacking(provoked, angry) and battle.attacking(hit, bitten),
                             string.format("decision=%s stag=%s squirrel=%s pressed=%s hit=%s provoked=%s",
                                 tostring(decision and decision.task), tostring(battle.attacking(snap, stag)),
                                 tostring(battle.attacking(snap, squirrel)), tostring(battle.pressed(snap)),
@@ -7618,8 +7486,7 @@ test_suite {
                         local poet         = state("poet94")
                         local warrior      = state("warrior93")
                         local heals        = score.capability(rogue, bound).hps.others
-                        return heals > 0 and score.healer(rogue, bound) == false and score.healer(poet, bound) and
-                            score.healer(warrior, bound) == false,
+                        return heals > 0 and score.healer(rogue, bound) == false and score.healer(poet, bound) and score.healer(warrior, bound) == false,
                             string.format("rogue heals=%.0f healer=%s poet=%s warrior=%s", heals,
                                 tostring(score.healer(rogue, bound)), tostring(score.healer(poet, bound)),
                                 tostring(score.healer(warrior, bound)))
@@ -7689,8 +7556,7 @@ test_suite {
                         snap.world.map, snap.world.x, snap.world.y    = 22, 16, 103
                         poet.world.map, poet.world.x, poet.world.y    = 22, 15, 103
                         rogue.world.map, rogue.world.x, rogue.world.y = 22, 17, 103
-                        snap.party                                    = { party.profile(poet, bound, nil), party.profile(
-                            rogue, bound, nil) }
+                        snap.party                                    = { party.profile(poet, bound, nil), party.profile(rogue, bound, nil) }
                         snap.group                                    = { snap.self.name, poet.self.name, rogue.self
                             .name }
                         snap.leader                                   = snap.self.name
@@ -7730,9 +7596,8 @@ test_suite {
                         end
                         local four = picked(4)
                         local one  = picked(1)
-                        return four ==
-                            "\xea\xb7\xb9\xec\xa7\x84\xed\x99\x94\xec\x97\xb4\xec\xb0\xb8\xec\xa3\xbc\x27\xec\xb2\xa8" and
-                            one ~= four, string.format("four=%s one=%s", four, one)
+                        return four == "\xea\xb7\xb9\xec\xa7\x84\xed\x99\x94\xec\x97\xb4\xec\xb0\xb8\xec\xa3\xbc\x27\xec\xb2\xa8" and one ~= four,
+                            string.format("four=%s one=%s", four, one)
                     end),
                     case("a leap short of mana drinks the least dose that makes it up, and with no dose it is no leap", function()
                         local go = require("brain.trees.go")
@@ -7754,8 +7619,7 @@ test_suite {
                         local kept    = leap(full)
                         local fueled  = leap(short)
                         local dose    = fueled ~= nil and fueled.fuel ~= nil and items[fueled.fuel] or nil
-                        return kept ~= nil and kept.fuel == nil and dose ~= nil and (dose.mp or 0) >= 15 and
-                            leap(dry) == nil,
+                        return kept ~= nil and kept.fuel == nil and dose ~= nil and (dose.mp or 0) >= 15 and leap(dry) == nil,
                             string.format("full=%s fuel=%s dry=%s", tostring(kept and kept.fuel),
                                 tostring(fueled and fueled.fuel), tostring(leap(dry) ~= nil))
                     end),
@@ -7886,8 +7750,7 @@ test_suite {
                             map = snap.world.map,
                             x = snap.world.x,
                             y = snap.world.y,
-                            at =
-                                snap.now - 5000
+                            at = snap.now - 5000
                         }
                         snap.record.memory.blocked = { map = snap.world.map, at = snap.now - 1000 }
                         local drinking             = party.profile(snap, bound,
@@ -7903,8 +7766,7 @@ test_suite {
                         snap.record.memory.blocked = { map = snap.world.map, at = snap.now - 1000, detail = "NPC" }
                         local npc                  = party.profile(snap, bound,
                             { task = "FIELD", kind = ACTION.MOVE, dest = { maps = { snap.world.map } } })
-                        return drinking.pinned == true and walking.pinned == true and walled.pinned == nil and
-                            crowded.pinned == nil and npc.pinned == nil,
+                        return drinking.pinned == true and walking.pinned == true and walled.pinned == nil and crowded.pinned == nil and npc.pinned == nil,
                             string.format("drinking=%s walking=%s walled=%s crowded=%s npc=%s", tostring(drinking.pinned),
                                 tostring(walking.pinned), tostring(walled.pinned), tostring(crowded.pinned),
                                 tostring(npc.pinned))
@@ -7964,8 +7826,7 @@ test_suite {
                         snap.bag     = { items = kept, used = #kept, capacity = snap.bag.capacity }
                         local charge = recovery.spells(snap).charge
                         local pick   = decide.choose(snap, bound, nil, nil)
-                        return pick ~= nil and pick.task == "REST" and pick.kind == ACTION.CAST and charge ~= nil and
-                            pick.slot ~= charge.slot,
+                        return pick ~= nil and pick.task == "REST" and pick.kind == ACTION.CAST and charge ~= nil and pick.slot ~= charge.slot,
                             string.format("%s/%s slot=%s charge=%s", tostring(pick and pick.task),
                                 tostring(pick and pick.kind),
                                 tostring(pick and pick.slot), tostring(charge and charge.slot))
@@ -7988,8 +7849,7 @@ test_suite {
                         snap.group                                 = { snap.self.name, mate.self.name }
                         snap.leader                                = snap.self.name
                         bound.ally                                 = function(name)
-                            return name == mate.self.name and
-                                { oid = 9001, percent = 100 * mate.self.hp / mate.self.max_hp } or nil
+                            return name == mate.self.name and { oid = 9001, percent = 100 * mate.self.hp / mate.self.max_hp } or nil
                         end
                         local care                                 = aid.value(snap, bound)
                         local strike                               = defend.value(snap, bound)
@@ -8042,19 +7902,16 @@ test_suite {
                             snap.group           = { mate.self.name, snap.self.name }
                             snap.leader          = mate.self.name
                             bound.ally           = function(name)
-                                return name == mate.self.name and
-                                    { oid = 9001, x = 9, y = 5, percent = 100 * hp / mate.self.max_hp } or nil
+                                return name == mate.self.name and { oid = 9001, x = 9, y = 5, percent = 100 * hp / mate.self.max_hp } or nil
                             end
                             local found          = aid.offer("debuff")(snap, bound)
                             return found ~= nil and found.key or "nil", aid.worth("debuff")(snap, bound)
                         end
                         local beset_key, beset = offered(state("warrior93").self.max_hp // 5, 4)
                         local whole_key, whole = offered(state("warrior93").self.max_hp, 1)
-                        local holds            = beset_key == "\xeb\xa7\x88\xeb\xb9\x84" or
-                            beset_key == "\xec\xa0\x88\xeb\xa7\x9d"
+                        local holds            = beset_key == "\xeb\xa7\x88\xeb\xb9\x84" or beset_key == "\xec\xa0\x88\xeb\xa7\x9d"
                         return
-                            holds and
-                            ((whole_key ~= "\xeb\xa7\x88\xeb\xb9\x84" and whole_key ~= "\xec\xa0\x88\xeb\xa7\x9d") or (whole or 0) < beset),
+                            holds and ((whole_key ~= "\xeb\xa7\x88\xeb\xb9\x84" and whole_key ~= "\xec\xa0\x88\xeb\xa7\x9d") or (whole or 0) < beset),
                             string.format("beset=%s/%s whole=%s/%s", beset_key, tostring(beset), whole_key,
                                 tostring(whole))
                     end),
@@ -8214,8 +8071,7 @@ test_suite {
                             snap.spells                                = kept
                             snap.world.map, snap.world.x, snap.world.y = 5375, 9, 8
                             mate.world.map, mate.world.x, mate.world.y = 5375, 9, 5
-                            local mob                                  = mob_named(
-                                "\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8", 9, 4, 901)
+                            local mob                                  = mob_named("\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8", 9, 4, 901)
                             mob.attack                                 = "AGGRESSIVE"
                             snap.world.mobs                            = { mob }
                             snap.party                                 = { party.profile(mate, bound, nil) }
@@ -8287,10 +8143,8 @@ test_suite {
                         local function offered(poisoned)
                             local snap, bound                          = state("mage91")
                             snap.world.map, snap.world.x, snap.world.y = 5375, 9, 8
-                            snap.record.memory.solo                    =
-                            "\xec\xa1\xb8\xeb\xb3\xb8\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8\xea\xb5\xb4"
-                            local mob                                  = mob_named(
-                                "\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8", 13, 3, 901)
+                            snap.record.memory.solo                    = "\xec\xa1\xb8\xeb\xb3\xb8\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8\xea\xb5\xb4"
+                            local mob                                  = mob_named("\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8", 13, 3, 901)
                             mob.attack                                 = "AGGRESSIVE"
                             snap.world.mobs                            = { mob }
                             if poisoned then
@@ -8330,8 +8184,7 @@ test_suite {
                                 snap.group         = { warrior.self.name, snap.self.name }
                                 snap.leader        = warrior.self.name
                                 bound.ally         = function(name)
-                                    return name == warrior.self.name and { oid = 9001, x = 9, y = 6, percent = 100 } or
-                                        nil
+                                    return name == warrior.self.name and { oid = 9001, x = 9, y = 6, percent = 100 } or nil
                                 end
                             end
                             if cursed then
@@ -8379,8 +8232,7 @@ test_suite {
                             snap.group         = { warrior.self.name, snap.self.name }
                             snap.leader        = warrior.self.name
                             bound.ally         = function(name)
-                                return name == warrior.self.name and { oid = 9001, x = 9, y = 6, percent = percent } or
-                                    nil
+                                return name == warrior.self.name and { oid = 9001, x = 9, y = 6, percent = percent } or nil
                             end
                             data.trace         = true
                             local pick         = decide.choose(snap, bound, nil, nil)
@@ -8423,8 +8275,7 @@ test_suite {
                         local strike                               = defend.value(snap, bound)
                         local moved                                = gather.step_off(snap, bound)
                         local dest                                 = moved ~= nil and moved.dest or {}
-                        local off                                  = dest.x ~= nil and
-                            math.abs(dest.x - mob.x) + math.abs(dest.y - mob.y) > 1
+                        local off                                  = dest.x ~= nil and math.abs(dest.x - mob.x) + math.abs(dest.y - mob.y) > 1
                         return step ~= nil and step > strike and off,
                             string.format("step=%s strike=%s dest=%s,%s", tostring(step), tostring(strike),
                                 tostring(dest.x), tostring(dest.y))
@@ -8465,11 +8316,10 @@ test_suite {
                         local action           = kite.strike_step(snap, bound)
                         local after            = action ~= nil and action.after or {}
                         local dest             = after.dest or {}
-                        local two              = dest.x ~= nil and
-                            math.abs(dest.x - mob.x) + math.abs(dest.y - mob.y) == 2
+                        local two              = dest.x ~= nil and math.abs(dest.x - mob.x) + math.abs(dest.y - mob.y) == 2
                         local worth, strike    = kite.worth(snap, bound), defend.value(snap, bound)
-                        return action ~= nil and action.kind == ACTION.ATTACK and after.oid == mob.oid and two and
-                            kite.none(snap, bound) == false and worth ~= nil and worth > strike,
+                        return action ~= nil and action.kind == ACTION.ATTACK and after.oid == mob.oid and two and kite.none(snap, bound) == false and worth ~= nil and
+                            worth > strike,
                             string.format("kind=%s dest=%s,%s worth=%s strike=%s",
                                 tostring(action ~= nil and action.kind or nil),
                                 tostring(dest.x), tostring(dest.y), tostring(worth), tostring(strike))
@@ -8489,8 +8339,7 @@ test_suite {
                         snap.record.memory.kite = { map = 1575, oid = mob.oid, at = snap.now, speed = mob.speed }
                         local armed             = kite.armed(snap, bound)
                         local action            = armed and kite.counter(snap, bound) or nil
-                        return action ~= nil and action.kind == ACTION.ATTACK and action.oid == mob.oid and
-                            action.counter == true,
+                        return action ~= nil and action.kind == ACTION.ATTACK and action.oid == mob.oid and action.counter == true,
                             string.format("armed=%s kind=%s oid=%s", tostring(armed),
                                 tostring(action ~= nil and action.kind or nil),
                                 tostring(action ~= nil and action.oid or nil))
@@ -8519,12 +8368,10 @@ test_suite {
                             oid = mob.oid,
                             expect = { mob.oid },
                             at = snap.now,
-                            speed =
-                                mob.speed
+                            speed = mob.speed
                         }
                         local action            = kite.armed(snap, bound) and kite.counter(snap, bound) or nil
-                        return action ~= nil and action.kind == ACTION.ATTACK and action.counter == true and
-                            action.oid == mob.oid,
+                        return action ~= nil and action.kind == ACTION.ATTACK and action.counter == true and action.oid == mob.oid,
                             string.format("kind=%s maneuver=%s", tostring(action ~= nil and action.kind or nil),
                                 tostring(action ~= nil and action.maneuver ~= nil and action.maneuver.kind or nil))
                     end),
@@ -8534,8 +8381,7 @@ test_suite {
                         snap.world.x           = mob.x + 2
                         local armed            = kite.armed(snap, bound)
                         local action           = armed and kite.counter(snap, bound) or nil
-                        return action ~= nil and action.kind == ACTION.ATTACK and action.counter == true and
-                            action.arm ~= nil and action.arm.oid == mob.oid,
+                        return action ~= nil and action.kind == ACTION.ATTACK and action.counter == true and action.arm ~= nil and action.arm.oid == mob.oid,
                             string.format("armed=%s kind=%s arm=%s", tostring(armed),
                                 tostring(action ~= nil and action.kind or nil),
                                 tostring(action ~= nil and action.arm ~= nil and action.arm.oid or nil))
@@ -8616,15 +8462,13 @@ test_suite {
                         snap.self.struck                           = 0
                         local least, most                          = combat.spread(snap, warrior)
                         local on                                   = { { mob = warrior, least = least, most = most } }
-                        local open                                 = kite.freed(snap, bound, weak, on)[warrior.oid] ==
-                            true
+                        local open                                 = kite.freed(snap, bound, weak, on)[warrior.oid] == true
                         local behind                               = mob_named("흉노평민", ox + 1, oy + 2, 904)
                         local north                                = mob_named("흉노평민", ox + 1, oy - 1, 905)
                         local west                                 = mob_named("흉노평민", ox, oy, 906)
                         behind.attack, north.attack, west.attack   = "AGGRESSIVE", "AGGRESSIVE", "AGGRESSIVE"
                         snap.world.mobs                            = { weak, warrior, behind, north, west }
-                        local shut                                 = kite.freed(snap, bound, weak, on)[warrior.oid] ==
-                            true
+                        local shut                                 = kite.freed(snap, bound, weak, on)[warrior.oid] == true
                         return open and shut == false, string.format("open=%s shut=%s", tostring(open), tostring(shut))
                     end),
                     case("a warrior strikes the full 흉노전사 beside it before the weak one two steps off", function()
@@ -8683,8 +8527,7 @@ test_suite {
                         local ringed               = facing.guard(snap)
                         snap.world.mobs            = {}
                         local none                 = facing.guard(snap)
-                        return alone ~= nil and alone.x == mob.x and alone.y == mob.y and sides ~= nil and sides.x == x and
-                            sides.y ~= y and ringed == nil and none == nil,
+                        return alone ~= nil and alone.x == mob.x and alone.y == mob.y and sides ~= nil and sides.x == x and sides.y ~= y and ringed == nil and none == nil,
                             string.format("alone=%s sides=%s ringed=%s none=%s",
                                 alone ~= nil and (alone.x .. "," .. alone.y) or "nil",
                                 sides ~= nil and (sides.x .. "," .. sides.y) or "nil",
@@ -8775,9 +8618,9 @@ test_suite {
                                 end
                             end
                         end)
-                        return bare ~= "백호참" and held ~= nil and held.awaiting ~= nil and held.awaiting.gain > 0 and
-                            laid == "백호참" and
-                            none == "백호참" and dry == "백호참" and last ~= nil and last.awaiting == nil,
+                        return
+                            bare ~= "백호참" and held ~= nil and held.awaiting ~= nil and held.awaiting.gain > 0 and laid == "백호참" and none == "백호참" and dry == "백호참" and last ~= nil and
+                            last.awaiting == nil,
                             string.format("bare=%s awaiting=%s laid=%s none=%s dry=%s ends=%s/%s", bare,
                                 tostring(held and held.awaiting and held.awaiting.gain), laid, none, dry, ends,
                                 tostring(last and last.awaiting))
@@ -8795,9 +8638,7 @@ test_suite {
                         end
                         local coming, _, held = landing(1554)
                         local gone, _, free   = landing(1556)
-                        return coming ~= "백호참" and held ~= nil and held.awaiting ~= nil and held.awaiting.gain > 0 and
-                            free ~= nil and
-                            free.awaiting == nil,
+                        return coming ~= "백호참" and held ~= nil and held.awaiting ~= nil and held.awaiting.gain > 0 and free ~= nil and free.awaiting == nil,
                             string.format("coming=%s awaiting=%s gone=%s/%s", coming,
                                 tostring(held and held.awaiting and held.awaiting.gain),
                                 gone, tostring(free and free.awaiting))
@@ -8845,8 +8686,7 @@ test_suite {
                                 oid = 501,
                                 map = 1554,
                                 opened = false,
-                                awaiting = held ~= nil and { gain = held.gain, mobs = held.mobs, since = mate.now } or
-                                    nil
+                                awaiting = held ~= nil and { gain = held.gain, mobs = held.mobs, since = mate.now } or nil
                             }
                             snap.party                       = { party.profile(mate, seen, { task = "FIELD" }),
                                 party.profile(other, viewed, { task = "AID" }) }
@@ -8880,8 +8720,7 @@ test_suite {
                         local laid, _, done = crowded("warrior3", crowd, cursed())
                         local waited        = held ~= nil and held.awaiting ~= nil and #held.awaiting.mobs or 0
                         local rest          = part ~= nil and part.awaiting ~= nil and #part.awaiting.mobs or 0
-                        return bare ~= "포효검황" and waited == #crowd and rest == #crowd - 1 and laid == "포효검황" and
-                            done ~= nil and done.awaiting == nil,
+                        return bare ~= "포효검황" and waited == #crowd and rest == #crowd - 1 and laid == "포효검황" and done ~= nil and done.awaiting == nil,
                             string.format("bare=%s waited=%d rest=%d laid=%s/%s", bare, waited, rest, laid,
                                 tostring(done and done.awaiting))
                     end),
@@ -8957,9 +8796,7 @@ test_suite {
                             return nil
                         end
                         local pick                       = decide.choose(snap, bound, nil, nil)
-                        local found                      = pick ~= nil and
-                            tostring(pick.key) .. "/" .. tostring(pick.oid) or
-                            "nil"
+                        local found                      = pick ~= nil and tostring(pick.key) .. "/" .. tostring(pick.oid) or "nil"
                         return found == "혼마술/502", string.format("gain=%s pick=%s",
                             tostring(part and part.awaiting and part.awaiting.gain), found)
                     end),
@@ -9007,8 +8844,7 @@ test_suite {
                         local ahead   = { crew = crew, crowd = 0, kite = 0 }
                         local healing = combat.outcome(snap, bound, mob, nil, nil, nil, ahead)
                         local without = combat.outcome(bare, guard, prey, nil, nil, nil, ahead)
-                        return math.abs(healing.time - without.time) < 1 and
-                            math.abs(healing.drained - without.drained) < 1,
+                        return math.abs(healing.time - without.time) < 1 and math.abs(healing.drained - without.drained) < 1,
                             string.format("time=%.0f/%.0f drained=%.0f/%.0f", healing.time, without.time,
                                 healing.drained, without.drained)
                     end),
@@ -9185,8 +9021,7 @@ test_suite {
                             lead.group, lead.leader = names, names[1]
                             snap.party              = { party.profile(lead, bound, nil) }
                             bound.ally              = function(name)
-                                return name == lead.self.name and { oid = 9101, x = lead.world.x, y = lead.world.y } or
-                                    nil
+                                return name == lead.self.name and { oid = 9101, x = lead.world.x, y = lead.world.y } or nil
                             end
                             return thirst.refill(snap, bound)
                         end
@@ -9258,16 +9093,12 @@ test_suite {
                             mate.world.map, mate.world.x, mate.world.y = 5245, 13, 23
                             snap.buffs                                 = { "무장", "보호" }
                             mate.buffs                                 = { "무장", "보호" }
-                            local a                                    = mob_named(
-                                "\xec\x9e\x90\xed\x95\xb4\xea\xb3\xa8", 12, 23, 901); a.attack = "AGGRESSIVE"; a.ratio = 0.55
-                            local b                                    = mob_named(
-                                "\xec\xa7\x80\xed\x95\xb4\xea\xb3\xa8", 14, 22, 902); b.attack = "AGGRESSIVE"; b.ratio = 0.37
+                            local a                                    = mob_named("\xec\x9e\x90\xed\x95\xb4\xea\xb3\xa8", 12, 23, 901); a.attack = "AGGRESSIVE"; a.ratio = 0.55
+                            local b                                    = mob_named("\xec\xa7\x80\xed\x95\xb4\xea\xb3\xa8", 14, 22, 902); b.attack = "AGGRESSIVE"; b.ratio = 0.37
                             local far                                  = {
-                                mob_named("\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8", 10, 18, 911), mob_named(
-                                "\xec\xa3\xbc\xed\x95\xb4\xea\xb3\xa8", 7, 19, 912), mob_named(
+                                mob_named("\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8", 10, 18, 911), mob_named("\xec\xa3\xbc\xed\x95\xb4\xea\xb3\xa8", 7, 19, 912), mob_named(
                                 "\xec\x9e\x90\xed\x95\xb4\xea\xb3\xa8", 6, 24, 913),
-                                mob_named("\xec\xa7\x80\xed\x95\xb4\xea\xb3\xa8", 7, 21, 914), mob_named(
-                                "\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8", 9, 26, 915),
+                                mob_named("\xec\xa7\x80\xed\x95\xb4\xea\xb3\xa8", 7, 21, 914), mob_named("\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8", 9, 26, 915),
                             }
                             snap.world.mobs                            = { a, b }
                             for _, mob in ipairs(far) do
@@ -9288,8 +9119,7 @@ test_suite {
                             snap.group           = { mate.self.name, snap.self.name }
                             snap.leader          = mate.self.name
                             bound.ally           = function(name)
-                                return name == mate.self.name and
-                                    { oid = 9001, x = 13, y = 23, percent = 100 * hp // mate.self.max_hp } or nil
+                                return name == mate.self.name and { oid = 9001, x = 13, y = 23, percent = 100 * hp // mate.self.max_hp } or nil
                             end
                             local found          = require("brain.tree").run(support.tend, snap, bound)
                             local action         = found ~= nil and found.action or {}
@@ -9297,8 +9127,7 @@ test_suite {
                         end
                         local falling, at = tended(1933, 300)
                         local whole       = tended(state("warrior93").self.max_hp, 2000)
-                        return falling ~= "\xec\xa4\x91\xeb\x8f\x85" and falling ~= "nil" and
-                            whole == "\xec\xa4\x91\xeb\x8f\x85",
+                        return falling ~= "\xec\xa4\x91\xeb\x8f\x85" and falling ~= "nil" and whole == "\xec\xa4\x91\xeb\x8f\x85",
                             string.format("falling=%s@%s whole=%s", falling, at, whole)
                     end),
                     case("a fighting crewmate's heal fuels its hp strike without a shared battle", function()
@@ -9318,8 +9147,7 @@ test_suite {
                             snap.group  = { snap.self.name, mate.self.name }
                             snap.leader = snap.self.name
                             bound.ally  = function(name)
-                                return name == mate.self.name and
-                                    { oid = 9001, percent = 100 * mate.self.hp / mate.self.max_hp } or nil
+                                return name == mate.self.name and { oid = 9001, percent = 100 * mate.self.hp / mate.self.max_hp } or nil
                             end
                             return aid.worth("heal")(snap, bound)
                         end
@@ -9336,8 +9164,7 @@ test_suite {
                             snap.self.hp, snap.self.mp                 = 2500, 1900
                             mate.self.hp                               = mate.self.max_hp * percent // 100
                             snap.self.struck                           = 0
-                            snap.world.mobs                            = { mob_named("해골", 24, 26, 701), mob_named(
-                                "칼든해골", 25, 25, 702),
+                            snap.world.mobs                            = { mob_named("해골", 24, 26, 701), mob_named("칼든해골", 25, 25, 702),
                                 mob_named("해골", 26, 26, 703), mob_named("칼든해골", 25, 27, 704) }
                             snap.record.memory.marks                   = {}
                             for _, mob in ipairs(snap.world.mobs) do
@@ -9350,9 +9177,8 @@ test_suite {
                             snap.group          = { snap.self.name, mate.self.name }
                             snap.leader         = snap.self.name
                             bound.ally          = function(name)
-                                return name == mate.self.name and mate_map == 420 and
-                                    math.abs(mate.world.x - snap.world.x) <= data.sight.x and
-                                    { oid = 9001, percent = percent } or nil
+                                return name == mate.self.name and mate_map == 420 and math.abs(mate.world.x - snap.world.x) <= data.sight.x and { oid = 9001, percent = percent } or
+                                    nil
                             end
                             local defend        = require("brain.tasks.defend")
                             local found         = battle.target(snap, bound, function(mob)
@@ -9365,8 +9191,7 @@ test_suite {
                         local hurt, hurt_key   = strike(30, 420)
                         local alone, alone_key = strike(100, 22)
                         local far, far_key     = strike(30, 420, 37)
-                        return full_key ~= "화염주" and hurt_key ~= "화염주" and full <= 1e-9 and hurt <= 1e-9 and
-                            alone_key == "화염주" and far_key == "화염주",
+                        return full_key ~= "화염주" and hurt_key ~= "화염주" and full <= 1e-9 and hurt <= 1e-9 and alone_key == "화염주" and far_key == "화염주",
                             string.format("full=%s/%s hurt=%s/%s alone=%s/%s far=%s/%s", tostring(full), full_key,
                                 tostring(hurt), hurt_key, tostring(alone), alone_key, tostring(far), far_key)
                     end),
@@ -9391,8 +9216,7 @@ test_suite {
                         snap.group          = { snap.self.name, mate.self.name }
                         snap.leader         = snap.self.name
                         bound.ally          = function(name)
-                            return name == mate.self.name and
-                                { oid = 9001, percent = 100 * mate.self.hp / mate.self.max_hp } or nil
+                            return name == mate.self.name and { oid = 9001, percent = 100 * mate.self.hp / mate.self.max_hp } or nil
                         end
                         local pick          = decide.choose(snap, bound, nil, nil)
                         local strike        = require("brain.tasks.defend").value(snap, bound)
@@ -9524,8 +9348,7 @@ test_suite {
                         mate.group   = { snap.self.name, mate.self.name }
                         mate.leader  = snap.self.name
                         local read   = party.vanguard_name(mate, seen)
-                        return posted == mate.self.name and read == mate.self.name and pick ~= nil and
-                            path:match(">strike$") == nil and path:match(">strike>") == nil and
+                        return posted == mate.self.name and read == mate.self.name and pick ~= nil and path:match(">strike$") == nil and path:match(">strike>") == nil and
                             path:match("advance_crew") ~= nil,
                             string.format("posted=%s read=%s pick=%s/%s path=%s", tostring(posted), tostring(read),
                                 tostring(pick and pick.task), tostring(pick and pick.kind), path)
@@ -9591,16 +9414,14 @@ test_suite {
                                 map = 420,
                                 x = 23,
                                 y = 22,
-                                at = snap.now -
-                                    5000
+                                at = snap.now - 5000
                             }
                             if stuck then
                                 snap.record.memory.blocked = {
                                     map = 420,
                                     at = snap.now - 100,
                                     since = snap.now - 100,
-                                    detail =
-                                        detail
+                                    detail = detail
                                 }
                             end
                             if hit then
@@ -9731,8 +9552,7 @@ test_suite {
                         local before      = party.outbound(snap, gate)
                         local pick        = decide.choose(snap, bound, nil, nil)
                         local dest        = pick ~= nil and pick.dest or {}
-                        local stays       = pick ~= nil and
-                            (pick.kind == ACTION.HOLD or (dest.maps == nil and dest.map == snap.world.map))
+                        local stays       = pick ~= nil and (pick.kind == ACTION.HOLD or (dest.maps == nil and dest.map == snap.world.map))
                         lead.joined       = snap.now
                         local led         = party.outbound(snap, gate)
                         lead.joined       = nil
@@ -9760,9 +9580,9 @@ test_suite {
                         end
                         local out, path, to  = pick({ map = gate, x = 1, y = 1 })
                         local inside, within = pick(nil)
-                        return ground.floor_at(gate) == nil and out == true and
-                            string.find(path, "to_entrance", 1, true) ~= nil and
-                            to == gate and inside == false and string.find(within, "to_entrance", 1, true) == nil,
+                        return
+                            ground.floor_at(gate) == nil and out == true and string.find(path, "to_entrance", 1, true) ~= nil and to == gate and inside == false and
+                            string.find(within, "to_entrance", 1, true) == nil,
                             string.format("gate=%s out=%s path=%s to=%s inside=%s within=%s", tostring(gate),
                                 tostring(out), path,
                                 tostring(to), tostring(inside), within)
@@ -9815,8 +9635,7 @@ test_suite {
                             local snap, bound            = apart_floors("poet65", "warrior63")
                             snap.record.memory.servicing = { at = snap.now - 5000, leave = true }
                             snap.record.memory.serviced  = nil
-                            snap.record.memory.entry     = entry ~= nil and
-                                { roster = ground.roster_of(snap.world.map), at = snap.now + entry } or nil
+                            snap.record.memory.entry     = entry ~= nil and { roster = ground.roster_of(snap.world.map), at = snap.now + entry } or nil
                             data.trace                   = true
                             decide.choose(snap, bound, nil, nil)
                             local rows = decide.offers[snap.self.name] or {}
@@ -9825,8 +9644,7 @@ test_suite {
                         end
                         local entering = path(nil)
                         local inside   = path(-60000)
-                        return string.find(entering, "service_exit", 1, true) == nil and
-                            string.find(inside, "service_exit", 1, true) ~= nil,
+                        return string.find(entering, "service_exit", 1, true) == nil and string.find(inside, "service_exit", 1, true) ~= nil,
                             string.format("entering=%s inside=%s", entering, inside)
                     end),
                     case("the vanguard waits for a crewmate at the edge of walking reach and walks once it closes in", function()
@@ -9852,8 +9670,7 @@ test_suite {
                         local far        = pick(14, 9)
                         local near, walk = pick(16, 8)
                         local dest       = near ~= nil and near.dest or {}
-                        return far ~= nil and far.kind == ACTION.HOLD and far.leashed == true and near ~= nil and
-                            near.kind == ACTION.MOVE and dest.steps == escort.reach() - walk,
+                        return far ~= nil and far.kind == ACTION.HOLD and far.leashed == true and near ~= nil and near.kind == ACTION.MOVE and dest.steps == escort.reach() - walk,
                             string.format("far=%s/%s near=%s steps=%s walk=%s", tostring(far and far.kind),
                                 tostring(far and far.leashed), tostring(near and near.kind), tostring(dest.steps),
                                 tostring(walk))
@@ -9880,8 +9697,7 @@ test_suite {
                             for _, tile in ipairs({ { x = 19, y = 6 }, { x = 18, y = 5 }, { x = 17, y = 6 }, { x = 18, y = 7 } }) do
                                 local walk = bound.steps(snap.world.map, 14, 9, { { x = tile.x, y = tile.y, range = 0 } })
                                     [1]
-                                if away == nil and type(walk) == "number" and type(here) == "number" and walk > here and
-                                    walk < math.huge then
+                                if away == nil and type(walk) == "number" and type(here) == "number" and walk > here and walk < math.huge then
                                     away = tile
                                 end
                             end
@@ -9902,10 +9718,9 @@ test_suite {
                         local held       = pick(false)
                         local step, away = pick(true)
                         local dest       = step ~= nil and step.dest or {}
-                        return held ~= nil and held.leashed == true and away ~= nil and step ~= nil and
-                            step.kind == ACTION.MOVE and step.leashed == nil and dest.traffic == "v" and dest.x == away
-                            .x and
-                            dest.y == away.y,
+                        return held ~= nil and held.leashed == true and away ~= nil and step ~= nil and step.kind == ACTION.MOVE and step.leashed == nil and dest.traffic == "v" and
+                            dest.x == away
+                            .x and dest.y == away.y,
                             string.format("held=%s/%s away=%s,%s step=%s/%s dest=%s,%s traffic=%s",
                                 tostring(held and held.kind), tostring(held and held.leashed), tostring(away and away.x),
                                 tostring(away and away.y), tostring(step and step.kind), tostring(step and step.leashed),
@@ -9927,13 +9742,11 @@ test_suite {
                             { { x = rogue.world.x, y = rogue.world.y } })[1]
                         local fetch                                = decide.choose(walled, seen, nil, nil)
                         local goal                                 = fetch ~= nil and fetch.dest or {}
-                        return pick ~= nil and pick.kind == ACTION.MOVE and dest.x == lead.world.x and
-                            dest.y == lead.world.y and type(walk) == "number" and
-                            dest.steps == math.min(escort.reach(), walk) - data.adjacent and type(round) == "number" and
-                            round > data.adjacent and fetch ~= nil and fetch.kind == ACTION.MOVE and
-                            goal.x == rogue.world.x and goal.y == rogue.world.y,
-                            string.format(
-                                "task=%s kind=%s dest=%s,%s steps=%s walk=%s walled=%s/%s %s,%s rogue=%s,%s round=%s",
+                        return
+                            pick ~= nil and pick.kind == ACTION.MOVE and dest.x == lead.world.x and dest.y == lead.world.y and type(walk) == "number" and
+                            dest.steps == math.min(escort.reach(), walk) - data.adjacent and type(round) == "number" and round > data.adjacent and fetch ~= nil and
+                            fetch.kind == ACTION.MOVE and goal.x == rogue.world.x and goal.y == rogue.world.y,
+                            string.format("task=%s kind=%s dest=%s,%s steps=%s walk=%s walled=%s/%s %s,%s rogue=%s,%s round=%s",
                                 tostring(pick and pick.task), tostring(pick and pick.kind), tostring(dest.x),
                                 tostring(dest.y), tostring(dest.steps), tostring(walk), tostring(fetch and fetch.task),
                                 tostring(fetch and fetch.kind), tostring(goal.x), tostring(goal.y),
@@ -9953,8 +9766,7 @@ test_suite {
                                 { x = dest.x or snap.world.x, y = dest.y or snap.world.y, range = 0 },
                                 { x = snap.world.x, y = snap.world.y, range = 0 },
                             })
-                        return step ~= nil and step.kind == ACTION.MOVE and dest.steps == 1 and
-                            type(walks[1]) == "number" and walks[1] < walks[2] and short == nil,
+                        return step ~= nil and step.kind == ACTION.MOVE and dest.steps == 1 and type(walks[1]) == "number" and walks[1] < walks[2] and short == nil,
                             string.format("kind=%s steps=%s walk=%s/%s short=%s", tostring(step and step.kind),
                                 tostring(dest.steps), tostring(walks[1]), tostring(walks[2]),
                                 tostring(short and short.kind))
@@ -10010,10 +9822,8 @@ test_suite {
                         local chaser                               = party.chaser(snap, skeleton, snap.world)
                         local step                                 = gather.closer(snap, bound, combat.interval())
                         local dest                                 = step ~= nil and step.dest or {}
-                        local off                                  = dest.x ~= nil and
-                            math.abs(dest.x - skeleton.x) + math.abs(dest.y - skeleton.y) > 1
-                        return chaser ~= nil and chaser.name == snap.self.name and step ~= nil and
-                            step.kind == ACTION.MOVE and off,
+                        local off                                  = dest.x ~= nil and math.abs(dest.x - skeleton.x) + math.abs(dest.y - skeleton.y) > 1
+                        return chaser ~= nil and chaser.name == snap.self.name and step ~= nil and step.kind == ACTION.MOVE and off,
                             string.format("chaser=%s kind=%s dest=%s,%s", tostring(chaser and chaser.name),
                                 tostring(step and step.kind), tostring(dest.x), tostring(dest.y))
                     end),
@@ -10050,8 +9860,7 @@ test_suite {
                         snap.world.mobs   = { skeleton }
                         local step        = gather.closer(snap, bound, combat.interval())
                         local dest        = step ~= nil and step.dest or {}
-                        local off         = dest.x ~= nil and
-                            math.abs(dest.x - skeleton.x) + math.abs(dest.y - skeleton.y) > 1
+                        local off         = dest.x ~= nil and math.abs(dest.x - skeleton.x) + math.abs(dest.y - skeleton.y) > 1
                         return step ~= nil and step.kind == ACTION.MOVE and off,
                             string.format("kind=%s dest=%s,%s", tostring(step and step.kind), tostring(dest.x),
                                 tostring(dest.y))
@@ -10077,8 +9886,8 @@ test_suite {
                         local thin, guard = commoner(math.floor(asked))
                         local stepped     = decide.choose(thin, guard, nil, nil)
                         local dest        = stepped ~= nil and stepped.after ~= nil and stepped.after.dest or {}
-                        return asked < 99 and struck ~= nil and struck.kind == ACTION.ATTACK and struck.after == nil and
-                            stepped ~= nil and stepped.kind == ACTION.ATTACK and dest.placed == true,
+                        return asked < 99 and struck ~= nil and struck.kind == ACTION.ATTACK and struck.after == nil and stepped ~= nil and stepped.kind == ACTION.ATTACK and
+                            dest.placed == true,
                             string.format("asked=%.1f full=%s/%s thin=%s/%s placed=%s", asked,
                                 tostring(struck and struck.task),
                                 tostring(struck and struck.kind), tostring(stepped and stepped.task),
@@ -10095,8 +9904,7 @@ test_suite {
                         mage.world.map       = crewed.world.map
                         local idle           = gather.closer(mage, bound, combat.interval())
                         local dest           = fighting ~= nil and fighting.dest or {}
-                        local stepped        = fighting ~= nil and fighting.kind == ACTION.MOVE and
-                            dest.map == warrior.world.map and dest.x ~= nil and
+                        local stepped        = fighting ~= nil and fighting.kind == ACTION.MOVE and dest.map == warrior.world.map and dest.x ~= nil and
                             math.abs(dest.x - warrior.world.x) + math.abs(dest.y - warrior.world.y) <= 1
                         return (fighting == nil or stepped) and idle == nil,
                             string.format("fighting=%s idle=%s", tostring(fighting and fighting.kind),
@@ -10112,8 +9920,7 @@ test_suite {
                             snap.party, snap.group                     = { party.profile(mate, bound, nil) },
                                 { mate.self.name }
                             snap.leader                                = mate.self.name
-                            local mob                                  = mob_named(
-                                "\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8", 15, 8, 902)
+                            local mob                                  = mob_named("\xed\x9d\x91\xed\x95\xb4\xea\xb3\xa8", 15, 8, 902)
                             mob.attack                                 = "AGGRESSIVE"
                             snap.world.mobs                            = { mob }
                             local target                               = field.target(snap, bound, { mob.name })
@@ -10139,8 +9946,7 @@ test_suite {
                             local profile                              = party.profile(mate, bound, nil)
                             profile.self.ghost                         = ghost
                             profile.self.hp                            = ghost and 0 or profile.self.hp
-                            profile.fallen                             = ghost and { map = 1576, at = snap.now - 1000 } or
-                                nil
+                            profile.fallen                             = ghost and { map = 1576, at = snap.now - 1000 } or nil
                             snap.party                                 = { profile }
                             snap.group, snap.leader                    = { mate.self.name, snap.self.name },
                                 mate.self.name
@@ -10149,8 +9955,7 @@ test_suite {
                         end
                         local off, corpse, soon = placed(true)
                         local alive             = placed(false)
-                        local apart             = off ~= nil and
-                            math.abs(off.x - corpse.x) + math.abs(off.y - corpse.y) >= 3
+                        local apart             = off ~= nil and math.abs(off.x - corpse.x) + math.abs(off.y - corpse.y) >= 3
                         return soon ~= nil and apart and off.spared > 0 and (alive == nil or alive.spared <= 0),
                             string.format("soon=%s off=%s spared=%s alive=%s/%s", tostring(soon),
                                 off and (off.x .. "," .. off.y) or "stay", tostring(off and off.spared),
@@ -10182,8 +9987,7 @@ test_suite {
                                 table.insert(snap.group, other.self.name)
                             end
                             bound.ally   = function(name)
-                                return seen and name == mate.self.name and { oid = 9100, x = x + 3, y = y, percent = 0 } or
-                                    nil
+                                return seen and name == mate.self.name and { oid = 9100, x = x + 3, y = y, percent = 0 } or nil
                             end
                             local action = raise.approach(snap, bound)
                             local gain   = action ~= nil and raise.approached(snap, bound) or nil
@@ -10192,8 +9996,7 @@ test_suite {
                         local walk, gain, promise = walked(false, false)
                         local sighted             = walked(true, false)
                         local beaten              = walked(false, true)
-                        local toward              = walk ~= nil and walk.kind == ACTION.MOVE and walk.dest.range >= 1 and
-                            walk.dest.x ~= nil
+                        local toward              = walk ~= nil and walk.kind == ACTION.MOVE and walk.dest.range >= 1 and walk.dest.x ~= nil
                         return toward and gain ~= nil and gain > 0 and sighted == nil and beaten == nil,
                             string.format("promise=%s walk=%s gain=%s sighted=%s beaten=%s",
                                 tostring(promise and (promise.eta or (promise.refused and "refused"))),
@@ -10232,16 +10035,13 @@ test_suite {
                         mob.attack                                    = "AGGRESSIVE"
                         snap.world.mobs                               = { mob }
                         local urgent                                  = aid.urgent(snap, bound)
-                        local heal                                    = urgent ~= nil and
-                            aid.worth("urgent")(snap, bound, urgent) or nil
+                        local heal                                    = urgent ~= nil and aid.worth("urgent")(snap, bound, urgent) or nil
                         local cast                                    = raise.cast(snap, bound)
-                        local worth                                   = cast ~= nil and raise.raised(snap, bound, cast) or
-                            nil
+                        local worth                                   = cast ~= nil and raise.raised(snap, bound, cast) or nil
                         local found                                   = require("brain.tree").run(support.urgent, snap,
                             bound)
                         local key                                     = found ~= nil and found.name or nil
-                        local raised                                  = found ~= nil and found.action ~= nil and
-                            found.action.raise ~= nil
+                        local raised                                  = found ~= nil and found.action ~= nil and found.action.raise ~= nil
                         local want                                    = worth ~= nil and heal ~= nil and worth > heal
                         return urgent ~= nil and cast ~= nil and raised == want,
                             string.format("urgent=%s heal=%s raise=%s picked=%s raised=%s", tostring(urgent ~= nil),
@@ -10277,10 +10077,8 @@ test_suite {
                             501)
                         snap.world.mobs                            = { skeleton }
                         local place                                = spacing.place(snap, bound, 1)
-                        local off                                  = place ~= nil and
-                            math.abs(place.x - skeleton.x) + math.abs(place.y - skeleton.y) > 1
-                        local farther                              = place ~= nil and
-                            math.abs(place.x - mate.world.x) + math.abs(place.y - mate.world.y) > 1
+                        local off                                  = place ~= nil and math.abs(place.x - skeleton.x) + math.abs(place.y - skeleton.y) > 1
+                        local farther                              = place ~= nil and math.abs(place.x - mate.world.x) + math.abs(place.y - mate.world.y) > 1
                         return off and farther and place.spared > 0 and place.closer < 0,
                             string.format("place=%s spared=%s closer=%s", place and (place.x .. "," .. place.y) or "stay",
                                 tostring(place and place.spared), tostring(place and place.closer))
@@ -10300,8 +10098,7 @@ test_suite {
                         snap.buffs      = kept
                         snap.world.mobs = { mob_named("칼든해골", snap.world.x - 1, snap.world.y, 501) }
                         local action    = aid.offer("ward")(snap, bound)
-                        return action ~= nil and action.kind == ACTION.CAST and action.oid == nil and
-                            (action.key == "보호" or action.key == "무장") and action.ward ~= nil,
+                        return action ~= nil and action.kind == ACTION.CAST and action.oid == nil and (action.key == "보호" or action.key == "무장") and action.ward ~= nil,
                             string.format("kind=%s key=%s oid=%s ward=%s", tostring(action and action.kind),
                                 tostring(action and action.key), tostring(action and action.oid),
                                 tostring(action and action.ward))
@@ -10366,8 +10163,7 @@ test_suite {
                         data.trace     = false
                         local path     = rows[1] ~= nil and rows[1].path or ""
                         local dest     = result ~= nil and result.dest or {}
-                        return straight <= data.adjacent and walk > data.adjacent and
-                            string.find(path, "next_floor", 1, true) ~= nil and dest.maps == nil and dest.x == exit.x and
+                        return straight <= data.adjacent and walk > data.adjacent and string.find(path, "next_floor", 1, true) ~= nil and dest.maps == nil and dest.x == exit.x and
                             dest.y == exit.y,
                             string.format("exit=%s,%s straight=%s walk=%s dest=%s,%s maps=%s steps=%s path=%s",
                                 tostring(exit.x),
@@ -10386,8 +10182,8 @@ test_suite {
                         data.trace        = false
                         local path        = rows[1] ~= nil and rows[1].path or ""
                         local dest        = result ~= nil and result.dest or {}
-                        return straight <= data.adjacent and walk > data.adjacent and
-                            string.find(path, "follow_entry", 1, true) ~= nil and result.kind == ACTION.MOVE and
+                        return
+                            straight <= data.adjacent and walk > data.adjacent and string.find(path, "follow_entry", 1, true) ~= nil and result.kind == ACTION.MOVE and
                             dest.x == door.x and dest.y == door.y,
                             string.format("door=%s,%s straight=%s walk=%s kind=%s dest=%s,%s steps=%s path=%s",
                                 tostring(door.x), tostring(door.y), tostring(straight), tostring(walk),
@@ -10400,9 +10196,8 @@ test_suite {
                         local snap, bound = recorded("poet_steps_through_crewmate")
                         local mate        = snap.party[1].world
                         local place       = spacing.place(snap, bound, 2)
-                        local routes      = place ~= nil and
-                            select(2, bound.steps(snap.world.map, snap.world.x, snap.world.y,
-                                { { x = place.x, y = place.y, range = 0 } }, true)) or {}
+                        local routes      = place ~= nil and select(2, bound.steps(snap.world.map, snap.world.x, snap.world.y,
+                            { { x = place.x, y = place.y, range = 0 } }, true)) or {}
                         local way         = {}
                         local through     = false
                         for _, at in ipairs(routes[1] or {}) do
@@ -10471,8 +10266,7 @@ test_suite {
                         snap.record.memory.blocked.dest = { map = snap.world.map, x = x, y = y + 1, range = 0 }
                         local at_goal                   = party.profile(snap, bound,
                             { task = "FIELD", kind = ACTION.HOLD })
-                        return posted.blocker ~= nil and going.x == x and going.y == y + 6 and at_goal.blocker ~= nil and
-                            at_goal.going == nil,
+                        return posted.blocker ~= nil and going.x == x and going.y == y + 6 and at_goal.blocker ~= nil and at_goal.going == nil,
                             string.format("blocker=%s going=%s,%s at_goal=%s", tostring(posted.blocker ~= nil),
                                 tostring(going.x), tostring(going.y), tostring(at_goal.going ~= nil))
                     end),
@@ -10486,10 +10280,8 @@ test_suite {
                             seen[name .. "!"] = string.format("%s:%.0f/%.0f", tostring(seen[name]), blow.adjacent,
                                 blow.ranged)
                         end
-                        return seen.warrior10 and seen.warrior63 and seen.rogue50 and seen.mage60 == false and
-                            seen.poet65 == false,
-                            table.concat(
-                                { seen["warrior10!"], seen["warrior63!"], seen["rogue50!"], seen["mage60!"], seen
+                        return seen.warrior10 and seen.warrior63 and seen.rogue50 and seen.mage60 == false and seen.poet65 == false,
+                            table.concat({ seen["warrior10!"], seen["warrior63!"], seen["rogue50!"], seen["mage60!"], seen
                                     ["poet65!"] },
                                 " ")
                     end),
@@ -10503,9 +10295,7 @@ test_suite {
                                 .y, 501)
                             snap.world.mobs                            = { skeleton }
                             local found                                = party.chaser(snap, skeleton, snap.world)
-                            return found ~= nil and
-                                (found.name == snap.self.name and "me" or found.name == mate.self.name and "mate") or
-                                "none"
+                            return found ~= nil and (found.name == snap.self.name and "me" or found.name == mate.self.name and "mate") or "none"
                         end
                         local near = chased(nil)
                         local hurt = chased({ ["501"] = { damage = 500, at = 1000, since = 0 } })
@@ -10514,8 +10304,7 @@ test_suite {
                     case("a healer between two crewmates stays between them and one off to a side walks in", function()
                         local spacing = require("brain.policies.spacing")
                         local function placed(x, y)
-                            local snap, bound                                                     = apart_floors(
-                                "poet65", "warrior63")
+                            local snap, bound                                                     = apart_floors("poet65", "warrior63")
                             local rogue                                                           = state("rogue50")
                             rogue.world.map                                                       = snap.world.map
                             snap.party[1].world.map, snap.party[1].world.x, snap.party[1].world.y = snap.world.map, 4, 10
@@ -10534,8 +10323,7 @@ test_suite {
                     case("a healer closing in never steps on a warp tile", function()
                         local spacing = require("brain.policies.spacing")
                         local function placed(query)
-                            local snap, bound                                                     = apart_floors(
-                                "poet65", "warrior63")
+                            local snap, bound                                                     = apart_floors("poet65", "warrior63")
                             local rogue                                                           = state("rogue50")
                             rogue.world.map                                                       = snap.world.map
                             snap.party[1].world.map, snap.party[1].world.x, snap.party[1].world.y = snap.world.map, 4, 10
@@ -10575,8 +10363,7 @@ test_suite {
                         local walk      = bound.steps(snap.world.map, 14, 9, { { x = 18, y = 6, range = 0 } })[1]
                         local pick      = decide.choose(snap, bound, nil, nil)
                         local dest      = pick ~= nil and pick.dest or {}
-                        return walk == escort.reach() and pick ~= nil and pick.kind == ACTION.MOVE and
-                            dest.x == 15 and dest.y == 8 and (dest.steps or 0) == 0,
+                        return walk == escort.reach() and pick ~= nil and pick.kind == ACTION.MOVE and dest.x == 15 and dest.y == 8 and (dest.steps or 0) == 0,
                             string.format("walk=%s kind=%s task=%s dest=%s,%s steps=%s", tostring(walk),
                                 tostring(pick and pick.kind), tostring(pick and pick.task), tostring(dest.x),
                                 tostring(dest.y), tostring(dest.steps))
@@ -10645,8 +10432,7 @@ test_suite {
                         }, { __index = bound })
                         local found                                = require("brain.tree").run(together.make_way, snap,
                             corridor)
-                        local dest                                 = found ~= nil and found.action ~= nil and
-                            found.action.dest or {}
+                        local dest                                 = found ~= nil and found.action ~= nil and found.action.dest or {}
                         return dest.x == snap.world.x - 1 and dest.y == snap.world.y and dest.steps == 1,
                             string.format("dest=%s,%s steps=%s", tostring(dest.x), tostring(dest.y), tostring(dest.steps))
                     end),
@@ -10676,8 +10462,7 @@ test_suite {
                         }, { __index = bound })
                         local found                                = require("brain.tree").run(together.make_way, snap,
                             corridor)
-                        local dest                                 = found ~= nil and found.action ~= nil and
-                            found.action.dest or nil
+                        local dest                                 = found ~= nil and found.action ~= nil and found.action.dest or nil
                         return dest == nil,
                             string.format("dest=%s,%s", tostring(dest and dest.x), tostring(dest and dest.y))
                     end),
@@ -10741,8 +10526,7 @@ test_suite {
                             snap.party                                 = { party.profile(mate, bound, nil) }
                             snap.party[1].task                         = "FIELD"
                             snap.party[1].going                        = { map = 964, x = 8, y = 5 }
-                            snap.world.mobs                            = mobbed ~= nil and
-                                { mob_named("해골", mobbed.x, mobbed.y, 771) } or {}
+                            snap.world.mobs                            = mobbed ~= nil and { mob_named("해골", mobbed.x, mobbed.y, 771) } or {}
                             local found                                = require("brain.tree").run(together.make_way,
                                 snap, bound)
                             return found ~= nil and found.action ~= nil and found.action.dest or {}
@@ -10766,10 +10550,8 @@ test_suite {
                         snap.party[1].going                        = { map = 964, x = 8, y = 5 }
                         local found                                = require("brain.tree").run(together.make_way, snap,
                             bound)
-                        local dest                                 = found ~= nil and found.action ~= nil and
-                            found.action.dest or {}
-                        local ahead                                = (dest.x == 4 and dest.y == 1) or
-                            (dest.x == 3 and dest.y == 2)
+                        local dest                                 = found ~= nil and found.action ~= nil and found.action.dest or {}
+                        local ahead                                = (dest.x == 4 and dest.y == 1) or (dest.x == 3 and dest.y == 2)
                         return ahead and dest.steps == 1,
                             string.format("dest=%s,%s steps=%s", tostring(dest.x), tostring(dest.y), tostring(dest.steps))
                     end),
@@ -10786,8 +10568,7 @@ test_suite {
                         snap.party[1].going                        = { map = 92, x = 27, y = 19 }
                         local found                                = require("brain.tree").run(together.make_way, snap,
                             bound)
-                        local dest                                 = found ~= nil and found.action ~= nil and
-                            found.action.dest or nil
+                        local dest                                 = found ~= nil and found.action ~= nil and found.action.dest or nil
                         return dest == nil,
                             string.format("dest=%s,%s", tostring(dest and dest.x), tostring(dest and dest.y))
                     end),
@@ -10806,8 +10587,7 @@ test_suite {
                                 map = 5246,
                                 x = 21,
                                 y = 8,
-                                at = mate.now -
-                                    2000
+                                at = mate.now - 2000
                             }
                             mate.record.memory.blocked                 = stopped and {
                                 map = 5246,
@@ -10822,8 +10602,7 @@ test_suite {
                             snap.party[1].going                        = going
                             local found                                = require("brain.tree").run(together.make_way,
                                 snap, bound)
-                            local dest                                 = found ~= nil and found.action ~= nil and
-                                found.action.dest or nil
+                            local dest                                 = found ~= nil and found.action ~= nil and found.action.dest or nil
                             return dest, dest ~= nil and bound.detour(5246, mate.world, going, dest) or nil,
                                 bound.detour(5246, mate.world, going, snap.world)
                         end
@@ -10848,8 +10627,7 @@ test_suite {
                                 map = 5246,
                                 x = 21,
                                 y = 8,
-                                at = mate.now -
-                                    2000
+                                at = mate.now - 2000
                             }
                             mate.record.memory.blocked                 = {
                                 map = 5246,
@@ -10864,8 +10642,7 @@ test_suite {
                             snap.party[1].going                        = going
                             local found                                = require("brain.tree").run(together.make_way,
                                 snap, bound)
-                            local dest                                 = found ~= nil and found.action ~= nil and
-                                found.action.dest or nil
+                            local dest                                 = found ~= nil and found.action ~= nil and found.action.dest or nil
                             return dest, dest ~= nil and bound.detour(5246, mate.world, going, dest) or nil,
                                 bound.detour(5246, mate.world, going, snap.world)
                         end
@@ -10912,8 +10689,7 @@ test_suite {
                         snap.group                                    = { snap.self.name, poet.self.name, rogue.self
                             .name }
                         snap.leader                                   = snap.self.name
-                        snap.party                                    = { party.profile(poet, bound, nil), party.profile(
-                            rogue, bound, nil) }
+                        snap.party                                    = { party.profile(poet, bound, nil), party.profile(rogue, bound, nil) }
                         snap.party[1].task                            = "FIELD"
                         snap.party[2].task, snap.party[2].pinned      = "FIELD", true
                         local rally                                   = party.rally(snap, bound)
@@ -10951,8 +10727,7 @@ test_suite {
                         local alone, kept    = pick(false)
                         local beside, held   = pick(true)
                         local surged, banked = pick(false, true)
-                        return beside ~= "백열장" and held > 0 and alone ~= "백열장" and kept > 0 and surged ~= "백열장" and
-                            banked > 0,
+                        return beside ~= "백열장" and held > 0 and alone ~= "백열장" and kept > 0 and surged ~= "백열장" and banked > 0,
                             string.format("alone=%s kept=%.1f beside=%s held=%.1f surged=%s banked=%.1f", tostring(alone),
                                 kept, tostring(beside), held, tostring(surged), banked)
                     end),
@@ -10987,9 +10762,7 @@ test_suite {
                             snap.world.mobs           = { skeleton }
                             snap.self.struck          = 0
                             snap.record.memory.battle = { oid = 781, map = snap.world.map }
-                            snap.record.memory.dealt  = dealt ~= nil and
-                                { ["781"] = { damage = dealt.damage, at = dealt.at, since = dealt.since, map = snap.world.map } } or
-                                nil
+                            snap.record.memory.dealt  = dealt ~= nil and { ["781"] = { damage = dealt.damage, at = dealt.at, since = dealt.since, map = snap.world.map } } or nil
                             return party.peril(snap, bound)
                         end
                         local swung = peril({ damage = 330, at = 1000, since = 1000 - 3000 })
@@ -11071,8 +10844,7 @@ test_suite {
                         local heal, alone, none  = weighed(false, false)
                         local _, beside, forgone = weighed(true, false)
                         local _, fueled, held    = weighed(true, true)
-                        return heal ~= nil and alone == heal and none == 0 and forgone > 0 and beside ~= nil and
-                            math.abs(beside - (heal - forgone)) < 1e-6 and held < forgone,
+                        return heal ~= nil and alone == heal and none == 0 and forgone > 0 and beside ~= nil and math.abs(beside - (heal - forgone)) < 1e-6 and held < forgone,
                             string.format("heal=%s alone=%s none=%s beside=%s forgone=%s fueled=%s held=%s",
                                 tostring(heal),
                                 tostring(alone), tostring(none), tostring(beside), tostring(forgone), tostring(fueled),
@@ -11180,8 +10952,7 @@ test_suite {
                                 data = mob
                             end
                         end
-                        local mob                                         = world:spawn(
-                            { spawn = {}, data = data, alive = 0 }, 5, 5)
+                        local mob                                         = world:spawn({ spawn = {}, data = data, alive = 0 }, 5, 5)
                         local poet                                        = { oid = 1, x = 5, y = 6, dead = false }
                         local warrior                                     = { oid = 2, x = 5, y = 9, dead = false }
                         world.characters[poet], world.characters[warrior] = true, true
@@ -11199,8 +10970,7 @@ test_suite {
                         world.now = 6000
                         world:remember(mob, warrior, 1)
                         local after = mob.locked
-                        return nearest == poet and drawn == warrior and kept == warrior and tied == warrior and
-                            lured == poet and after == warrior,
+                        return nearest == poet and drawn == warrior and kept == warrior and tied == warrior and lured == poet and after == warrior,
                             string.format("nearest=%s drawn=%s kept=%s tied=%s lured=%s after=%s",
                                 tostring(nearest and nearest.oid),
                                 tostring(drawn and drawn.oid), tostring(kept and kept.oid), tostring(tied and tied.oid),
@@ -11215,8 +10985,7 @@ test_suite {
                         local kept   = dealt["901"] ~= nil and dealt["901"].damage or 0
                         local killed = battle.tally(dealt, 902, blow, "KILLED", 100500, 5)
                         local moved  = battle.tally(killed, 903, blow, "DONE", 101000, 6)
-                        return kept == 600 and killed["902"] == nil and killed["901"] ~= nil and moved["901"] == nil and
-                            moved["903"] ~= nil,
+                        return kept == 600 and killed["902"] == nil and killed["901"] ~= nil and moved["901"] == nil and moved["903"] ~= nil,
                             string.format("kept=%s killed=%s moved=%s/%s", tostring(kept), tostring(killed["902"] ~= nil),
                                 tostring(moved["901"] ~= nil), tostring(moved["903"] ~= nil))
                     end),
@@ -11235,9 +11004,7 @@ test_suite {
                             snap.world.map, snap.world.x, snap.world.y = plan.floors[1].map, ox, oy
                             crew.world.map, crew.world.x, crew.world.y = snap.world.map, ox + 2, oy
                             crew.group                                 = { crew.self.name, snap.self.name }
-                            local sides                                = walled and
-                                { { ox + 3, oy }, { ox + 1, oy }, { ox + 2, oy - 1 }, { ox + 2, oy + 1 } } or
-                                { { ox + 3, oy } }
+                            local sides                                = walled and { { ox + 3, oy }, { ox + 1, oy }, { ox + 2, oy - 1 }, { ox + 2, oy + 1 } } or { { ox + 3, oy } }
                             local still                                = nil
                             for _, mob in pairs(hunting.mobs) do
                                 if mob.attack == "RETALIATE" and (still == nil or mob.name < still.name) then
@@ -11394,8 +11161,7 @@ test_suite {
                         end
                         local free, floors = pick(false)
                         local held         = pick(true)
-                        return floors > 1 and string.find(free, "next_floor", 1, true) ~= nil and
-                            string.find(held, "next_floor", 1, true) == nil,
+                        return floors > 1 and string.find(free, "next_floor", 1, true) ~= nil and string.find(held, "next_floor", 1, true) == nil,
                             string.format("floors=%d free=%s held=%s", floors, free, held)
                     end),
                     case("a leader at the entrance waits for a crewmate that cannot move instead of fetching it", function()
@@ -11425,7 +11191,8 @@ test_suite {
                         end
                         local held, path = pick(true)
                         local dest       = held ~= nil and held.dest or {}
-                        return held ~= nil and string.find(path, "lead_gate", 1, true) ~= nil and
+                        return
+                            held ~= nil and string.find(path, "lead_gate", 1, true) ~= nil and
                             (held.kind == ACTION.HOLD or (dest.x ~= nil and math.abs(dest.x - 147) + math.abs(dest.y - 17) <= data.adjacent)),
                             string.format("%s/%s dest=%s(%s,%s) path=%s", tostring(held and held.task),
                                 tostring(held and held.kind), tostring(dest.map), tostring(dest.x), tostring(dest.y),
@@ -11481,8 +11248,7 @@ test_suite {
                         local free, waited  = pick(false)
                         local held, retried = pick(true)
                         local dest          = held ~= nil and held.dest or {}
-                        return string.find(waited, "retry_walk", 1, true) == nil and
-                            string.find(retried, "retry_walk", 1, true) ~= nil and dest.x == 11 and dest.y == 12,
+                        return string.find(waited, "retry_walk", 1, true) == nil and string.find(retried, "retry_walk", 1, true) ~= nil and dest.x == 11 and dest.y == 12,
                             string.format("free=%s/%s held=%s/%s", tostring(free and free.kind), waited,
                                 tostring(held and held.kind), retried)
                     end),
@@ -11504,8 +11270,7 @@ test_suite {
                         local _, brain_ = shared()
                         local bound = require("sim.facts").bind(brain_, snap, {
                             ally = function(name)
-                                return name == mate.self.name and
-                                    { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 40 } or nil
+                                return name == mate.self.name and { oid = 9001, x = mate.world.x, y = mate.world.y, percent = 40 } or nil
                             end
                         })
                         snap.self.casted = nil
@@ -11520,8 +11285,7 @@ test_suite {
                             { x = dest.x or snap.world.x, y = dest.y or snap.world.y, range = 0 },
                             { x = snap.world.x, y = snap.world.y, range = 0 },
                         })
-                        return gap ~= nil and gap.kind == ACTION.MOVE and dest.steps == 1 and type(walks[1]) == "number" and
-                            walks[1] < walks[2],
+                        return gap ~= nil and gap.kind == ACTION.MOVE and dest.steps == 1 and type(walks[1]) == "number" and walks[1] < walks[2],
                             string.format("task=%s kind=%s steps=%s walk=%s/%s", tostring(gap and gap.task),
                                 tostring(gap and gap.kind), tostring(dest.steps), tostring(walks[1]), tostring(walks[2]))
                     end),
@@ -11554,8 +11318,7 @@ test_suite {
                         over.heading, over.task = nil, "FIELD"
                         local pick = decide.choose(after, followed, nil, nil)
                         local maps = pick ~= nil and pick.dest ~= nil and (pick.dest.maps or { pick.dest.map }) or {}
-                        return second ~= nil and waiting ~= nil and waiting.kind == ACTION.HOLD and pick ~= nil and
-                            pick.kind == ACTION.MOVE and maps[1] == second,
+                        return second ~= nil and waiting ~= nil and waiting.kind == ACTION.HOLD and pick ~= nil and pick.kind == ACTION.MOVE and maps[1] == second,
                             string.format("waiting=%s task=%s kind=%s dest=%s next=%s",
                                 tostring(waiting and waiting.kind),
                                 tostring(pick and pick.task), tostring(pick and pick.kind), tostring(maps[1]),
@@ -11595,8 +11358,7 @@ test_suite {
                         data.trace = false
                         local rows = decide.offers[snap.self.name] or {}
                         local path = rows[1] ~= nil and rows[1].path or ""
-                        return pick ~= nil and pick.kind == ACTION.MOVE and
-                            string.find(path, "lead_gate", 1, true) ~= nil,
+                        return pick ~= nil and pick.kind == ACTION.MOVE and string.find(path, "lead_gate", 1, true) ~= nil,
                             string.format("task=%s kind=%s path=%s", tostring(pick and pick.task),
                                 tostring(pick and pick.kind), path)
                     end),
@@ -11694,8 +11456,7 @@ test_suite {
                     case("watch: stuck escape fires", function()
                         local snap, bound = state("poet65")
                         return dogged(snap, bound,
-                                repeated(8, 400, { task = "ESCAPE", kind = ACTION.MOVE }, "x>IMMINENT")).escape_stuck ==
-                            true,
+                                repeated(8, 400, { task = "ESCAPE", kind = ACTION.MOVE }, "x>IMMINENT")).escape_stuck == true,
                             "no alarm"
                     end),
                     case("watch: no kills fires", function()
@@ -11842,22 +11603,16 @@ test_suite {
                         local dest = require("brain.tasks.escape").flee(snap, bound, { name = "x" }, "CREW").dest
                         local chosen = go.choose(snap, bound, dest,
                             { closed = {}, perilous = {}, shunned = {}, spent = {} })
-                        return chosen ~= nil and chosen.name == "비영사천문", tostring(chosen and chosen.name) .. ":" ..
-                            tostring(chosen and chosen.cost)
+                        return chosen ~= nil and chosen.name == "비영사천문", tostring(chosen and chosen.name) .. ":" .. tostring(chosen and chosen.cost)
                     end),
                     case("hurt bot with mana heals before walking to the ground", function()
                         local snap, bound = recorded("hurt_walks_to_ground")
                         local pick = decide.choose(snap, bound, nil, nil)
                         return pick ~= nil and pick.task ~= "FIELD",
-                            tostring(pick and pick.task) ..
-                            " low=" .. tostring(require("brain.tasks.rest").low(snap, bound))
-                            ..
-                            " reach=" ..
-                            math.floor(battle.reachable(snap)) ..
-                            " peak=" ..
-                            tostring(party.plan(snap, bound).peak) .. " need=" .. math.floor(ground.need(snap, bound))
-                            .. " bneed=" ..
-                            math.floor(battle.need(snap, bound)) .. " hp=" .. snap.self.hp .. "/" .. snap.self.max_hp
+                            tostring(pick and pick.task) .. " low=" .. tostring(require("brain.tasks.rest").low(snap, bound))
+                            .. " reach=" ..
+                            math.floor(battle.reachable(snap)) .. " peak=" .. tostring(party.plan(snap, bound).peak) .. " need=" .. math.floor(ground.need(snap, bound))
+                            .. " bneed=" .. math.floor(battle.need(snap, bound)) .. " hp=" .. snap.self.hp .. "/" .. snap.self.max_hp
                     end),
                     case("low hp bot does not drink mana first", function()
                         local snap, bound = recorded("tiny_heal_over_food")
@@ -11868,13 +11623,10 @@ test_suite {
                         for _, dose in ipairs(require("brain.tasks.rest").edible(snap, bound)) do
                             table.insert(foods, dose.name .. ":" .. dose.amount)
                         end
-                        local food = pick ~= nil and
-                            (pick.kind ~= ACTION.USE or (items[pick.item] ~= nil and recovery.restored(snap, items[pick.item], "hp") > 0))
+                        local food = pick ~= nil and (pick.kind ~= ACTION.USE or (items[pick.item] ~= nil and recovery.restored(snap, items[pick.item], "hp") > 0))
                         return food == true,
-                            tostring(pick and pick.task) ..
-                            " " .. tostring(pick and pick.kind) .. " " .. tostring(pick and pick.item)
-                            .. " edible=[" ..
-                            table.concat(foods, ",") .. "] hp=" .. snap.self.hp .. "/" .. snap.self.max_hp
+                            tostring(pick and pick.task) .. " " .. tostring(pick and pick.kind) .. " " .. tostring(pick and pick.item)
+                            .. " edible=[" .. table.concat(foods, ",") .. "] hp=" .. snap.self.hp .. "/" .. snap.self.max_hp
                     end),
                     case("a crew escape one step from the door to where the crew lands walks out", function()
                         local snap, bound = recorded("leap_one_step_from_gate")
@@ -11884,8 +11636,8 @@ test_suite {
                             { closed = {}, perilous = {}, shunned = {}, spent = {} })
                         local gate = party.plan(snap, bound).gate
                         return dest.maps ~= nil and dest.maps[1] == gate and chosen == nil,
-                            tostring(chosen and chosen.name) .. ":" .. tostring(chosen and chosen.cost) .. " gate=" ..
-                            tostring(gate) .. " dest=" .. tostring(dest.maps and dest.maps[1])
+                            tostring(chosen and chosen.name) ..
+                            ":" .. tostring(chosen and chosen.cost) .. " gate=" .. tostring(gate) .. " dest=" .. tostring(dest.maps and dest.maps[1])
                     end),
                     case("a leader stopped on 애팬시아 between two floors of 천상계제이계 goes on to its floor, not back to the entrance", function()
                         local function walk(setup)
@@ -11923,8 +11675,7 @@ test_suite {
                         local outside              = walk(function(snap)
                             snap.record.memory.entry = nil
                         end)
-                        return beyond ~= nil and string.find(inside, "cross_on", 1, true) ~= nil and
-                            string.find(serviced, "cross_on", 1, true) == nil and
+                        return beyond ~= nil and string.find(inside, "cross_on", 1, true) ~= nil and string.find(serviced, "cross_on", 1, true) == nil and
                             string.find(outside, "cross_on", 1, true) == nil,
                             string.format("inside=%s->%s beyond=%s | serviced=%s | outside=%s", inside, tostring(onto),
                                 tostring(beyond), serviced, outside)
@@ -11996,28 +11747,24 @@ test_suite {
                             end
                             local gain   = shot ~= nil and combat.gain(shot, mate) or 0
                             mate.dealt   = {}
-                            mate.prey    = shooting and shot ~= nil and
-                                {
-                                    map = mate.world.map,
-                                    oid = shot.oid,
-                                    gain = gain,
-                                    time = gain / math.max(rate, 1) *
-                                        500
-                                } or
-                                nil
+                            mate.prey    = shooting and shot ~= nil and {
+                                map = mate.world.map,
+                                oid = shot.oid,
+                                gain = gain,
+                                time = gain / math.max(rate, 1) * 500
+                            } or nil
                             data.trace   = true
                             local chosen = decide.choose(snap, bound, nil, nil)
                             local rows   = decide.offers[snap.self.name] or {}
                             data.trace   = false
                             local dest   = chosen ~= nil and chosen.dest or {}
-                            local far    = dest.x ~= nil and
-                                math.abs(dest.x - mate.world.x) + math.abs(dest.y - mate.world.y) > data.adjacent
+                            local far    = dest.x ~= nil and math.abs(dest.x - mate.world.x) + math.abs(dest.y - mate.world.y) > data.adjacent
                             return rows[1] ~= nil and rows[1].path or "", dest.maps == nil and far == false
                         end
                         local stayed, kept = pick(true)
                         local cursed       = pick(false)
-                        return stayed ~= "" and string.find(stayed, "next_floor", 1, true) == nil and
-                            string.find(stayed, "strike", 1, true) == nil and kept and
+                        return
+                            stayed ~= "" and string.find(stayed, "next_floor", 1, true) == nil and string.find(stayed, "strike", 1, true) == nil and kept and
                             string.find(cursed, "wait_leader", 1, true) == nil,
                             string.format("shooting=%s cursed=%s", stayed, cursed)
                     end),
@@ -12030,8 +11777,7 @@ test_suite {
                         local rally  = party.rally(snap, bound)
                         local chosen = decide.choose(snap, bound, nil, nil)
                         local dest   = chosen ~= nil and chosen.dest or {}
-                        return rally ~= nil and rally.name == poet.self.name and dest.x == poet.world.x and
-                            dest.y == poet.world.y,
+                        return rally ~= nil and rally.name == poet.self.name and dest.x == poet.world.x and dest.y == poet.world.y,
                             string.format("rally=%s dest=%s,%s", tostring(rally and rally.name), tostring(dest.x),
                                 tostring(dest.y))
                     end),
@@ -12123,8 +11869,7 @@ test_suite {
                         local pick = decide.choose(view, query, nil, nil)
                         local rows = decide.offers[view.self.name] or {}
                         local path = tostring(rows[1] and rows[1].path)
-                        local detail = path ..
-                            " key=" .. tostring(pick and pick.key) .. " kind=" .. tostring(pick and pick.kind)
+                        local detail = path .. " key=" .. tostring(pick and pick.key) .. " kind=" .. tostring(pick and pick.kind)
                         return pick ~= nil and pick.kind == ACTION.MOVE and pick.dest.range > 1, detail
                     end),
                     case("no self-spending strike that leaves too little for the next volley", function()
@@ -12166,8 +11911,7 @@ test_suite {
                             duration = 2250,
                             age = 0,
                             level = snap.self.level,
-                            reason =
-                            "BLOCKED",
+                            reason = "BLOCKED",
                             map = snap.world.map
                         }
                         local left = require("brain.policies.failure").remaining(snap, "FIELD")
@@ -12180,8 +11924,7 @@ test_suite {
                             duration = 2250,
                             age = 0,
                             level = snap.self.level,
-                            reason =
-                            "NO_ROUTE",
+                            reason = "NO_ROUTE",
                             map = snap.world.map
                         }
                         local left = require("brain.policies.failure").remaining(snap, "SUPPLY")
@@ -12209,8 +11952,7 @@ test_suite {
                         local rows = decide.offers[snap.self.name] or {}
                         local path = rows[1] ~= nil and rows[1].path or ""
                         local dest = decision ~= nil and decision.dest or {}
-                        return string.find(path, "rally", 1, true) ~= nil and
-                            (dest.map == pinned.world.map or (dest.maps or {})[1] == pinned.world.map), path
+                        return string.find(path, "rally", 1, true) ~= nil and (dest.map == pinned.world.map or (dest.maps or {})[1] == pinned.world.map), path
                     end),
                     case("a solo fighter whose own heal falls short of its ground plans no hp supplies the shops do not sell", function()
                         local snap, bound = recorded("rogue_no_food")
@@ -12248,8 +11990,7 @@ test_suite {
                         local pick = decide.choose(snap, bound, nil, nil)
                         local rows = decide.offers[snap.self.name] or {}
                         local path = rows[1] ~= nil and rows[1].path or ""
-                        local walking = string.find(path, "along", 1, true) ~= nil or
-                            string.find(path, "make_way", 1, true) ~= nil
+                        local walking = string.find(path, "along", 1, true) ~= nil or string.find(path, "make_way", 1, true) ~= nil
                         return walking and pick.kind == ACTION.MOVE, path
                     end),
                     case("a crew escape leaves for the entrance the group meets at, a doomed flight for any town at once", function()
@@ -12260,8 +12001,7 @@ test_suite {
                         local crew = escape.flee(snap, bound, mob, "CREW").dest
                         local doomed = escape.flee(snap, bound, mob, "DOOMED").dest
                         local gate = party.plan(snap, bound).gate
-                        return crew.urgent ~= true and doomed.urgent == true and crew.x == nil and
-                            crew.maps[1] == gate and doomed.maps[1] ~= gate,
+                        return crew.urgent ~= true and doomed.urgent == true and crew.x == nil and crew.maps[1] == gate and doomed.maps[1] ~= gate,
                             tostring(crew.maps and crew.maps[1]) .. " gate=" .. tostring(gate)
                     end),
                     case("healer in more danger than its ally saves itself first", function()
@@ -12428,8 +12168,7 @@ test_suite {
                         end
                         local able, whole, _, soon, rate = priced(1)
                         local dry, _, alone, none        = priced(0)
-                        return rate > 0 and soon ~= nil and none == nil and math.abs(able - whole) <= whole * 1e-9 and
-                            math.abs(dry - alone) <= alone * 1e-9 and able > dry,
+                        return rate > 0 and soon ~= nil and none == nil and math.abs(able - whole) <= whole * 1e-9 and math.abs(dry - alone) <= alone * 1e-9 and able > dry,
                             string.format("able=%.0f whole=%.0f soon=%s dry=%.0f alone=%.0f none=%s rate=%.0f", able,
                                 whole,
                                 tostring(soon), dry, alone, tostring(none), rate)
@@ -12539,15 +12278,14 @@ test_suite {
                         poet.bag = { items = {}, used = 0, capacity = poet.bag.capacity }
                         without(warrior, "측면공격")
                         without(warrior, "후면공격")
-                        local settings = setmetatable(
-                            {
-                                seed = 1,
-                                output = NULL,
-                                duration = 20000,
-                                arrange = function(_, here)
-                                    return { here, { map = here.map, x = here.x, y = here.y, ghost = true } }
-                                end
-                            }, { __index = roster.team })
+                        local settings = setmetatable({
+                            seed = 1,
+                            output = NULL,
+                            duration = 20000,
+                            arrange = function(_, here)
+                                return { here, { map = here.map, x = here.x, y = here.y, ghost = true } }
+                            end
+                        }, { __index = roster.team })
                         local _, session = driver.team(brain_, {
                             { profile = warrior, overrides = { grouping = true } },
                             { profile = poet, overrides = { grouping = true } },
@@ -12641,8 +12379,7 @@ test_suite {
                         again.record.memory.commit, again.record.memory.solo, again.record.memory.aim = nil, nil, nil
                         again.record.memory.fled = { ["r:" .. g.roster_of(first.floors[1].map)] = { power = require("brain.policies.danger").power(again), at = again.now, strikes = 2 } }
                         local second = g.choose(again, rebound)
-                        local same = second ~= nil and
-                            g.roster_of(second.floors[1].map) == g.roster_of(first.floors[1].map)
+                        local same = second ~= nil and g.roster_of(second.floors[1].map) == g.roster_of(first.floors[1].map)
                         return second ~= nil and same == false,
                             tostring(first.name) .. " -> " .. tostring(second and second.name)
                     end),
@@ -12678,8 +12415,7 @@ test_suite {
                         local roster = require("brain.policies.ground").roster_of(snap.world.map)
                         snap.record.memory.fled = {}
                         local fled = decide.flee(snap, { task = "ESCAPE", revive = 0, proven = false })
-                        return fled ~= nil and roster ~= nil and fled["r:" .. roster] ~= nil and
-                            fled[tostring(snap.world.map)] == nil,
+                        return fled ~= nil and roster ~= nil and fled["r:" .. roster] ~= nil and fled[tostring(snap.world.map)] == nil,
                             tostring(fled ~= nil)
                     end),
                     case("mage that fled its ground still finds another", function()
@@ -12728,8 +12464,7 @@ test_suite {
                         again.record.memory.commit, again.record.memory.solo, again.record.memory.aim = nil, nil, nil
                         again.record.memory.fled = { ["r:" .. g.roster_of(first.floors[1].map)] = { power = require("brain.policies.danger").power(again), at = again.now, strikes = 2 } }
                         local second = g.choose(again, rebound)
-                        local same = second ~= nil and
-                            g.roster_of(second.floors[1].map) == g.roster_of(first.floors[1].map)
+                        local same = second ~= nil and g.roster_of(second.floors[1].map) == g.roster_of(first.floors[1].map)
                         return second ~= nil and same == false,
                             tostring(first.name) .. " -> " .. tostring(second and second.name)
                     end),
@@ -12780,8 +12515,7 @@ test_suite {
                         snap.self.hp = snap.self.max_hp - 100
                         local rest = require("brain.tasks.rest")
                         local pick = decide.choose(snap, bound, nil, nil)
-                        return rest.outside(snap, bound) and rest.low(snap, bound) and pick ~= nil and
-                            pick.task == "REST",
+                        return rest.outside(snap, bound) and rest.low(snap, bound) and pick ~= nil and pick.task == "REST",
                             tostring(rest.outside(snap, bound)) .. " " .. tostring(pick and pick.task)
                     end),
                     case("a pile behind a wall is weighed by the walk through the door, here and two steps on", function()
@@ -12800,8 +12534,7 @@ test_suite {
                             { { x = pile.x, y = pile.y, range = 0 } })[1]
                         local here   = loot.value(snap, bound)
                         local pick   = decide.choose(snap, bound, nil, nil)
-                        return type(walked) == "number" and walked > direct and here < 0 and pick ~= nil and
-                            pick.task ~= "LOOT",
+                        return type(walked) == "number" and walked > direct and here < 0 and pick ~= nil and pick.task ~= "LOOT",
                             string.format("direct=%s walked=%s value=%.0f task=%s", tostring(direct), tostring(walked),
                                 here,
                                 tostring(pick and pick.task))
@@ -12834,8 +12567,7 @@ test_suite {
                         local snap, bound = recorded("fighter_awaits_dry_healer")
                         local crew        = require("brain.policies.escort").present(snap, bound)
                         local pick        = decide.choose(snap, bound, nil, nil)
-                        return crew ~= nil and crew.stock < snap.self.max_hp - snap.self.hp and pick ~= nil and
-                            (pick.kind ~= ACTION.HOLD or (pick.pause or 0) > 0),
+                        return crew ~= nil and crew.stock < snap.self.max_hp - snap.self.hp and pick ~= nil and (pick.kind ~= ACTION.HOLD or (pick.pause or 0) > 0),
                             string.format("kind=%s task=%s item=%s pause=%s hp=%s stock=%s", tostring(pick and pick.kind),
                                 tostring(pick and pick.task), tostring(pick and pick.item), tostring(pick and pick.pause),
                                 tostring(snap.self.hp), tostring(crew and crew.stock))
@@ -12855,8 +12587,7 @@ test_suite {
                         local rows = decide.offers[snap.self.name] or {}
                         local path = rows[1] ~= nil and rows[1].path or ""
                         return string.find(path, "drink", 1, true) == nil,
-                            path .. " charged=" .. recovery.charged(snap) ..
-                            " burst=" .. battle.burst(snap)
+                            path .. " charged=" .. recovery.charged(snap) .. " burst=" .. battle.burst(snap)
                     end),
                     case("watch: waiting while a crewmate walks toward us is not idle", function()
                         local snap, bound       = apart_floors("warrior63", "poet65", { task = "FIELD" })
@@ -12871,8 +12602,7 @@ test_suite {
                         actor.session.actors[1] = actor
                         for index = 1, 10 do
                             actor.clock = index * 10000
-                            local mate = setmetatable(
-                                { world = { map = snap.party[1].world.map, x = index, y = index } },
+                            local mate = setmetatable({ world = { map = snap.party[1].world.map, x = index, y = index } },
                                 { __index = snap.party[1] })
                             local moment = setmetatable({ party = { mate } }, { __index = snap })
                             dog.check(actor, moment, bound, { task = "FIELD", kind = ACTION.HOLD }, "x>lead_gate")
@@ -12889,8 +12619,7 @@ test_suite {
                         local path = rows[1] ~= nil and rows[1].path or ""
                         local dest = decision ~= nil and decision.dest or {}
                         local member = snap.party[1]
-                        return string.find(path, "rally", 1, true) ~= nil and
-                            (dest.map == member.world.map or (dest.maps or {})[1] == member.world.map),
+                        return string.find(path, "rally", 1, true) ~= nil and (dest.map == member.world.map or (dest.maps or {})[1] == member.world.map),
                             path .. " dest=" .. tostring(dest.map or (dest.maps or {})[1])
                     end),
                     case("grouped bot does not leave a crewmate who is fighting", function()
@@ -12928,8 +12657,7 @@ test_suite {
                             return most
                         end
                         return second ~= nil and worst(second) < worst(first),
-                            tostring(first.name) ..
-                            ":" .. worst(first) .. " -> " .. tostring(second and second.name) .. ":" .. worst(second)
+                            tostring(first.name) .. ":" .. worst(first) .. " -> " .. tostring(second and second.name) .. ":" .. worst(second)
                     end),
                     case("fighter close to two volleys eats instead of fleeing when food is at hand", function()
                         local snap, bound = recorded("rogue_no_food")
@@ -12956,8 +12684,7 @@ test_suite {
                         local path = rows[1] ~= nil and rows[1].path or ""
                         local dest = decision ~= nil and decision.dest or {}
                         local member = snap.party[1]
-                        return string.find(path, "rally", 1, true) ~= nil and
-                            (dest.map == member.world.map or (dest.maps or {})[1] == member.world.map),
+                        return string.find(path, "rally", 1, true) ~= nil and (dest.map == member.world.map or (dest.maps or {})[1] == member.world.map),
                             path .. " dest=" .. tostring(dest.map or (dest.maps or {})[1])
                     end),
                     case("moving to the next floor keeps how the bot came into the ground", function()
@@ -13051,8 +12778,7 @@ test_suite {
                             local result = fought(1, aid)
                             paid         = paid or ((result.spent or 0) > 0 and result or nil)
                         end
-                        local margin = paid ~= nil and (snap.self.hp + paid.healed - paid.taken) / snap.self.max_hp or
-                            nil
+                        local margin = paid ~= nil and (snap.self.hp + paid.healed - paid.taken) / snap.self.max_hp or nil
                         return (ended.spent or 0) == 0 and paid ~= nil and math.abs(paid.margin - margin) < 1e-9,
                             string.format("ended=%s paid=%s margin=%s/%s healed=%s", tostring(ended.spent),
                                 tostring(paid and paid.spent), tostring(paid and paid.margin), tostring(margin),
@@ -13098,8 +12824,7 @@ test_suite {
                         }
                         local hitter                   = battle.target(snap, bound, any)
                         local maneuver                 = hitter ~= nil and hitter.choice.maneuver or nil
-                        local shot                     = maneuver == nil or
-                            (maneuver.kind == MANEUVER.CAST and maneuver.self ~= true)
+                        local shot                     = maneuver == nil or (maneuver.kind == MANEUVER.CAST and maneuver.self ~= true)
                         return walked ~= nil and walked.choice.approach ~= true and refused == nil and shot,
                             string.format("walked=%s refused=%s hitter=%s", tostring(walked and walked.choice.key),
                                 tostring(refused and refused.choice.key), tostring(hitter and hitter.choice.key))
@@ -13165,9 +12890,9 @@ test_suite {
                         fleeing.ratio     = 0.1
                         local result      = combat.outcome(snap, bound, mob)
                         local general     = mob_named("인어장군", 12, 10, 79)
-                        return combat.hits(mob) and combat.seeks(mob) and result.taken > (result.spent or 0) and
-                            math.abs(combat.striking(mob) - 0.8) < 1e-9 and combat.striking(fleeing) == 0 and
-                            danger.hostile(snap, bound, general),
+                        return
+                            combat.hits(mob) and combat.seeks(mob) and result.taken > (result.spent or 0) and math.abs(combat.striking(mob) - 0.8) < 1e-9 and
+                            combat.striking(fleeing) == 0 and danger.hostile(snap, bound, general),
                             string.format("taken=%s spent=%s striking=%s fleeing=%s hostile=%s", tostring(result.taken),
                                 tostring(result.spent), combat.striking(mob), combat.striking(fleeing),
                                 tostring(danger.hostile(snap, bound, general)))
@@ -13237,8 +12962,7 @@ test_suite {
                         end
                         os.remove(alarm)
                         return report("death raises the alarm", string.find(text, "died", 1, true) ~= nil,
-                            tostring(session.verdict) ..
-                            " dead=" .. tostring(session.actors[1].me.dead) .. " t=" .. session.clock)
+                            tostring(session.verdict) .. " dead=" .. tostring(session.actors[1].me.dead) .. " t=" .. session.clock)
                     end,
                     function()
                         return scene("group ends up together when a member is stuck on another floor",

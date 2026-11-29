@@ -707,10 +707,7 @@ int builtin::object::builtin_map(lua_State* L)
     // { script = 'scripts/x.lua', func = 'name', args = { ... } }
     // The hook runs as a script on the moving object's thread, so the arguments are copied here
     // and a Lua closure is not accepted: it belongs to this thread's lua_State.
-    const auto parse_map_hook = [](fb::lua::context*                lua_ctx,
-                                   int                              index,
-                                   const char*                      name,
-                                   fb::actor::ref<fb::game::object> object_ref) -> map_callback {
+    const auto parse_map_hook = [](fb::lua::context* lua_ctx, int index, const char* name, fb::actor::ref<fb::game::object> object_ref) -> map_callback {
         ::lua_getfield(*lua_ctx, index, name);
         if (lua_ctx->is_table(-1) == false)
         {
@@ -765,26 +762,25 @@ int builtin::object::builtin_map(lua_State* L)
         };
     };
 
-    const auto parse_map_option_table =
-        [&](fb::lua::context* lua_ctx, int index, map_options& opts, fb::actor::ref<fb::game::object> object_ref) {
-            if (lua_ctx->is_table(index) == false)
-                return;
+    const auto parse_map_option_table = [&](fb::lua::context* lua_ctx, int index, map_options& opts, fb::actor::ref<fb::game::object> object_ref) {
+        if (lua_ctx->is_table(index) == false)
+            return;
 
-            opts.before = parse_map_hook(lua_ctx, index, "before", object_ref);
-            opts.after  = parse_map_hook(lua_ctx, index, "after", object_ref);
+        opts.before = parse_map_hook(lua_ctx, index, "before", object_ref);
+        opts.after  = parse_map_hook(lua_ctx, index, "after", object_ref);
 
-            ::lua_getfield(*lua_ctx, index, "notify");
-            if (lua_ctx->is_nil(-1) == false)
-                opts.notify = lua_ctx->toboolean(-1);
+        ::lua_getfield(*lua_ctx, index, "notify");
+        if (lua_ctx->is_nil(-1) == false)
+            opts.notify = lua_ctx->toboolean(-1);
 
-            ::lua_pop(*lua_ctx, 1);
+        ::lua_pop(*lua_ctx, 1);
 
-            ::lua_getfield(*lua_ctx, index, "skip_instance_rule");
-            if (lua_ctx->is_nil(-1) == false)
-                opts.skip_instance_rule = lua_ctx->toboolean(-1);
+        ::lua_getfield(*lua_ctx, index, "skip_instance_rule");
+        if (lua_ctx->is_nil(-1) == false)
+            opts.skip_instance_rule = lua_ctx->toboolean(-1);
 
-            ::lua_pop(*lua_ctx, 1);
-        };
+        ::lua_pop(*lua_ctx, 1);
+    };
 
     auto map      = std::shared_ptr<fb::game::map>(nullptr);
     auto position = std::optional<fb::model::point16_t>{};

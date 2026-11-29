@@ -27,36 +27,34 @@ async::task<void> matchmaking_ready::handle(const fb::protocol::matchmaking::mq:
         {
             for (auto& member : ticket.members)
             {
-                this->server.characters.address(member.character_id)
-                    .post([match_id, match_type, team_id, expected, team_count](character& ch) -> async::task<void> {
-                        if (ch.matchmaker.on_ready(match_id) == false)
-                            co_return;
+                this->server.characters.address(member.character_id).post([match_id, match_type, team_id, expected, team_count](character& ch) -> async::task<void> {
+                    if (ch.matchmaker.on_ready(match_id) == false)
+                        co_return;
 
-                        auto cross_maintenance = ch.server.maintenance.read([](const fb::game::maintenance_state& x) {
-                            return x.cross;
-                        });
-
-                        if (cross_maintenance.has_value() && cross_maintenance->admits(ch.role(), false) == false)
-                        {
-                            ch.timer(0, fb::model::enum_value::TIMER_TYPE::OFF);
-                            ch.message("교차 서버 점검 중이라 매치에 입장할 수 없습니다.",
-                                       fb::model::enum_value::MESSAGE_TYPE::STATE);
-                        }
-                        else
-                        {
-                            auto lua = ch.server.lua.open("scripts/interaction.lua", "on_matchmaking_ready");
-                            if (lua)
-                            {
-                                lua->pushobject(ch);
-                                lua->pushinteger(static_cast<lua_Integer>(match_id));
-                                lua->pushinteger(match_type);
-                                lua->pushinteger(team_id);
-                                lua->pushinteger(expected);
-                                lua->pushinteger(team_count);
-                                std::ignore = co_await lua->call(6);
-                            }
-                        }
+                    auto cross_maintenance = ch.server.maintenance.read([](const fb::game::maintenance_state& x) {
+                        return x.cross;
                     });
+
+                    if (cross_maintenance.has_value() && cross_maintenance->admits(ch.role(), false) == false)
+                    {
+                        ch.timer(0, fb::model::enum_value::TIMER_TYPE::OFF);
+                        ch.message("교차 서버 점검 중이라 매치에 입장할 수 없습니다.", fb::model::enum_value::MESSAGE_TYPE::STATE);
+                    }
+                    else
+                    {
+                        auto lua = ch.server.lua.open("scripts/interaction.lua", "on_matchmaking_ready");
+                        if (lua)
+                        {
+                            lua->pushobject(ch);
+                            lua->pushinteger(static_cast<lua_Integer>(match_id));
+                            lua->pushinteger(match_type);
+                            lua->pushinteger(team_id);
+                            lua->pushinteger(expected);
+                            lua->pushinteger(team_count);
+                            std::ignore = co_await lua->call(6);
+                        }
+                    }
+                });
             }
         }
     }

@@ -11,8 +11,7 @@
 #include <utility>
 #include <vector>
 
-const fb::model::promotion* fb::model::___promotion::operator() (fb::model::enum_value::CLASS cls,
-                                                                 uint8_t                      promotion) const
+const fb::model::promotion* fb::model::___promotion::operator() (fb::model::enum_value::CLASS cls, uint8_t promotion) const
 {
     try
     {
@@ -25,9 +24,7 @@ const fb::model::promotion* fb::model::___promotion::operator() (fb::model::enum
     }
 }
 
-bool fb::model::___promotion::name2class(std::string_view              name,
-                                         fb::model::enum_value::CLASS& cls,
-                                         uint8_t&                      promotion) const
+bool fb::model::___promotion::name2class(std::string_view name, fb::model::enum_value::CLASS& cls, uint8_t& promotion) const
 {
     static auto cache       = std::unordered_map<std::string, std::pair<fb::model::enum_value::CLASS, uint8_t>>{};
     static auto cache_mutex = std::shared_mutex{};

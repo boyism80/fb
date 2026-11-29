@@ -45,8 +45,7 @@ local function run_seollal(me, npc)
             return
         end
 
-        local code = me:exchange(
-            { ['item'] = { ["잡초풀"] = 100 } },
+        local code = me:exchange({ ['item'] = { ["잡초풀"] = 100 } },
             { ['item'] = { ["떡국"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

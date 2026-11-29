@@ -87,8 +87,7 @@ return {
                 return
             end
             local give_exp = (me:level() < 5)
-            local code = me:exchange(
-                { ['item'] = { ['낙랑의두루마리5'] = 1 } },
+            local code = me:exchange({ ['item'] = { ['낙랑의두루마리5'] = 1 } },
                 { ['item'] = { ['낙랑의두루마리6'] = 1, ['초심자의머리띠'] = 1 }, ['exp'] = give_exp and 200 or 0 }
             )
             if code == enum.exchange_result.LACK_CAPACITY then

@@ -39,8 +39,7 @@ local function craft_fragment(me, npc_obj, fragment_name, recipes, menu_prompt)
         return
     end
 
-    local code = me:exchange(
-        { ['item'] = { [fragment_name] = recipe.count } },
+    local code = me:exchange({ ['item'] = { [fragment_name] = recipe.count } },
         { ['item'] = { [recipe.reward] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

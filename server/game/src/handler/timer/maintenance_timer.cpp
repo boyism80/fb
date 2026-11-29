@@ -25,8 +25,7 @@ async::task<void> maintenance_timer::handle()
     auto state = maintenance_state{};
     try
     {
-        auto&& resp =
-            co_await this->server.http.get<fb::protocol::internal::response::GetMaintenance>("internal", path);
+        auto&& resp = co_await this->server.http.get<fb::protocol::internal::response::GetMaintenance>("internal", path);
         if (resp.error != 0)
             co_return;
 

@@ -185,8 +185,7 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local code = me:exchange(
-                    { ['money'] = 50000 },
+                local code = me:exchange({ ['money'] = 50000 },
                     { ['item'] = { ["소림오행진"] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
@@ -221,8 +220,7 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local code = me:exchange(
-                    { ['money'] = 500000 },
+                local code = me:exchange({ ['money'] = 500000 },
                     { ['item'] = { ["진소림오행진"] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then

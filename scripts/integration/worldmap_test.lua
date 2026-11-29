@@ -26,8 +26,7 @@ test_suite {
             -- never sends S2C transfer; bot transfer timeouts are not catchable via
             -- pcall (co_builder reject), so that setup hop cannot be retried safely.
             -- /월드맵 still exercises show_world_map → map_worlds (same listener path).
-            local worlds = bot:request(
-                resp.map_worlds,
+            local worlds = bot:request(resp.map_worlds,
                 protocol.chat(false, "/월드맵 국내성"),
                 function()
                     return true
@@ -37,8 +36,7 @@ test_suite {
                 bot_diag.dump(bot, "worldmap:map_worlds_fail")
                 return false
             end
-            log("debug", string.format(
-                "Worldmap test: map_worlds ok key=%s index=%s world_count=%s",
+            log("debug", string.format("Worldmap test: map_worlds ok key=%s index=%s world_count=%s",
                 tostring(worlds.key), tostring(worlds.index), tostring(worlds.world_count)))
 
             -- Navigate from 국내성 (index 1) to 부여성 (index 0) and transfer there.
@@ -55,8 +53,7 @@ test_suite {
 
             local dest = model.world_destination(0, 0)
             if bot:map() ~= dest.map then
-                log("fatal", string.format(
-                    "Worldmap test: dest map mismatch got=%s expected=%s",
+                log("fatal", string.format("Worldmap test: dest map mismatch got=%s expected=%s",
                     tostring(bot:map()),
                     tostring(dest.map)))
                 bot_diag.dump(bot, "worldmap:dest_map_mismatch")
@@ -65,8 +62,7 @@ test_suite {
 
             local position = bot:position()
             if position[1] ~= dest.position[1] or position[2] ~= dest.position[2] then
-                log("fatal", string.format(
-                    "Worldmap test: dest pos mismatch got=(%s,%s) expected=(%s,%s)",
+                log("fatal", string.format("Worldmap test: dest pos mismatch got=(%s,%s) expected=(%s,%s)",
                     tostring(position[1]), tostring(position[2]),
                     tostring(dest.position[1]), tostring(dest.position[2])))
                 bot_diag.dump(bot, "worldmap:dest_pos_mismatch")

@@ -108,8 +108,7 @@ local function near(ref, band, scale)
 end
 
 local function drift(fresh, ref, scale)
-    local anchor = ref.best ~= nil and fresh.entries[ref.best] ~= nil and
-        (fresh.entries[ref.best].key - ref.entries[ref.best].key) or 0
+    local anchor = ref.best ~= nil and fresh.entries[ref.best] ~= nil and (fresh.entries[ref.best].key - ref.entries[ref.best].key) or 0
     local worst  = 0
     for id, entry in pairs(fresh.entries) do
         local before = ref.entries[id]
@@ -195,8 +194,7 @@ function M.battle(snap, facts, mob, reachable, listed, best, ending, safest, wor
                 if lowest ~= safest then
                     count(rule .. ".safest_off")
                 end
-                local moved      = ref.best ~= nil and fresh.entries[ref.best] ~= nil and
-                    math.abs(fresh.entries[ref.best].key - ref.entries[ref.best].key) / scale or 0
+                local moved      = ref.best ~= nil and fresh.entries[ref.best] ~= nil and math.abs(fresh.entries[ref.best].key - ref.entries[ref.best].key) / scale or 0
                 moved            = moved == moved and moved < math.huge and moved or 0
                 local wide, many = near(ref, 2 * moved, scale)
                 count(rule .. ".moved.weighed", many)

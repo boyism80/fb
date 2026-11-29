@@ -99,8 +99,7 @@ return {
                 return
             end
             btn = me:dialog(npc,
-                "아 " ..
-                me:name() .. "님. 손님이 계신데 저희끼리 얘기했네요. 죄송합니다. 놀러가고 싶은데 못가서 속상해서 그런거에요. 화면을 만들어도 기운이 없어서 그런지 제대로 안만들어지구요..",
+                "아 " .. me:name() .. "님. 손님이 계신데 저희끼리 얘기했네요. 죄송합니다. 놀러가고 싶은데 못가서 속상해서 그런거에요. 화면을 만들어도 기운이 없어서 그런지 제대로 안만들어지구요..",
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return

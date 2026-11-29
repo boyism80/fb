@@ -38,11 +38,9 @@ template <template <fb::protocol::CLIENT_VERSION> class RequestType, typename...
 void push_request(lua_State* L, Args... args)
 {
     push_request(L, request_factory([args...](fb::protocol::CLIENT_VERSION version) {
-                     return fb::protocol::visit_client_version(
-                         version,
-                         [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
-                             return std::make_shared<RequestType<V>>(args...);
-                         });
+                     return fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
+                         return std::make_shared<RequestType<V>>(args...);
+                     });
                  }));
 }
 

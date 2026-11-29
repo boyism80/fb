@@ -9,11 +9,7 @@ namespace fb::protocol::game::response {
 
 #ifndef BOT
 template <CLIENT_VERSION V>
-dialog_buy<V>::dialog_buy(const fb::model::object&             obj,
-                          const fb::game::dialog::buy_entries& entries,
-                          std::string_view                     message,
-                          uint32_t                             oid,
-                          uint16_t                             pursuit) :
+dialog_buy<V>::dialog_buy(const fb::model::object& obj, const fb::game::dialog::buy_entries& entries, std::string_view message, uint32_t oid, uint16_t pursuit) :
     appearance(fb::game::appearance_factory::create<V>(obj)),
     entries(entries),
     message(std::string(message)),
@@ -22,11 +18,7 @@ dialog_buy<V>::dialog_buy(const fb::model::object&             obj,
 { }
 
 template <CLIENT_VERSION V>
-dialog_buy<V>::dialog_buy(const fb::game::object&              object,
-                          const fb::game::dialog::buy_entries& entries,
-                          std::string_view                     message,
-                          uint32_t                             oid,
-                          uint16_t                             pursuit) :
+dialog_buy<V>::dialog_buy(const fb::game::object& object, const fb::game::dialog::buy_entries& entries, std::string_view message, uint32_t oid, uint16_t pursuit) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     entries(entries),
     message(std::string(message)),
@@ -35,11 +27,7 @@ dialog_buy<V>::dialog_buy(const fb::game::object&              object,
 { }
 
 template <CLIENT_VERSION V>
-dialog_buy<V>::dialog_buy(appearance_ptr&&                     appearance,
-                          const fb::game::dialog::buy_entries& entries,
-                          std::string_view                     message,
-                          uint32_t                             oid,
-                          uint16_t                             pursuit) :
+dialog_buy<V>::dialog_buy(appearance_ptr&& appearance, const fb::game::dialog::buy_entries& entries, std::string_view message, uint32_t oid, uint16_t pursuit) :
     appearance(std::move(appearance)),
     entries(entries),
     message(std::string(message)),

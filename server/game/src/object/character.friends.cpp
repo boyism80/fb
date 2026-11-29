@@ -123,16 +123,10 @@ async::task<bool> character::friends::broadcast(std::string_view message, MESSAG
     auto  delivered     = true;
     try
     {
-        std::ignore = co_await server.http.post("internal",
-                                                "/in-game/friend-broadcast",
-                                                internal_reqs::FriendBroadcast{world,
-                                                                               host,
-                                                                               this->_owner.id,
-                                                                               this->_owner.name(),
-                                                                               message_str,
-                                                                               static_cast<uint8_t>(type),
-                                                                               std::move(to_uids),
-                                                                               process_world});
+        std::ignore = co_await server.http.post(
+            "internal",
+            "/in-game/friend-broadcast",
+            internal_reqs::FriendBroadcast{world, host, this->_owner.id, this->_owner.name(), message_str, static_cast<uint8_t>(type), std::move(to_uids), process_world});
     }
     catch (std::exception& e)
     {

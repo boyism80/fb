@@ -48,8 +48,7 @@ return {
         end
 
         local reward_name = prefix .. "비약(소)"
-        local code = me:exchange(
-            { ['item'] = { [button_str] = 2, ["검정깃발"] = 1 } },
+        local code = me:exchange({ ['item'] = { [button_str] = 2, ["검정깃발"] = 1 } },
             { ['item'] = { [reward_name] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

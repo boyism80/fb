@@ -53,8 +53,7 @@ return {
         me:dialog(model, '잘 하셨습니다!! 상으로\n목도를 드릴게요!!', { prev = false, next = true })
 
         local give_exp = (me:level() < 5)
-        local code = me:exchange(
-            { ['item'] = { ['낙랑의두루마리2'] = 1 } },
+        local code = me:exchange({ ['item'] = { ['낙랑의두루마리2'] = 1 } },
             { ['item'] = { ['낙랑의두루마리3'] = 1, ['초심자의목도'] = 1 }, ['exp'] = give_exp and 50 or 0 }
         )
         if code == enum.exchange_result.LACK_CAPACITY then

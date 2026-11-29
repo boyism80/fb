@@ -79,8 +79,7 @@ local function wait_buff(bot, name, expected)
 end
 
 local function request_phydef(bot)
-    local info = bot:request(
-        resp.internal_info,
+    local info = bot:request(resp.internal_info,
         protocol.self_info(),
         function(_)
             return true
@@ -335,8 +334,7 @@ local function hp_drop_case(name, mp)
     return {
         name = name,
         cast = function(caster, target, slot, state)
-            local result = caster:request_on(
-                target,
+            local result = caster:request_on(target,
                 resp.update_internal,
                 protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()),
                 function(packet)
@@ -437,8 +435,7 @@ local function cast_neutralize(caster, target)
     end
 
     full_hp(caster)
-    local armed = caster:request(
-        resp.message,
+    local armed = caster:request(resp.message,
         protocol.spell_cast("TARGET", arm, "", target:oid(), target:position()),
         function(packet)
             return skill.is_cast_ready(packet.text, "시약무장")
@@ -455,8 +452,7 @@ local function cast_neutralize(caster, target)
     for _ = 1, 8 do
         full_hp(caster)
         if target:has_buff("시약무장") ~= true then
-            caster:request(
-                resp.message,
+            caster:request(resp.message,
                 protocol.spell_cast("TARGET", arm, "", target:oid(), target:position()),
                 function(packet)
                     return skill.is_cast_ready(packet.text, "시약무장")
@@ -464,8 +460,7 @@ local function cast_neutralize(caster, target)
         end
 
         local before = caster:mp()
-        local packet = caster:request(
-            resp.message,
+        local packet = caster:request(resp.message,
             protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()),
             function(p)
                 local text = p.text or ""
@@ -505,8 +500,7 @@ local function azure_case()
     return {
         name = "청룡마령참",
         cast = function(caster, target, slot)
-            local result = caster:request_on(
-                target,
+            local result = caster:request_on(target,
                 resp.message,
                 protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()),
                 function(packet)
@@ -538,8 +532,7 @@ local function cast_reagent_arm(caster, target)
     end
     full_hp(caster)
     local expected_mp = caster:mp() - 30
-    local casted = caster:request(
-        resp.update_internal,
+    local casted = caster:request(resp.update_internal,
         protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()),
         function(packet)
             return packet.ch_mp == expected_mp
@@ -593,8 +586,7 @@ local function cast_freeze(caster, target)
     local froze = false
     if slot ~= 0xFF then
         local ok, packet = pcall(function()
-            return caster:request_on(
-                target,
+            return caster:request_on(target,
                 resp.freeze,
                 protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()),
                 function(p)
@@ -630,8 +622,7 @@ local function cast_reagent_guard(caster, target)
     end
     full_hp(caster)
     local expected_mp = caster:mp() - 30
-    local casted = caster:request(
-        resp.update_internal,
+    local casted = caster:request(resp.update_internal,
         protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()),
         function(packet)
             return packet.ch_mp == expected_mp

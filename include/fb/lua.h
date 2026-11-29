@@ -385,8 +385,7 @@ public:
     {
         if constexpr (is_shared_ptr_v<T>)
         {
-            static_assert(std::is_base_of_v<luable, typename T::element_type>,
-                          "shared_ptr element type must inherit from luable");
+            static_assert(std::is_base_of_v<luable, typename T::element_type>, "shared_ptr element type must inherit from luable");
             if (value == nullptr)
                 return this->pushnil();
             else
@@ -394,8 +393,7 @@ public:
         }
         else if constexpr (std::is_pointer_v<T>)
         {
-            static_assert(std::is_base_of_v<luable, std::remove_cv_t<std::remove_pointer_t<T>>>,
-                          "pointer type must point to a type that inherits from luable");
+            static_assert(std::is_base_of_v<luable, std::remove_cv_t<std::remove_pointer_t<T>>>, "pointer type must point to a type that inherits from luable");
             if (value == nullptr)
                 return this->pushnil();
             else
@@ -403,8 +401,7 @@ public:
         }
         else
         {
-            static_assert(std::is_base_of_v<luable, std::remove_cv_t<std::remove_reference_t<T>>>,
-                          "reference type must refer to a type that inherits from luable");
+            static_assert(std::is_base_of_v<luable, std::remove_cv_t<std::remove_reference_t<T>>>, "reference type must refer to a type that inherits from luable");
             return this->pushuserdata(value);
         }
     }
@@ -430,9 +427,7 @@ public:
     int64_t                   toint64(int offset, int64_t default_value = 0);
 
     template <typename T>
-    std::optional<T> tointeger(int                     offset,
-                               std::type_identity_t<T> min = std::numeric_limits<T>::min(),
-                               std::type_identity_t<T> max = std::numeric_limits<T>::max())
+    std::optional<T> tointeger(int offset, std::type_identity_t<T> min = std::numeric_limits<T>::min(), std::type_identity_t<T> max = std::numeric_limits<T>::max())
     {
         if (this->argc() < offset || lua_isinteger(*this, offset) == 0)
             return std::nullopt;

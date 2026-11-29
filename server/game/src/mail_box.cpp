@@ -79,10 +79,8 @@ async::task<void> mail_box::send(std::string_view to, std::string_view title, st
     auto   title_str    = std::string(title);
     auto   contents_str = std::string(contents);
     auto   world        = this->owner.world();
-    auto&& resp         = co_await server.http.post(
-        "internal",
-        "/mail/write",
-        internal_reqs::WriteMail{world, this->owner.id, to_str, title_str, contents_str, fb::config<uint32_t>("id")});
+    auto&& resp =
+        co_await server.http.post("internal", "/mail/write", internal_reqs::WriteMail{world, this->owner.id, to_str, title_str, contents_str, fb::config<uint32_t>("id")});
     if (weak.expired())
         throw std::runtime_error("character expired while sending mail");
 
@@ -102,9 +100,7 @@ async::task<std::vector<mail_box::summary>> mail_box::list(uint16_t offset, uint
 {
     auto&  server = this->owner.server;
     auto   world  = this->owner.world();
-    auto&& resp   = co_await server.http.get<internal_resp::GetMailList>(
-        "internal",
-        std::format("/mail/{}/{}?offset={}&count={}", world, this->owner.id, offset, count));
+    auto&& resp   = co_await server.http.get<internal_resp::GetMailList>("internal", std::format("/mail/{}/{}?offset={}&count={}", world, this->owner.id, offset, count));
 
     server.mail.on_error(resp.error);
 
@@ -139,9 +135,8 @@ async::task<void> mail_box::remove(uint16_t id)
     auto&  server = this->owner.server;
     auto   weak   = this->owner.weak_from_this_as<character>();
     auto   world  = this->owner.world();
-    auto&& resp =
-        co_await server.http.post("internal", "/mail/delete", internal_reqs::DeleteMail{world, this->owner.id, id});
-    auto ptr = weak.lock();
+    auto&& resp   = co_await server.http.post("internal", "/mail/delete", internal_reqs::DeleteMail{world, this->owner.id, id});
+    auto   ptr    = weak.lock();
     if (ptr == nullptr)
         throw std::runtime_error("character expired while deleting mail");
 

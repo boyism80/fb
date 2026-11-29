@@ -54,12 +54,10 @@ int builtin::game_bot::builtin_bulletin_write(lua_State* L)
             co_return;
 
         namespace game_reqs = fb::protocol::game::request;
-        auto&& resp         = co_await bot->request<bulletin_bot>(
-            *bot->make<game_reqs::bulletin>(BULLETIN_ACTION::WRITE, section, 0, 0, title_str, contents_str),
-            INTEGRATION_DEFAULT_TIMEOUT);
+        auto&& resp =
+            co_await bot->request<bulletin_bot>(*bot->make<game_reqs::bulletin>(BULLETIN_ACTION::WRITE, section, 0, 0, title_str, contents_str), INTEGRATION_DEFAULT_TIMEOUT);
 
-        *result = resp.type == bulletin_bot::bulletin_type::message &&
-                  resp.message_text == fb::model::const_value::string::MESSAGE_BULLETIN_WRITE;
+        *result = resp.type == bulletin_bot::bulletin_type::message && resp.message_text == fb::model::const_value::string::MESSAGE_BULLETIN_WRITE;
     };
 
     builder.resume = [lua, result]() -> async::task<int> {

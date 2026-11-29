@@ -177,17 +177,15 @@ private:
                 }
                 else if (!this->handler.protocol.has_entry(*opcode, client_version))
                 {
-                    fb::logger::warn(std::format("Undefined handler. [{:#x}] version={}",
-                                                 *opcode,
-                                                 fb::protocol::to_string(client_version)));
+                    fb::logger::warn(std::format("Undefined handler. [{:#x}] version={}", *opcode, fb::protocol::to_string(client_version)));
                 }
                 else
                 {
                     // Deserialize from a copy of this packet's body so a parser cannot read into the next packet.
-                    auto  body        = fb::stream(stream.data(), size - sizeof(uint8_t));
-                    auto  body_reader = fb::stream_reader<big_endian>(body);
-                    auto  protocol    = this->handler.protocol.get_deserializer(*opcode, client_version)(body_reader);
-                    auto& entry       = this->handler.protocol.get_handler(*opcode, client_version);
+                    auto  body           = fb::stream(stream.data(), size - sizeof(uint8_t));
+                    auto  body_reader    = fb::stream_reader<big_endian>(body);
+                    auto  protocol       = this->handler.protocol.get_deserializer(*opcode, client_version)(body_reader);
+                    auto& entry          = this->handler.protocol.get_handler(*opcode, client_version);
                     auto  await_dispatch = entry.await_dispatch;
                     if (entry.heartbeat == false)
                         socket.update_last_packet_time(this->now());
@@ -210,8 +208,7 @@ private:
                             auto& handler = this->handler.protocol.get_handler(opcode, client_version);
                             // Check both global socket TPS and per-command TPS limits
                             // If either limit is exceeded, ignore the packet
-                            if (this->assert_tps(*socket) &&
-                                !socket->limiter.update(opcode, handler.duration, handler.limit))
+                            if (this->assert_tps(*socket) && !socket->limiter.update(opcode, handler.duration, handler.limit))
                                 co_return;
 
                             if (handler.heartbeat == false && this->accepts(*socket) == false)
@@ -444,9 +441,7 @@ private:
         }
         catch (std::exception& e)
         {
-            fb::logger::fatal("acceptor::serve: error={}\n{}",
-                              e.what(),
-                              boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+            fb::logger::fatal("acceptor::serve: error={}\n{}", e.what(), boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
             socket_ptr->close();
         }
         catch (...)
@@ -458,9 +453,7 @@ private:
 
     void accept()
     {
-        auto socket_ptr = std::make_shared<fb::socket<T>>(*this,
-                                                          std::bind_front(&acceptor::on_socket_received, this),
-                                                          std::bind_front(&acceptor::on_socket_closed, this));
+        auto socket_ptr = std::make_shared<fb::socket<T>>(*this, std::bind_front(&acceptor::on_socket_received, this), std::bind_front(&acceptor::on_socket_closed, this));
         this->async_accept(*socket_ptr, [this, socket_ptr](boost::system::error_code error) mutable {
             if (this->_running == false)
             {
@@ -472,9 +465,7 @@ private:
             {
                 // Keep listening after transient failures such as fd exhaustion; the delay avoids a busy loop.
                 if (this->_accept_failures % ACCEPT_LOG_EVERY == 0)
-                    fb::logger::fatal("acceptor::accept: error={} (consecutive failures: {})",
-                                      error.message(),
-                                      this->_accept_failures + 1);
+                    fb::logger::fatal("acceptor::accept: error={} (consecutive failures: {})", error.message(), this->_accept_failures + 1);
 
                 this->_accept_failures++;
                 socket_ptr->close();
@@ -498,9 +489,7 @@ private:
                 }
                 catch (std::exception& e)
                 {
-                    fb::logger::fatal("acceptor::accept: error={}\n{}",
-                                      e.what(),
-                                      boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+                    fb::logger::fatal("acceptor::accept: error={}\n{}", e.what(), boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
                     socket_ptr->close();
                 }
 
@@ -531,8 +520,7 @@ private:
     }
 
 public:
-    [[nodiscard]] async::task<void>
-    transfer(fb::socket<T>& socket, uint32_t ip, uint16_t port, fb::protocol::internal::Service from)
+    [[nodiscard]] async::task<void> transfer(fb::socket<T>& socket, uint32_t ip, uint16_t port, fb::protocol::internal::Service from)
     {
         auto& encryption = socket.encryption();
         auto  params     = fb::stream();
@@ -555,13 +543,8 @@ public:
     }
 
 public:
-    [[nodiscard]] async::task<void> transfer(fb::socket<T>&                  socket,
-                                             uint32_t                        ip,
-                                             uint16_t                        port,
-                                             fb::protocol::internal::Service from,
-                                             uint32_t                        world,
-                                             uint8_t                         host,
-                                             const fb::stream&               parameter)
+    [[nodiscard]] async::task<void>
+    transfer(fb::socket<T>& socket, uint32_t ip, uint16_t port, fb::protocol::internal::Service from, uint32_t world, uint8_t host, const fb::stream& parameter)
     {
         auto& encryption = socket.encryption();
         auto  header     = fb::stream();
@@ -578,9 +561,8 @@ public:
 
             if (header.size() + fb::transfer_ticket::TAG_SIZE > fb::transfer_ticket::MAX_PARAMETER_SIZE)
             {
-                throw std::runtime_error(std::format("transfer parameter too large ({} bytes, max {})",
-                                                     header.size() + fb::transfer_ticket::TAG_SIZE,
-                                                     fb::transfer_ticket::MAX_PARAMETER_SIZE));
+                throw std::runtime_error(
+                    std::format("transfer parameter too large ({} bytes, max {})", header.size() + fb::transfer_ticket::TAG_SIZE, fb::transfer_ticket::MAX_PARAMETER_SIZE));
             }
 
             auto tag = fb::transfer_ticket::sign(world, host, header.data(), header.size());
@@ -597,20 +579,14 @@ public:
     }
 
 public:
-    [[nodiscard]] async::task<void>
-    transfer(fb::socket<T>& socket, std::string_view ip, uint16_t port, fb::protocol::internal::Service from)
+    [[nodiscard]] async::task<void> transfer(fb::socket<T>& socket, std::string_view ip, uint16_t port, fb::protocol::internal::Service from)
     {
         co_await this->transfer(socket, inet_addr(this->ipv4(ip).c_str()), port, from);
     }
 
 public:
-    [[nodiscard]] async::task<void> transfer(fb::socket<T>&                  socket,
-                                             std::string_view                ip,
-                                             uint16_t                        port,
-                                             fb::protocol::internal::Service from,
-                                             uint32_t                        world,
-                                             uint8_t                         host,
-                                             const fb::stream&               parameter)
+    [[nodiscard]] async::task<void>
+    transfer(fb::socket<T>& socket, std::string_view ip, uint16_t port, fb::protocol::internal::Service from, uint32_t world, uint8_t host, const fb::stream& parameter)
     {
         co_await this->transfer(socket, inet_addr(this->ipv4(ip).c_str()), port, from, world, host, parameter);
     }
@@ -689,8 +665,7 @@ public:
     }
 
 public:
-    async::task<size_t>
-    send(fb::socket<T>& socket, const fb::protocol::header& response, bool encrypt = true, bool wrap = true)
+    async::task<size_t> send(fb::socket<T>& socket, const fb::protocol::header& response, bool encrypt = true, bool wrap = true)
     {
         auto stream = fb::stream();
         auto writer = fb::stream_writer<big_endian>(stream);
@@ -732,15 +707,12 @@ public:
                         catch (std::exception& e)
                         {
                             if (failures % IO_ERROR_LOG_EVERY == 0)
-                                fb::logger::fatal("acceptor::run: io handler error: {} (failures: {})",
-                                                  e.what(),
-                                                  failures + 1);
+                                fb::logger::fatal("acceptor::run: io handler error: {} (failures: {})", e.what(), failures + 1);
                         }
                         catch (...)
                         {
                             if (failures % IO_ERROR_LOG_EVERY == 0)
-                                fb::logger::fatal("acceptor::run: io handler error: unknown (failures: {})",
-                                                  failures + 1);
+                                fb::logger::fatal("acceptor::run: io handler error: unknown (failures: {})", failures + 1);
                         }
 
                         failures++;
@@ -925,8 +897,7 @@ private:
         }
 
         if (this->_disconnecting.load() > 0)
-            fb::logger::warn("acceptor::shutdown: {} disconnects still running after timeout",
-                             this->_disconnecting.load());
+            fb::logger::warn("acceptor::shutdown: {} disconnects still running after timeout", this->_disconnecting.load());
 
         this->teardown();
         fb::logger::warn("shutdown finished");

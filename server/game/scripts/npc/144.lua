@@ -87,8 +87,7 @@ local function run_rabbit_liver_quest(me, npc)
     if sel == nil or sel ~= 1 then
         return
     end
-    local code = me:exchange(
-        { ['item'] = { [RABBIT_LIVER_ITEM] = 1 } },
+    local code = me:exchange({ ['item'] = { [RABBIT_LIVER_ITEM] = 1 } },
         { ['item'] = { [REWARD_ITEM] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST or code == enum.exchange_result.LACK_CAPACITY then

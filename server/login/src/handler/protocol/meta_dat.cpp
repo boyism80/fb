@@ -30,9 +30,8 @@ async::task<bool> meta_dat<V>::handle(fb::socket<fb::login::session>& session, l
             co_return true;
         }
 
-        auto list = this->server.meta.crc_list();
-        std::ignore =
-            session.send(login_resps::name_list<V>(1, static_cast<uint16_t>(list.size()), {}, 0, {}, std::move(list)));
+        auto list   = this->server.meta.crc_list();
+        std::ignore = session.send(login_resps::name_list<V>(1, static_cast<uint16_t>(list.size()), {}, 0, {}, std::move(list)));
     }
 
     co_return true;

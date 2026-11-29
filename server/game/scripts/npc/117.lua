@@ -156,8 +156,7 @@ return {
             if selected == nil or selected ~= 1 then
                 return
             end
-            local code = me:exchange(
-                { ['money'] = 1000 },
+            local code = me:exchange({ ['money'] = 1000 },
                 { ['item'] = { [ITEM_BONG_BOOK] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

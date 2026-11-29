@@ -172,8 +172,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local code = me:exchange(
-                { ['item'] = materials },
+            local code = me:exchange({ ['item'] = materials },
                 { ['item'] = { ['청심사주'] = 2 } }
             )
             if code == enum.exchange_result.LACK_COST then

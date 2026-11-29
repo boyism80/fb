@@ -24,8 +24,7 @@ local function run_clock_purchase(me, npc)
     if confirm == nil or confirm ~= 1 then
         return
     end
-    local code = me:exchange(
-        { ['money'] = CLOCK_PRICE },
+    local code = me:exchange({ ['money'] = CLOCK_PRICE },
         { ['item'] = { [CLOCK_ITEM_NAME] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -60,8 +59,7 @@ local function run_battery_purchase(me, npc)
         me:dialog(npc, '지금은 다 떨어졌네.. 다음에 다시 오게나.', { prev = false, next = false })
         return
     end
-    local code = me:exchange(
-        { ['money'] = BATTERY_PRICE },
+    local code = me:exchange({ ['money'] = BATTERY_PRICE },
         { ['item'] = { [BATTERY_ITEM_NAME] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

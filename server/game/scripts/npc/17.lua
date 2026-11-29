@@ -171,8 +171,7 @@ local function run_appraise_dragon_scale(me, npc)
     elseif r >= 70 and s >= 70 then
         reward = { ['item'] = { [ITEM_HWARYONG_SCALE] = 1 } }
     end
-    local code = me:exchange(
-        { ['item'] = { [ITEM_DRAGON_SCALE] = 1 } },
+    local code = me:exchange({ ['item'] = { [ITEM_DRAGON_SCALE] = 1 } },
         reward
     )
     if code == enum.exchange_result.LACK_COST then

@@ -32,9 +32,5 @@ async::task<void> create_clan::handle(const internal_resp::ClanDetails& message)
 
     co_await this->server.clans.on_error(message.error);
     auto title = message.clan.title.has_value() ? message.clan.title.value() : std::string{};
-    co_await this->server.clans.on_create(message.clan.id,
-                                          message.clan.name,
-                                          title,
-                                          std::move(members),
-                                          message.revision);
+    co_await this->server.clans.on_create(message.clan.id, message.clan.name, title, std::move(members), message.revision);
 }

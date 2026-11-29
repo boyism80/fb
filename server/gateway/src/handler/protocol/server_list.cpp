@@ -12,8 +12,7 @@ server_list<V>::server_list(fb::gateway::server& server) :
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> server_list<V>::handle(fb::socket<fb::gateway::session>& session,
-                                         gateway_reqs::server_list<V>&     request)
+async::task<bool> server_list<V>::handle(fb::socket<fb::gateway::session>& session, gateway_reqs::server_list<V>& request)
 {
     if (session.data_ptr() == nullptr)
         co_return false;

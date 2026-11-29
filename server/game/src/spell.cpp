@@ -25,10 +25,7 @@ spell::spell(const fb::game::server& server, const life& owner, const fb::model:
     _next(server.now() + std::chrono::seconds(delay))
 { }
 
-spell::spell(const fb::game::server&    server,
-             const life&                owner,
-             const fb::model::spell&    model,
-             const fb::model::datetime& next) :
+spell::spell(const fb::game::server& server, const life& owner, const fb::model::spell& model, const fb::model::datetime& next) :
     server(server),
     owner(owner),
     _model_id(model.id),
@@ -408,9 +405,7 @@ bool buffs::push_back(const std::shared_ptr<buff>& buff)
     return true;
 }
 
-async::task<std::shared_ptr<buff>> buffs::push_back(const fb::model::spell&                  model,
-                                                    uint32_t                                 seconds,
-                                                    const std::shared_ptr<fb::game::object>& caster)
+async::task<std::shared_ptr<buff>> buffs::push_back(const fb::model::spell& model, uint32_t seconds, const std::shared_ptr<fb::game::object>& caster)
 {
     // An expired buff the timer has not removed yet still holds its on_buff effects,
     // so it is renewed instead of being replaced.

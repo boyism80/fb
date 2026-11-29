@@ -10,10 +10,7 @@ namespace fb::protocol::game::response {
 
 #ifndef BOT
 template <CLIENT_VERSION V>
-dialog_slot<V>::dialog_slot(const fb::model::object&    obj,
-                            const std::vector<uint8_t>& slots,
-                            std::string_view            message,
-                            uint32_t                    oid) :
+dialog_slot<V>::dialog_slot(const fb::model::object& obj, const std::vector<uint8_t>& slots, std::string_view message, uint32_t oid) :
     appearance(fb::game::appearance_factory::create<V>(obj)),
     slots(slots),
     message(std::string(message)),
@@ -21,10 +18,7 @@ dialog_slot<V>::dialog_slot(const fb::model::object&    obj,
 { }
 
 template <CLIENT_VERSION V>
-dialog_slot<V>::dialog_slot(const fb::game::object&     object,
-                            const std::vector<uint8_t>& slots,
-                            std::string_view            message,
-                            uint32_t                    oid) :
+dialog_slot<V>::dialog_slot(const fb::game::object& object, const std::vector<uint8_t>& slots, std::string_view message, uint32_t oid) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     slots(slots),
     message(std::string(message)),
@@ -32,10 +26,7 @@ dialog_slot<V>::dialog_slot(const fb::game::object&     object,
 { }
 
 template <CLIENT_VERSION V>
-dialog_slot<V>::dialog_slot(appearance_ptr&&            appearance,
-                            const std::vector<uint8_t>& slots,
-                            std::string_view            message,
-                            uint32_t                    oid) :
+dialog_slot<V>::dialog_slot(appearance_ptr&& appearance, const std::vector<uint8_t>& slots, std::string_view message, uint32_t oid) :
     appearance(std::move(appearance)),
     slots(slots),
     message(std::string(message)),

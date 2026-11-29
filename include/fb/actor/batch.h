@@ -54,10 +54,7 @@ batch_groups group(const std::vector<ref<T>>& targets)
 }
 
 template <typename T, typename F>
-async::task<void> call_group(const std::vector<ref<T>>&                      targets,
-                             const std::vector<size_t>&                      indices,
-                             F&                                              fn,
-                             std::vector<std::optional<batch_answer<T, F>>>& answers)
+async::task<void> call_group(const std::vector<ref<T>>& targets, const std::vector<size_t>& indices, F& fn, std::vector<std::optional<batch_answer<T, F>>>& answers)
 {
     for (auto i : indices)
     {
@@ -66,11 +63,8 @@ async::task<void> call_group(const std::vector<ref<T>>&                      tar
 }
 
 template <typename T, typename F>
-async::task<void> tour(std::shared_ptr<execution_context>              frame,
-                       const batch_groups&                             groups,
-                       const std::vector<ref<T>>&                      targets,
-                       F&                                              fn,
-                       std::vector<std::optional<batch_answer<T, F>>>& answers)
+async::task<void>
+tour(std::shared_ptr<execution_context> frame, const batch_groups& groups, const std::vector<ref<T>>& targets, F& fn, std::vector<std::optional<batch_answer<T, F>>>& answers)
 {
     for (auto& entry : groups)
     {

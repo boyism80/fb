@@ -95,8 +95,7 @@ fb::generator<fb::game::script_work> fb::game::script_loader::on_ready()
         for (const auto& entry : std::filesystem::directory_iterator(state_machine::SCRIPT_DIRECTORY))
         {
             if (entry.is_regular_file() && entry.path().extension() == ".lua")
-                scripts.push_back(
-                    std::format("{}/{}", state_machine::SCRIPT_DIRECTORY, entry.path().filename().string()));
+                scripts.push_back(std::format("{}/{}", state_machine::SCRIPT_DIRECTORY, entry.path().filename().string()));
         }
     }
 

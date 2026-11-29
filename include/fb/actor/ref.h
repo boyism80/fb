@@ -201,23 +201,22 @@ public:
             frame = execution_context::create();
 
         auto guard = async::propagation::scoped_guard{async::propagation::token{}};
-        async::awaitable_then(this->send(std::move(frame), std::move(fn)),
-                              [](async::awaitable_result<answer_of<F>> result) {
-                                  try
-                                  {
-                                      std::ignore = result();
-                                  }
-                                  catch (const fb::cancelled&)
-                                  { }
-                                  catch (const std::exception& e)
-                                  {
-                                      fb::logger::fatal("actor post failed: {}", e.what());
-                                  }
-                                  catch (...)
-                                  {
-                                      fb::logger::fatal("actor post failed: unknown exception");
-                                  }
-                              });
+        async::awaitable_then(this->send(std::move(frame), std::move(fn)), [](async::awaitable_result<answer_of<F>> result) {
+            try
+            {
+                std::ignore = result();
+            }
+            catch (const fb::cancelled&)
+            { }
+            catch (const std::exception& e)
+            {
+                fb::logger::fatal("actor post failed: {}", e.what());
+            }
+            catch (...)
+            {
+                fb::logger::fatal("actor post failed: unknown exception");
+            }
+        });
     }
 
 private:
@@ -280,8 +279,7 @@ private:
     }
 
     template <typename F>
-    static async::task<reply<result_of<F>>>
-    follow(locator locate, std::weak_ptr<T> weak, std::shared_ptr<execution_context> child, F fn)
+    static async::task<reply<result_of<F>>> follow(locator locate, std::weak_ptr<T> weak, std::shared_ptr<execution_context> child, F fn)
     {
         for (auto hop = size_t{0}; hop < MAX_HOPS; ++hop)
         {
@@ -344,8 +342,7 @@ private:
     }
 
     template <typename F>
-    static async::task<reply<result_of<F>>>
-    reach(std::shared_ptr<cell> owner, std::weak_ptr<T> weak, std::shared_ptr<execution_context> child, F fn)
+    static async::task<reply<result_of<F>>> reach(std::shared_ptr<cell> owner, std::weak_ptr<T> weak, std::shared_ptr<execution_context> child, F fn)
     {
         for (auto hop = size_t{0}; hop < MAX_HOPS; ++hop)
         {

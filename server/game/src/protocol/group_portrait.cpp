@@ -14,9 +14,7 @@ group_portrait<V>::group_portrait(uint8_t subtype, uint8_t count) :
     count(count)
 { }
 
-group_portrait<CLIENT_VERSION::v651>::group_portrait(uint8_t                           subtype,
-                                                     uint8_t                           count,
-                                                     std::vector<group_portrait_entry> entries) :
+group_portrait<CLIENT_VERSION::v651>::group_portrait(uint8_t subtype, uint8_t count, std::vector<group_portrait_entry> entries) :
     subtype(subtype),
     count(count),
     entries(std::move(entries))

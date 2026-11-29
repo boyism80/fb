@@ -111,13 +111,11 @@ local function inn(brain, bot)
 end
 
 local function dotol(brain, bot)
-    return read(brain, bot, 2) and use(brain, bot, DOTOL, DOTOL_USES) and read(brain, bot, 2) and
-        granted(bot, SCROLLS[3])
+    return read(brain, bot, 2) and use(brain, bot, DOTOL, DOTOL_USES) and read(brain, bot, 2) and granted(bot, SCROLLS[3])
 end
 
 local function weapon(brain, bot)
-    return read(brain, bot, 3) and use(brain, bot, WEAPON, 1) and read(brain, bot, 3) and
-        granted(bot, SCROLLS[4])
+    return read(brain, bot, 3) and use(brain, bot, WEAPON, 1) and read(brain, bot, 3) and granted(bot, SCROLLS[4])
 end
 
 local function ground(brain, bot)
@@ -254,8 +252,7 @@ function M.wanted(snap)
     if step == QUIZ_STEP and snap.self.level < QUIZ_LEVEL then
         return false
     end
-    return snap.self.ghost == false and snap.self.class == "NONE" and
-        (step > 0 or snap.self.level < job_data.level)
+    return snap.self.ghost == false and snap.self.class == "NONE" and (step > 0 or snap.self.level < job_data.level)
 end
 
 function M.run(brain, bot, step)

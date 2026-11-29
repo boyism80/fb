@@ -130,8 +130,7 @@ local function make_yudumyeon(me, npc)
         return
     end
 
-    local code = me:exchange(
-        { ['item'] = { ["벼"] = 1, ["콩"] = 1, ["피"] = 1, ["조"] = 1 } },
+    local code = me:exchange({ ['item'] = { ["벼"] = 1, ["콩"] = 1, ["피"] = 1, ["조"] = 1 } },
         { ['item'] = { ["유두면"] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

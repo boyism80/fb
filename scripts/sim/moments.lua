@@ -208,8 +208,7 @@ function M.replay(options)
             local mine = index % stride == 0 and (index // stride) % options.shards == options.shard
             if mine and (options.row == nil or options.row == row) then
                 local moment = read(line)
-                local result = moment ~= nil and result_of(mind, moment, options.row ~= nil) or
-                    { error = "unreadable moment" }
+                local result = moment ~= nil and result_of(mind, moment, options.row ~= nil) or { error = "unreadable moment" }
                 result.file  = name
                 result.row   = row
                 out:write(json.encode(result), "\n")

@@ -276,13 +276,7 @@ uint64_t fb::game::stat::heal(uint64_t value, fb::game::object* from, bool notif
     return this->hp() - before;
 }
 
-uint64_t fb::game::stat::damage(uint64_t                          value,
-                                std::shared_ptr<fb::game::object> from,
-                                bool                              critical,
-                                float                             rate,
-                                bool                              physical,
-                                bool                              fixed,
-                                bool                              notify)
+uint64_t fb::game::stat::damage(uint64_t value, std::shared_ptr<fb::game::object> from, bool critical, float rate, bool physical, bool fixed, bool notify)
 {
     if (from != nullptr && from->is(OBJECT_TYPE::CHARACTER))
     {
@@ -349,15 +343,13 @@ uint64_t fb::game::stat::mp_down(uint64_t value, fb::game::object* from, bool no
 
 uint64_t fb::game::stat::maxhp() const
 {
-    auto base =
-        static_cast<int64_t>(std::min(this->base_hp(), static_cast<uint64_t>(std::numeric_limits<int64_t>::max())));
+    auto base = static_cast<int64_t>(std::min(this->base_hp(), static_cast<uint64_t>(std::numeric_limits<int64_t>::max())));
     return percent_pool(base, this->buff_hp(), this->buff_hp_percent());
 }
 
 uint64_t fb::game::stat::maxmp() const
 {
-    auto base =
-        static_cast<int64_t>(std::min(this->base_mp(), static_cast<uint64_t>(std::numeric_limits<int64_t>::max())));
+    auto base = static_cast<int64_t>(std::min(this->base_mp(), static_cast<uint64_t>(std::numeric_limits<int64_t>::max())));
     return percent_pool(base, this->buff_mp(), this->buff_mp_percent());
 }
 
@@ -673,8 +665,7 @@ void character_stat::recover(const fb::model::datetime& now)
     }
     else if ((now < this->_hp_recovery_at.value()) == false)
     {
-        auto amount = static_cast<double>(max_hp) * fb::model::const_value::recovery::hp_rate *
-                      (100.0 + static_cast<double>(this->regenerative())) / 100.0;
+        auto amount = static_cast<double>(max_hp) * fb::model::const_value::recovery::hp_rate * (100.0 + static_cast<double>(this->regenerative())) / 100.0;
         auto gained = std::clamp<uint64_t>(static_cast<uint64_t>(amount), 1, max_hp - hp);
         this->hp(hp + gained);
         this->_hp_recovery_at = now + fb::model::const_value::recovery::hp_interval;
@@ -752,13 +743,7 @@ void character_stat::equipment_off(const fb::model::equipment& model)
     this->buff_regenerative(this->buff_regenerative() - static_cast<int64_t>(model.healing_cycle));
 }
 
-uint64_t character_stat::damage(uint64_t                          value,
-                                std::shared_ptr<fb::game::object> from,
-                                bool                              critical,
-                                float                             rate,
-                                bool                              physical,
-                                bool                              fixed,
-                                bool                              notify)
+uint64_t character_stat::damage(uint64_t value, std::shared_ptr<fb::game::object> from, bool critical, float rate, bool physical, bool fixed, bool notify)
 {
     if (this->owner.alive() == false)
         return 0;

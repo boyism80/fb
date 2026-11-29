@@ -50,8 +50,7 @@ character_appearance<V> character_appearance<V>::from(const character& ch)
     return app;
 }
 
-character_appearance<fb::protocol::CLIENT_VERSION::v651>
-character_appearance<fb::protocol::CLIENT_VERSION::v651>::from(const character& ch)
+character_appearance<fb::protocol::CLIENT_VERSION::v651> character_appearance<fb::protocol::CLIENT_VERSION::v651>::from(const character& ch)
 {
     auto app       = character_appearance<fb::protocol::CLIENT_VERSION::v651>{character_appearance<>::from(ch)};
     app.face       = ch.face();
@@ -102,17 +101,8 @@ character_appearance<fb::protocol::CLIENT_VERSION::v651>::character_appearance(G
                                                                                std::optional<uint8_t>  shield,
                                                                                std::optional<uint8_t>  shield_color,
                                                                                std::optional<uint16_t> disguise) :
-    character_appearance(character_appearance<fb::protocol::CLIENT_VERSION::v550>(gender,
-                                                                                  state,
-                                                                                  hair,
-                                                                                  hair_color,
-                                                                                  weapon,
-                                                                                  weapon_color,
-                                                                                  armor,
-                                                                                  armor_color,
-                                                                                  shield,
-                                                                                  shield_color,
-                                                                                  disguise))
+    character_appearance(
+        character_appearance<fb::protocol::CLIENT_VERSION::v550>(gender, state, hair, hair_color, weapon, weapon_color, armor, armor_color, shield, shield_color, disguise))
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
@@ -151,8 +141,7 @@ void character_appearance<fb::protocol::CLIENT_VERSION::v651>::serialize(fb::str
     }
 }
 
-void character_appearance<fb::protocol::CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writer,
-                                                                         fb::protocol::CLIENT_UI_MODE   ui_mode) const
+void character_appearance<fb::protocol::CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writer, fb::protocol::CLIENT_UI_MODE ui_mode) const
 {
     writer.write<uint8_t>(static_cast<uint8_t>(this->gender));
     writer.write<uint8_t>(static_cast<uint8_t>(this->state.value_or(STATE::NORMAL)));
@@ -428,11 +417,10 @@ std::unique_ptr<appearance> appearance_factory::create(const fb::model::object& 
         ptr->hair_color        = app.hair_color;
         ptr->weapon            = app.weapon;
         ptr->weapon_color      = app.weapon_color;
-        ptr->armor =
-            app.armor.has_value() ? std::optional<uint8_t>{static_cast<uint8_t>(app.armor.value())} : std::nullopt;
-        ptr->armor_color  = app.armor_color;
-        ptr->shield       = app.shield;
-        ptr->shield_color = app.shield_color;
+        ptr->armor             = app.armor.has_value() ? std::optional<uint8_t>{static_cast<uint8_t>(app.armor.value())} : std::nullopt;
+        ptr->armor_color       = app.armor_color;
+        ptr->shield            = app.shield;
+        ptr->shield_color      = app.shield_color;
         return ptr;
     }
     else
@@ -484,8 +472,7 @@ std::unique_ptr<appearance> appearance_factory::create(const fb::model::object& 
             ptr->hair_color   = src.hair_color;
             ptr->weapon       = src.weapon;
             ptr->weapon_color = src.weapon_color;
-            ptr->armor =
-                src.armor.has_value() ? std::optional<uint8_t>{static_cast<uint8_t>(src.armor.value())} : std::nullopt;
+            ptr->armor        = src.armor.has_value() ? std::optional<uint8_t>{static_cast<uint8_t>(src.armor.value())} : std::nullopt;
             ptr->armor_color  = src.armor_color;
             ptr->shield       = src.shield;
             ptr->shield_color = src.shield_color;
@@ -500,8 +487,7 @@ std::unique_ptr<appearance> appearance_factory::create(const fb::model::object& 
         ptr->hair_color   = src.hair_color;
         ptr->weapon       = src.weapon;
         ptr->weapon_color = src.weapon_color;
-        ptr->armor =
-            src.armor.has_value() ? std::optional<uint8_t>{static_cast<uint8_t>(src.armor.value())} : std::nullopt;
+        ptr->armor        = src.armor.has_value() ? std::optional<uint8_t>{static_cast<uint8_t>(src.armor.value())} : std::nullopt;
         ptr->armor_color  = src.armor_color;
         ptr->shield       = src.shield;
         ptr->shield_color = src.shield_color;
@@ -565,15 +551,9 @@ template class character_appearance<fb::protocol::CLIENT_VERSION::v565>;
 template class object_appearance<fb::protocol::CLIENT_VERSION::v550>;
 template class object_appearance<fb::protocol::CLIENT_VERSION::v565>;
 template class object_appearance<fb::protocol::CLIENT_VERSION::v651>;
-template std::unique_ptr<appearance>
-appearance_factory::create<fb::protocol::CLIENT_VERSION::v550>(const fb::model::object&);
-template std::unique_ptr<appearance>
-appearance_factory::create<fb::protocol::CLIENT_VERSION::v565>(const fb::model::object&);
-template std::unique_ptr<appearance>
-appearance_factory::create<fb::protocol::CLIENT_VERSION::v651>(const fb::model::object&);
-template std::unique_ptr<appearance>
-appearance_factory::create<fb::protocol::CLIENT_VERSION::v550>(const fb::game::object&);
-template std::unique_ptr<appearance>
-appearance_factory::create<fb::protocol::CLIENT_VERSION::v565>(const fb::game::object&);
-template std::unique_ptr<appearance>
-appearance_factory::create<fb::protocol::CLIENT_VERSION::v651>(const fb::game::object&);
+template std::unique_ptr<appearance> appearance_factory::create<fb::protocol::CLIENT_VERSION::v550>(const fb::model::object&);
+template std::unique_ptr<appearance> appearance_factory::create<fb::protocol::CLIENT_VERSION::v565>(const fb::model::object&);
+template std::unique_ptr<appearance> appearance_factory::create<fb::protocol::CLIENT_VERSION::v651>(const fb::model::object&);
+template std::unique_ptr<appearance> appearance_factory::create<fb::protocol::CLIENT_VERSION::v550>(const fb::game::object&);
+template std::unique_ptr<appearance> appearance_factory::create<fb::protocol::CLIENT_VERSION::v565>(const fb::game::object&);
+template std::unique_ptr<appearance> appearance_factory::create<fb::protocol::CLIENT_VERSION::v651>(const fb::game::object&);

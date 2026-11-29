@@ -199,9 +199,7 @@ lua_integration_test::suite_def lua_integration_test::parse_suite_table(lua_Stat
             lua_pop(L, 1);
 
             if (profile.has_value() == false)
-                luaL_error(L,
-                           "clients[%d] is not a valid client profile (550, \"651\", \"651:new\")",
-                           static_cast<int>(i));
+                luaL_error(L, "clients[%d] is not a valid client profile (550, \"651\", \"651:new\")", static_cast<int>(i));
 
             suite.clients.push_back(profile.value());
         }
@@ -209,10 +207,7 @@ lua_integration_test::suite_def lua_integration_test::parse_suite_table(lua_Stat
         if (has_bot_count == false)
             suite.bot_count = static_cast<uint32_t>(suite.clients.size());
         else if (suite.bot_count != suite.clients.size())
-            luaL_error(L,
-                       "bot_count %d does not match %d clients",
-                       static_cast<int>(suite.bot_count),
-                       static_cast<int>(suite.clients.size()));
+            luaL_error(L, "bot_count %d does not match %d clients", static_cast<int>(suite.bot_count), static_cast<int>(suite.clients.size()));
     }
     lua_pop(L, 1);
 
@@ -370,9 +365,7 @@ uint32_t lua_integration_test::peek_bot_count(const std::filesystem::path& scrip
     if (luaL_dofile(L, script_path.string().c_str()) != LUA_OK)
     {
         auto* err = lua_tostring(L, -1);
-        throw std::runtime_error(std::format("failed to load integration script '{}': {}",
-                                             script_path.string(),
-                                             err != nullptr ? err : "unknown error"));
+        throw std::runtime_error(std::format("failed to load integration script '{}': {}", script_path.string(), err != nullptr ? err : "unknown error"));
     }
 
     auto count = capture.suite.bot_count;
@@ -417,9 +410,7 @@ std::vector<lua_integration_test::discovered_script> lua_integration_test::catal
     {
         auto* err = lua_tostring(L, -1);
         lua_close(L);
-        throw std::runtime_error(std::format("failed to load integration test registry '{}': {}",
-                                             registry_path.string(),
-                                             err != nullptr ? err : "unknown error"));
+        throw std::runtime_error(std::format("failed to load integration test registry '{}': {}", registry_path.string(), err != nullptr ? err : "unknown error"));
     }
 
     lua_close(L);
@@ -479,10 +470,7 @@ void lua_integration_test::select(std::vector<std::string> names, std::string la
     g_test_label = label.empty() ? DEFAULT_TEST_LABEL : std::move(label);
 }
 
-lua_integration_test::lua_integration_test(game_bot_controller&  controller,
-                                           std::filesystem::path script_path,
-                                           bool                  serial,
-                                           bool                  extra_slot) :
+lua_integration_test::lua_integration_test(game_bot_controller& controller, std::filesystem::path script_path, bool serial, bool extra_slot) :
     bot_integration_test(controller, peek_bot_count(script_path)),
     _script_path(script_path.string())
 {
@@ -499,8 +487,7 @@ void lua_integration_test::init_lua()
 {
     auto* seat = this->controller.seat_thread(this->suite_slot());
     if (seat == nullptr)
-        throw std::runtime_error(
-            std::format("{}: seat thread is null for suite_slot={}", this->name(), this->suite_slot()));
+        throw std::runtime_error(std::format("{}: seat thread is null for suite_slot={}", this->name(), this->suite_slot()));
 
 #if defined(DEBUG) || defined(_DEBUG)
     if (seat->id() != std::this_thread::get_id())
@@ -648,17 +635,11 @@ void lua_integration_test::capture_suite(lua_State* L, int table_index)
     this->_suite = parse_suite_table(L, table_index);
 }
 
-void lua_integration_test::register_opcode_hook(uint8_t               opcode,
-                                                int                   lua_ref,
-                                                const protocol_entry* entry,
-                                                fb::lua::context*     lua_ctx)
+void lua_integration_test::register_opcode_hook(uint8_t opcode, int lua_ref, const protocol_entry* entry, fb::lua::context* lua_ctx)
 {
-    auto hook_id = this->controller.hook_opcode(
-        this,
-        opcode,
-        [this, lua_ref, entry](game_bot& bot, const fb::protocol::header& header) -> async::task<void> {
-            co_await this->invoke_lua_hook(lua_ref, bot, header, entry);
-        });
+    auto hook_id = this->controller.hook_opcode(this, opcode, [this, lua_ref, entry](game_bot& bot, const fb::protocol::header& header) -> async::task<void> {
+        co_await this->invoke_lua_hook(lua_ref, bot, header, entry);
+    });
     this->_hook_refs[opcode].push_back({lua_ref, lua_ctx, hook_id});
 }
 
@@ -679,10 +660,7 @@ void lua_integration_test::unhook_opcode(uint8_t opcode)
     this->_hook_refs.erase(it);
 }
 
-async::task<void> lua_integration_test::invoke_lua_hook(int                         lua_ref,
-                                                        fb::bot::game_bot&          bot,
-                                                        const fb::protocol::header& header,
-                                                        const protocol_entry*       entry)
+async::task<void> lua_integration_test::invoke_lua_hook(int lua_ref, fb::bot::game_bot& bot, const fb::protocol::header& header, const protocol_entry* entry)
 {
     if (this->_lua_root == nullptr)
         co_return;
@@ -751,9 +729,7 @@ async::task<void> lua_integration_test::invoke_lua_hook(int                     
     catch (const std::exception& e)
     {
         auto* what = e.what();
-        fb::logger::fatal("{}: hook callback failed: {}",
-                          this->name(),
-                          (what != nullptr && what[0] != '\0') ? what : typeid(e).name());
+        fb::logger::fatal("{}: hook callback failed: {}", this->name(), (what != nullptr && what[0] != '\0') ? what : typeid(e).name());
     }
     catch (...)
     {
@@ -1017,8 +993,7 @@ int builtin::integration_test::builtin_log(lua_State* L)
 
         for (size_t i = 0; i < level.size(); ++i)
         {
-            if (std::tolower(static_cast<unsigned char>(level[i])) !=
-                std::tolower(static_cast<unsigned char>(expected[i])))
+            if (std::tolower(static_cast<unsigned char>(level[i])) != std::tolower(static_cast<unsigned char>(expected[i])))
                 return false;
         }
 
@@ -1054,8 +1029,7 @@ int builtin::integration_test::builtin_hook(lua_State* L)
 
     auto name = lua->tostring(2);
 
-    auto* entry =
-        fb::bot::integration::protocol_registry::find(fb::bot::integration::protocol_direction::response, name.c_str());
+    auto* entry = fb::bot::integration::protocol_registry::find(fb::bot::integration::protocol_direction::response, name.c_str());
     if (entry == nullptr)
         return luaL_error(L, "unknown response event: %s", name.c_str());
 
@@ -1085,8 +1059,7 @@ int builtin::integration_test::builtin_unhook(lua_State* L)
 
     auto name = lua->tostring(2);
 
-    auto* entry =
-        fb::bot::integration::protocol_registry::find(fb::bot::integration::protocol_direction::response, name.c_str());
+    auto* entry = fb::bot::integration::protocol_registry::find(fb::bot::integration::protocol_direction::response, name.c_str());
     if (entry == nullptr)
         return luaL_error(L, "unknown response event: %s", name.c_str());
 
@@ -1104,9 +1077,7 @@ int builtin::integration_test::builtin_suite_slot(lua_State* L)
     if (test == nullptr)
         return 0;
 
-    lua_pushinteger(
-        L,
-        static_cast<lua_Integer>(TEST_SLOT_BASE + fb::config<uint32_t>("cluster:seat_base", 0) + test->suite_slot()));
+    lua_pushinteger(L, static_cast<lua_Integer>(TEST_SLOT_BASE + fb::config<uint32_t>("cluster:seat_base", 0) + test->suite_slot()));
     return 1;
 }
 
@@ -1127,9 +1098,7 @@ int builtin::integration_test::builtin_extra_slot(lua_State* L)
         return 1;
     }
 
-    lua_pushinteger(
-        L,
-        static_cast<lua_Integer>(TEST_SLOT_BASE + fb::config<uint32_t>("cluster:seat_base", 0) + slot.value()));
+    lua_pushinteger(L, static_cast<lua_Integer>(TEST_SLOT_BASE + fb::config<uint32_t>("cluster:seat_base", 0) + slot.value()));
     return 1;
 }
 

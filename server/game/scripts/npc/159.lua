@@ -75,8 +75,7 @@ return {
             return
         end
         if main_sel == 5 then
-            local code = me:exchange(
-                { ['item'] = { ["금은보화"] = 1 } },
+            local code = me:exchange({ ['item'] = { ["금은보화"] = 1 } },
                 { ['money'] = 15000 }
             )
             if code == enum.exchange_result.LACK_COST then

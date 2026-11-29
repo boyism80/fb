@@ -68,8 +68,7 @@ return {
 
         local armor_name = (me:gender() == GENDER.MALE) and '초심자의남자갑주' or '초심자의여자갑주'
         local give_exp = (me:level() < 5)
-        local code = me:exchange(
-            { ['item'] = { ['낙랑의두루마리3'] = 1 } },
+        local code = me:exchange({ ['item'] = { ['낙랑의두루마리3'] = 1 } },
             { ['item'] = { ['낙랑의두루마리4'] = 1, [armor_name] = 1 }, ['exp'] = give_exp and 50 or 0 }
         )
         if code == enum.exchange_result.LACK_CAPACITY then

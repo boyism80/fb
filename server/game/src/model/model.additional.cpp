@@ -61,13 +61,8 @@ std::optional<fb::model::datetime> fb::model::schedule::next_execution(const fb:
             auto found = ::cron::cron_next(::cron::make_cron(this->cron.value()), after);
             if (found.tm_year != 0 || found.tm_mday != 0)
             {
-                next = fb::model::datetime(std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
-                                                       found.tm_year + 1900,
-                                                       found.tm_mon + 1,
-                                                       found.tm_mday,
-                                                       found.tm_hour,
-                                                       found.tm_min,
-                                                       found.tm_sec));
+                next = fb::model::datetime(
+                    std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", found.tm_year + 1900, found.tm_mon + 1, found.tm_mday, found.tm_hour, found.tm_min, found.tm_sec));
             }
         }
         catch (const ::cron::bad_cronexpr&)
@@ -83,9 +78,7 @@ std::optional<fb::model::datetime> fb::model::schedule::next_execution(const fb:
     }
 }
 
-bool fb::model::event::in_window(const fb::model::datetime& now,
-                                 const fb::model::datetime& occurrence,
-                                 const fb::model::timespan& duration)
+bool fb::model::event::in_window(const fb::model::datetime& now, const fb::model::datetime& occurrence, const fb::model::timespan& duration)
 {
     if (now < occurrence)
         return false;
@@ -93,12 +86,7 @@ bool fb::model::event::in_window(const fb::model::datetime& now,
     return now < (occurrence + duration);
 }
 
-std::optional<fb::model::datetime> fb::model::event::lunar_occurrence(uint16_t year,
-                                                                      uint16_t month,
-                                                                      uint16_t day,
-                                                                      uint16_t hours,
-                                                                      uint16_t minutes,
-                                                                      uint16_t seconds)
+std::optional<fb::model::datetime> fb::model::event::lunar_occurrence(uint16_t year, uint16_t month, uint16_t day, uint16_t hours, uint16_t minutes, uint16_t seconds)
 {
     try
     {
@@ -121,13 +109,7 @@ fb::model::datetime fb::model::event::solar_occurrence(const fb::model::datetime
     if (day > last)
         day = last;
 
-    return fb::model::datetime(std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
-                                           year,
-                                           month,
-                                           day,
-                                           start.hours(),
-                                           start.minutes(),
-                                           start.seconds()));
+    return fb::model::datetime(std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", year, month, day, start.hours(), start.minutes(), start.seconds()));
 }
 
 bool fb::model::event::is_active(const fb::model::datetime& now_utc) const
@@ -168,12 +150,7 @@ bool fb::model::event::is_active(const fb::model::datetime& now_utc) const
                 if (year <= 0)
                     continue;
 
-                auto occ = lunar_occurrence(static_cast<uint16_t>(year),
-                                            anchor.month,
-                                            anchor.day,
-                                            this->start.hours(),
-                                            this->start.minutes(),
-                                            this->start.seconds());
+                auto occ = lunar_occurrence(static_cast<uint16_t>(year), anchor.month, anchor.day, this->start.hours(), this->start.minutes(), this->start.seconds());
                 if (occ.has_value() && in_window(now, occ.value(), this->duration))
                     return true;
             }
@@ -273,8 +250,7 @@ bool fb::model::event::is_active(const fb::model::datetime& now_utc) const
 
     if (period == period_t::MONTH)
     {
-        const auto rough = (static_cast<int>(now.year()) - static_cast<int>(this->start.year())) * 12 +
-                           (static_cast<int>(now.month()) - static_cast<int>(this->start.month()));
+        const auto rough  = (static_cast<int>(now.year()) - static_cast<int>(this->start.year())) * 12 + (static_cast<int>(now.month()) - static_cast<int>(this->start.month()));
         const auto base_n = rough / static_cast<int>(every);
         for (int delta = -2; delta <= 2; ++delta)
         {

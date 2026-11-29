@@ -147,8 +147,7 @@ local food = when(has_edible, act("REST", rest.eat, "eat", healing))
 -- 20261128-162703, 16:29:52-16:30:35, and 20261128-171951, 17:22:01-30; user 11-29: a member never leaves its crew on
 -- the hunt, least of all to heal itself).
 local function crewless(snap)
-    return #(snap.party or {}) == 0 or
-        (snap.record.memory.servicing ~= nil and require("brain.policies.ground").floor_at(snap.world.map) == nil)
+    return #(snap.party or {}) == 0 or (snap.record.memory.servicing ~= nil and require("brain.policies.ground").floor_at(snap.world.map) == nil)
 end
 
 local shrine = when(below_shrine_limit, when(no_death_record, when(crewless,

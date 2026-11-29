@@ -176,8 +176,7 @@ local function pyosin_story(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = { [story_items[1].doc] = 1 } },
+        local code = me:exchange({ ['item'] = { [story_items[1].doc] = 1 } },
             { ['item'] = { [story_items[1].diary] = 1 }, ['money'] = story_items[1].money }
         )
         if code == enum.exchange_result.LACK_COST then
@@ -260,8 +259,7 @@ local function pyosin_story(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = { [story_items[2].doc] = 1 } },
+        local code = me:exchange({ ['item'] = { [story_items[2].doc] = 1 } },
             { ['item'] = { [story_items[2].diary] = 1 }, ['money'] = story_items[2].money }
         )
         if code == enum.exchange_result.LACK_COST then
@@ -323,8 +321,7 @@ local function pyosin_story(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = { [story_items[3].doc] = 1 } },
+        local code = me:exchange({ ['item'] = { [story_items[3].doc] = 1 } },
             { ['item'] = { [story_items[3].diary] = 1 }, ['money'] = story_items[3].money }
         )
         if code == enum.exchange_result.LACK_COST then
@@ -376,8 +373,7 @@ local function pyosin_story(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = { [story_items[4].doc] = 1 } },
+        local code = me:exchange({ ['item'] = { [story_items[4].doc] = 1 } },
             { ['item'] = { [story_items[4].diary] = 1 }, ['money'] = story_items[4].money }
         )
         if code == enum.exchange_result.LACK_COST then
@@ -443,8 +439,7 @@ local function pyosin_story(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = { [story_items[5].doc] = 1 } },
+        local code = me:exchange({ ['item'] = { [story_items[5].doc] = 1 } },
             { ['item'] = { [story_items[5].diary] = 1 }, ['money'] = story_items[5].money }
         )
         if code == enum.exchange_result.LACK_COST then
@@ -533,8 +528,7 @@ local function pyosin_story(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = { [story_items[6].doc] = 1 } },
+        local code = me:exchange({ ['item'] = { [story_items[6].doc] = 1 } },
             { ['item'] = { [story_items[6].diary] = 1 }, ['money'] = story_items[6].money }
         )
         if code == enum.exchange_result.LACK_COST then
@@ -735,8 +729,7 @@ local function pyosin_sell_docs(me, npc)
     if confirm ~= 1 then
         return
     end
-    local code = me:exchange(
-        { ['item'] = { [doc] = 1 } },
+    local code = me:exchange({ ['item'] = { [doc] = 1 } },
         { ['money'] = price }
     )
     if code == enum.exchange_result.LACK_COST then

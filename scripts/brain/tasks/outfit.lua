@@ -17,9 +17,8 @@ local links = {}
 
 local function fits(snap, outfit)
     local me = snap.self
-    return (outfit.level or 0) <= (me.level or 0) and (outfit.limit == nil or (me.level or 0) <= outfit.limit) and
-        (outfit.class == nil or outfit.class == me.class) and (outfit.gender == nil or outfit.gender == me.gender) and
-        (outfit.strength or 0) <= (me.str or 0) and (outfit.promotion or 0) <= (me.promotion or 0) and
+    return (outfit.level or 0) <= (me.level or 0) and (outfit.limit == nil or (me.level or 0) <= outfit.limit) and (outfit.class == nil or outfit.class == me.class) and
+        (outfit.gender == nil or outfit.gender == me.gender) and (outfit.strength or 0) <= (me.str or 0) and (outfit.promotion or 0) <= (me.promotion or 0) and
         outfit.price <= (me.money or 0)
 end
 
@@ -71,9 +70,8 @@ local function linked(snap, query, names)
             -- because the way back exists, left a mainland rogue buying nothing for the whole run.
             local key = table.concat({ name, spot.map, table.concat(goal.maps, ","), snap.self.level or 0 }, "|")
             if links[key] == nil then
-                links[key] = query.path({ maps = goal.maps }, nil, nil, spot) ~= nil and
-                    query.path({ maps = { spot.map } }, nil, nil,
-                        { map = goal.maps[1], x = 0, y = 0, level = snap.self.level }) ~= nil
+                links[key] = query.path({ maps = goal.maps }, nil, nil, spot) ~= nil and query.path({ maps = { spot.map } }, nil, nil,
+                    { map = goal.maps[1], x = 0, y = 0, level = snap.self.level }) ~= nil
             end
             open = open and links[key]
         end
@@ -133,8 +131,7 @@ local function plan(snap, query)
             -- Always measured: skipping it when a per-decision budget ran out made the same state
             -- buy gear on one tick and not on the next.
             local gain = memo.get(gains, snap.self.name, base, pick.name, function()
-                local after = now ~= nil and ground.hold({ dressed(snap, query, kind, pick.name) }, query, now.name) or
-                    nil
+                local after = now ~= nil and ground.hold({ dressed(snap, query, kind, pick.name) }, query, now.name) or nil
                 return math.max(0, (after ~= nil and after.rate or 0) - rate)
             end)
             -- A lasting gain pays any price in the end, so what is asked is whether the money is there and when to go
@@ -159,8 +156,7 @@ local function worth(snap, query)
     local action = M.next_step(snap, query)
     local rates  = value.baseline(snap, query)
     local cost   = value.cost(snap, query, action, rates) * (1 + #party.members(snap))
-    local trip   = action.kind == ACTION.MOVE and action.dest ~= nil and value.trip(snap, query, action.dest, rates) or
-        nil
+    local trip   = action.kind == ACTION.MOVE and action.dest ~= nil and value.trip(snap, query, action.dest, rates) or nil
     local window = math.max(ground.lap_left(snap, party.plan(snap, query)), trip ~= nil and trip.time or 0,
         combat.cast(snap) / 1000)
     return found.gain * value.arrival(snap, query, action, rates) - (cost > 0 and cost / window or 0)

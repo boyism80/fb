@@ -145,11 +145,10 @@ game_bot_controller::game_bot_controller(bot_container& container) :
         co_return;
     });
 
-    this->bind<integration::dialog_ext_bot>(
-        [](game_bot& bot, integration::dialog_ext_bot& dialog) -> async::task<void> {
-            bot.record_dialog(dialog);
-            co_return;
-        });
+    this->bind<integration::dialog_ext_bot>([](game_bot& bot, integration::dialog_ext_bot& dialog) -> async::task<void> {
+        bot.record_dialog(dialog);
+        co_return;
+    });
 
     this->bind_default<integration::trade_bot>();
     integration::protocol_registry::bind_default(*this);
@@ -273,8 +272,7 @@ async::task<void> game_bot_controller::on_spell_remove(game_bot& bot, const game
 
 async::task<void> game_bot_controller::on_chat(game_bot& bot, const game_resp::chat& response)
 {
-    bot.events.push(
-        {game_bot::events::TYPE::CHAT, response.oid, response.text, static_cast<uint32_t>(response.type), 0});
+    bot.events.push({game_bot::events::TYPE::CHAT, response.oid, response.text, static_cast<uint32_t>(response.type), 0});
     co_return;
 }
 
@@ -374,12 +372,7 @@ async::task<void> game_bot_controller::on_transfer(game_bot& bot, const fb::prot
     if (auto attached = bot.attached(); attached != nullptr)
         attached->transfer(bot, *created);
 
-    fb::logger::debug("bot transfer reconnect: bot={} old_bot_id={} new_bot_id={} endpoint={}:{}",
-                      created->name(),
-                      bot.id,
-                      created->id,
-                      ip.to_string(),
-                      response.port);
+    fb::logger::debug("bot transfer reconnect: bot={} old_bot_id={} new_bot_id={} endpoint={}:{}", created->name(), bot.id, created->id, ip.to_string(), response.port);
     created->connect(endpoint);
 
     co_return;
@@ -500,9 +493,7 @@ bool game_bot_controller::register_transfer_context(std::shared_ptr<transfer_con
     }
 
     this->_transfer_contexts.insert({source_bot_id, context});
-    fb::logger::debug("bot transfer register: source_bot_id={} pending_contexts={}",
-                      source_bot_id,
-                      this->_transfer_contexts.size());
+    fb::logger::debug("bot transfer register: source_bot_id={} pending_contexts={}", source_bot_id, this->_transfer_contexts.size());
     return true;
 }
 
@@ -512,9 +503,7 @@ void game_bot_controller::remove_transfer_context(uint32_t source_bot_id)
     const auto erased = this->_transfer_contexts.erase(source_bot_id);
     if (erased > 0)
     {
-        fb::logger::debug("bot transfer remove: source_bot_id={} pending_contexts={}",
-                          source_bot_id,
-                          this->_transfer_contexts.size());
+        fb::logger::debug("bot transfer remove: source_bot_id={} pending_contexts={}", source_bot_id, this->_transfer_contexts.size());
     }
     else
     {
@@ -535,11 +524,10 @@ bool game_bot_controller::invoke_transfer_context(uint32_t source_bot_id, std::s
         auto lock = std::lock_guard(this->_transfer_mutex);
         if (this->_transfer_contexts.contains(source_bot_id) == false)
         {
-            fb::logger::warn(
-                "bot transfer invoke skipped: source_bot_id={} bot_id={} (no pending context, pending_contexts={})",
-                source_bot_id,
-                bot != nullptr ? bot->id : 0,
-                this->_transfer_contexts.size());
+            fb::logger::warn("bot transfer invoke skipped: source_bot_id={} bot_id={} (no pending context, pending_contexts={})",
+                             source_bot_id,
+                             bot != nullptr ? bot->id : 0,
+                             this->_transfer_contexts.size());
             return false;
         }
 
@@ -558,11 +546,8 @@ bool game_bot_controller::invoke_transfer_context(uint32_t source_bot_id, std::s
 
 async::task<std::shared_ptr<game_bot>> game_bot::wait_reconnect(const fb::model::timespan& timeout)
 {
-    auto promise = std::make_shared<async::task_completion_source<std::shared_ptr<game_bot>>>();
-    auto context = std::make_shared<game_bot_controller::transfer_context>(
-        promise,
-        this->id,
-        this->controller.weak_from_this_as<game_bot_controller>());
+    auto  promise    = std::make_shared<async::task_completion_source<std::shared_ptr<game_bot>>>();
+    auto  context    = std::make_shared<game_bot_controller::transfer_context>(promise, this->id, this->controller.weak_from_this_as<game_bot_controller>());
     auto& controller = static_cast<game_bot_controller&>(this->controller);
     if (controller.register_transfer_context(context) == false)
     {
@@ -571,10 +556,7 @@ async::task<std::shared_ptr<game_bot>> game_bot::wait_reconnect(const fb::model:
         return promise->task();
     }
 
-    fb::logger::debug("bot reconnect wait: bot={} bot_id={} timeout_ms={}",
-                      this->name(),
-                      this->id,
-                      timeout.total_milliseconds());
+    fb::logger::debug("bot reconnect wait: bot={} bot_id={} timeout_ms={}", this->name(), this->id, timeout.total_milliseconds());
 
     // Set up timeout timer if specified
     if (timeout > 0s)
@@ -598,16 +580,12 @@ async::task<std::shared_ptr<game_bot>> game_bot::wait_reconnect(const fb::model:
     return promise->task();
 }
 
-async::task<std::shared_ptr<game_bot>> game_bot::follow(std::function<async::task<void>()> move,
-                                                        const fb::model::timespan&         timeout)
+async::task<std::shared_ptr<game_bot>> game_bot::follow(std::function<async::task<void>()> move, const fb::model::timespan& timeout)
 {
     auto  self       = this->shared_from_this_as<game_bot>();
     auto& controller = static_cast<game_bot_controller&>(this->controller);
     auto  promise    = std::make_shared<game_bot_controller::transfer_context::promise_type>();
-    auto  context =
-        std::make_shared<game_bot_controller::transfer_context>(promise,
-                                                                this->id,
-                                                                controller.weak_from_this_as<game_bot_controller>());
+    auto  context    = std::make_shared<game_bot_controller::transfer_context>(promise, this->id, controller.weak_from_this_as<game_bot_controller>());
     if (controller.register_transfer_context(context) == false)
     {
         co_await move();
@@ -653,8 +631,7 @@ async::task<std::shared_ptr<game_bot>> game_bot::follow(std::function<async::tas
     co_return co_await context->task();
 }
 
-async::task<std::shared_ptr<game_bot>>
-game_bot::transfer(const fb::protocol::header& protocol, const fb::model::timespan& timeout, bool encrypt, bool wrap)
+async::task<std::shared_ptr<game_bot>> game_bot::transfer(const fb::protocol::header& protocol, const fb::model::timespan& timeout, bool encrypt, bool wrap)
 {
     auto task = this->wait_reconnect(timeout);
     this->send(protocol, encrypt, wrap);

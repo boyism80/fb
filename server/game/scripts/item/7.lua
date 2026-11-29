@@ -48,8 +48,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local code = me:exchange(
-                { ['item'] = { ['낙랑의두루마리7'] = 1 } },
+            local code = me:exchange({ ['item'] = { ['낙랑의두루마리7'] = 1 } },
                 { ['item'] = { ['낙랑의두루마리8'] = 1, ['초심자의방패'] = 1 } }
             )
             if code == enum.exchange_result.LACK_CAPACITY then

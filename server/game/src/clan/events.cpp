@@ -30,25 +30,16 @@ async::task<void> clan::container::on_updated(const internal_resp::UpdatedClan& 
     case internal::ClanActionType::Join:
     {
         auto role = resp.new_role.has_value() ? static_cast<CLAN_ROLE>(resp.new_role.value()) : CLAN_ROLE::MATE;
-        co_await this->on_join(resp.clan_id,
-                               resp.new_member.has_value() ? std::optional(resp.new_member.value().name) : std::nullopt,
-                               role,
-                               resp.revision);
+        co_await this->on_join(resp.clan_id, resp.new_member.has_value() ? std::optional(resp.new_member.value().name) : std::nullopt, role, resp.revision);
         break;
     }
 
     case internal::ClanActionType::Leave:
-        co_await this->on_leave(resp.clan_id,
-                                resp.deleted_member.has_value() ? std::optional(resp.deleted_member.value().name)
-                                                                : std::nullopt,
-                                resp.revision);
+        co_await this->on_leave(resp.clan_id, resp.deleted_member.has_value() ? std::optional(resp.deleted_member.value().name) : std::nullopt, resp.revision);
         break;
 
     case internal::ClanActionType::Kick:
-        co_await this->on_kick(resp.clan_id,
-                               resp.deleted_member.has_value() ? std::optional(resp.deleted_member.value().name)
-                                                               : std::nullopt,
-                               resp.revision);
+        co_await this->on_kick(resp.clan_id, resp.deleted_member.has_value() ? std::optional(resp.deleted_member.value().name) : std::nullopt, resp.revision);
         break;
 
     case internal::ClanActionType::ChangeRole:
@@ -206,11 +197,7 @@ async::task<bool> clan::container::attach(character& ch)
     co_return attached;
 }
 
-async::task<void> clan::container::on_create(uint32_t                                     clan_id,
-                                             std::string                                  name,
-                                             std::string                                  title,
-                                             std::unordered_map<std::string, clan_member> members,
-                                             uint64_t                                     revision)
+async::task<void> clan::container::on_create(uint32_t clan_id, std::string name, std::string title, std::unordered_map<std::string, clan_member> members, uint64_t revision)
 {
     auto clan_title = title.empty() ? std::optional<std::string>{} : std::optional<std::string>{title};
 
@@ -358,9 +345,7 @@ async::task<void> clan::container::on_broadcast(uint32_t clan_id, std::string me
         members);
 }
 
-async::task<void> clan::container::on_set_title(uint32_t                   clan_id,
-                                                std::optional<std::string> new_title,
-                                                uint64_t                   revision)
+async::task<void> clan::container::on_set_title(uint32_t clan_id, std::optional<std::string> new_title, uint64_t revision)
 {
     auto old_title = std::optional<std::string>{};
     auto clan_name = std::string{};
@@ -390,15 +375,12 @@ async::task<void> clan::container::on_set_title(uint32_t                   clan_
     auto log_data         = Json::Value();
     log_data["clan_id"]   = static_cast<Json::Int64>(clan_id);
     log_data["clan_name"] = UTF8(clan_name, PLATFORM::WINDOWS);
-    log_data["old_title"] =
-        old_title.has_value() ? Json::Value(UTF8(old_title.value(), PLATFORM::WINDOWS)) : Json::Value::null;
-    log_data["new_title"] =
-        new_title.has_value() ? Json::Value(UTF8(new_title.value(), PLATFORM::WINDOWS)) : Json::Value::null;
+    log_data["old_title"] = old_title.has_value() ? Json::Value(UTF8(old_title.value(), PLATFORM::WINDOWS)) : Json::Value::null;
+    log_data["new_title"] = new_title.has_value() ? Json::Value(UTF8(new_title.value(), PLATFORM::WINDOWS)) : Json::Value::null;
     this->_server.log.write("clan_title_change", log_data);
 }
 
-async::task<void>
-clan::container::on_join(uint32_t clan_id, std::optional<std::string> new_member, CLAN_ROLE role, uint64_t revision)
+async::task<void> clan::container::on_join(uint32_t clan_id, std::optional<std::string> new_member, CLAN_ROLE role, uint64_t revision)
 {
     if (new_member.has_value() == false)
         co_return;
@@ -471,9 +453,7 @@ clan::container::on_join(uint32_t clan_id, std::optional<std::string> new_member
     this->_server.log.write("clan_join", log_data);
 }
 
-async::task<void> clan::container::on_leave(uint32_t                   clan_id,
-                                            std::optional<std::string> deleted_member,
-                                            uint64_t                   revision)
+async::task<void> clan::container::on_leave(uint32_t clan_id, std::optional<std::string> deleted_member, uint64_t revision)
 {
     if (deleted_member.has_value() == false)
         co_return;
@@ -536,9 +516,7 @@ async::task<void> clan::container::on_leave(uint32_t                   clan_id,
         members);
 }
 
-async::task<void> clan::container::on_kick(uint32_t                   clan_id,
-                                           std::optional<std::string> deleted_member,
-                                           uint64_t                   revision)
+async::task<void> clan::container::on_kick(uint32_t clan_id, std::optional<std::string> deleted_member, uint64_t revision)
 {
     if (deleted_member.has_value() == false)
         co_return;
@@ -601,10 +579,7 @@ async::task<void> clan::container::on_kick(uint32_t                   clan_id,
         members);
 }
 
-async::task<void> clan::container::on_ally(uint32_t                clan_id,
-                                           std::optional<uint32_t> related_clan_id,
-                                           uint64_t                revision,
-                                           uint64_t                related_revision)
+async::task<void> clan::container::on_ally(uint32_t clan_id, std::optional<uint32_t> related_clan_id, uint64_t revision, uint64_t related_revision)
 {
     if (related_clan_id.has_value() == false)
         co_return;
@@ -660,10 +635,7 @@ async::task<void> clan::container::on_ally(uint32_t                clan_id,
         members);
 }
 
-async::task<void> clan::container::on_unally(uint32_t                clan_id,
-                                             std::optional<uint32_t> related_clan_id,
-                                             uint64_t                revision,
-                                             uint64_t                related_revision)
+async::task<void> clan::container::on_unally(uint32_t clan_id, std::optional<uint32_t> related_clan_id, uint64_t revision, uint64_t related_revision)
 {
     auto members      = std::vector<fb::actor::ref<character>>{};
     auto reload       = false;
@@ -715,10 +687,7 @@ async::task<void> clan::container::on_unally(uint32_t                clan_id,
         members);
 }
 
-async::task<void> clan::container::on_enemy(uint32_t                clan_id,
-                                            std::optional<uint32_t> related_clan_id,
-                                            uint64_t                revision,
-                                            uint64_t                related_revision)
+async::task<void> clan::container::on_enemy(uint32_t clan_id, std::optional<uint32_t> related_clan_id, uint64_t revision, uint64_t related_revision)
 {
     if (related_clan_id.has_value() == false)
         co_return;
@@ -773,10 +742,7 @@ async::task<void> clan::container::on_enemy(uint32_t                clan_id,
         members);
 }
 
-async::task<void> clan::container::on_unenemy(uint32_t                clan_id,
-                                              std::optional<uint32_t> related_clan_id,
-                                              uint64_t                revision,
-                                              uint64_t                related_revision)
+async::task<void> clan::container::on_unenemy(uint32_t clan_id, std::optional<uint32_t> related_clan_id, uint64_t revision, uint64_t related_revision)
 {
     if (related_clan_id.has_value() == false)
         co_return;
@@ -897,8 +863,7 @@ async::task<void> clan::container::on_change_role(uint32_t                   cla
         if (target.expired() == false)
         {
             auto targets = std::vector<fb::actor::ref<character>>{target};
-            auto message =
-                std::format(_TEXT(MESSAGE_CLAN_ROLE_CHANGED), role_name(old_role.value()), role_name(new_role.value()));
+            auto message = std::format(_TEXT(MESSAGE_CLAN_ROLE_CHANGED), role_name(old_role.value()), role_name(new_role.value()));
             this->_server.characters.foreach_enqueue(
                 [message](auto& target_member) -> async::task<void> {
                     target_member->message(message, MESSAGE_TYPE::NOTIFY);
@@ -910,10 +875,7 @@ async::task<void> clan::container::on_change_role(uint32_t                   cla
 
     if (old_role.has_value() && new_role.has_value())
     {
-        auto message = std::format(_TEXT(MESSAGE_CLAN_ROLE_CHANGED_DETAILED),
-                                   target_name.value(),
-                                   role_name(old_role.value()),
-                                   role_name(new_role.value()));
+        auto message = std::format(_TEXT(MESSAGE_CLAN_ROLE_CHANGED_DETAILED), target_name.value(), role_name(old_role.value()), role_name(new_role.value()));
         this->_server.characters.foreach_enqueue(
             [message](auto& member_ptr) -> async::task<void> {
                 member_ptr->message(message, MESSAGE_TYPE::NOTIFY);

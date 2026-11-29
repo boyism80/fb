@@ -44,8 +44,7 @@ test_suite {
             local mob1 = caster:spawn_monster("다람쥐", pos[1], pos[2] + 1)
             local before_exp = caster:exp()
 
-            caster:request(
-                resp.update_internal,
+            caster:request(resp.update_internal,
                 protocol.spell_cast("TARGET", spell_slot, "", mob1.oid, mob1.position),
                 function(packet)
                     return packet.ch_exp ~= before_exp
@@ -65,8 +64,7 @@ test_suite {
             local pos2 = caster:position()
             local mob2 = caster:spawn_monster("다람쥐", pos2[1], pos2[2] + 1)
 
-            caster:request(
-                resp.update_internal,
+            caster:request(resp.update_internal,
                 protocol.spell_cast("TARGET", spell_slot, "", mob2.oid, mob2.position),
                 function(packet)
                     return packet.ch_exp ~= before_exp
@@ -189,8 +187,7 @@ test_suite {
             end
 
             local kicked_text = string.format(MESSAGE_GROUP_MEMBER_KICKED, member_name)
-            local kicked = leader:request(
-                resp.message,
+            local kicked = leader:request(resp.message,
                 protocol.group(member_name),
                 function(packet)
                     return packet.type == "STATE" and packet.text == kicked_text

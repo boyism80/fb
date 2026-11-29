@@ -51,10 +51,7 @@ clan::clan(clan&& r) :
     _revision(r._revision)
 { }
 
-void clan::update(std::string_view                  name,
-                  const std::optional<std::string>& title,
-                  const member_map&                 members,
-                  uint64_t                          revision)
+void clan::update(std::string_view name, const std::optional<std::string>& title, const member_map& members, uint64_t revision)
 {
     if (revision <= this->_revision)
         return;

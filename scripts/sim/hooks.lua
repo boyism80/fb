@@ -43,8 +43,7 @@ local function seen(actor, snap, decision, path, result)
             max_mp = snap ~= nil and snap.self.max_mp or nil,
             kills = actor.me.stats.kills or 0,
             dead = actor.me.dead == true,
-            held = ((actor.memory or {}).battle or {}).awaiting ~= nil and
-                (actor.clock - actor.memory.battle.awaiting.since) / 1000 or nil,
+            held = ((actor.memory or {}).battle or {}).awaiting ~= nil and (actor.clock - actor.memory.battle.awaiting.since) / 1000 or nil,
             kited = type((actor.memory or {}).kite) == "table" and (actor.clock - actor.memory.kite.at) / 1000 or nil,
         },
         crew = {},
@@ -114,8 +113,7 @@ local function tools(current)
             return apart(left, right) == 0
         end,
         between = function(left, middle, right)
-            return apart(left, middle) == 1 and apart(middle, right) == 1 and apart(left, right) == 2 and
-                (left.x == right.x or left.y == right.y)
+            return apart(left, middle) == 1 and apart(middle, right) == 1 and apart(left, right) == 2 and (left.x == right.x or left.y == right.y)
         end,
         any = function(list, test)
             for _, entry in ipairs(list) do

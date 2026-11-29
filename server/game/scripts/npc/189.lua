@@ -82,8 +82,7 @@ return {
             end
             local rand = math.random(1, 4)
             local result_name = '웨딩드레스' .. (rand + 7)
-            local code = me:exchange(
-                { ['item'] = cost },
+            local code = me:exchange({ ['item'] = cost },
                 { ['item'] = { [result_name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

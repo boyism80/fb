@@ -149,8 +149,7 @@ function Map:route(mover, goal, walls, barred, target)
         head = head + 1
         for _, direction in ipairs({ DIRECTION.TOP, DIRECTION.RIGHT, DIRECTION.BOTTOM, DIRECTION.LEFT }) do
             local allowed, tx, ty = self:passable(x, y, direction, mover, walls)
-            if allowed and (barred == nil or barred[self:index(tx, ty)] == nil) and
-                (self:warped(tx, ty) == false or (target ~= nil and tx == target.x and ty == target.y)) then
+            if allowed and (barred == nil or barred[self:index(tx, ty)] == nil) and (self:warped(tx, ty) == false or (target ~= nil and tx == target.x and ty == target.y)) then
                 local key = self:index(tx, ty)
                 if parents[key] == nil then
                     parents[key] = { from = self:index(x, y), direction = direction }

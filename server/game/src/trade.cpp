@@ -20,8 +20,7 @@
 using namespace fb::game;
 
 trade::trade(character& me, character& you) :
-    _sides{side{.owner = character::container::address(me.shared_from_this_as<character>())},
-           side{.owner = character::container::address(you.shared_from_this_as<character>())}}
+    _sides{side{.owner = character::container::address(me.shared_from_this_as<character>())}, side{.owner = character::container::address(you.shared_from_this_as<character>())}}
 { }
 
 trade::~trade()
@@ -327,8 +326,7 @@ void trade::assert_exchange(size_t i) const
         if (shown == nullptr)
             continue;
 
-        auto remains = static_cast<uint32_t>(item != nullptr ? item->count() - item->trade_count() : 0) +
-                       static_cast<uint32_t>(held != nullptr ? held->count() : 0);
+        auto remains = static_cast<uint32_t>(item != nullptr ? item->count() - item->trade_count() : 0) + static_cast<uint32_t>(held != nullptr ? held->count() : 0);
         if (remains == 0)
         {
             free_slots++;

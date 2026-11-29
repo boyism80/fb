@@ -39,16 +39,12 @@ async::task<void> clan::container::create(character& me, std::string_view name)
     auto name_str = std::string(name);
     auto cp949    = fb::CP949(name_str);
     auto valid    = cp949.length() >= CLAN_NAME_MIN && cp949.length() <= CLAN_NAME_MAX && fb::assert_korean(cp949) &&
-                 fb::model::table::blocked_name->contains_substring(name_str) == false &&
-                 fb::model::table::blocked_word->contains_substring(name_str) == false;
+                 fb::model::table::blocked_name->contains_substring(name_str) == false && fb::model::table::blocked_word->contains_substring(name_str) == false;
     if (valid == false)
         throw std::runtime_error(_TEXT(MESSAGE_CLAN_NAME_INVALID));
 
     auto   world = me.world();
-    auto&& resp =
-        co_await this->_server.http.post("internal",
-                                         "/clan/create",
-                                         internal_reqs::CreateClan{world, fb::config<uint32_t>("id"), me.id, name_str});
+    auto&& resp  = co_await this->_server.http.post("internal", "/clan/create", internal_reqs::CreateClan{world, fb::config<uint32_t>("id"), me.id, name_str});
 
     co_await this->on_error(resp.error);
 
@@ -95,10 +91,7 @@ async::task<void> clan::container::destroy(character& me)
     }
 
     auto   world = me.world();
-    auto&& resp =
-        co_await this->_server.http.post("internal",
-                                         "/clan/destroy",
-                                         internal_reqs::DestroyClan{world, fb::config<uint32_t>("id"), me.id});
+    auto&& resp  = co_await this->_server.http.post("internal", "/clan/destroy", internal_reqs::DestroyClan{world, fb::config<uint32_t>("id"), me.id});
 
     co_await this->on_error(resp.error);
     co_await this->on_destroyed(resp.clan_id, resp.clan_name, resp.revision);
@@ -130,10 +123,7 @@ async::task<void> clan::container::join_member(character& inviter, std::string_v
     }
 
     auto   world = inviter.world();
-    auto&& resp  = co_await this->_server.http.post(
-        "internal",
-        "/clan/join",
-        internal_reqs::JoinClan{world, fb::config<uint32_t>("id"), inviter.id, target_name_str});
+    auto&& resp  = co_await this->_server.http.post("internal", "/clan/join", internal_reqs::JoinClan{world, fb::config<uint32_t>("id"), inviter.id, target_name_str});
     if (resp.error == static_cast<uint32_t>(ERROR_CODE::OFFLINE))
         throw std::runtime_error(std::format(_TEXT(MESSAGE_USER_NOT_LOGIN), target_name_str));
 
@@ -161,10 +151,7 @@ async::task<void> clan::container::leave_member(character& leaver)
     }
 
     auto   world = leaver.world();
-    auto&& resp  = co_await this->_server.http.post(
-        "internal",
-        "/clan/leave",
-        internal_reqs::LeaveClan{world, fb::config<uint32_t>("id"), clan_id.value(), leaver.name()});
+    auto&& resp  = co_await this->_server.http.post("internal", "/clan/leave", internal_reqs::LeaveClan{world, fb::config<uint32_t>("id"), clan_id.value(), leaver.name()});
     co_await this->on_updated(resp);
 }
 
@@ -196,11 +183,7 @@ async::task<void> clan::container::kick_member(character& kicker, std::string_vi
     auto   world = kicker.world();
     auto&& resp  = co_await this->_server.http.post("internal",
                                                    "/clan/kick",
-                                                   internal_reqs::KickClan{world,
-                                                                           fb::config<uint32_t>("id"),
-                                                                           kicker_clan_id.value(),
-                                                                           kicker.name(),
-                                                                           target_name_str});
+                                                   internal_reqs::KickClan{world, fb::config<uint32_t>("id"), kicker_clan_id.value(), kicker.name(), target_name_str});
     co_await this->on_updated(resp);
 }
 
@@ -230,14 +213,10 @@ async::task<void> clan::container::change_role(character& changer, std::string_v
     }
 
     auto   world = changer.world();
-    auto&& resp  = co_await this->_server.http.post("internal",
-                                                   "/clan/change-role",
-                                                   internal_reqs::ChangeClanRole{world,
-                                                                                 fb::config<uint32_t>("id"),
-                                                                                 changer.id,
-                                                                                 target_name_str,
-                                                                                 changer_clan_id.value(),
-                                                                                 static_cast<uint32_t>(role)});
+    auto&& resp  = co_await this->_server.http.post(
+        "internal",
+        "/clan/change-role",
+        internal_reqs::ChangeClanRole{world, fb::config<uint32_t>("id"), changer.id, target_name_str, changer_clan_id.value(), static_cast<uint32_t>(role)});
     co_await this->on_updated(resp);
 }
 
@@ -258,8 +237,7 @@ async::task<void> clan::container::set_title(character& changer, std::string_vie
         auto  member = clan->member(changer.name());
         if (member != nullptr)
         {
-            if (static_cast<uint32_t>(member->role) <
-                static_cast<uint32_t>(fb::model::const_value::clan::MINIMUM_CHANGE_TITLE_PRIVILEGE))
+            if (static_cast<uint32_t>(member->role) < static_cast<uint32_t>(fb::model::const_value::clan::MINIMUM_CHANGE_TITLE_PRIVILEGE))
                 throw std::runtime_error(_TEXT(MESSAGE_CLAN_NO_PRIVILEGE));
         }
 
@@ -275,16 +253,12 @@ async::task<void> clan::container::set_title(character& changer, std::string_vie
         if (title_str.empty() == false && title_length < 2)
             throw std::runtime_error(_TEXT(MESSAGE_CLAN_TITLE_TOO_SHORT));
 
-        if (fb::CP949(title_str).length() > CLAN_TITLE_MAX ||
-            fb::model::table::blocked_word->contains_substring(title_str))
+        if (fb::CP949(title_str).length() > CLAN_TITLE_MAX || fb::model::table::blocked_word->contains_substring(title_str))
             throw std::runtime_error(_TEXT(MESSAGE_CLAN_TITLE_INVALID));
     }
 
     auto   world = changer.world();
-    auto&& resp  = co_await this->_server.http.post(
-        "internal",
-        "/clan/title",
-        internal_reqs::SetClanTitle{world, fb::config<uint32_t>("id"), changer.id, title_str});
+    auto&& resp  = co_await this->_server.http.post("internal", "/clan/title", internal_reqs::SetClanTitle{world, fb::config<uint32_t>("id"), changer.id, title_str});
     co_await this->on_updated(resp);
 }
 
@@ -331,10 +305,8 @@ async::task<void> clan::container::request_ally(character& requester, uint32_t t
     }
 
     auto   world = requester.world();
-    auto&& resp  = co_await this->_server.http.post(
-        "internal",
-        "/clan/ally",
-        internal_reqs::AllyClan{world, fb::config<uint32_t>("id"), requester.id, clan_id.value(), target_clan_id});
+    auto&& resp =
+        co_await this->_server.http.post("internal", "/clan/ally", internal_reqs::AllyClan{world, fb::config<uint32_t>("id"), requester.id, clan_id.value(), target_clan_id});
     co_await this->on_updated(resp);
 }
 
@@ -359,10 +331,8 @@ async::task<void> clan::container::break_ally(character& requester, uint32_t tar
     }
 
     auto   world = requester.world();
-    auto&& resp  = co_await this->_server.http.post(
-        "internal",
-        "/clan/unally",
-        internal_reqs::UnallyClan{world, fb::config<uint32_t>("id"), requester.id, clan_id.value(), target_clan_id});
+    auto&& resp =
+        co_await this->_server.http.post("internal", "/clan/unally", internal_reqs::UnallyClan{world, fb::config<uint32_t>("id"), requester.id, clan_id.value(), target_clan_id});
     co_await this->on_updated(resp);
 }
 
@@ -408,11 +378,7 @@ async::task<void> clan::container::declare_enemy(character& requester, uint32_t 
     auto   world = requester.world();
     auto&& resp  = co_await this->_server.http.post("internal",
                                                    "/clan/enemy",
-                                                   internal_reqs::DeclareClanEnemy{world,
-                                                                                   fb::config<uint32_t>("id"),
-                                                                                   requester.id,
-                                                                                   clan_id.value(),
-                                                                                   target_clan_id});
+                                                   internal_reqs::DeclareClanEnemy{world, fb::config<uint32_t>("id"), requester.id, clan_id.value(), target_clan_id});
     co_await this->on_updated(resp);
 }
 
@@ -437,30 +403,23 @@ async::task<void> clan::container::end_enemy(character& requester, uint32_t targ
     }
 
     auto   world = requester.world();
-    auto&& resp  = co_await this->_server.http.post(
-        "internal",
-        "/clan/unenemy",
-        internal_reqs::EndClanEnemy{world, fb::config<uint32_t>("id"), requester.id, clan_id.value(), target_clan_id});
+    auto&& resp  = co_await this->_server.http.post("internal",
+                                                   "/clan/unenemy",
+                                                   internal_reqs::EndClanEnemy{world, fb::config<uint32_t>("id"), requester.id, clan_id.value(), target_clan_id});
     co_await this->on_updated(resp);
 }
 
-async::task<void>
-clan::container::broadcast(uint32_t world, uint32_t clan_id, std::string_view message, MESSAGE_TYPE type)
+async::task<void> clan::container::broadcast(uint32_t world, uint32_t clan_id, std::string_view message, MESSAGE_TYPE type)
 {
     auto   message_str = std::string(message);
     auto&& resp        = co_await this->_server.http.post("internal",
                                                    "/clan/broadcast",
-                                                   internal_reqs::BroadcastClan{world,
-                                                                                fb::config<uint32_t>("id"),
-                                                                                clan_id,
-                                                                                message_str,
-                                                                                static_cast<uint8_t>(type)});
+                                                   internal_reqs::BroadcastClan{world, fb::config<uint32_t>("id"), clan_id, message_str, static_cast<uint8_t>(type)});
     co_await this->on_error(resp.error);
     co_await this->on_broadcast(resp.clan, std::move(resp.message), resp.type);
 }
 
-async::task<std::optional<bool>>
-clan::container::add_money(uint32_t world, uint32_t clan_id, int64_t delta, uint64_t request_id)
+async::task<std::optional<bool>> clan::container::add_money(uint32_t world, uint32_t clan_id, int64_t delta, uint64_t request_id)
 {
     auto sent = co_await this->send_money(world, clan_id, delta, request_id);
     if (sent.has_value() && sent.value())
@@ -469,8 +428,7 @@ clan::container::add_money(uint32_t world, uint32_t clan_id, int64_t delta, uint
         co_return co_await this->abort_money(world, clan_id, request_id);
 }
 
-async::task<std::optional<bool>>
-clan::container::send_money(uint32_t world, uint32_t clan_id, int64_t delta, uint64_t request_id)
+async::task<std::optional<bool>> clan::container::send_money(uint32_t world, uint32_t clan_id, int64_t delta, uint64_t request_id)
 {
     if (delta == 0)
         co_return true;
@@ -481,11 +439,8 @@ clan::container::send_money(uint32_t world, uint32_t clan_id, int64_t delta, uin
     auto missing = false;
     try
     {
-        auto&& resp =
-            co_await this->_server.http.post("internal",
-                                             "/clan/money",
-                                             internal_reqs::SetClanMoney{world, host, clan_id, delta, request_id});
-        auto error = static_cast<ERROR_CODE>(resp.error);
+        auto&& resp  = co_await this->_server.http.post("internal", "/clan/money", internal_reqs::SetClanMoney{world, host, clan_id, delta, request_id});
+        auto   error = static_cast<ERROR_CODE>(resp.error);
         if (error == ERROR_CODE::NONE)
             updated = std::move(resp);
         else if (error == ERROR_CODE::NOT_FOUND_CLAN)
@@ -515,9 +470,7 @@ async::task<std::optional<bool>> clan::container::abort_money(uint32_t world, ui
     auto aborted = std::optional<internal_resp::AbortClanMoney>{};
     try
     {
-        auto&& resp = co_await this->_server.http.post("internal",
-                                                       "/clan/money/abort",
-                                                       internal_reqs::AbortClanMoney{world, clan_id, request_id});
+        auto&& resp = co_await this->_server.http.post("internal", "/clan/money/abort", internal_reqs::AbortClanMoney{world, clan_id, request_id});
         if (static_cast<ERROR_CODE>(resp.error) == ERROR_CODE::NONE)
             aborted = std::move(resp);
     }

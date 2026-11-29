@@ -4,8 +4,7 @@ local REWARD_NAME = "눈꽃얼음"
 local NEED = { ["얼음결정"] = 50, ["설인의뼈"] = 1 }
 
 local function do_craft(me, npc)
-    local code = me:exchange(
-        { ['item'] = NEED },
+    local code = me:exchange({ ['item'] = NEED },
         { ['item'] = { [REWARD_NAME] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

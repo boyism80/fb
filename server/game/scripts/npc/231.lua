@@ -137,8 +137,7 @@ return {
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_231_0010
             end
-            local code = me:exchange(
-                { ['item'] = { ['황비연의머리띠'] = 1 } },
+            local code = me:exchange({ ['item'] = { ['황비연의머리띠'] = 1 } },
                 { ['money'] = 100000 }
             )
             if code == enum.exchange_result.LACK_COST then

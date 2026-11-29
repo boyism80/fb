@@ -76,9 +76,7 @@ async::task<std::optional<bool>> character::clan::withdraw(uint64_t amount)
     co_return co_await this->transfer_money(clan_id, -delta, delta);
 }
 
-async::task<std::optional<bool>> character::clan::transfer_money(uint32_t clan_id,
-                                                                 int64_t  clan_delta,
-                                                                 int64_t  money_delta)
+async::task<std::optional<bool>> character::clan::transfer_money(uint32_t clan_id, int64_t clan_delta, int64_t money_delta)
 {
     auto hold             = money_delta < 0 ? static_cast<uint64_t>(-money_delta) : uint64_t{0};
     auto weak             = this->_owner.weak_from_this_as<character>();
@@ -142,12 +140,8 @@ void character::clan::complete_money(uint64_t request_id, bool applied)
     }
 }
 
-async::task<bool> character::clan::map(std::shared_ptr<fb::game::map>      map,
-                                       std::optional<fb::model::point16_t> position,
-                                       map_options                         options,
-                                       uint32_t                            clan_id,
-                                       uint64_t                            money,
-                                       uint64_t                            clan_money)
+async::task<bool>
+character::clan::map(std::shared_ptr<fb::game::map> map, std::optional<fb::model::point16_t> position, map_options options, uint32_t clan_id, uint64_t money, uint64_t clan_money)
 {
     auto detail          = Json::Value{Json::objectValue};
     detail["clan_delta"] = static_cast<Json::Int64>(clan_money);

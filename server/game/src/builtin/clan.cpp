@@ -268,8 +268,7 @@ int builtin::clan::builtin_join(lua_State* L)
         auto  is_member = false;
         {
             auto guard = server.clans.try_enter_read(clan_id);
-            is_member =
-                guard.has_value() && guard->value() != nullptr && guard->value()->member(inviter.name()) != nullptr;
+            is_member  = guard.has_value() && guard->value() != nullptr && guard->value()->member(inviter.name()) != nullptr;
         }
 
         if (is_member == false)

@@ -43,8 +43,7 @@ return {
         local q = me:quest(quest.QUEST_TONGTONG)
         local lighthouse = me:quest(quest.QUEST_LIGHTHOUSE)
 
-        if q ~= nil and q:completed() and lighthouse ~= nil and not lighthouse:completed() and
-            npc_lib.reissue_quest_item(me, npc, '선장의일기3', { ['망치'] = 1 }, '망치를') then
+        if q ~= nil and q:completed() and lighthouse ~= nil and not lighthouse:completed() and npc_lib.reissue_quest_item(me, npc, '선장의일기3', { ['망치'] = 1 }, '망치를') then
             return
         end
 
@@ -89,8 +88,7 @@ return {
             return
         end
 
-        local code = me:exchange(
-            { ['item'] = { ['망치'] = 1 } },
+        local code = me:exchange({ ['item'] = { ['망치'] = 1 } },
             { ['item'] = { ['선장의일기3'] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

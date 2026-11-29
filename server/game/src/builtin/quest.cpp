@@ -199,8 +199,7 @@ int builtin::quest::builtin_inc_progress(lua_State* L)
     if (owner.expired())
         return 0;
 
-    auto requested =
-        lua->argc() >= 2 ? lua->tointeger<uint32_t>(2, 1, fb::game::quest::MAX_VALUE) : std::optional<uint32_t>{1};
+    auto requested = lua->argc() >= 2 ? lua->tointeger<uint32_t>(2, 1, fb::game::quest::MAX_VALUE) : std::optional<uint32_t>{1};
     if (requested.has_value() == false)
         return 0;
 
@@ -235,8 +234,7 @@ int builtin::quest::builtin_inc_step(lua_State* L)
     if (owner.expired())
         return 0;
 
-    auto requested =
-        lua->argc() >= 2 ? lua->tointeger<uint32_t>(2, 1, fb::game::quest::MAX_VALUE) : std::optional<uint32_t>{1};
+    auto requested = lua->argc() >= 2 ? lua->tointeger<uint32_t>(2, 1, fb::game::quest::MAX_VALUE) : std::optional<uint32_t>{1};
     if (requested.has_value() == false)
         return 0;
 

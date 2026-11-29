@@ -55,8 +55,8 @@ public:
     private:
         struct tracker
         {
-            fb::model::datetime last = fb::model::datetime::utc_now(); ///< Last reset time for rate limiting window
-            uint32_t            transitions = 0;                       ///< Current number of transitions in the window
+            fb::model::datetime last        = fb::model::datetime::utc_now(); ///< Last reset time for rate limiting window
+            uint32_t            transitions = 0;                              ///< Current number of transitions in the window
         };
 
         tracker                              _global;   ///< Global TPS tracker for all requests
@@ -141,10 +141,7 @@ public:
     { }
 
 public:
-    socket(fb::async_executor&      executor,
-           const fb::encryption&    encryption,
-           const handle_read_event& handle_received,
-           const handler_event&     handle_closed) :
+    socket(fb::async_executor& executor, const fb::encryption& encryption, const handle_read_event& handle_received, const handler_event& handle_closed) :
         fb::tcp_socket(static_cast<boost::asio::io_context&>(executor)),
         _executor(executor),
         _handle_received(handle_received),
@@ -173,10 +170,7 @@ public:
     {
         if (out.size() > MAX_PAYLOAD_SIZE)
         {
-            fb::logger::warn("socket::prepare_outbound: drop opcode 0x{:02X}, {} bytes exceeds {}",
-                             out[0],
-                             out.size(),
-                             MAX_PAYLOAD_SIZE);
+            fb::logger::warn("socket::prepare_outbound: drop opcode 0x{:02X}, {} bytes exceeds {}", out[0], out.size(), MAX_PAYLOAD_SIZE);
             return false;
         }
 
@@ -212,14 +206,12 @@ public:
         }
 
         auto self = this->template shared_from_this_as<fb::socket<T>>();
-        fb::tcp_socket::write(self,
-                              std::move(clone),
-                              [promise](const boost::system::error_code& ec, size_t transferred) {
-                                  if (ec)
-                                      promise->set_exception(std::make_exception_ptr(std::runtime_error(ec.message())));
-                                  else
-                                      promise->set_value(transferred);
-                              });
+        fb::tcp_socket::write(self, std::move(clone), [promise](const boost::system::error_code& ec, size_t transferred) {
+            if (ec)
+                promise->set_exception(std::make_exception_ptr(std::runtime_error(ec.message())));
+            else
+                promise->set_value(transferred);
+        });
 
         return promise->task();
     }
@@ -276,8 +268,7 @@ public:
         {
             while (true)
             {
-                auto bytes_transferred =
-                    co_await this->async_read_some(boost::asio::buffer(this->_buffer), boost::asio::use_awaitable);
+                auto bytes_transferred = co_await this->async_read_some(boost::asio::buffer(this->_buffer), boost::asio::use_awaitable);
 
                 auto writer = fb::stream_writer<big_endian>(this->_stream);
                 writer.write(this->_buffer.data(), bytes_transferred);

@@ -21,17 +21,12 @@
 
 using namespace fb::game;
 
-character::evaluation::evaluation(character&                                     owner,
-                                  const fb::model::datetime&                     now,
-                                  uint16_t                                       score,
-                                  uint32_t                                       playtime,
-                                  const std::map<uint32_t, fb::model::datetime>& targets) :
+character::evaluation::evaluation(character& owner, const fb::model::datetime& now, uint16_t score, uint32_t playtime, const std::map<uint32_t, fb::model::datetime>& targets) :
     _owner(owner),
     _score(score),
     _tick(now),
-    _playtime(std::min<std::chrono::milliseconds>(
-        std::chrono::seconds(playtime),
-        std::chrono::milliseconds(fb::model::const_value::reputation::EVALUATION_INTERVAL.total_milliseconds())))
+    _playtime(std::min<std::chrono::milliseconds>(std::chrono::seconds(playtime),
+                                                  std::chrono::milliseconds(fb::model::const_value::reputation::EVALUATION_INTERVAL.total_milliseconds())))
 {
     for (auto& [target, evaluated_at] : targets)
     {
@@ -48,8 +43,7 @@ bool character::evaluation::cooling_down(const fb::model::datetime& evaluated_at
 
 std::chrono::milliseconds character::evaluation::earned(const fb::model::datetime& now) const
 {
-    if (this->_owner.client_version != fb::protocol::CLIENT_VERSION::v651 ||
-        this->_score >= fb::model::const_value::reputation::MAX_EVALUATION)
+    if (this->_owner.client_version != fb::protocol::CLIENT_VERSION::v651 || this->_score >= fb::model::const_value::reputation::MAX_EVALUATION)
         return std::chrono::milliseconds(0);
 
     return std::max(std::chrono::milliseconds(0), std::chrono::milliseconds((now - this->_tick).total_milliseconds()));
@@ -94,8 +88,7 @@ void character::evaluation::accumulate(const fb::model::datetime& now)
     this->_tick      = now;
     this->_playtime += earned;
 
-    auto interval =
-        std::chrono::milliseconds(fb::model::const_value::reputation::EVALUATION_INTERVAL.total_milliseconds());
+    auto interval = std::chrono::milliseconds(fb::model::const_value::reputation::EVALUATION_INTERVAL.total_milliseconds());
     if (this->_playtime < interval)
         return;
 
@@ -161,14 +154,10 @@ async::task<void> character::evaluation::evaluate(std::string target_name, bool 
             target_name = other.name();
             if (on_cooldown == false)
             {
-                auto value = std::clamp<int32_t>(other.reputation() + (raise ? 1 : -1),
-                                                 std::numeric_limits<int16_t>::min(),
-                                                 std::numeric_limits<int16_t>::max());
+                auto value = std::clamp<int32_t>(other.reputation() + (raise ? 1 : -1), std::numeric_limits<int16_t>::min(), std::numeric_limits<int16_t>::max());
                 other.reputation(static_cast<int16_t>(value));
                 target_reputation = other.reputation();
-                other.message(raise ? _TEXT(MESSAGE_REPUTATION_RAISED_BY_OTHER)
-                                    : _TEXT(MESSAGE_REPUTATION_LOWERED_BY_OTHER),
-                              MESSAGE_TYPE::STATE);
+                other.message(raise ? _TEXT(MESSAGE_REPUTATION_RAISED_BY_OTHER) : _TEXT(MESSAGE_REPUTATION_LOWERED_BY_OTHER), MESSAGE_TYPE::STATE);
 
                 auto log_data           = Json::Value();
                 log_data["user_id"]     = static_cast<Json::Int64>(user_id);
@@ -197,9 +186,7 @@ async::task<void> character::evaluation::evaluate(std::string target_name, bool 
 
     if (target_reputation.has_value())
     {
-        self->message(raise ? std::format(_TEXT(MESSAGE_REPUTATION_RAISED), target_name)
-                            : std::format(_TEXT(MESSAGE_REPUTATION_LOWERED), target_name),
-                      MESSAGE_TYPE::STATE);
+        self->message(raise ? std::format(_TEXT(MESSAGE_REPUTATION_RAISED), target_name) : std::format(_TEXT(MESSAGE_REPUTATION_LOWERED), target_name), MESSAGE_TYPE::STATE);
         self->update(UPDATE_STATE_LEVEL::BASED);
     }
     else
@@ -221,8 +208,7 @@ void character::evaluation::to_protocol(fb::protocol::internal::Character& dto) 
 {
     auto now                = this->_owner.server.now();
     dto.evaluation          = this->_score;
-    dto.evaluation_playtime = static_cast<uint32_t>(
-        std::chrono::duration_cast<std::chrono::seconds>(this->_playtime + this->earned(now)).count());
+    dto.evaluation_playtime = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::seconds>(this->_playtime + this->earned(now)).count());
     for (auto& [target, evaluated_at] : this->_targets)
     {
         if (cooling_down(evaluated_at, now))

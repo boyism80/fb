@@ -499,9 +499,7 @@ async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
 
             if (casted.has_value() && casted != counted)
             {
-                this->measure(bot->id,
-                              "turn",
-                              std::chrono::duration_cast<std::chrono::milliseconds>(thinking - casted.value()));
+                this->measure(bot->id, "turn", std::chrono::duration_cast<std::chrono::milliseconds>(thinking - casted.value()));
                 counted = casted;
             }
 
@@ -512,8 +510,7 @@ async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
             break;
 
         auto progressed = false;
-        if (next.has_value() && next->task.empty() == false && next->kind != ACTION::CONTINUE &&
-            next->kind != ACTION::HOLD && this->halted(bot->id, next.value()) == false)
+        if (next.has_value() && next->task.empty() == false && next->kind != ACTION::CONTINUE && next->kind != ACTION::HOLD && this->halted(bot->id, next.value()) == false)
         {
             auto missed = std::vector<std::pair<std::string, uint32_t>>{};
             {
@@ -552,10 +549,7 @@ async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
             if (interrupted == false)
             {
                 this->tally(bot->id, result.succeeded);
-                this->settle(*bot,
-                             next->task,
-                             result,
-                             std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started));
+                this->settle(*bot, next->task, result, std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started));
             }
         }
 
@@ -726,8 +720,7 @@ void brain::direct(const std::string& name, std::optional<direction> moves, bool
         {
             auto found   = _directions.find(name);
             auto earlier = found != _directions.end() && found->second.id != moves->id &&
-                           (found->second.made < moves->made ||
-                            (found->second.made == moves->made && found->second.id < moves->id));
+                           (found->second.made < moves->made || (found->second.made == moves->made && found->second.id < moves->id));
             if (earlier)
                 return;
 
@@ -785,8 +778,7 @@ void brain::present(const std::string& name, std::optional<presence> at, bool to
     {
         auto lock  = std::lock_guard(_ledger_mutex);
         auto found = _presences.find(name);
-        auto same  = at.has_value() ? found != _presences.end() && found->second.map == at->map &&
-                                         found->second.at == at->at && found->second.going == at->going
+        auto same  = at.has_value() ? found != _presences.end() && found->second.map == at->map && found->second.at == at->at && found->second.going == at->going
                                     : found == _presences.end();
         if (same)
             return;
@@ -858,8 +850,7 @@ void brain::hear(const Json::Value& message)
         }
         for (auto& step : plan["steps"])
         {
-            moves.steps.emplace_back(static_cast<uint16_t>(step["x"].asUInt()),
-                                     static_cast<uint16_t>(step["y"].asUInt()));
+            moves.steps.emplace_back(static_cast<uint16_t>(step["x"].asUInt()), static_cast<uint16_t>(step["y"].asUInt()));
         }
         brain::direct(name, std::move(moves), true);
     }
@@ -871,13 +862,11 @@ void brain::hear(const Json::Value& message)
             return;
         }
 
-        auto at = presence{
-            static_cast<uint16_t>(message["map"].asUInt()),
-            atlas::position(static_cast<uint16_t>(message["x"].asUInt()), static_cast<uint16_t>(message["y"].asUInt())),
-            std::nullopt};
+        auto at = presence{static_cast<uint16_t>(message["map"].asUInt()),
+                           atlas::position(static_cast<uint16_t>(message["x"].asUInt()), static_cast<uint16_t>(message["y"].asUInt())),
+                           std::nullopt};
         if (message.isMember("gx"))
-            at.going = atlas::position(static_cast<uint16_t>(message["gx"].asUInt()),
-                                       static_cast<uint16_t>(message["gy"].asUInt()));
+            at.going = atlas::position(static_cast<uint16_t>(message["gx"].asUInt()), static_cast<uint16_t>(message["gy"].asUInt()));
         brain::present(name, at, true);
     }
 }
@@ -1001,9 +990,7 @@ void brain::notice(game_bot& bot, std::string_view kind, uint32_t oid)
     if (kind == "sight")
     {
         auto entry = bot.sight.entries().find(oid);
-        auto mob   = entry != bot.sight.entries().end()
-                         ? atlas::get().mob(bot.map(), entry->second.look, entry->second.color)
-                         : std::nullopt;
+        auto mob   = entry != bot.sight.entries().end() ? atlas::get().mob(bot.map(), entry->second.look, entry->second.color) : std::nullopt;
         auto model = mob.has_value() ? fb::model::table::mob->find(mob.value()) : nullptr;
         if (model == nullptr)
             return;
@@ -1040,8 +1027,8 @@ void brain::notice(game_bot& bot, std::string_view kind, uint32_t oid)
         if (kind == "hit" && bot.hp() > mind.concern.hp)
             return;
 
-        if (kind == "dialog" && mind.acting != ACTION::MOVE && mind.acting != ACTION::ATTACK &&
-            mind.acting != ACTION::PICK && mind.acting != ACTION::CAST && mind.acting != ACTION::WAIT)
+        if (kind == "dialog" && mind.acting != ACTION::MOVE && mind.acting != ACTION::ATTACK && mind.acting != ACTION::PICK && mind.acting != ACTION::CAST &&
+            mind.acting != ACTION::WAIT)
             return;
 
         if (kind == "sight")
@@ -1139,8 +1126,7 @@ void brain::plan(game_bot& bot, const std::string& key, fb::lua::value request)
         auto lock    = std::lock_guard(this->_plan_mutex);
         auto planned = this->_plans.find(name);
         auto pending = this->_requests.find(name);
-        if ((planned != this->_plans.end() && planned->second.key == key) ||
-            (pending != this->_requests.end() && pending->second.key == key))
+        if ((planned != this->_plans.end() && planned->second.key == key) || (pending != this->_requests.end() && pending->second.key == key))
             return;
 
         if (pending == this->_requests.end())
@@ -1463,16 +1449,11 @@ async::task<std::optional<brain::decision>> brain::think(std::shared_ptr<game_bo
         fb::logger::fatal("brain: bot={} decide failed: {}", bot->name(), e.what());
         this->tally(bot->id, false);
     }
-    bot->controller.container.stats.add("brain:decide",
-                                        std::chrono::duration<double, std::milli>(clock::now() - started).count(),
-                                        false);
+    bot->controller.container.stats.add("brain:decide", std::chrono::duration<double, std::milli>(clock::now() - started).count(), false);
     co_return result;
 }
 
-void brain::settle(const game_bot&           bot,
-                   const std::string&        task,
-                   const outcome&            result,
-                   std::chrono::milliseconds elapsed)
+void brain::settle(const game_bot& bot, const std::string& task, const outcome& result, std::chrono::milliseconds elapsed)
 {
     auto lock  = std::lock_guard(this->_mutex);
     auto found = this->_minds.find(bot.id);
@@ -1584,11 +1565,7 @@ async::task<brain::outcome> brain::perform(std::shared_ptr<game_bot> bot, const 
     catch (const std::exception& e)
     {
         result.reason = "ERROR";
-        fb::logger::fatal("brain: bot={} task {} step {} failed: {}",
-                          bot->name(),
-                          decision.task,
-                          decision.step,
-                          e.what());
+        fb::logger::fatal("brain: bot={} task {} step {} failed: {}", bot->name(), decision.task, decision.step, e.what());
     }
     co_return result;
 }
@@ -1602,9 +1579,9 @@ bool brain::update(uint32_t bot, uint64_t session, const std::optional<decision>
 
     if (next.has_value())
     {
-        auto& mind    = found->second;
-        auto  changed = mind.transitions == 0 || mind.current.state != next->state || mind.current.task != next->task ||
-                       mind.current.step != next->step || mind.current.kind != next->kind;
+        auto& mind = found->second;
+        auto  changed =
+            mind.transitions == 0 || mind.current.state != next->state || mind.current.task != next->task || mind.current.step != next->step || mind.current.kind != next->kind;
         if (changed)
         {
             auto now     = clock::now();
@@ -1613,13 +1590,7 @@ bool brain::update(uint32_t bot, uint64_t session, const std::optional<decision>
             mind.transitions++;
             if (this->_recording)
                 mind.history.push_back(transition{next.value(), now});
-            fb::logger::debug("brain: bot_id={} {}/{}/{} {} ({})",
-                              bot,
-                              brain::name(next->state),
-                              next->task,
-                              next->step,
-                              brain::name(next->kind),
-                              next->reason);
+            fb::logger::debug("brain: bot_id={} {}/{}/{} {} ({})", bot, brain::name(next->state), next->task, next->step, brain::name(next->kind), next->reason);
         }
     }
     return true;

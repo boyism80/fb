@@ -6,8 +6,7 @@
 
 namespace fb::game::handler::amqp {
 
-class matchmaking_ticket_removed
-    : public fb::handler::amqp<fb::game::server, fb::protocol::matchmaking::mq::TicketRemoved>
+class matchmaking_ticket_removed : public fb::handler::amqp<fb::game::server, fb::protocol::matchmaking::mq::TicketRemoved>
 {
 public:
     matchmaking_ticket_removed(fb::game::server& server);

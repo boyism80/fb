@@ -716,10 +716,10 @@ int builtin::character::builtin_item(lua_State* L)
 
     if (lua->is_number(2) || lua->is_string(2) || lua->is_userdata<fb::model::item>(2))
     {
-        auto index = lua->is_number(2) ? std::optional<uint8_t>(static_cast<uint8_t>(lua->tointeger(2))) : std::nullopt;
-        auto name  = index.has_value() == false && lua->is_string(2) ? lua->tostring(2) : std::string{};
-        auto model = index.has_value() == false && name.empty() ? lua->touserdata<fb::model::item>(2) : nullptr;
-        auto found = std::make_shared<std::shared_ptr<fb::game::item>>();
+        auto index    = lua->is_number(2) ? std::optional<uint8_t>(static_cast<uint8_t>(lua->tointeger(2))) : std::nullopt;
+        auto name     = index.has_value() == false && lua->is_string(2) ? lua->tostring(2) : std::string{};
+        auto model    = index.has_value() == false && name.empty() ? lua->touserdata<fb::model::item>(2) : nullptr;
+        auto found    = std::make_shared<std::shared_ptr<fb::game::item>>();
         auto builder  = lua->new_co_builder(ch);
         builder.yield = [=](fb::game::character& ch) -> async::task<void> {
             if (index.has_value())
@@ -1391,8 +1391,7 @@ int builtin::character::builtin_rmitem(lua_State* L)
                 {
                     auto costs = ch.items.locate(to_remove);
                     if (costs.has_value())
-                        *success =
-                            co_await ch.items.exchange(costs.value(), 0, {}, 0, delete_attr) == exchange_result::ok;
+                        *success = co_await ch.items.exchange(costs.value(), 0, {}, 0, delete_attr) == exchange_result::ok;
                 }
                 else
                 {
@@ -1472,8 +1471,7 @@ int builtin::character::builtin_rename_weapon(lua_State* L)
         {
             *reason = "long";
         }
-        else if (fb::assert_korean(cp949) == false || fb::model::table::blocked_word->contains_substring(name) ||
-                 table::item->name2item(name) != nullptr)
+        else if (fb::assert_korean(cp949) == false || fb::model::table::blocked_word->contains_substring(name) || table::item->name2item(name) != nullptr)
         {
             *reason = "name";
         }
@@ -1620,11 +1618,7 @@ int builtin::character::builtin_hold_lock(lua_State* L)
 }
 
 // Index 0 means the argument is absent. boolean_result pushes ok as true instead of the exchange_result code.
-int builtin::character::exchange(lua_State* L,
-                                 int        cost_index,
-                                 int        reward_index,
-                                 int        delete_type_index,
-                                 bool       boolean_result)
+int builtin::character::exchange(lua_State* L, int cost_index, int reward_index, int delete_type_index, bool boolean_result)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1662,11 +1656,7 @@ int builtin::character::exchange(lua_State* L,
     auto invalid_cost   = false;
     auto invalid_reward = false;
 
-    auto read_items = [&](int                                     index,
-                          const char*                             kind,
-                          std::unordered_map<uint32_t, uint16_t>& items,
-                          item_counts*                            instances,
-                          bool&                                   invalid) {
+    auto read_items = [&](int index, const char* kind, std::unordered_map<uint32_t, uint16_t>& items, item_counts* instances, bool& invalid) {
         lua->pushstring("item");
         lua->rawget(index);
         if (lua->is_table(-1))
@@ -1772,11 +1762,10 @@ int builtin::character::exchange(lua_State* L,
         lua->pop(1);
     }
 
-    auto delete_type =
-        delete_type_index != 0 ? lua->toenum(delete_type_index, ITEM_DELETE_TYPE::GIVE) : ITEM_DELETE_TYPE::GIVE;
-    auto result   = std::make_shared<exchange_result>(exchange_result::ok);
-    auto builder  = lua->new_co_builder(ch);
-    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+    auto delete_type = delete_type_index != 0 ? lua->toenum(delete_type_index, ITEM_DELETE_TYPE::GIVE) : ITEM_DELETE_TYPE::GIVE;
+    auto result      = std::make_shared<exchange_result>(exchange_result::ok);
+    auto builder     = lua->new_co_builder(ch);
+    builder.yield    = [=](fb::game::character& ch) -> async::task<void> {
         auto costs = ch.items.locate(cost_items);
         if (costs.has_value())
         {
@@ -1786,13 +1775,11 @@ int builtin::character::exchange(lua_State* L,
             }
         }
 
-        if (invalid_cost || costs.has_value() == false || costs->contains(0xFF) ||
-            (cost_exp > 0 && ch.exp() < cost_exp))
+        if (invalid_cost || costs.has_value() == false || costs->contains(0xFF) || (cost_exp > 0 && ch.exp() < cost_exp))
         {
             *result = exchange_result::lack_cost;
         }
-        else if (invalid_reward || ch.spells.free_size() < reward_spells.size() ||
-                 std::ranges::any_of(reward_spells, [&](auto model) {
+        else if (invalid_reward || ch.spells.free_size() < reward_spells.size() || std::ranges::any_of(reward_spells, [&](auto model) {
                      return ch.spells.find(*model) != nullptr;
                  }))
 
@@ -2359,14 +2346,7 @@ int builtin::character::builtin_role(lua_State* L)
 
             auto& server = static_cast<fb::game::server&>(lua->executor);
             auto  detail = std::format("{} -> {}", static_cast<int>(old), static_cast<int>(value));
-            std::ignore  = server.http.post("internal",
-                                           "/ops/notify",
-                                           fb::protocol::internal::request::OpsNotify{"role_change",
-                                                                                      "game",
-                                                                                      actor,
-                                                                                      ch.name(),
-                                                                                      ch.world(),
-                                                                                      detail});
+            std::ignore  = server.http.post("internal", "/ops/notify", fb::protocol::internal::request::OpsNotify{"role_change", "game", actor, ch.name(), ch.world(), detail});
             co_return;
         };
 
@@ -2502,10 +2482,8 @@ builtin::character::repair_entries builtin::character::read_repair_entries(lua_S
     return entries;
 }
 
-std::optional<uint64_t> builtin::character::repair_cost(fb::game::character&                               ch,
-                                                        const repair_entries&                              entries,
-                                                        std::vector<std::shared_ptr<fb::game::equipment>>& targets,
-                                                        uint64_t                                           minimum)
+std::optional<uint64_t>
+builtin::character::repair_cost(fb::game::character& ch, const repair_entries& entries, std::vector<std::shared_ptr<fb::game::equipment>>& targets, uint64_t minimum)
 {
     auto equipments = ch.items.equipments();
     auto cost       = 0.0;
@@ -2803,11 +2781,9 @@ int builtin::character::builtin_stored_item(lua_State* L)
         auto builder     = lua->new_co_builder(ch);
         builder.yield    = [=](fb::game::character& ch) -> async::task<void> {
             const auto& stored_items = ch.items.stored();
-            auto        found        = std::find_if(stored_items.cbegin(),
-                                      stored_items.cend(),
-                                      [&name](const std::shared_ptr<fb::game::item>& item) {
-                                          return item->model().name == name;
-                                      });
+            auto        found        = std::find_if(stored_items.cbegin(), stored_items.cend(), [&name](const std::shared_ptr<fb::game::item>& item) {
+                return item->model().name == name;
+            });
 
             if (found != stored_items.cend())
                 *stored_item = *found;
@@ -2840,11 +2816,9 @@ int builtin::character::builtin_stored_item(lua_State* L)
 
             const auto& stored_items = ch.items.stored();
             auto&       item_model   = held->model();
-            auto        found        = std::find_if(stored_items.cbegin(),
-                                      stored_items.cend(),
-                                      [&item_model](const std::shared_ptr<fb::game::item>& stored) {
-                                          return stored->model() == item_model;
-                                      });
+            auto        found        = std::find_if(stored_items.cbegin(), stored_items.cend(), [&item_model](const std::shared_ptr<fb::game::item>& stored) {
+                return stored->model() == item_model;
+            });
 
             if (found != stored_items.cend())
                 *stored_item = *found;
@@ -2872,11 +2846,9 @@ int builtin::character::builtin_stored_item(lua_State* L)
         auto builder     = lua->new_co_builder(ch);
         builder.yield    = [=](fb::game::character& ch) -> async::task<void> {
             const auto& stored_items = ch.items.stored();
-            auto        found        = std::find_if(stored_items.cbegin(),
-                                      stored_items.cend(),
-                                      [model](const std::shared_ptr<fb::game::item>& stored) {
-                                          return stored->model() == *model;
-                                      });
+            auto        found        = std::find_if(stored_items.cbegin(), stored_items.cend(), [model](const std::shared_ptr<fb::game::item>& stored) {
+                return stored->model() == *model;
+            });
 
             if (found != stored_items.cend())
                 *stored_item = *found;
@@ -3377,8 +3349,7 @@ int builtin::character::builtin_push_achievement(lua_State* L)
     auto requested_id    = lua->tointeger<uint32_t>(2);
     auto requested_icon  = lua->tointeger<uint8_t>(4, 0, fb::game::achievement::MAX_ICON);
     auto requested_color = lua->tointeger<uint16_t>(5, 0, fb::game::achievement::MAX_COLOR);
-    if (requested_id.has_value() == false || lua->is_string(3) == false || requested_icon.has_value() == false ||
-        requested_color.has_value() == false)
+    if (requested_id.has_value() == false || lua->is_string(3) == false || requested_icon.has_value() == false || requested_color.has_value() == false)
         return 0;
 
     auto text = lua->tostring(3);
@@ -5245,13 +5216,11 @@ int builtin::character::builtin_move_confirm_noscroll(lua_State* L)
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
         auto position = ch.position();
         auto viewport = ch.viewport();
-        auto facing =
-            static_cast<fb::model::enum_value::DIRECTION>(direction.value_or(static_cast<int>(ch.direction())));
-        std::ignore = ch.send(fb::protocol::game::response::move_confirm_noscroll(
-            facing,
-            fb::model::point<uint16_t>(pos_x.value_or(position.x), pos_y.value_or(position.y)),
-            fb::model::point<uint16_t>(viewport_x.value_or(viewport.x), viewport_y.value_or(viewport.y)),
-            walk_queue_slot));
+        auto facing   = static_cast<fb::model::enum_value::DIRECTION>(direction.value_or(static_cast<int>(ch.direction())));
+        std::ignore   = ch.send(fb::protocol::game::response::move_confirm_noscroll(facing,
+                                                                                  fb::model::point<uint16_t>(pos_x.value_or(position.x), pos_y.value_or(position.y)),
+                                                                                  fb::model::point<uint16_t>(viewport_x.value_or(viewport.x), viewport_y.value_or(viewport.y)),
+                                                                                  walk_queue_slot));
         co_return;
     };
 
@@ -5751,12 +5720,9 @@ int builtin::character::builtin_super_hide(lua_State* L)
         auto builder  = lua->new_co_builder(ch);
         builder.yield = [=](fb::game::character& ch) -> async::task<void> {
             auto&  server = ch.server;
-            auto&& resp   = co_await server.http.post(
-                "internal",
-                "/in-game/option",
-                fb::protocol::internal::request::SetOption{ch.world(),
-                                                           ch.id,
-                                                             {{static_cast<uint8_t>(OPTION::SUPER_HIDE), value}}});
+            auto&& resp   = co_await server.http.post("internal",
+                                                    "/in-game/option",
+                                                    fb::protocol::internal::request::SetOption{ch.world(), ch.id, {{static_cast<uint8_t>(OPTION::SUPER_HIDE), value}}});
 
             if (resp.success)
                 ch.super_hide(value);
@@ -6257,9 +6223,7 @@ int fb::game::builtin::character::builtin_input(lua_State* L)
 
         if (immediate == false)
         {
-            ch.dialog.open(lua,
-                           use_list_input ? fb::game::dialog::reply::INPUT : fb::game::dialog::reply::INPUT_EXT,
-                           maxlen);
+            ch.dialog.open(lua, use_list_input ? fb::game::dialog::reply::INPUT : fb::game::dialog::reply::INPUT_EXT, maxlen);
         }
 
         co_return;
@@ -7285,8 +7249,7 @@ std::optional<fb::game::dialog::speaker> builtin::character::read_speaker(lua_St
     return speaker;
 }
 
-std::optional<builtin::character::storage_rejection>
-builtin::character::read_storage_box(lua_State* L, int index, std::vector<fb::model::dsl>& attachments)
+std::optional<builtin::character::storage_rejection> builtin::character::read_storage_box(lua_State* L, int index, std::vector<fb::model::dsl>& attachments)
 {
     auto lua       = fb::lua::get(L);
     auto rejection = std::optional<storage_rejection>{};
@@ -7325,20 +7288,13 @@ builtin::character::read_storage_box(lua_State* L, int index, std::vector<fb::mo
                     }
                     else if (count > std::numeric_limits<uint16_t>::max() - counts[model->id])
                     {
-                        fb::logger::warn("storage_box: item '{}' count {} exceeds what one character can hold",
-                                         name,
-                                         count);
+                        fb::logger::warn("storage_box: item '{}' count {} exceeds what one character can hold", name, count);
                         rejection = storage_rejection{"count", 0};
                     }
                     else if (count > 0)
                     {
                         counts[model->id] += static_cast<uint16_t>(count);
-                        auto item_dsl      = fb::model::dsl::item(model->id,
-                                                             static_cast<uint32_t>(count),
-                                                             std::nullopt,
-                                                             std::nullopt,
-                                                             100.0,
-                                                             std::nullopt);
+                        auto item_dsl      = fb::model::dsl::item(model->id, static_cast<uint32_t>(count), std::nullopt, std::nullopt, 100.0, std::nullopt);
                         attachments.push_back(item_dsl.to_dsl());
                     }
                 }
@@ -7440,14 +7396,12 @@ int builtin::character::builtin_send_storage_box(lua_State* L)
                 external_ref = value;
         }
 
-        auto result =
-            std::make_shared<service::system_storage::create_result>(service::system_storage::create_result::unknown);
+        auto result   = std::make_shared<service::system_storage::create_result>(service::system_storage::create_result::unknown);
         auto builder  = lua->new_co_builder(ch);
         builder.yield = [=, &server](fb::game::character& ch) -> async::task<void> {
             if (user_name.has_value() == false)
             {
-                *result = co_await server.system_storage
-                              .create(ch.world(), "", external_ref, title, message, attachments, expire_date);
+                *result = co_await server.system_storage.create(ch.world(), "", external_ref, title, message, attachments, expire_date);
             }
             else
             {
@@ -7467,13 +7421,7 @@ int builtin::character::builtin_send_storage_box(lua_State* L)
                 }
                 else
                 {
-                    *result = co_await server.system_storage.create(ch.world(),
-                                                                    user_name.value(),
-                                                                    external_ref,
-                                                                    title,
-                                                                    message,
-                                                                    attachments,
-                                                                    expire_date);
+                    *result = co_await server.system_storage.create(ch.world(), user_name.value(), external_ref, title, message, attachments, expire_date);
                 }
             }
         };
@@ -7643,10 +7591,7 @@ int builtin::character::builtin_receive_storage_reward(lua_State* L)
         }
         catch (const std::exception& e)
         {
-            fb::logger::warn("builtin_receive_storage_reward exception user={} entry={}: {}",
-                             ch.id,
-                             entry_id,
-                             e.what());
+            fb::logger::warn("builtin_receive_storage_reward exception user={} entry={}: {}", ch.id, entry_id, e.what());
             *result = receive_result::FAILED;
         }
 
@@ -7858,8 +7803,7 @@ int builtin::character::builtin_marketplace_purchase(lua_State* L)
     builder.yield       = [=](fb::game::character& ch) -> async::task<void> {
         try
         {
-            listing_holder->emplace(
-                co_await ch.marketplace.purchase(listing_id, static_cast<uint16_t>(purchase_count)));
+            listing_holder->emplace(co_await ch.marketplace.purchase(listing_id, static_cast<uint16_t>(purchase_count)));
         }
         catch (std::exception& e)
         {

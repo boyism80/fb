@@ -18,8 +18,7 @@ local REWARDS = {
 }
 
 local function do_exchange(me, npc, need_count, reward_name)
-    local code = me:exchange(
-        { ['item'] = { [TICKET_NAME] = need_count } },
+    local code = me:exchange({ ['item'] = { [TICKET_NAME] = need_count } },
         { ['item'] = { [reward_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

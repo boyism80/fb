@@ -57,8 +57,7 @@ end
 local function restore_target_state(target, caster)
     if target:state() == "GHOST" then
         target:chat("/체력바꾸기 10000")
-        local packet = target:request(
-            resp.show,
+        local packet = target:request(resp.show,
             protocol.update_option("EXTENSION", true),
             function(p)
                 return p.oid == target:oid() and p.state == "NORMAL"
@@ -67,8 +66,7 @@ local function restore_target_state(target, caster)
             return false
         end
     elseif target:state() == "RIDING" then
-        local packet = target:request(
-            resp.show,
+        local packet = target:request(resp.show,
             protocol.update_option("EXTENSION", true),
             function(p)
                 return p.oid == target:oid() and p.state == "NORMAL"
@@ -131,8 +129,7 @@ local function enter_ghost(target, caster)
     end
 
     local pos = target:position()
-    local packet = caster:request(
-        resp.show,
+    local packet = caster:request(resp.show,
         protocol.spell_cast("TARGET", hell_slot, "", target:oid(), pos),
         function(pkt)
             return pkt.oid == target:oid() and pkt.state == "GHOST"
@@ -151,8 +148,7 @@ local function enter_riding(target)
     target:direction("RIGHT")
     target:spawn_monster_relative("말", 1, 0)
 
-    local packet = target:request(
-        resp.show,
+    local packet = target:request(resp.show,
         protocol.update_option("EXTENSION", true),
         function(pkt)
             return pkt.oid == target:oid() and pkt.state == "RIDING"
@@ -186,8 +182,7 @@ function M.run_dongdongju(ctx)
     local expected_hp = math.max(1, before_hp - 1)
     local expected_mp = math.min(30, max_mp)
 
-    local packet = caster:request(
-        resp.item_update,
+    local packet = caster:request(resp.item_update,
         protocol.item_active(slot),
         function(p)
             return p.index == slot and p.name == EXPECTED_NAME_AFTER_USE
@@ -198,15 +193,13 @@ function M.run_dongdongju(ctx)
     end
 
     if caster:hp() ~= expected_hp then
-        log("fatal", string.format(
-            "dongdongju: hp expected=%d got=%d",
+        log("fatal", string.format("dongdongju: hp expected=%d got=%d",
             expected_hp,
             caster:hp()))
         return false
     end
     if caster:mp() ~= expected_mp then
-        log("fatal", string.format(
-            "dongdongju: mp expected=%d got=%d",
+        log("fatal", string.format("dongdongju: mp expected=%d got=%d",
             expected_mp,
             caster:mp()))
         return false
@@ -262,8 +255,7 @@ local function run_uitae_variant(ctx, variant)
         return false
     end
 
-    local packet = caster:request(
-        resp.show,
+    local packet = caster:request(resp.show,
         protocol.item_active(slot),
         function(p)
             if p.oid ~= caster:oid() then

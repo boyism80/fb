@@ -20,8 +20,7 @@ test_suite {
                 local expected_action = (EMOTION_ACTION_BASE + emotion_value) % 256
                 log("debug", "Testing emotion value: " .. tostring(emotion_value))
 
-                bot:request(
-                    resp.action,
+                bot:request(resp.action,
                     protocol.emotion(emotion_value),
                     function(packet)
                         return packet.oid == bot:oid()

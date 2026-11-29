@@ -133,8 +133,7 @@ local function run_bead_exchange(me, npc)
         end
     end
     local reward = (reward_count > 0) and { ['item'] = { [reward_item] = reward_count } } or nil
-    local code = me:exchange(
-        { ['item'] = { [bead_item] = count } },
+    local code = me:exchange({ ['item'] = { [bead_item] = count } },
         reward
     )
     if code == enum.exchange_result.LACK_COST then

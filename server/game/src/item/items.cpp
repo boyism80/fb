@@ -73,23 +73,19 @@ std::shared_ptr<equipment> items::put(EQUIPMENT_PARTS parts, std::shared_ptr<fb:
         break;
 
     case EQUIPMENT_PARTS::LEFT_HAND:
-        before = std::exchange(this->_rings[static_cast<int>(EQUIPMENT_POSITION::LEFT)],
-                               std::static_pointer_cast<fb::game::ring>(equipment));
+        before = std::exchange(this->_rings[static_cast<int>(EQUIPMENT_POSITION::LEFT)], std::static_pointer_cast<fb::game::ring>(equipment));
         break;
 
     case EQUIPMENT_PARTS::RIGHT_HAND:
-        before = std::exchange(this->_rings[static_cast<int>(EQUIPMENT_POSITION::RIGHT)],
-                               std::static_pointer_cast<fb::game::ring>(equipment));
+        before = std::exchange(this->_rings[static_cast<int>(EQUIPMENT_POSITION::RIGHT)], std::static_pointer_cast<fb::game::ring>(equipment));
         break;
 
     case EQUIPMENT_PARTS::LEFT_AUX:
-        before = std::exchange(this->_auxiliaries[static_cast<int>(EQUIPMENT_POSITION::LEFT)],
-                               std::static_pointer_cast<fb::game::auxiliary>(equipment));
+        before = std::exchange(this->_auxiliaries[static_cast<int>(EQUIPMENT_POSITION::LEFT)], std::static_pointer_cast<fb::game::auxiliary>(equipment));
         break;
 
     case EQUIPMENT_PARTS::RIGHT_AUX:
-        before = std::exchange(this->_auxiliaries[static_cast<int>(EQUIPMENT_POSITION::RIGHT)],
-                               std::static_pointer_cast<fb::game::auxiliary>(equipment));
+        before = std::exchange(this->_auxiliaries[static_cast<int>(EQUIPMENT_POSITION::RIGHT)], std::static_pointer_cast<fb::game::auxiliary>(equipment));
         break;
 
     default:
@@ -126,13 +122,11 @@ async::task<EQUIPMENT_PARTS> items::wear(std::shared_ptr<fb::game::equipment> eq
         break;
 
     case ITEM_ATTRIBUTE::RING:
-        parts =
-            this->ring(EQUIPMENT_POSITION::LEFT) == nullptr ? EQUIPMENT_PARTS::LEFT_HAND : EQUIPMENT_PARTS::RIGHT_HAND;
+        parts = this->ring(EQUIPMENT_POSITION::LEFT) == nullptr ? EQUIPMENT_PARTS::LEFT_HAND : EQUIPMENT_PARTS::RIGHT_HAND;
         break;
 
     case ITEM_ATTRIBUTE::AUXILIARY:
-        parts = this->auxiliary(EQUIPMENT_POSITION::LEFT) == nullptr ? EQUIPMENT_PARTS::LEFT_AUX
-                                                                     : EQUIPMENT_PARTS::RIGHT_AUX;
+        parts = this->auxiliary(EQUIPMENT_POSITION::LEFT) == nullptr ? EQUIPMENT_PARTS::LEFT_AUX : EQUIPMENT_PARTS::RIGHT_AUX;
         break;
 
     default:
@@ -382,11 +376,7 @@ uint8_t items::add(std::shared_ptr<item> item, uint8_t index)
     return index;
 }
 
-void items::write_item_log(std::string_view                event,
-                           const fb::game::item&           item,
-                           uint16_t                        count,
-                           uint8_t                         index,
-                           std::optional<ITEM_DELETE_TYPE> attr) const
+void items::write_item_log(std::string_view event, const fb::game::item& item, uint16_t count, uint8_t index, std::optional<ITEM_DELETE_TYPE> attr) const
 {
     auto owner = this->_owner.lock();
     if (owner == nullptr)
@@ -823,14 +813,9 @@ void items::load(std::shared_ptr<item> item, const fb::protocol::internal::Item&
     {
         auto regular = row.index >= 0 && row.index < CONTAINER_CAPACITY ? this->at(row.index) : nullptr;
         if (row.index < 0 || row.index >= CONTAINER_CAPACITY || this->_escrow.reserved(row.index) ||
-            (regular != nullptr &&
-             (regular->model().attr(ITEM_ATTRIBUTE::BUNDLE) == false || regular->model() != item->model())))
+            (regular != nullptr && (regular->model().attr(ITEM_ATTRIBUTE::BUNDLE) == false || regular->model() != item->model())))
         {
-            fb::logger::fatal("{} escrow item {} cannot be restored at slot {} (escrow {})",
-                              owner->name(),
-                              item->model().id,
-                              row.index,
-                              row.escrow_id.value_or(0));
+            fb::logger::fatal("{} escrow item {} cannot be restored at slot {} (escrow {})", owner->name(), item->model().id, row.index, row.escrow_id.value_or(0));
             return;
         }
 
@@ -847,15 +832,10 @@ void items::load(std::shared_ptr<item> item, const fb::protocol::internal::Item&
     else if (row.parts == static_cast<int16_t>(EQUIPMENT_PARTS::UNKNOWN))
     {
         auto held = row.index >= 0 && row.index < CONTAINER_CAPACITY ? this->_escrow.at(row.index) : nullptr;
-        if (row.index < 0 || row.index >= CONTAINER_CAPACITY ||
-            (held != nullptr &&
-             (item->model().attr(ITEM_ATTRIBUTE::BUNDLE) == false || held->model() != item->model())) ||
+        if (row.index < 0 || row.index >= CONTAINER_CAPACITY || (held != nullptr && (item->model().attr(ITEM_ATTRIBUTE::BUNDLE) == false || held->model() != item->model())) ||
             super::add(item, row.index) == 0xFF)
         {
-            fb::logger::warn("{} item {} cannot be restored at slot {}; moved to storage",
-                             owner->name(),
-                             item->model().id,
-                             row.index);
+            fb::logger::warn("{} item {} cannot be restored at slot {}; moved to storage", owner->name(), item->model().id, row.index);
             this->_stored.push_back(item);
         }
     }
@@ -896,8 +876,7 @@ void items::load(std::shared_ptr<item> item, const fb::protocol::internal::Item&
         case EQUIPMENT_PARTS::LEFT_HAND:
         case EQUIPMENT_PARTS::RIGHT_HAND:
         {
-            auto& ring = this->_rings[static_cast<int>(
-                parts == EQUIPMENT_PARTS::LEFT_HAND ? EQUIPMENT_POSITION::LEFT : EQUIPMENT_POSITION::RIGHT)];
+            auto& ring = this->_rings[static_cast<int>(parts == EQUIPMENT_PARTS::LEFT_HAND ? EQUIPMENT_POSITION::LEFT : EQUIPMENT_POSITION::RIGHT)];
             occupied   = ring != nullptr;
             if (occupied == false)
                 ring = std::static_pointer_cast<fb::game::ring>(item);
@@ -908,8 +887,7 @@ void items::load(std::shared_ptr<item> item, const fb::protocol::internal::Item&
         case EQUIPMENT_PARTS::LEFT_AUX:
         case EQUIPMENT_PARTS::RIGHT_AUX:
         {
-            auto& auxiliary = this->_auxiliaries[static_cast<int>(
-                parts == EQUIPMENT_PARTS::LEFT_AUX ? EQUIPMENT_POSITION::LEFT : EQUIPMENT_POSITION::RIGHT)];
+            auto& auxiliary = this->_auxiliaries[static_cast<int>(parts == EQUIPMENT_PARTS::LEFT_AUX ? EQUIPMENT_POSITION::LEFT : EQUIPMENT_POSITION::RIGHT)];
             occupied        = auxiliary != nullptr;
             if (occupied == false)
                 auxiliary = std::static_pointer_cast<fb::game::auxiliary>(item);
@@ -924,10 +902,7 @@ void items::load(std::shared_ptr<item> item, const fb::protocol::internal::Item&
 
         if (occupied)
         {
-            fb::logger::warn("{} equipment {} cannot be restored at parts {}; moved to storage",
-                             owner->name(),
-                             item->model().id,
-                             row.parts);
+            fb::logger::warn("{} equipment {} cannot be restored at parts {}; moved to storage", owner->name(), item->model().id, row.parts);
             this->_stored.push_back(item);
         }
         else
@@ -1772,8 +1747,7 @@ async::task<bool> items::combine(const std::vector<uint8_t>& indices)
             continue;
 
         selected.push_back(index);
-        dsl.push_back(
-            fb::model::dsl::item(item->model().id, item->count(), std::nullopt, std::nullopt, 100.0, std::nullopt));
+        dsl.push_back(fb::model::dsl::item(item->model().id, item->count(), std::nullopt, std::nullopt, 100.0, std::nullopt));
     }
 
     auto found = table::recipe->find(dsl);
@@ -1832,8 +1806,7 @@ async::task<bool> items::combine(const std::vector<uint8_t>& indices)
     // Source items are consumed regardless of success or failure.
     auto  success = random(0, 99) < found->percent;
     auto& result  = success ? found->success : found->failed;
-    if (co_await this->exchange(consume, 0, success ? success_items : failed_items, 0, ITEM_DELETE_TYPE::NONE) !=
-        exchange_result::ok)
+    if (co_await this->exchange(consume, 0, success ? success_items : failed_items, 0, ITEM_DELETE_TYPE::NONE) != exchange_result::ok)
     {
         owner->message(_TEXT(MESSAGE_EXCEPTION_INVENTORY_OVERFLOW));
         co_return false;

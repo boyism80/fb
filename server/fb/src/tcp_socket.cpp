@@ -33,8 +33,7 @@ void tcp_socket::write(const std::shared_ptr<tcp_socket>& socket, fb::stream wir
         else
         {
             socket->_write_bytes += wire.size();
-            socket->_writes.push_back(
-                pending_write{.wire = std::make_shared<fb::stream>(std::move(wire)), .handler = std::move(handler)});
+            socket->_writes.push_back(pending_write{.wire = std::make_shared<fb::stream>(std::move(wire)), .handler = std::move(handler)});
 
             if (socket->_writing == false)
             {
@@ -72,50 +71,48 @@ void tcp_socket::close(const std::shared_ptr<tcp_socket>& socket)
 void tcp_socket::write_front(const std::shared_ptr<tcp_socket>& socket)
 {
     auto wire = socket->_writes.front().wire;
-    boost::asio::async_write(*socket,
-                             boost::asio::buffer(wire->data(), wire->size()),
-                             [socket, wire](const boost::system::error_code& ec, size_t transferred) {
-                                 auto completed = write_handler();
-                                 auto dropped   = std::vector<write_handler>();
-                                 {
-                                     auto lock = std::lock_guard(socket->_write_mutex);
-                                     completed = std::move(socket->_writes.front().handler);
-                                     socket->_writes.pop_front();
-                                     socket->_write_bytes -= wire->size();
+    boost::asio::async_write(*socket, boost::asio::buffer(wire->data(), wire->size()), [socket, wire](const boost::system::error_code& ec, size_t transferred) {
+        auto completed = write_handler();
+        auto dropped   = std::vector<write_handler>();
+        {
+            auto lock = std::lock_guard(socket->_write_mutex);
+            completed = std::move(socket->_writes.front().handler);
+            socket->_writes.pop_front();
+            socket->_write_bytes -= wire->size();
 
-                                     if (ec)
-                                     {
-                                         // A partial write leaves the peer mid-frame; later writes would corrupt it.
-                                         for (auto& pending : socket->_writes)
-                                         {
-                                             dropped.push_back(std::move(pending.handler));
-                                         }
+            if (ec)
+            {
+                // A partial write leaves the peer mid-frame; later writes would corrupt it.
+                for (auto& pending : socket->_writes)
+                {
+                    dropped.push_back(std::move(pending.handler));
+                }
 
-                                         socket->_writes.clear();
-                                         socket->_write_bytes = 0;
-                                         socket->_writing     = false;
-                                     }
-                                     else if (socket->_writes.empty() == false)
-                                     {
-                                         tcp_socket::write_front(socket);
-                                     }
-                                     else
-                                     {
-                                         socket->_writing = false;
-                                     }
-                                 }
+                socket->_writes.clear();
+                socket->_write_bytes = 0;
+                socket->_writing     = false;
+            }
+            else if (socket->_writes.empty() == false)
+            {
+                tcp_socket::write_front(socket);
+            }
+            else
+            {
+                socket->_writing = false;
+            }
+        }
 
-                                 if (ec)
-                                     tcp_socket::close(socket);
+        if (ec)
+            tcp_socket::close(socket);
 
-                                 // Handlers run outside the lock because they may call write() again.
-                                 if (completed != nullptr)
-                                     completed(ec, transferred);
+        // Handlers run outside the lock because they may call write() again.
+        if (completed != nullptr)
+            completed(ec, transferred);
 
-                                 for (auto& handler : dropped)
-                                 {
-                                     if (handler != nullptr)
-                                         handler(ec, 0);
-                                 }
-                             });
+        for (auto& handler : dropped)
+        {
+            if (handler != nullptr)
+                handler(ec, 0);
+        }
+    });
 }

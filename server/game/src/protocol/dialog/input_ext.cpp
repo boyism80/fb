@@ -72,14 +72,11 @@ void dialog_input_ext<V>::serialize(fb::stream_writer<big_endian>& writer) const
     uint8_t type_value;
     if (this->password)
     {
-        type_value =
-            static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::INPUT_PASSWORD
-                                                           : fb::game::dialog::list_type::INPUT_PASSWORD_NO_MSG);
+        type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::INPUT_PASSWORD : fb::game::dialog::list_type::INPUT_PASSWORD_NO_MSG);
     }
     else
     {
-        type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::INPUT
-                                                                    : fb::game::dialog::list_type::INPUT_NO_MSG);
+        type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::INPUT : fb::game::dialog::list_type::INPUT_NO_MSG);
     }
 
     header::serialize(writer);
@@ -105,14 +102,11 @@ void dialog_input_ext<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_end
     uint8_t type_value;
     if (this->password)
     {
-        type_value =
-            static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::INPUT_PASSWORD
-                                                           : fb::game::dialog::list_type::INPUT_PASSWORD_NO_MSG);
+        type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::INPUT_PASSWORD : fb::game::dialog::list_type::INPUT_PASSWORD_NO_MSG);
     }
     else
     {
-        type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::INPUT
-                                                                    : fb::game::dialog::list_type::INPUT_NO_MSG);
+        type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::INPUT : fb::game::dialog::list_type::INPUT_NO_MSG);
     }
 
     header::serialize(writer);
@@ -158,8 +152,7 @@ void dialog_input_ext::deserialize(fb::stream_reader<big_endian>& reader)
                       this->type_echo == static_cast<uint8_t>(fb::game::dialog::list_type::INPUT_PASSWORD_NO_MSG));
 
     this->message = std::nullopt;
-    if (this->type_echo == static_cast<uint8_t>(fb::game::dialog::list_type::INPUT) ||
-        this->type_echo == static_cast<uint8_t>(fb::game::dialog::list_type::INPUT_PASSWORD))
+    if (this->type_echo == static_cast<uint8_t>(fb::game::dialog::list_type::INPUT) || this->type_echo == static_cast<uint8_t>(fb::game::dialog::list_type::INPUT_PASSWORD))
         this->message = reader.read<std::string, uint16_t>();
 
     this->top    = reader.read<std::string, uint8_t>();

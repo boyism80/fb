@@ -116,8 +116,7 @@ test_suite({
                 return fail("could not start the siege")
             end
             if
-                run_step(
-                    a,
+                run_step(a,
                     "move_to_map",
                     "siege_a_throne",
                     tostring(HEART_MAP),
@@ -157,8 +156,7 @@ test_suite({
                 return fail("could not restart the siege")
             end
             if
-                run_step(
-                    a,
+                run_step(a,
                     "move_to_map",
                     "siege_a_aside",
                     tostring(HEART_MAP),
@@ -169,8 +167,7 @@ test_suite({
                 return fail("could not move A off the throne")
             end
             if
-                run_step(
-                    b,
+                run_step(b,
                     "move_to_map",
                     "siege_b_throne",
                     tostring(HEART_MAP),
@@ -223,8 +220,7 @@ test_suite({
             if quest_dialog.open_pursuit(a, GATE_NPC, GATE_OPTION, quest_dialog.contains(MSG_FEE_ASK)) == nil then
                 return fail("the gate keeper did not offer the paid entry")
             end
-            local ask =
-                a:request_dialog(protocol.dialog("NORMAL", 0, "", 0, 0, "", "NEXT"), quest_dialog.contains(MSG_FEE_PAY))
+            local ask = a:request_dialog(protocol.dialog("NORMAL", 0, "", 0, 0, "", "NEXT"), quest_dialog.contains(MSG_FEE_PAY))
             if ask == nil or ask == false then
                 return fail("the gate keeper did not ask for the entrance fee")
             end
@@ -233,8 +229,7 @@ test_suite({
                 return fail("could not start the siege during the gate dialog")
             end
 
-            local packet = a:request_dialog_ext(
-                protocol.dialog("PURSUIT", 0, "", 0, 0, "입장합니다."),
+            local packet = a:request_dialog_ext(protocol.dialog("PURSUIT", 0, "", 0, 0, "입장합니다."),
                 quest_dialog.contains(MSG_CHANGED)
             )
             quest_dialog.remove_npc(a)
@@ -278,8 +273,7 @@ test_suite({
             if quest_dialog.open_pursuit(a, GATE_NPC, GATE_OPTION, quest_dialog.contains(MSG_FEE_ASK)) == nil then
                 return fail("the gate keeper did not offer the paid entry")
             end
-            local ask =
-                a:request_dialog(protocol.dialog("NORMAL", 0, "", 0, 0, "", "NEXT"), quest_dialog.contains(MSG_FEE_PAY))
+            local ask = a:request_dialog(protocol.dialog("NORMAL", 0, "", 0, 0, "", "NEXT"), quest_dialog.contains(MSG_FEE_PAY))
             if ask == nil or ask == false then
                 return fail("the gate keeper did not ask for the entrance fee")
             end
@@ -300,12 +294,10 @@ test_suite({
                 return fail("A was kept out while the clan share of the fee was unknown")
             end
             if a:money() ~= ENTRY_MONEY - ENTRANCE_FEE then
-                return fail(
-                    string.format(
-                        "A's money after entering: money=%d expected=%d",
-                        a:money(),
-                        ENTRY_MONEY - ENTRANCE_FEE
-                    )
+                return fail(string.format("A's money after entering: money=%d expected=%d",
+                    a:money(),
+                    ENTRY_MONEY - ENTRANCE_FEE
+                )
                 )
             end
 
@@ -318,21 +310,18 @@ test_suite({
                 current = clan_money(b, "fee_clan_wait")
             end
             if current ~= expected then
-                return fail(
-                    string.format("B's clan money after the resend: money=%s expected=%d", tostring(current), expected)
+                return fail(string.format("B's clan money after the resend: money=%s expected=%d", tostring(current), expected)
                 )
             end
 
             ctx:sleep(3000)
             current = clan_money(b, "fee_clan_after")
             if current ~= expected or a:money() ~= ENTRY_MONEY - ENTRANCE_FEE then
-                return fail(
-                    string.format(
-                        "the fee settled twice: clan=%s expected=%d money=%d",
-                        tostring(current),
-                        expected,
-                        a:money()
-                    )
+                return fail(string.format("the fee settled twice: clan=%s expected=%d money=%d",
+                    tostring(current),
+                    expected,
+                    a:money()
+                )
                 )
             end
             return true
@@ -354,8 +343,7 @@ test_suite({
                 return fail("could not start the siege for the lost save check")
             end
             if
-                run_step(
-                    b,
+                run_step(b,
                     "move_to_map",
                     "lost_b_aside",
                     tostring(HEART_MAP),
@@ -366,8 +354,7 @@ test_suite({
                 return fail("could not move B off the throne")
             end
             if
-                run_step(
-                    a,
+                run_step(a,
                     "move_to_map",
                     "lost_a_throne",
                     tostring(HEART_MAP),

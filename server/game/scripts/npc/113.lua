@@ -291,8 +291,7 @@ return {
             end
 
             local armor_name = armor_names[sel]
-            local code = me:exchange(
-                { ['item'] = { ['자연의인장'] = 1 } },
+            local code = me:exchange({ ['item'] = { ['자연의인장'] = 1 } },
                 { ['item'] = { [armor_name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

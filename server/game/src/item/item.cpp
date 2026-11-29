@@ -60,9 +60,7 @@ void item::durability(uint32_t value)
 void item::custom_name(const std::optional<std::string>&)
 { }
 
-async::task<bool> item::map(std::shared_ptr<fb::game::map>      map,
-                            std::optional<fb::model::point16_t> position,
-                            map_options                         options)
+async::task<bool> item::map(std::shared_ptr<fb::game::map> map, std::optional<fb::model::point16_t> position, map_options options)
 {
     auto lifetime = options.ground_lifetime;
     auto result   = co_await object::map(map, position, std::move(options));

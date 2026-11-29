@@ -17,8 +17,7 @@ function run_overflow(ctx)
     bot:create_item("목도", 1)
     log("debug", "Scenario 3-1: Full inventory again")
 
-    local packet = bot:request(
-        resp.message,
+    local packet = bot:request(resp.message,
         protocol.item_inactive("WEAPON"),
         function(r)
             return r.type == "STATE"

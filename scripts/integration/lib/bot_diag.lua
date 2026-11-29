@@ -23,8 +23,7 @@ function M.dump(bot, label)
         local pos = bot:position()
         local map_id = bot:map()
         -- Diagnostic only — never FATAL. Real failures use log("fatal") at the assert site.
-        log("debug", string.format(
-            "[bot_diag] %s name=%s oid=%s map={%s} pos=(%s,%s) hp=%s/%s mp=%s/%s level=%s state=%s",
+        log("debug", string.format("[bot_diag] %s name=%s oid=%s map={%s} pos=(%s,%s) hp=%s/%s mp=%s/%s level=%s state=%s",
             label,
             tostring(bot:name()),
             tostring(bot:oid()),

@@ -32,8 +32,7 @@ local function scale(snap, query, member)
             local rested  = score.rested(member, ground.mode(member))
             local exposed = ground.evaluate(rested, query, floor, score.capability(rested, query), nil)
             local worth   = require("brain.policies.value").baseline(snap, query)
-            total         = worth.value +
-                (exposed.deaths or 0) * require("brain.policies.party").death(snap, query, member, worth)
+            total         = worth.value + (exposed.deaths or 0) * require("brain.policies.party").death(snap, query, member, worth)
         end
         known[name] = total
     end
@@ -114,8 +113,7 @@ local function stuck(snap, query, mob, target, tile, taken)
     end
     for _, offset in ipairs(OFFSETS) do
         local x, y = mob.x + offset[1], mob.y + offset[2]
-        if math.abs(x - target.x) + math.abs(y - target.y) < gap and taken[x .. "," .. y] == nil and
-            (x ~= tile.x or y ~= tile.y) and (query.floor == nil or query.floor(snap.world.map, x, y)) then
+        if math.abs(x - target.x) + math.abs(y - target.y) < gap and taken[x .. "," .. y] == nil and (x ~= tile.x or y ~= tile.y) and (query.floor == nil or query.floor(snap.world.map, x, y)) then
             return false
         end
     end
@@ -132,8 +130,7 @@ function M.comes(snap, query, mob, tile, taken)
     elseif chaser.name == snap.self.name then
         return true
     else
-        return math.abs(mob.x - tile.x) + math.abs(mob.y - tile.y) == 1 and
-            stuck(snap, query, mob, chaser.world, tile, taken)
+        return math.abs(mob.x - tile.x) + math.abs(mob.y - tile.y) == 1 and stuck(snap, query, mob, chaser.world, tile, taken)
     end
 end
 
@@ -144,8 +141,7 @@ end
 -- neither its step off, its 금강불체 nor its 귀검's draw ever counted them (offline profile wppp seed 0, 245.6-245.9s,
 -- run 20261122-072527; user 11-22: a poet keeps its distance, guards where it cannot, and never dies).
 function M.besets(snap, query, mob, tile, taken)
-    if mob.x ~= nil and mob.attack ~= "RETALIATE" and combat.hits(mob) and
-        math.abs(mob.x - tile.x) + math.abs(mob.y - tile.y) == 1 and score.melee(snap, query) == false then
+    if mob.x ~= nil and mob.attack ~= "RETALIATE" and combat.hits(mob) and math.abs(mob.x - tile.x) + math.abs(mob.y - tile.y) == 1 and score.melee(snap, query) == false then
         return true
     end
     return M.comes(snap, query, mob, tile, taken)
@@ -240,8 +236,7 @@ end
 -- cast, and the 검황's walks stopped at it 24 times in 38s (online 20261124-143159, 14:35:42-14:36:21).
 local function stacked(snap, query)
     local lead = require("brain.policies.party").vanguard(snap, query)
-    return lead ~= nil and lead.self.ghost == false and lead.world.map == snap.world.map and
-        lead.world.x == snap.world.x and lead.world.y == snap.world.y
+    return lead ~= nil and lead.self.ghost == false and lead.world.map == snap.world.map and lead.world.x == snap.world.x and lead.world.y == snap.world.y
 end
 
 local function walled(snap, query, tile)
@@ -382,8 +377,7 @@ function M.place(snap, query, budget, accept)
         for _, member in ipairs(melee == false and members or {}) do
             local pressed = false
             for _, mob in ipairs(score.melee(member, query) and snap.world.mobs or {}) do
-                pressed = pressed or (mob.x ~= nil and combat.hits(mob) and
-                    math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) == 1)
+                pressed = pressed or (mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) == 1)
             end
             for _, side in ipairs(pressed and OFFSETS or {}) do
                 ways[(member.world.x + side[1]) .. "," .. (member.world.y + side[2])] = true
@@ -396,8 +390,7 @@ function M.place(snap, query, budget, accept)
         local fought = nil
         local memory = snap.record.memory.battle
         for _, mob in ipairs(melee and snap.world.mobs or {}) do
-            if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 and
-                (fought == nil or (memory ~= nil and memory.oid == mob.oid)) then
+            if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 and (fought == nil or (memory ~= nil and memory.oid == mob.oid)) then
                 fought = mob
             end
         end
@@ -419,10 +412,7 @@ function M.place(snap, query, budget, accept)
         for dx = -extent, extent do
             for dy = -(extent - math.abs(dx)), extent - math.abs(dx) do
                 local x, y = snap.world.x + dx, snap.world.y + dy
-                if (dx ~= 0 or dy ~= 0) and x >= 0 and y >= 0 and taken[x .. "," .. y] == nil and
-                    (query.floor == nil or query.floor(snap.world.map, x, y)) and
-                    (query.warp == nil or query.warp(snap.world.map, x, y) == false) and
-                    (accept == nil or accept(x, y)) then
+                if (dx ~= 0 or dy ~= 0) and x >= 0 and y >= 0 and taken[x .. "," .. y] == nil and (query.floor == nil or query.floor(snap.world.map, x, y)) and (query.warp == nil or query.warp(snap.world.map, x, y) == false) and (accept == nil or accept(x, y)) then
                     table.insert(tiles, { x = x, y = y })
                 end
             end
@@ -459,12 +449,10 @@ function M.place(snap, query, budget, accept)
                 local plan        = battle.choose(snap, query, fought, true)
                 local left        = (fought.hp or 0) * (fought.ratio or 1)
                 kill              = plan ~= nil and plan.plan ~= nil and plan.plan.time or math.huge
-                local each        = left > 0 and kill < math.huge and
-                    value.baseline(snap, query).value * kill / 1000 / left or 0
+                local each        = left > 0 and kill < math.huge and value.baseline(snap, query).value * kill / 1000 / left or 0
                 local recovery    = require("brain.policies.recovery")
                 local blows       = combat.pressure(snap, snap, horizon)
-                local inflow      = escort.ready(escort.present(snap, query), horizon) +
-                    recovery.rates(snap).hp * horizon / 1000
+                local inflow      = escort.ready(escort.present(snap, query), horizon) + recovery.rates(snap).hp * horizon / 1000
                 if inflow >= snap.self.max_hp - snap.self.hp + blows then
                     price = 0
                 else
@@ -493,8 +481,7 @@ function M.place(snap, query, budget, accept)
             else
                 walks = escort.steps(snap, query, snap, tiles)
             end
-            local struck = (melee and fought == nil) and nothing(#tiles) or
-                blows(snap, query, tiles, routes, taken, price, horizon)
+            local struck = (melee and fought == nil) and nothing(#tiles) or blows(snap, query, tiles, routes, taken, price, horizon)
             local lost   = nothing(#tiles)
             for index = 2, #tiles do
                 if fought ~= nil and math.abs(fought.x - tiles[index].x) + math.abs(fought.y - tiles[index].y) ~= 1 then
@@ -512,13 +499,11 @@ function M.place(snap, query, budget, accept)
                 for _, mob in ipairs(snap.world.mobs or {}) do
                     if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 then
                         local chaser = party.chaser(snap, mob, snap.world)
-                        coming       = coming +
-                            ((chaser ~= nil and chaser.name == snap.self.name) and combat.blow(snap, mob) / mob.speed or 0)
+                        coming       = coming + ((chaser ~= nil and chaser.name == snap.self.name) and combat.blow(snap, mob) / mob.speed or 0)
                     end
                 end
                 for index, tile in ipairs(tiles) do
-                    local span  = index == 1 and combat.kiting(snap, query, fought) or
-                        combat.room(snap, query, tile) * fought.speed
+                    local span  = index == 1 and combat.kiting(snap, query, fought) or combat.room(snap, query, tile) * fought.speed
                     trap[index] = coming * math.max(0, kill - span) * price
                 end
             end
@@ -564,8 +549,7 @@ function M.place(snap, query, budget, accept)
                     end
                 end
                 local function unseen(tile, at)
-                    return math.max(0, math.abs(tile.x - at.x) - data.sight.x) +
-                        math.max(0, math.abs(tile.y - at.y) - data.sight.y)
+                    return math.max(0, math.abs(tile.x - at.x) - data.sight.x) + math.max(0, math.abs(tile.y - at.y) - data.sight.y)
                 end
                 kept  = true
                 order = function(index)
@@ -591,9 +575,8 @@ function M.place(snap, query, budget, accept)
                 -- for the rogue struck the poet while the rogue reached none (offline RO+PO seed 1, 410-720s, run
                 -- 01:54). A way round, however long, leaves the crewmate its way out.
                 for _, member in ipairs(members) do
-                    steps = steps ~= false and
-                        (walled(snap, query, tiles[index]) == false or
-                            query.detour(snap.world.map, member.world, snap.world, tiles[index]) ~= math.huge) and steps
+                    steps = steps ~= false and (walled(snap, query, tiles[index]) == false or query.detour(snap.world.map, member.world, snap.world, tiles[index]) ~= math.huge) and
+                        steps
                 end
                 local eased  = risk[1] - risk[index] + hold[1] - hold[index]
                 local spared = struck[1] - struck[index] - lost[index] + trap[1] - trap[index] + eased
@@ -603,8 +586,7 @@ function M.place(snap, query, budget, accept)
                 local wide   = fought ~= nil and combat.room(snap, query, tiles[index]) or 0
                 if steps ~= false and steps <= extent and kept then
                     ahead = order(index) and (barring or spared > 0 or (spared == 0 and closer > 0)) and
-                        (found == nil or wide > found.wide or (wide == found.wide and
-                            (spared > found.spared or (spared == found.spared and closer > found.closer))))
+                        (found == nil or wide > found.wide or (wide == found.wide and (spared > found.spared or (spared == found.spared and closer > found.closer))))
                     -- Within the reach the crew's order holds wherever I stand, so the step is worth what it spares and
                     -- any gap it closes, never charged for the gap it opens: summed with that gap, a tile one step
                     -- farther from the warrior cost 1,360-3,082 against 135-747 of blows spared, and the poet swung

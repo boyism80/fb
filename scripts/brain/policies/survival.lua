@@ -249,8 +249,7 @@ local function approach(snap)
         found = { phydef = snap.self.phydef }
         local party = require("brain.policies.party")
         for _, seen in ipairs(world.mobs or {}) do
-            local chaser = seen.x ~= nil and combat.seeks(seen) and combat.hits(seen) and (seen.speed or 0) > 0 and
-                party.chaser(snap, seen, world) or nil
+            local chaser = seen.x ~= nil and combat.seeks(seen) and combat.hits(seen) and (seen.speed or 0) > 0 and party.chaser(snap, seen, world) or nil
             if chaser ~= nil and chaser.name == snap.self.name then
                 local distance = math.abs(seen.x - world.x) + math.abs(seen.y - world.y)
                 table.insert(found, {

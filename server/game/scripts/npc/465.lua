@@ -71,8 +71,7 @@ local function do_sub3_turnin(me, npc)
     if b == DIALOG_RESULT.PREV or b == DIALOG_RESULT.QUIT then
         return false
     end
-    local code = me:exchange(
-        { ['item'] = { ["좌황활력환"] = 1 } },
+    local code = me:exchange({ ['item'] = { ["좌황활력환"] = 1 } },
         { ['item'] = { ["과일나라"] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

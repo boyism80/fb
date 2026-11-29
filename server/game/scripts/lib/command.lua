@@ -392,8 +392,7 @@ M.functions = {
                 local dt = datetime()
                 if dt.lunar_year ~= nil then
                     local leap = dt.lunar_leap and ' (윤)' or ''
-                    me:message(string.format(
-                        "현재 서버 시간: %04d-%02d-%02d %02d:%02d:%02d / 음력 %04d-%02d-%02d%s",
+                    me:message(string.format("현재 서버 시간: %04d-%02d-%02d %02d:%02d:%02d / 음력 %04d-%02d-%02d%s",
                         dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second,
                         dt.lunar_year, dt.lunar_month, dt.lunar_day, leap), MESSAGE_TYPE.BROWN)
                 else
@@ -848,8 +847,7 @@ M.functions = {
             end
 
             if removed_count > 0 then
-                me:message(string.format(
-                    "주변 %d칸 내 몬스터 %d마리를 제거했습니다.",
+                me:message(string.format("주변 %d칸 내 몬스터 %d마리를 제거했습니다.",
                     distance, removed_count))
             end
 
@@ -889,8 +887,7 @@ M.functions = {
             end
 
             if removed_count > 0 then
-                me:message(string.format(
-                    "주변 %d칸 내 아이템 %d개를 제거했습니다.",
+                me:message(string.format("주변 %d칸 내 아이템 %d개를 제거했습니다.",
                     distance, removed_count))
             end
 
@@ -2165,8 +2162,7 @@ M.functions = {
 
             local success = me:divine_beast(divine_beast_value)
             if success then
-                me:message(
-                    string.format("신수가 %s 변경되었습니다. 재접속 후 변경사항을 확인할 수 있습니다.", name_with(divine_beast_name, '으로', '로')),
+                me:message(string.format("신수가 %s 변경되었습니다. 재접속 후 변경사항을 확인할 수 있습니다.", name_with(divine_beast_name, '으로', '로')),
                     MESSAGE_TYPE.BROWN)
             else
                 me:message("신수 변경에 실패했습니다.", MESSAGE_TYPE.BROWN)
@@ -2322,8 +2318,7 @@ M.functions = {
                     me:message(string.format("경험치 배율을 설정하지 못했습니다. (%s)", tostring(err)), MESSAGE_TYPE.BROWN)
                     return true
                 end
-                me:message(
-                    string.format("경험치 배율을 %.2fx로 설정했습니다. (이 서버가 속한 월드의 게임 서버에 적용되며, 재시작한 서버는 설정 파일 값으로 돌아갑니다)", value),
+                me:message(string.format("경험치 배율을 %.2fx로 설정했습니다. (이 서버가 속한 월드의 게임 서버에 적용되며, 재시작한 서버는 설정 파일 값으로 돌아갑니다)", value),
                     MESSAGE_TYPE.BROWN)
             end
             return true
@@ -2348,8 +2343,7 @@ M.functions = {
                     me:message(string.format("드롭률 배율을 설정하지 못했습니다. (%s)", tostring(err)), MESSAGE_TYPE.BROWN)
                     return true
                 end
-                me:message(
-                    string.format("드롭률 배율을 %.2fx로 설정했습니다. (이 서버가 속한 월드의 게임 서버에 적용되며, 재시작한 서버는 설정 파일 값으로 돌아갑니다)", value),
+                me:message(string.format("드롭률 배율을 %.2fx로 설정했습니다. (이 서버가 속한 월드의 게임 서버에 적용되며, 재시작한 서버는 설정 파일 값으로 돌아갑니다)", value),
                     MESSAGE_TYPE.BROWN)
             end
             return true
@@ -2406,8 +2400,7 @@ M.functions = {
 
     ['HTTP장애'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] =
-        '<서비스|POST 경로> [on|lost|off] - on: 요청 미전송(접속 불가), lost: 요청 처리 후 응답 유실. 둘 다 HTTP 지연 후 실패. 경로 지정이 서비스 지정보다 우선 (테스트용)',
+        ['usage'] = '<서비스|POST 경로> [on|lost|off] - on: 요청 미전송(접속 불가), lost: 요청 처리 후 응답 유실. 둘 다 HTTP 지연 후 실패. 경로 지정이 서비스 지정보다 우선 (테스트용)',
         ['command'] = function(me, args)
             if #args == 0 then
                 me:message("사용법: /HTTP장애 <서비스> [on|lost|off]")

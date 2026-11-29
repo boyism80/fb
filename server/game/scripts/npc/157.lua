@@ -48,8 +48,7 @@ local function do_jungki(me, npc)
     }
     for _, s in ipairs(steps) do
         if step == s.step_in then
-            local code = me:exchange(
-                { ['item'] = { [s.item] = s.count } },
+            local code = me:exchange({ ['item'] = { [s.item] = s.count } },
                 { ['item'] = { [s.reward] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

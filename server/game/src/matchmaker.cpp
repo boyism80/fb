@@ -231,21 +231,14 @@ async::task<void> matchmaker::discard_leftover_ticket()
 
     try
     {
-        auto&& status =
-            co_await server.http.post("matchmaking", "/matchmaking/status", mp_reqs::Status{world, character_id});
+        auto&& status = co_await server.http.post("matchmaking", "/matchmaking/status", mp_reqs::Status{world, character_id});
 
         if (status.error != 0 || status.ticket_id == 0)
             co_return;
 
-        auto&& resp =
-            co_await server.http.post("matchmaking",
-                                      "/matchmaking/dequeue",
-                                      mp_reqs::Dequeue{status.match_type, status.ticket_id, world, character_id});
+        auto&& resp = co_await server.http.post("matchmaking", "/matchmaking/dequeue", mp_reqs::Dequeue{status.match_type, status.ticket_id, world, character_id});
 
-        fb::logger::warn("matchmaking dropped leftover ticket {} of character {} at login (success: {})",
-                         status.ticket_id,
-                         character_id,
-                         resp.success);
+        fb::logger::warn("matchmaking dropped leftover ticket {} of character {} at login (success: {})", status.ticket_id, character_id, resp.success);
     }
     catch (const std::exception& e)
     {
@@ -284,8 +277,7 @@ async::task<void> matchmaker::reconcile()
     auto stale_pending = false;
     try
     {
-        auto&& status =
-            co_await server.http.post("matchmaking", "/matchmaking/status", mp_reqs::Status{world, character_id});
+        auto&& status = co_await server.http.post("matchmaking", "/matchmaking/status", mp_reqs::Status{world, character_id});
         if (status.error == 0)
         {
             if (ticket.has_value())
@@ -319,9 +311,7 @@ async::task<void> matchmaker::reconcile()
     {
         if (stale_pending && this->_pending_match_id == pending)
         {
-            fb::logger::warn("matchmaking dropped stale pending match {} of character {}",
-                             pending.value(),
-                             character_id);
+            fb::logger::warn("matchmaking dropped stale pending match {} of character {}", pending.value(), character_id);
             this->clear_pending_match_id();
         }
 
@@ -333,10 +323,7 @@ async::task<void> matchmaker::reconcile()
     if (ticket_now != ticket_was || this->_pending_match_id != pending || this->_enqueuing)
         co_return;
 
-    fb::logger::warn("matchmaking dropped stale local state of character {} (ticket: {}, pending match: {})",
-                     character_id,
-                     ticket_was.value_or(0),
-                     pending.value_or(0));
+    fb::logger::warn("matchmaking dropped stale local state of character {} (ticket: {}, pending match: {})", character_id, ticket_was.value_or(0), pending.value_or(0));
 
     this->clear_pending_match_id();
     this->clear_ticket();
@@ -361,15 +348,11 @@ async::task<std::optional<std::string>> matchmaker::request_dequeue(ticket_state
     auto error        = std::optional<std::string>{};
     try
     {
-        auto&& resp = co_await this->owner.server.http.post(
-            "matchmaking",
-            "/matchmaking/dequeue",
-            mp_reqs::Dequeue{ticket.match_type, ticket.ticket_id, world, character_id});
+        auto&& resp = co_await this->owner.server.http.post("matchmaking", "/matchmaking/dequeue", mp_reqs::Dequeue{ticket.match_type, ticket.ticket_id, world, character_id});
 
         auto code = static_cast<fb::model::enum_value::ERROR_CODE>(resp.error);
         // The service already dropped the ticket (leftover cleanup or a teammate's dequeue), which is the goal.
-        if (code != fb::model::enum_value::ERROR_CODE::NONE &&
-            code != fb::model::enum_value::ERROR_CODE::MATCHMAKING_REGISTRY_NOT_FOUND)
+        if (code != fb::model::enum_value::ERROR_CODE::NONE && code != fb::model::enum_value::ERROR_CODE::MATCHMAKING_REGISTRY_NOT_FOUND)
             error = matchmaking_error_message(code);
     }
     catch (const fb::http_error& e)
@@ -458,9 +441,7 @@ async::task<void> matchmaker::confirm(uint64_t match_id)
     auto error = std::optional<std::string>{};
     try
     {
-        auto&& resp = co_await this->owner.server.http.post("matchmaking",
-                                                            "/matchmaking/confirm",
-                                                            mp_reqs::Confirm{match_id, world, character_id});
+        auto&& resp = co_await this->owner.server.http.post("matchmaking", "/matchmaking/confirm", mp_reqs::Confirm{match_id, world, character_id});
         if (resp.error != 0)
             error = enum_tostring(static_cast<fb::model::enum_value::ERROR_CODE>(resp.error));
     }
@@ -499,13 +480,9 @@ async::task<bool> matchmaker::on_proposed(uint64_t match_id, uint64_t ticket_id)
         this->clear_pending_match_id_if(match_id);
         try
         {
-            auto&& resp = co_await this->owner.server.http.post("matchmaking",
-                                                                "/matchmaking/decline",
-                                                                mp_reqs::Decline{match_id, world, character_id});
+            auto&& resp = co_await this->owner.server.http.post("matchmaking", "/matchmaking/decline", mp_reqs::Decline{match_id, world, character_id});
             if (resp.error != 0)
-                fb::logger::warn("matchmaking decline failed for character {}: {}",
-                                 character_id,
-                                 enum_tostring(static_cast<fb::model::enum_value::ERROR_CODE>(resp.error)));
+                fb::logger::warn("matchmaking decline failed for character {}: {}", character_id, enum_tostring(static_cast<fb::model::enum_value::ERROR_CODE>(resp.error)));
         }
         catch (const std::exception& e)
         {
@@ -516,11 +493,7 @@ async::task<bool> matchmaker::on_proposed(uint64_t match_id, uint64_t ticket_id)
     }
     else if (current.has_value() && current.value() != ticket_id)
     {
-        fb::logger::warn("matchmaking_proposed ignored match {} for ticket {} of character {} holding ticket {}",
-                         match_id,
-                         ticket_id,
-                         this->owner.id,
-                         current.value());
+        fb::logger::warn("matchmaking_proposed ignored match {} for ticket {} of character {} holding ticket {}", match_id, ticket_id, this->owner.id, current.value());
         co_return false;
     }
     else
@@ -545,9 +518,7 @@ async::task<void> matchmaker::decline(uint64_t match_id)
     auto error = std::optional<std::string>{};
     try
     {
-        auto&& resp = co_await this->owner.server.http.post("matchmaking",
-                                                            "/matchmaking/decline",
-                                                            mp_reqs::Decline{match_id, world, character_id});
+        auto&& resp = co_await this->owner.server.http.post("matchmaking", "/matchmaking/decline", mp_reqs::Decline{match_id, world, character_id});
         if (resp.error != 0)
             error = enum_tostring(static_cast<fb::model::enum_value::ERROR_CODE>(resp.error));
     }
@@ -659,9 +630,7 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
     }
 
     if (members.size() > matchmaking_config.member_count)
-        throw std::runtime_error(std::format("이 매치는 {}명까지 참가할 수 있습니다. (현재 그룹 {}명)",
-                                             matchmaking_config.member_count,
-                                             members.size()));
+        throw std::runtime_error(std::format("이 매치는 {}명까지 참가할 수 있습니다. (현재 그룹 {}명)", matchmaking_config.member_count, members.size()));
 
     for (auto& ch : participants)
     {
@@ -687,8 +656,7 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
         auto http_error = std::optional<std::exception_ptr>{};
         try
         {
-            resp =
-                co_await server.http.post("matchmaking", "/matchmaking/enqueue", mp_reqs::Enqueue{match_type, members});
+            resp = co_await server.http.post("matchmaking", "/matchmaking/enqueue", mp_reqs::Enqueue{match_type, members});
         }
         catch (const fb::http_error& e)
         {
@@ -735,9 +703,7 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
     {
         try
         {
-            std::ignore = co_await server.http.post("matchmaking",
-                                                    "/matchmaking/dequeue",
-                                                    mp_reqs::Dequeue{match_type, ticket_id, world, character_id});
+            std::ignore = co_await server.http.post("matchmaking", "/matchmaking/dequeue", mp_reqs::Dequeue{match_type, ticket_id, world, character_id});
         }
         catch (const std::exception& e)
         {

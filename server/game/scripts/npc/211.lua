@@ -91,8 +91,7 @@ return {
 
         if step >= 1 and step <= 5 then
             local t = tiers[step]
-            local code = me:exchange(
-                { ['item'] = { [t.item] = t.count } },
+            local code = me:exchange({ ['item'] = { [t.item] = t.count } },
                 { ['money'] = t.money }
             )
             if code == enum.exchange_result.LACK_COST then
@@ -145,8 +144,7 @@ return {
                 end
                 return
             end
-            local code2 = me:exchange(
-                { ['item'] = { ['녹산소괴의뿔'] = 30 } },
+            local code2 = me:exchange({ ['item'] = { ['녹산소괴의뿔'] = 30 } },
                 { ['money'] = 30000 }
             )
             if code2 == enum.exchange_result.LACK_COST then
@@ -173,8 +171,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local code3 = me:exchange(
-                { ['item'] = { ['산소괴왕의뿔'] = 1 } },
+            local code3 = me:exchange({ ['item'] = { ['산소괴왕의뿔'] = 1 } },
                 { ['item'] = { ['흑영패도'] = 1 } }
             )
             if code3 == enum.exchange_result.LACK_COST then

@@ -103,12 +103,13 @@ function M.run(options)
                 table.insert(missing, string.format("%s=%d", name, count))
             end
             table.sort(missing)
-            log("debug", string.format(
-                "[sim:world] %s lv%d ground=%s map=%d time=%.0fs died=%s left=%s kills=%d exp=%d swings=%d hits=%d taken=%d decisions=%d tasks=%s idle=%s unsupported=%s",
-                result.class, result.level, tostring(result.ground), result.map, result.time / 1000,
-                tostring(result.died), tostring(result.departed), result.kills, result.exp, result.swings, result.hits,
-                result.taken, result.decisions, table.concat(tasks, ","), table.concat(idle, ","),
-                table.concat(missing, ",")))
+            log("debug",
+                string.format(
+                    "[sim:world] %s lv%d ground=%s map=%d time=%.0fs died=%s left=%s kills=%d exp=%d swings=%d hits=%d taken=%d decisions=%d tasks=%s idle=%s unsupported=%s",
+                    result.class, result.level, tostring(result.ground), result.map, result.time / 1000,
+                    tostring(result.died), tostring(result.departed), result.kills, result.exp, result.swings, result.hits,
+                    result.taken, result.decisions, table.concat(tasks, ","), table.concat(idle, ","),
+                    table.concat(missing, ",")))
             if options.record ~= nil then
                 options.record({
                     class = result.class,
@@ -200,8 +201,7 @@ local function dressed(records, name, money, mind, named)
     local base = nil
     local class = CLASSES[spec.class]
     for _, record in ipairs(records) do
-        if record.snap.self.class == class and (base == nil or
-                math.abs(record.snap.self.level - spec.level) < math.abs(base.self.level - spec.level)) then
+        if record.snap.self.class == class and (base == nil or math.abs(record.snap.self.level - spec.level) < math.abs(base.self.level - spec.level)) then
             base = record.snap
         end
     end
@@ -250,8 +250,7 @@ local function find(records, want, taken, mind)
     local best = nil
     for index, record in ipairs(records) do
         local snap = record.snap
-        if taken[index] == nil and snap.self.class == want.class and snap.self.level >= want.low and
-            snap.self.level <= want.high and knows(snap, want.spells) and lacks(snap, want.without) then
+        if taken[index] == nil and snap.self.class == want.class and snap.self.level >= want.low and snap.self.level <= want.high and knows(snap, want.spells) and lacks(snap, want.without) then
             if want.armed ~= true then
                 taken[index] = true
                 return snap
@@ -273,8 +272,8 @@ local function summary(result)
         { "idle", result.idle } }) do
         local entries = {}
         for name, value in pairs(group[2] or {}) do
-            table.insert(entries, string.format("%s=%s", name, type(value) == "number" and
-                (group[1] == "idle" and string.format("%.0fs", value / 1000) or tostring(value)) or tostring(value)))
+            table.insert(entries,
+                string.format("%s=%s", name, type(value) == "number" and (group[1] == "idle" and string.format("%.0fs", value / 1000) or tostring(value)) or tostring(value)))
         end
         table.sort(entries)
         table.insert(parts, group[1] .. "=" .. table.concat(entries, ","))
@@ -299,8 +298,7 @@ function M.teams(options)
         local missing  = nil
         local named    = {}
         for _, want in ipairs(team.members) do
-            local snap = want.profile ~= nil and dressed(data.records, want.profile, want.money or 100000, mind, named) or
-                find(data.records, want, taken, mind)
+            local snap = want.profile ~= nil and dressed(data.records, want.profile, want.money or 100000, mind, named) or find(data.records, want, taken, mind)
             if snap == nil then
                 missing = want.class
                 break
@@ -346,8 +344,7 @@ function M.teams(options)
         if missing ~= nil then
             log("warn", string.format("[sim:team] %s no profile for %s", team.name, missing))
         else
-            local settings   = setmetatable(
-                { seed = index + (options.seed_base or 0) * 100, output = output, scene = team.name, drops = team.drops },
+            local settings   = setmetatable({ seed = index + (options.seed_base or 0) * 100, output = output, scene = team.name, drops = team.drops },
                 { __index = options })
             local ok, result = xpcall(driver.team, debug.traceback, mind, profiles, settings, team.ground)
             if ok == false then
@@ -358,14 +355,13 @@ function M.teams(options)
                 end
                 if options.scenes ~= nil then
                     local file = io.open(options.scenes, "a")
-                    file:write(
-                        require("sim.world.json").encode({
-                            rule = "team_error",
-                            scene = team.name,
-                            seed = options.seed_base,
-                            t = 0,
-                            error = tostring(result)
-                        }), "\n")
+                    file:write(require("sim.world.json").encode({
+                        rule = "team_error",
+                        scene = team.name,
+                        seed = options.seed_base,
+                        t = 0,
+                        error = tostring(result)
+                    }), "\n")
                     file:close()
                 end
             elseif result.skipped ~= nil then

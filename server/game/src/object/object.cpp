@@ -45,10 +45,7 @@ object::object(fb::game::server& server, const fb::model::object& model, const i
 }
 
 object::object(const object& right) :
-    object(
-        right.server,
-        right.model(),
-        initial_params{.id = right._oid, .position = right._position, .direction = right._direction, .map = right._map})
+    object(right.server, right.model(), initial_params{.id = right._oid, .position = right._position, .direction = right._direction, .map = right._map})
 { }
 
 object::~object()
@@ -256,8 +253,7 @@ bool object::position(uint16_t x, uint16_t y, bool refresh)
     return true;
 }
 
-void object::show_sight_changes(const fb::model::area<uint16_t>&    before,
-                                std::optional<fb::model::point16_t> near_before)
+void object::show_sight_changes(const fb::model::area<uint16_t>& before, std::optional<fb::model::point16_t> near_before)
 {
     if (this->_map == nullptr)
         return;
@@ -372,9 +368,7 @@ async::task<void> object::invoke_map_character_hook(const fb::model::map& map_mo
     std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<object>(), 1);
 }
 
-async::task<std::optional<std::vector<fb::lua::value>>> object::script(std::string                 path,
-                                                                       std::string                 func,
-                                                                       std::vector<fb::lua::value> args)
+async::task<std::optional<std::vector<fb::lua::value>>> object::script(std::string path, std::string func, std::vector<fb::lua::value> args)
 {
     if (path.starts_with("scripts/") == false)
         path = std::format("scripts/{}", path);
@@ -397,9 +391,7 @@ async::task<std::optional<std::vector<fb::lua::value>>> object::script(std::stri
         arg.push(*lua);
     }
 
-    co_return co_await fb::lua::call(std::move(lua),
-                                     this->weak_from_this_as<object>(),
-                                     static_cast<int>(args.size()) + 1);
+    co_return co_await fb::lua::call(std::move(lua), this->weak_from_this_as<object>(), static_cast<int>(args.size()) + 1);
 }
 
 void object::update_sector()
@@ -478,10 +470,7 @@ fb::model::area<uint16_t> object::sight_area(const fb::model::point16_t& positio
         end.y   = std::max(int32_t(0), int32_t(position.y + map::HALF_SCREEN_HEIGHT + 1));
     }
 
-    return fb::model::area<uint16_t>(static_cast<uint16_t>(begin.x),
-                                     static_cast<uint16_t>(begin.y),
-                                     static_cast<uint16_t>(end.x) + 1,
-                                     static_cast<uint16_t>(end.y) + 1);
+    return fb::model::area<uint16_t>(static_cast<uint16_t>(begin.x), static_cast<uint16_t>(begin.y), static_cast<uint16_t>(end.x) + 1, static_cast<uint16_t>(end.y) + 1);
 }
 
 fb::model::area<uint16_t> object::sight_area() const
@@ -884,8 +873,7 @@ double object::distance(const object& right) const
 
 uint32_t object::distance_sqrt(const object& right) const
 {
-    return (uint32_t)std::pow(this->_position.x - right._position.x, 2) +
-           (uint32_t)std::pow(this->_position.y - right._position.y, 2);
+    return (uint32_t)std::pow(this->_position.x - right._position.x, 2) + (uint32_t)std::pow(this->_position.y - right._position.y, 2);
 }
 
 bool object::condition(const std::vector<fb::model::dsl>& conditions) const

@@ -4,8 +4,7 @@ local protocol = require("integration.protocol")
 local M = {}
 
 function M.run_chat_step(bot, command, pass_prefix, fail_prefix)
-    log(
-        "debug",
+    log("debug",
         string.format("run_chat_step: bot=%s command=%q pass=%q fail=%q", bot:name(), command, pass_prefix, fail_prefix)
     )
 
@@ -26,10 +25,8 @@ function M.run_chat_step(bot, command, pass_prefix, fail_prefix)
             end
             local pass_match = string.find(text, pass_prefix, 1, true) ~= nil
             local fail_match = string.find(text, fail_prefix, 1, true) ~= nil
-            log(
-                "debug",
-                string.format(
-                    "chat validator: text=%q pass_match=%s fail_match=%s",
+            log("debug",
+                string.format("chat validator: text=%q pass_match=%s fail_match=%s",
                     text,
                     tostring(pass_match),
                     tostring(fail_match)
@@ -43,10 +40,8 @@ function M.run_chat_step(bot, command, pass_prefix, fail_prefix)
             if attempt == attempts then
                 level = "fatal"
             end
-            log(
-                level,
-                string.format(
-                    "run_chat_step: no chat response bot=%s attempt=%d/%d command=%q",
+            log(level,
+                string.format("run_chat_step: no chat response bot=%s attempt=%d/%d command=%q",
                     bot:name(),
                     attempt,
                     attempts,
@@ -60,10 +55,8 @@ function M.run_chat_step(bot, command, pass_prefix, fail_prefix)
             end
         else
             local pass = string.find(packet.text or "", pass_prefix, 1, true) ~= nil
-            log(
-                "debug",
-                string.format(
-                    "run_chat_step result: bot=%s pass=%s text=%q",
+            log("debug",
+                string.format("run_chat_step result: bot=%s pass=%s text=%q",
                     bot:name(),
                     tostring(pass),
                     packet.text or ""

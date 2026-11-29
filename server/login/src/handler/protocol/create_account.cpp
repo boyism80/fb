@@ -50,10 +50,7 @@ async::task<bool> create_account<V>::handle(fb::socket<fb::login::session>& sess
             session_data->name.clear();
             try
             {
-                std::ignore =
-                    co_await this->server.http.post("internal",
-                                                    "/account/release-name",
-                                                    internal_reqs::ReserveName{world, "", previous_uid.value()});
+                std::ignore = co_await this->server.http.post("internal", "/account/release-name", internal_reqs::ReserveName{world, "", previous_uid.value()});
             }
             catch (std::exception& e)
             {
@@ -61,8 +58,7 @@ async::task<bool> create_account<V>::handle(fb::socket<fb::login::session>& sess
             }
         }
 
-        auto&& response1 =
-            co_await this->server.http.post("internal", "/account/reserve", internal_reqs::ReserveName{world, name, 0});
+        auto&& response1 = co_await this->server.http.post("internal", "/account/reserve", internal_reqs::ReserveName{world, name, 0});
 
         if (response1.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_ALREADY_EXISTS));
@@ -73,29 +69,28 @@ async::task<bool> create_account<V>::handle(fb::socket<fb::login::session>& sess
         static thread_local auto gen  = std::mt19937{std::random_device{}()};
         auto                     dist = std::uniform_int_distribution<uint32_t>{0, 0xFFFFFFFF};
 
-        auto   i        = dist(gen) % config<>("init:position").size();
-        auto   init_x   = static_cast<uint16_t>(config<>("init:position")[i]["x"].asUInt());
-        auto   init_y   = static_cast<uint16_t>(config<>("init:position")[i]["y"].asUInt());
-        auto   admin    = fb::config<bool>("admin_mode");
-        auto   hp_base  = fb::config<uint32_t>("init:hp:base");
-        auto   hp_range = std::min(hp_base, fb::config<uint32_t>("init:hp:range"));
-        auto   mp_base  = fb::config<uint32_t>("init:mp:base");
-        auto   mp_range = std::min(mp_base, fb::config<uint32_t>("init:mp:range"));
-        auto&& response2 =
-            co_await this->server.http.post("internal",
-                                            "/account/init",
-                                            internal_reqs::InitCharacter{
-                                                world,
-                                                uid,
-                                                name,
-                                                pw,
-                                                hp_base - hp_range + dist(gen) % (hp_range * 2 + 1),    // hp
-                                                mp_base - mp_range + dist(gen) % (mp_range * 2 + 1),    // mp
-                                                fb::config<uint16_t>("init:map"),                       // map
-                                                init_x,                                                 // position_x
-                                                init_y,                                                 // position_y
-                                                static_cast<uint8_t>(admin ? ROLE::ADMIN : ROLE::USER), // admin
-                                            });
+        auto   i         = dist(gen) % config<>("init:position").size();
+        auto   init_x    = static_cast<uint16_t>(config<>("init:position")[i]["x"].asUInt());
+        auto   init_y    = static_cast<uint16_t>(config<>("init:position")[i]["y"].asUInt());
+        auto   admin     = fb::config<bool>("admin_mode");
+        auto   hp_base   = fb::config<uint32_t>("init:hp:base");
+        auto   hp_range  = std::min(hp_base, fb::config<uint32_t>("init:hp:range"));
+        auto   mp_base   = fb::config<uint32_t>("init:mp:base");
+        auto   mp_range  = std::min(mp_base, fb::config<uint32_t>("init:mp:range"));
+        auto&& response2 = co_await this->server.http.post("internal",
+                                                           "/account/init",
+                                                           internal_reqs::InitCharacter{
+                                                               world,
+                                                               uid,
+                                                               name,
+                                                               pw,
+                                                               hp_base - hp_range + dist(gen) % (hp_range * 2 + 1),    // hp
+                                                               mp_base - mp_range + dist(gen) % (mp_range * 2 + 1),    // mp
+                                                               fb::config<uint16_t>("init:map"),                       // map
+                                                               init_x,                                                 // position_x
+                                                               init_y,                                                 // position_y
+                                                               static_cast<uint8_t>(admin ? ROLE::ADMIN : ROLE::USER), // admin
+                                                           });
 
         if (response2.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_ALREADY_EXISTS));

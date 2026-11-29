@@ -31,8 +31,7 @@ end
 local function fits(snap, facts, found)
     found.action = found.action or found.task.propose(snap, facts)
     local action = found.action
-    return action ~= nil and
-        (action.kind ~= ACTION.MOVE or (found.name == "LOOT" and traffic.underway(snap, facts) == false)) and
+    return action ~= nil and (action.kind ~= ACTION.MOVE or (found.name == "LOOT" and traffic.underway(snap, facts) == false)) and
         (snap.gap.casting == false or combat.casting(action) == false)
 end
 

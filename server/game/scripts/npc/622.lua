@@ -72,9 +72,7 @@ return {
                 return
             end
             d = me:dialog(npc,
-                "그렇군... [" ..
-                r.main ..
-                "]과 [" .. other .. "]으로 [" .. r.product .. "]를 만들어 보겠소. 다만 성공 확률은 삼할이 채 되지 않으니 실패하더라도 양해해 주시오...",
+                "그렇군... [" .. r.main .. "]과 [" .. other .. "]으로 [" .. r.product .. "]를 만들어 보겠소. 다만 성공 확률은 삼할이 채 되지 않으니 실패하더라도 양해해 주시오...",
                 { prev = false, next = false })
             if d == DIALOG_RESULT.QUIT then
                 return

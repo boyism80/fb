@@ -59,8 +59,7 @@ local function mixed(choices, field, regen, rate, recovered)
     local total = best
     for _, choice in ipairs(choices) do
         if (choice.delay or 0) > 0 then
-            total = total + math.max(0, sustained(choice, field, regen, rate, recovered) -
-                each * math.min(rate, 1 / choice.delay))
+            total = total + math.max(0, sustained(choice, field, regen, rate, recovered) - each * math.min(rate, 1 / choice.delay))
         end
     end
     return total
@@ -98,10 +97,8 @@ local function supplies(snap)
     for name, count in pairs(bag.usable(snap)) do
         local effect = items[name]
         if effect ~= nil then
-            local hp = effect.hp_full and snap.self.max_hp or
-                (effect.hp_ratio or 0) * snap.self.max_hp + (effect.hp or 0)
-            local mp = effect.mp_full and (snap.self.max_mp or 0) or
-                (effect.mp_ratio or 0) * (snap.self.max_mp or 0) + (effect.mp or 0)
+            local hp = effect.hp_full and snap.self.max_hp or (effect.hp_ratio or 0) * snap.self.max_hp + (effect.hp or 0)
+            local mp = effect.mp_full and (snap.self.max_mp or 0) or (effect.mp_ratio or 0) * (snap.self.max_mp or 0) + (effect.mp or 0)
             result.hp = result.hp + math.max(0, hp) * count
             result.mp = result.mp + math.max(0, mp) * count
         end
@@ -365,8 +362,7 @@ function M.capability(snap, query, extra)
     local opener = strongest(options.strike, "damage", function()
         return true
     end)
-    local nuke   = single ~= nil and single.mp > 0 and math.floor((snap.self.mp or 0) / single.mp) * single.damage or
-        0
+    local nuke   = single ~= nil and single.mp > 0 and math.floor((snap.self.mp or 0) / single.mp) * single.damage or 0
     local guard  = fight.mitigate(100, snap.self.phydef or 0, 0) / 100
 
     return {
@@ -420,8 +416,7 @@ function M.expected(snap, query, mob, healed)
             table.insert(attacks, choice)
         end
     end
-    return fight.strike(snap, query, mob) * 1000 / combat.swing +
-        mixed(attacks, "damage", mana, 1000 / fight.cast(snap), blood)
+    return fight.strike(snap, query, mob) * 1000 / combat.swing + mixed(attacks, "damage", mana, 1000 / fight.cast(snap), blood)
 end
 
 -- A bot fights from a mob's side when nothing it does from afar outdoes its blow there, a heal on a crewmate counted

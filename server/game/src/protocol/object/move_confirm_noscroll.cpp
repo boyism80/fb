@@ -7,20 +7,14 @@ using namespace fb::model;
 namespace fb::protocol::game::response {
 
 #ifndef BOT
-move_confirm_noscroll::move_confirm_noscroll(DIRECTION              direction,
-                                             const point<uint16_t>& position,
-                                             const point<uint16_t>& viewport,
-                                             uint8_t                walk_queue_slot) :
+move_confirm_noscroll::move_confirm_noscroll(DIRECTION direction, const point<uint16_t>& position, const point<uint16_t>& viewport, uint8_t walk_queue_slot) :
     direction(direction),
     position(position),
     viewport(viewport),
     walk_queue_slot(walk_queue_slot)
 { }
 
-move_confirm_noscroll::move_confirm_noscroll(const fb::game::object& object,
-                                             const point<uint16_t>&  position,
-                                             const point<uint16_t>&  viewport,
-                                             uint8_t                 walk_queue_slot) :
+move_confirm_noscroll::move_confirm_noscroll(const fb::game::object& object, const point<uint16_t>& position, const point<uint16_t>& viewport, uint8_t walk_queue_slot) :
     move_confirm_noscroll(object.direction(), position, viewport, walk_queue_slot)
 { }
 

@@ -33,8 +33,7 @@ return {
                     return
                 end
 
-                local code = me:exchange(
-                    { ['money'] = TICKET_PRICE },
+                local code = me:exchange({ ['money'] = TICKET_PRICE },
                     { ['item'] = { ['부여-일본쾌속승선권'] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
@@ -79,8 +78,7 @@ return {
                         return
                     end
 
-                    local code = me:exchange(
-                        { ['money'] = TICKET_PRICE },
+                    local code = me:exchange({ ['money'] = TICKET_PRICE },
                         { ['item'] = { ['노란비서'] = 1, ['부여-일본쾌속승선권'] = 1 } }
                     )
                     if code == enum.exchange_result.LACK_COST then

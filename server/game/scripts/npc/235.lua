@@ -35,8 +35,7 @@ local function bokgeon_sell_doll(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = { ['청자다람쥐인형'] = 1 } },
+        local code = me:exchange({ ['item'] = { ['청자다람쥐인형'] = 1 } },
             { ['money'] = 100000 }
         )
         if code == enum.exchange_result.LACK_COST then
@@ -138,8 +137,7 @@ local function bokgeon_find_toys(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = materials },
+        local code = me:exchange({ ['item'] = materials },
             { ['item'] = { ['팔과탕'] = 10 } }
         )
         if code == enum.exchange_result.LACK_COST then

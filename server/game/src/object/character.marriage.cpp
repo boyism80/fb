@@ -104,10 +104,7 @@ async::task<std::optional<std::string>> character::marriage::marry(std::shared_p
             auto refused = std::optional<uint32_t>{};
             try
             {
-                auto resp =
-                    co_await server.http.post("internal",
-                                              "/marriage/marry",
-                                              internal_reqs::Marry{me->world(), me->id, target->id, now.to_string()});
+                auto resp = co_await server.http.post("internal", "/marriage/marry", internal_reqs::Marry{me->world(), me->id, target->id, now.to_string()});
                 if (resp.error != static_cast<uint32_t>(ERROR_CODE::NONE))
                     refused = resp.error;
             }
@@ -208,10 +205,7 @@ async::task<std::optional<std::string>> character::marriage::divorce()
             auto refused = std::optional<uint32_t>{};
             try
             {
-                auto resp = co_await server.http.post(
-                    "internal",
-                    "/marriage/divorce",
-                    internal_reqs::Divorce{me->world(), me->id, spouse_id, after.to_string()});
+                auto resp = co_await server.http.post("internal", "/marriage/divorce", internal_reqs::Divorce{me->world(), me->id, spouse_id, after.to_string()});
                 if (resp.error != static_cast<uint32_t>(ERROR_CODE::NONE))
                     refused = resp.error;
             }
@@ -229,14 +223,13 @@ async::task<std::optional<std::string>> character::marriage::divorce()
                 this->_divorce_count--;
                 me->update_internal();
 
-                std::ignore =
-                    co_await spouse_address.enter([spouse_after, id = me->id, name = me->name()](character& other) {
-                        other.marriage._spouse_id        = id;
-                        other.marriage._spouse_name      = name;
-                        other.marriage._remarriage_after = spouse_after;
-                        other.marriage._divorce_count--;
-                        other.update_internal();
-                    });
+                std::ignore = co_await spouse_address.enter([spouse_after, id = me->id, name = me->name()](character& other) {
+                    other.marriage._spouse_id        = id;
+                    other.marriage._spouse_name      = name;
+                    other.marriage._remarriage_after = spouse_after;
+                    other.marriage._divorce_count--;
+                    other.update_internal();
+                });
 
                 error = std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), refused.value());
             }
@@ -262,18 +255,16 @@ async::task<std::optional<std::string>> character::marriage::divorce()
 
 void character::marriage::restore(const fb::protocol::internal::Marriage& row)
 {
-    this->_spouse_id   = row.spouse_id;
-    this->_spouse_name = row.spouse_name;
-    this->_remarriage_after =
-        row.remarriage_after.empty() ? this->_owner.server.now() : fb::model::datetime(row.remarriage_after);
-    this->_divorce_count = row.divorce_count;
+    this->_spouse_id        = row.spouse_id;
+    this->_spouse_name      = row.spouse_name;
+    this->_remarriage_after = row.remarriage_after.empty() ? this->_owner.server.now() : fb::model::datetime(row.remarriage_after);
+    this->_divorce_count    = row.divorce_count;
     this->_owner.update_internal();
 }
 
 async::task<std::array<std::shared_ptr<fb::async_shared_mutex>, 2>> character::marriage::lock(character& spouse)
 {
-    auto locks = this->_owner.id < spouse.id ? std::array{this->_write_lock, spouse.marriage._write_lock}
-                                             : std::array{spouse.marriage._write_lock, this->_write_lock};
+    auto locks = this->_owner.id < spouse.id ? std::array{this->_write_lock, spouse.marriage._write_lock} : std::array{spouse.marriage._write_lock, this->_write_lock};
     for (auto& x : locks)
     {
         co_await x->lock();

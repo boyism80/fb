@@ -123,8 +123,7 @@ return {
         for i = 1, 24 do
             cost_items[DOTOL_NAMES[i]] = 1
         end
-        local code = me:exchange(
-            { ['item'] = cost_items },
+        local code = me:exchange({ ['item'] = cost_items },
             { ['item'] = { ["칠지도"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

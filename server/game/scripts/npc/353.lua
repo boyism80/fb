@@ -141,8 +141,7 @@ local function run_hand_in(me, npc)
     end
 
     if sel == 4 then
-        local code = me:exchange(
-            { ['item'] = { ["벌레쫓는부적"] = 2 } },
+        local code = me:exchange({ ['item'] = { ["벌레쫓는부적"] = 2 } },
             { ['item'] = { ["중화절부적"] = 1, ["세시마을비서"] = 10 } }
         )
         if code == enum.exchange_result.LACK_COST then

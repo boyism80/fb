@@ -37,7 +37,7 @@ public:
 
 private:
     static system_storage_box from_system_storage_dto(const fb::protocol::internal::SystemStorageBox& dto);
-    static void prune_expired_boxes(std::vector<system_storage_box>& boxes, const fb::model::datetime& now);
+    static void               prune_expired_boxes(std::vector<system_storage_box>& boxes, const fb::model::datetime& now);
     fb::async_generator<void> distribute_coroutine();
 
     std::vector<system_storage_box> _pending_boxes;

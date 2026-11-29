@@ -37,8 +37,7 @@ end
 local function find(records, want, taken)
     for index, record in ipairs(records) do
         local snap = record.snap
-        if taken[index] == nil and snap.self.class == want.class and snap.self.level >= want.low and
-            snap.self.level <= want.high and knows(snap, want.spells) then
+        if taken[index] == nil and snap.self.class == want.class and snap.self.level >= want.low and snap.self.level <= want.high and knows(snap, want.spells) then
             taken[index] = true
             return snap
         end
@@ -51,8 +50,7 @@ local function sample(records, class, low, high)
     local mid  = (low + high) / 2
     for _, record in ipairs(records) do
         local snap = record.snap
-        if snap.self.class == class and snap.self.level >= low and snap.self.level <= high and
-            (best == nil or math.abs(snap.self.level - mid) < math.abs(best.self.level - mid)) then
+        if snap.self.class == class and snap.self.level >= low and snap.self.level <= high and (best == nil or math.abs(snap.self.level - mid) < math.abs(best.self.level - mid)) then
             best = snap
         end
     end
@@ -91,8 +89,7 @@ function M.survey(options)
                     snap.self.grouping  = true
                     other.self.grouping = true
                     local plan, front   = ground.party({ snap, other }, facts.bind(mind, snap))
-                    duo                 = describe(plan) ..
-                        " front=" .. tostring(front) .. " mate=lv" .. other.self.level
+                    duo                 = describe(plan) .. " front=" .. tostring(front) .. " mate=lv" .. other.self.level
                 end
                 log("debug",
                     string.format("[sim:survey] %s lv%d hp=%d mp=%d solo=%s | top=%s | duo=%s", class, snap.self.level,
@@ -114,8 +111,7 @@ function M.survey(options)
             end
             if known then
                 shown = shown + 1
-                local clone = {}; for k, v in pairs(snap) do clone[k] = v end; clone.spells = fewer; local prepared =
-                    driver.prepare(clone, {})
+                local clone = {}; for k, v in pairs(snap) do clone[k] = v end; clone.spells = fewer; local prepared = driver.prepare(clone, {})
                 prepared.spells = fewer
                 local bound     = facts.bind(mind, prepared)
                 local taught    = { table.unpack(fewer) }
@@ -137,8 +133,7 @@ function M.survey(options)
                     local o0  = combat.outcome(plain, bound, mob)
                     local o1  = combat.outcome(learnt, bound, mob)
                     log("debug",
-                        string.format(
-                            "[sim:survey:learn]   %s hp=%d time %.0f -> %.0f taken %.0f -> %.0f spent %.0f -> %.0f", mob
+                        string.format("[sim:survey:learn]   %s hp=%d time %.0f -> %.0f taken %.0f -> %.0f spent %.0f -> %.0f", mob
                             .name, mob.hp, o0.time, o1.time, o0.taken, o1.taken, o0.spent or 0, o1.spent or 0))
                 end
             end
@@ -187,8 +182,7 @@ local function inspect_floor(tag, mind, lead, others, bundle)
     local floor  = bundle.floors[1]
     local result = ground.evaluate(rested, bound, floor, ability, crew)
     log("debug",
-        string.format(
-            "[sim:gate] %s %s lv%d hp=%d mp=%d def=%d crewheal=%.0f %s safe=%s rate=%.0f margin=%.2f crowd=%.2f need=%.0f drain=%.1f",
+        string.format("[sim:gate] %s %s lv%d hp=%d mp=%d def=%d crewheal=%.0f %s safe=%s rate=%.0f margin=%.2f crowd=%.2f need=%.0f drain=%.1f",
             tag, lead.self.class,
             lead.self.level, rested.self.max_hp, rested.self.max_mp or 0, rested.self.phydef or 0,
             crew ~= nil and crew.heal or 0, bundle.name, tostring(result.safe), result.rate,
@@ -200,8 +194,7 @@ local function inspect_floor(tag, mind, lead, others, bundle)
             context.crowd = { extra = result.crowd or 0, pressure = 0 }
             local fought  = survival.fight(rested, bound, mob, context)
             log("debug",
-                string.format(
-                    "[sim:gate]    %s x%d %s dmg=%d hp=%d time=%.0f taken=%.0f healed=%.0f ending=%.0f burst=%.0f deadly=%s support=%.0f share=%.2f",
+                string.format("[sim:gate]    %s x%d %s dmg=%d hp=%d time=%.0f taken=%.0f healed=%.0f ending=%.0f burst=%.0f deadly=%s support=%.0f share=%.2f",
                     mob.name, entry.count, mob.attack,
                     mob.damage or 0, mob.hp or 0, fought.time, fought.taken, fought.healed, fought.ending,
                     ground.burst(rested, mob, { extra = result.crowd or 0 }),
@@ -297,8 +290,7 @@ function M.run(options)
                 local source = floor(map)
                 if source ~= nil then
                     local result = ground.evaluate(rested, bound, source, ability, crew)
-                    log("debug", string.format(
-                        "[sim:probe]   map=%d safe=%s rate=%.1f kills=%.4f deaths=%.6f margin=%.2f wear=%.1f crowd=%.2f need=%.0f",
+                    log("debug", string.format("[sim:probe]   map=%d safe=%s rate=%.1f kills=%.4f deaths=%.6f margin=%.2f wear=%.1f crowd=%.2f need=%.0f",
                         map, tostring(result.safe), result.rate, result.kills, result.deaths, result.margin, result.wear,
                         result.crowd or 0, result.need))
                     for _, entry in ipairs(source.mobs) do
@@ -306,8 +298,7 @@ function M.run(options)
                         if mob ~= nil then
                             local context = escort.context(rested, bound, mob, crew, source.density, ability.refill.hp)
                             local fought  = survival.fight(rested, bound, mob, context)
-                            log("debug", string.format(
-                                "[sim:probe]     %s x%d %s time=%.0f taken=%.0f healed=%.0f ending=%.0f p_die=%.4f aid=%.3f speed=%.6f deadly=%s burst=%.0f",
+                            log("debug", string.format("[sim:probe]     %s x%d %s time=%.0f taken=%.0f healed=%.0f ending=%.0f p_die=%.4f aid=%.3f speed=%.6f deadly=%s burst=%.0f",
                                 mob.name, entry.count, mob.attack, fought.time, fought.taken, fought.healed,
                                 fought.ending, fought.p_die,
                                 context.aid or 0, context.speed or 0, tostring(danger.deadly(rested, bound, mob, false)),

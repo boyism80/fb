@@ -118,20 +118,17 @@ public:
     template <template <fb::protocol::CLIENT_VERSION> class ProtocolType, typename... Args>
     std::shared_ptr<fb::protocol::header> make(Args&&... args) const
     {
-        return fb::protocol::visit_client_version(
-            this->client_version(),
-            [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
-                return std::make_shared<ProtocolType<V>>(std::forward<Args>(args)...);
-            });
+        return fb::protocol::visit_client_version(this->client_version(), [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
+            return std::make_shared<ProtocolType<V>>(std::forward<Args>(args)...);
+        });
     }
 
     template <template <fb::protocol::CLIENT_VERSION> class ProtocolType, typename Fn>
     decltype(auto) visit(const fb::protocol::header& header, Fn&& fn) const
     {
-        return fb::protocol::visit_client_version(this->client_version(),
-                                                  [&]<fb::protocol::CLIENT_VERSION V>() -> decltype(auto) {
-                                                      return fn(static_cast<const ProtocolType<V>&>(header));
-                                                  });
+        return fb::protocol::visit_client_version(this->client_version(), [&]<fb::protocol::CLIENT_VERSION V>() -> decltype(auto) {
+            return fn(static_cast<const ProtocolType<V>&>(header));
+        });
     }
 };
 

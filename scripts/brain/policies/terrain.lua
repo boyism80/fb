@@ -102,8 +102,7 @@ function M.jammed(snap, facts)
     for _, member in ipairs(snap.party or {}) do
         local body = type(member.self) == "table" and member.self or {}
         local seen = facts.ally ~= nil and body.name ~= nil and facts.ally(body.name) or nil
-        local at   = seen ~= nil and seen.x ~= nil and seen or
-            (type(member.world) == "table" and member.world.map == world.map and member.world or nil)
+        local at   = seen ~= nil and seen.x ~= nil and seen or (type(member.world) == "table" and member.world.map == world.map and member.world or nil)
         if at ~= nil and at.x ~= nil and body.ghost ~= true then
             crew[at.x .. "," .. at.y] = true
         end
@@ -120,8 +119,7 @@ function M.jammed(snap, facts)
             local key  = x .. "," .. y
             if passed[key] == nil and crew[key] == true then
                 table.insert(queue, { x = x, y = y })
-            elseif passed[key] == nil and taken[key] == nil and (facts.floor == nil or facts.floor(world.map, x, y)) and
-                (facts.warp == nil or facts.warp(world.map, x, y) ~= true) then
+            elseif passed[key] == nil and taken[key] == nil and (facts.floor == nil or facts.floor(world.map, x, y)) and (facts.warp == nil or facts.warp(world.map, x, y) ~= true) then
                 held = false
             end
             passed[key] = true

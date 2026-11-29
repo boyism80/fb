@@ -62,8 +62,7 @@ async::task<void> click<V>::handle_f1(fb::actor::self<character> ch)
     if (fb::model::const_value::script::F1_EVENT_FUNC == "")
         co_return;
 
-    auto lua = this->server.lua.open(fb::model::const_value::script::F1_EVENT_SCRIPT,
-                                     fb::model::const_value::script::F1_EVENT_FUNC);
+    auto lua = this->server.lua.open(fb::model::const_value::script::F1_EVENT_SCRIPT, fb::model::const_value::script::F1_EVENT_FUNC);
     if (!lua)
         co_return;
 
@@ -80,8 +79,7 @@ async::task<void> click<V>::handle_f2(fb::actor::self<character> ch)
     if (fb::model::const_value::script::F2_EVENT_FUNC == "")
         co_return;
 
-    auto lua = this->server.lua.open(fb::model::const_value::script::F2_EVENT_SCRIPT,
-                                     fb::model::const_value::script::F2_EVENT_FUNC);
+    auto lua = this->server.lua.open(fb::model::const_value::script::F2_EVENT_SCRIPT, fb::model::const_value::script::F2_EVENT_FUNC);
     if (!lua)
         co_return;
 

@@ -64,15 +64,12 @@ character::character(fb::game::server& server, const initial_params& params) :
               .direction = params.direction,
               }
 }),
-    listener(server.listener), _socket(params.socket), _created_date(params.created_date),
-    _updated_date(params.updated_date), _first_login_date(params.first_login_date), _name(params.name),
-    _world(params.world), _role(params.role), _birthday(params.birthday), _hair(params.hair), _face(params.face),
-    _color(params.color), _armor_color(params.armor_color), _weapon_color(params.weapon_color),
-    _shield_color(params.shield_color), _experience(params.exp), _gender(params.gender), _state(params.state),
-    _ridable_id(params.ridable_id), _level(params.level), _class(params.class_type), _promotion(params.promotion),
-    _money(params.money), _mimicry(params.mimicry), _title(params.title), _nation(params.nation),
-    _divine_beast(params.divine_beast), _reputation(params.reputation), _super_hide(params.super_hide),
-    _last_afk_time(server.now()), id(params.id), client_version(params.client_version), ui_mode(params.ui_mode)
+    listener(server.listener), _socket(params.socket), _created_date(params.created_date), _updated_date(params.updated_date), _first_login_date(params.first_login_date),
+    _name(params.name), _world(params.world), _role(params.role), _birthday(params.birthday), _hair(params.hair), _face(params.face), _color(params.color),
+    _armor_color(params.armor_color), _weapon_color(params.weapon_color), _shield_color(params.shield_color), _experience(params.exp), _gender(params.gender), _state(params.state),
+    _ridable_id(params.ridable_id), _level(params.level), _class(params.class_type), _promotion(params.promotion), _money(params.money), _mimicry(params.mimicry),
+    _title(params.title), _nation(params.nation), _divine_beast(params.divine_beast), _reputation(params.reputation), _super_hide(params.super_hide), _last_afk_time(server.now()),
+    id(params.id), client_version(params.client_version), ui_mode(params.ui_mode)
 {
     this->_ping_state.last_ping_time = server.now();
 }
@@ -99,10 +96,7 @@ void character::restrict_super_hide()
     if (this->_state == STATE::CLOACK)
         this->state(STATE::NORMAL);
 
-    std::ignore = this->server.http.post(
-        "internal",
-        "/in-game/option",
-        internal_reqs::SetOption{this->_world, this->id, {{static_cast<uint8_t>(OPTION::SUPER_HIDE), false}}});
+    std::ignore = this->server.http.post("internal", "/in-game/option", internal_reqs::SetOption{this->_world, this->id, {{static_cast<uint8_t>(OPTION::SUPER_HIDE), false}}});
 }
 
 size_t character::send(const fb::stream& stream, bool encrypt, bool wrap)
@@ -206,9 +200,7 @@ void character::on_map_left(fb::game::map& map)
     map.on_character_leave();
 }
 
-async::task<bool> character::map(std::shared_ptr<fb::game::map>      map,
-                                 std::optional<fb::model::point16_t> position,
-                                 map_options                         options)
+async::task<bool> character::map(std::shared_ptr<fb::game::map> map, std::optional<fb::model::point16_t> position, map_options options)
 {
     if (this->_thread == nullptr)
         co_return true;
@@ -376,10 +368,7 @@ bool character::abort_login()
     return this->_login_state.compare_exchange_strong(expected, LOGIN_STATE::ABORTED);
 }
 
-async::task<transfer_result> character::transfer(fb::game::map&              map,
-                                                 const fb::model::point16_t& position,
-                                                 const transfer_option&      option,
-                                                 map_callback                before)
+async::task<transfer_result> character::transfer(fb::game::map& map, const fb::model::point16_t& position, const transfer_option& option, map_callback before)
 {
     auto self    = this->shared_from_this_as<character>();
     auto old_map = this->_map;
@@ -388,10 +377,8 @@ async::task<transfer_result> character::transfer(fb::game::map&              map
     try
     {
         auto   world = this->world();
-        auto&& resp  = co_await this->server.http.post(
-            "internal",
-            "/in-game/transfer",
-            internal_reqs::Transfer{world, internal::Service::Game, map.model().host, this->name(), false});
+        auto&& resp =
+            co_await this->server.http.post("internal", "/in-game/transfer", internal_reqs::Transfer{world, internal::Service::Game, map.model().host, this->name(), false});
 
         // Another move may have run while waiting; that move stands and this transfer is dropped.
         if (this->_map != old_map)
@@ -432,12 +419,8 @@ async::task<transfer_result> character::transfer(fb::game::map&              map
     co_return co_await this->transfer(map, position, std::move(ip), port, option, std::move(before));
 }
 
-async::task<transfer_result> character::transfer(fb::game::map&              map,
-                                                 const fb::model::point16_t& position,
-                                                 std::string                 ip,
-                                                 uint16_t                    port,
-                                                 const transfer_option&      option,
-                                                 map_callback                before)
+async::task<transfer_result>
+character::transfer(fb::game::map& map, const fb::model::point16_t& position, std::string ip, uint16_t port, const transfer_option& option, map_callback before)
 {
     if (this->begin_transfer() == false)
         co_return transfer_result::NOT_STARTED;
@@ -462,10 +445,7 @@ async::task<transfer_result> character::transfer(fb::game::map&              map
             if (co_await this->server.save(*this) == false)
                 throw std::runtime_error(_TEXT(MESSAGE_NOT_READY_GAME_SERVER));
 
-            auto&& released = co_await this->server.http.post(
-                "internal",
-                "/in-game/logout",
-                internal_reqs::Logout{this->world(), this->name(), fb::config<uint8_t>("id")});
+            auto&& released = co_await this->server.http.post("internal", "/in-game/logout", internal_reqs::Logout{this->world(), this->name(), fb::config<uint8_t>("id")});
             if (released.success == false || this->hand_off() == false)
                 throw std::runtime_error(_TEXT(MESSAGE_NOT_READY_GAME_SERVER));
 
@@ -1182,7 +1162,7 @@ void character::money(uint64_t value)
     log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
     log_data["old_money"]      = static_cast<Json::Int64>(old_money);
     log_data["new_money"]      = static_cast<Json::Int64>(value);
-    log_data["amount"] = static_cast<Json::Int64>(static_cast<int64_t>(value) - static_cast<int64_t>(old_money));
+    log_data["amount"]         = static_cast<Json::Int64>(static_cast<int64_t>(value) - static_cast<int64_t>(old_money));
     this->server.log.write("money_changed", log_data);
 }
 
@@ -1268,10 +1248,7 @@ void character::update_map()
         this->update_map(*this->_map);
 }
 
-void character::update_map(const fb::game::map&        map,
-                           const fb::model::point16_t& begin,
-                           const fb::model::size8_t&   size,
-                           uint16_t                    crc)
+void character::update_map(const fb::game::map& map, const fb::model::point16_t& begin, const fb::model::size8_t& size, uint16_t crc)
 {
     this->listener.on_update_map(*this, map, begin, size, crc);
 }
@@ -1401,15 +1378,10 @@ fb::model::area<uint16_t> character::sight_area(const fb::model::point16_t& posi
     auto origin = this->screen_origin(position);
     auto left   = std::max(0, origin.x - 1);
     auto top    = std::max(0, origin.y - 1);
-    auto right  = std::min(static_cast<int32_t>(map->width()),
-                          origin.x + static_cast<int32_t>(fb::game::map::MAX_SCREEN_WIDTH) + 1);
-    auto bottom = std::min(static_cast<int32_t>(map->height()),
-                           origin.y + static_cast<int32_t>(fb::game::map::MAX_SCREEN_HEIGHT) + 1);
+    auto right  = std::min(static_cast<int32_t>(map->width()), origin.x + static_cast<int32_t>(fb::game::map::MAX_SCREEN_WIDTH) + 1);
+    auto bottom = std::min(static_cast<int32_t>(map->height()), origin.y + static_cast<int32_t>(fb::game::map::MAX_SCREEN_HEIGHT) + 1);
 
-    return fb::model::area<uint16_t>(static_cast<uint16_t>(left),
-                                     static_cast<uint16_t>(top),
-                                     static_cast<uint16_t>(right),
-                                     static_cast<uint16_t>(bottom));
+    return fb::model::area<uint16_t>(static_cast<uint16_t>(left), static_cast<uint16_t>(top), static_cast<uint16_t>(right), static_cast<uint16_t>(bottom));
 }
 
 fb::model::point16_t character::viewport() const
@@ -1424,8 +1396,7 @@ fb::model::point16_t character::viewport(const fb::model::point16_t& position) c
         return fb::model::point16_t{0, 0};
 
     auto origin = this->screen_origin(position);
-    return fb::model::point16_t{static_cast<uint16_t>(static_cast<int32_t>(position.x) - origin.x),
-                                static_cast<uint16_t>(static_cast<int32_t>(position.y) - origin.y)};
+    return fb::model::point16_t{static_cast<uint16_t>(static_cast<int32_t>(position.x) - origin.x), static_cast<uint16_t>(static_cast<int32_t>(position.y) - origin.y)};
 }
 
 void character::screen_refresh()
@@ -1823,25 +1794,22 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
     }
 
     auto   world = this->world();
-    auto&& resp  = co_await this->server.http.post("internal",
-                                                  "/in-game/whisper",
-                                                  internal_reqs::Whisper{world, sender_name, receiver_name, message});
+    auto&& resp  = co_await this->server.http.post("internal", "/in-game/whisper", internal_reqs::Whisper{world, sender_name, receiver_name, message});
 
     character::container::assert_whisper(resp.error, resp.to);
 
     // A receiver on this host is skipped by the AMQP whisper handler (same host id), so send it here.
     // The delivery runs on the receiver's thread on its own, so the sender never leaves its thread.
-    this->server.characters.address(resp.to).post(
-        [from = resp.from, to = resp.to, text = resp.message](character& receiver) {
-            receiver.message(std::format("{}\" {}", from, text), MESSAGE_TYPE::NOTIFY);
+    this->server.characters.address(resp.to).post([from = resp.from, to = resp.to, text = resp.message](character& receiver) {
+        receiver.message(std::format("{}\" {}", from, text), MESSAGE_TYPE::NOTIFY);
 
-            auto recv_log             = Json::Value();
-            recv_log["sender_name"]   = UTF8(from, PLATFORM::WINDOWS);
-            recv_log["receiver_id"]   = static_cast<Json::Int64>(receiver.id);
-            recv_log["receiver_name"] = UTF8(to, PLATFORM::WINDOWS);
-            recv_log["message"]       = UTF8(text, PLATFORM::WINDOWS);
-            receiver.server.log.write("whisper", recv_log);
-        });
+        auto recv_log             = Json::Value();
+        recv_log["sender_name"]   = UTF8(from, PLATFORM::WINDOWS);
+        recv_log["receiver_id"]   = static_cast<Json::Int64>(receiver.id);
+        recv_log["receiver_name"] = UTF8(to, PLATFORM::WINDOWS);
+        recv_log["message"]       = UTF8(text, PLATFORM::WINDOWS);
+        receiver.server.log.write("whisper", recv_log);
+    });
 
     this->message(std::format("{}< {}", receiver_name, message), MESSAGE_TYPE::NOTIFY);
 
@@ -2109,10 +2077,7 @@ void character::award_exp(uint64_t exp)
     }
 }
 
-void character::hit(uint64_t                     value,
-                    const std::shared_ptr<life>& attacker,
-                    const damage_opts&           opts,
-                    damage_settle&               settle)
+void character::hit(uint64_t value, const std::shared_ptr<life>& attacker, const damage_opts& opts, damage_settle& settle)
 {
     life::hit(value, attacker, opts, settle);
 
@@ -2154,8 +2119,7 @@ fb::protocol::internal::Character character::to_protocol() const
     if (this->_mimicry.has_value())
     {
         auto const& p         = this->_mimicry.value();
-        auto        state_opt = p.state.has_value() ? std::optional<uint8_t>(static_cast<uint8_t>(p.state.value()))
-                                                    : std::optional<uint8_t>();
+        auto        state_opt = p.state.has_value() ? std::optional<uint8_t>(static_cast<uint8_t>(p.state.value())) : std::optional<uint8_t>();
         dto.mimicry           = fb::protocol::internal::Mimicry(static_cast<uint8_t>(p.gender),
                                                       state_opt,
                                                       p.hair,
@@ -2286,10 +2250,7 @@ void character::freeze(bool value)
     this->listener.on_freeze(*this, value);
 }
 
-void character::holyday_screen(uint8_t                          screen,
-                               uint8_t                          hair,
-                               fb::model::enum_value::DIRECTION direction,
-                               const fb::model::point<uint8_t>& position)
+void character::holyday_screen(uint8_t screen, uint8_t hair, fb::model::enum_value::DIRECTION direction, const fb::model::point<uint8_t>& position)
 {
     this->listener.on_holyday_screen(*this, screen, hair, direction, position);
 }
@@ -2328,8 +2289,7 @@ bool character::detect() const
     return this->_detect;
 }
 
-async::task<std::shared_ptr<fb::game::mob>>
-character::spawn_mob(const fb::model::mob& model, const fb::model::point16_t& position, bool owned, bool notify)
+async::task<std::shared_ptr<fb::game::mob>> character::spawn_mob(const fb::model::mob& model, const fb::model::point16_t& position, bool owned, bool notify)
 {
     auto map = this->_map;
     if (map == nullptr)

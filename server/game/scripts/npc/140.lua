@@ -174,8 +174,7 @@ local function run_amber_weapon_craft(me, npc, colors)
     end
     local star_item = color_name .. '별'
     local result_name = color_name .. WEAPON_NAMES[weapon_sel]
-    local code = me:exchange(
-        { ['item'] = { [star_item] = 1, ['죽은지네'] = 1 } },
+    local code = me:exchange({ ['item'] = { [star_item] = 1, ['죽은지네'] = 1 } },
         { ['item'] = { [result_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

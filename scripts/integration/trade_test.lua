@@ -79,8 +79,7 @@ test_suite {
             trade.request(bot1, bot2:oid(), trade.dialog_oid(bot2:oid()))
 
             progress(bot1, "TRY UPLOAD CHARM (expect reject)")
-            local charm = bot1:request(
-                resp.message,
+            local charm = bot1:request(resp.message,
                 protocol.trade("UP_ITEM", bot2:oid(), { index = trade.slot(1) }),
                 function(packet)
                     return string.find(packet.text or "", MESSAGE_TRADE_NOT_ALLOWED_TO_TRADE, 1, true) ~= nil

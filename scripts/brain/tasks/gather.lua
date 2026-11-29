@@ -109,8 +109,7 @@ function M.waiting(snap, facts, exit)
     for _, member in ipairs(party.members(snap)) do
         local world = member.world
         local going = member.going
-        if world.map == map and world.x ~= nil and type(going) == "table" and going.map == map and
-            (going.x ~= world.x or going.y ~= world.y) then
+        if world.map == map and world.x ~= nil and type(going) == "table" and going.map == map and (going.x ~= world.x or going.y ~= world.y) then
             walking[world.x .. "," .. world.y] = true
         end
     end
@@ -127,8 +126,7 @@ function M.waiting(snap, facts, exit)
     for dx = -(radius + 1), radius + 1 do
         for dy = -(radius + 1 - math.abs(dx)), radius + 1 - math.abs(dx) do
             local x, y  = exit.x + dx, exit.y + dy
-            local open  = x >= 0 and y >= 0 and (facts.floor == nil or facts.floor(map, x, y)) and
-                (facts.warp == nil or facts.warp(map, x, y) ~= true)
+            local open  = x >= 0 and y >= 0 and (facts.floor == nil or facts.floor(map, x, y)) and (facts.warp == nil or facts.warp(map, x, y) ~= true)
             local outer = math.abs(dx) + math.abs(dy) == radius + 1
             if open and outer then
                 table.insert(ring, { x = x, y = y, range = 0 })
@@ -261,8 +259,7 @@ local function rally_goal(snap, facts)
         local rally = party.rally(snap, facts)
         if rally.name == snap.self.name then
             local lead = party.vanguard(snap, facts)
-            rally      = lead ~= nil and lead.world.x ~= nil and
-                { map = lead.world.map, x = lead.world.x, y = lead.world.y } or nil
+            rally      = lead ~= nil and lead.world.x ~= nil and { map = lead.world.map, x = lead.world.x, y = lead.world.y } or nil
         end
         known = rally ~= nil and { map = rally.map, x = rally.x, y = rally.y } or {}
         if rally ~= nil and rally.map == snap.world.map and snap.world.x ~= nil then
@@ -307,8 +304,7 @@ end
 
 local function to_center(snap, facts)
     local center = escort.center(snap)
-    local reach  = recovery.heal(snap) ~= nil and escort.complete(snap, facts) and
-        math.min(data.sight.x, data.sight.y) or data.adjacent
+    local reach  = recovery.heal(snap) ~= nil and escort.complete(snap, facts) and math.min(data.sight.x, data.sight.y) or data.adjacent
     if center == nil or math.abs(center.x - snap.world.x) + math.abs(center.y - snap.world.y) <= reach then
         return nil
     end
@@ -351,8 +347,7 @@ end
 local function landing_tile(snap, facts, goals, steps)
     local leading  = party.vanguard_name(snap, facts) == snap.self.name
     local vanguard = leading == false and party.vanguard(snap, facts) or nil
-    local limit    = vanguard ~= nil and vanguard.world.map == snap.world.map and vanguard.world.x ~= nil and
-        front(snap, vanguard.world.x, vanguard.world.y) or nil
+    local limit    = vanguard ~= nil and vanguard.world.map == snap.world.map and vanguard.world.x ~= nil and front(snap, vanguard.world.x, vanguard.world.y) or nil
     for _, bound in ipairs(limit ~= nil and { limit, false } or { false }) do
         local best = nil
         for index, goal in ipairs(goals) do
@@ -386,8 +381,7 @@ local function off_landing(snap, facts, member)
     -- for ten minutes while its mage waited at the entrance (online 20261115-151147, map 30, 15:12:57-15:22:57).
     local goals = {}
     local function add(x, y)
-        if (facts.floor == nil or facts.floor(snap.world.map, x, y)) and
-            (facts.warp == nil or facts.warp(snap.world.map, x, y) ~= true) then
+        if (facts.floor == nil or facts.floor(snap.world.map, x, y)) and (facts.warp == nil or facts.warp(snap.world.map, x, y) ~= true) then
             table.insert(goals, { x = x, y = y, range = 0 })
         end
     end
@@ -400,9 +394,7 @@ local function off_landing(snap, facts, member)
     end
     local steps = facts.steps ~= nil and facts.steps(snap.world.map, snap.world.x, snap.world.y, goals) or {}
     local best  = landing_tile(snap, facts, goals, steps)
-    return best ~= nil and
-        { kind = ACTION.MOVE, dest = { map = snap.world.map, x = best.x, y = best.y, range = 0, threats = best.threats } } or
-        nil
+    return best ~= nil and { kind = ACTION.MOVE, dest = { map = snap.world.map, x = best.x, y = best.y, range = 0, threats = best.threats } } or nil
 end
 
 -- Making way is a step aside onto the nearest tile off the member's way, walked in as many steps as that tile
@@ -459,11 +451,8 @@ local function aside(snap, facts, member, going)
             local far  = math.abs(dx) + math.abs(dy)
             local x, y = snap.world.x + dx, snap.world.y + dy
             local side = math.abs(x - member.world.x) + math.abs(y - member.world.y) >= far
-            local on   = tile and far == 1 and math.abs(going.x - x) + math.abs(going.y - y) < mine and
-                (x ~= going.x or y ~= going.y)
-            if far > 0 and far <= 2 and taken[x .. "," .. y] == nil and (side or on) and
-                (facts.floor == nil or facts.floor(snap.world.map, x, y)) and
-                (facts.warp == nil or facts.warp(snap.world.map, x, y) ~= true) then
+            local on   = tile and far == 1 and math.abs(going.x - x) + math.abs(going.y - y) < mine and (x ~= going.x or y ~= going.y)
+            if far > 0 and far <= 2 and taken[x .. "," .. y] == nil and (side or on) and (facts.floor == nil or facts.floor(snap.world.map, x, y)) and (facts.warp == nil or facts.warp(snap.world.map, x, y) ~= true) then
                 table.insert(goals, { x = x, y = y, range = 0, far = far, side = side, on = on })
             end
         end
@@ -483,14 +472,11 @@ local function aside(snap, facts, member, going)
         local near  = type(walk) == "number" and walk <= goal.far
         local off   = near and goal.side and facts.detour(snap.world.map, member.world, going, goal) == 0
         local ahead = type(toward[index]) == "number" and toward[index] or math.huge
-        if near and (off or goal.on) and ahead <= math.max(here, data.adjacent) and (best == nil or (off and best.off == false) or
-                (off == best.off and walk < best.steps)) then
+        if near and (off or goal.on) and ahead <= math.max(here, data.adjacent) and (best == nil or (off and best.off == false) or (off == best.off and walk < best.steps)) then
             best = { x = goal.x, y = goal.y, steps = walk, off = off }
         end
     end
-    return best ~= nil and
-        { kind = ACTION.MOVE, dest = { map = snap.world.map, x = best.x, y = best.y, range = 0, steps = best.steps } } or
-        nil
+    return best ~= nil and { kind = ACTION.MOVE, dest = { map = snap.world.map, x = best.x, y = best.y, range = 0, steps = best.steps } } or nil
 end
 
 -- A crewmate walking at the mob it fights is going there as much as one walking to a tile, and it walks there when
@@ -511,8 +497,7 @@ local function heading(snap, facts, member)
         return nil
     end
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.oid == fight.oid and mob.x ~= nil and
-            math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) > 1 then
+        if mob.oid == fight.oid and mob.x ~= nil and math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) > 1 then
             return { map = snap.world.map, x = mob.x, y = mob.y }
         end
     end
@@ -529,11 +514,9 @@ local function clear_way(snap, facts)
             return landing
         end
         local going = heading(snap, facts, member)
-        if going ~= nil and (member.task == "FIELD" or member.task == "DEFEND") and going.map == snap.world.map and
-            member.world.map == snap.world.map then
+        if going ~= nil and (member.task == "FIELD" or member.task == "DEFEND") and going.map == snap.world.map and member.world.map == snap.world.map then
             local gap     = math.abs(going.x - snap.world.x) + math.abs(going.y - snap.world.y)
-            local stopped = member.blocker ~= nil and member.blocker.x == snap.world.x and
-                member.blocker.y == snap.world.y
+            local stopped = member.blocker ~= nil and member.blocker.x == snap.world.x and member.blocker.y == snap.world.y
             local round   = stopped and math.huge or gap >= data.adjacent and in_way(snap, facts, member, going) or 0
             local moved   = round > 0 and aside(snap, facts, member, going) or nil
             -- I am in the member's way only when its walk round me is longer than my step aside and back: on
@@ -577,8 +560,7 @@ local function along(snap, facts)
         return cleared
     end
     local lead = party.vanguard(snap, facts)
-    if lead == nil or lead.going == nil or lead.going.map ~= snap.world.map or lead.world.map ~= snap.world.map or
-        lead.world.x == nil then
+    if lead == nil or lead.going == nil or lead.going.map ~= snap.world.map or lead.world.map ~= snap.world.map or lead.world.x == nil then
         return nil
     end
     return to_vanguard(snap, facts, lead, escort.reach() - data.adjacent)
@@ -633,8 +615,7 @@ local function close_in(snap, facts)
     local lead = waiting_lead(snap, facts)
     if lead == nil then
         local gathering = party.vanguard(snap, facts)
-        lead            = gathering ~= nil and gathering.gathering == true and gathering.world.map == snap.world.map and
-            gathering.world.x ~= nil and gathering or nil
+        lead            = gathering ~= nil and gathering.gathering == true and gathering.world.map == snap.world.map and gathering.world.x ~= nil and gathering or nil
     end
     return lead ~= nil and to_vanguard(snap, facts, lead, escort.reach() - data.adjacent) or nil
 end
@@ -653,8 +634,7 @@ function M.fetching(snap, facts)
     if fetches[snap] == nil then
         local found = score.healer(snap, facts)
         for _, member in ipairs(found == false and party.members(snap) or {}) do
-            found = found or (member.self.ghost == false and
-                (party.held(member) or combat.pressure(snap, member, 1000) > 0) and score.healer(member, facts))
+            found = found or (member.self.ghost == false and (party.held(member) or combat.pressure(snap, member, 1000) > 0) and score.healer(member, facts))
         end
         fetches[snap] = found
     end
@@ -691,26 +671,24 @@ end
 -- 8.3s, each step turned down, cast nothing in all that time and died from its full 751,200 hp (offline profile w4pp
 -- seed 7, 242.8-251.2s, run 20261125-153926).
 local function placed(snap, facts, budget)
-    if budget <= 0 or snap.world.x == nil or combat.covered(snap) > 0 or
-        (M.grouped(snap) and M.on_ground(snap, facts) == false) then
+    if budget <= 0 or snap.world.x == nil or combat.covered(snap) > 0 or (M.grouped(snap) and M.on_ground(snap, facts) == false) then
         return nil
     end
     local lead = waiting_lead(snap, facts)
     if lead == nil then
         local place = spacing.place(snap, facts, budget)
-        return place ~= nil and
-            {
-                kind = ACTION.MOVE,
-                dest = {
-                    map = snap.world.map,
-                    x = place.x,
-                    y = place.y,
-                    range = 0,
-                    steps = place.steps,
-                    placed = true,
-                    engaged = place.engaged,
-                },
-            } or nil
+        return place ~= nil and {
+            kind = ACTION.MOVE,
+            dest = {
+                map = snap.world.map,
+                x = place.x,
+                y = place.y,
+                range = 0,
+                steps = place.steps,
+                placed = true,
+                engaged = place.engaged,
+            },
+        } or nil
     else
         local engaged = false
         for _, mob in ipairs(snap.world.mobs or {}) do
@@ -775,8 +753,7 @@ function M.plan_worth(snap, facts)
     if step == nil or step.kind ~= ACTION.MOVE then
         return -1
     end
-    return require("brain.tasks.defend").value(snap, facts) + traffic.worth(snap, facts) +
-        plan_spared(snap, facts, step)
+    return require("brain.tasks.defend").value(snap, facts) + traffic.worth(snap, facts) + plan_spared(snap, facts, step)
 end
 
 -- In the gap after a cast or a swing my step of a plan puts nothing off but what cools anyway, so it is walked
@@ -786,8 +763,7 @@ end
 -- stands (brain unit test, the scene of decide's idle).
 function M.plan_gap(snap, facts, gap)
     local traffic = require("brain.policies.traffic")
-    if math.floor(gap / (snap.pace.step or data.walk) + 0.5) < 1 or combat.covered(snap) > 0 or
-        traffic.planned(snap, facts) == false then
+    if math.floor(gap / (snap.pace.step or data.walk) + 0.5) < 1 or combat.covered(snap) > 0 or traffic.planned(snap, facts) == false then
         return nil
     end
     local step = traffic.follow(snap, facts)

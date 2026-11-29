@@ -29,8 +29,7 @@ local function stage(ctx, index, case)
         local moved   = pcall(function()
             ctx:bot(index):map_move(START.map, START.x, START.y)
         end)
-        arrived       = moved and
-            ((current ~= nil and current:name() == START.map) or expect.arrive(ctx, index, START.map, TIMEOUT))
+        arrived       = moved and ((current ~= nil and current:name() == START.map) or expect.arrive(ctx, index, START.map, TIMEOUT))
         if arrived then
             break
         end
@@ -60,8 +59,7 @@ function M.growth(ctx, index)
     end)
     local current = ctx:bot(index)
     local passed  = joined and learned
-    log(passed and "debug" or "fatal", string.format(
-        "[brain:growth] %s class=%s cardinal=%s revive=%s", passed and "SUCCESS" or "FAILED",
+    log(passed and "debug" or "fatal", string.format("[brain:growth] %s class=%s cardinal=%s revive=%s", passed and "SUCCESS" or "FAILED",
         tostring(mind:observe(current).class), tostring(current:spell_slot("비영사천문") ~= 0xFF),
         tostring(current:spell_slot("성황령") ~= 0xFF)))
     expect.release(ctx, index, mind, TIMEOUT)

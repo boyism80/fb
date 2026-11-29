@@ -259,8 +259,7 @@ function M.fought(propose)
         if action.kind == ACTION.MOVE then
             action.trail = "approach"
         elseif maneuver ~= nil then
-            action.trail = maneuver.kind == MANEUVER.USE and "drink" or
-                maneuver.kind == MANEUVER.CAST and "cast" or "swing"
+            action.trail = maneuver.kind == MANEUVER.USE and "drink" or maneuver.kind == MANEUVER.CAST and "cast" or "swing"
         end
         return action
     end

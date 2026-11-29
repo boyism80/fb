@@ -80,8 +80,7 @@ local function blocked(snap, facts, mob, depth, from)
             return true
         end
         for _, member in ipairs(snap.party or {}) do
-            if member.world ~= nil and member.world.map == snap.world.map and member.world.x == x and
-                member.world.y == y then
+            if member.world ~= nil and member.world.map == snap.world.map and member.world.x == x and member.world.y == y then
                 return true
             end
         end
@@ -190,8 +189,7 @@ local function held_back(snap, mob, entry)
         return 0
     end
     local floor = ground.floor_at(snap.world.map)
-    return (floor ~= nil and floor.density or 0) * (entry.tiles - 1) * combat.gain(mob, snap) *
-        math.min(1, (entry.damage or 0) / math.max(mob.hp or 0, 1))
+    return (floor ~= nil and floor.density or 0) * (entry.tiles - 1) * combat.gain(mob, snap) * math.min(1, (entry.damage or 0) / math.max(mob.hp or 0, 1))
 end
 
 local function aside_gain(snap, extra, mob, entry)
@@ -260,13 +258,10 @@ function M.striking(snap, mob)
         end
     end
     local found = false
-    if mob.x ~= nil and combat.hits(mob) and lead ~= nil and
-        math.abs(mob.x - lead.world.x) + math.abs(mob.y - lead.world.y) ~= 1 then
+    if mob.x ~= nil and combat.hits(mob) and lead ~= nil and math.abs(mob.x - lead.world.x) + math.abs(mob.y - lead.world.y) ~= 1 then
         for _, other in ipairs(crew) do
             local world = other.world
-            if other ~= lead and other.self.ghost ~= true and world.map == snap.world.map and world.x ~= nil and
-                math.abs(mob.x - world.x) + math.abs(mob.y - world.y) == 1 and other.self.struck ~= nil and
-                other.self.struck <= (mob.speed or 0) * RECENT then
+            if other ~= lead and other.self.ghost ~= true and world.map == snap.world.map and world.x ~= nil and math.abs(mob.x - world.x) + math.abs(mob.y - world.y) == 1 and other.self.struck ~= nil and other.self.struck <= (mob.speed or 0) * RECENT then
                 found = found == false and other or nil
             end
         end
@@ -381,8 +376,7 @@ function M.burst(snap, all)
     end
     local attackers = {}
     for _, other in ipairs(snap.world.mobs or {}) do
-        if M.attacking(snap, other) or
-            (all == true and beside(snap, other) and combat.hits(other) and M.struck(snap, other)) then
+        if M.attacking(snap, other) or (all == true and beside(snap, other) and combat.hits(other) and M.struck(snap, other)) then
             table.insert(attackers, { mob = other, count = 1 })
         end
     end
@@ -458,8 +452,7 @@ function M.arrivals(snap, all)
         -- (mob cover_blocks_move).
         local shut  = combat.covered(snap)
         for _, other in ipairs(snap.world.mobs or {}) do
-            if other.x ~= nil and combat.hits(other) and (all == true or M.aim(snap, other, snap) ~= "OTHER") and
-                (combat.seeks(other) or M.attacking(snap, other)) then
+            if other.x ~= nil and combat.hits(other) and (all == true or M.aim(snap, other, snap) ~= "OTHER") and (combat.seeks(other) or M.attacking(snap, other)) then
                 local gap = math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y) - 1
                 local at  = gap * (other.speed or math.huge)
                 if gap > 0 and shut > at then
@@ -523,8 +516,7 @@ local function strands(snap, facts, mob)
     local dx, dy = mob.x - snap.world.x, mob.y - snap.world.y
     local here   = nil
     for _, tile in ipairs({ { mob.x + dx, mob.y + dy }, { mob.x + dy, mob.y + dx }, { mob.x - dy, mob.y - dx } }) do
-        local back = tile[1] >= 0 and tile[2] >= 0 and
-            facts.steps(snap.world.map, tile[1], tile[2], { { x = snap.world.x, y = snap.world.y, range = 0 } }) or nil
+        local back = tile[1] >= 0 and tile[2] >= 0 and facts.steps(snap.world.map, tile[1], tile[2], { { x = snap.world.x, y = snap.world.y, range = 0 } }) or nil
         if back ~= nil and back[1] == false then
             here        = here or facts.reach({}, {}, {
                 map = snap.world.map,
@@ -560,8 +552,7 @@ local function lands(snap, facts, mob)
         end
         for _, profile in ipairs(snap.party or {}) do
             local member = escort.member(profile)
-            free         = free and (member.world.map ~= snap.world.map or member.world.x ~= tile[1] or
-                member.world.y ~= tile[2])
+            free         = free and (member.world.map ~= snap.world.map or member.world.x ~= tile[1] or member.world.y ~= tile[2])
         end
         if free then
             return index == 1 and magic.back_attack or 1
@@ -616,8 +607,7 @@ function M.vault(snap, facts, x, y)
     for _, turn in ipairs({ 0, 3, 1 }) do
         local side   = SIDES[(facing - 1 + turn) % 4 + 1]
         local tx, ty = x + side[1], y + side[2]
-        if tx >= 0 and ty >= 0 and taken[tx .. "," .. ty] == nil and
-            (facts.floor == nil or facts.floor(snap.world.map, tx, ty)) then
+        if tx >= 0 and ty >= 0 and taken[tx .. "," .. ty] == nil and (facts.floor == nil or facts.floor(snap.world.map, tx, ty)) then
             if facts.warp ~= nil and facts.warp(snap.world.map, tx, ty) then
                 return nil
             end
@@ -658,8 +648,7 @@ function M.vault_past(brain, bot, event, x, y)
 end
 
 local function sighted(snap, mob)
-    return mob.x == nil or
-        (math.abs(mob.x - snap.world.x) <= data.sight.x and math.abs(mob.y - snap.world.y) <= data.sight.y)
+    return mob.x == nil or (math.abs(mob.x - snap.world.x) <= data.sight.x and math.abs(mob.y - snap.world.y) <= data.sight.y)
 end
 
 local function taken(snap, mob, name, assist)
@@ -704,8 +693,7 @@ local function candidates(snap, facts, mob, state, reachable)
         if entry.kind ~= "SWING" then
             entry.overlap = math.min(entry.time, cooling)
         end
-        if state.refused[entry.key] == nil and delayed == false and ((entry.mp or 0) <= limit or entry.drain) and
-            (seen or aimed == false) then
+        if state.refused[entry.key] == nil and delayed == false and ((entry.mp or 0) <= limit or entry.drain) and (seen or aimed == false) then
             table.insert(found, entry)
         end
     end
@@ -731,20 +719,16 @@ local function candidates(snap, facts, mob, state, reachable)
         local area  = spell ~= nil and spell.role == "AREA"
         local boxed = area and spell.box ~= nil
         local close = area and spell.type == "NORMAL" and spell.sight ~= true and boxed == false
-        local out   = boxed and (mob.x == nil or math.abs(mob.x - snap.world.x) > spell.box.x or
-            math.abs(mob.y - snap.world.y) > spell.box.y)
+        local out   = boxed and (mob.x == nil or math.abs(mob.x - snap.world.x) > spell.box.x or math.abs(mob.y - snap.world.y) > spell.box.y)
         local drain = spell ~= nil and spell.drain == true
         local dose  = nil
         if drain == false and choice.mp + reserve > mp then
             for _, entry in ipairs(doses) do
-                dose = dose or
-                    (mp + math.min(entry.amount, (snap.self.max_mp or 0) - mp) >= choice.mp + reserve and entry or nil)
+                dose = dose or (mp + math.min(entry.amount, (snap.self.max_mp or 0) - mp) >= choice.mp + reserve and entry or nil)
             end
         end
         local usable = drain and mp > 0 or drain == false and (choice.mp + reserve <= mp or dose ~= nil)
-        if choice.damage > 0 and known[choice.name] ~= nil and usable and
-            (choice.hp >= 0 or snap.self.hp + choice.hp > burst) and ((close or choice.front) == false or adjacent) and
-            out ~= true then
+        if choice.damage > 0 and known[choice.name] ~= nil and usable and (choice.hp >= 0 or snap.self.hp + choice.hp > burst) and ((close or choice.front) == false or adjacent) and out ~= true then
             local extra = {}
             if area then
                 for _, other in ipairs(combat.caught(snap, mob, spell)) do
@@ -769,8 +753,7 @@ local function candidates(snap, facts, mob, state, reachable)
                 extra = extra,
                 tiles = area and combat.span(spell) or nil,
                 aimed = dose ~= nil or nil,
-                maneuver = dose ~= nil and { kind = MANEUVER.USE, item = dose.name } or
-                    { kind = MANEUVER.CAST, slot = known[choice.name], cost = choice.mp }
+                maneuver = dose ~= nil and { kind = MANEUVER.USE, item = dose.name } or { kind = MANEUVER.CAST, slot = known[choice.name], cost = choice.mp }
             })
         end
     end
@@ -790,17 +773,14 @@ local function candidates(snap, facts, mob, state, reachable)
         local dy     = mob.y ~= nil and snap.world.y ~= nil and mob.y - snap.world.y or nil
         local span   = dx ~= nil and dy ~= nil and (dx == 0 or dy == 0) and math.abs(dx) + math.abs(dy) or nil
         local placed = choice.clear ~= nil and span == reach and blocked(snap, facts, mob, choice.clear) == false or
-            choice.clear == nil and (reach <= 1 and adjacent or
-                (choice.dash == true and span ~= nil and span >= 1 and span <= reach) or span == reach)
+            choice.clear == nil and (reach <= 1 and adjacent or (choice.dash == true and span ~= nil and span >= 1 and span <= reach) or span == reach)
         -- A strike struck from beside the mob is weighed beside the swing it would otherwise open with, the walk to
         -- the mob going before it as it goes before the swing: left out while the mob was a step or more off, a 귀검
         -- and a 검황 at full hp opened every fight with a swing (offline profile wrpp and wppp, run 20261122-105241,
         -- 20 of 20 full-hp swings weighed with the mob 2 to 12 tiles off; user 11-22: a striker at full hp strikes).
-        local walks  = placed == false and choice.clear == nil and reach <= 1 and choice.dash ~= true and
-            adjacent == false and reachable ~= false and mob.x ~= nil
+        local walks  = placed == false and choice.clear == nil and reach <= 1 and choice.dash ~= true and adjacent == false and reachable ~= false and mob.x ~= nil
         placed       = placed or walks
-        if known[choice.name] ~= nil and (choice.mp <= mp or dose ~= nil) and placed and
-            bears(snap, facts, mob, choice) then
+        if known[choice.name] ~= nil and (choice.mp <= mp or dose ~= nil) and placed and bears(snap, facts, mob, choice) then
             local spell = magic.spells[choice.name]
             local model = dose ~= nil and facts.item(dose.name) or nil
             add({
@@ -820,15 +800,13 @@ local function candidates(snap, facts, mob, state, reachable)
                 approach = walks or nil,
                 walk = walks and { map = snap.world.map, x = mob.x, y = mob.y } or nil,
                 aimed = dose ~= nil or nil,
-                maneuver = dose ~= nil and { kind = MANEUVER.USE, item = dose.name } or
-                    { kind = MANEUVER.CAST, slot = known[choice.name], cost = choice.mp }
+                maneuver = dose ~= nil and { kind = MANEUVER.USE, item = dose.name } or { kind = MANEUVER.CAST, slot = known[choice.name], cost = choice.mp }
             })
         end
     end
     for name, slot in pairs(known) do
         local spell = magic.spells[name]
-        if spell ~= nil and spell.role == "DEBUFF" and state.applied[name] == nil and
-            type(spell.mp or 0) == "number" and (spell.mp or 0) <= (snap.self.mp or 0) then
+        if spell ~= nil and spell.role == "DEBUFF" and state.applied[name] == nil and type(spell.mp or 0) == "number" and (spell.mp or 0) <= (snap.self.mp or 0) then
             add({
                 key = name,
                 kind = "DEBUFF",
@@ -895,9 +873,7 @@ local function candidates(snap, facts, mob, state, reachable)
     -- A charge in a fight is offered only where no 금강불체 is due before it (guard.charging): due one, it is left to the
     -- charges that cast the guard first (restore.guarded), as every 공력증강 is.
     local charging = combat.buffs(snap).charge
-    if charge ~= nil and charging ~= nil and (snap.self.mp or 0) >= charge.mp and
-        free < recovery.prime(snap) + escort.margin(snap, facts) and
-        (require("brain.tasks.guard").charging(snap, facts) or -math.huge) <= 0 then
+    if charge ~= nil and charging ~= nil and (snap.self.mp or 0) >= charge.mp and free < recovery.prime(snap) + escort.margin(snap, facts) and (require("brain.tasks.guard").charging(snap, facts) or -math.huge) <= 0 then
         local change = recovery.charged(snap) - snap.self.hp
         local refill = (snap.self.max_mp or 0) - (snap.self.mp or 0) + charge.mp
         add({
@@ -945,8 +921,8 @@ local function candidates(snap, facts, mob, state, reachable)
     local kept = require("brain.policies.traffic").underway(snap, facts)
     for name, slot in pairs(known) do
         local spell   = magic.spells[name]
-        local landing = spell ~= nil and spell.role == "AMBUSH" and (spell.mp or 0) <= (snap.self.mp or 0) and
-            kept == false and adjacent and gated(snap, facts, mob) == false and lands(snap, facts, mob) or nil
+        local landing = spell ~= nil and spell.role == "AMBUSH" and (spell.mp or 0) <= (snap.self.mp or 0) and kept == false and adjacent and gated(snap, facts, mob) == false and
+            lands(snap, facts, mob) or nil
         if landing ~= nil and strands(snap, facts, mob) == false then
             add({
                 key = name,
@@ -982,8 +958,7 @@ end
 local function above(z)
     local x    = math.abs(z) / math.sqrt(2)
     local t    = 1 / (1 + 0.3275911 * x)
-    local tail = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t *
-        math.exp(-x * x) / 2
+    local tail = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * math.exp(-x * x) / 2
     return z >= 0 and tail or 1 - tail
 end
 
@@ -1026,15 +1001,13 @@ local function delay(snap, facts, mob, entry, regen, taken, loss, worth)
     local own   = false
     local on    = {}
     for _, other in ipairs(snap.world.mobs or {}) do
-        if other.x ~= nil and combat.hits(other) and (other.speed or 0) > 0 and
-            (other.oid ~= mob.oid or kills == false) and (other.oid == mob.oid or M.attacking(snap, other)) then
+        if other.x ~= nil and combat.hits(other) and (other.speed or 0) > 0 and (other.oid ~= mob.oid or kills == false) and (other.oid == mob.oid or M.attacking(snap, other)) then
             local least, most = combat.spread(snap, other)
             table.insert(on, {
                 mob = other,
                 least = least,
                 most = most,
-                close = M.attacking(snap, other) or
-                    (other.oid == mob.oid and math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y) == 1)
+                close = M.attacking(snap, other) or (other.oid == mob.oid and math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y) == 1)
             })
             own = own or (other.oid == mob.oid and most > 0)
         end
@@ -1078,8 +1051,7 @@ local function delay(snap, facts, mob, entry, regen, taken, loss, worth)
             else
                 local count  = math.max(0, window) / hit.mob.speed
                 local mean   = (hit.least + hit.most) / 2 * (1 + chance * (factor - 1))
-                local square = (hit.least * hit.least + hit.least * hit.most + hit.most * hit.most) / 3 *
-                    (1 + chance * (factor * factor - 1))
+                local square = (hit.least * hit.least + hit.least * hit.most + hit.most * hit.most) / 3 * (1 + chance * (factor * factor - 1))
                 load.mean    = load.mean + count * mean
                 load.var     = load.var + count * math.max(0, square - mean * mean)
                 load.cap     = load.cap + math.ceil(count) * hit.most * factor
@@ -1125,8 +1097,7 @@ local function delay(snap, facts, mob, entry, regen, taken, loss, worth)
         if #beset >= data.adjacent or arrival.at > exposed then
             break
         end
-        if beside[arrival.mob] == nil and (arrival.mob.oid ~= mob.oid or kills == false) and freed[arrival.mob.oid] == nil and
-            (room == nil or kite.arrives(snap, facts, room, arrival.mob, mob.oid) == false) then
+        if beside[arrival.mob] == nil and (arrival.mob.oid ~= mob.oid or kills == false) and freed[arrival.mob.oid] == nil and (room == nil or kite.arrives(snap, facts, room, arrival.mob, mob.oid) == false) then
             table.insert(beset, { mob = arrival.mob, count = 1 })
             added = math.max(added, doomed())
         end
@@ -1159,12 +1130,10 @@ end
 local function estimate(snap, facts, mob, entry, worth, loss, mana)
     local struck  = thinned(snap, entry, mob)
     local hits    = combat.hits(mob) and mob.speed ~= nil and mob.speed > 0
-    local taken   = (hits and entry.time / mob.speed * combat.blow(snap, mob) or 0) +
-        survival.contact(snap, mob, entry.time).pressure * entry.time
+    local taken   = (hits and entry.time / mob.speed * combat.blow(snap, mob) or 0) + survival.contact(snap, mob, entry.time).pressure * entry.time
     local now     = combat.lethal(snap, mob, entry.time, snap.self.hp)
     local left    = (mob.hp or 0) * (mob.ratio or 1) - (entry.damage or 0)
-    local hp      = math.min(snap.self.max_hp, math.max(0, snap.self.hp - taken) + math.max(0, entry.hp or 0)) +
-        math.min(0, entry.hp or 0)
+    local hp      = math.min(snap.self.max_hp, math.max(0, snap.self.hp - taken) + math.max(0, entry.hp or 0)) + math.min(0, entry.hp or 0)
     local mp      = math.min(snap.self.max_mp or 0, math.max(0, (snap.self.mp or 0) - (entry.mp or 0)))
     local rest    = { time = 0, p_die = 0 }
     local ending  = hp
@@ -1176,8 +1145,7 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
         local plenty = combat.buffs(snap).charge
         local ahead  = recovery.heal(snap)
         local fresh  = { hp = hp, mp = mp }
-        if entry.kind == "HEAL" and plenty ~= nil and ahead ~= nil and mp >= plenty.mp and mp < ahead.mp + plenty.mp and
-            hp > plenty.cost + 2 * M.burst(snap) then
+        if entry.kind == "HEAL" and plenty ~= nil and ahead ~= nil and mp >= plenty.mp and mp < ahead.mp + plenty.mp and hp > plenty.cost + 2 * M.burst(snap) then
             fresh  = {
                 hp = hp - plenty.chance * plenty.cost,
                 mp = mp - plenty.mp + plenty.chance * ((snap.self.max_mp or 0) - mp + plenty.mp)
@@ -1222,13 +1190,11 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
         local crew = escort.backing(snap, facts)
         local worst = 0
         for _, other in ipairs(struck.world.mobs or {}) do
-            if other.oid ~= mob.oid and other.x ~= nil and combat.hits(other) and combat.seeks(other) and
-                (other.speed or 0) > 0 and M.attacking(snap, other) == false then
+            if other.oid ~= mob.oid and other.x ~= nil and combat.hits(other) and combat.seeks(other) and (other.speed or 0) > 0 and M.attacking(snap, other) == false then
                 local gap    = math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y)
                 local cover  = hp + escort.ready(crew, math.max(0, gap - 1) * other.speed)
                 local volley = combat.blow(snap, other)
-                worst        = volley > 0 and math.max(worst, math.max(0, math.min(1, (2 * volley - cover) / volley))) or
-                    worst
+                worst        = volley > 0 and math.max(worst, math.max(0, math.min(1, (2 * volley - cover) / volley))) or worst
             end
         end
         p_die = 1 - (1 - p_die) * (1 - worst)
@@ -1248,8 +1214,7 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
     local drawn = {}
     for _, hit in ipairs(entry.extra or {}) do
         local other = hit.mob
-        if other.x ~= nil and hit.damage < (other.hp or 0) * (other.ratio or 1) and combat.hits(other) and
-            (other.speed or 0) > 0 and M.attacking(snap, other) == false then
+        if other.x ~= nil and hit.damage < (other.hp or 0) * (other.ratio or 1) and combat.hits(other) and (other.speed or 0) > 0 and M.attacking(snap, other) == false then
             local gap = math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y)
             table.insert(drawn, { wait = math.max(0, gap - 1) * other.speed, blow = combat.blow(snap, other) })
         end
@@ -1264,14 +1229,12 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
         for index = 1, math.min(#drawn, data.adjacent) do
             volley      = volley + drawn[index].blow
             local cover = hp + escort.ready(crew, drawn[index].wait)
-            worst       = volley > 0 and math.max(worst, math.max(0, math.min(1, (2 * volley - cover) / volley))) or
-                worst
+            worst       = volley > 0 and math.max(worst, math.max(0, math.min(1, (2 * volley - cover) / volley))) or worst
         end
         p_die = 1 - (1 - p_die) * (1 - worst)
     end
     local mend = recovery.heal(snap)
-    if refill == 0 and entry.kind ~= "CHARGE" and combat.buffs(snap).charge ~= nil and mend ~= nil and hp > 0 and
-        mp < mend.mp + combat.buffs(snap).charge.mp then
+    if refill == 0 and entry.kind ~= "CHARGE" and combat.buffs(snap).charge ~= nil and mend ~= nil and hp > 0 and mp < mend.mp + combat.buffs(snap).charge.mp then
         local exposed = 1 - math.min(1, M.burst(snap) / hp)
         p_die = 1 - (1 - p_die) * (mp < combat.buffs(snap).charge.mp and exposed * exposed or exposed)
     end
@@ -1340,15 +1303,10 @@ local function estimate(snap, facts, mob, entry, worth, loss, mana)
     -- mana drank 팔과탕 between swings for its 1000 hp (online 185623).
     local dose    = entry.kind == "USE" and entry.dose or nil
     local wasted  = dose ~= nil and math.max(0, dose.mp + (entry.mp or 0)) or 0
-    local stocked = dose ~= nil and
-        ((regen > 0 and dose.hp / regen * worth.value or 0) +
-            (wasted > 0 and wasted * value.spend(snap, facts, mob) or 0)) or 0
+    local stocked = dose ~= nil and ((regen > 0 and dose.hp / regen * worth.value or 0) + (wasted > 0 and wasted * value.spend(snap, facts, mob) or 0)) or 0
     return
-        risk - time * worth.value - (entry.price or 0) * worth.exchange - stocked -
-        (entry.spend or entry.mp or 0) * mana - (rest.drained or 0) * value.strike(snap, facts, worth),
-        ending > 0 and (entry.kind == "CHARGE" or
-            entry.kind ~= "CHARGE" and hp > M.burst(struck) and
-            (left <= 0 or hp > combat.spike(snap, { { mob = mob, count = 1 } }))),
+        risk - time * worth.value - (entry.price or 0) * worth.exchange - stocked - (entry.spend or entry.mp or 0) * mana - (rest.drained or 0) * value.strike(snap, facts, worth),
+        ending > 0 and (entry.kind == "CHARGE" or entry.kind ~= "CHARGE" and hp > M.burst(struck) and (left <= 0 or hp > combat.spike(snap, { { mob = mob, count = 1 } }))),
         ending,
         plan
 end
@@ -1379,8 +1337,7 @@ local function lasting(snap, name, at)
         return false
     end
     local spell = magic.spells[name]
-    return spell == nil or (spell.paralysis ~= true and spell.blind ~= true) or snap.self.struck == nil or
-        snap.self.struck > snap.now - at
+    return spell == nil or (spell.paralysis ~= true and spell.blind ~= true) or snap.self.struck == nil or snap.self.struck > snap.now - at
 end
 
 local function remembered(snap, mob)
@@ -1394,8 +1351,7 @@ local function remembered(snap, mob)
         -- tile in front of me strikes it again when it steps back. Kept for my tile alone, a warrior whose 백호참 met
         -- a 흉노 stepping off swung at it at full hp, back in front of it, until it died (online 20261122-122910).
         local spot   = memory.spot
-        local stays  = spot ~= nil and spot.x == snap.world.x and spot.y == snap.world.y and
-            (spot.mob == nil or (spot.mob.x == mob.x and spot.mob.y == mob.y))
+        local stays  = spot ~= nil and spot.x == snap.world.x and spot.y == snap.world.y and (spot.mob == nil or (spot.mob.x == mob.x and spot.mob.y == mob.y))
         if memory.refused ~= nil and (memory.denied or {})[memory.refused] == nil then
             state.refused[memory.refused] = true
         end
@@ -1476,8 +1432,7 @@ local function recalled(snap, owner, key, ids)
     end
     local sorted = { table.unpack(ids) }
     table.sort(sorted)
-    if table.concat(sorted, ",") ~= known.keys or math.abs((snap.self.hp or 0) - known.hp) > M.burst(snap) or
-        party.endangered(snap, known.crew) then
+    if table.concat(sorted, ",") ~= known.keys or math.abs((snap.self.hp or 0) - known.hp) > M.burst(snap) or party.endangered(snap, known.crew) then
         return nil
     end
     return known
@@ -1678,8 +1633,7 @@ local function stealing(snap, facts, mob, damage)
     for _, member in ipairs(party.members(snap)) do
         local entry = (member.dealt or {})[key]
         most        = math.max(most, entry ~= nil and entry.damage or 0)
-        if member.self.name ~= front.self.name and member.world.map == snap.world.map and not member.self.ghost and
-            entry ~= nil and entry.damage > 0 then
+        if member.self.name ~= front.self.name and member.world.map == snap.world.map and not member.self.ghost and entry ~= nil and entry.damage > 0 then
             crew = crew + score.expected(member, facts, mob, healed)
         end
     end
@@ -1700,8 +1654,7 @@ local function stealing(snap, facts, mob, damage)
     local mana  = math.max(value.spend(snap, facts, nil), value.held(snap, facts, mob))
     local price = value.vigor(snap, facts, worth, mana)
     local death = party.death(snap, facts, snap, worth)
-    local with  = struck(snap, facts, snap, mob, span, price, death) +
-        struck(snap, facts, front, mob, joined - span, price, death)
+    local with  = struck(snap, facts, snap, mob, span, price, death) + struck(snap, facts, front, mob, joined - span, price, death)
     return math.max(0, with - struck(snap, facts, front, mob, alone, price, death))
 end
 
@@ -1722,8 +1675,8 @@ local function ahead(entry, other)
     if other ~= nil and (entry.rank or entry.value) ~= (other.rank or other.value) then
         return (entry.rank or entry.value) > (other.rank or other.value)
     end
-    return other == nil or entry.value > other.value or (entry.value == other.value and
-        ((entry.damage or 0) > (other.damage or 0) or ((entry.damage or 0) == (other.damage or 0) and entry.key < other.key)))
+    return other == nil or entry.value > other.value or
+        (entry.value == other.value and ((entry.damage or 0) > (other.damage or 0) or ((entry.damage or 0) == (other.damage or 0) and entry.key < other.key)))
 end
 
 -- When none survives, the plan that keeps me alive longest is taken, as something may still come before the end (a
@@ -1761,8 +1714,7 @@ local function crest(snap, facts, hp)
         end
         gained, wait      = gained + net * span / 1000, wait + span
         local least, most = combat.spread(snap, arrival.mob)
-        net               = net -
-            ((arrival.mob.speed or 0) > 0 and (least + most) / 2 * crit * 1000 / arrival.mob.speed or 0)
+        net               = net - ((arrival.mob.speed or 0) > 0 and (least + most) / 2 * crit * 1000 / arrival.mob.speed or 0)
     end
     if net <= 0 then
         return hp + gained, wait
@@ -1836,8 +1788,7 @@ function evaluate(snap, facts, mob, reachable)
         table.insert(marked, "+" .. name)
     end
     table.sort(marked)
-    local key     = tostring(mob.oid or mob.name) .. "|" .. tostring(reachable ~= false) .. "|" ..
-        table.concat(marked, ",")
+    local key     = tostring(mob.oid or mob.name) .. "|" .. tostring(reachable ~= false) .. "|" .. table.concat(marked, ",")
     local ids     = {}
     local counted = {}
     for index, entry in ipairs(listed) do
@@ -1850,8 +1801,7 @@ function evaluate(snap, facts, mob, reachable)
     local fresh     = {}
     local measured  = {}
     local priced    = function(entry)
-        return (entry.kind == "STRIKE" or entry.drain or entry.kind == "CAST" and (entry.hp or 0) < 0) and
-            value.strike(snap, facts, baseline) or
+        return (entry.kind == "STRIKE" or entry.drain or entry.kind == "CAST" and (entry.hp or 0) < 0) and value.strike(snap, facts, baseline) or
             entry.kind == "USE" and value.restock(snap, facts, mob, -(entry.mp or 0)) or mana
     end
     local measure   = function(entry)
@@ -1927,14 +1877,13 @@ function evaluate(snap, facts, mob, reachable)
                     local able = false
                     for _, learned in ipairs(member.spells or {}) do
                         local spell = magic.spells[learned.name]
-                        able = able or spell ~= nil and spell.role == "DEBUFF" and spell.stats ~= nil and
-                            type(spell.mp or 0) == "number" and (spell.mp or 0) <= (member.self.mp or 0)
+                        able = able or
+                            spell ~= nil and spell.role == "DEBUFF" and spell.stats ~= nil and type(spell.mp or 0) == "number" and (spell.mp or 0) <= (member.self.mp or 0)
                     end
                     casters = casters + (able and 1 or 0)
                 end
                 for _, entry in ipairs(listed) do
-                    if (entry.kind == "STRIKE" or entry.kind == "CAST") and entry.outcomes == nil and
-                        (entry.damage or 0) > 0 and casters > 0 then
+                    if (entry.kind == "STRIKE" or entry.kind == "CAST") and entry.outcomes == nil and (entry.damage or 0) > 0 and casters > 0 then
                         local left  = {}
                         local extra = entry.extra
                         if laid.defense > bare.defense and (dealt[entry.key] or 0) > entry.damage then
@@ -1995,8 +1944,7 @@ function evaluate(snap, facts, mob, reachable)
         if entry.kind == "CAST" and melee ~= nil and hemmed == false and (entry.mp or 0) > 0 and (entry.hp or 0) >= 0 then
             local whole  = (mob.hp or 0) * (mob.ratio or 1)
             local direct = math.max(0,
-                math.min(entry.damage or 0, whole) * share + aside_gain(snap, entry.extra, mob, entry) -
-                math.min(melee.damage or 0, whole) * share - aside_gain(snap, melee.extra))
+                math.min(entry.damage or 0, whole) * share + aside_gain(snap, entry.extra, mob, entry) - math.min(melee.damage or 0, whole) * share - aside_gain(snap, melee.extra))
             local empty  = 1 - (snap.self.mp or 0) / math.max(snap.self.max_mp or 1, 1)
             local held   = value.held(snap, facts, mob)
             -- A spell that spends all the mana is refilled at once after it (a dose for 공력증강, then 공력증강), as
@@ -2009,12 +1957,10 @@ function evaluate(snap, facts, mob, reachable)
                 local charge = combat.buffs(snap).charge
                 local heal   = recovery.heal(snap)
                 local casts  = 1 + (charge ~= nil and charge.chance > 0 and 1 / charge.chance or 0)
-                spent        = entry.mp * value.strike(snap, facts, baseline) +
-                    (heal ~= nil and heal.mp or 0) * casts * held
+                spent        = entry.mp * value.strike(snap, facts, baseline) + (heal ~= nil and heal.mp or 0) * casts * held
             end
             entry.value = direct > 0 and melee.value + direct - spent or
-                math.min(entry.value, melee.value - (entry.drain and spent or
-                    entry.mp * math.max(held, empty * value.sip(snap, facts, mob))))
+                math.min(entry.value, melee.value - (entry.drain and spent or entry.mp * math.max(held, empty * value.sip(snap, facts, mob))))
         elseif entry.kind == "USE" and melee ~= nil and (entry.hp or 0) <= 0 then
             -- A drink holds the fight back for the part of its cast my swing does not cool through, at the time my hunt
             -- is worth: worth the swing and the mana alone, any dose beat the swing while a point of mana was missing,
@@ -2042,8 +1988,7 @@ function evaluate(snap, facts, mob, reachable)
             end
             entry.value = math.min(entry.value, melee.value - due.gain)
         end
-        entry.rank   = entry.spared ~= nil and
-            entry.value + entry.spared * (snap.pace.step or data.walk) / 1000 * baseline.value or nil
+        entry.rank   = entry.spared ~= nil and entry.value + entry.spared * (snap.pace.step or data.walk) / 1000 * baseline.value or nil
         lefts[entry] = left
         fresh[entry] = true
     end
@@ -2232,12 +2177,10 @@ local function waypoint(snap, facts, found, net, step, worth)
             lanes[choice.name] = true
             for _, way in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
                 local tile  = { x = mob.x + way[1] * choice.reach, y = mob.y + way[2] * choice.reach }
-                local taken = tile.x < 0 or tile.y < 0 or occupant(snap, tile.x, tile.y, nil) ~= nil or
-                    (facts.floor ~= nil and facts.floor(snap.world.map, tile.x, tile.y) ~= true) or
+                local taken = tile.x < 0 or tile.y < 0 or occupant(snap, tile.x, tile.y, nil) ~= nil or (facts.floor ~= nil and facts.floor(snap.world.map, tile.x, tile.y) ~= true) or
                     (facts.warp ~= nil and facts.warp(snap.world.map, tile.x, tile.y) == true)
                 for _, member in ipairs(snap.party or {}) do
-                    taken = taken or (member.world ~= nil and member.world.map == snap.world.map and
-                        member.world.x == tile.x and member.world.y == tile.y)
+                    taken = taken or (member.world ~= nil and member.world.map == snap.world.map and member.world.x == tile.x and member.world.y == tile.y)
                 end
                 for _, spot in ipairs(snap.world.occupied or {}) do
                     taken = taken or (spot.x == tile.x and spot.y == tile.y)
@@ -2293,8 +2236,7 @@ function M.target(snap, facts, accept)
             table.insert(goals, { x = mob.x, y = mob.y, range = 1 })
         end
     end
-    local paths = #goals > 0 and facts.steps ~= nil and
-        facts.steps(snap.world.map, snap.world.x, snap.world.y, goals, nil, true) or {}
+    local paths = #goals > 0 and facts.steps ~= nil and facts.steps(snap.world.map, snap.world.x, snap.world.y, goals, nil, true) or {}
     -- Moved by a plan I walk only its steps (walk.held), and a strike walked up to is a walk of my own: keeping 16,13 of
     -- 사마귀굴 416 for a plan, a 전사 left it for 16,14 by the swing it walked up to a 거미랑 with, and the plan was
     -- called off (offline profile trio seed 16, 389.95s, run 20261126-083130; user 11-26: the plan stops my steps and
@@ -2334,14 +2276,12 @@ function M.target(snap, facts, accept)
         local ranked = melee and found ~= nil and (found.walked > 0 or found.kill == false or found.open == false)
         if best == nil or most > best or ranked then
             local choice = M.choose(snap, facts, entry.mob, entry.reachable)
-            local net    = choice ~= nil and
-                choice.value + guard - (choice.approach and travel + apart or 0) or nil
+            local net    = choice ~= nil and choice.value + guard - (choice.approach and travel + apart or 0) or nil
             if net ~= nil and (entry.reachable or net > 0) then
                 local walked = melee and choice.approach == true and entry.steps or 0
                 local left   = (entry.mob.hp or 0) * (entry.mob.ratio or 1)
                 local kill   = melee and left > 0 and (choice.damage or 0) >= left
-                local open   = melee and walked == 0 and
-                    facing.open(snap, snap.world, facing.toward(snap.world, entry.mob))
+                local open   = melee and walked == 0 and facing.open(snap, snap.world, facing.toward(snap.world, entry.mob))
                 local over   = found == nil
                 if found ~= nil and walked ~= found.walked then
                     over = walked < found.walked
@@ -2549,8 +2489,7 @@ end
 
 function M.blocked(snap, mob)
     local entry = (snap.record.memory.unreachable or {})[tostring(mob.oid)]
-    return entry ~= nil and entry.map == snap.world.map and entry.x == mob.x and entry.y == mob.y and
-        (entry.at == nil or snap.now - entry.at < data.rerank) and entry or nil
+    return entry ~= nil and entry.map == snap.world.map and entry.x == mob.x and entry.y == mob.y and (entry.at == nil or snap.now - entry.at < data.rerank) and entry or nil
 end
 
 local function standing(blocked, visible, map)
@@ -2595,15 +2534,12 @@ function M.settle(memory, blocked, oid, map, action, event, now, visible, moved,
         memory.spot        = {
             x = spot.x,
             y = spot.y,
-            mob = mob ~= nil and mob.x ~= nil and { x = mob.x, y = mob.y } or
-                nil
+            mob = mob ~= nil and mob.x ~= nil and { x = mob.x, y = mob.y } or nil
         }
     end
     local kept, count = standing(blocked, visible, map)
     local seen        = visible[tostring(oid)]
-    local aimed       = event.type == "REFUSED" and action.maneuver.kind == MANEUVER.CAST and
-        action.maneuver.self ~= true and
-        action.moves ~= true
+    local aimed       = event.type == "REFUSED" and action.maneuver.kind == MANEUVER.CAST and action.maneuver.self ~= true and action.moves ~= true
     local missed      = aimed and seen ~= nil and math.abs(seen.x - spot.x) + math.abs(seen.y - spot.y) > 1
     if (event.type == "UNREACHABLE" or event.type == "OCCUPIED" or missed) and seen ~= nil then
         local mob           = seen
@@ -2700,8 +2636,7 @@ function M.step(brain, bot, oid, action)
         local at     = bot:position()
         local beside = false
         for _, mob in ipairs(brain:mobs(bot)) do
-            beside = beside or
-                (mob.oid == oid and mob.x ~= nil and math.abs(mob.x - at[1]) + math.abs(mob.y - at[2]) == 1)
+            beside = beside or (mob.oid == oid and mob.x ~= nil and math.abs(mob.x - at[1]) + math.abs(mob.y - at[2]) == 1)
         end
         if beside == false then
             return { type = "WAITED" }

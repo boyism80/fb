@@ -350,8 +350,7 @@ async::task<void> ai::run_from_target(mob& mob_obj, std::shared_ptr<life> target
     {
         const auto mob_pos     = mob_obj.position();
         const auto target_pos  = target->position();
-        const int  dist_before = std::abs(static_cast<int>(mob_pos.x) - static_cast<int>(target_pos.x)) +
-                                std::abs(static_cast<int>(mob_pos.y) - static_cast<int>(target_pos.y));
+        const int  dist_before = std::abs(static_cast<int>(mob_pos.x) - static_cast<int>(target_pos.x)) + std::abs(static_cast<int>(mob_pos.y) - static_cast<int>(target_pos.y));
 
         bool moved = false;
 
@@ -366,9 +365,8 @@ async::task<void> ai::run_from_target(mob& mob_obj, std::shared_ptr<life> target
                     continue;
 
                 const auto next       = mob_obj.side_position(dir);
-                const int  dist_after = std::abs(static_cast<int>(next.x) - static_cast<int>(target_pos.x)) +
-                                       std::abs(static_cast<int>(next.y) - static_cast<int>(target_pos.y));
-                const int delta = dist_after - dist_before;
+                const int  dist_after = std::abs(static_cast<int>(next.x) - static_cast<int>(target_pos.x)) + std::abs(static_cast<int>(next.y) - static_cast<int>(target_pos.y));
+                const int  delta      = dist_after - dist_before;
 
                 if (delta != want_delta)
                     continue;

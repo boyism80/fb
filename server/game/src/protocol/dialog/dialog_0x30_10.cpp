@@ -9,11 +9,7 @@ namespace fb::protocol::game::response {
 
 #ifndef BOT
 template <CLIENT_VERSION V>
-dialog_0x30_10<V>::dialog_0x30_10(const fb::model::object& obj,
-                                  std::string_view         message,
-                                  bool                     button_prev,
-                                  bool                     button_next,
-                                  uint32_t                 oid) :
+dialog_0x30_10<V>::dialog_0x30_10(const fb::model::object& obj, std::string_view message, bool button_prev, bool button_next, uint32_t oid) :
     appearance(fb::game::appearance_factory::create<V>(obj)),
     message(std::string(message)),
     button_prev(button_prev),
@@ -22,11 +18,7 @@ dialog_0x30_10<V>::dialog_0x30_10(const fb::model::object& obj,
 { }
 
 template <CLIENT_VERSION V>
-dialog_0x30_10<V>::dialog_0x30_10(const fb::game::object& object,
-                                  std::string_view        message,
-                                  bool                    button_prev,
-                                  bool                    button_next,
-                                  uint32_t                oid) :
+dialog_0x30_10<V>::dialog_0x30_10(const fb::game::object& object, std::string_view message, bool button_prev, bool button_next, uint32_t oid) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     message(std::string(message)),
     button_prev(button_prev),
@@ -35,11 +27,7 @@ dialog_0x30_10<V>::dialog_0x30_10(const fb::game::object& object,
 { }
 
 template <CLIENT_VERSION V>
-dialog_0x30_10<V>::dialog_0x30_10(appearance_ptr&& appearance,
-                                  std::string_view message,
-                                  bool             button_prev,
-                                  bool             button_next,
-                                  uint32_t         oid) :
+dialog_0x30_10<V>::dialog_0x30_10(appearance_ptr&& appearance, std::string_view message, bool button_prev, bool button_next, uint32_t oid) :
     appearance(std::move(appearance)),
     message(std::string(message)),
     button_prev(button_prev),

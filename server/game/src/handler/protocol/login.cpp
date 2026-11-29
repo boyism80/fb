@@ -61,8 +61,7 @@ void login<V>::init_items(const std::vector<internal::Item>& response, character
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-void login<V>::init_achievements(const std::vector<fb::protocol::internal::Achievement>& response,
-                                 fb::game::character&                                    ch)
+void login<V>::init_achievements(const std::vector<fb::protocol::internal::Achievement>& response, fb::game::character& ch)
 {
     for (auto& a : response)
     {
@@ -90,13 +89,10 @@ uint32_t login<V>::world(const game_reqs::login<V>& request) const
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>& request,
-                                                       fb::socket<character>&     session)
+async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>& request, fb::socket<character>& session)
 {
     auto   world = this->world(request);
-    auto&& resp  = co_await this->server.http.template get<internal_resp::Init>(
-        "internal",
-        std::format("/in-game/init/{}/{}", world, request.id));
+    auto&& resp  = co_await this->server.http.template get<internal_resp::Init>("internal", std::format("/in-game/init/{}/{}", world, request.id));
 
     auto maintenance = this->server.maintenance.read([](const maintenance_state& x) {
         return x.home;
@@ -124,20 +120,14 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
         auto return_map_id = table::map[map].return_to.value();
         if (this->server.maps.contains(return_map_id) == false)
         {
-            fb::logger::fatal("Character {} login failed: return_to map {} does not exist (source map {})",
-                              resp.character.name,
-                              return_map_id,
-                              source_map_id);
+            fb::logger::fatal("Character {} login failed: return_to map {} does not exist (source map {})", resp.character.name, return_map_id, source_map_id);
             co_return nullptr;
         }
 
         auto return_map = this->server.maps[return_map_id];
         if (return_map->active == false)
         {
-            fb::logger::fatal("Character {} login failed: return_to map {} is not active (source map {})",
-                              resp.character.name,
-                              return_map_id,
-                              source_map_id);
+            fb::logger::fatal("Character {} login failed: return_to map {} is not active (source map {})", resp.character.name, return_map_id, source_map_id);
             co_return nullptr;
         }
 
@@ -214,9 +204,9 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
     params.shield_color = resp.character.shield_color;
     if (resp.character.mimicry.has_value())
     {
-        auto const& m  = resp.character.mimicry.value();
-        auto state     = m.state.has_value() ? std::optional<STATE>(static_cast<STATE>(m.state.value())) : std::nullopt;
-        params.mimicry = character_appearance<>(static_cast<GENDER>(m.gender),
+        auto const& m     = resp.character.mimicry.value();
+        auto        state = m.state.has_value() ? std::optional<STATE>(static_cast<STATE>(m.state.value())) : std::nullopt;
+        params.mimicry    = character_appearance<>(static_cast<GENDER>(m.gender),
                                                 state,
                                                 m.hair,
                                                 m.hair_color,
@@ -253,12 +243,9 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
         params.state = STATE::NORMAL;
 
     auto ch      = this->server.template make<character>(params);
-    auto builder = this->server.threads.template new_builder<fb::actor::ref<character>>(
-        ch->template weak_from_this_as<character>());
+    auto builder = this->server.threads.template new_builder<fb::actor::ref<character>>(ch->template weak_from_this_as<character>());
     builder.func = [this, ch, &resp, revive, target_map](auto&) -> async::task<fb::actor::ref<character>> {
-        ch->home.restore(resp.character.map,
-                         fb::model::point16_t{static_cast<uint16_t>(resp.character.position.x),
-                                              static_cast<uint16_t>(resp.character.position.y)});
+        ch->home.restore(resp.character.map, fb::model::point16_t{static_cast<uint16_t>(resp.character.position.x), static_cast<uint16_t>(resp.character.position.y)});
         ch->items.deposited(resp.character.deposited_money);
         ch->stat.base_hp(resp.character.base_hp, false);
         ch->stat.hp(revive ? character::revived_hp(resp.character.hp) : resp.character.hp, false);
@@ -289,11 +276,8 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> login<V>::load(const game_reqs::login<V>&     request,
-                                 const internal_resp::Init&     resp,
-                                 ch_ptr_t                       ch,
-                                 std::shared_ptr<fb::game::map> target_map,
-                                 fb::model::point16_t           where)
+async::task<bool>
+login<V>::load(const game_reqs::login<V>& request, const internal_resp::Init& resp, ch_ptr_t ch, std::shared_ptr<fb::game::map> target_map, fb::model::point16_t where)
 {
     // Others can reach the character as soon as it is on the map, so the slots are filled before that.
     for (const auto& escrow : resp.escrows)
@@ -304,12 +288,7 @@ async::task<bool> login<V>::load(const game_reqs::login<V>&     request,
     this->init_items(resp.items, *ch);
 
     if (request.match.has_value() && request.match->id != 0)
-        co_await this->server.matches.join(*ch,
-                                           request.match->id,
-                                           request.match->type,
-                                           request.match->team,
-                                           request.match->expected,
-                                           request.match->team_count);
+        co_await this->server.matches.join(*ch, request.match->id, request.match->type, request.match->team, request.match->expected, request.match->team_count);
 
     if (resp.group.has_value())
     {
@@ -330,16 +309,13 @@ async::task<bool> login<V>::load(const game_reqs::login<V>&     request,
     {
         auto entry    = target_map;
         auto position = std::make_optional(where);
-        if (entry->model().instance_rule == fb::model::enum_value::INSTANCE_RULE_TYPE::GROUP &&
-            ch->group.id().has_value() == false)
+        if (entry->model().instance_rule == fb::model::enum_value::INSTANCE_RULE_TYPE::GROUP && ch->group.id().has_value() == false)
         {
             entry    = this->server.maps.find(0);
             position = std::nullopt;
             if (entry == nullptr)
             {
-                fb::logger::fatal("Character {} login failed: no group for map {} and map 0 does not exist",
-                                  resp.character.name,
-                                  target_map->model().id);
+                fb::logger::fatal("Character {} login failed: no group for map {} and map 0 does not exist", resp.character.name, target_map->model().id);
                 this->server.matches.leave(*ch);
                 co_return false;
             }
@@ -367,9 +343,7 @@ async::task<bool> login<V>::load(const game_reqs::login<V>&     request,
     if (inserted == false)
     {
         this->server.matches.leave(*ch);
-        fb::logger::fatal(
-            "Character {} already exists in server during initial insert - disconnecting duplicate session",
-            ch->name());
+        fb::logger::fatal("Character {} already exists in server during initial insert - disconnecting duplicate session", ch->name());
         co_return false;
     }
 
@@ -407,8 +381,7 @@ async::task<bool> login<V>::load(const game_reqs::login<V>&     request,
 
     ch->init();
     ch->collections.sync();
-    ch->update_time(static_cast<uint8_t>(this->server.time().hours()),
-                    static_cast<uint8_t>(this->server.time().minutes()));
+    ch->update_time(static_cast<uint8_t>(this->server.time().hours()), static_cast<uint8_t>(this->server.time().minutes()));
     auto transfer = request.from != internal::Service::Login;
     if (transfer == false)
     {
@@ -464,11 +437,7 @@ async::task<bool> login<V>::assert_login(const game_reqs::login<V>& request)
         auto&& resp =
             co_await this->server.http.post("internal",
                                             "/in-game/login",
-                                            internal_reqs::Login{world,
-                                                                 request.id,
-                                                                 request.name,
-                                                                 fb::config<uint8_t>("id"),
-                                                                 fb::config<std::optional<uint32_t>>("world")});
+                                            internal_reqs::Login{world, request.id, request.name, fb::config<uint8_t>("id"), fb::config<std::optional<uint32_t>>("world")});
         switch (static_cast<ERROR_CODE>(resp.error))
         {
         case ERROR_CODE::NONE:
@@ -537,10 +506,7 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
     }
 
     auto& ticket       = request.ticket.value();
-    auto  expected_tag = fb::transfer_ticket::sign(this->world(request),
-                                                  fb::config<uint8_t>("id"),
-                                                  ticket.signed_bytes.data(),
-                                                  ticket.signed_bytes.size());
+    auto  expected_tag = fb::transfer_ticket::sign(this->world(request), fb::config<uint8_t>("id"), ticket.signed_bytes.data(), ticket.signed_bytes.size());
     if (fb::constant_time_equal(expected_tag.data(), ticket.tag.data(), fb::transfer_ticket::TAG_SIZE) == false)
     {
         fb::logger::warn("Login rejected: transfer ticket signature mismatch ({})", request.name);
@@ -549,13 +515,9 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
 
     auto now = fb::transfer_ticket::now();
     if (uint64_t(now) > uint64_t(ticket.expire) + fb::transfer_ticket::CLOCK_SKEW_SECONDS ||
-        uint64_t(ticket.expire) >
-            uint64_t(now) + fb::transfer_ticket::TTL_SECONDS + fb::transfer_ticket::CLOCK_SKEW_SECONDS)
+        uint64_t(ticket.expire) > uint64_t(now) + fb::transfer_ticket::TTL_SECONDS + fb::transfer_ticket::CLOCK_SKEW_SECONDS)
     {
-        fb::logger::warn("Login rejected: transfer ticket expired ({}, expire={}, now={})",
-                         request.name,
-                         ticket.expire,
-                         now);
+        fb::logger::warn("Login rejected: transfer ticket expired ({}, expire={}, now={})", request.name, ticket.expire, now);
         co_return false;
     }
 
@@ -574,9 +536,7 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
     bool exists = this->server.characters.contains(request.id);
     if (exists)
     {
-        fb::logger::fatal(
-            "Character {} already exists in server during initial insert - disconnecting duplicate session",
-            request.name);
+        fb::logger::fatal("Character {} already exists in server during initial insert - disconnecting duplicate session", request.name);
         co_return false;
     }
 
@@ -632,14 +592,9 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
 
         try
         {
-            auto resp = co_await this->server.http.post(
-                "internal",
-                "/in-game/logout",
-                internal_reqs::Logout{this->world(request), request.name, fb::config<uint8_t>("id")});
+            auto resp = co_await this->server.http.post("internal", "/in-game/logout", internal_reqs::Logout{this->world(request), request.name, fb::config<uint8_t>("id")});
             if (resp.success == false)
-                fb::logger::fatal("Character {} logout after failed login failed: {}",
-                                  request.name,
-                                  resp.reason.value_or(""));
+                fb::logger::fatal("Character {} logout after failed login failed: {}", request.name, resp.reason.value_or(""));
         }
         catch (std::exception& e)
         {
@@ -677,9 +632,7 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
 
     try
     {
-        auto&& ban = co_await this->server.http.post("internal",
-                                                     "/ban/check",
-                                                     internal_reqs::CheckBan{this->world(request), request.name});
+        auto&& ban = co_await this->server.http.post("internal", "/ban/check", internal_reqs::CheckBan{this->world(request), request.name});
         if (ban.banned)
             co_await this->server.characters.kick_banned(request.name, ban.reason, ban.expire_date);
     }

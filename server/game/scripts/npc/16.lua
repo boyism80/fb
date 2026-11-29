@@ -42,8 +42,7 @@ local function craft_amber_star(me, ch)
     local p = AMBER_STAR[sel]
     local gem = p.base .. '보석'
     local star = p.base .. '별'
-    local code = me:exchange(
-        { ['item'] = { [gem] = 5 } },
+    local code = me:exchange({ ['item'] = { [gem] = 5 } },
         { ['item'] = { [star] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

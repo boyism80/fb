@@ -42,10 +42,7 @@ async::task<brain::event> brain::engage(std::shared_ptr<game_bot> bot, uint32_t 
     auto face = [&bot, &here, &target]() {
         auto dx        = target.x - here.x;
         auto dy        = target.y - here.y;
-        auto direction = dx < 0   ? DIRECTION::LEFT
-                         : dx > 0 ? DIRECTION::RIGHT
-                         : dy < 0 ? DIRECTION::TOP
-                                  : DIRECTION::BOTTOM;
+        auto direction = dx < 0 ? DIRECTION::LEFT : dx > 0 ? DIRECTION::RIGHT : dy < 0 ? DIRECTION::TOP : DIRECTION::BOTTOM;
         if (bot->direction() != direction)
         {
             bot->send(*bot->make<game_reqs::direction>(direction));
@@ -108,8 +105,7 @@ async::task<brain::event> brain::engage(std::shared_ptr<game_bot> bot, uint32_t 
             auto taken = false;
             for (auto& [_, entry] : bot->sight.entries())
                 taken = taken || (entry.look < game_bot::sight::ITEM_LOOK && entry.position == next);
-            if (grid != nullptr && grid->passable(here, direction) && taken == false &&
-                atlas.warp_at(map, next) == false)
+            if (grid != nullptr && grid->passable(here, direction) && taken == false && atlas.warp_at(map, next) == false)
             {
                 aside = next;
                 break;
@@ -132,18 +128,14 @@ async::task<brain::event> brain::engage(std::shared_ptr<game_bot> bot, uint32_t 
         auto via   = maneuver.via.has_value() && maneuver.via.value() != here;
         auto moved = event{};
         if (via)
-            moved = co_await this->walk(bot,
-                                        destination{{map}, maneuver.via.value(), 0, 0, maneuver.pace, maneuver.leeway},
-                                        detour{});
+            moved = co_await this->walk(bot, destination{{map}, maneuver.via.value(), 0, 0, maneuver.pace, maneuver.leeway}, detour{});
 
         if (via == false || moved.type == "BLOCKED" || moved.type == "NO_ROUTE")
         {
             if (auto ended = check(); ended.has_value())
                 co_return ended.value();
 
-            moved = co_await this->walk(bot,
-                                        destination{{map}, target, 1, maneuver.steps, maneuver.pace, maneuver.leeway},
-                                        detour{});
+            moved = co_await this->walk(bot, destination{{map}, target, 1, maneuver.steps, maneuver.pace, maneuver.leeway}, detour{});
             if (moved.type == "BLOCKED" || moved.type == "NO_ROUTE")
                 co_return event{"UNREACHABLE", map, target};
         }

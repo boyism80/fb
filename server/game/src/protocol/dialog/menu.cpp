@@ -11,11 +11,7 @@ namespace fb::protocol::game::response {
 
 #ifndef BOT
 template <CLIENT_VERSION V>
-dialog_menu<V>::dialog_menu(const fb::model::object&        obj,
-                            const std::vector<std::string>& menus,
-                            std::string_view                message,
-                            uint32_t                        oid,
-                            std::optional<std::string>      ext) :
+dialog_menu<V>::dialog_menu(const fb::model::object& obj, const std::vector<std::string>& menus, std::string_view message, uint32_t oid, std::optional<std::string> ext) :
     appearance(fb::game::appearance_factory::create<V>(obj)),
     menus(menus),
     message(std::string(message)),
@@ -24,11 +20,7 @@ dialog_menu<V>::dialog_menu(const fb::model::object&        obj,
 { }
 
 template <CLIENT_VERSION V>
-dialog_menu<V>::dialog_menu(const fb::game::object&         object,
-                            const std::vector<std::string>& menus,
-                            std::string_view                message,
-                            uint32_t                        oid,
-                            std::optional<std::string>      ext) :
+dialog_menu<V>::dialog_menu(const fb::game::object& object, const std::vector<std::string>& menus, std::string_view message, uint32_t oid, std::optional<std::string> ext) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     menus(menus),
     message(std::string(message)),
@@ -37,11 +29,7 @@ dialog_menu<V>::dialog_menu(const fb::game::object&         object,
 { }
 
 template <CLIENT_VERSION V>
-dialog_menu<V>::dialog_menu(appearance_ptr&&                appearance,
-                            const std::vector<std::string>& menus,
-                            std::string_view                message,
-                            uint32_t                        oid,
-                            std::optional<std::string>      ext) :
+dialog_menu<V>::dialog_menu(appearance_ptr&& appearance, const std::vector<std::string>& menus, std::string_view message, uint32_t oid, std::optional<std::string> ext) :
     appearance(std::move(appearance)),
     menus(menus),
     message(std::string(message)),
@@ -52,8 +40,7 @@ dialog_menu<V>::dialog_menu(appearance_ptr&&                appearance,
 template <CLIENT_VERSION V>
 void dialog_menu<V>::serialize(fb::stream_writer<big_endian>& writer) const
 {
-    auto type_value = static_cast<uint8_t>(this->ext.has_value() ? fb::game::dialog::type::MENU
-                                                                 : fb::game::dialog::type::MENU_NO_EXT);
+    auto type_value = static_cast<uint8_t>(this->ext.has_value() ? fb::game::dialog::type::MENU : fb::game::dialog::type::MENU_NO_EXT);
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
@@ -77,8 +64,7 @@ void dialog_menu<V>::serialize(fb::stream_writer<big_endian>& writer) const
 template <>
 void dialog_menu<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writer) const
 {
-    auto type_value = static_cast<uint8_t>(this->ext.has_value() ? fb::game::dialog::type::MENU
-                                                                 : fb::game::dialog::type::MENU_NO_EXT);
+    auto type_value = static_cast<uint8_t>(this->ext.has_value() ? fb::game::dialog::type::MENU : fb::game::dialog::type::MENU_NO_EXT);
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);

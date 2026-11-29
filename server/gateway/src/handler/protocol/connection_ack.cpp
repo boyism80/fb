@@ -8,8 +8,7 @@ connection_ack<V>::connection_ack(fb::gateway::server& server) :
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> connection_ack<V>::handle(fb::socket<fb::gateway::session>& session,
-                                            gateway_reqs::connection_ack<V>&  request)
+async::task<bool> connection_ack<V>::handle(fb::socket<fb::gateway::session>& session, gateway_reqs::connection_ack<V>& request)
 {
     co_return true;
 }

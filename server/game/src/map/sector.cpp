@@ -258,8 +258,7 @@ std::vector<const sector*> sector::container::nears(const fb::model::point16_t& 
     return this->nears(this->index(pivot));
 }
 
-std::vector<std::shared_ptr<fb::game::object>> sector::container::objects(const fb::model::point16_t& pivot,
-                                                                          OBJECT_TYPE                 type) const
+std::vector<std::shared_ptr<fb::game::object>> sector::container::objects(const fb::model::point16_t& pivot, OBJECT_TYPE type) const
 {
     auto   result       = std::vector<std::shared_ptr<fb::game::object>>();
     auto&& near_sectors = this->nears(pivot);
@@ -280,12 +279,9 @@ std::vector<std::shared_ptr<fb::game::object>> sector::container::objects(OBJECT
     auto result = std::vector<std::shared_ptr<fb::game::object>>();
     for (const sector* sector_ptr : this->actives())
     {
-        std::copy_if(sector_ptr->begin(),
-                     sector_ptr->end(),
-                     std::back_inserter(result),
-                     [type](const std::shared_ptr<fb::game::object>& x) {
-                         return x->is(type);
-                     });
+        std::copy_if(sector_ptr->begin(), sector_ptr->end(), std::back_inserter(result), [type](const std::shared_ptr<fb::game::object>& x) {
+            return x->is(type);
+        });
     }
 
     return result;

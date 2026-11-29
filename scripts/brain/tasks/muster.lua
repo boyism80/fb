@@ -82,8 +82,7 @@ function M.staged(snap, query)
             local spot = seen ~= nil and seen.x ~= nil and seen or lead.world
             if spot.x ~= nil then
                 local stood = { self = lead.self, world = { map = snap.world.map, x = spot.x, y = spot.y } }
-                found       = party.walk(snap, query, stood, exit) <= data.adjacent and
-                    party.walk(snap, query, snap, spot) <= 2 * data.adjacent
+                found       = party.walk(snap, query, stood, exit) <= data.adjacent and party.walk(snap, query, snap, spot) <= 2 * data.adjacent
             end
         end
         stages[snap] = found
@@ -113,8 +112,7 @@ end
 local function thirsty(who, crew, lead, query)
     local charge = recovery.spells(who).charge
     local mp     = who.self.mp or 0
-    return charge ~= nil and score.healer(who, query) and mp < rest.gate_mana(who) and
-        (mp >= charge.mp or #recovery.doses(who, "mp") > 0) and short(crew, lead, query)
+    return charge ~= nil and score.healer(who, query) and mp < rest.gate_mana(who) and (mp >= charge.mp or #recovery.doses(who, "mp") > 0) and short(crew, lead, query)
 end
 
 local function slots_of(who)
@@ -136,9 +134,7 @@ local function fills(healer, who)
     local found   = {}
     local most    = 0
     for _, heal in ipairs(deficit > 0 and combat.options(healer, {}).heal or {}) do
-        if slots[heal.name] ~= nil and (healer == who or heal.others) and heal.hp > 0 and
-            heal.hp <= (who.self.max_hp or 0) and heal.mp <= (healer.self.mp or 0) and
-            combat.ready(healer, heal.name) then
+        if slots[heal.name] ~= nil and (healer == who or heal.others) and heal.hp > 0 and heal.hp <= (who.self.max_hp or 0) and heal.mp <= (healer.self.mp or 0) and combat.ready(healer, heal.name) then
             table.insert(found, { slot = slots[heal.name], name = heal.name, mp = heal.mp, hp = heal.hp })
             most = math.max(most, heal.hp)
         end
@@ -154,8 +150,7 @@ local function crew_of(snap, query)
     if crews[snap] == nil then
         local found = { snap }
         for _, member in ipairs(party.members(snap)) do
-            if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and
-                party.walk(snap, query, member, snap.world) <= 2 * data.adjacent then
+            if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and party.walk(snap, query, member, snap.world) <= 2 * data.adjacent then
                 table.insert(found, member)
             end
         end
@@ -213,8 +208,7 @@ end
 -- 20261124-194600, 19:50:07-14). Waiting for one and all at each exit once cost a 검황 among five 진선 27% of its time
 -- on the floor (online 20261120-205544).
 function M.gathered(snap, query, maps, spot, hunting)
-    return party.gathered(snap, query, party.members(snap), maps, spot, hunting) and
-        (hunting ~= true or M.ready(snap, query))
+    return party.gathered(snap, query, party.members(snap), maps, spot, hunting) and (hunting ~= true or M.ready(snap, query))
 end
 
 function M.forget()

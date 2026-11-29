@@ -238,8 +238,7 @@ function M.run_case(case, caster, target, slot, opts)
         progress(caster, "CASE %s cast attempt=%d slot=%d type=%s",
             case.name, attempt, slot, cast_type)
 
-        packet = caster:request(
-            case.response,
+        packet = caster:request(case.response,
             protocol.spell_cast(cast_type, slot, message, oid, position),
             wrapped)
 

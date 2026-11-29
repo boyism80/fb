@@ -58,8 +58,7 @@ void service::bulletin::on_delete_error(int32_t result) const
     }
 }
 
-fb::game::bulletin::article service::bulletin::to_article(const fb::protocol::internal::ArticleSummary& summary,
-                                                          uint16_t                                      section)
+fb::game::bulletin::article service::bulletin::to_article(const fb::protocol::internal::ArticleSummary& summary, uint16_t section)
 {
     auto dt = fb::model::datetime(summary.created_date).to_local();
     return fb::game::bulletin::article{.id      = summary.id,
@@ -71,9 +70,7 @@ fb::game::bulletin::article service::bulletin::to_article(const fb::protocol::in
                                        .title   = summary.title};
 }
 
-fb::game::bulletin::article service::bulletin::to_article(const fb::protocol::internal::Article& article,
-                                                          uint16_t                               section,
-                                                          bool                                   next)
+fb::game::bulletin::article service::bulletin::to_article(const fb::protocol::internal::Article& article, uint16_t section, bool next)
 {
     auto dt = fb::model::datetime(article.created_date).to_local();
     return fb::game::bulletin::article{.id       = article.id,
@@ -87,15 +84,11 @@ fb::game::bulletin::article service::bulletin::to_article(const fb::protocol::in
                                        .next     = next};
 }
 
-async::task<std::list<fb::game::bulletin::article>> service::bulletin::list(uint32_t world,
-                                                                            uint16_t section,
-                                                                            uint16_t offset)
+async::task<std::list<fb::game::bulletin::article>> service::bulletin::list(uint32_t world, uint16_t section, uint16_t offset)
 {
     this->assert_section(section);
 
-    auto&& resp = co_await this->server.http.get<internal_resp::GetArticleList>(
-        "internal",
-        std::format("/bulletin/{}/{}?offset={}", world, section, offset));
+    auto&& resp = co_await this->server.http.get<internal_resp::GetArticleList>("internal", std::format("/bulletin/{}/{}?offset={}", world, section, offset));
 
     auto articles = std::list<fb::game::bulletin::article>{};
     for (const auto& summary : resp.summary_list)
@@ -110,17 +103,14 @@ async::task<fb::game::bulletin::article> service::bulletin::read(uint32_t world,
 {
     this->assert_section(section);
 
-    auto&& resp = co_await this->server.http.get<internal_resp::GetArticle>(
-        "internal",
-        std::format("/bulletin/{}/{}/{}", world, section, id));
+    auto&& resp = co_await this->server.http.get<internal_resp::GetArticle>("internal", std::format("/bulletin/{}/{}/{}", world, section, id));
     if (resp.success == false)
         throw std::runtime_error(_TEXT(MESSAGE_BULLETIN_ARTICLE_NOT_EXIST));
 
     co_return to_article(resp.article, section, resp.next);
 }
 
-async::task<void>
-service::bulletin::write(character& ch, uint16_t section, std::string_view title, std::string_view contents)
+async::task<void> service::bulletin::write(character& ch, uint16_t section, std::string_view title, std::string_view contents)
 {
     this->assert_auth(ch, section);
 
@@ -132,10 +122,8 @@ service::bulletin::write(character& ch, uint16_t section, std::string_view title
 
     auto   world = ch.world();
     auto   role  = static_cast<uint8_t>(ch.role());
-    auto&& resp  = co_await this->server.http.post(
-        "internal",
-        "/bulletin/write",
-        internal_reqs::WriteArticle{world, section, ch.id, std::string(title), std::string(contents), role});
+    auto&& resp =
+        co_await this->server.http.post("internal", "/bulletin/write", internal_reqs::WriteArticle{world, section, ch.id, std::string(title), std::string(contents), role});
 
     switch (static_cast<ERROR_CODE>(resp.error))
     {
@@ -155,9 +143,7 @@ async::task<void> service::bulletin::remove(character& ch, uint16_t section, uin
     this->assert_auth(ch, section);
 
     auto   world = ch.world();
-    auto&& resp  = co_await this->server.http.post("internal",
-                                                  "/bulletin/delete",
-                                                  internal_reqs::DeleteArticle{world, id, section, ch.id});
+    auto&& resp  = co_await this->server.http.post("internal", "/bulletin/delete", internal_reqs::DeleteArticle{world, id, section, ch.id});
 
     this->on_delete_error(resp.result);
     co_return;

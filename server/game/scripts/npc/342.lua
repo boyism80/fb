@@ -26,8 +26,7 @@ return {
         end
 
         local ex = exchanges[sel]
-        local code = me:exchange(
-            { ['item'] = { ["사랑의증표"] = ex.need } },
+        local code = me:exchange({ ['item'] = { ["사랑의증표"] = ex.need } },
             { ['item'] = { [ex.item] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

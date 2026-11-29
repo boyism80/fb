@@ -9,12 +9,7 @@
 
 namespace fb::handler {
 
-template <typename ServerType,
-          typename ProtocolType,
-          uint32_t DurationMs    = 1000,
-          uint32_t Limit         = 10,
-          bool     AwaitDispatch = false,
-          bool     Heartbeat     = false>
+template <typename ServerType, typename ProtocolType, uint32_t DurationMs = 1000, uint32_t Limit = 10, bool AwaitDispatch = false, bool Heartbeat = false>
 class protocol
 {
 public:

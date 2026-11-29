@@ -38,8 +38,7 @@ test_suite {
             local pos     = attacker:position()
             local monster = attacker:spawn_monster("초급유령", pos[1], pos[2] + 1)
             target_oid    = monster.oid
-            log("debug", string.format(
-                "Enhanced attack test: Bot setup complete, monster spawned at (%d, %d)",
+            log("debug", string.format("Enhanced attack test: Bot setup complete, monster spawned at (%d, %d)",
                 pos[1], pos[2] + 1))
 
             ctx:hook("die", function(_, _, packet)
@@ -49,24 +48,21 @@ test_suite {
             end)
 
             log("debug", "Click to ghost")
-            attacker:request(
-                resp.message,
+            attacker:request(resp.message,
                 protocol.click(monster.oid),
                 function(packet)
                     return packet.text == "초급유령"
                 end)
 
             log("debug", "Cast spell")
-            attacker:request(
-                resp.action,
+            attacker:request(resp.action,
                 protocol.spell_cast("TARGET", spell_index, "", monster.oid, monster.position),
                 function(packet)
                     return packet.oid == attacker:oid()
                 end)
 
             while died == false do
-                attacker:request(
-                    resp.action,
+                attacker:request(resp.action,
                     protocol.attack(),
                     function(packet)
                         return packet.oid == attacker:oid() and packet.value == "ATTACK"
@@ -93,8 +89,7 @@ test_suite {
             attacker:direction("RIGHT")
 
             while target:state() ~= "GHOST" do
-                attacker:request(
-                    resp.action,
+                attacker:request(resp.action,
                     protocol.attack(),
                     function(packet)
                         return packet.oid == attacker:oid() and packet.value == "ATTACK"

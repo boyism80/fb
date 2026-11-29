@@ -51,8 +51,7 @@ local function pile_of(snap, facts)
     for _, member in ipairs(party.members(snap)) do
         local fallen = member.fallen
         if member.self.ghost == false and fallen ~= nil and fallen.x ~= nil then
-            local far = fallen.map == snap.world.map and
-                math.abs(fallen.x - snap.world.x) + math.abs(fallen.y - snap.world.y) or math.huge
+            local far = fallen.map == snap.world.map and math.abs(fallen.x - snap.world.x) + math.abs(fallen.y - snap.world.y) or math.huge
             if found == nil or far < steps then
                 found, steps = fallen, far
             end
@@ -94,9 +93,8 @@ function M.escorted(snap, facts)
         return true
     end
     local death = snap.record.death
-    return M.together(snap, facts) and (party.fronts(snap, facts) or
-        (death.map == snap.world.map and math.abs(death.x - snap.world.x) <= data.sight.x and
-            math.abs(death.y - snap.world.y) <= data.sight.y))
+    return M.together(snap, facts) and
+        (party.fronts(snap, facts) or (death.map == snap.world.map and math.abs(death.x - snap.world.x) <= data.sight.x and math.abs(death.y - snap.world.y) <= data.sight.y))
 end
 
 return M

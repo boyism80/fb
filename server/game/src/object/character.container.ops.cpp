@@ -34,19 +34,15 @@ void character::container::broadcast(std::string_view message, MESSAGE_TYPE type
     });
 }
 
-async::task<void> character::container::broadcast(std::string_view message,
-                                                  MESSAGE_TYPE     type,
-                                                  BROADCAST_TYPE   broadcast_type,
-                                                  bool             respect_roar)
+async::task<void> character::container::broadcast(std::string_view message, MESSAGE_TYPE type, BROADCAST_TYPE broadcast_type, bool respect_roar)
 {
     auto message_str = std::string(message);
     if (broadcast_type == BROADCAST_TYPE::GLOBAL)
     {
         auto   world = fb::config<std::optional<uint32_t>>("world");
-        auto&& resp  = co_await this->_server.http.post(
-            "internal",
-            "/in-game/broadcast",
-            internal_reqs::Broadcast{world, fb::config<uint32_t>("id"), message_str, static_cast<uint8_t>(type)});
+        auto&& resp  = co_await this->_server.http.post("internal",
+                                                       "/in-game/broadcast",
+                                                       internal_reqs::Broadcast{world, fb::config<uint32_t>("id"), message_str, static_cast<uint8_t>(type)});
         // Cross-host GLOBAL has no respect_roar flag; ROAR filtering is for WORLD (local) use.
         this->broadcast(resp.message, static_cast<MESSAGE_TYPE>(resp.type));
     }
@@ -92,8 +88,7 @@ void character::container::assert_whisper(uint32_t error, std::string_view to)
     }
 }
 
-std::string character::container::build_ban_message(std::string_view                  reason,
-                                                    const std::optional<std::string>& expire_date)
+std::string character::container::build_ban_message(std::string_view reason, const std::optional<std::string>& expire_date)
 {
     auto ban_message = std::string(_TEXT(MESSAGE_ACCOUNT_BANNED));
     if (!reason.empty())
@@ -104,17 +99,14 @@ std::string character::container::build_ban_message(std::string_view            
 
     ban_message += '\n';
     if (expire_date.has_value())
-        ban_message += std::format(_TEXT(MESSAGE_ACCOUNT_BAN_EXPIRE_DATE),
-                                   fb::model::datetime(expire_date.value()).to_local().to_string());
+        ban_message += std::format(_TEXT(MESSAGE_ACCOUNT_BAN_EXPIRE_DATE), fb::model::datetime(expire_date.value()).to_local().to_string());
     else
         ban_message += _TEXT(MESSAGE_ACCOUNT_BAN_PERMANENT);
 
     return ban_message;
 }
 
-async::task<void> character::container::kick_banned(std::string                name,
-                                                    std::string                reason,
-                                                    std::optional<std::string> expire_date)
+async::task<void> character::container::kick_banned(std::string name, std::string reason, std::optional<std::string> expire_date)
 {
     std::ignore = co_await this->address(name).enter([&](character& ch) -> async::task<void> {
         ch.message(build_ban_message(reason, expire_date), MESSAGE_TYPE::POPUP);

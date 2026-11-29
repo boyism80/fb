@@ -28,8 +28,7 @@ local function run_seotdal(me, npc)
         return true
     end
 
-    local code = me:exchange(
-        { ['item'] = { ['곶감'] = 1 } },
+    local code = me:exchange({ ['item'] = { ['곶감'] = 1 } },
         { ['item'] = { ['귤'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -103,8 +102,7 @@ local function run_kimjang(me, npc)
         return
     end
 
-    local code = me:exchange(
-        { ['item'] = { ["자호의가죽"] = 1, ["여우모피"] = 5 } },
+    local code = me:exchange({ ['item'] = { ["자호의가죽"] = 1, ["여우모피"] = 5 } },
         { ['item'] = { ["파"] = 1, ["고춧가루"] = 1, ["액젓"] = 1, ["마늘"] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -203,8 +201,7 @@ return {
             elseif r == 3 then
                 reward = { ['item'] = { ["창포물"] = 1 } }
             end
-            local code = me:exchange(
-                { ['item'] = { ["창포"] = 1 } },
+            local code = me:exchange({ ['item'] = { ["창포"] = 1 } },
                 reward
             )
             if code == enum.exchange_result.LACK_COST then
@@ -253,8 +250,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local code = me:exchange(
-                { ['item'] = { ["창포뿌리"] = 5 } },
+            local code = me:exchange({ ['item'] = { ["창포뿌리"] = 5 } },
                 { ['item'] = { ["비녀"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

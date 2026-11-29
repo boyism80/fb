@@ -51,9 +51,7 @@ void brain::swinging(uint32_t bot)
         found->second.swung = clock::now();
 }
 
-async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
-                                      const destination&        destination,
-                                      const detour&             detour)
+async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const destination& destination, const detour& detour)
 {
     constexpr auto CONFIRM  = game_resp::move_confirm<fb::protocol::CLIENT_VERSION::v550>::opcode;
     constexpr auto POSITION = game_resp::position::opcode;
@@ -72,10 +70,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
     {
         try
         {
-            std::ignore = co_await bot->first_of(
-                {OPTIONS},
-                *bot->make<game_reqs::update_option>(fb::model::enum_value::OPTION::FAST_MOVE, false),
-                0s);
+            std::ignore = co_await bot->first_of({OPTIONS}, *bot->make<game_reqs::update_option>(fb::model::enum_value::OPTION::FAST_MOVE, false), 0s);
         }
         catch (const std::exception&)
         { }
@@ -109,12 +104,10 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
                 continue;
 
             auto kind = atlas.mob(map, entry.look, entry.color);
-            if (kind.has_value() == false || detour.threats.contains(kind.value()) == false ||
-                detour.braved.contains(oid))
+            if (kind.has_value() == false || detour.threats.contains(kind.value()) == false || detour.braved.contains(oid))
                 continue;
 
-            for (auto direction :
-                 {atlas::DIRECTION::TOP, atlas::DIRECTION::RIGHT, atlas::DIRECTION::BOTTOM, atlas::DIRECTION::LEFT})
+            for (auto direction : {atlas::DIRECTION::TOP, atlas::DIRECTION::RIGHT, atlas::DIRECTION::BOTTOM, atlas::DIRECTION::LEFT})
             {
                 result.emplace(atlas::gate(map, atlas::forward(entry.position, direction)), oid);
             }
@@ -140,10 +133,9 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
             co_return event{"STALLED", map, here};
 
         auto level = bot->level();
-        auto plan =
-            co_await this->offload<std::optional<atlas::plan>>([&atlas, map, here, &destination, level, &detour]() {
-                return atlas.route(map, here, destination.maps, level, detour.closed, detour.perilous, detour.shunned);
-            });
+        auto plan  = co_await this->offload<std::optional<atlas::plan>>([&atlas, map, here, &destination, level, &detour]() {
+            return atlas.route(map, here, destination.maps, level, detour.closed, detour.perilous, detour.shunned);
+        });
         if (plan.has_value() == false)
             co_return event{"NO_ROUTE", map, here};
 
@@ -167,8 +159,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
                 auto& jump   = detour.jumps[detour.leap.value()];
                 auto  input  = jump.inputs.contains(detour.side) ? jump.inputs.at(detour.side) : std::string{};
                 auto  spell  = bot->get_spell(bot->get_spell_slot_by_name(jump.spell));
-                auto  slot   = jump.spell.empty() ? bot->get_item_slot_by_name(jump.item)
-                                                  : bot->get_spell_slot_by_name(jump.spell);
+                auto  slot   = jump.spell.empty() ? bot->get_item_slot_by_name(jump.item) : bot->get_spell_slot_by_name(jump.spell);
                 auto  usable = jump.spell.empty() ? bot->has_item(slot) : spell.has_value();
                 auto  landed = std::pair<uint8_t, std::shared_ptr<fb::protocol::header>>{};
                 if (usable)
@@ -178,19 +169,11 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
                     try
                     {
                         if (jump.spell.empty())
-                            landed = co_await bot->first_of({MAP, POSITION},
-                                                            *bot->make<game_reqs::item_active>(slot),
-                                                            STEP_TIMEOUT);
+                            landed = co_await bot->first_of({MAP, POSITION}, *bot->make<game_reqs::item_active>(slot), STEP_TIMEOUT);
                         else
-                            landed =
-                                co_await bot->first_of({MAP, POSITION},
-                                                       *bot->make<game_reqs::spell_cast>(
-                                                           static_cast<fb::model::enum_value::SPELL_TYPE>(spell->type),
-                                                           slot,
-                                                           input,
-                                                           0u,
-                                                           here),
-                                                       STEP_TIMEOUT);
+                            landed = co_await bot->first_of({MAP, POSITION},
+                                                            *bot->make<game_reqs::spell_cast>(static_cast<fb::model::enum_value::SPELL_TYPE>(spell->type), slot, input, 0u, here),
+                                                            STEP_TIMEOUT);
                     }
                     catch (const std::exception&)
                     {
@@ -239,8 +222,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
         auto zone       = threatened(map);
         auto directions = atlas.path(map, here, target, range, [&](const atlas::position& at) {
             auto key = atlas::gate(map, at);
-            return occupied.contains(key) || corrected.contains(key) || detour.avoid.contains(key) ||
-                   zone.contains(key);
+            return occupied.contains(key) || corrected.contains(key) || detour.avoid.contains(key) || zone.contains(key);
         });
         if (destination.leeway.has_value() && directions.has_value() && directions->empty() == false)
         {
@@ -328,11 +310,9 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
             auto next  = route[index];
             auto hop   = gate && index + 1 == route.size();
             auto ahead = threatened(map);
-            if (std::any_of(route.begin() + static_cast<std::ptrdiff_t>(index),
-                            route.end(),
-                            [&map, &ahead](const atlas::position& at) {
-                                return ahead.contains(atlas::gate(map, at));
-                            }))
+            if (std::any_of(route.begin() + static_cast<std::ptrdiff_t>(index), route.end(), [&map, &ahead](const atlas::position& at) {
+                    return ahead.contains(atlas::gate(map, at));
+                }))
             {
                 replan = true;
                 break;
@@ -345,16 +325,11 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
             sent();
             try
             {
-                step = co_await bot->first_of({CONFIRM, POSITION, MAP, WORLDS},
-                                              *bot->make<game_reqs::move>(directions->at(index), 0, from),
-                                              STEP_TIMEOUT);
+                step = co_await bot->first_of({CONFIRM, POSITION, MAP, WORLDS}, *bot->make<game_reqs::move>(directions->at(index), 0, from), STEP_TIMEOUT);
                 if (step.first == WORLDS && hop && plan->hops.front().world != atlas::NO_WORLD)
                 {
                     auto& world = plan->hops.front();
-                    step        = co_await bot->first_of(
-                        {MAP},
-                        *bot->make<game_reqs::map_world>(world.world, world.world_from, world.world_to),
-                        STEP_TIMEOUT);
+                    step        = co_await bot->first_of({MAP}, *bot->make<game_reqs::map_world>(world.world, world.world_from, world.world_to), STEP_TIMEOUT);
                 }
                 else if (step.first == WORLDS)
                 {
@@ -382,9 +357,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
             else if (step.first == CONFIRM)
             {
                 bot->set_position(next);
-                this->measure(bot->id,
-                              "step",
-                              std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started));
+                this->measure(bot->id, "step", std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started));
                 this->progress(bot->id);
                 auto waited = std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started);
                 if (waited < destination.pace)
@@ -427,9 +400,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot,
                     co_return event{"LOOP", bot->map(), bot->position()};
 
                 corrected.clear();
-                this->measure(bot->id,
-                              "hop",
-                              std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started));
+                this->measure(bot->id, "hop", std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started));
                 this->progress(bot->id);
                 replan = true;
             }

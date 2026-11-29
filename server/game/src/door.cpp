@@ -10,10 +10,7 @@
 using namespace fb::game;
 using table = fb::model::table;
 
-door::door(std::weak_ptr<fb::game::map> map,
-           const fb::model::door&       model,
-           const fb::model::point16_t&  pivot,
-           bool                         opened) :
+door::door(std::weak_ptr<fb::game::map> map, const fb::model::door& model, const fb::model::point16_t& pivot, bool opened) :
     map(std::move(map)),
     pivot(pivot),
     _opened(opened),

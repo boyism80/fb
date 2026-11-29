@@ -154,9 +154,7 @@ public:
         // clang-format on
 
     private:
-        [[nodiscard]] async::task<std::optional<bool>> transfer_money(uint32_t clan_id,
-                                                                      int64_t  clan_delta,
-                                                                      int64_t  money_delta);
+        [[nodiscard]] async::task<std::optional<bool>> transfer_money(uint32_t clan_id, int64_t clan_delta, int64_t money_delta);
     };
 
     class marriage
@@ -711,10 +709,7 @@ private:
     character_refs_t snapshot(character_predicate_t predict = nullptr) const;
 };
 
-struct character::listener_t : public virtual life::listener_t,
-                               public virtual fb::game::dialog::listener_t,
-                               public virtual trade::listener_t,
-                               public virtual equipment::listener_t
+struct character::listener_t : public virtual life::listener_t, public virtual fb::game::dialog::listener_t, public virtual trade::listener_t, public virtual equipment::listener_t
 {
 public:
     // clang-format off

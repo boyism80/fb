@@ -17,8 +17,7 @@ local function craft_songpyeon(me, npc, filler_name, result_name, missing_filler
         return
     end
 
-    local code = me:exchange(
-        { ['item'] = { [filler_name] = 1, ["깨"] = 1, ["쌀가루"] = 1 } },
+    local code = me:exchange({ ['item'] = { [filler_name] = 1, ["깨"] = 1, ["쌀가루"] = 1 } },
         { ['item'] = { [result_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

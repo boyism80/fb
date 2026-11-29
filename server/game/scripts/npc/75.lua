@@ -491,8 +491,7 @@ local function run_mermaid_turnin(me, npc)
     if q == nil then
         return
     end
-    local code = me:exchange(
-        { ['item'] = { [ITEM_MERMAID_DOC_TRANSLATED] = 1 } },
+    local code = me:exchange({ ['item'] = { [ITEM_MERMAID_DOC_TRANSLATED] = 1 } },
         { ['item'] = { [ITEM_MERMAID_STAFF] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -793,8 +792,7 @@ local function run_jellyfish_complete(me, npc)
     if q == nil then
         return
     end
-    local code = me:exchange(
-        { ['item'] = { [ITEM_JELLYFISH_STRATEGY] = 1 } },
+    local code = me:exchange({ ['item'] = { [ITEM_JELLYFISH_STRATEGY] = 1 } },
         { ['item'] = { [ITEM_DRAGON_KING_RING] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -1082,8 +1080,7 @@ local function run_cidequest_yongwang(me, npc)
             return
         end
         local reward_item = (math.random(1, 100) <= 7) and "심판의낫" or "똥"
-        local code = me:exchange(
-            { ['item'] = { ["수정"] = 3, ["크리스탈"] = 3 } },
+        local code = me:exchange({ ['item'] = { ["수정"] = 3, ["크리스탈"] = 3 } },
             { ['item'] = { [reward_item] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

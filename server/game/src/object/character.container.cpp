@@ -153,8 +153,7 @@ async::task<void> character::container::foreach (character_function_t fn, charac
         std::move(predict));
 }
 
-async::task<void> character::container::foreach_async(character_async_function_t fn,
-                                                      character_predicate_t      predict) const
+async::task<void> character::container::foreach_async(character_async_function_t fn, character_predicate_t predict) const
 {
     // Snapshot under lock, then fan out without holding the mutex across await.
     auto targets = this->snapshot(std::move(predict));
@@ -171,8 +170,7 @@ async::task<void> character::container::foreach (character_function_t fn, const 
         characters);
 }
 
-async::task<void> character::container::foreach_async(character_async_function_t fn,
-                                                      const character_refs_t&    characters) const
+async::task<void> character::container::foreach_async(character_async_function_t fn, const character_refs_t& characters) const
 {
     auto targets = character_refs_t();
     targets.reserve(characters.size());
@@ -218,9 +216,7 @@ async::task<void> character::container::foreach_async(character_async_function_t
     co_await promise->task();
 }
 
-async::task<void> character::container::foreach (const std::vector<std::string>& names,
-                                                 character_function_t            fn,
-                                                 character_function_t_miss       miss)
+async::task<void> character::container::foreach (const std::vector<std::string>& names, character_function_t fn, character_function_t_miss miss)
 {
     co_await this->foreach_async(
         std::move(names),
@@ -231,9 +227,7 @@ async::task<void> character::container::foreach (const std::vector<std::string>&
         std::move(miss));
 }
 
-async::task<void> character::container::foreach_async(const std::vector<std::string>& names,
-                                                      character_async_function_t      fn,
-                                                      character_function_t_miss       miss) const
+async::task<void> character::container::foreach_async(const std::vector<std::string>& names, character_async_function_t fn, character_function_t_miss miss) const
 {
     auto targets = character_refs_t();
     for (auto& name : names)
@@ -253,9 +247,7 @@ async::task<void> character::container::foreach_async(const std::vector<std::str
     co_await this->foreach_async(std::move(fn), std::move(targets));
 }
 
-async::task<void> character::container::invoke(std::string_view          name,
-                                               character_function_t      fn,
-                                               character_function_t_miss miss) const
+async::task<void> character::container::invoke(std::string_view name, character_function_t fn, character_function_t_miss miss) const
 {
     auto ch = this->address(name);
     if (ch.expired())
@@ -272,9 +264,7 @@ async::task<void> character::container::invoke(std::string_view          name,
     });
 }
 
-async::task<void> character::container::invoke_async(std::string_view           name,
-                                                     character_async_function_t fn,
-                                                     character_function_t_miss  miss) const
+async::task<void> character::container::invoke_async(std::string_view name, character_async_function_t fn, character_function_t_miss miss) const
 {
     auto ch = this->address(name);
     if (ch.expired())
@@ -331,9 +321,7 @@ void character::container::foreach_enqueue(character_async_function_t&& fn, char
     this->foreach_enqueue(std::move(fn), this->snapshot(std::move(predict)));
 }
 
-void character::container::foreach_enqueue(const std::vector<std::string>& names,
-                                           character_async_function_t&&    fn,
-                                           character_function_t_miss       miss) const
+void character::container::foreach_enqueue(const std::vector<std::string>& names, character_async_function_t&& fn, character_function_t_miss miss) const
 {
     auto targets = character_refs_t();
     for (auto& name : names)

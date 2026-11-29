@@ -99,9 +99,7 @@ void marshal_lua_game_resp__bright(lua_State* L, const fb::protocol::header& hea
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__browser(lua_State*                   L,
-                                    const fb::protocol::header&  header,
-                                    fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__browser(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -131,9 +129,7 @@ void marshal_lua_game_resp__browser(lua_State*                   L,
     });
 }
 
-void marshal_lua_game_resp__bulletin_article(lua_State*                  L,
-                                             const fb::protocol::header& header,
-                                             fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__bulletin_article(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -161,9 +157,7 @@ void marshal_lua_game_resp__bulletin_article(lua_State*                  L,
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__bulletin_articles(lua_State*                  L,
-                                              const fb::protocol::header& header,
-                                              fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__bulletin_articles(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -179,9 +173,7 @@ void marshal_lua_game_resp__bulletin_articles(lua_State*                  L,
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__bulletin_mail(lua_State*                  L,
-                                          const fb::protocol::header& header,
-                                          fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__bulletin_mail(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -209,9 +201,7 @@ void marshal_lua_game_resp__bulletin_mail(lua_State*                  L,
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__bulletin_mails(lua_State*                  L,
-                                           const fb::protocol::header& header,
-                                           fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__bulletin_mails(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -224,9 +214,7 @@ void marshal_lua_game_resp__bulletin_mails(lua_State*                  L,
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__bulletin_message(lua_State*                  L,
-                                             const fb::protocol::header& header,
-                                             fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__bulletin_message(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -245,9 +233,7 @@ void marshal_lua_game_resp__bulletin_message(lua_State*                  L,
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__bulletin_sections(lua_State*                  L,
-                                              const fb::protocol::header& header,
-                                              fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__bulletin_sections(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -300,9 +286,7 @@ void marshal_lua_game_resp__chat(lua_State* L, const fb::protocol::header& heade
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__collection(lua_State*                   L,
-                                       const fb::protocol::header&  header,
-                                       fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__collection(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -366,9 +350,7 @@ void marshal_lua_game_resp__dialog(lua_State* L, const fb::protocol::header& hea
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__dialog_0x30_10(lua_State*                  L,
-                                           const fb::protocol::header& header,
-                                           fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__dialog_0x30_10(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -474,9 +456,7 @@ void marshal_lua_game_resp__dialog_input(lua_State* L, const fb::protocol::heade
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__dialog_input_ext(lua_State*                  L,
-                                             const fb::protocol::header& header,
-                                             fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__dialog_input_ext(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -591,9 +571,7 @@ void marshal_lua_game_resp__dialog_menu(lua_State* L, const fb::protocol::header
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__dialog_pursuit(lua_State*                  L,
-                                           const fb::protocol::header& header,
-                                           fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__dialog_pursuit(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -702,9 +680,7 @@ void marshal_lua_game_resp__direction(lua_State* L, const fb::protocol::header& 
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__effect(lua_State*                   L,
-                                   const fb::protocol::header&  header,
-                                   fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__effect(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -722,9 +698,7 @@ void marshal_lua_game_resp__effect(lua_State*                   L,
     });
 }
 
-void marshal_lua_game_resp__external_info(lua_State*                   L,
-                                          const fb::protocol::header&  header,
-                                          fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__external_info(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -825,9 +799,7 @@ void marshal_lua_game_resp__friends_sync(lua_State* L, const fb::protocol::heade
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__group_portrait(lua_State*                   L,
-                                           const fb::protocol::header&  header,
-                                           fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__group_portrait(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -870,9 +842,7 @@ void marshal_lua_game_resp__hide(lua_State* L, const fb::protocol::header& heade
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__holyday_screen(lua_State*                  L,
-                                           const fb::protocol::header& header,
-                                           fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__holyday_screen(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -931,9 +901,7 @@ void marshal_lua_game_resp__init(lua_State* L, const fb::protocol::header& heade
     lua->new_table();
 }
 
-void marshal_lua_game_resp__internal_info(lua_State*                   L,
-                                          const fb::protocol::header&  header,
-                                          fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__internal_info(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -997,9 +965,7 @@ void marshal_lua_game_resp__item_remove(lua_State* L, const fb::protocol::header
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__item_throw_confirm(lua_State*                  L,
-                                               const fb::protocol::header& header,
-                                               fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__item_throw_confirm(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1046,9 +1012,7 @@ void marshal_lua_game_resp__item_throws(lua_State* L, const fb::protocol::header
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__item_tip(lua_State*                   L,
-                                     const fb::protocol::header&  header,
-                                     fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__item_tip(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1066,9 +1030,7 @@ void marshal_lua_game_resp__item_tip(lua_State*                   L,
     });
 }
 
-void marshal_lua_game_resp__item_unequip(lua_State*                   L,
-                                         const fb::protocol::header&  header,
-                                         fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__item_unequip(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1094,9 +1056,7 @@ void marshal_lua_game_resp__item_unequip(lua_State*                   L,
     });
 }
 
-void marshal_lua_game_resp__item_update(lua_State*                   L,
-                                        const fb::protocol::header&  header,
-                                        fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__item_update(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1153,9 +1113,7 @@ void marshal_lua_game_resp__item_update(lua_State*                   L,
     });
 }
 
-void marshal_lua_game_resp__item_update_slot(lua_State*                   L,
-                                             const fb::protocol::header&  header,
-                                             fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__item_update_slot(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1231,9 +1189,7 @@ void marshal_lua_game_resp__map_bgm_stop(lua_State* L, const fb::protocol::heade
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__map_config(lua_State*                   L,
-                                       const fb::protocol::header&  header,
-                                       fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__map_config(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1370,9 +1326,7 @@ void marshal_lua_game_resp__move(lua_State* L, const fb::protocol::header& heade
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__move_confirm(lua_State*                   L,
-                                         const fb::protocol::header&  header,
-                                         fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__move_confirm(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1419,9 +1373,7 @@ void marshal_lua_game_resp__move_confirm(lua_State*                   L,
     });
 }
 
-void marshal_lua_game_resp__move_confirm_noscroll(lua_State*                  L,
-                                                  const fb::protocol::header& header,
-                                                  fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__move_confirm_noscroll(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1466,9 +1418,7 @@ void marshal_lua_game_resp__move_confirm_noscroll(lua_State*                  L,
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__notice(lua_State*                   L,
-                                   const fb::protocol::header&  header,
-                                   fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__notice(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1486,9 +1436,7 @@ void marshal_lua_game_resp__notice(lua_State*                   L,
     });
 }
 
-void marshal_lua_game_resp__option(lua_State*                   L,
-                                   const fb::protocol::header&  header,
-                                   fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__option(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1556,9 +1504,7 @@ void marshal_lua_game_resp__popup_input(lua_State* L, const fb::protocol::header
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__popup_message(lua_State*                  L,
-                                          const fb::protocol::header& header,
-                                          fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__popup_message(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1621,9 +1567,7 @@ void marshal_lua_game_resp__save(lua_State* L, const fb::protocol::header& heade
     lua->new_table();
 }
 
-void marshal_lua_game_resp__screen_refresh_complete(lua_State*                  L,
-                                                    const fb::protocol::header& header,
-                                                    fb::protocol::CLIENT_VERSION)
+void marshal_lua_game_resp__screen_refresh_complete(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1778,9 +1722,7 @@ void marshal_lua_game_resp__spell_unbuff(lua_State* L, const fb::protocol::heade
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__spell_update(lua_State*                   L,
-                                         const fb::protocol::header&  header,
-                                         fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__spell_update(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1856,9 +1798,7 @@ void marshal_lua_game_resp__trade_close(lua_State* L, const fb::protocol::header
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__trade_dialog(lua_State*                   L,
-                                         const fb::protocol::header&  header,
-                                         fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__trade_dialog(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1940,9 +1880,7 @@ void marshal_lua_game_resp__ui_screen(lua_State* L, const fb::protocol::header& 
     lua->new_table();
 }
 
-void marshal_lua_game_resp__unknown_4f(lua_State*                   L,
-                                       const fb::protocol::header&  header,
-                                       fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__unknown_4f(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1975,9 +1913,7 @@ void marshal_lua_game_resp__unknown_4f(lua_State*                   L,
     });
 }
 
-void marshal_lua_game_resp__update(lua_State*                   L,
-                                   const fb::protocol::header&  header,
-                                   fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__update(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -2047,9 +1983,7 @@ void marshal_lua_game_resp__update_cc(lua_State* L, const fb::protocol::header& 
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__update_external(lua_State*                   L,
-                                            const fb::protocol::header&  header,
-                                            fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__update_external(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -2133,9 +2067,7 @@ void marshal_lua_game_resp__update_hp(lua_State* L, const fb::protocol::header& 
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__update_internal(lua_State*                   L,
-                                            const fb::protocol::header&  header,
-                                            fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__update_internal(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -2313,9 +2245,7 @@ void marshal_lua_game_resp__web(lua_State* L, const fb::protocol::header& header
     });
 }
 
-void marshal_lua_game_resp__web_map(lua_State*                   L,
-                                    const fb::protocol::header&  header,
-                                    fb::protocol::CLIENT_VERSION version)
+void marshal_lua_game_resp__web_map(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
 {
     auto* lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -2402,19 +2332,14 @@ int lua_builder_game_reqs__collection(lua_State* L)
         return luaL_error(L, "integration protocol requires active lua context");
 
     const auto slot = static_cast<uint8_t>(lua->tointeger(1));
-    lua_protocol::push_request(
-        L,
-        lua_protocol::request_factory([slot](fb::protocol::CLIENT_VERSION version) {
-            return fb::protocol::visit_client_version(
-                version,
-                [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
-                    if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
-                        throw std::runtime_error(
-                            "game_reqs::collection has a different constructor for this client version");
-                    else
-                        return std::make_shared<game_reqs::collection<V>>(slot);
-                });
-        }));
+    lua_protocol::push_request(L, lua_protocol::request_factory([slot](fb::protocol::CLIENT_VERSION version) {
+                                   return fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
+                                       if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
+                                           throw std::runtime_error("game_reqs::collection has a different constructor for this client version");
+                                       else
+                                           return std::make_shared<game_reqs::collection<V>>(slot);
+                                   });
+                               }));
 
     return 1;
 }
@@ -2624,8 +2549,8 @@ int lua_builder_game_reqs__move(lua_State* L)
     if (lua == nullptr)
         return luaL_error(L, "integration protocol requires active lua context");
 
-    const auto direction       = fb::model::enum_value::enum_parse<fb::model::enum_value::DIRECTION>(lua->tostring(1));
-    const auto walk_queue_slot = static_cast<uint32_t>(lua->tointeger(2));
+    const auto                 direction       = fb::model::enum_value::enum_parse<fb::model::enum_value::DIRECTION>(lua->tostring(1));
+    const auto                 walk_queue_slot = static_cast<uint32_t>(lua->tointeger(2));
     fb::model::point<uint16_t> position;
     if (lua->is_table(3))
     {
@@ -2728,10 +2653,10 @@ int lua_builder_game_reqs__spell_cast(lua_State* L)
     if (lua == nullptr)
         return luaL_error(L, "integration protocol requires active lua context");
 
-    const auto type    = fb::model::enum_value::enum_parse<fb::model::enum_value::SPELL_TYPE>(lua->tostring(1));
-    const auto slot    = static_cast<uint8_t>(lua->tointeger(2));
-    const auto message = lua->tostring(3);
-    const auto oid     = static_cast<uint32_t>(lua->tointeger(4));
+    const auto                 type    = fb::model::enum_value::enum_parse<fb::model::enum_value::SPELL_TYPE>(lua->tostring(1));
+    const auto                 slot    = static_cast<uint8_t>(lua->tointeger(2));
+    const auto                 message = lua->tostring(3);
+    const auto                 oid     = static_cast<uint32_t>(lua->tointeger(4));
     fb::model::point<uint16_t> position;
     if (lua->is_table(5))
     {

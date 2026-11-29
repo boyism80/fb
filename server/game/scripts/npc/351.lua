@@ -84,8 +84,7 @@ local function run_helmet_craft(me, npc)
         cost[FIXED_MATERIALS[i]] = 1
     end
 
-    local code = me:exchange(
-        { ['item'] = cost },
+    local code = me:exchange({ ['item'] = cost },
         { ['item'] = { ['세시투구'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

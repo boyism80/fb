@@ -52,15 +52,12 @@ local function describe(action)
         return "-"
     end
     local dest = action.dest
-    return tostring(action.key or action.item or action.text or action.buff or
-        (dest ~= nil and (dest.map or (dest.maps ~= nil and dest.maps[1]))) or action.kind)
+    return tostring(action.key or action.item or action.text or action.buff or (dest ~= nil and (dest.map or (dest.maps ~= nil and dest.maps[1]))) or action.kind)
 end
 
 local function decision(snap, facts, found, revisit)
     local state, name, task = found.state, found.name, found.task
-    local result            = found.action or (task.propose ~= nil and
-            profile.measure(snap.self.name, "propose:" .. name, task.propose, snap, facts)) or
-        { kind = ACTION.TASK }
+    local result            = found.action or (task.propose ~= nil and profile.measure(snap.self.name, "propose:" .. name, task.propose, snap, facts)) or { kind = ACTION.TASK }
     local stages            = {}
     local stopped, wait     = walk.stopped(snap, facts, name, result)
     if stopped ~= nil then
@@ -76,8 +73,7 @@ local function decision(snap, facts, found, revisit)
     -- 20261122-194438 and 162623, medians). Led by the decision's own time alone, the wake still came late and the
     -- poet cast every 404ms (online 20261122-205258).
     local casting  = combat.casting(result)
-    local cooldown = casting and combat.cooldown(snap) or
-        (combat.swinging(snap, result) and combat.backswing(snap)) or 0
+    local cooldown = casting and combat.cooldown(snap) or (combat.swinging(snap, result) and combat.backswing(snap)) or 0
     local lag      = lags[snap.self.name or ""]
     local lead     = lag ~= nil and lag.total / lag.count or 0
     if cooldown > lead then
@@ -125,8 +121,7 @@ local function decision(snap, facts, found, revisit)
         for _, member in ipairs(party.members(snap)) do
             local ally = facts.ally(member.self.name)
             partner = string.format("%s:%s:%s:%s", tostring(member.world.map),
-                member.world.x ~= nil and
-                math.abs(member.world.x - snap.world.x) + math.abs(member.world.y - snap.world.y) or "?",
+                member.world.x ~= nil and math.abs(member.world.x - snap.world.x) + math.abs(member.world.y - snap.world.y) or "?",
                 ally ~= nil and tostring(ally.percent) or "unseen", tostring(member.self.hp))
         end
         log("debug",
@@ -204,8 +199,7 @@ function M.choose(snap, facts, current, sink)
         -- plan of its seven took 7.5s and 8.9s to make).
         if awaited ~= nil and states.planned[found.name] then
             local dest  = result.dest
-            local stays = found.name == "FIELD" and result.kind ~= ACTION.TASK and
-                (dest == nil or (dest.maps == nil and (dest.map == nil or dest.map == snap.world.map))) and
+            local stays = found.name == "FIELD" and result.kind ~= ACTION.TASK and (dest == nil or (dest.maps == nil and (dest.map == nil or dest.map == snap.world.map))) and
                 gather.on_ground(snap, facts) and defend.attacked(snap, facts)
             if stays == false then
                 result = {
@@ -220,8 +214,7 @@ function M.choose(snap, facts, current, sink)
             end
         end
     end
-    local walked = table.concat(path, ">") .. (found.via ~= nil and ">" .. found.via or "") ..
-        (staged ~= "" and ">" .. staged or "")
+    local walked = table.concat(path, ">") .. (found.via ~= nil and ">" .. found.via or "") .. (staged ~= "" and ">" .. staged or "")
     local names  = {}
     for name in string.gmatch(walked, "[^>]+") do
         if name ~= names[#names] then
@@ -307,8 +300,7 @@ function M.errand(snap, decision)
     if decision ~= nil and decision.awaits ~= nil then
         return false
     end
-    local going = decision ~= nil and ERRANDS[decision.task] and
-        (decision.kind == ACTION.MOVE or decision.kind == ACTION.SAY or decision.kind == ACTION.TALK)
+    local going = decision ~= nil and ERRANDS[decision.task] and (decision.kind == ACTION.MOVE or decision.kind == ACTION.SAY or decision.kind == ACTION.TALK)
     if going and errand ~= nil and errand.name == decision.task then
         return false
     end
@@ -356,8 +348,7 @@ function M.entered(snap, facts)
 end
 
 function M.flee(snap, decision)
-    if decision == nil or decision.task ~= "ESCAPE" or snap.self.ghost or
-        (danger.floor(snap.world.map) == false and decision.hemmed ~= true) then
+    if decision == nil or decision.task ~= "ESCAPE" or snap.self.ghost or (danger.floor(snap.world.map) == false and decision.hemmed ~= true) then
         return nil
     end
     for _, member in ipairs(decision.hemmed and {} or party.members(snap)) do
@@ -431,8 +422,7 @@ end
 
 function M.sweep(snap, decision)
     local swept = snap.record.memory.swept
-    if swept == nil or decision == nil or decision.kind ~= ACTION.ATTACK or
-        swept.floors[tostring(snap.world.map)] ~= nil or decision.occupy == nil or decision.occupy.map ~= snap.world.map then
+    if swept == nil or decision == nil or decision.kind ~= ACTION.ATTACK or swept.floors[tostring(snap.world.map)] ~= nil or decision.occupy == nil or decision.occupy.map ~= snap.world.map then
         return nil
     end
     local copy = { name = swept.name, floors = {} }
@@ -515,16 +505,14 @@ function M.lap(brain, bot, snap, decision, facts)
     -- at the entrance again. Before, only the leader's servicing reached the others, and a member leaving
     -- for supplies started none, so the rest kept hunting alone on the floor (WA+PO 세작, 656s).
     local members = party.members(snap)
-    if #members > 0 and memory.servicing == nil and party.errands[decision.task] and
-        decision.kind == ACTION.MOVE and ground.floor_at(snap.world.map) ~= nil then
+    if #members > 0 and memory.servicing == nil and party.errands[decision.task] and decision.kind == ACTION.MOVE and ground.floor_at(snap.world.map) ~= nil then
         memory.servicing = { at = snap.now, leave = true }
         brain:remember(bot, "servicing", memory.servicing)
     end
     local newest = nil
     for _, member in ipairs(members) do
         local started = member.servicing
-        if started ~= nil and started.at ~= memory.serviced and (newest == nil or started.at > newest.at) and
-            (memory.servicing == nil or started.at > memory.servicing.at) then
+        if started ~= nil and started.at ~= memory.serviced and (newest == nil or started.at > newest.at) and (memory.servicing == nil or started.at > memory.servicing.at) then
             newest = started
         end
     end

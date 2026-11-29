@@ -48,8 +48,7 @@ local traded = setmetatable({}, { __mode = "k" })
 -- What a coin is worth in exp follows from the ranked grounds alone, and the list stays the same one while
 -- nothing moved (ground.ranked): worked out once for a list, not from every floor of every ground each decision.
 function M.exchange(snap, query)
-    local made  = require("brain.policies.party").pin(snap) == nil and require("brain.planner").latest(snap, query) or
-        nil
+    local made  = require("brain.policies.party").pin(snap) == nil and require("brain.planner").latest(snap, query) or nil
     local found = nil
     if made ~= nil then
         found = made.exchange or 0
@@ -145,16 +144,14 @@ local errands = {}
 
 local function errand(snap, query, name, npcs)
     -- Errand time is an estimate, so the start tile is bucketed by screen like supply trips.
-    local spot = table.concat(
-        { snap.world.map, (snap.world.x or 0) // data.sight.x, (snap.world.y or 0) // data.sight.y }, "|")
+    local spot = table.concat({ snap.world.map, (snap.world.x or 0) // data.sight.x, (snap.world.y or 0) // data.sight.y }, "|")
     return memo.get(errands, snap.self.name, spot, name, function()
         local maps = {}
         for _, spot in ipairs(query.npcs(npcs)) do
             table.insert(maps, spot.map)
         end
         local route = #maps > 0 and query.route(maps, danger.perilous(snap, query), danger.shunned(snap, query)) or nil
-        return route ~= nil and { seconds = 2 * route.cost * (snap.pace.step or data.walk) / 1000 } or
-            { seconds = math.huge }
+        return route ~= nil and { seconds = 2 * route.cost * (snap.pace.step or data.walk) / 1000 } or { seconds = math.huge }
     end).seconds
 end
 
@@ -171,8 +168,8 @@ local function restock(snap, query, worth, kind, regen)
             if restored > 0 then
                 local uses  = math.max(shop.uses or 1, 1)
                 local stack = restored * uses * math.max(shop.capacity or 1, 1)
-                price       = math.min(price, shop.price / (restored * uses) * worth.exchange +
-                    combat.cast(snap) / 1000 * worth.value / restored +
+                price       = math.min(price,
+                    shop.price / (restored * uses) * worth.exchange + combat.cast(snap) / 1000 * worth.value / restored +
                     errand(snap, query, name, shop.npcs) * crew * worth.value / stack)
             end
         end
@@ -244,8 +241,7 @@ function M.fought(snap, member, seen)
         return nil
     end
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and combat.hits(mob) and
-            math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) == 1 then
+        if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) == 1 then
             return mob
         end
     end
@@ -264,9 +260,7 @@ function M.fuel(snap, query, healer, crew, mob)
     local seen = M.targets(snap)
     local best = 0
     for _, member in ipairs(crew) do
-        if member.self.ghost == false and member.world.map == healer.world.map and member.world.x ~= nil and
-            healer.world.x ~= nil and math.abs(member.world.x - healer.world.x) <= data.sight.x and
-            math.abs(member.world.y - healer.world.y) <= data.sight.y then
+        if member.self.ghost == false and member.world.map == healer.world.map and member.world.x ~= nil and healer.world.x ~= nil and math.abs(member.world.x - healer.world.x) <= data.sight.x and math.abs(member.world.y - healer.world.y) <= data.sight.y then
             local target = M.fought(snap, member, seen) or mob
             local fuel   = target ~= nil and M.convertible(member, target) or 0
             for _, heal in ipairs(fuel > 0 and combat.options(healer, {}).heal or {}) do
@@ -403,8 +397,7 @@ function M.strike(snap, query, worth)
     local poured = math.huge
     for _, member in ipairs(recovery.draining(snap) and {} or recovery.pourers(snap)) do
         local charge = combat.buffs(member).charge
-        poured       = math.min(poured, (1 + 1 / charge.chance) * combat.cast(member) / 1000 * worth.value /
-            math.max(snap.self.max_mp or 0, 1))
+        poured       = math.min(poured, (1 + 1 / charge.chance) * combat.cast(member) / 1000 * worth.value / math.max(snap.self.max_mp or 0, 1))
     end
     return math.min(M.drunk(snap, query, worth), poured)
 end
@@ -435,8 +428,7 @@ end
 -- pour emptied it (aid.pours).
 function M.dosed(snap, query, worth, dose)
     local model = query.item ~= nil and query.item(dose.name) or nil
-    return (model ~= nil and model.price or 0) * worth.exchange +
-        dose.amount * sipping(snap, query, worth, snap, dose.amount)
+    return (model ~= nil and model.price or 0) * worth.exchange + dose.amount * sipping(snap, query, worth, snap, dose.amount)
 end
 
 local manas = {}
@@ -448,8 +440,7 @@ local manas = {}
 -- two-minute lane, runs 20261129-113418, 20261129-114105 and 20261129-114745; 1,808 of 1,809 rows the same, the other
 -- the worth itself).
 function M.mana(snap, query)
-    local made  = require("brain.policies.party").pin(snap) == nil and require("brain.planner").latest(snap, query) or
-        nil
+    local made  = require("brain.policies.party").pin(snap) == nil and require("brain.planner").latest(snap, query) or nil
     local found = 0
     if made ~= nil then
         found = made.mana or 0
@@ -492,8 +483,7 @@ function M.deserted(snap, query, action)
         if member.world.map == snap.world.map and member.world.x ~= nil and member.self.ghost == false then
             local hits = 0
             for _, mob in ipairs(snap.world.mobs or {}) do
-                if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 and
-                    math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) == 1 then
+                if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 and math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) == 1 then
                     hits = hits + combat.blow(member, mob) / mob.speed * 1000
                 end
             end
@@ -502,8 +492,7 @@ function M.deserted(snap, query, action)
                     local trip = action ~= nil and action.dest ~= nil and M.trip(snap, query, action.dest, worth) or nil
                     away = trip ~= nil and 2 * trip.time or combat.cast(snap) / 1000
                 end
-                cost = cost +
-                    math.min(1, hits * away / math.max(member.self.hp or 1, 1)) * party.death(snap, query, member, worth)
+                cost = cost + math.min(1, hits * away / math.max(member.self.hp or 1, 1)) * party.death(snap, query, member, worth)
             end
         end
     end
@@ -545,8 +534,7 @@ function M.peril(snap, query, point)
     end
     local perils = snap.record.memory.perils or {}
     local peril  = perils[tostring(point.map)] or perils[point.map]
-    if type(peril) == "table" and type(peril.stats) == "table" and peril.stats.x ~= nil and
-        seen[peril.mob or peril.stats.name] == nil then
+    if type(peril) == "table" and type(peril.stats) == "table" and peril.stats.x ~= nil and seen[peril.mob or peril.stats.name] == nil then
         add(peril.stats, peril.stats.x, peril.stats.y, danger.weight(snap, peril))
     end
     return danger.combine(chances)
@@ -738,10 +726,8 @@ function M.leap(snap, dest)
         known[learned.name] = true
     end
     for _, spell in ipairs(teleport.spells) do
-        local ready = known[spell.name] and (spell.ghost == true) == snap.self.ghost and
-            (snap.self.mp or 0) >= (spell.mp or 0)
-        local land  = ready and lands(snap, dest, spell.returns and teleport.returns[snap.self.nation] or spell.to) or
-            nil
+        local ready = known[spell.name] and (spell.ghost == true) == snap.self.ghost and (snap.self.mp or 0) >= (spell.mp or 0)
+        local land  = ready and lands(snap, dest, spell.returns and teleport.returns[snap.self.nation] or spell.to) or nil
         if land ~= nil then
             return { spell = spell, land = land }
         end
@@ -754,8 +740,7 @@ function M.leap(snap, dest)
         held[item.name] = true
     end
     for _, item in ipairs(teleport.items) do
-        local land = held[item.name] and
-            lands(snap, dest, item.returns and teleport.returns[snap.self.nation] or item.to) or nil
+        local land = held[item.name] and lands(snap, dest, item.returns and teleport.returns[snap.self.nation] or item.to) or nil
         if land ~= nil then
             return { item = item, land = land }
         end

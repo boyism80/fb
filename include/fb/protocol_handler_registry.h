@@ -57,11 +57,7 @@ private:
 
         rate_limited_command() = default;
 
-        rate_limited_command(const handle_func&                         fn,
-                             const std::chrono::steady_clock::duration& duration,
-                             uint32_t                                   limit,
-                             bool                                       await_dispatch,
-                             bool                                       heartbeat) :
+        rate_limited_command(const handle_func& fn, const std::chrono::steady_clock::duration& duration, uint32_t limit, bool await_dispatch, bool heartbeat) :
             fn(fn),
             duration(duration),
             limit(limit),
@@ -118,8 +114,7 @@ public:
         using session_type  = typename HandlerType::session_type;
         using protocol_type = typename HandlerType::protocol_type;
 
-        static_assert(fb::protocol::protocol_supported<protocol_type>(),
-                      "bind_one requires a supported protocol specialization");
+        static_assert(fb::protocol::protocol_supported<protocol_type>(), "bind_one requires a supported protocol specialization");
 
         auto& server = static_cast<typename HandlerType::server_type&>(this->_owner);
 

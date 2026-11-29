@@ -89,8 +89,7 @@ std::pair<fb::model::point16_t, fb::game::door&> door::container::iterator::oper
     return {this->_container->map.point(entry.first), *entry.second};
 }
 
-door::container::const_iterator::const_iterator(const door::container::const_base_iterator& i,
-                                                const container&                            container) :
+door::container::const_iterator::const_iterator(const door::container::const_base_iterator& i, const container& container) :
     door::container::const_base_iterator(i),
     _container(&container)
 { }

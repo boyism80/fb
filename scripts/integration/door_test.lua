@@ -28,8 +28,7 @@ local function request_door_toggle(bot, label)
     log("debug", string.format("Door test: %s — door toggle click #1", label))
     local first = bot:request(resp.message, protocol.door(), expect_door_toggle_message)
     if first == false or first == nil then
-        log("fatal", string.format(
-            "Door test: %s — door toggle click #1 failed (no STATE close/open within timeout)",
+        log("fatal", string.format("Door test: %s — door toggle click #1 failed (no STATE close/open within timeout)",
             label))
         log_bot_state(bot, label .. " after fail#1")
         return false
@@ -51,8 +50,7 @@ local function request_door_toggle(bot, label)
     log("debug", string.format("Door test: %s — door toggle click #2 expect: %s", label, second_expected))
     local second = bot:request(resp.message, protocol.door(), expect_door_message(second_expected))
     if second == false or second == nil then
-        log("fatal", string.format(
-            "Door test: %s — door toggle click #2 failed (expected %s)",
+        log("fatal", string.format("Door test: %s — door toggle click #2 failed (expected %s)",
             label,
             second_expected))
         log_bot_state(bot, label .. " after fail#2")

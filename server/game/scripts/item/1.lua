@@ -43,8 +43,7 @@ return {
     end,
 
     on_before_warp = function(me)
-        local code = me:exchange(
-            { ['item'] = { ['낙랑의두루마리1'] = 1 } },
+        local code = me:exchange({ ['item'] = { ['낙랑의두루마리1'] = 1 } },
             { ['item'] = { ['낙랑의두루마리2'] = 1, ['노란비서'] = 1, ['도톨'] = 2 } }
         )
         if code == enum.exchange_result.LACK_CAPACITY then

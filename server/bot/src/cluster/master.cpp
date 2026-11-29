@@ -55,10 +55,7 @@ boost::asio::awaitable<void> master::serve(boost::asio::ip::tcp::socket socket)
     {
         auto received = request{};
         stream.expires_after(60s);
-        co_await http::async_read(stream,
-                                  buffer,
-                                  received,
-                                  boost::asio::redirect_error(boost::asio::use_awaitable, error));
+        co_await http::async_read(stream, buffer, received, boost::asio::redirect_error(boost::asio::use_awaitable, error));
         if (error)
             co_return;
 
@@ -173,11 +170,7 @@ boost::asio::awaitable<void> master::serve_agent(std::shared_ptr<channel> link, 
         welcome["process"]   = entry.process;
         welcome["seat_base"] = entry.seat_base;
         link->send(welcome);
-        fb::console::puts("master: agent #{} {} connected (seats={} max_bots={})",
-                          id,
-                          key,
-                          agent.seats,
-                          agent.max_bots);
+        fb::console::puts("master: agent #{} {} connected (seats={} max_bots={})", id, key, agent.seats, agent.max_bots);
     }
 
     if (this->_run.has_value() && this->_run->kind == "load")
@@ -345,8 +338,7 @@ master::response master::route(const request& received)
 
     if (path.starts_with("/api/agents/") && path.ends_with("/quit") && post)
     {
-        auto id =
-            static_cast<uint32_t>(std::strtoul(path.c_str() + std::string_view{"/api/agents/"}.size(), nullptr, 10));
+        auto id    = static_cast<uint32_t>(std::strtoul(path.c_str() + std::string_view{"/api/agents/"}.size(), nullptr, 10));
         auto agent = this->_agents.find(id);
         if (agent == this->_agents.end() || agent->second.link == nullptr)
             return failed(http::status::not_found, "agent not found");
@@ -369,15 +361,13 @@ master::response master::route(const request& received)
         if (slash != std::string::npos)
         {
             auto name  = rest.substr(slash + 1);
-            auto known = name == "summary.json" || name == "timeline.jsonl" || name == "stats.csv" ||
-                         name == "params.json" || name == "result.json" || name == "hooks.jsonl";
+            auto known = name == "summary.json" || name == "timeline.jsonl" || name == "stats.csv" || name == "params.json" || name == "result.json" || name == "hooks.jsonl";
             if (known == false || std::filesystem::exists(directory / name) == false)
                 return failed(http::status::not_found, "file not found");
 
             auto input = std::ifstream(directory / name, std::ios::binary);
             auto sent  = response{http::status::ok, received.version()};
-            sent.set(http::field::content_type,
-                     name.ends_with(".csv") ? "text/csv; charset=utf-8" : "application/json; charset=utf-8");
+            sent.set(http::field::content_type, name.ends_with(".csv") ? "text/csv; charset=utf-8" : "application/json; charset=utf-8");
             sent.set(http::field::content_disposition, std::format("attachment; filename=\"{}-{}\"", id, name));
             sent.body() = std::string{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
             return sent;
@@ -411,8 +401,7 @@ master::response master::file(const request& received, const std::string& path) 
     auto root = std::filesystem::weakly_canonical(this->_options.web);
     auto full = std::filesystem::weakly_canonical(root / path);
     auto rel  = full.lexically_relative(root);
-    if (rel.empty() || rel.native().starts_with(std::filesystem::path{".."}.native()) ||
-        std::filesystem::is_regular_file(full) == false)
+    if (rel.empty() || rel.native().starts_with(std::filesystem::path{".."}.native()) || std::filesystem::is_regular_file(full) == false)
     {
         sent.result(http::status::not_found);
         sent.set(http::field::content_type, "text/plain; charset=utf-8");
@@ -865,8 +854,7 @@ Json::Value master::start(const Json::Value& body)
     {
         auto writer        = Json::StreamWriterBuilder{};
         writer["emitUTF8"] = true;
-        std::ofstream(std::filesystem::path{run.directory} / "params.json", std::ios::binary)
-            << Json::writeString(writer, run.params);
+        std::ofstream(std::filesystem::path{run.directory} / "params.json", std::ios::binary) << Json::writeString(writer, run.params);
     }
 
     this->_run = std::move(run);
@@ -935,10 +923,9 @@ void master::dispatch()
         auto waiting = static_cast<size_t>(std::count_if(run.suites.begin(), run.suites.end(), [](const auto& suite) {
             return suite.serial == false && suite.state == "pending";
         }));
-        auto ready =
-            static_cast<size_t>(std::count_if(this->_agents.begin(), this->_agents.end(), [](const auto& pair) {
-                return pair.second.link != nullptr && pair.second.busy == false;
-            }));
+        auto ready   = static_cast<size_t>(std::count_if(this->_agents.begin(), this->_agents.end(), [](const auto& pair) {
+            return pair.second.link != nullptr && pair.second.busy == false;
+        }));
         for (auto& [_, agent] : this->_agents)
         {
             if (waiting == 0)
@@ -962,8 +949,7 @@ void master::dispatch()
         }
 
         auto open   = std::any_of(run.suites.begin(), run.suites.end(), [](const auto& suite) {
-            return suite.serial == false &&
-                   (suite.state == "pending" || suite.state == "assigned" || suite.state == "running");
+            return suite.serial == false && (suite.state == "pending" || suite.state == "assigned" || suite.state == "running");
         });
         auto serial = std::any_of(run.suites.begin(), run.suites.end(), [](const auto& suite) {
             return suite.serial && (suite.state == "assigned" || suite.state == "running");
@@ -1216,8 +1202,7 @@ void master::handle(agent_entry& agent, const Json::Value& message)
         auto name = message["name"].asString();
         for (auto& suite : this->_run->suites)
         {
-            if (suite.name != name || suite.agent != agent.id ||
-                (suite.state != "assigned" && suite.state != "running"))
+            if (suite.name != name || suite.agent != agent.id || (suite.state != "assigned" && suite.state != "running"))
                 continue;
 
             if (type == "suite_started")
@@ -1255,8 +1240,7 @@ void master::handle(agent_entry& agent, const Json::Value& message)
                     continue;
 
                 suite.state = "failed";
-                suite.log =
-                    std::format("{}\nprocess exited with code {}", message["log"].asString(), message["code"].asInt());
+                suite.log   = std::format("{}\nprocess exited with code {}", message["log"].asString(), message["code"].asInt());
             }
             agent.batch.clear();
             this->dispatch();

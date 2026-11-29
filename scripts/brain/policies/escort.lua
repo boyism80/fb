@@ -90,9 +90,7 @@ local function owing(snap, query, healer, crew)
         local kept  = 0
         local taken = fight.pressure(snap, healer, 1000)
         for _, member in ipairs(crew) do
-            if member.self.ghost == false and member.world.map == healer.world.map and member.world.x ~= nil and
-                healer.world.x ~= nil and math.abs(member.world.x - healer.world.x) <= combat.sight.x and
-                math.abs(member.world.y - healer.world.y) <= combat.sight.y then
+            if member.self.ghost == false and member.world.map == healer.world.map and member.world.x ~= nil and healer.world.x ~= nil and math.abs(member.world.x - healer.world.x) <= combat.sight.x and math.abs(member.world.y - healer.world.y) <= combat.sight.y then
                 local strong = score.capability(member, query)
                 if M.efficacy(strong) > mine then
                     kept = kept + strong.hps.others
@@ -150,8 +148,7 @@ function M.crew(members, query)
     for _, member in ipairs(members) do
         for _, learned in ipairs(member.spells or {}) do
             local data = magic.spells[learned.name]
-            if data ~= nil and data.role == "DEBUFF" and type(data.mp or 0) == "number" and
-                (data.mp or 0) <= (member.self.mp or 0) then
+            if data ~= nil and data.role == "DEBUFF" and type(data.mp or 0) == "number" and (data.mp or 0) <= (member.self.mp or 0) then
                 assist[learned.name] = true
             end
         end
@@ -261,8 +258,7 @@ function M.tethered(snap, query, x, y, walks, tied)
     local crew = {}
     for _, profile in ipairs(tied or snap.party or {}) do
         local world = profile.world
-        if world ~= nil and profile.self ~= nil and profile.self.ghost == false and world.map == snap.world.map and
-            world.x ~= nil then
+        if world ~= nil and profile.self ~= nil and profile.self.ghost == false and world.map == snap.world.map and world.x ~= nil then
             if math.abs(world.x - x) > combat.sight.x or math.abs(world.y - y) > combat.sight.y then
                 return false
             end
@@ -287,8 +283,7 @@ function M.center(snap)
     local x, y, count = 0, 0, 0
     for _, profile in ipairs(snap.party or {}) do
         local world = profile.world
-        if world ~= nil and profile.self ~= nil and profile.self.ghost == false and world.map == snap.world.map and
-            world.x ~= nil then
+        if world ~= nil and profile.self ~= nil and profile.self.ghost == false and world.map == snap.world.map and world.x ~= nil then
             x     = x + world.x
             y     = y + world.y
             count = count + 1
@@ -365,8 +360,7 @@ function M.margin(snap, query)
         end
         local top = snap.self.max_mp or 0
         for _, member in ipairs((M.present(snap, query) or { members = {} }).members) do
-            local short = member.self.ghost == false and fight.pressure(snap, member, window) - (member.self.hp or 0) or
-                0
+            local short = member.self.ghost == false and fight.pressure(snap, member, window) - (member.self.hp or 0) or 0
             if short > 0 then
                 local pool = math.huge
                 for _, choice in ipairs(heals) do
@@ -403,8 +397,7 @@ local function arriving(snap, member)
     if coming == false or member.arrives == nil or member.self == nil or member.self.ghost then
         return false
     end
-    return member.task == "FIELD" and
-        member.arrives + 2 * combat.adjacent * (member.pace.step or combat.walk) >= snap.now
+    return member.task == "FIELD" and member.arrives + 2 * combat.adjacent * (member.pace.step or combat.walk) >= snap.now
 end
 
 function M.coming(snap, query)
@@ -490,8 +483,7 @@ local function arrange(snap, query, mob, crew, density, own, share, ahead)
         local helper = fight.outcome(member, query, mob, density, aid)
         local busy   = crew.heals[index] > 0 and share or 0
         local mend   = recovery.heal(member)
-        local heals  = busy > 0 and mend ~= nil and mend.hp > 0 and
-            crew.heals[index] / 1000 * busy * mend.mp / mend.hp or 0
+        local heals  = busy > 0 and mend ~= nil and mend.hp > 0 and crew.heals[index] / 1000 * busy * mend.mp / mend.hp or 0
         local fights = 0
         if helper.time < math.huge then
             speed  = speed + (1 - busy) / helper.time
@@ -536,8 +528,7 @@ function M.context(snap, query, mob, crew, density, own, ahead)
     end
     local function cost(found)
         local short = math.max(0, (ahead.ready or 0) - math.max(found.ending, 0))
-        return found.time + (found.p_die > 0 and found.p_die * ahead.stake or 0) +
-            ((ahead.regen or 0) > 0 and short / ahead.regen * 1000 or 0)
+        return found.time + (found.p_die > 0 and found.p_die * ahead.stake or 0) + ((ahead.regen or 0) > 0 and short / ahead.regen * 1000 or 0)
     end
     local shares = { 1 }
     local idle   = arrange(snap, query, mob, crew, density, own, 0, ahead)

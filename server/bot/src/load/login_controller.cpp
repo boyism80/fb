@@ -103,8 +103,7 @@ async::task<void> login_bot_controller::on_agreement(login_bot& bot, const login
                 delay = RETRY_DELAY_MIN;
                 while (true)
                 {
-                    auto&& resp = co_await bot.request<login_resp::message>(
-                        *bot.make<login_reqs::complete>(hair, gender, nation, divine_beast));
+                    auto&& resp = co_await bot.request<login_resp::message>(*bot.make<login_reqs::complete>(hair, gender, nation, divine_beast));
 
                     if (resp.type == 0x00)
                         break;
@@ -115,8 +114,7 @@ async::task<void> login_bot_controller::on_agreement(login_bot& bot, const login
             }
 
             delay = RETRY_DELAY_MIN;
-            for (auto attempt = 0; entered == false && (exists == false || attempt < EXISTING_LOGIN_ATTEMPTS);
-                 attempt++)
+            for (auto attempt = 0; entered == false && (exists == false || attempt < EXISTING_LOGIN_ATTEMPTS); attempt++)
             {
                 auto&& resp = co_await bot.request<login_resp::message>(*bot.make<login_reqs::login>(id, pw));
                 if (resp.type == 0x00)
@@ -160,12 +158,7 @@ async::task<void> login_bot_controller::on_transfer(login_bot& bot, const fb_res
 async::task<void> login_bot_controller::on_bot_connected(login_bot& bot)
 {
     auto& encryption = bot.encryption();
-    bot.send(*bot.make<login_reqs::agreement>(encryption.pattern(),
-                                              fb::encryption::KEY_SIZE,
-                                              encryption.iv(),
-                                              bot.transfer_from(),
-                                              bot.client_version(),
-                                              bot.ui_mode()),
+    bot.send(*bot.make<login_reqs::agreement>(encryption.pattern(), fb::encryption::KEY_SIZE, encryption.iv(), bot.transfer_from(), bot.client_version(), bot.ui_mode()),
              false,
              true);
 

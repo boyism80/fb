@@ -133,8 +133,7 @@ end
 
 local function select_list(bot, index, expect_types)
     expect_types = expect_types or { "list", "normal" }
-    local packet = bot:request_dialog_ext(
-        protocol.dialog("LIST", 0, "", index, 0, "", "NEXT"),
+    local packet = bot:request_dialog_ext(protocol.dialog("LIST", 0, "", index, 0, "", "NEXT"),
         function(p)
             for _, t in ipairs(expect_types) do
                 if p.type == t then
@@ -147,8 +146,7 @@ local function select_list(bot, index, expect_types)
 end
 
 local function select_list_expect_input(bot, index)
-    return bot:request_dialog(
-        protocol.dialog("LIST", 0, "", index, 0, "", "NEXT"),
+    return bot:request_dialog(protocol.dialog("LIST", 0, "", index, 0, "", "NEXT"),
         function(p)
             return p.type == "input"
         end)
@@ -319,8 +317,7 @@ local function fetch_info(bot, info_index)
 end
 
 local function wait_normal(bot)
-    return bot:request_dialog_ext(
-        protocol.chat(false, "."),
+    return bot:request_dialog_ext(protocol.chat(false, "."),
         function(p)
             return p.type == "normal"
         end)
@@ -348,16 +345,14 @@ local function send_target_name_dismiss_waiting(bot, target_name)
 end
 
 local function wait_menu(bot)
-    return bot:request_dialog(
-        protocol.chat(false, "."),
+    return bot:request_dialog(protocol.chat(false, "."),
         function(p)
             return p.type == "menu"
         end)
 end
 
 local function reply_menu_expect_normal(bot, index)
-    return bot:request_dialog_ext(
-        protocol.dialog("MENU", 0, "", index, 0, "", "NEXT"),
+    return bot:request_dialog_ext(protocol.dialog("MENU", 0, "", index, 0, "", "NEXT"),
         function(p)
             return p.type == "normal"
         end)

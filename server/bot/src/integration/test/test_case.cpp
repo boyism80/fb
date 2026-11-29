@@ -148,9 +148,7 @@ async::task<void> bot_integration_test::wait_until_ready()
 
     auto promise = this->_ready_promise;
     auto error   = std::make_exception_ptr(
-        std::runtime_error(std::format("{}: bots were not ready within {}s",
-                                       this->name(),
-                                       std::chrono::duration_cast<std::chrono::seconds>(READY_TIMEOUT).count())));
+        std::runtime_error(std::format("{}: bots were not ready within {}s", this->name(), std::chrono::duration_cast<std::chrono::seconds>(READY_TIMEOUT).count())));
     auto timer = seat->settimer(
         [promise, error](auto& datetime, auto thread_id) -> async::task<void> {
             auto completion_exception = std::exception_ptr{};
@@ -262,8 +260,7 @@ bool bot_integration_test::is_ready() const
         if (bot == nullptr)
             return false;
 
-        if (bot->oid() == 0 || bot->inited() == false || bot->map() == 0xFFFF || bot->has_position() == false ||
-            bot->has_internal() == false)
+        if (bot->oid() == 0 || bot->inited() == false || bot->map() == 0xFFFF || bot->has_position() == false || bot->has_internal() == false)
             return false;
     }
 
@@ -284,8 +281,7 @@ void bot_integration_test::try_complete_transfer(game_bot& bot)
     if (source_bot_id == 0)
         return;
 
-    if (bot.oid() == 0 || bot.inited() == false || bot.map() == 0xFFFF || bot.has_position() == false ||
-        bot.has_internal() == false)
+    if (bot.oid() == 0 || bot.inited() == false || bot.map() == 0xFFFF || bot.has_position() == false || bot.has_internal() == false)
         return;
 
     this->controller.move_owner(source_bot_id, bot.id);
@@ -308,15 +304,14 @@ void bot_integration_test::try_complete_transfer(game_bot& bot)
         }
     }
 
-    fb::logger::debug(
-        "bot transfer hook: test={} bot={} bot_id={} source_bot_id={} oid={} inited={} reconnected_index={}",
-        this->name(),
-        bot.name(),
-        bot.id,
-        source_bot_id,
-        bot.oid(),
-        bot.inited(),
-        reconnected_index.has_value() ? std::to_string(reconnected_index.value()) : "none");
+    fb::logger::debug("bot transfer hook: test={} bot={} bot_id={} source_bot_id={} oid={} inited={} reconnected_index={}",
+                      this->name(),
+                      bot.name(),
+                      bot.id,
+                      source_bot_id,
+                      bot.oid(),
+                      bot.inited(),
+                      reconnected_index.has_value() ? std::to_string(reconnected_index.value()) : "none");
 
     if (reconnected_index.has_value() && it != this->_test_bots.end())
     {
@@ -325,16 +320,10 @@ void bot_integration_test::try_complete_transfer(game_bot& bot)
 
         if (this->controller.has_transfer_context(source_bot_id))
         {
-            const auto invoked =
-                this->controller.invoke_transfer_context(source_bot_id, bot.shared_from_this_as<game_bot>());
+            const auto invoked = this->controller.invoke_transfer_context(source_bot_id, bot.shared_from_this_as<game_bot>());
             if (invoked == false)
             {
-                fb::logger::warn(
-                    "bot transfer hook: test={} bot={} bot_id={} source_bot_id={} invoke_transfer_context failed",
-                    this->name(),
-                    bot.name(),
-                    bot.id,
-                    source_bot_id);
+                fb::logger::warn("bot transfer hook: test={} bot={} bot_id={} source_bot_id={} invoke_transfer_context failed", this->name(), bot.name(), bot.id, source_bot_id);
             }
         }
 
@@ -342,11 +331,7 @@ void bot_integration_test::try_complete_transfer(game_bot& bot)
     }
     else
     {
-        fb::logger::debug("bot transfer hook skipped: test={} bot={} bot_id={} source_bot_id={} (awaiting reconnect)",
-                          this->name(),
-                          bot.name(),
-                          bot.id,
-                          source_bot_id);
+        fb::logger::debug("bot transfer hook skipped: test={} bot={} bot_id={} source_bot_id={} (awaiting reconnect)", this->name(), bot.name(), bot.id, source_bot_id);
     }
 }
 
@@ -376,14 +361,10 @@ fb::bot::client_profile bot_integration_test::profile(uint32_t slot) const
 
 async::task<void> bot_integration_test::on_activated(game_bot_controller& controller)
 {
-    auto ip = controller.container.ipv4(fb::config<std::string_view>("ip"));
-    auto endpoint =
-        boost::asio::ip::tcp::endpoint(boost::asio::ip::address::from_string(ip), fb::config<uint16_t>("port"));
+    auto ip       = controller.container.ipv4(fb::config<std::string_view>("ip"));
+    auto endpoint = boost::asio::ip::tcp::endpoint(boost::asio::ip::address::from_string(ip), fb::config<uint16_t>("port"));
 
-    fb::logger::debug("{} initializing and spawning {} bots (suite_slot={})",
-                      this->name(),
-                      this->bot_count,
-                      this->_suite_slot);
+    fb::logger::debug("{} initializing and spawning {} bots (suite_slot={})", this->name(), this->bot_count, this->_suite_slot);
 
     for (auto i = 0u; i < this->bot_count; i++)
     {
@@ -508,8 +489,7 @@ async::task<void> bot_integration_test::on_parallel_scenario_finished(uint32_t i
     co_return;
 }
 
-async::task<void> bot_integration_test::execute_parallel_scenario(std::shared_ptr<parallel_scenarios_context> context,
-                                                                  uint32_t                                    index)
+async::task<void> bot_integration_test::execute_parallel_scenario(std::shared_ptr<parallel_scenarios_context> context, uint32_t index)
 {
     auto& queue = context->queues[index];
     while (queue.empty() == false)
@@ -539,8 +519,7 @@ async::task<void> bot_integration_test::execute_parallel_scenario(std::shared_pt
     }
 }
 
-async::task<bool>
-bot_integration_test::parallel_scenarios(const std::vector<std::pair<uint32_t, scenario_t>>& scenarios)
+async::task<bool> bot_integration_test::parallel_scenarios(const std::vector<std::pair<uint32_t, scenario_t>>& scenarios)
 {
     auto context       = std::make_shared<parallel_scenarios_context>();
     context->promise   = std::make_shared<async::task_completion_source<bool>>();
@@ -617,8 +596,7 @@ async::task<void> bot_integration_test::on_hook_map_config(fb::bot::game_bot& bo
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bot_integration_test::on_hook_update_internal(fb::bot::game_bot&                   bot,
-                                                                const game_resp::update_internal<V>& resp)
+async::task<void> bot_integration_test::on_hook_update_internal(fb::bot::game_bot& bot, const game_resp::update_internal<V>& resp)
 {
     this->try_complete_transfer(bot);
     this->try_notify_ready();
@@ -626,8 +604,7 @@ async::task<void> bot_integration_test::on_hook_update_internal(fb::bot::game_bo
 }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<void> bot_integration_test::on_hook_update_external(fb::bot::game_bot&                   bot,
-                                                                const game_resp::update_external<V>& resp)
+async::task<void> bot_integration_test::on_hook_update_external(fb::bot::game_bot& bot, const game_resp::update_external<V>& resp)
 {
     if (bot.oid() == 0)
         bot.set_oid(resp.oid);

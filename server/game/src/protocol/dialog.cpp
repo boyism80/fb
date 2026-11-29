@@ -55,13 +55,7 @@ dialog<CLIENT_VERSION::v651>::dialog(fb::game::dialog::type type,
 
 #ifdef BOT
 template <CLIENT_VERSION V>
-dialog_list<V>::dialog_list(fb::game::dialog::list_type type,
-                            uint8_t                     action,
-                            std::string                 message,
-                            uint16_t                    index,
-                            DIALOG_RESULT               button,
-                            uint32_t                    oid,
-                            uint16_t                    seq) :
+dialog_list<V>::dialog_list(fb::game::dialog::list_type type, uint8_t action, std::string message, uint16_t index, DIALOG_RESULT button, uint32_t oid, uint16_t seq) :
     type(type),
     oid(oid),
     seq(seq),
@@ -336,9 +330,7 @@ void dialog_list<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian
             this->index  = reader.read<uint8_t>();
             this->button = DIALOG_RESULT::NEXT;
         }
-        else if (code == static_cast<uint16_t>(DIALOG_RESULT::PREV) ||
-                 code == static_cast<uint16_t>(DIALOG_RESULT::QUIT) ||
-                 code == static_cast<uint16_t>(DIALOG_RESULT::NEXT))
+        else if (code == static_cast<uint16_t>(DIALOG_RESULT::PREV) || code == static_cast<uint16_t>(DIALOG_RESULT::QUIT) || code == static_cast<uint16_t>(DIALOG_RESULT::NEXT))
         {
             this->button = static_cast<DIALOG_RESULT>(code);
         }

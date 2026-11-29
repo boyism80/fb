@@ -201,8 +201,7 @@ return {
             reward['money'] = row.money
         end
 
-        local code = me:exchange(
-            { ['item'] = { [food_name] = 1 } },
+        local code = me:exchange({ ['item'] = { [food_name] = 1 } },
             reward
         )
         if code == enum.exchange_result.LACK_COST then

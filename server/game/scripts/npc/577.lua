@@ -21,8 +21,7 @@ local function run_normal_exchange(me, npc)
     end
     local idx = math.random(1, #NORMAL_EXCHANGE_REWARDS)
     local entry = NORMAL_EXCHANGE_REWARDS[idx]
-    local code = me:exchange(
-        { ['item'] = { ["일반교환권"] = 1 } },
+    local code = me:exchange({ ['item'] = { ["일반교환권"] = 1 } },
         { ['item'] = { [entry[1]] = entry[2] } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -71,8 +70,7 @@ local function run_special_exchange(me, npc)
     end
     local idx = math.random(1, #SPECIAL_EXCHANGE_REWARDS)
     local entry = SPECIAL_EXCHANGE_REWARDS[idx]
-    local code = me:exchange(
-        { ['item'] = { ["특별교환권"] = 1 } },
+    local code = me:exchange({ ['item'] = { ["특별교환권"] = 1 } },
         { ['item'] = { [entry[1]] = entry[2] } }
     )
     if code == enum.exchange_result.LACK_COST then

@@ -45,14 +45,12 @@ function M.best(snap, query)
     local weighed = {}
     for name, slot in pairs(learned) do
         local data = magic.spells[name]
-        if data ~= nil and data.role == "BUFF" and data.self ~= false and data.trigger == nil and combat.valued(name) and active[name] == nil and
-            recovery.free(snap) >= (data.mp or 0) then
+        if data ~= nil and data.role == "BUFF" and data.self ~= false and data.trigger == nil and combat.valued(name) and active[name] == nil and recovery.free(snap) >= (data.mp or 0) then
             local blocked = false
             local rate    = (data.boost or {}).damage_rate or 0
             for _, other in ipairs(data.excludes or {}) do
                 local rival = magic.spells[other]
-                blocked     = blocked or active[other] ~= nil or
-                    (learned[other] ~= nil and rival ~= nil and ((rival.boost or {}).damage_rate or 0) > rate)
+                blocked     = blocked or active[other] ~= nil or (learned[other] ~= nil and rival ~= nil and ((rival.boost or {}).damage_rate or 0) > rate)
             end
             local gain = blocked == false and worth(snap, query, name, data) or nil
             weighed[name] = gain ~= nil and math.floor(gain) or "blocked"
@@ -64,8 +62,7 @@ function M.best(snap, query)
     local rate = value.baseline(snap, query)
     for name, slot in pairs(learned) do
         local data = magic.spells[name]
-        if combat.warding(name) and combat.warded(snap.buffs, name) == false and
-            recovery.free(snap) >= (data.mp or 0) then
+        if combat.warding(name) and combat.warded(snap.buffs, name) == false and recovery.free(snap) >= (data.mp or 0) then
             local gain = aid.ward(snap, query, snap, name, rate)
             if best == nil or gain > best.value or (gain == best.value and name < best.name) then
                 best = { name = name, slot = slot, value = gain }

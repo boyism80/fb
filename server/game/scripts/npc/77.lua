@@ -99,8 +99,7 @@ return {
         end
 
         if q:step() == 4 then
-            local code = me:exchange(
-                { ['item'] = { ['숯의정화'] = 3 } },
+            local code = me:exchange({ ['item'] = { ['숯의정화'] = 3 } },
                 { ['item'] = { ['정화의방패'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

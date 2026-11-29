@@ -40,8 +40,7 @@ test_suite {
                             ["자동보호"] = true,
                         }
 
-                        local buffed = bot:request(
-                            resp.spell_buff,
+                        local buffed = bot:request(resp.spell_buff,
                             protocol.item_active(0),
                             function(packet)
                                 if packet.name ~= nil and pending_buffs[packet.name] then
@@ -71,8 +70,7 @@ test_suite {
                         bot:create_item("투명구두", 1)
                         bot:item_condition("투명구두")
 
-                        local buffed = bot:request(
-                            resp.spell_buff,
+                        local buffed = bot:request(resp.spell_buff,
                             protocol.item_active(0),
                             function(packet)
                                 return packet.name == "자동투명"
@@ -110,8 +108,7 @@ test_suite {
                             return false
                         end
 
-                        local applied = bot:request(
-                            resp.spell_buff,
+                        local applied = bot:request(resp.spell_buff,
                             protocol.spell_cast("TARGET", slot, "", bot:oid(), bot:position()),
                             function(packet)
                                 return packet.name == "중독"
@@ -125,8 +122,7 @@ test_suite {
                         bot:create_item("해독의귀걸이", 1)
                         bot:item_condition("해독의귀걸이")
 
-                        local poison_cleared = bot:request(
-                            resp.message,
+                        local poison_cleared = bot:request(resp.message,
                             protocol.item_active(0),
                             function(packet)
                                 return packet.type == "STATE"
@@ -165,8 +161,7 @@ test_suite {
                             return false
                         end
 
-                        local applied = bot:request(
-                            resp.update_cc,
+                        local applied = bot:request(resp.update_cc,
                             protocol.spell_cast("TARGET", slot, "", bot:oid(), bot:position()),
                             function(packet)
                                 return packet.sight == true
@@ -180,8 +175,7 @@ test_suite {
                         bot:create_item("시력회복의귀걸이", 1)
                         bot:item_condition("시력회복의귀걸이")
 
-                        local despair_cleared = bot:request(
-                            resp.update_cc,
+                        local despair_cleared = bot:request(resp.update_cc,
                             protocol.item_active(0),
                             function(packet)
                                 return packet.sight == false

@@ -282,8 +282,7 @@ local function handle_jingogyun_4_to_8(me, npc, q_jingo)
             }) then
             return true
         end
-        local code = me:exchange(
-            { ['item'] = { ["영력구슬"] = 1, ["고균의영검"] = 1 } },
+        local code = me:exchange({ ['item'] = { ["영력구슬"] = 1, ["고균의영검"] = 1 } },
             { ['item'] = { ["진'고균의영검"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

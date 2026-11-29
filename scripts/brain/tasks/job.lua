@@ -75,8 +75,7 @@ local function enlist(brain, bot, chosen)
 end
 
 function M.wanted(snap)
-    return snap.self.ghost == false and snap.self.class == "NONE" and snap.self.level >= job.level and
-        tutorial.step(snap) == 0
+    return snap.self.ghost == false and snap.self.class == "NONE" and snap.self.level >= job.level and tutorial.step(snap) == 0
 end
 
 function M.run(brain, bot)

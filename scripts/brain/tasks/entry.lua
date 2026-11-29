@@ -19,8 +19,7 @@ local function claimed(propose)
                     map = floor.map,
                     rate = floor.kills,
                     load = floor.kills / (#(snap.party or {}) + 1),
-                    name =
-                        plan.name
+                    name = plan.name
                 }
             end
         end
@@ -169,8 +168,7 @@ local function crossed(snap, facts, lead, door)
     for _, map in ipairs(lead.heading) do
         inward = inward or ground.floor_at(map) ~= nil
     end
-    return inward and math.abs(world.x - door.x) + math.abs(world.y - door.y) <= data.adjacent and
-        facts.ally(lead.self.name) == nil
+    return inward and math.abs(world.x - door.x) + math.abs(world.y - door.y) <= data.adjacent and facts.ally(lead.self.name) == nil
 end
 
 local entries = setmetatable({}, { __mode = "k" })
@@ -223,8 +221,7 @@ local function outer_door(snap, facts)
     if known.outer == nil then
         local lead  = known.lead
         local gate  = regate(snap, facts)
-        local from  = lead.world.map == gate and
-            { map = lead.world.map, x = lead.world.x, y = lead.world.y, level = lead.self.level } or nil
+        local from  = lead.world.map == gate and { map = lead.world.map, x = lead.world.x, y = lead.world.y, level = lead.self.level } or nil
         known.outer = doorway(facts, known.first, gate, from) or false
     end
     return known.outer or nil
@@ -243,8 +240,7 @@ end
 
 local function lead_apart(snap, facts)
     local lead = entry(snap, facts).lead
-    return lead.world.map ~= regate(snap, facts) or
-        math.abs(lead.world.x - snap.world.x) + math.abs(lead.world.y - snap.world.y) <= data.adjacent
+    return lead.world.map ~= regate(snap, facts) or math.abs(lead.world.x - snap.world.x) + math.abs(lead.world.y - snap.world.y) <= data.adjacent
 end
 
 local function to_lead_spot(snap, facts)
@@ -289,8 +285,7 @@ local function inner_door(snap, facts)
     local known = entry(snap, facts)
     if known.inner == nil then
         local gate  = regate(snap, facts)
-        known.inner = snap.world.map == gate and known.lead.world.map == known.first and
-            doorway(facts, known.first, gate, nil) or false
+        known.inner = snap.world.map == gate and known.lead.world.map == known.first and doorway(facts, known.first, gate, nil) or false
     end
     return known.inner or nil
 end
@@ -298,8 +293,7 @@ end
 local function landing(snap, facts)
     local known = entry(snap, facts)
     local door  = inner_door(snap, facts)
-    return door ~= nil and
-        party.crossable(snap, facts, known.lead, { map = known.first, x = door.ax, y = door.ay }) == false
+    return door ~= nil and party.crossable(snap, facts, known.lead, { map = known.first, x = door.ax, y = door.ay }) == false
 end
 
 local function off_inner(snap, facts)
@@ -400,14 +394,12 @@ end
 local function tops_up(snap, facts)
     local value = require("brain.policies.value")
     local each  = thirst.price(snap, facts)
-    return each < value.spend(snap, facts, nil) and
-        (#recovery.doses(snap, "mp") == 0 or each < value.refill(snap, facts, value.baseline(snap, facts)))
+    return each < value.spend(snap, facts, nil) and (#recovery.doses(snap, "mp") == 0 or each < value.refill(snap, facts, value.baseline(snap, facts)))
 end
 
 local function drink_up(snap, facts)
     local doses = recovery.doses(snap, "mp")
-    return #doses > 0 and
-        { kind = ACTION.USE, item = rest.dose(doses, rest.mana_need(snap, facts) - (snap.self.mp or 0)) } or nil
+    return #doses > 0 and { kind = ACTION.USE, item = rest.dose(doses, rest.mana_need(snap, facts) - (snap.self.mp or 0)) } or nil
 end
 
 -- One that leads the hunt goes on along its leg while it crosses the ground between two floors (party.crossing), as the

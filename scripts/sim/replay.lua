@@ -59,8 +59,7 @@ function M.run(options)
                 local key   = string.format("%s|%d|%s|%s", tostring(record.class), band(record.level),
                     tostring(record.mob),
                     tostring(choice.key))
-                local group = groups[key] or
-                    { actual = {}, before = {}, after = {}, casts = {}, model = {}, taken = {}, predicted = {} }
+                local group = groups[key] or { actual = {}, before = {}, after = {}, casts = {}, model = {}, taken = {}, predicted = {} }
                 groups[key] = group
                 table.insert(group.actual, record.actual.time)
                 table.insert(group.before, record.forecast.fight and record.forecast.fight.time or -1)
@@ -80,8 +79,7 @@ function M.run(options)
     for _, key in ipairs(keys) do
         local group = groups[key]
         local actual, before, after = median(group.actual), median(group.before), median(group.after)
-        log("debug", string.format(
-            "[sim:replay] %s count=%d time=%.0f before=%.0f after=%.0f ratio_before=%.2f ratio_after=%.2f casts=%s model_casts=%s taken=%.0f predicted=%.0f",
+        log("debug", string.format("[sim:replay] %s count=%d time=%.0f before=%.0f after=%.0f ratio_before=%.2f ratio_after=%.2f casts=%s model_casts=%s taken=%.0f predicted=%.0f",
             key, #group.actual, actual, before, after, before > 0 and actual / before or -1,
             after > 0 and actual / after or -1, tostring(median(group.casts)), tostring(median(group.model)),
             median(group.taken), median(group.predicted)))

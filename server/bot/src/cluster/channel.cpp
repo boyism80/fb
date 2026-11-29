@@ -69,8 +69,7 @@ boost::asio::awaitable<void> channel::flush()
         auto error = boost::system::error_code{};
         this->_queue.pop_front();
         this->_stream.text(true);
-        co_await this->_stream.async_write(boost::asio::buffer(text),
-                                           boost::asio::redirect_error(boost::asio::use_awaitable, error));
+        co_await this->_stream.async_write(boost::asio::buffer(text), boost::asio::redirect_error(boost::asio::use_awaitable, error));
         if (error)
             this->_closed = true;
     }
@@ -78,8 +77,7 @@ boost::asio::awaitable<void> channel::flush()
     if (this->_closing && this->_closed == false)
     {
         auto error = boost::system::error_code{};
-        co_await this->_stream.async_close(boost::beast::websocket::close_code::normal,
-                                           boost::asio::redirect_error(boost::asio::use_awaitable, error));
+        co_await this->_stream.async_close(boost::beast::websocket::close_code::normal, boost::asio::redirect_error(boost::asio::use_awaitable, error));
         this->_closed = true;
     }
 

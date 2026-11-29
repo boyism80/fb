@@ -70,11 +70,7 @@ async::task<void> group::container::on_error(uint32_t error, std::string_view ac
     }
 }
 
-async::task<void> group::container::on_create(std::string                     target,
-                                              uint64_t                        group_id,
-                                              std::string                     master,
-                                              std::map<uint32_t, std::string> members,
-                                              uint64_t                        revision)
+async::task<void> group::container::on_create(std::string target, uint64_t group_id, std::string master, std::map<uint32_t, std::string> members, uint64_t revision)
 {
     auto member_names = std::vector<std::string>{};
     auto master_uid   = uint32_t{0};
@@ -117,9 +113,8 @@ async::task<void> group::container::on_create(std::string                     ta
                                               }),
                                member_names.end());
 
-            auto master_ch = std::find(member_names.begin(), member_names.end(), master) != member_names.end()
-                                 ? this->_server.characters.address(master_uid)
-                                 : fb::actor::ref<character>();
+            auto master_ch =
+                std::find(member_names.begin(), member_names.end(), master) != member_names.end() ? this->_server.characters.address(master_uid) : fb::actor::ref<character>();
             if (master_ch.expired() == false)
             {
                 online.push_back(master_ch);
@@ -166,10 +161,7 @@ async::task<void> group::container::on_create(std::string                     ta
     this->update_portraits(group_id);
 }
 
-async::task<void> group::container::on_enter(std::string                target,
-                                             uint64_t                   group_id,
-                                             std::optional<std::string> new_member,
-                                             uint64_t                   revision)
+async::task<void> group::container::on_enter(std::string target, uint64_t group_id, std::optional<std::string> new_member, uint64_t revision)
 {
     if (new_member.has_value() == false)
         co_return;
@@ -229,46 +221,25 @@ async::task<void> group::container::on_enter(std::string                target,
     this->update_portraits(group_id);
 }
 
-async::task<void> group::container::on_leave(std::string                target,
-                                             uint64_t                   group_id,
-                                             std::optional<std::string> deleted_member,
-                                             uint64_t                   revision)
+async::task<void> group::container::on_leave(std::string target, uint64_t group_id, std::optional<std::string> deleted_member, uint64_t revision)
 {
     if (deleted_member.has_value() == false)
         co_return;
 
     auto name = deleted_member.value();
-    co_await this->remove_member(group_id,
-                                 name,
-                                 _TEXT(MESSAGE_GROUP_LEFT_SUCCESS),
-                                 std::format(_TEXT(MESSAGE_GROUP_MEMBER_LEFT), name),
-                                 "group_leave",
-                                 revision);
+    co_await this->remove_member(group_id, name, _TEXT(MESSAGE_GROUP_LEFT_SUCCESS), std::format(_TEXT(MESSAGE_GROUP_MEMBER_LEFT), name), "group_leave", revision);
 }
 
-async::task<void> group::container::on_kick(std::string                target,
-                                            uint64_t                   group_id,
-                                            std::optional<std::string> deleted_member,
-                                            uint64_t                   revision)
+async::task<void> group::container::on_kick(std::string target, uint64_t group_id, std::optional<std::string> deleted_member, uint64_t revision)
 {
     if (deleted_member.has_value() == false)
         co_return;
 
     auto name = deleted_member.value();
-    co_await this->remove_member(group_id,
-                                 name,
-                                 _TEXT(MESSAGE_GROUP_KICKED),
-                                 std::format(_TEXT(MESSAGE_GROUP_MEMBER_KICKED), name),
-                                 "group_kick",
-                                 revision);
+    co_await this->remove_member(group_id, name, _TEXT(MESSAGE_GROUP_KICKED), std::format(_TEXT(MESSAGE_GROUP_MEMBER_KICKED), name), "group_kick", revision);
 }
 
-async::task<void> group::container::remove_member(uint64_t    group_id,
-                                                  std::string name,
-                                                  std::string message,
-                                                  std::string others_message,
-                                                  std::string log_name,
-                                                  uint64_t    revision)
+async::task<void> group::container::remove_member(uint64_t group_id, std::string name, std::string message, std::string others_message, std::string log_name, uint64_t revision)
 {
     auto leaving = fb::actor::ref<character>();
     auto ch_id   = uint32_t{0};
@@ -516,20 +487,18 @@ void group::container::update_portraits(const group& g, std::vector<fb::actor::r
         recipients = online;
 
     auto detached = async::propagation::scoped_guard{fb::execution_context::detach({})};
-    async::awaitable_then(
-        this->send_portraits(std::move(names), std::move(master), std::move(online), std::move(recipients)),
-        [](async::awaitable_result<void> result) {
-            try
-            {
-                result();
-            }
-            catch (const fb::cancelled&)
-            { }
-            catch (const std::exception& e)
-            {
-                fb::logger::warn("group portrait update failed: {}", e.what());
-            }
-        });
+    async::awaitable_then(this->send_portraits(std::move(names), std::move(master), std::move(online), std::move(recipients)), [](async::awaitable_result<void> result) {
+        try
+        {
+            result();
+        }
+        catch (const fb::cancelled&)
+        { }
+        catch (const std::exception& e)
+        {
+            fb::logger::warn("group portrait update failed: {}", e.what());
+        }
+    });
 }
 
 void group::container::update_portraits(uint64_t group_id)

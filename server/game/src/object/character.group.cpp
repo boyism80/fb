@@ -35,8 +35,7 @@ async::task<void> character::group::leave(std::string message)
     this->_owner.message(message, MESSAGE_TYPE::STATE);
 
     auto map = this->_owner.map();
-    if (map != nullptr && map->is_instance() &&
-        map->model().instance_rule == fb::model::enum_value::INSTANCE_RULE_TYPE::GROUP)
+    if (map != nullptr && map->is_instance() && map->model().instance_rule == fb::model::enum_value::INSTANCE_RULE_TYPE::GROUP)
     {
         std::ignore = co_await map->kick(this->_owner);
     }

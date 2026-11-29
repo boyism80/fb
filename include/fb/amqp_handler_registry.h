@@ -35,10 +35,9 @@ private:
     static constexpr uint16_t HEARTBEAT_SECONDS = 30;
 
 private:
-    fb::acceptor<T>& _owner; ///< Reference to the owner acceptor
-    std::unordered_map<std::string, std::unordered_map<uint32_t, handler_func>>
-                                      _handlers; ///< Maps exchange+routing_key to handlers
-    std::unique_ptr<fb::amqp::socket> _amqp;     ///< AMQP connection for inter-service communication
+    fb::acceptor<T>&                                                            _owner;    ///< Reference to the owner acceptor
+    std::unordered_map<std::string, std::unordered_map<uint32_t, handler_func>> _handlers; ///< Maps exchange+routing_key to handlers
+    std::unique_ptr<fb::amqp::socket>                                           _amqp;     ///< AMQP connection for inter-service communication
 
 public:
     initialize_handler on_initialize; ///< Handler called after AMQP connection is established
@@ -73,9 +72,7 @@ public:
 
                 if (connected == false)
                 {
-                    fb::logger::warn("Failed to connect to RabbitMQ at {}:{}",
-                                     fb::config<std::string_view>("amqp:internal:ip"),
-                                     fb::config<uint16_t>("amqp:internal:port"));
+                    fb::logger::warn("Failed to connect to RabbitMQ at {}:{}", fb::config<std::string_view>("amqp:internal:ip"), fb::config<uint16_t>("amqp:internal:port"));
                     // Clean up failed connection before retry
                     this->_amqp.reset();
                     std::this_thread::sleep_for(1s); // Wait before retry
@@ -130,9 +127,8 @@ public:
         auto opcode = static_cast<uint32_t>(message_type::FlatBufferProtocolType);
         this->_handlers[route_str].insert({opcode, [this](const uint8_t* ptr) -> async::task<void> {
                                                auto  protocol = message_type::Deserialize(ptr);
-                                               auto& server =
-                                                   static_cast<typename HandlerType::server_type&>(this->_owner);
-                                               auto handler = std::make_shared<HandlerType>(server);
+                                               auto& server   = static_cast<typename HandlerType::server_type&>(this->_owner);
+                                               auto  handler  = std::make_shared<HandlerType>(server);
                                                co_await handler->handle(protocol);
                                            }});
     }
@@ -163,10 +159,7 @@ public:
         }
         catch (const std::exception& e)
         {
-            fb::logger::fatal("Failed to declare queue with route key '{}' for exchange '{}': {}",
-                              route_key,
-                              exchange,
-                              e.what());
+            fb::logger::fatal("Failed to declare queue with route key '{}' for exchange '{}': {}", route_key, exchange, e.what());
             throw;
         }
     }

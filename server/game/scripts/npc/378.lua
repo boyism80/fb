@@ -107,8 +107,7 @@ return {
                     for _, name in ipairs(ASSEMBLE_ITEMS) do
                         cost_item[name] = 1
                     end
-                    local code = me:exchange(
-                        { ['item'] = cost_item, ['money'] = ASSEMBLE_FEE },
+                    local code = me:exchange({ ['item'] = cost_item, ['money'] = ASSEMBLE_FEE },
                         { ['item'] = { ["요술놀이구슬"] = 1 } }
                     )
                     if code == enum.exchange_result.LACK_COST then
@@ -158,8 +157,7 @@ return {
                 return
             end
             if sel2 == 1 then
-                local code = me:exchange(
-                    { ['item'] = { ["요술놀이구슬"] = 1 } },
+                local code = me:exchange({ ['item'] = { ["요술놀이구슬"] = 1 } },
                     { ['money'] = SELL_PRICE }
                 )
                 if code == enum.exchange_result.LACK_COST then
@@ -183,8 +181,7 @@ return {
             for _, name in ipairs(ASSEMBLE_ITEMS) do
                 cost_item[name] = 1
             end
-            local code = me:exchange(
-                { ['item'] = cost_item, ['money'] = ASSEMBLE_FEE },
+            local code = me:exchange({ ['item'] = cost_item, ['money'] = ASSEMBLE_FEE },
                 { ['item'] = { ["요술놀이구슬"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

@@ -90,10 +90,7 @@ async::task<void> buff_timer::handle(const fb::model::datetime& now, std::thread
                 }
                 catch (std::exception& e)
                 {
-                    fb::logger::warn("buff_timer: on_concast failed (map={}, spell={}): {}",
-                                     map_id,
-                                     model.id,
-                                     e.what());
+                    fb::logger::warn("buff_timer: on_concast failed (map={}, spell={}): {}", map_id, model.id, e.what());
                 }
             }
 
@@ -104,11 +101,10 @@ async::task<void> buff_timer::handle(const fb::model::datetime& now, std::thread
                 auto remove_failed = false;
                 try
                 {
-                    std::ignore =
-                        co_await target.enter([spell_id, &buff](fb::game::object& owner) -> async::task<void> {
-                            if (owner.buffs.find(spell_id) == buff && buff->remaining() <= 0ms)
-                                std::ignore = co_await owner.buffs.remove(spell_id);
-                        });
+                    std::ignore = co_await target.enter([spell_id, &buff](fb::game::object& owner) -> async::task<void> {
+                        if (owner.buffs.find(spell_id) == buff && buff->remaining() <= 0ms)
+                            std::ignore = co_await owner.buffs.remove(spell_id);
+                    });
                 }
                 catch (std::exception& e)
                 {

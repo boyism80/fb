@@ -18,15 +18,13 @@ local CASES = {
             caster:money(MONEY_AMOUNT)
             caster:move("BOTTOM")
 
-            caster:request(
-                resp.item_remove,
+            caster:request(resp.item_remove,
                 protocol.item_drop(1, true),
                 function(packet)
                     return packet.index == 0
                 end)
 
-            caster:request(
-                resp.update_internal,
+            caster:request(resp.update_internal,
                 protocol.item_drop_money(MONEY_AMOUNT),
                 function(packet)
                     return packet.ch_money == 0
@@ -47,8 +45,7 @@ local CASES = {
         end,
         post = function(caster, _, state)
             if caster:mp() ~= state.expected_mp then
-                error(string.format(
-                    "노획 MP failed: expected %d got %d",
+                error(string.format("노획 MP failed: expected %d got %d",
                     state.expected_mp, caster:mp()))
             end
             return true

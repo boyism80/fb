@@ -25,8 +25,7 @@ local function fuel(entry, ctx)
 end
 
 local function jump_of(entry, snap, urgent, leaving)
-    local cost = (urgent or leaving or snap.self.ghost) and 1 or
-        math.ceil(combat.transfer / ((snap.pace or {}).step or combat.walk))
+    local cost = (urgent or leaving or snap.self.ghost) and 1 or math.ceil(combat.transfer / ((snap.pace or {}).step or combat.walk))
     return {
         spell  = entry.spell ~= nil and entry.name or nil,
         item   = entry.spell == nil and entry.name or nil,
@@ -65,8 +64,7 @@ end
 -- 0.09s after it fell, the alarm of its death coming too late to stop the walk (online 20261128-113738, 11:42:24).
 local function ghost_match(entry)
     return function(ctx, facts)
-        return (entry.ghost == true) == ctx.self.ghost and
-            (entry.ghost ~= true or facts == nil or require("brain.policies.raise").wait(ctx, facts) == nil)
+        return (entry.ghost == true) == ctx.self.ghost and (entry.ghost ~= true or facts == nil or require("brain.policies.raise").wait(ctx, facts) == nil)
     end
 end
 
@@ -113,8 +111,7 @@ local function faster_option(name)
         local best = nil
         for _, option in ipairs(ctx.go.options) do
             local jump = ctx.go.jumps[option.index]
-            if (jump.spell == name or jump.item == name) and preferred(ctx, jump, option) and
-                (best == nil or option.cost < best.cost) then
+            if (jump.spell == name or jump.item == name) and preferred(ctx, jump, option) and (best == nil or option.cost < best.cost) then
                 best = option
             end
         end
@@ -139,8 +136,7 @@ local nodes   = {}
 for _, spell in ipairs(teleport.spells) do
     local entry = setmetatable({ spell = true }, { __index = spell })
     entry.usable = function(ctx, facts)
-        return castable.can_cast(ctx) and learned(spell.name)(ctx) and ghost_match(entry)(ctx, facts) and
-            enough_mp(entry)(ctx)
+        return castable.can_cast(ctx) and learned(spell.name)(ctx) and ghost_match(entry)(ctx, facts) and enough_mp(entry)(ctx)
     end
     table.insert(entries, entry)
     table.insert(nodes, tree.when(unspent(spell.name), tree.node(spell.name, faster_option(spell.name))))
@@ -213,8 +209,7 @@ end
 local function breakout(snap, facts, worth, death)
     local best = { value = math.huge, time = math.huge }
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and castable.hits(mob) and
-            math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 then
+        if mob.x ~= nil and castable.hits(mob) and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 then
             local fight = castable.outcome(snap, facts, mob)
             local value = fight.time / 1000 * worth + fight.p_die * death
             if value < best.value or (worth <= 0 and fight.time < best.time) then
@@ -230,8 +225,7 @@ end
 -- than a jump takes is one all the same: barred from jumps, every walk to the entrance of a ground went on foot, 136-281
 -- steps across 졸본 and its fields that a 비영사천문 might have cut (online trio 100815; user 11-14).
 local function trip(snap, destination)
-    return destination.steps == nil or
-        destination.steps > math.ceil(combat.transfer / ((snap.pace or {}).step or combat.walk))
+    return destination.steps == nil or destination.steps > math.ceil(combat.transfer / ((snap.pace or {}).step or combat.walk))
 end
 
 function M.choose(snap, facts, destination, detour)
@@ -251,8 +245,7 @@ function M.choose(snap, facts, destination, detour)
     -- A walk stuck behind a character since it failed goes round it or not at all, as no fight clears it: weighed
     -- as the step through it, a walk of one step was too short to offer any jump, and a warrior at 243 hp walked
     -- into its rooted crewmate in the door for 20s (brain unit test, dead member shown as a ghost).
-    local around  = trapped and type(blocked) == "table" and blocked.map == snap.world.map and
-        blocked.detail == "CHARACTER" and blocked.by ~= nil
+    local around  = trapped and type(blocked) == "table" and blocked.map == snap.world.map and blocked.detail == "CHARACTER" and blocked.by ~= nil
     if around then
         detour.closed = detour.closed or {}
         table.insert(detour.closed, { map = blocked.map, x = blocked.by.x, y = blocked.by.y })
@@ -284,8 +277,7 @@ function M.choose(snap, facts, destination, detour)
                 return steps * step / 1000 * worth.value
             end,
             cast = worth.value > 0 and value.stay(snap, facts, castable.cast(snap), worth) or 0,
-            out = worth.value > 0 and found.walk ~= nil and
-                value.stay(snap, facts, found.walk * step, worth) + out.value or 0,
+            out = worth.value > 0 and found.walk ~= nil and value.stay(snap, facts, found.walk * step, worth) + out.value or 0,
         },
     }, { __index = snap })
     local chosen = tree.run(choice, ctx, facts)

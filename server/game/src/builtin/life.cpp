@@ -2140,8 +2140,7 @@ int builtin::life::builtin_update(lua_State* L)
     if (obj.expired())
         return 0;
 
-    auto level    = argc >= 2 ? lua->toenum(2, UPDATE_STATE_LEVEL::HP_MP | UPDATE_STATE_LEVEL::BASED)
-                              : UPDATE_STATE_LEVEL::HP_MP | UPDATE_STATE_LEVEL::BASED;
+    auto level    = argc >= 2 ? lua->toenum(2, UPDATE_STATE_LEVEL::HP_MP | UPDATE_STATE_LEVEL::BASED) : UPDATE_STATE_LEVEL::HP_MP | UPDATE_STATE_LEVEL::BASED;
     auto builder  = lua->new_co_builder(obj);
     builder.yield = [=](fb::game::life& obj) -> async::task<void> {
         obj.update(level);

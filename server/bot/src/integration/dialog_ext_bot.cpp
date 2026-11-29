@@ -137,8 +137,7 @@ void dialog_ext_bot::deserialize(fb::stream_reader<big_endian>& reader, fb::prot
         reader.read<uint32_t>(); // 1
         this->input_ext_button_prev = reader.read<uint8_t>() != 0;
         reader.read<uint8_t>(); // flag_next unused
-        this->input_ext_password =
-            (this->type == dialog_ext_type::input_password || this->type == dialog_ext_type::input_password_no_msg);
+        this->input_ext_password = (this->type == dialog_ext_type::input_password || this->type == dialog_ext_type::input_password_no_msg);
 
         this->message.clear();
         if (this->type == dialog_ext_type::input_ext || this->type == dialog_ext_type::input_password)

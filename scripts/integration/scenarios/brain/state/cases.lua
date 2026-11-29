@@ -417,8 +417,7 @@ function M.pure(ctx, index)
         combat.outcome(fake(function(s)
             s.self.mp = 1000
             s.spells = { { slot = 1, name = "극진뢰격참주" } }
-        end), facts, mob).time <
-        combat.outcome(bare, facts, mob).time,
+        end), facts, mob).time < combat.outcome(bare, facts, mob).time,
         combat.outcome(fake(function(s)
                 s.self.hp = 5
                 s.self.mp = 300
@@ -489,8 +488,7 @@ function M.pure(ctx, index)
         combat.buffs(learned({ "운기" })).surge ~= nil and combat.buffs(learned({ "금강불체" })).emergency ~= nil)
     table.insert(model, combat.outcome(ambush, facts, mob).swings < combat.outcome(base, facts, mob).swings)
     table.insert(model, combat.blow(armored, mob) < combat.blow(base, mob))
-    table.insert(model, combat.buffs(charger).charge ~= nil and combat.buffs(charger).charge.chance == 0.5 and
-        combat.buffs(base).charge == nil)
+    table.insert(model, combat.buffs(charger).charge ~= nil and combat.buffs(charger).charge.chance == 0.5 and combat.buffs(base).charge == nil)
     local native = false
     local danger = {
         npcs = facts.npcs,
@@ -541,9 +539,7 @@ function M.pure(ctx, index)
     for number, case in ipairs(cases) do
         decide.forget()
         local decision = decide.choose(case.snap, facts, nil)
-        local ok       = case.expect == nil and decision == nil or
-            decision ~= nil and case.expect ~= nil and decision.task == case.expect[1] and
-            decision.kind == case.expect[2]
+        local ok       = case.expect == nil and decision == nil or decision ~= nil and case.expect ~= nil and decision.task == case.expect[1] and decision.kind == case.expect[2]
         if ok == false then
             table.insert(failed, string.format("%d:%s/%s", number, decision and decision.task or "-",
                 decision and tostring(decision.kind) or "-"))
@@ -593,8 +589,7 @@ function M.grounds(ctx, index)
         local finish        = best ~= nil and best.floors[#best.floors] or nil
         passed              = passed and best ~= nil
         ranks[case.name]    = best ~= nil and best.rate or -1
-        log("debug", string.format(
-            "[brain:state:grounds] %s bundle=%s start=%s finish=%s floors=%d rate=%.2f margin=%.2f targets=%s", case
+        log("debug", string.format("[brain:state:grounds] %s bundle=%s start=%s finish=%s floors=%d rate=%.2f margin=%.2f targets=%s", case
             .name,
             best ~= nil and best.name or "nil", best ~= nil and tostring(best.floors[1].map) or "-",
             finish ~= nil and tostring(finish.map) or "-", best ~= nil and #best.floors or 0,
@@ -656,8 +651,8 @@ function M.caster(ctx, index)
         return cast
     end)
     local map   = id2map(ctx:bot(index):map())
-    return finish(ctx, index, mind, "caster", done and cast and swing == false, string.format(
-        "cast=%s swing=%s map=%s", tostring(cast), tostring(swing), map ~= nil and map:name() or "?"))
+    return finish(ctx, index, mind, "caster", done and cast and swing == false,
+        string.format("cast=%s swing=%s map=%s", tostring(cast), tostring(swing), map ~= nil and map:name() or "?"))
 end
 
 function M.buffer(ctx, index)
@@ -867,15 +862,16 @@ function M.profiles(ctx, index)
         local best    = ground.choose(snap, facts)
         local finish  = best ~= nil and best.floors[#best.floors] or nil
         passed        = passed and best ~= nil
-        log(best ~= nil and "debug" or "fatal", string.format(
-            "[brain:state:profiles] %s lv=%d hp=%d mp=%d phydef=%s dam=%s hit=%s spells=%d dps=%.1f/%.1f burst=%.0f refill=%.1f/%.1f bundle=%s start=%s finish=%s floors=%d rate=%.2f margin=%.2f need=%.0f targets=%s",
-            profile.name, snap.self.level, snap.self.max_hp, snap.self.max_mp or 0, tostring(snap.self.phydef),
-            tostring(snap.self.dam), tostring(snap.self.hit), #(snap.spells or {}), ability.dps.single,
-            ability.dps.melee, ability.burst, ability.refill.hp, ability.refill.mp,
-            best ~= nil and best.name or "nil", best ~= nil and tostring(best.floors[1].map) or "-",
-            finish ~= nil and tostring(finish.map) or "-", best ~= nil and #best.floors or 0,
-            best ~= nil and best.rate or 0, best ~= nil and best.margin or 0, best ~= nil and best.need or 0,
-            finish ~= nil and table.concat(finish.targets, ",") or ""))
+        log(best ~= nil and "debug" or "fatal",
+            string.format(
+                "[brain:state:profiles] %s lv=%d hp=%d mp=%d phydef=%s dam=%s hit=%s spells=%d dps=%.1f/%.1f burst=%.0f refill=%.1f/%.1f bundle=%s start=%s finish=%s floors=%d rate=%.2f margin=%.2f need=%.0f targets=%s",
+                profile.name, snap.self.level, snap.self.max_hp, snap.self.max_mp or 0, tostring(snap.self.phydef),
+                tostring(snap.self.dam), tostring(snap.self.hit), #(snap.spells or {}), ability.dps.single,
+                ability.dps.melee, ability.burst, ability.refill.hp, ability.refill.mp,
+                best ~= nil and best.name or "nil", best ~= nil and tostring(best.floors[1].map) or "-",
+                finish ~= nil and tostring(finish.map) or "-", best ~= nil and #best.floors or 0,
+                best ~= nil and best.rate or 0, best ~= nil and best.margin or 0, best ~= nil and best.need or 0,
+                finish ~= nil and table.concat(finish.targets, ",") or ""))
         local top = {}
         for rank, entry in ipairs(ground.ranked(snap, facts)) do
             if rank > PROFILE_TOP then
@@ -924,8 +920,7 @@ function M.parties(ctx, index)
         snaps[profile.name] = snapshot.take(mind, current)
         facts               = query.bind(mind, current)
         local ability       = score.capability(score.rested(snaps[profile.name]), facts)
-        log("debug", string.format(
-            "[brain:party] ability %s single=%.1f melee=%.1f burst=%.0f ehp=%.0f self=%.1f others=%.1f refill=%.1f/%.1f",
+        log("debug", string.format("[brain:party] ability %s single=%.1f melee=%.1f burst=%.0f ehp=%.0f self=%.1f others=%.1f refill=%.1f/%.1f",
             profile.name, ability.dps.single, ability.dps.melee, ability.burst, ability.ehp, ability.hps.self,
             ability.hps.others, ability.refill.hp, ability.refill.mp))
     end
@@ -943,8 +938,7 @@ function M.parties(ctx, index)
         local best, front = ground.party(members, facts, "SUPPLY")
         local finish      = best ~= nil and best.floors[#best.floors] or nil
         passed            = passed and best ~= nil
-        log(best ~= nil and "debug" or "fatal", string.format(
-            "[brain:party] %s best=%s floors=%d rate=%.2f deaths=%.4f/h front=%s margin=%.2f targets=%s solo=%s",
+        log(best ~= nil and "debug" or "fatal", string.format("[brain:party] %s best=%s floors=%d rate=%.2f deaths=%.4f/h front=%s margin=%.2f targets=%s solo=%s",
             table.concat(party, "+"), best ~= nil and best.name or "nil", best ~= nil and #best.floors or 0,
             best ~= nil and best.rate or 0, best ~= nil and best.deaths * 3600 or 0, party[front],
             best ~= nil and best.margin or 0, finish ~= nil and table.concat(finish.targets, ",") or "",
@@ -954,8 +948,7 @@ function M.parties(ctx, index)
             for position, snap in ipairs(members) do
                 local ok, choice = pcall(battle.choose, snap, facts, mob)
                 log("debug", string.format("[brain:party] %s %s vs %s picks %s", table.concat(party, "+"),
-                    party[position], mob.name, ok and choice ~= nil and (choice.kind .. ":" .. choice.key) or
-                    tostring(choice)))
+                    party[position], mob.name, ok and choice ~= nil and (choice.kind .. ":" .. choice.key) or tostring(choice)))
             end
         end
     end
@@ -1163,8 +1156,7 @@ function M.group(ctx, names, arrivals, watch, base, form, invited)
             (seen.exp or 0) - earned[index], tostring(seen.map), tostring(seen.hp), died, watched // 1000))
         expect.release(ctx, base + index - 1, minds[index], TIMEOUT)
     end
-    log(passed and "debug" or "fatal", string.format(
-        "[brain:group] %s %s plan=%s formed=%s together=%s broken=%s died=%d split=%d watched=%ds",
+    log(passed and "debug" or "fatal", string.format("[brain:group] %s %s plan=%s formed=%s together=%s broken=%s died=%d split=%d watched=%ds",
         table.concat(names, "+"), passed and "SUCCESS" or "FAILED", plan ~= nil and plan.name or "-",
         tostring(formed), tostring(together), tostring(broken), died, split, watched // 1000))
     return passed
@@ -1229,8 +1221,7 @@ function M.measure(ctx, names)
         local map  = id2map(current:map())
         expect.release(ctx, 0, mind, TIMEOUT)
         passed = passed and engaged
-        log(engaged and "debug" or "fatal", string.format(
-            "[brain:measure] %s planned=%s rate=%.2f measured=%.2f died=%d stayed=%ds level=%d->%d map=%s engaged=%s",
+        log(engaged and "debug" or "fatal", string.format("[brain:measure] %s planned=%s rate=%.2f measured=%.2f died=%d stayed=%ds level=%d->%d map=%s engaged=%s",
             name, planned ~= nil and planned.name or "nil", planned ~= nil and planned.rate or 0,
             gain / (MEASURE_WATCH / 1000), died, stayed, level, seen.level, map ~= nil and map:name() or "?",
             tostring(engaged)))
@@ -1446,8 +1437,7 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub)
     for index = 1, #names do
         expect.release(ctx, index - 1, minds[index], TIMEOUT)
     end
-    log(passed and "debug" or "fatal", string.format(
-        "[brain:forced] %s ground=%s hub=%s engaged=%s stayed=%ds fought=%d pinned=%d watched=%ds left=%s",
+    log(passed and "debug" or "fatal", string.format("[brain:forced] %s ground=%s hub=%s engaged=%s stayed=%ds fought=%d pinned=%d watched=%ds left=%s",
         passed and "SUCCESS" or "FAILED", ground_name, tostring(start), tostring(engaged), stayed, fought, pinned,
         watched // 1000, tostring(left)))
     return passed

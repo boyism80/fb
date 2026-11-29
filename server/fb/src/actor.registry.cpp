@@ -116,10 +116,7 @@ registry::migration registry::move(const void* key, fb::thread& destination)
     return migration(*this, std::move(moving), key, destination);
 }
 
-registry::migration::migration(registry&             owner,
-                               std::shared_ptr<cell> moving,
-                               const void*           key,
-                               fb::thread&           destination) :
+registry::migration::migration(registry& owner, std::shared_ptr<cell> moving, const void* key, fb::thread& destination) :
     _registry(&owner),
     _cell(std::move(moving)),
     _key(key),

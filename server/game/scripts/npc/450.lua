@@ -33,8 +33,7 @@ local function set_cooldown(me)
 end
 
 local function do_exchange(me, npc, need_count, reward_name)
-    local code = me:exchange(
-        { ['item'] = { ["잔가지"] = need_count } },
+    local code = me:exchange({ ['item'] = { ["잔가지"] = need_count } },
         { ['item'] = { [reward_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

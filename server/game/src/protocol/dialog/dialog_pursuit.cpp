@@ -10,11 +10,7 @@ namespace fb::protocol::game::response {
 
 #ifndef BOT
 template <CLIENT_VERSION V>
-dialog_pursuit<V>::dialog_pursuit(const fb::model::object&        obj,
-                                  const std::vector<std::string>& options,
-                                  std::string_view                message,
-                                  uint32_t                        oid,
-                                  uint16_t                        pursuit) :
+dialog_pursuit<V>::dialog_pursuit(const fb::model::object& obj, const std::vector<std::string>& options, std::string_view message, uint32_t oid, uint16_t pursuit) :
     appearance(fb::game::appearance_factory::create<V>(obj)),
     options(options),
     message(std::string(message)),
@@ -23,11 +19,7 @@ dialog_pursuit<V>::dialog_pursuit(const fb::model::object&        obj,
 { }
 
 template <CLIENT_VERSION V>
-dialog_pursuit<V>::dialog_pursuit(const fb::game::object&         object,
-                                  const std::vector<std::string>& options,
-                                  std::string_view                message,
-                                  uint32_t                        oid,
-                                  uint16_t                        pursuit) :
+dialog_pursuit<V>::dialog_pursuit(const fb::game::object& object, const std::vector<std::string>& options, std::string_view message, uint32_t oid, uint16_t pursuit) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     options(options),
     message(std::string(message)),
@@ -36,11 +28,7 @@ dialog_pursuit<V>::dialog_pursuit(const fb::game::object&         object,
 { }
 
 template <CLIENT_VERSION V>
-dialog_pursuit<V>::dialog_pursuit(appearance_ptr&&                appearance,
-                                  const std::vector<std::string>& options,
-                                  std::string_view                message,
-                                  uint32_t                        oid,
-                                  uint16_t                        pursuit) :
+dialog_pursuit<V>::dialog_pursuit(appearance_ptr&& appearance, const std::vector<std::string>& options, std::string_view message, uint32_t oid, uint16_t pursuit) :
     appearance(std::move(appearance)),
     options(options),
     message(std::string(message)),

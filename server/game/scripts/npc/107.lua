@@ -73,8 +73,7 @@ local function dojaeyoung_nobidocument(me, npc)
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    local code = me:exchange(
-        { ['item'] = { ['노비문서'] = 1 } },
+    local code = me:exchange({ ['item'] = { ['노비문서'] = 1 } },
         { ['item'] = { ['보패'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -156,8 +155,7 @@ local function dojaeyoung_herb_turnin(me, npc)
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    local code = me:exchange(
-        { ['item'] = { ['약초가지'] = 1, ['약초잎사귀'] = 5 } },
+    local code = me:exchange({ ['item'] = { ['약초가지'] = 1, ['약초잎사귀'] = 5 } },
         { ['item'] = { ['강철의구두'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

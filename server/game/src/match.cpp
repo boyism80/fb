@@ -719,12 +719,7 @@ match::container::container(server& server) :
     _server(server)
 { }
 
-async::task<void> match::container::join(character& ch,
-                                         uint64_t   match_id,
-                                         uint32_t   match_type,
-                                         uint32_t   team,
-                                         uint32_t   expected,
-                                         uint32_t   team_count)
+async::task<void> match::container::join(character& ch, uint64_t match_id, uint32_t match_type, uint32_t team, uint32_t expected, uint32_t team_count)
 {
     if (match_id == 0)
         co_return;

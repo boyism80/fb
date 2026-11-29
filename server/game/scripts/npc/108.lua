@@ -33,8 +33,7 @@ return {
             end
             ::NPC_108_0011::
             btn = me:dialog(npc,
-                '그나저나 말이지, 내 아들놈이 약초를 구해준게 기특해서 내가 선물을 하나 주려고 하는데 말이야, 아아 물론 구하기는 ' ..
-                me:name() .. '씨가 구했지만서도, 아들놈도 고생을 했다고.', { prev = true, next = true })
+                '그나저나 말이지, 내 아들놈이 약초를 구해준게 기특해서 내가 선물을 하나 주려고 하는데 말이야, 아아 물론 구하기는 ' .. me:name() .. '씨가 구했지만서도, 아들놈도 고생을 했다고.', { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0010
             end
@@ -190,8 +189,7 @@ return {
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0030
             end
-            local code = me:exchange(
-                { ['item'] = { ['인어의거울'] = 1 } },
+            local code = me:exchange({ ['item'] = { ['인어의거울'] = 1 } },
                 { ['item'] = { ['봉마의목걸이'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

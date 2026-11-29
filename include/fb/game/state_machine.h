@@ -83,10 +83,10 @@ public:
     bool                          on_thread() const;
     std::optional<fb::lua::value> property(const std::string& key) const;
     void                          property(const std::string& key, std::optional<fb::lua::value> value);
-    void              schedule(const std::string& id, uint32_t interval_ms, const std::string& hook, bool repeat);
-    void              cancel(const std::string& id);
-    void              call(std::string hook, std::vector<fb::lua::value> args);
-    async::task<void> invoke(std::string hook, std::vector<fb::lua::value> args);
+    void                          schedule(const std::string& id, uint32_t interval_ms, const std::string& hook, bool repeat);
+    void                          cancel(const std::string& id);
+    void                          call(std::string hook, std::vector<fb::lua::value> args);
+    async::task<void>             invoke(std::string hook, std::vector<fb::lua::value> args);
 };
 
 class state_machine::container

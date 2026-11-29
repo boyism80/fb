@@ -131,8 +131,7 @@ void storage_box::load(const std::vector<box_dto>& boxes, const std::vector<uint
         if (e.id >= this->_sequence)
             this->_sequence = e.id + 1;
 
-        if (e.system_storage_box_id.has_value() &&
-            std::find(archived.begin(), archived.end(), e.system_storage_box_id.value()) != archived.end() &&
+        if (e.system_storage_box_id.has_value() && std::find(archived.begin(), archived.end(), e.system_storage_box_id.value()) != archived.end() &&
             (e.received || expired(e, now)))
             continue;
 
@@ -178,9 +177,7 @@ void storage_box::add(const std::vector<entry>& entries)
         }
 
         log_data["attachments"] = attachments_array;
-        log_data["expire_date"] = e.expire_date.has_value()
-                                      ? Json::Value(UTF8(e.expire_date.value().to_string(), PLATFORM::WINDOWS))
-                                      : Json::Value::null;
+        log_data["expire_date"] = e.expire_date.has_value() ? Json::Value(UTF8(e.expire_date.value().to_string(), PLATFORM::WINDOWS)) : Json::Value::null;
         this->_owner.server.log.write("storage_box_entry_add", log_data);
 
         if (!e.title.empty())
@@ -193,8 +190,7 @@ void storage_box::add(const std::vector<entry>& entries)
 bool storage_box::contains_system_box(uint32_t system_storage_box_id) const
 {
     return std::any_of(this->_entries.cbegin(), this->_entries.cend(), [&](const auto& pair) {
-        return pair.second.system_storage_box_id.has_value() &&
-               pair.second.system_storage_box_id.value() == system_storage_box_id;
+        return pair.second.system_storage_box_id.has_value() && pair.second.system_storage_box_id.value() == system_storage_box_id;
     });
 }
 
@@ -245,10 +241,7 @@ async::task<storage_box::receive_result> storage_box::receive_reward(uint32_t en
     }
     catch (const std::exception& e)
     {
-        fb::logger::fatal("storage_box.receive_reward grant exception user={} entry={}: {}",
-                          this->_owner.id,
-                          entry_id,
-                          e.what());
+        fb::logger::fatal("storage_box.receive_reward grant exception user={} entry={}: {}", this->_owner.id, entry_id, e.what());
         co_return receive_result::FAILED;
     }
 

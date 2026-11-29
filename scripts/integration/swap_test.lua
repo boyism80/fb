@@ -12,8 +12,7 @@ local function test_item_swap_1(ctx, index)
     bot:create_item("도토리", 200)
     bot:create_item("토끼고기", 100)
 
-    bot:request(
-        resp.item_update,
+    bot:request(resp.item_update,
         protocol.swap("ITEM", 1, 2),
         function(packet)
             return packet.index == 1
@@ -33,8 +32,7 @@ local function test_item_swap_2(ctx, index)
     log("debug", "Starting test_item_swap_2")
     local bot = ctx:bot(index)
 
-    bot:request(
-        resp.item_update,
+    bot:request(resp.item_update,
         protocol.swap("ITEM", 1, 3),
         function(packet)
             return packet.index == 2
@@ -51,8 +49,7 @@ local function test_item_swap_3(ctx, index)
     log("debug", "Starting test_item_swap_3")
     local bot = ctx:bot(index)
 
-    bot:request(
-        resp.item_remove,
+    bot:request(resp.item_remove,
         protocol.swap("ITEM", 1, 3),
         function(packet)
             return packet.index == 2
@@ -72,8 +69,7 @@ local function test_spell_swap_1(ctx, index)
     bot:learn_spell("누리의기원")
     bot:learn_spell("바다의기원")
 
-    bot:request(
-        resp.spell_update,
+    bot:request(resp.spell_update,
         protocol.swap("SPELL", 1, 2),
         function(packet)
             return packet.index == 1
@@ -93,8 +89,7 @@ local function test_spell_swap_2(ctx, index)
     log("debug", "Starting test_spell_swap_2")
     local bot = ctx:bot(index)
 
-    bot:request(
-        resp.spell_update,
+    bot:request(resp.spell_update,
         protocol.swap("SPELL", 1, 3),
         function(packet)
             return packet.index == 2
@@ -111,8 +106,7 @@ local function test_spell_swap_3(ctx, index)
     log("debug", "Starting test_spell_swap_3")
     local bot = ctx:bot(index)
 
-    bot:request(
-        resp.spell_remove,
+    bot:request(resp.spell_remove,
         protocol.swap("SPELL", 1, 3),
         function(packet)
             return packet.index == 2

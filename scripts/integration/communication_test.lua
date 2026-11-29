@@ -19,8 +19,7 @@ test_suite {
             local message = "Hello, this is a normal chat test!"
 
             log("debug", "Starting normal chat test")
-            bot1:request(
-                resp.chat,
+            bot1:request(resp.chat,
                 protocol.chat(false, message),
                 function(packet)
                     local expected = bot1:name() .. ": " .. message
@@ -39,8 +38,7 @@ test_suite {
             local filtered = "어머련아 가세요라"
 
             log("debug", "Starting blocked word filter chat test")
-            bot1:request(
-                resp.chat,
+            bot1:request(resp.chat,
                 protocol.chat(false, input),
                 function(packet)
                     local expected = bot1:name() .. ": " .. filtered
@@ -58,8 +56,7 @@ test_suite {
             local message = "HELLO EVERYONE, THIS IS A SHOUT TEST!"
 
             log("debug", "Starting shout chat test")
-            bot1:request(
-                resp.chat,
+            bot1:request(resp.chat,
                 protocol.chat(true, message),
                 function(packet)
                     local expected = bot1:name() .. "! " .. message
@@ -86,8 +83,7 @@ test_suite {
             end)
 
             log("debug", "Starting whisper test")
-            bot1:request(
-                resp.message,
+            bot1:request(resp.message,
                 protocol.whisper(bot2:name(), message),
                 function(packet)
                     if packet.type ~= "NOTIFY" then
@@ -125,8 +121,7 @@ test_suite {
             local message = "This whisper should be blocked!"
 
             log("debug", "Starting whisper block test")
-            bot2:request(
-                resp.message,
+            bot2:request(resp.message,
                 protocol.update_option("WHISPER", false),
                 function(packet)
                     return packet.type == "STATE"
@@ -136,8 +131,7 @@ test_suite {
 
             local blocked = false
             local ok = pcall(function()
-                bot1:request(
-                    resp.message,
+                bot1:request(resp.message,
                     protocol.whisper(bot2:name(), message),
                     function(packet)
                         if packet.type == "NOTIFY"
@@ -157,8 +151,7 @@ test_suite {
                 log("debug", "Whisper block test PASSED - whisper was blocked")
             end
 
-            bot2:request(
-                resp.message,
+            bot2:request(resp.message,
                 protocol.update_option("WHISPER", true),
                 function(packet)
                     return packet.type == "STATE"

@@ -94,8 +94,7 @@ return {
             if sel2 >= 0 and sel2 <= 4 then
                 local item_name = REWARD_ITEMS[sel2]
                 local class_name = REWARD_CLASSES[sel2]
-                local code = me:exchange(
-                    { ['item'] = REQUIRED_ITEM },
+                local code = me:exchange({ ['item'] = REQUIRED_ITEM },
                     { ['item'] = { [item_name] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then

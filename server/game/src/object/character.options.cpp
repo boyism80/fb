@@ -88,9 +88,7 @@ async::task<bool> character::options::change(std::vector<std::pair<OPTION, bool>
     if (stored.empty())
         co_return false;
 
-    auto&& resp = co_await this->_owner.server.http.post("internal",
-                                                         "/in-game/option",
-                                                         internal_reqs::SetOption{world, uid, std::move(stored)});
+    auto&& resp = co_await this->_owner.server.http.post("internal", "/in-game/option", internal_reqs::SetOption{world, uid, std::move(stored)});
     auto   self = weak.lock();
     if (self == nullptr)
         co_return false;

@@ -11,8 +11,7 @@ local function present(episode, names)
         return episode.mind:npcs(nil, names)
     end)
     for _, spot in ipairs(spots or {}) do
-        if spot.map == episode.active.map.id and math.abs(spot.x - episode.me.x) <= combat.sight.x and
-            math.abs(spot.y - episode.me.y) <= combat.sight.y then
+        if spot.map == episode.active.map.id and math.abs(spot.x - episode.me.x) <= combat.sight.x and math.abs(spot.y - episode.me.y) <= combat.sight.y then
             return spot
         end
     end

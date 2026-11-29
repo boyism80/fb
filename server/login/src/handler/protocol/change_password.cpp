@@ -40,8 +40,7 @@ async::task<bool> change_password<V>::handle(fb::socket<fb::login::session>& ses
 
         this->server.assert_account(request.name, request.pw);
 
-        if (request.new_pw.length() < fb::config("pw_size:min").asInt() ||
-            request.new_pw.length() > fb::config("pw_size:max").asInt())
+        if (request.new_pw.length() < fb::config("pw_size:min").asInt() || request.new_pw.length() > fb::config("pw_size:max").asInt())
             throw newpw_exception(_TEXT(MESSAGE_ACCOUNT_PASSWORD_SIZE));
 
         // TODO: Check if password is too weak
@@ -49,19 +48,15 @@ async::task<bool> change_password<V>::handle(fb::socket<fb::login::session>& ses
             throw newpw_exception(_TEXT(MESSAGE_ACCOUNT_NEW_PW_EQUALIZATION));
 
         auto   world = fb::config<uint32_t>("world");
-        auto&& resp1 = co_await this->server.http.template get<internal::response::GetUid>(
-            "internal",
-            std::format("/account/{}/uid/{}", world, request.name));
+        auto&& resp1 = co_await this->server.http.template get<internal::response::GetUid>("internal", std::format("/account/{}/uid/{}", world, request.name));
 
         if (resp1.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_NOT_FOUND_NAME));
 
         auto uid = resp1.uid;
 
-        auto&& resp2 = co_await this->server.http.post(
-            "internal",
-            "/account/change-pw",
-            internal_reqs::ChangePw{world, uid, request.pw, request.new_pw, request.birthday, session.ip()});
+        auto&& resp2 =
+            co_await this->server.http.post("internal", "/account/change-pw", internal_reqs::ChangePw{world, uid, request.pw, request.new_pw, request.birthday, session.ip()});
 
         switch (static_cast<ERROR_CODE>(resp2.error_code))
         {

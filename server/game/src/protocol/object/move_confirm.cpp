@@ -8,10 +8,7 @@ namespace fb::protocol::game::response {
 
 #ifndef BOT
 template <CLIENT_VERSION V>
-move_confirm<V>::move_confirm(DIRECTION              direction,
-                              const point<uint16_t>& position,
-                              const point<uint16_t>& viewport,
-                              uint8_t                walk_queue_slot) :
+move_confirm<V>::move_confirm(DIRECTION direction, const point<uint16_t>& position, const point<uint16_t>& viewport, uint8_t walk_queue_slot) :
     direction(direction),
     position(position),
     viewport(viewport),
@@ -19,10 +16,7 @@ move_confirm<V>::move_confirm(DIRECTION              direction,
 { }
 
 template <CLIENT_VERSION V>
-move_confirm<V>::move_confirm(const fb::game::object& object,
-                              const point<uint16_t>&  position,
-                              const point<uint16_t>&  viewport,
-                              uint8_t                 walk_queue_slot) :
+move_confirm<V>::move_confirm(const fb::game::object& object, const point<uint16_t>& position, const point<uint16_t>& viewport, uint8_t walk_queue_slot) :
     move_confirm(object.direction(), position, viewport, walk_queue_slot)
 { }
 

@@ -37,8 +37,7 @@ end
 
 local function affordable(snap, query, entry)
     local missing = lessons.missing(snap, entry)
-    return entry.level <= snap.self.level and missing.drops == 0 and
-        (snap.self.money or 0) >= entry.money + missing.price and stocked(snap, query, missing), missing
+    return entry.level <= snap.self.level and missing.drops == 0 and (snap.self.money or 0) >= entry.money + missing.price and stocked(snap, query, missing), missing
 end
 
 local function unknown(snap)
@@ -107,13 +106,11 @@ local function plan(snap, query)
             if ready then
                 local price = entry.money + missing.price
                 for name, count in pairs(entry.materials) do
-                    price = price +
-                        (count - (missing.bought[name] or 0)) * (buyers[name] ~= nil and buyers[name].price or 0)
+                    price = price + (count - (missing.bought[name] or 0)) * (buyers[name] ~= nil and buyers[name].price or 0)
                 end
                 for _, name in ipairs(entry.names) do
                     if known[name] == nil then
-                        local reached = learned ~= nil and (learned.taught[name] or 0) or
-                            taught(snap, query, name, entry)
+                        local reached = learned ~= nil and (learned.taught[name] or 0) or taught(snap, query, name, entry)
                         -- Affordable already (affordable), a lasting gain pays its price in the end: the biggest
                         -- gain first, and when to walk for it is weighed apart (worth), as gear is (outfit).
                         local gain    = math.max(0, reached - rate)
@@ -210,8 +207,7 @@ end
 
 -- Whether the lesson would be walked for now, the one rule the tree (errand) and a held invite (group) both ask.
 function M.ready(snap, query)
-    return M.has_lesson(snap, query) and (#party.members(snap) == 0 or rest.low(snap, query) == false) and
-        M.pays(snap, query) and failure.allowed(snap, "LEARN")
+    return M.has_lesson(snap, query) and (#party.members(snap) == 0 or rest.low(snap, query) == false) and M.pays(snap, query) and failure.allowed(snap, "LEARN")
 end
 
 function M.pending(snap, query)

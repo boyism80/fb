@@ -35,8 +35,7 @@ local function run_ice_wash(me, npc)
     end
     local r = math.random(1, 5)
     local reward = (r == 2 or r == 4) and { ['item'] = { [CLEAN_ICE_NAME] = 1 } } or nil
-    local code = me:exchange(
-        { ['item'] = { [ICE_NAME] = 1 } },
+    local code = me:exchange({ ['item'] = { [ICE_NAME] = 1 } },
         reward
     )
     if code == enum.exchange_result.LACK_COST then
@@ -89,8 +88,7 @@ local function run_ice_split(me, npc)
         end
         return nil
     end
-    local code = me:exchange(
-        { ['item'] = { [ICE_NAME] = num } },
+    local code = me:exchange({ ['item'] = { [ICE_NAME] = num } },
         { ['item'] = { [SMALL_ICE_NAME] = num * 10 } }
     )
     if code == enum.exchange_result.LACK_COST then

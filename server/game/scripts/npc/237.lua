@@ -32,8 +32,7 @@ return {
         end
 
         local r = REPAIRS[sel]
-        local code = me:exchange(
-            { ['item'] = { [ITEM_FRUIT_SALAD] = 1, [r.input] = 1 } },
+        local code = me:exchange({ ['item'] = { [ITEM_FRUIT_SALAD] = 1, [r.input] = 1 } },
             { ['item'] = { [r.output] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

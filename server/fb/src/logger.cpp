@@ -186,8 +186,7 @@ fb::logger& fb::logger::get()
         else if (name.starts_with("game"))
             service = "game";
 
-        ist = std::unique_ptr<fb::logger>(
-            new fb::logger(static_cast<fb::logger::level>(level), std::move(service), std::move(name)));
+        ist = std::unique_ptr<fb::logger>(new fb::logger(static_cast<fb::logger::level>(level), std::move(service), std::move(name)));
     });
 
     return *ist;

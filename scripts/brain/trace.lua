@@ -119,8 +119,7 @@ function M.act(brain, bot, action, done, reason)
     local view  = nil
     if fight ~= nil and action.kind ~= ACTION.ATTACK then
         view            = seen(brain, bot)
-        local key       = "ACT:" ..
-            tostring(action.task or action.kind) .. (action.item ~= nil and (":" .. action.item) or "")
+        local key       = "ACT:" .. tostring(action.task or action.kind) .. (action.item ~= nil and (":" .. action.item) or "")
         fight.uses[key] = (fight.uses[key] or 0) + 1
         if #fight.steps < LIMIT then
             table.insert(fight.steps,

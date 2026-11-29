@@ -80,8 +80,7 @@ return {
 
         local step = q:step()
         if step == 1 then
-            local code = me:exchange(
-                { ['item'] = REQUIRED_ITEM },
+            local code = me:exchange({ ['item'] = REQUIRED_ITEM },
                 { ['item'] = { [REWARD_600] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

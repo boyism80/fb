@@ -30,8 +30,7 @@ function M.run(ctx, index)
     local received = expect.within(ctx, TIMEOUT, function()
         local current  = ctx:bot(index)
         local progress = mind:progress(current)
-        return current:has_item_by_name(FIRST_SCROLL) and progress ~= nil and progress.task == "TUTORIAL" and
-            progress.step == 1
+        return current:has_item_by_name(FIRST_SCROLL) and progress ~= nil and progress.task == "TUTORIAL" and progress.step == 1
     end)
     expect.release(ctx, index, mind, TIMEOUT)
     bot = ctx:bot(index)

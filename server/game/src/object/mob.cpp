@@ -24,11 +24,7 @@
 using namespace fb::game;
 using table = fb::model::table;
 
-rezen::rezen(server&                               server,
-             const table_ptr&                      table,
-             uint32_t                              parent,
-             uint32_t                              index,
-             const std::shared_ptr<fb::game::map>& map) :
+rezen::rezen(server& server, const table_ptr& table, uint32_t parent, uint32_t index, const std::shared_ptr<fb::game::map>& map) :
     _server(server),
     _map(map),
     _table(table),
@@ -168,9 +164,7 @@ async::task<void> rezen::spawn(std::thread::id thread_id)
     auto mobs = std::vector<std::shared_ptr<fb::game::mob>>();
     for (size_t i = 0; i < limit; i++)
     {
-        auto mob =
-            this->_server.make<fb::game::mob>(table::mob[model.mob],
-                                              mob::initial_params{.alive = true, .rezen = this->weak_from_this()});
+        auto mob = this->_server.make<fb::game::mob>(table::mob[model.mob], mob::initial_params{.alive = true, .rezen = this->weak_from_this()});
         // Paired with decrease() in ~mob.
         this->_count++;
 
@@ -242,8 +236,7 @@ mob::mob(fb::game::server& server, const fb::model::mob& model, const initial_pa
     _action_time(server.now()),
     _rezen(params.rezen),
     _spawn_type(params.owner != nullptr ? spawn_type::SUMMONED : spawn_type::NATURAL),
-    owner(params.owner != nullptr ? character::container::address(params.owner->shared_from_this_as<character>())
-                                  : fb::actor::ref<character>())
+    owner(params.owner != nullptr ? character::container::address(params.owner->shared_from_this_as<character>()) : fb::actor::ref<character>())
 {
     // Initialize AI strategy based on mob's attack type
     this->_ai_strategy = ai::create(model.attack_type);
@@ -534,9 +527,7 @@ async::task<void> mob::damage_to(const damage_list& targets, const damage_opts& 
         co_await this->settle_deaths(std::move(settle.dead_mobs));
 }
 
-async::task<void> mob::drop_model_items(const fb::model::mob&       model,
-                                        const fb::model::point16_t& position,
-                                        std::vector<uint32_t>&      oids)
+async::task<void> mob::drop_model_items(const fb::model::mob& model, const fb::model::point16_t& position, std::vector<uint32_t>& oids)
 {
     auto map = this->map();
     if (map == nullptr || model.drop.empty())
@@ -555,7 +546,7 @@ async::task<void> mob::drop_model_items(const fb::model::mob&       model,
             auto                     multiplier       = this->server.drop_rate_multiplier();
             auto                     adjusted_percent = std::min(100.0, params.percent * multiplier);
             auto                     rolls            = this->server.drop_count_multiplier();
-            auto dropped = std::binomial_distribution<uint32_t>(rolls, std::max(0.0, adjusted_percent) / 100.0)(random);
+            auto                     dropped          = std::binomial_distribution<uint32_t>(rolls, std::max(0.0, adjusted_percent) / 100.0)(random);
             if (dropped == 0)
                 continue;
 
@@ -592,9 +583,7 @@ async::task<void> mob::drop_held_items(std::vector<uint32_t>& oids)
     if (map == nullptr)
     {
         if (this->_items.empty() == false)
-            fb::logger::warn("mob {} lost {} held items: no map to drop them on",
-                             this->model().id,
-                             this->_items.size());
+            fb::logger::warn("mob {} lost {} held items: no map to drop them on", this->model().id, this->_items.size());
 
         this->_items.clear();
         co_return;
@@ -716,9 +705,7 @@ bool mob::is_cover_barrier_cell(const fb::model::point16_t& cell, const fb::mode
     return mob::is_cardinally_adjacent(cell, cover_center);
 }
 
-bool mob::cover_blocks_move(const fb::game::map&        map,
-                            const fb::model::point16_t& from,
-                            const fb::model::point16_t& to) const
+bool mob::cover_blocks_move(const fb::game::map& map, const fb::model::point16_t& from, const fb::model::point16_t& to) const
 {
     if (map.sectors.loaded() == false)
         return false;
@@ -928,8 +915,7 @@ void mob::hit(uint64_t value, const std::shared_ptr<life>& attacker, const damag
     {
         if (body->parts_mode() == MOB_PARTS_MODE::PARTS)
         {
-            auto dealt =
-                this->stat.damage(value, attacker, opts.critical, opts.rate, opts.physical, opts.fixed, opts.notify);
+            auto dealt = this->stat.damage(value, attacker, opts.critical, opts.rate, opts.physical, opts.fixed, opts.notify);
             this->notify_damage(attacker, dealt);
             if (dealt > 0)
             {
@@ -945,8 +931,7 @@ void mob::hit(uint64_t value, const std::shared_ptr<life>& attacker, const damag
         }
         else
         {
-            auto dealt =
-                body->stat.damage(value, attacker, opts.critical, opts.rate, opts.physical, opts.fixed, opts.notify);
+            auto dealt = body->stat.damage(value, attacker, opts.critical, opts.rate, opts.physical, opts.fixed, opts.notify);
             body->notify_damage(attacker, dealt);
         }
 
@@ -960,8 +945,7 @@ void mob::hit(uint64_t value, const std::shared_ptr<life>& attacker, const damag
     // Assembly body ignores direct damage; only parts forward damage.
     else if (this->has_parts() == false)
     {
-        auto dealt =
-            this->stat.damage(value, attacker, opts.critical, opts.rate, opts.physical, opts.fixed, opts.notify);
+        auto dealt = this->stat.damage(value, attacker, opts.critical, opts.rate, opts.physical, opts.fixed, opts.notify);
         this->notify_damage(attacker, dealt);
 
         // character::alive() means "not ghost", so death must be detected by HP.

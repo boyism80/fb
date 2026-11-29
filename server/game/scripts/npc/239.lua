@@ -49,8 +49,7 @@ return {
 
         local r = math.random(1, 100)
         local reward = (r < rate) and { ['item'] = { [ITEM_DRIED_CENTIPEDE] = 1 } } or nil
-        local code = me:exchange(
-            { ['item'] = { [ITEM_DEAD_CENTIPEDE] = count } },
+        local code = me:exchange({ ['item'] = { [ITEM_DEAD_CENTIPEDE] = count } },
             reward
         )
         if code == enum.exchange_result.LACK_COST then

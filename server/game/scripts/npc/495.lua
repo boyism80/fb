@@ -69,8 +69,7 @@ return {
             local rank = current_rank()
             property("surviverun_rank", rank + 1)
             local prize_name = prize_for(rank)
-            local code = me:exchange(
-                { ['item'] = { ["서바이벌증표"] = 1 } },
+            local code = me:exchange({ ['item'] = { ["서바이벌증표"] = 1 } },
                 { ['item'] = { [prize_name] = 1 } }
             )
             if code ~= enum.exchange_result.OK and property("surviverun_rank") == rank + 1 then
@@ -101,8 +100,7 @@ return {
                     return
                 end
                 if sel == 1 then
-                    local code = me:exchange(
-                        { ['item'] = SURVIVE_ITEMS },
+                    local code = me:exchange({ ['item'] = SURVIVE_ITEMS },
                         { ['item'] = { ["서바이벌증표"] = 1 } }
                     )
                     if code == enum.exchange_result.LACK_COST then

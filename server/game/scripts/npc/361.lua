@@ -68,8 +68,7 @@ local function run_dongji(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = { ["팥죽"] = 1 } },
+        local code = me:exchange({ ['item'] = { ["팥죽"] = 1 } },
             { ['item'] = { ["고약"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
@@ -93,8 +92,7 @@ local function run_dongji(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = { ["계피"] = 1 } },
+        local code = me:exchange({ ['item'] = { ["계피"] = 1 } },
             { ['item'] = { ["팥"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
@@ -199,8 +197,7 @@ local function run_chilseok(me, npc)
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local code = me:exchange(
-                { ['item'] = { ["식용호박"] = 1 } },
+            local code = me:exchange({ ['item'] = { ["식용호박"] = 1 } },
                 { ['item'] = { ["호박부침"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
@@ -232,8 +229,7 @@ local function run_chilseok(me, npc)
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local code = me:exchange(
-                { ['item'] = { ["잉어"] = 1 } },
+            local code = me:exchange({ ['item'] = { ["잉어"] = 1 } },
                 { ['item'] = { ["잉어구이"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

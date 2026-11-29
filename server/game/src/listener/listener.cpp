@@ -45,18 +45,10 @@ bool listener_impl::client_match(object& o, fb::protocol::CLIENT_VERSION ver, fb
 }
 
 template <fb::protocol::CLIENT_VERSION Ver>
-void listener_impl::send_appearance_pivot(object&                       obj,
-                                          const character_appearance<>& app,
-                                          fb::protocol::CLIENT_UI_MODE  ui_mode)
+void listener_impl::send_appearance_pivot(object& obj, const character_appearance<>& app, fb::protocol::CLIENT_UI_MODE ui_mode)
 {
     this->server.send(obj,
-                      game_resp::show<Ver>(obj.oid(),
-                                           obj.position(),
-                                           obj.direction(),
-                                           HEAD_MARKER::NONE,
-                                           obj.name(),
-                                           fb::game::character_appearance<Ver>(app),
-                                           ui_mode),
+                      game_resp::show<Ver>(obj.oid(), obj.position(), obj.direction(), HEAD_MARKER::NONE, obj.name(), fb::game::character_appearance<Ver>(app), ui_mode),
                       scope::PIVOT,
                       {.with_me = client_match(obj, Ver, ui_mode), .condition = [ui_mode](object& o) {
                            return client_match(o, Ver, ui_mode);
@@ -66,24 +58,15 @@ void listener_impl::send_appearance_pivot(object&                       obj,
 void listener_impl::send_object_update_pivot(object& me)
 {
     using cv = fb::protocol::CLIENT_VERSION;
-    this->server.send(me,
-                      game_resp::update_v550(me),
-                      scope::PIVOT,
-                      {.with_me = client_version_is(me, cv::v550), .condition = [](object& o) {
-                           return client_version_is(o, cv::v550);
-                       }});
-    this->server.send(me,
-                      game_resp::update_v565(me),
-                      scope::PIVOT,
-                      {.with_me = client_version_is(me, cv::v565), .condition = [](object& o) {
-                           return client_version_is(o, cv::v565);
-                       }});
-    this->server.send(me,
-                      game_resp::update_v651(me),
-                      scope::PIVOT,
-                      {.with_me = client_version_is(me, cv::v651), .condition = [](object& o) {
-                           return client_version_is(o, cv::v651);
-                       }});
+    this->server.send(me, game_resp::update_v550(me), scope::PIVOT, {.with_me = client_version_is(me, cv::v550), .condition = [](object& o) {
+                                                                         return client_version_is(o, cv::v550);
+                                                                     }});
+    this->server.send(me, game_resp::update_v565(me), scope::PIVOT, {.with_me = client_version_is(me, cv::v565), .condition = [](object& o) {
+                                                                         return client_version_is(o, cv::v565);
+                                                                     }});
+    this->server.send(me, game_resp::update_v651(me), scope::PIVOT, {.with_me = client_version_is(me, cv::v651), .condition = [](object& o) {
+                                                                         return client_version_is(o, cv::v651);
+                                                                     }});
 }
 
 void listener_impl::send_update_appearance(object& obj, const fb::model::appearance& appearance)
@@ -123,13 +106,7 @@ void listener_impl::send_update_appearance(object& obj, character& to, const fb:
                                       appearance.disguise);
 
     fb::protocol::visit_client_version(to.client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
-        to.send(game_resp::show<Ver>(obj.oid(),
-                                     obj.position(),
-                                     obj.direction(),
-                                     HEAD_MARKER::NONE,
-                                     obj.name(),
-                                     fb::game::character_appearance<Ver>(app),
-                                     to.ui_mode));
+        to.send(game_resp::show<Ver>(obj.oid(), obj.position(), obj.direction(), HEAD_MARKER::NONE, obj.name(), fb::game::character_appearance<Ver>(app), to.ui_mode));
     });
 }
 
@@ -436,24 +413,15 @@ void listener_impl::on_effect(object& me, uint8_t value)
         return static_cast<character&>(o).client_version == ver;
     };
 
-    this->server.send(me,
-                      game_resp::effect_v550(me, value),
-                      scope::PIVOT,
-                      {.with_me = matches(me, cv::v550), .condition = [matches](object& o) {
-                           return matches(o, cv::v550);
-                       }});
-    this->server.send(me,
-                      game_resp::effect_v565(me, value),
-                      scope::PIVOT,
-                      {.with_me = matches(me, cv::v565), .condition = [matches](object& o) {
-                           return matches(o, cv::v565);
-                       }});
-    this->server.send(me,
-                      game_resp::effect_v651(me, value),
-                      scope::PIVOT,
-                      {.with_me = matches(me, cv::v651), .condition = [matches](object& o) {
-                           return matches(o, cv::v651);
-                       }});
+    this->server.send(me, game_resp::effect_v550(me, value), scope::PIVOT, {.with_me = matches(me, cv::v550), .condition = [matches](object& o) {
+                                                                                return matches(o, cv::v550);
+                                                                            }});
+    this->server.send(me, game_resp::effect_v565(me, value), scope::PIVOT, {.with_me = matches(me, cv::v565), .condition = [matches](object& o) {
+                                                                                return matches(o, cv::v565);
+                                                                            }});
+    this->server.send(me, game_resp::effect_v651(me, value), scope::PIVOT, {.with_me = matches(me, cv::v651), .condition = [matches](object& o) {
+                                                                                return matches(o, cv::v651);
+                                                                            }});
 }
 
 void listener_impl::on_map_leave(object& me, const fb::game::map& map)

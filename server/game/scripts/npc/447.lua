@@ -125,8 +125,7 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local code = me:exchange(
-                    { ['item'] = { ["도토리"] = 50 } },
+                local code = me:exchange({ ['item'] = { ["도토리"] = 50 } },
                     { ['item'] = { ["동동주"] = 1, ["막걸리"] = 1 } }
                 )
                 if code == enum.exchange_result.OK then

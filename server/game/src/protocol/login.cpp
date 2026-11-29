@@ -114,7 +114,7 @@ void login<V>::deserialize(fb::stream_reader<big_endian>& reader)
         auto team       = reader.read<uint32_t>();
         auto expected   = reader.read<uint32_t>();
         auto team_count = reader.read<uint32_t>();
-        this->match = match_param{.id = id, .type = type, .team = team, .expected = expected, .team_count = team_count};
+        this->match     = match_param{.id = id, .type = type, .team = team, .expected = expected, .team_count = team_count};
     }
 
     if (ENUM_IN(flags, TRANSFER_PARAM::UI_MODE))

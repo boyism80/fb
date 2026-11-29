@@ -42,8 +42,7 @@ return {
             goto NPC_187_0003
         end
 
-        local code = me:exchange(
-            { ['item'] = { [item_name] = GRILL_COST } },
+        local code = me:exchange({ ['item'] = { [item_name] = GRILL_COST } },
             { ['item'] = { ['구운' .. item_name] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

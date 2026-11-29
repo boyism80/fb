@@ -77,9 +77,7 @@ public:
 
 private:
     execution_context();
-    execution_context(std::shared_ptr<slot_storage>    slots,
-                      std::shared_ptr<fb::actor::cell> actor,
-                      std::shared_ptr<fb::actor::cell> tearing);
+    execution_context(std::shared_ptr<slot_storage> slots, std::shared_ptr<fb::actor::cell> actor, std::shared_ptr<fb::actor::cell> tearing);
     explicit execution_context(std::shared_ptr<execution_context> origin);
 
 private:

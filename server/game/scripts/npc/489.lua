@@ -101,8 +101,7 @@ return {
                 return
             end
 
-            local code = me:exchange(
-                { ['item'] = { ["꿀사탕"] = 1 } },
+            local code = me:exchange({ ['item'] = { ["꿀사탕"] = 1 } },
                 { ['item'] = { ["파마의피리"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

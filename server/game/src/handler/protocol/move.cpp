@@ -18,10 +18,7 @@ move<V>::move(fb::game::server& server) :
 { }
 
 template <fb::protocol::CLIENT_VERSION V>
-async::task<bool> move<V>::handle(fb::socket<character>&      session,
-                                  DIRECTION                   direction,
-                                  const fb::model::point16_t& position,
-                                  uint8_t                     walk_queue_slot)
+async::task<bool> move<V>::handle(fb::socket<character>& session, DIRECTION direction, const fb::model::point16_t& position, uint8_t walk_queue_slot)
 {
     auto ch  = session.self();
     auto map = ch->map();

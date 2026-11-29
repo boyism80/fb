@@ -201,8 +201,7 @@ local function done(snap, facts)
             return false
         end
     end
-    return gather.on_ground(snap, facts) and floor.several(snap, facts) and
-        (gather.grouped(snap) == false or party.fronts(snap, facts)) and party.stays(snap, facts) == false and
+    return gather.on_ground(snap, facts) and floor.several(snap, facts) and (gather.grouped(snap) == false or party.fronts(snap, facts)) and party.stays(snap, facts) == false and
         floor.other_floor_ready(snap, facts) and onward.no_exit(snap, facts) == false and onward.far_off(snap, facts)
 end
 

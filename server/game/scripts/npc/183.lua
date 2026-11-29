@@ -73,8 +73,7 @@ return {
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = { ['화기삼동충초돈유합'] = 1 } },
+        local code = me:exchange({ ['item'] = { ['화기삼동충초돈유합'] = 1 } },
             { ['item'] = { ['자양강장요리'] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

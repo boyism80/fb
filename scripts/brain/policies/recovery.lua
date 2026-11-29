@@ -90,8 +90,7 @@ function M.free(snap)
     if charge ~= nil and heal ~= nil and heal.hp > 0 then
         local attackers = {}
         for _, other in ipairs(snap.world.mobs or {}) do
-            if other.x ~= nil and fight.hits(other) and
-                math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y) == 1 then
+            if other.x ~= nil and fight.hits(other) and math.abs(other.x - snap.world.x) + math.abs(other.y - snap.world.y) == 1 then
                 table.insert(attackers, { mob = other, count = 1 })
             end
         end
@@ -109,12 +108,9 @@ function M.mending(snap, deficit)
     end
     local found = nil
     for _, choice in ipairs(fight.options(snap, NEUTRAL).heal) do
-        if choice.hp > 0 and slots[choice.name] ~= nil and choice.mp <= M.spendable(snap) and
-            fight.ready(snap, choice.name) then
+        if choice.hp > 0 and slots[choice.name] ~= nil and choice.mp <= M.spendable(snap) and fight.ready(snap, choice.name) then
             local enough = choice.hp >= deficit
-            local better = found == nil or
-                (enough and (found.hp < deficit or choice.mp < found.mp)) or
-                (enough == false and found.hp < deficit and choice.hp > found.hp)
+            local better = found == nil or (enough and (found.hp < deficit or choice.mp < found.mp)) or (enough == false and found.hp < deficit and choice.hp > found.hp)
             if better then
                 found = { slot = slots[choice.name], hp = choice.hp, mp = choice.mp }
             end
@@ -151,8 +147,7 @@ function M.prime(snap)
     local best = nil
     for _, choice in ipairs(fight.options(snap, NEUTRAL).offense) do
         local spell = magic.spells[choice.name]
-        if choice.damage > 0 and choice.mp > 0 and choice.mp <= (snap.self.max_mp or 0) and
-            (spell == nil or spell.drain ~= true) and (best == nil or choice.damage > best.damage) then
+        if choice.damage > 0 and choice.mp > 0 and choice.mp <= (snap.self.max_mp or 0) and (spell == nil or spell.drain ~= true) and (best == nil or choice.damage > best.damage) then
             best = choice
         end
     end
@@ -229,8 +224,7 @@ local function handy(crew)
     for _, member in ipairs(crew ~= nil and crew.members or {}) do
         local best = nil
         for _, choice in ipairs(fight.options(member, NEUTRAL).heal) do
-            if choice.others and choice.hp > 0 and choice.mp <= (member.self.mp or 0) and fight.ready(member, choice.name) and
-                (best == nil or choice.hp > best.hp) then
+            if choice.others and choice.hp > 0 and choice.mp <= (member.self.mp or 0) and fight.ready(member, choice.name) and (best == nil or choice.hp > best.hp) then
                 best = choice
             end
         end
@@ -474,8 +468,7 @@ function M.pourers(snap)
         return found
     end
     for _, member in ipairs(require("brain.policies.party").members(snap)) do
-        local charge = member.self.ghost == false and member.world.map == snap.world.map and fight.buffs(member).charge or
-            nil
+        local charge = member.self.ghost == false and member.world.map == snap.world.map and fight.buffs(member).charge or nil
         for _, learned in ipairs(charge ~= nil and charge.chance > 0 and member.spells or {}) do
             local spell = magic.spells[learned.name]
             if spell ~= nil and spell.role == "TRANSFER" then
@@ -687,14 +680,12 @@ function M.upkeeps(snap)
     local found = {}
     for _, spell in ipairs(snap.spells or {}) do
         local data = magic.spells[spell.name]
-        if data ~= nil and data.role == "BUFF" and data.self ~= false and data.trigger == nil and
-            fight.valued(spell.name) and type(data.mp) == "number" and data.mp > 0 and (data.buff_time or 0) > 0 then
+        if data ~= nil and data.role == "BUFF" and data.self ~= false and data.trigger == nil and fight.valued(spell.name) and type(data.mp) == "number" and data.mp > 0 and (data.buff_time or 0) > 0 then
             local rate    = (data.boost or {}).damage_rate or 0
             local blocked = false
             for _, other in ipairs(data.excludes or {}) do
                 local rival = magic.spells[other]
-                blocked     = blocked or (learned[other] == true and rival ~= nil and
-                    ((rival.boost or {}).damage_rate or 0) > rate)
+                blocked     = blocked or (learned[other] == true and rival ~= nil and ((rival.boost or {}).damage_rate or 0) > rate)
             end
             if blocked == false then
                 table.insert(found, { name = spell.name, cost = data.mp / data.buff_time })

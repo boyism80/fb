@@ -116,8 +116,7 @@ local function landings(snap, facts, tile, mob, gone)
         table.insert(steps, { x = mob.x, y = mob.y + (tile.y > mob.y and 1 or -1) })
     end
     for _, step in ipairs(steps) do
-        if (step.x ~= tile.x or step.y ~= tile.y) and shut[step.x .. "," .. step.y] == nil and
-            barred(centers, step) == false and (facts.floor == nil or facts.floor(snap.world.map, step.x, step.y)) then
+        if (step.x ~= tile.x or step.y ~= tile.y) and shut[step.x .. "," .. step.y] == nil and barred(centers, step) == false and (facts.floor == nil or facts.floor(snap.world.map, step.x, step.y)) then
             table.insert(found, step)
         end
     end
@@ -169,13 +168,10 @@ function M.freed(snap, facts, gone, on)
     local best, top, room = {}, 0, nil
     for _, side in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
         local tile = { x = snap.world.x + side[1], y = snap.world.y + side[2] }
-        if shut[tile.x .. "," .. tile.y] == nil and barred(centers, tile) == false and
-            (facts.floor == nil or facts.floor(snap.world.map, tile.x, tile.y)) and
-            (facts.warp == nil or facts.warp(snap.world.map, tile.x, tile.y) == false) then
+        if shut[tile.x .. "," .. tile.y] == nil and barred(centers, tile) == false and (facts.floor == nil or facts.floor(snap.world.map, tile.x, tile.y)) and (facts.warp == nil or facts.warp(snap.world.map, tile.x, tile.y) == false) then
             local found, rate, stays = {}, 0, false
             for _, other in ipairs(snap.world.mobs or {}) do
-                stays = stays or
-                    (other.oid ~= gone.oid and other.x ~= nil and combat.hits(other) and apart(tile, other) <= 1)
+                stays = stays or (other.oid ~= gone.oid and other.x ~= nil and combat.hits(other) and apart(tile, other) <= 1)
             end
             for _, hit in ipairs(stays == false and on or {}) do
                 if M.arrives(snap, facts, tile, hit.mob, gone.oid) then
@@ -195,8 +191,7 @@ local function fought(snap)
     local memory = snap.record.memory.battle
     local found  = nil
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and combat.hits(mob) and apart(mob, snap.world) == 1 and
-            (found == nil or (memory ~= nil and memory.oid == mob.oid)) then
+        if mob.x ~= nil and combat.hits(mob) and apart(mob, snap.world) == 1 and (found == nil or (memory ~= nil and memory.oid == mob.oid)) then
             found = mob
         end
     end
@@ -258,8 +253,7 @@ function M.worth(snap, facts)
         return nil
     end
     local waited = math.max(0, (found.mob.speed or 0) - combat.cast(snap))
-    return require("brain.tasks.defend").value(snap, facts) +
-        require("brain.tasks.gather").stepped(snap, facts, found.place, found.place.gain) -
+    return require("brain.tasks.defend").value(snap, facts) + require("brain.tasks.gather").stepped(snap, facts, found.place, found.place.gain) -
         (found.place.forgone or 0) / (snap.pace.step or data.walk) * waited
 end
 
@@ -287,8 +281,7 @@ local function awaited(snap)
     local centers = covers(snap)
     local found   = {}
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if wanted[mob.oid] and mob.x ~= nil and apart(mob, snap.world) > 1 and moves(snap, mob, centers) and
-            chases_me(snap, mob) then
+        if wanted[mob.oid] and mob.x ~= nil and apart(mob, snap.world) > 1 and moves(snap, mob, centers) and chases_me(snap, mob) then
             table.insert(found, mob)
         end
     end

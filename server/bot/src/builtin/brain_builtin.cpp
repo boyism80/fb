@@ -312,9 +312,7 @@ int builtin::brain::tree_resume(lua_State* L, int status, lua_KContext phase)
 
 int builtin::brain::builtin_clock(lua_State* L)
 {
-    lua_pushnumber(
-        L,
-        std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    lua_pushnumber(L, std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now().time_since_epoch()).count());
     return 1;
 }
 
@@ -333,12 +331,7 @@ int builtin::brain::builtin_state(lua_State* L)
         return 0;
 
     auto found = brain->read(bot->id, [](const fb::bot::brain::mind& mind) {
-        return std::tuple{mind.transitions > 0 || mind.failures > 0,
-                          mind.current.state,
-                          mind.role,
-                          mind.since,
-                          mind.current.reason,
-                          mind.failures};
+        return std::tuple{mind.transitions > 0 || mind.failures > 0, mind.current.state, mind.role, mind.since, mind.current.reason, mind.failures};
     });
     if (found.has_value() == false || std::get<0>(found.value()) == false)
     {
@@ -387,11 +380,7 @@ int builtin::brain::builtin_states(lua_State* L)
         {
             auto at = fb::bot::brain::seconds(transition.at);
             if (at >= since)
-                result.emplace_back(transition.to.state,
-                                    transition.to.task,
-                                    transition.to.step,
-                                    transition.to.reason,
-                                    at);
+                result.emplace_back(transition.to.state, transition.to.task, transition.to.step, transition.to.reason, at);
         }
         return result;
     });
@@ -579,15 +568,14 @@ int builtin::brain::builtin_observe(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    auto seen  = fb::bot::brain::observe(*bot);
-    auto found = brain->read(bot->id, [](const fb::bot::brain::mind& mind) {
+    auto seen                           = fb::bot::brain::observe(*bot);
+    auto found                          = brain->read(bot->id, [](const fb::bot::brain::mind& mind) {
         return std::tuple{mind.jumped, mind.paces, mind.casted, mind.swung};
     });
-    auto [jumped, paces, casted, swung] =
-        found.value_or(std::tuple{std::string{},
-                                  std::unordered_map<std::string, fb::bot::brain::pace>{},
-                                  std::optional<fb::bot::brain::clock::time_point>{},
-                                  std::optional<fb::bot::brain::clock::time_point>{}});
+    auto [jumped, paces, casted, swung] = found.value_or(std::tuple{std::string{},
+                                                                    std::unordered_map<std::string, fb::bot::brain::pace>{},
+                                                                    std::optional<fb::bot::brain::clock::time_point>{},
+                                                                    std::optional<fb::bot::brain::clock::time_point>{}});
     lua->new_table();
     lua->pushstring("level");
     lua->pushinteger(seen.level);
@@ -602,8 +590,7 @@ int builtin::brain::builtin_observe(lua_State* L)
     lua->pushboolean(seen.ghost);
     lua->settable(-3);
     lua->pushstring("cloaked");
-    lua->pushboolean(bot->state() == fb::model::enum_value::STATE::CLOACK ||
-                     bot->state() == fb::model::enum_value::STATE::HALF_CLOACK ||
+    lua->pushboolean(bot->state() == fb::model::enum_value::STATE::CLOACK || bot->state() == fb::model::enum_value::STATE::HALF_CLOACK ||
                      bot->state() == fb::model::enum_value::STATE::ADV_CLOACK);
     lua->settable(-3);
     lua->pushstring("riding");
@@ -611,8 +598,7 @@ int builtin::brain::builtin_observe(lua_State* L)
     lua->settable(-3);
     auto map = fb::model::table::map->find(seen.map);
     lua->pushstring("no_spell");
-    lua->pushboolean(map != nullptr && (static_cast<uint32_t>(map->option) &
-                                        static_cast<uint32_t>(fb::model::enum_value::MAP_OPTION::DISABLE_SPELL)) != 0);
+    lua->pushboolean(map != nullptr && (static_cast<uint32_t>(map->option) & static_cast<uint32_t>(fb::model::enum_value::MAP_OPTION::DISABLE_SPELL)) != 0);
     lua->settable(-3);
     lua->pushstring("map");
     lua->pushinteger(seen.map);
@@ -717,9 +703,7 @@ int builtin::brain::builtin_observe(lua_State* L)
     if (bot->struck() != std::chrono::steady_clock::time_point{})
     {
         lua->pushstring("struck");
-        lua->pushinteger(
-            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - bot->struck())
-                .count());
+        lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - bot->struck()).count());
         lua->settable(-3);
     }
     for (auto [field, at] : {
@@ -731,13 +715,11 @@ int builtin::brain::builtin_observe(lua_State* L)
             continue;
 
         lua->pushstring(field);
-        lua->pushinteger(
-            std::chrono::duration_cast<std::chrono::milliseconds>(fb::bot::brain::clock::now() - at->value()).count());
+        lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(fb::bot::brain::clock::now() - at->value()).count());
         lua->settable(-3);
     }
     lua->pushstring("now");
-    lua->pushinteger(
-        std::chrono::duration_cast<std::chrono::milliseconds>(fb::bot::brain::clock::now().time_since_epoch()).count());
+    lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(fb::bot::brain::clock::now().time_since_epoch()).count());
     lua->settable(-3);
     lua->pushstring("pace");
     lua->new_table();
@@ -812,8 +794,7 @@ fb::bot::brain::destination builtin::brain::read_destination(lua_State* L, int i
     lua_getfield(L, index, "x");
     lua_getfield(L, index, "y");
     if (lua_isinteger(L, -2) && lua_isinteger(L, -1))
-        result.at =
-            atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
+        result.at = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
     lua_pop(L, 2);
 
     lua_getfield(L, index, "range");
@@ -855,8 +836,7 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
                 lua_getfield(L, -2, "x");
                 lua_getfield(L, -3, "y");
                 keys->insert(atlas::gate(static_cast<uint16_t>(lua_tointeger(L, -3)),
-                                         atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)),
-                                                         static_cast<uint16_t>(lua_tointeger(L, -1)))));
+                                         atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)))));
                 lua_pop(L, 4);
             }
             lua_pop(L, 1);
@@ -909,10 +889,7 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
                 jump.item = lua->tostring(-1);
             lua_getfield(L, -3, "via");
             auto via          = lua_isstring(L, -1) ? lua->tostring(-1) : std::string{};
-            jump.teleport.via = via == "CARDINAL" ? atlas::VIA::CARDINAL
-                                : via == "REVIVE" ? atlas::VIA::REVIVE
-                                : via == "RANDOM" ? atlas::VIA::RANDOM
-                                                  : atlas::VIA::FIXED;
+            jump.teleport.via = via == "CARDINAL" ? atlas::VIA::CARDINAL : via == "REVIVE" ? atlas::VIA::REVIVE : via == "RANDOM" ? atlas::VIA::RANDOM : atlas::VIA::FIXED;
             lua_getfield(L, -4, "cost");
             jump.teleport.cost = static_cast<uint32_t>(lua_tointeger(L, -1));
             lua_pop(L, 4);
@@ -922,9 +899,8 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
             {
                 for (auto j = lua_Integer{1}; lua_rawgeti(L, -1, j) != LUA_TNIL; j++)
                 {
-                    auto model = lua_isinteger(L, -1)
-                                     ? fb::model::table::map->find(static_cast<uint32_t>(lua_tointeger(L, -1)))
-                                     : fb::model::table::map->name2map(lua->tostring(-1));
+                    auto model =
+                        lua_isinteger(L, -1) ? fb::model::table::map->find(static_cast<uint32_t>(lua_tointeger(L, -1))) : fb::model::table::map->name2map(lua->tostring(-1));
                     if (model != nullptr)
                         jump.teleport.to.push_back(static_cast<uint16_t>(model->id));
                     lua_pop(L, 1);
@@ -936,8 +912,7 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
             lua_getfield(L, -1, "inputs");
             if (lua_istable(L, -1))
             {
-                for (auto side :
-                     {atlas::CARDINAL::EAST, atlas::CARDINAL::WEST, atlas::CARDINAL::SOUTH, atlas::CARDINAL::NORTH})
+                for (auto side : {atlas::CARDINAL::EAST, atlas::CARDINAL::WEST, atlas::CARDINAL::SOUTH, atlas::CARDINAL::NORTH})
                 {
                     lua_getfield(L, -1, fb::model::enum_value::enum_tostring(side));
                     if (lua_isstring(L, -1))
@@ -983,9 +958,7 @@ int builtin::brain::builtin_reach(lua_State* L)
         lua_getfield(L, 4, "map");
         lua_getfield(L, 4, "x");
         lua_getfield(L, 4, "y");
-        origin = std::pair{
-            static_cast<uint16_t>(lua_tointeger(L, -3)),
-            atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)))};
+        origin = std::pair{static_cast<uint16_t>(lua_tointeger(L, -3)), atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)))};
         lua_pop(L, 3);
         if (lua_getfield(L, 4, "level"); lua_isinteger(L, -1))
             level = static_cast<uint8_t>(lua_tointeger(L, -1));
@@ -1007,12 +980,7 @@ int builtin::brain::builtin_reach(lua_State* L)
     };
     if (bot == nullptr)
     {
-        *result = atlas::get().reach(origin->first,
-                                     origin->second,
-                                     level.value(),
-                                     detour.closed,
-                                     detour.perilous,
-                                     detour.shunned);
+        *result = atlas::get().reach(origin->first, origin->second, level.value(), detour.closed, detour.perilous, detour.shunned);
         return push();
     }
 
@@ -1055,9 +1023,7 @@ int builtin::brain::builtin_distances(lua_State* L)
         lua_getfield(L, 4, "map");
         lua_getfield(L, 4, "x");
         lua_getfield(L, 4, "y");
-        origin = std::pair{
-            static_cast<uint16_t>(lua_tointeger(L, -3)),
-            atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)))};
+        origin = std::pair{static_cast<uint16_t>(lua_tointeger(L, -3)), atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)))};
         lua_pop(L, 3);
         if (lua_getfield(L, 4, "level"); lua_isinteger(L, -1))
             level = static_cast<uint8_t>(lua_tointeger(L, -1));
@@ -1085,13 +1051,7 @@ int builtin::brain::builtin_distances(lua_State* L)
     };
     if (bot == nullptr)
     {
-        *result = atlas::get().distances(origin->first,
-                                         origin->second,
-                                         level.value(),
-                                         detour.closed,
-                                         detour.perilous,
-                                         detour.shunned,
-                                         teleports);
+        *result = atlas::get().distances(origin->first, origin->second, level.value(), detour.closed, detour.perilous, detour.shunned, teleports);
         return push();
     }
 
@@ -1100,11 +1060,9 @@ int builtin::brain::builtin_distances(lua_State* L)
         auto map  = origin.has_value() ? origin->first : bot->map();
         auto here = origin.has_value() ? origin->second : atlas::position(bot->position());
         auto rank = level.has_value() ? level.value() : bot->level();
-        *result =
-            co_await brain->offload<std::unordered_map<uint16_t, uint32_t>>([map, here, rank, detour, teleports]() {
-                return atlas::get()
-                    .distances(map, here, rank, detour.closed, detour.perilous, detour.shunned, teleports);
-            });
+        *result   = co_await brain->offload<std::unordered_map<uint16_t, uint32_t>>([map, here, rank, detour, teleports]() {
+            return atlas::get().distances(map, here, rank, detour.closed, detour.perilous, detour.shunned, teleports);
+        });
     };
     builder.resume = [push]() -> async::task<int> {
         co_return push();
@@ -1130,9 +1088,8 @@ int builtin::brain::builtin_leaps(lua_State* L)
     lua_getfield(L, 5, "x");
     lua_getfield(L, 5, "y");
     lua_getfield(L, 5, "level");
-    auto map = static_cast<uint16_t>(lua_tointeger(L, -4));
-    auto here =
-        atlas::position(static_cast<uint16_t>(lua_tointeger(L, -3)), static_cast<uint16_t>(lua_tointeger(L, -2)));
+    auto map   = static_cast<uint16_t>(lua_tointeger(L, -4));
+    auto here  = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -3)), static_cast<uint16_t>(lua_tointeger(L, -2)));
     auto level = static_cast<uint8_t>(lua_tointeger(L, -1));
     lua_pop(L, 4);
 
@@ -1142,32 +1099,15 @@ int builtin::brain::builtin_leaps(lua_State* L)
         teleports.push_back(jump.teleport);
     }
 
-    auto builder = lua->new_co_builder();
-    builder.yield =
-        [brain, bot = bot.shared(), map, here, level, destination, detour, teleports, result]() -> async::task<void> {
+    auto builder  = lua->new_co_builder();
+    builder.yield = [brain, bot = bot.shared(), map, here, level, destination, detour, teleports, result]() -> async::task<void> {
         if (bot == nullptr)
         {
-            *result = atlas::get().leaps(map,
-                                         here,
-                                         destination.maps,
-                                         destination.at,
-                                         level,
-                                         detour.closed,
-                                         detour.perilous,
-                                         detour.shunned,
-                                         teleports);
+            *result = atlas::get().leaps(map, here, destination.maps, destination.at, level, detour.closed, detour.perilous, detour.shunned, teleports);
             co_return;
         }
         *result = co_await brain->offload<atlas::leap_options>([map, here, level, &destination, &detour, &teleports]() {
-            return atlas::get().leaps(map,
-                                      here,
-                                      destination.maps,
-                                      destination.at,
-                                      level,
-                                      detour.closed,
-                                      detour.perilous,
-                                      detour.shunned,
-                                      teleports);
+            return atlas::get().leaps(map, here, destination.maps, destination.at, level, detour.closed, detour.perilous, detour.shunned, teleports);
         });
     };
     builder.resume = [lua, result]() -> async::task<int> {
@@ -1231,9 +1171,7 @@ int builtin::brain::builtin_route(lua_State* L)
         lua_getfield(L, 5, "map");
         lua_getfield(L, 5, "x");
         lua_getfield(L, 5, "y");
-        origin = std::pair{
-            static_cast<uint16_t>(lua_tointeger(L, -3)),
-            atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)))};
+        origin = std::pair{static_cast<uint16_t>(lua_tointeger(L, -3)), atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)))};
         lua_pop(L, 3);
         if (lua_getfield(L, 5, "level"); lua_isinteger(L, -1))
             level = static_cast<uint8_t>(lua_tointeger(L, -1));
@@ -1299,13 +1237,7 @@ int builtin::brain::builtin_route(lua_State* L)
     };
     if (bot == nullptr)
     {
-        *result = atlas::get().route(origin->first,
-                                     origin->second,
-                                     destination.maps,
-                                     level.value(),
-                                     detour.closed,
-                                     detour.perilous,
-                                     detour.shunned);
+        *result = atlas::get().route(origin->first, origin->second, destination.maps, level.value(), detour.closed, detour.perilous, detour.shunned);
         return push();
     }
 
@@ -1316,13 +1248,11 @@ int builtin::brain::builtin_route(lua_State* L)
         auto rank = level.has_value() ? level.value() : bot->level();
         if (bot == nullptr)
         {
-            *result =
-                atlas::get().route(map, here, destination.maps, rank, detour.closed, detour.perilous, detour.shunned);
+            *result = atlas::get().route(map, here, destination.maps, rank, detour.closed, detour.perilous, detour.shunned);
             co_return;
         }
         *result = co_await brain->offload<std::optional<atlas::plan>>([map, here, destination, rank, detour]() {
-            return atlas::get()
-                .route(map, here, destination.maps, rank, detour.closed, detour.perilous, detour.shunned);
+            return atlas::get().route(map, here, destination.maps, rank, detour.closed, detour.perilous, detour.shunned);
         });
     };
     builder.resume = [push]() -> async::task<int> {
@@ -1404,8 +1334,7 @@ int builtin::brain::builtin_talk(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    auto opening = lua_isnil(L, 3) ? std::shared_ptr<fb::protocol::header>{}
-                                   : fb::bot::integration::lua_protocol::to_request(L, 3, bot->client_version());
+    auto opening = lua_isnil(L, 3) ? std::shared_ptr<fb::protocol::header>{} : fb::bot::integration::lua_protocol::to_request(L, 3, bot->client_version());
 
     auto answers = std::vector<fb::bot::brain::answer>{};
     if (lua_istable(L, 4))
@@ -1461,9 +1390,8 @@ int builtin::brain::builtin_death(lua_State* L)
 
     auto& died     = found->value();
     auto  age      = std::chrono::duration<double>(fb::bot::brain::clock::now() - died.when).count();
-    auto  lifetime = std::chrono::duration<double>(
-                        static_cast<std::chrono::microseconds>(fb::model::const_value::time::GROUND_ITEM) +
-                        static_cast<std::chrono::microseconds>(fb::model::const_value::death_penalty::warmth_time))
+    auto  lifetime = std::chrono::duration<double>(static_cast<std::chrono::microseconds>(fb::model::const_value::time::GROUND_ITEM) +
+                                                  static_cast<std::chrono::microseconds>(fb::model::const_value::death_penalty::warmth_time))
                         .count();
     lua->new_table();
     lua->pushstring("map");
@@ -1582,9 +1510,7 @@ int builtin::brain::builtin_loot(lua_State* L)
             constexpr auto ITEM    = game_resp::item_update<fb::protocol::CLIENT_VERSION::v550>::opcode;
             constexpr auto MESSAGE = game_resp::message::opcode;
             auto           money   = bot->money();
-            auto           refusal =
-                std::unordered_set<std::string>{fb::model::const_value::string::MESSAGE_ITEM_FULL,
-                                                fb::model::const_value::string::MESSAGE_ITEM_DEATH_PENALTY_WARMTH};
+            auto refusal = std::unordered_set<std::string>{fb::model::const_value::string::MESSAGE_ITEM_FULL, fb::model::const_value::string::MESSAGE_ITEM_DEATH_PENALTY_WARMTH};
             constexpr auto SYNCED = game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode;
             bot->send(*bot->make<game_reqs::loot>(true));
             auto answer = co_await bot->first_of(
@@ -1594,8 +1520,7 @@ int builtin::brain::builtin_loot(lua_State* L)
                     if (opcode == MESSAGE)
                         return refusal.contains(static_cast<const game_resp::message&>(header).text);
                     else
-                        return opcode == game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode ||
-                               opcode == ITEM || bot->money() != money;
+                        return opcode == game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode || opcode == ITEM || bot->money() != money;
                 },
                 LOOT_TIMEOUT);
             *picked = answer.first != MESSAGE && answer.first != SYNCED;
@@ -1717,8 +1642,7 @@ int builtin::brain::builtin_failure(lua_State* L)
     lua->pushstring(entry.reason);
     lua->settable(-3);
     lua->pushstring("age");
-    lua->pushinteger(
-        std::chrono::duration_cast<std::chrono::milliseconds>(fb::bot::brain::clock::now() - entry.at).count());
+    lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(fb::bot::brain::clock::now() - entry.at).count());
     lua->settable(-3);
     lua->pushstring("duration");
     lua->pushinteger(entry.duration.count());
@@ -1827,8 +1751,7 @@ int builtin::brain::builtin_trace(lua_State* L)
 
     auto entry   = builtin::brain::traced(L, 3, 0);
     entry["bot"] = builtin::brain::text(bot->name());
-    entry["t"]   = std::format("{:%Y-%m-%dT%H:%M:%S}",
-                             std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now()));
+    entry["t"]   = std::format("{:%Y-%m-%dT%H:%M:%S}", std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now()));
 
     auto writer           = Json::StreamWriterBuilder();
     writer["indentation"] = "";
@@ -1840,8 +1763,7 @@ int builtin::brain::builtin_trace(lua_State* L)
     if (file.is_open() == false)
     {
         std::filesystem::create_directories("logs/brain");
-        file.open(std::format("logs/brain/{}.jsonl", std::chrono::system_clock::now().time_since_epoch().count()),
-                  std::ios::app | std::ios::binary);
+        file.open(std::format("logs/brain/{}.jsonl", std::chrono::system_clock::now().time_since_epoch().count()), std::ios::app | std::ios::binary);
     }
     file << line << std::endl;
     return 0;
@@ -1925,8 +1847,7 @@ int builtin::brain::builtin_worn(lua_State* L)
         {ITEM_TYPE::ARMOR,  true, bot->armor_dress(),  bot->armor_color() },
         {ITEM_TYPE::SHIELD, true, bot->shield_dress(), bot->shield_color()},
     };
-    auto accessories =
-        std::array{ITEM_TYPE::HELMET, ITEM_TYPE::RING, ITEM_TYPE::RING, ITEM_TYPE::AUXILIARY, ITEM_TYPE::AUXILIARY};
+    auto accessories = std::array{ITEM_TYPE::HELMET, ITEM_TYPE::RING, ITEM_TYPE::RING, ITEM_TYPE::AUXILIARY, ITEM_TYPE::AUXILIARY};
     for (auto i = size_t{0}; i < bot->accessories().size() && i < accessories.size(); i++)
     {
         auto& [look, color] = bot->accessories().at(i);
@@ -1952,8 +1873,7 @@ int builtin::brain::builtin_worn(lua_State* L)
             if (empty || equipment == nullptr || model.type != entry.type)
                 continue;
 
-            auto matched = entry.dress ? equipment->dress == entry.value && model.color == entry.color
-                                       : model.look == entry.value && model.color == entry.color;
+            auto matched = entry.dress ? equipment->dress == entry.value && model.color == entry.color : model.look == entry.value && model.color == entry.color;
             if (matched == false)
                 continue;
 
@@ -2073,9 +1993,7 @@ int builtin::brain::builtin_concern(lua_State* L)
             while (lua_next(L, -2) != 0)
             {
                 if (lua_type(L, -2) == LUA_TSTRING && lua_isnumber(L, -1))
-                    value.crew.insert_or_assign(
-                        lua->tostring(-2),
-                        static_cast<uint8_t>(std::clamp<lua_Integer>(lua_tointeger(L, -1), 0, 100)));
+                    value.crew.insert_or_assign(lua->tostring(-2), static_cast<uint8_t>(std::clamp<lua_Integer>(lua_tointeger(L, -1), 0, 100)));
                 else if (lua_type(L, -2) == LUA_TSTRING && lua_toboolean(L, -1))
                     value.crew.insert_or_assign(lua->tostring(-2), uint8_t{100});
                 lua_pop(L, 1);
@@ -2292,14 +2210,12 @@ int builtin::brain::builtin_untangle(lua_State* L)
         auto mover = atlas::mover{};
         lua_getfield(L, -1, "x");
         lua_getfield(L, -2, "y");
-        mover.start =
-            atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
+        mover.start = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
         lua_pop(L, 2);
         lua_getfield(L, -1, "gx");
         lua_getfield(L, -2, "gy");
         if (lua_isinteger(L, -2) && lua_isinteger(L, -1))
-            mover.goal = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)),
-                                         static_cast<uint16_t>(lua_tointeger(L, -1)));
+            mover.goal = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
         lua_pop(L, 2);
         lua_getfield(L, -1, "range");
         mover.range = static_cast<uint16_t>(lua_isinteger(L, -1) ? lua_tointeger(L, -1) : 0);
@@ -2319,8 +2235,7 @@ int builtin::brain::builtin_untangle(lua_State* L)
             lua_rawgeti(L, 5, index);
             lua_getfield(L, -1, "x");
             lua_getfield(L, -2, "y");
-            blocked.insert((static_cast<uint32_t>(lua_tointeger(L, -1)) << 16) |
-                           static_cast<uint32_t>(lua_tointeger(L, -2)));
+            blocked.insert((static_cast<uint32_t>(lua_tointeger(L, -1)) << 16) | static_cast<uint32_t>(lua_tointeger(L, -2)));
             lua_pop(L, 3);
         }
     }
@@ -2400,8 +2315,7 @@ int builtin::brain::builtin_direct(lua_State* L)
             lua_rawgeti(L, -1, index);
             lua_getfield(L, -1, "x");
             lua_getfield(L, -2, "y");
-            moves.steps.emplace_back(static_cast<uint16_t>(lua_tointeger(L, -2)),
-                                     static_cast<uint16_t>(lua_tointeger(L, -1)));
+            moves.steps.emplace_back(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
             lua_pop(L, 3);
         }
     }
@@ -2484,8 +2398,7 @@ int builtin::brain::builtin_present(lua_State* L)
     lua_getfield(L, 3, "gx");
     lua_getfield(L, 3, "gy");
     if (lua_isinteger(L, -2) && lua_isinteger(L, -1))
-        at.going =
-            atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
+        at.going = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
     lua_pop(L, 2);
     fb::bot::brain::present(name, at);
     return 0;
@@ -2881,9 +2794,7 @@ void builtin::brain::push_mob(lua_State* L, const fb::model::mob& model)
     lua->pushstring(fb::model::enum_value::enum_tostring(model.attack_type));
     lua->settable(-3);
     lua->pushstring("speed");
-    lua->pushinteger(
-        std::chrono::duration_cast<std::chrono::milliseconds>(static_cast<std::chrono::microseconds>(model.speed))
-            .count());
+    lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(static_cast<std::chrono::microseconds>(model.speed)).count());
     lua->settable(-3);
 }
 
@@ -3071,17 +2982,14 @@ int builtin::brain::builtin_steps(lua_State* L)
         lua_getfield(L, -1, "x");
         lua_getfield(L, -2, "y");
         lua_getfield(L, -3, "range");
-        goals.push_back(goal{static_cast<int32_t>(lua_tointeger(L, -3)),
-                             static_cast<int32_t>(lua_tointeger(L, -2)),
-                             static_cast<int32_t>(lua_tointeger(L, -1))});
+        goals.push_back(goal{static_cast<int32_t>(lua_tointeger(L, -3)), static_cast<int32_t>(lua_tointeger(L, -2)), static_cast<int32_t>(lua_tointeger(L, -1))});
         lua_pop(L, 4);
     }
     lua_pop(L, 1);
 
-    auto found = std::vector<int64_t>(goals.size(), -1);
-    auto left  = goals.size();
-    auto start =
-        atlas::position(static_cast<uint16_t>(lua_tointeger(L, 3)), static_cast<uint16_t>(lua_tointeger(L, 4)));
+    auto found   = std::vector<int64_t>(goals.size(), -1);
+    auto left    = goals.size();
+    auto start   = atlas::position(static_cast<uint16_t>(lua_tointeger(L, 3)), static_cast<uint16_t>(lua_tointeger(L, 4)));
     auto size    = static_cast<size_t>(grid->width) * grid->height;
     auto steps   = std::vector<int32_t>(size, -1);
     auto avoided = std::vector<bool>(size, false);
@@ -3134,8 +3042,7 @@ int builtin::brain::builtin_steps(lua_State* L)
     {
         auto at       = queue[head];
         auto distance = steps[static_cast<size_t>(at.y) * grid->width + at.x];
-        for (auto direction :
-             {atlas::DIRECTION::TOP, atlas::DIRECTION::RIGHT, atlas::DIRECTION::BOTTOM, atlas::DIRECTION::LEFT})
+        for (auto direction : {atlas::DIRECTION::TOP, atlas::DIRECTION::RIGHT, atlas::DIRECTION::BOTTOM, atlas::DIRECTION::LEFT})
         {
             if (grid->passable(at, direction) == false)
                 continue;
@@ -3309,8 +3216,7 @@ int builtin::brain::builtin_engage(lua_State* L)
             lua_getfield(L, -1, "x");
             lua_getfield(L, -2, "y");
             if (lua_isinteger(L, -2) && lua_isinteger(L, -1))
-                maneuver.via = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)),
-                                               static_cast<uint16_t>(lua_tointeger(L, -1)));
+                maneuver.via = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
 
             lua_pop(L, 2);
         }
@@ -3368,18 +3274,12 @@ int builtin::brain::builtin_cast(lua_State* L)
 
     auto slot    = static_cast<uint8_t>(lua_tointeger(L, 3));
     auto target  = lua_isnoneornil(L, 4) ? bot->oid() : static_cast<uint32_t>(lua_tointeger(L, 4));
-    auto at      = lua_isnoneornil(L, 5) ? bot->position()
-                                         : fb::model::point<uint16_t>{static_cast<uint16_t>(lua_tointeger(L, 5)),
-                                                                      static_cast<uint16_t>(lua_tointeger(L, 6))};
+    auto at      = lua_isnoneornil(L, 5) ? bot->position() : fb::model::point<uint16_t>{static_cast<uint16_t>(lua_tointeger(L, 5)), static_cast<uint16_t>(lua_tointeger(L, 6))};
     auto learned = bot->get_spell(slot);
     auto cast    = learned.has_value();
     if (cast)
     {
-        bot->send(*bot->make<game_reqs::spell_cast>(static_cast<fb::model::enum_value::SPELL_TYPE>(learned->type),
-                                                    slot,
-                                                    std::string{},
-                                                    target,
-                                                    at));
+        bot->send(*bot->make<game_reqs::spell_cast>(static_cast<fb::model::enum_value::SPELL_TYPE>(learned->type), slot, std::string{}, target, at));
         brain->act(bot->id, "cast");
         brain->casting(bot->id);
         brain->progress(bot->id);
@@ -3403,7 +3303,7 @@ int builtin::brain::builtin_face(lua_State* L)
     auto here       = bot->position();
     auto dx         = static_cast<int>(lua_tointeger(L, 3)) - static_cast<int>(here.x);
     auto dy         = static_cast<int>(lua_tointeger(L, 4)) - static_cast<int>(here.y);
-    auto direction = dx < 0 ? DIRECTION::LEFT : dx > 0 ? DIRECTION::RIGHT : dy < 0 ? DIRECTION::TOP : DIRECTION::BOTTOM;
+    auto direction  = dx < 0 ? DIRECTION::LEFT : dx > 0 ? DIRECTION::RIGHT : dy < 0 ? DIRECTION::TOP : DIRECTION::BOTTOM;
     if (bot->direction() != direction)
     {
         bot->send(*bot->make<game_reqs::direction>(direction));

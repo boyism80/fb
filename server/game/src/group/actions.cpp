@@ -60,11 +60,7 @@ async::task<void> group::container::create(character& me, std::string_view targe
     auto   world = me.world();
     auto&& resp  = co_await this->_server.http.post("internal",
                                                    "/group/create",
-                                                   internal_reqs::CreateGroup{world,
-                                                                              fb::config<uint32_t>("id"),
-                                                                              me.id,
-                                                                              target_name_str,
-                                                                              this->_server.ids.next(world)});
+                                                   internal_reqs::CreateGroup{world, fb::config<uint32_t>("id"), me.id, target_name_str, this->_server.ids.next(world)});
 
     auto members = std::map<uint32_t, std::string>{};
     for (const auto& member : resp.members)
@@ -83,10 +79,7 @@ async::task<void> group::container::destroy(character& me)
         co_return;
 
     auto   world = me.world();
-    auto&& resp =
-        co_await this->_server.http.post("internal",
-                                         "/group/destroy",
-                                         internal_reqs::DestroyGroup{world, fb::config<uint32_t>("id"), me.name()});
+    auto&& resp  = co_await this->_server.http.post("internal", "/group/destroy", internal_reqs::DestroyGroup{world, fb::config<uint32_t>("id"), me.name()});
     using fb::model::enum_value::ERROR_CODE;
     auto error = static_cast<ERROR_CODE>(resp.error);
     if (error == ERROR_CODE::GROUP_NOT_JOINED || error == ERROR_CODE::GROUP_NOT_FOUND)
@@ -122,10 +115,7 @@ async::task<void> group::container::toggle_member(character& actor, std::string_
     }
 
     auto   world = actor.world();
-    auto&& resp  = co_await this->_server.http.post(
-        "internal",
-        "/group/toggle",
-        internal_reqs::EnterGroup{world, fb::config<uint32_t>("id"), actor.id, target_name_str});
+    auto&& resp  = co_await this->_server.http.post("internal", "/group/toggle", internal_reqs::EnterGroup{world, fb::config<uint32_t>("id"), actor.id, target_name_str});
 
     auto target = std::string{};
     if (resp.target.has_value())
@@ -166,10 +156,7 @@ async::task<void> group::container::leave_member(character& leaver)
         co_return;
 
     auto   world = leaver.world();
-    auto&& resp =
-        co_await this->_server.http.post("internal",
-                                         "/group/leave",
-                                         internal_reqs::LeaveGroup{world, fb::config<uint32_t>("id"), leaver.name()});
+    auto&& resp  = co_await this->_server.http.post("internal", "/group/leave", internal_reqs::LeaveGroup{world, fb::config<uint32_t>("id"), leaver.name()});
 
     using fb::model::enum_value::ERROR_CODE;
     auto error = static_cast<ERROR_CODE>(resp.error);
@@ -211,17 +198,12 @@ async::task<void> group::container::leave_member(character& leaver)
     }
 }
 
-async::task<void>
-group::container::broadcast(uint32_t world, uint64_t group_id, std::string_view message, MESSAGE_TYPE type)
+async::task<void> group::container::broadcast(uint32_t world, uint64_t group_id, std::string_view message, MESSAGE_TYPE type)
 {
     auto   message_str = std::string(message);
     auto&& resp        = co_await this->_server.http.post("internal",
                                                    "/group/broadcast",
-                                                   internal_reqs::BroadcastGroup{world,
-                                                                                 fb::config<uint32_t>("id"),
-                                                                                 group_id,
-                                                                                 message_str,
-                                                                                 static_cast<uint8_t>(type)});
+                                                   internal_reqs::BroadcastGroup{world, fb::config<uint32_t>("id"), group_id, message_str, static_cast<uint8_t>(type)});
     co_await this->on_error(resp.error, "");
     co_await this->on_broadcast(resp.group, std::move(resp.message), resp.type);
 }

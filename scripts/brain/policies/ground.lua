@@ -168,8 +168,7 @@ local function assess(snap, query, floor, ability, crew)
     local entries = {}
     local spent   = 0
     local counted = 0
-    local travel  = (floor.density or 0) > 0 and NEAREST / math.sqrt(floor.density) * (snap.pace.step or combat.walk) or
-        0
+    local travel  = (floor.density or 0) > 0 and NEAREST / math.sqrt(floor.density) * (snap.pace.step or combat.walk) or 0
     for _, entry in ipairs(floor.mobs) do
         local mob = hunting.mobs[entry.id]
         if mob ~= nil then
@@ -177,8 +176,7 @@ local function assess(snap, query, floor, ability, crew)
             table.insert(entries, { mob = mob, count = entry.count, result = base })
             if base.time < math.huge then
                 local hurt    = math.max(0, base.taken - base.healed)
-                local resting = (hurt > 0 or base.drained > 0) and rest({ taken = hurt, drained = base.drained }, pace) or
-                    0
+                local resting = (hurt > 0 or base.drained > 0) and rest({ taken = hurt, drained = base.drained }, pace) or 0
                 spent         = spent + entry.count * (base.time + travel + (resting < math.huge and resting or 0))
                 counted       = counted + entry.count
             end
@@ -237,18 +235,15 @@ local function assess(snap, query, floor, ability, crew)
         if fight.seeks(mob) and fight.hits(mob) and deadly then
             safe = false
         end
-        local close = fight.seeks(mob) and fight.hits(mob) and burst > 0 and
-            math.max(0, math.min(1, (2 * burst - ending) / burst)) or 0
+        local close = fight.seeks(mob) and fight.hits(mob) and burst > 0 and math.max(0, math.min(1, (2 * burst - ending) / burst)) or 0
         peak        = math.max(peak, burst)
-        local bears = fight.seeks(mob) or fight.hits(mob) == false or
-            snap.self.max_hp - (charge ~= nil and result.drained > 0 and charge.cost or 0) > burst
+        local bears = fight.seeks(mob) or fight.hits(mob) == false or snap.self.max_hp - (charge ~= nil and result.drained > 0 and charge.cost or 0) > burst
         if ending > 0 and (mob.exp or 0) > 0 and bears then
             local hurt = math.max(0, result.taken - result.healed)
             local each = fight.capped(snap, mob.exp * split)
             exp        = exp + entry.count * each
             stock      = stock + entry.count * each
-            time       = time +
-                entry.count * (result.time + travel + rest({ taken = hurt, drained = result.drained }, pace))
+            time       = time + entry.count * (result.time + travel + rest({ taken = hurt, drained = result.drained }, pace))
             kills      = kills + entry.count
             deaths     = deaths + entry.count * (1 - (1 - result.p_die) * (1 - close))
             need       = math.max(need, hurt)
@@ -405,8 +400,7 @@ local regions = { count = 0 }
 local sweeps  = {}
 
 local function slot(snap, crew)
-    return (snap.self.class or "") ..
-        (snap.self.level or 0) .. (snap.hypothesis or "") .. (crew ~= nil and crew.key or "")
+    return (snap.self.class or "") .. (snap.self.level or 0) .. (snap.hypothesis or "") .. (crew ~= nil and crew.key or "")
 end
 
 local function reach(snap, query, crew)
@@ -580,8 +574,7 @@ local function avoided(snap, crew)
     for _, member in ipairs(team) do
         local power = danger.power(member)
         for key, entry in pairs(((member.record or {}).memory or {}).fled or {}) do
-            if type(key) == "string" and key:sub(1, 2) == "r:" and type(entry) == "table" and entry.power == power and
-                (entry.strikes or 0) > 1 and found[key:sub(3)] == nil then
+            if type(key) == "string" and key:sub(1, 2) == "r:" and type(entry) == "table" and entry.power == power and (entry.strikes or 0) > 1 and found[key:sub(3)] == nil then
                 found[key:sub(3)] = true
                 table.insert(keys, key .. "@" .. tostring(entry.map))
                 table.insert(maps, entry.map)
@@ -1080,8 +1073,7 @@ local function alike(left, right)
     end
     for index, entry in ipairs(left) do
         local other = right[index]
-        if entry.candidate ~= other.candidate or entry.finish ~= other.finish or entry.rate ~= other.rate or
-            entry.score ~= other.score then
+        if entry.candidate ~= other.candidate or entry.finish ~= other.finish or entry.rate ~= other.rate or entry.score ~= other.score then
             return false
         end
     end
@@ -1456,11 +1448,10 @@ function M.choose(snap, query, mode, crew, guards, timeless)
         cached       = {}
         chosen[snap] = cached
     end
-    local key = (mode or "") .. (crew ~= nil and crew.key or "") .. (guards ~= nil and "|guarded" or "") ..
-        (timeless and "|timeless" or "")
+    local key = (mode or "") .. (crew ~= nil and crew.key or "") .. (guards ~= nil and "|guarded" or "") .. (timeless and "|timeless" or "")
     if cached[key] == nil then
-        local made  = mode == nil and crew == nil and guards == nil and timeless ~= true and snap.hypothesis == nil and
-            require("brain.policies.party").pin(snap) == nil and require("brain.planner").current(snap, query) or nil
+        local made  = mode == nil and crew == nil and guards == nil and timeless ~= true and snap.hypothesis == nil and require("brain.policies.party").pin(snap) == nil and
+            require("brain.planner").current(snap, query) or nil
         local found = nil
         if made ~= nil then
             found = made.chosen

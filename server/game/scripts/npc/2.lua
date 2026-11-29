@@ -51,8 +51,7 @@ local function ranggyuryun_palgu(me, npc)
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    local code = me:exchange(
-        { ['item'] = materials },
+    local code = me:exchange({ ['item'] = materials },
         { ['item'] = { ['팔괘'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -98,8 +97,7 @@ local function ranggyuryun_pure_water(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange(
-            { ['item'] = materials },
+        local code = me:exchange({ ['item'] = materials },
             { ['item'] = { ['정화비서'] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

@@ -42,9 +42,7 @@ namespace fb::protocol::game::response {
 using namespace fb::model::enum_value;
 
 #ifndef BOT
-item_throws::item_throws(const fb::game::character&        ch,
-                         const fb::game::item&             item,
-                         const fb::model::point<uint16_t>& to) :
+item_throws::item_throws(const fb::game::character& ch, const fb::game::item& item, const fb::model::point<uint16_t>& to) :
     ch(ch),
     item(item),
     to(to)

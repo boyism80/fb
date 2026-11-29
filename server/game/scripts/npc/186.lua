@@ -25,8 +25,7 @@ return {
                 if btn == DIALOG_RESULT.PREV then
                     goto NPC_186_0001
                 end
-                local code = me:exchange(
-                    { ['item'] = { ['청심사주'] = 1 } },
+                local code = me:exchange({ ['item'] = { ['청심사주'] = 1 } },
                     { ['item'] = { ["고대금속조각'음"] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then

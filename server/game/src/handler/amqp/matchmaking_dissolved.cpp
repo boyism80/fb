@@ -23,8 +23,7 @@ async::task<void> matchmaking_dissolved::handle(const fb::protocol::matchmaking:
         for (auto& member : outcome.members)
         {
             this->server.characters.address(member.character_id)
-                .post([match_id, match_type, reason, ticket_id = outcome.ticket_id, outcome_value = outcome.outcome](
-                          character& ch) -> async::task<void> {
+                .post([match_id, match_type, reason, ticket_id = outcome.ticket_id, outcome_value = outcome.outcome](character& ch) -> async::task<void> {
                     // A member who already declined or dequeued has no ticket left and was told by that hook.
                     if (ch.matchmaker.on_dissolved(match_id, ticket_id, outcome_value == 0) == false)
                         co_return;

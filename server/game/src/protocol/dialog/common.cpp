@@ -17,11 +17,7 @@ dialog<V>::dialog(std::optional<std::string> message, bool button_prev, bool but
 { }
 
 template <CLIENT_VERSION V>
-dialog<V>::dialog(const fb::model::object&   object,
-                  std::optional<std::string> message,
-                  bool                       button_prev,
-                  bool                       button_next,
-                  uint32_t                   oid) :
+dialog<V>::dialog(const fb::model::object& object, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     message(std::move(message)),
     button_prev(button_prev),
@@ -30,11 +26,7 @@ dialog<V>::dialog(const fb::model::object&   object,
 { }
 
 template <CLIENT_VERSION V>
-dialog<V>::dialog(const fb::game::object&    object,
-                  std::optional<std::string> message,
-                  bool                       button_prev,
-                  bool                       button_next,
-                  uint32_t                   oid) :
+dialog<V>::dialog(const fb::game::object& object, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     message(std::move(message)),
     button_prev(button_prev),
@@ -43,11 +35,7 @@ dialog<V>::dialog(const fb::game::object&    object,
 { }
 
 template <CLIENT_VERSION V>
-dialog<V>::dialog(appearance_ptr&&           appearance,
-                  std::optional<std::string> message,
-                  bool                       button_prev,
-                  bool                       button_next,
-                  uint32_t                   oid) :
+dialog<V>::dialog(appearance_ptr&& appearance, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid) :
     appearance(std::move(appearance)),
     message(std::move(message)),
     button_prev(button_prev),
@@ -58,8 +46,7 @@ dialog<V>::dialog(appearance_ptr&&           appearance,
 template <CLIENT_VERSION V>
 void dialog<V>::serialize(fb::stream_writer<big_endian>& writer) const
 {
-    auto type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::TEXT
-                                                                     : fb::game::dialog::list_type::TEXT_NO_MSG);
+    auto type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::TEXT : fb::game::dialog::list_type::TEXT_NO_MSG);
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
@@ -91,8 +78,7 @@ void dialog<V>::serialize(fb::stream_writer<big_endian>& writer) const
 template <>
 void dialog<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writer) const
 {
-    auto type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::TEXT
-                                                                     : fb::game::dialog::list_type::TEXT_NO_MSG);
+    auto type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::TEXT : fb::game::dialog::list_type::TEXT_NO_MSG);
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);

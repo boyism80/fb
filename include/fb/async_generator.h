@@ -43,11 +43,10 @@ struct async_generator_task_awaiter
 
     void await_suspend(std::coroutine_handle<> handle)
     {
-        async::awaitable_then(std::move(this->task),
-                              [state = this->state, handle](async::awaitable_result<U> result) mutable {
-                                  state->result.emplace(std::move(result));
-                                  handle.resume();
-                              });
+        async::awaitable_then(std::move(this->task), [state = this->state, handle](async::awaitable_result<U> result) mutable {
+            state->result.emplace(std::move(result));
+            handle.resume();
+        });
     }
 
     decltype(auto) await_resume()

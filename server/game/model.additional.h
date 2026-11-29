@@ -107,65 +107,54 @@ public:                                                                         
 public:                        \
     LUA_PROTOTYPE
 
-#define DECLARE_ITEM_EXTENSION                                                                       \
-                                                                                                     \
-public:                                                                                              \
-    LUA_PROTOTYPE                                                                                    \
-                                                                                                     \
-public:                                                                                              \
-    OVERRIDE_OBJECT_TYPE(enum_value::OBJECT_TYPE::ITEM)                                              \
-                                                                                                     \
-public:                                                                                              \
-    virtual enum_value::ITEM_ATTRIBUTE attr() const;                                                 \
-    bool                               attr(enum_value::ITEM_ATTRIBUTE flag) const;                  \
-    std::optional<fb::model::datetime> expire_time(const fb::model::datetime& now) const;            \
-                                                                                                     \
-public:                                                                                              \
-    virtual std::shared_ptr<fb::game::item> make(fb::game::server&                  server,          \
-                                                 uint16_t                           count       = 1, \
-                                                 std::optional<fb::model::datetime> expire_time = std::nullopt) const;
+#define DECLARE_ITEM_EXTENSION                                                            \
+                                                                                          \
+public:                                                                                   \
+    LUA_PROTOTYPE                                                                         \
+                                                                                          \
+public:                                                                                   \
+    OVERRIDE_OBJECT_TYPE(enum_value::OBJECT_TYPE::ITEM)                                   \
+                                                                                          \
+public:                                                                                   \
+    virtual enum_value::ITEM_ATTRIBUTE attr() const;                                      \
+    bool                               attr(enum_value::ITEM_ATTRIBUTE flag) const;       \
+    std::optional<fb::model::datetime> expire_time(const fb::model::datetime& now) const; \
+                                                                                          \
+public:                                                                                   \
+    virtual std::shared_ptr<fb::game::item> make(fb::game::server& server, uint16_t count = 1, std::optional<fb::model::datetime> expire_time = std::nullopt) const;
 
-#define DECLARE_CASH_EXTENSION                                                                          \
-                                                                                                        \
-public:                                                                                                 \
-    std::shared_ptr<fb::game::item> make(fb::game::server&                  server,                     \
-                                         uint16_t                           count       = 1,            \
-                                         std::optional<fb::model::datetime> expire_time = std::nullopt) \
-        const override              final;                                                              \
-                                                                                                        \
-    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                     \
-    {                                                                                                   \
-        return enum_value::ITEM_ATTRIBUTE::CASH;                                                        \
+#define DECLARE_CASH_EXTENSION                                                                                                                                              \
+                                                                                                                                                                            \
+public:                                                                                                                                                                     \
+    std::shared_ptr<fb::game::item> make(fb::game::server& server, uint16_t count = 1, std::optional<fb::model::datetime> expire_time = std::nullopt) const override final; \
+                                                                                                                                                                            \
+    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                                                                                         \
+    {                                                                                                                                                                       \
+        return enum_value::ITEM_ATTRIBUTE::CASH;                                                                                                                            \
     }
 
-#define DECLARE_CONSUME_EXTENSION                                                                       \
-                                                                                                        \
-public:                                                                                                 \
-    std::shared_ptr<fb::game::item> make(fb::game::server&                  server,                     \
-                                         uint16_t                           count       = 1,            \
-                                         std::optional<fb::model::datetime> expire_time = std::nullopt) \
-        const override              final;                                                              \
-                                                                                                        \
-    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                     \
-    {                                                                                                   \
-        auto attr = enum_value::ITEM_ATTRIBUTE::CONSUME;                                                \
-        if (this->capacity > 1)                                                                         \
-            attr = enum_value::ITEM_ATTRIBUTE(attr | enum_value::ITEM_ATTRIBUTE::BUNDLE);               \
-                                                                                                        \
-        return attr;                                                                                    \
+#define DECLARE_CONSUME_EXTENSION                                                                                                                                           \
+                                                                                                                                                                            \
+public:                                                                                                                                                                     \
+    std::shared_ptr<fb::game::item> make(fb::game::server& server, uint16_t count = 1, std::optional<fb::model::datetime> expire_time = std::nullopt) const override final; \
+                                                                                                                                                                            \
+    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                                                                                         \
+    {                                                                                                                                                                       \
+        auto attr = enum_value::ITEM_ATTRIBUTE::CONSUME;                                                                                                                    \
+        if (this->capacity > 1)                                                                                                                                             \
+            attr = enum_value::ITEM_ATTRIBUTE(attr | enum_value::ITEM_ATTRIBUTE::BUNDLE);                                                                                   \
+                                                                                                                                                                            \
+        return attr;                                                                                                                                                        \
     }
 
-#define DECLARE_PACK_EXTENSION                                                                          \
-                                                                                                        \
-public:                                                                                                 \
-    std::shared_ptr<fb::game::item> make(fb::game::server&                  server,                     \
-                                         uint16_t                           count       = 1,            \
-                                         std::optional<fb::model::datetime> expire_time = std::nullopt) \
-        const override              final;                                                              \
-                                                                                                        \
-    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                     \
-    {                                                                                                   \
-        return enum_value::ITEM_ATTRIBUTE::PACK;                                                        \
+#define DECLARE_PACK_EXTENSION                                                                                                                                              \
+                                                                                                                                                                            \
+public:                                                                                                                                                                     \
+    std::shared_ptr<fb::game::item> make(fb::game::server& server, uint16_t count = 1, std::optional<fb::model::datetime> expire_time = std::nullopt) const override final; \
+                                                                                                                                                                            \
+    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                                                                                         \
+    {                                                                                                                                                                       \
+        return enum_value::ITEM_ATTRIBUTE::PACK;                                                                                                                            \
     }
 
 #define DECLARE_EQUIPMENT_EXTENSION                   \
@@ -179,105 +168,87 @@ public:                                               \
         return enum_value::ITEM_ATTRIBUTE::EQUIPMENT; \
     }
 
-#define DECLARE_WEAPON_EXTENSION                                                                        \
-                                                                                                        \
-public:                                                                                                 \
-    LUA_PROTOTYPE                                                                                       \
-                                                                                                        \
-public:                                                                                                 \
-    std::shared_ptr<fb::game::item> make(fb::game::server&                  server,                     \
-                                         uint16_t                           count       = 1,            \
-                                         std::optional<fb::model::datetime> expire_time = std::nullopt) \
-        const override              final;                                                              \
-                                                                                                        \
-    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                     \
-    {                                                                                                   \
-        return enum_value::ITEM_ATTRIBUTE::WEAPON;                                                      \
-    }                                                                                                   \
-    enum_value::WEAPON_TYPE weapon_type() const                                                         \
-    {                                                                                                   \
-        switch (this->dress / 10000)                                                                    \
-        {                                                                                               \
-        case 0:                                                                                         \
-            return enum_value::WEAPON_TYPE::NORMAL;                                                     \
-                                                                                                        \
-        case 1:                                                                                         \
-            return enum_value::WEAPON_TYPE::SPEAR;                                                      \
-                                                                                                        \
-        case 2:                                                                                         \
-            return enum_value::WEAPON_TYPE::BOW;                                                        \
-                                                                                                        \
-        case 3:                                                                                         \
-            return enum_value::WEAPON_TYPE::FAN;                                                        \
-                                                                                                        \
-        default:                                                                                        \
-            return enum_value::WEAPON_TYPE::UNKNOWN;                                                    \
-        }                                                                                               \
+#define DECLARE_WEAPON_EXTENSION                                                                                                                                            \
+                                                                                                                                                                            \
+public:                                                                                                                                                                     \
+    LUA_PROTOTYPE                                                                                                                                                           \
+                                                                                                                                                                            \
+public:                                                                                                                                                                     \
+    std::shared_ptr<fb::game::item> make(fb::game::server& server, uint16_t count = 1, std::optional<fb::model::datetime> expire_time = std::nullopt) const override final; \
+                                                                                                                                                                            \
+    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                                                                                         \
+    {                                                                                                                                                                       \
+        return enum_value::ITEM_ATTRIBUTE::WEAPON;                                                                                                                          \
+    }                                                                                                                                                                       \
+    enum_value::WEAPON_TYPE weapon_type() const                                                                                                                             \
+    {                                                                                                                                                                       \
+        switch (this->dress / 10000)                                                                                                                                        \
+        {                                                                                                                                                                   \
+        case 0:                                                                                                                                                             \
+            return enum_value::WEAPON_TYPE::NORMAL;                                                                                                                         \
+                                                                                                                                                                            \
+        case 1:                                                                                                                                                             \
+            return enum_value::WEAPON_TYPE::SPEAR;                                                                                                                          \
+                                                                                                                                                                            \
+        case 2:                                                                                                                                                             \
+            return enum_value::WEAPON_TYPE::BOW;                                                                                                                            \
+                                                                                                                                                                            \
+        case 3:                                                                                                                                                             \
+            return enum_value::WEAPON_TYPE::FAN;                                                                                                                            \
+                                                                                                                                                                            \
+        default:                                                                                                                                                            \
+            return enum_value::WEAPON_TYPE::UNKNOWN;                                                                                                                        \
+        }                                                                                                                                                                   \
     }
 
-#define DECLARE_ARMOR_EXTENSION                                                                         \
-                                                                                                        \
-public:                                                                                                 \
-    std::shared_ptr<fb::game::item> make(fb::game::server&                  server,                     \
-                                         uint16_t                           count       = 1,            \
-                                         std::optional<fb::model::datetime> expire_time = std::nullopt) \
-        const override              final;                                                              \
-                                                                                                        \
-    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                     \
-    {                                                                                                   \
-        return enum_value::ITEM_ATTRIBUTE::ARMOR;                                                       \
+#define DECLARE_ARMOR_EXTENSION                                                                                                                                             \
+                                                                                                                                                                            \
+public:                                                                                                                                                                     \
+    std::shared_ptr<fb::game::item> make(fb::game::server& server, uint16_t count = 1, std::optional<fb::model::datetime> expire_time = std::nullopt) const override final; \
+                                                                                                                                                                            \
+    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                                                                                         \
+    {                                                                                                                                                                       \
+        return enum_value::ITEM_ATTRIBUTE::ARMOR;                                                                                                                           \
     }
 
-#define DECLARE_HELMET_EXTENSION                                                                        \
-                                                                                                        \
-public:                                                                                                 \
-    std::shared_ptr<fb::game::item> make(fb::game::server&                  server,                     \
-                                         uint16_t                           count       = 1,            \
-                                         std::optional<fb::model::datetime> expire_time = std::nullopt) \
-        const override              final;                                                              \
-                                                                                                        \
-    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                     \
-    {                                                                                                   \
-        return enum_value::ITEM_ATTRIBUTE::HELMET;                                                      \
+#define DECLARE_HELMET_EXTENSION                                                                                                                                            \
+                                                                                                                                                                            \
+public:                                                                                                                                                                     \
+    std::shared_ptr<fb::game::item> make(fb::game::server& server, uint16_t count = 1, std::optional<fb::model::datetime> expire_time = std::nullopt) const override final; \
+                                                                                                                                                                            \
+    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                                                                                         \
+    {                                                                                                                                                                       \
+        return enum_value::ITEM_ATTRIBUTE::HELMET;                                                                                                                          \
     }
 
-#define DECLARE_SHIELD_EXTENSION                                                                        \
-                                                                                                        \
-public:                                                                                                 \
-    std::shared_ptr<fb::game::item> make(fb::game::server&                  server,                     \
-                                         uint16_t                           count       = 1,            \
-                                         std::optional<fb::model::datetime> expire_time = std::nullopt) \
-        const override              final;                                                              \
-                                                                                                        \
-    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                     \
-    {                                                                                                   \
-        return enum_value::ITEM_ATTRIBUTE::SHIELD;                                                      \
+#define DECLARE_SHIELD_EXTENSION                                                                                                                                            \
+                                                                                                                                                                            \
+public:                                                                                                                                                                     \
+    std::shared_ptr<fb::game::item> make(fb::game::server& server, uint16_t count = 1, std::optional<fb::model::datetime> expire_time = std::nullopt) const override final; \
+                                                                                                                                                                            \
+    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                                                                                         \
+    {                                                                                                                                                                       \
+        return enum_value::ITEM_ATTRIBUTE::SHIELD;                                                                                                                          \
     }
 
-#define DECLARE_RING_EXTENSION                                                                          \
-                                                                                                        \
-public:                                                                                                 \
-    std::shared_ptr<fb::game::item> make(fb::game::server&                  server,                     \
-                                         uint16_t                           count       = 1,            \
-                                         std::optional<fb::model::datetime> expire_time = std::nullopt) \
-        const override              final;                                                              \
-                                                                                                        \
-    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                     \
-    {                                                                                                   \
-        return enum_value::ITEM_ATTRIBUTE::RING;                                                        \
+#define DECLARE_RING_EXTENSION                                                                                                                                              \
+                                                                                                                                                                            \
+public:                                                                                                                                                                     \
+    std::shared_ptr<fb::game::item> make(fb::game::server& server, uint16_t count = 1, std::optional<fb::model::datetime> expire_time = std::nullopt) const override final; \
+                                                                                                                                                                            \
+    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                                                                                         \
+    {                                                                                                                                                                       \
+        return enum_value::ITEM_ATTRIBUTE::RING;                                                                                                                            \
     }
 
-#define DECLARE_AUXILIARY_EXTENSION                                                                     \
-                                                                                                        \
-public:                                                                                                 \
-    std::shared_ptr<fb::game::item> make(fb::game::server&                  server,                     \
-                                         uint16_t                           count       = 1,            \
-                                         std::optional<fb::model::datetime> expire_time = std::nullopt) \
-        const override              final;                                                              \
-                                                                                                        \
-    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                     \
-    {                                                                                                   \
-        return enum_value::ITEM_ATTRIBUTE::AUXILIARY;                                                   \
+#define DECLARE_AUXILIARY_EXTENSION                                                                                                                                         \
+                                                                                                                                                                            \
+public:                                                                                                                                                                     \
+    std::shared_ptr<fb::game::item> make(fb::game::server& server, uint16_t count = 1, std::optional<fb::model::datetime> expire_time = std::nullopt) const override final; \
+                                                                                                                                                                            \
+    virtual enum_value::ITEM_ATTRIBUTE attr() const                                                                                                                         \
+    {                                                                                                                                                                       \
+        return enum_value::ITEM_ATTRIBUTE::AUXILIARY;                                                                                                                       \
     }
 
 #define DECLARE_NPC_EXTENSION                          \
@@ -409,17 +380,14 @@ public:                                                          \
 private:                                                         \
     fb::model::substring_matcher _matcher;
 
-#define DECLARE_RECIPE_EXTENSION                       \
-                                                       \
-public:                                                \
-    recipe(const std::vector<fb::model::dsl>& source,  \
-           const std::vector<fb::model::dsl>& success, \
-           const std::vector<fb::model::dsl>& failed,  \
-           double                             percent) :                           \
-        source(source),                                \
-        success(success),                              \
-        failed(failed),                                \
-        percent(percent)                               \
+#define DECLARE_RECIPE_EXTENSION                                                                                                                               \
+                                                                                                                                                               \
+public:                                                                                                                                                        \
+    recipe(const std::vector<fb::model::dsl>& source, const std::vector<fb::model::dsl>& success, const std::vector<fb::model::dsl>& failed, double percent) : \
+        source(source),                                                                                                                                        \
+        success(success),                                                                                                                                      \
+        failed(failed),                                                                                                                                        \
+        percent(percent)                                                                                                                                       \
     { }
 
 #define DECLARE_RECIPE_CONTAINER_CUSTOM_CONSTRUCTOR \
@@ -440,21 +408,20 @@ public:                                            \
     ___ability(const ___ability&) = delete;          \
     ~___ability()                 = default;
 
-#define DECLARE_ABILITY_CONTAINER_EXTENSION                                                               \
-                                                                                                          \
-private:                                                                                                  \
-    std::unordered_map<fb::model::enum_value::CLASS, std::unordered_map<uint8_t, uint64_t>> _stacked_exp; \
-                                                                                                          \
-    void build_stacked_exp();                                                                             \
-                                                                                                          \
-public:                                                                                                   \
-    void load() override                                                                                  \
-    {                                                                                                     \
-        fb::model::kv_container<fb::model::enum_value::CLASS,                                             \
-                                fb::model::kv_container<uint8_t, fb::model::ability>>::load();            \
-        this->build_stacked_exp();                                                                        \
-    }                                                                                                     \
-                                                                                                          \
+#define DECLARE_ABILITY_CONTAINER_EXTENSION                                                                                  \
+                                                                                                                             \
+private:                                                                                                                     \
+    std::unordered_map<fb::model::enum_value::CLASS, std::unordered_map<uint8_t, uint64_t>> _stacked_exp;                    \
+                                                                                                                             \
+    void build_stacked_exp();                                                                                                \
+                                                                                                                             \
+public:                                                                                                                      \
+    void load() override                                                                                                     \
+    {                                                                                                                        \
+        fb::model::kv_container<fb::model::enum_value::CLASS, fb::model::kv_container<uint8_t, fb::model::ability>>::load(); \
+        this->build_stacked_exp();                                                                                           \
+    }                                                                                                                        \
+                                                                                                                             \
     uint64_t stacked_exp(fb::model::enum_value::CLASS cls, uint8_t level) const;
 
 #define DECLARE_AFTER_ENUM                                                                  \
@@ -586,22 +553,15 @@ public:                         \
 public:                            \
     std::optional<fb::model::datetime> next_execution(const fb::model::datetime& now) const;
 
-#define DECLARE_EVENT_EXTENSION                                                                \
-                                                                                               \
-public:                                                                                        \
-    bool is_active(const fb::model::datetime& now) const;                                      \
-                                                                                               \
-private:                                                                                       \
-    static bool                               in_window(const fb::model::datetime& now,        \
-                                                        const fb::model::datetime& occurrence, \
-                                                        const fb::model::timespan& duration);  \
-    static std::optional<fb::model::datetime> lunar_occurrence(uint16_t year,                  \
-                                                               uint16_t month,                 \
-                                                               uint16_t day,                   \
-                                                               uint16_t hours,                 \
-                                                               uint16_t minutes,               \
-                                                               uint16_t seconds);              \
-    static fb::model::datetime solar_occurrence(const fb::model::datetime& start, int year, int month, int day);
+#define DECLARE_EVENT_EXTENSION                                                                                                                                      \
+                                                                                                                                                                     \
+public:                                                                                                                                                              \
+    bool is_active(const fb::model::datetime& now) const;                                                                                                            \
+                                                                                                                                                                     \
+private:                                                                                                                                                             \
+    static bool                               in_window(const fb::model::datetime& now, const fb::model::datetime& occurrence, const fb::model::timespan& duration); \
+    static std::optional<fb::model::datetime> lunar_occurrence(uint16_t year, uint16_t month, uint16_t day, uint16_t hours, uint16_t minutes, uint16_t seconds);     \
+    static fb::model::datetime                solar_occurrence(const fb::model::datetime& start, int year, int month, int day);
 
 #define DECLARE_MOB_SPAWN_EXTENSION \
                                     \

@@ -60,8 +60,7 @@ return {
         if me:has_items("종이쪽지", 1) then
             required["종이쪽지"] = 1
         end
-        local code = me:exchange(
-            { ['item'] = required },
+        local code = me:exchange({ ['item'] = required },
             { ['item'] = { ["천상복숭아"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

@@ -114,11 +114,10 @@ bool game_bot::accepts(const fb::protocol::header& packet) const
     if (this->_brain.expired())
         return true;
 
-    auto command =
-        fb::protocol::visit_client_version(this->client_version(), [&packet]<fb::protocol::CLIENT_VERSION V>() {
-            auto chat = dynamic_cast<const game_reqs::chat<V>*>(&packet);
-            return chat != nullptr && chat->message.starts_with('/');
-        });
+    auto command = fb::protocol::visit_client_version(this->client_version(), [&packet]<fb::protocol::CLIENT_VERSION V>() {
+        auto chat = dynamic_cast<const game_reqs::chat<V>*>(&packet);
+        return chat != nullptr && chat->message.starts_with('/');
+    });
 
     if (command)
         fb::logger::warn("bot={} command blocked while a brain is attached", this->name());
@@ -713,8 +712,7 @@ async::task<void> game_bot::move(DIRECTION direction, int step, const fb::model:
     co_await this->thread()->sleep(delay);
 }
 
-async::task<std::shared_ptr<game_bot>>
-game_bot::map_move(std::string_view map_name, uint16_t x, uint16_t y, std::chrono::milliseconds timeout)
+async::task<std::shared_ptr<game_bot>> game_bot::map_move(std::string_view map_name, uint16_t x, uint16_t y, std::chrono::milliseconds timeout)
 {
     auto self         = this->shared_from_this_as<game_bot>();
     auto map_name_str = std::string(map_name);
@@ -724,8 +722,7 @@ game_bot::map_move(std::string_view map_name, uint16_t x, uint16_t y, std::chron
     {
         co_return self;
     }
-    else if (this->_map == map->id && this->_position == fb::model::point<uint16_t>{x, y} &&
-             this->_instance_slot.has_value() == false)
+    else if (this->_map == map->id && this->_position == fb::model::point<uint16_t>{x, y} && this->_instance_slot.has_value() == false)
     {
         co_return self;
     }
@@ -757,8 +754,7 @@ game_bot::map_move(std::string_view map_name, uint16_t x, uint16_t y, std::chron
     co_return moved;
 }
 
-async::task<std::shared_ptr<game_bot>>
-game_bot::map_move(std::string_view map_name, uint16_t x, uint16_t y, uint32_t slot, std::chrono::milliseconds timeout)
+async::task<std::shared_ptr<game_bot>> game_bot::map_move(std::string_view map_name, uint16_t x, uint16_t y, uint32_t slot, std::chrono::milliseconds timeout)
 {
     auto self         = this->shared_from_this_as<game_bot>();
     auto map_name_str = std::string(map_name);
@@ -829,8 +825,7 @@ async::task<void> game_bot::change_level(uint8_t level, std::chrono::millisecond
         timeout);
 }
 
-async::task<void>
-game_bot::change_stats(uint8_t str, uint8_t dex, uint8_t intelligence, std::chrono::milliseconds timeout)
+async::task<void> game_bot::change_stats(uint8_t str, uint8_t dex, uint8_t intelligence, std::chrono::milliseconds timeout)
 {
     if (this->_strength == str && this->_dexterity == dex && this->_intelligence == intelligence)
         co_return;
@@ -975,10 +970,7 @@ async::task<void> game_bot::direction(DIRECTION direction, std::chrono::millisec
     }
     catch (const std::exception& e)
     {
-        fb::logger::warn("bot direction failed: bot_id={} direction={} error={}",
-                         this->id,
-                         enum_tostring(direction),
-                         e.what());
+        fb::logger::warn("bot direction failed: bot_id={} direction={} error={}", this->id, enum_tostring(direction), e.what());
     }
 }
 
@@ -1106,8 +1098,7 @@ void game_bot::record_dialog(const integration::dialog_ext_bot& dialog)
     this->notice("dialog");
 }
 
-uint32_t game_bot::last_dialog(std::optional<integration::dialog_bot>&     dialog,
-                               std::optional<integration::dialog_ext_bot>& dialog_ext) const
+uint32_t game_bot::last_dialog(std::optional<integration::dialog_bot>& dialog, std::optional<integration::dialog_ext_bot>& dialog_ext) const
 {
     auto lock  = std::lock_guard(this->_record_mutex);
     dialog     = this->_last_dialog;
@@ -1276,8 +1267,7 @@ async::task<bool> game_bot::unequip(EQUIPMENT_PARTS parts, std::chrono::millisec
 {
     try
     {
-        std::ignore =
-            co_await this->request<game_resp::item_update>(*this->make<game_reqs::item_inactive>(parts), timeout);
+        std::ignore = co_await this->request<game_resp::item_update>(*this->make<game_reqs::item_inactive>(parts), timeout);
 
         co_return true;
     }
@@ -1300,8 +1290,7 @@ async::task<void> game_bot::change_class(std::string_view class_name, std::chron
     co_return;
 }
 
-async::task<spawned_monster_info>
-game_bot::spawn_monster(std::string_view monster_name, uint16_t x, uint16_t y, std::chrono::milliseconds timeout)
+async::task<spawned_monster_info> game_bot::spawn_monster(std::string_view monster_name, uint16_t x, uint16_t y, std::chrono::milliseconds timeout)
 {
     auto monster_name_str = std::string(monster_name);
     auto expected_look    = table::mob->name2mob(monster_name_str)->look;
@@ -1323,15 +1312,11 @@ game_bot::spawn_monster(std::string_view monster_name, uint16_t x, uint16_t y, s
             throw std::runtime_error(std::format("Failed to spawn monster {} at ({}, {})", monster_name_str, x, y));
 
         auto& mob = resp.objects_data.front();
-        return spawned_monster_info{.oid      = mob.oid,
-                                    .position = fb::model::point<uint16_t>(mob.x, mob.y),
-                                    .look     = mob.look};
+        return spawned_monster_info{.oid = mob.oid, .position = fb::model::point<uint16_t>(mob.x, mob.y), .look = mob.look};
     });
 }
 
-async::task<void> game_bot::spawn_monsters_bulk(std::string_view          monster_name,
-                                                uint8_t                   range,
-                                                std::chrono::milliseconds timeout)
+async::task<void> game_bot::spawn_monsters_bulk(std::string_view monster_name, uint8_t range, std::chrono::milliseconds timeout)
 {
     auto monster_name_str = std::string(monster_name);
     auto expected_look    = table::mob->name2mob(monster_name_str)->look;
@@ -1351,10 +1336,9 @@ async::task<void> game_bot::spawn_monsters_bulk(std::string_view          monste
         timeout);
 }
 
-async::task<std::vector<spawned_monster_info>>
-game_bot::spawn_monsters_relative(std::string_view                        monster_name,
-                                  const std::vector<std::pair<int, int>>& relative_positions,
-                                  std::chrono::milliseconds               timeout)
+async::task<std::vector<spawned_monster_info>> game_bot::spawn_monsters_relative(std::string_view                        monster_name,
+                                                                                 const std::vector<std::pair<int, int>>& relative_positions,
+                                                                                 std::chrono::milliseconds               timeout)
 {
     auto monster_name_str = std::string(monster_name);
     auto expected_look    = table::mob->name2mob(monster_name_str)->look;
@@ -1369,8 +1353,7 @@ game_bot::spawn_monsters_relative(std::string_view                        monste
         auto monster_y = caster_pos.y + rel_y;
 
         auto spawn_response = co_await this->request<game_resp::update>(
-            *this->make<game_reqs::chat>(false,
-                                         std::format("/몬스터생성 {} {} {}", monster_name_str, monster_x, monster_y)),
+            *this->make<game_reqs::chat>(false, std::format("/몬스터생성 {} {} {}", monster_name_str, monster_x, monster_y)),
             [expected_look, expected_color, monster_x, monster_y](auto& resp) -> bool {
                 if (resp.objects_data.empty())
                     return false;
@@ -1391,23 +1374,17 @@ game_bot::spawn_monsters_relative(std::string_view                        monste
 
         spawned_monsters.push_back(this->visit<game_resp::update>(*spawn_response, [&](const auto& resp) {
             if (resp.objects_data.empty())
-                throw std::runtime_error(
-                    std::format("Failed to spawn monster {} at ({}, {})", monster_name, monster_x, monster_y));
+                throw std::runtime_error(std::format("Failed to spawn monster {} at ({}, {})", monster_name, monster_x, monster_y));
 
             auto& mob = resp.objects_data.front();
-            return spawned_monster_info{.oid      = mob.oid,
-                                        .position = fb::model::point<uint16_t>(mob.x, mob.y),
-                                        .look     = mob.look};
+            return spawned_monster_info{.oid = mob.oid, .position = fb::model::point<uint16_t>(mob.x, mob.y), .look = mob.look};
         }));
     }
 
     co_return spawned_monsters;
 }
 
-async::task<spawned_monster_info> game_bot::spawn_monster_relative(std::string_view          monster_name,
-                                                                   int                       relative_x,
-                                                                   int                       relative_y,
-                                                                   std::chrono::milliseconds timeout)
+async::task<spawned_monster_info> game_bot::spawn_monster_relative(std::string_view monster_name, int relative_x, int relative_y, std::chrono::milliseconds timeout)
 {
     auto monster_name_str = std::string(monster_name);
     auto expected_look    = table::mob->name2mob(monster_name_str)->look;
@@ -1418,8 +1395,7 @@ async::task<spawned_monster_info> game_bot::spawn_monster_relative(std::string_v
     auto monster_y  = caster_pos.y + relative_y;
 
     auto spawn_response = co_await this->request<game_resp::update>(
-        *this->make<game_reqs::chat>(false,
-                                     std::format("/몬스터생성 {} {} {}", monster_name_str, monster_x, monster_y)),
+        *this->make<game_reqs::chat>(false, std::format("/몬스터생성 {} {} {}", monster_name_str, monster_x, monster_y)),
         [expected_look, expected_color, monster_x, monster_y](auto& resp) -> bool {
             if (resp.objects_data.empty())
                 return false;
@@ -1440,15 +1416,10 @@ async::task<spawned_monster_info> game_bot::spawn_monster_relative(std::string_v
 
     co_return this->visit<game_resp::update>(*spawn_response, [&](const auto& resp) {
         if (resp.objects_data.empty())
-            throw std::runtime_error(std::format("Failed to spawn monster {} at relative position ({}, {})",
-                                                 monster_name,
-                                                 relative_x,
-                                                 relative_y));
+            throw std::runtime_error(std::format("Failed to spawn monster {} at relative position ({}, {})", monster_name, relative_x, relative_y));
 
         auto& mob = resp.objects_data.front();
-        return spawned_monster_info{.oid      = mob.oid,
-                                    .position = fb::model::point<uint16_t>(mob.x, mob.y),
-                                    .look     = mob.look};
+        return spawned_monster_info{.oid = mob.oid, .position = fb::model::point<uint16_t>(mob.x, mob.y), .look = mob.look};
     });
 }
 
@@ -1459,16 +1430,12 @@ async::task<bool> game_bot::set_max_hp_mp(int max_hp, int max_mp, std::chrono::m
 
     if (static_cast<uint32_t>(max_hp) != this->_base_hp)
     {
-        std::ignore = co_await this->request<game_resp::update_internal>(
-            *this->make<game_reqs::chat>(false, std::format("/체력바꾸기 {}", max_hp)),
-            timeout);
+        std::ignore = co_await this->request<game_resp::update_internal>(*this->make<game_reqs::chat>(false, std::format("/체력바꾸기 {}", max_hp)), timeout);
     }
 
     if (static_cast<uint32_t>(max_mp) != this->_base_mp)
     {
-        std::ignore = co_await this->request<game_resp::update_internal>(
-            *this->make<game_reqs::chat>(false, std::format("/마력바꾸기 {}", max_mp)),
-            timeout);
+        std::ignore = co_await this->request<game_resp::update_internal>(*this->make<game_reqs::chat>(false, std::format("/마력바꾸기 {}", max_mp)), timeout);
     }
 
     co_return true;
@@ -1502,24 +1469,16 @@ async::task<bool> game_bot::set_current_hp_mp(int current_hp, int current_mp, st
     co_return true;
 }
 
-async::task<bool> game_bot::setup_bot_stats(int                       max_hp,
-                                            int                       max_mp,
-                                            std::optional<int>        current_hp,
-                                            std::optional<int>        current_mp,
-                                            std::chrono::milliseconds timeout)
+async::task<bool> game_bot::setup_bot_stats(int max_hp, int max_mp, std::optional<int> current_hp, std::optional<int> current_mp, std::chrono::milliseconds timeout)
 {
     if (static_cast<uint32_t>(max_hp) != this->_base_hp)
     {
-        std::ignore = co_await this->request<game_resp::update_internal>(
-            *this->make<game_reqs::chat>(false, std::format("/체력바꾸기 {}", max_hp)),
-            timeout);
+        std::ignore = co_await this->request<game_resp::update_internal>(*this->make<game_reqs::chat>(false, std::format("/체력바꾸기 {}", max_hp)), timeout);
     }
 
     if (static_cast<uint32_t>(max_mp) != this->_base_mp)
     {
-        std::ignore = co_await this->request<game_resp::update_internal>(
-            *this->make<game_reqs::chat>(false, std::format("/마력바꾸기 {}", max_mp)),
-            timeout);
+        std::ignore = co_await this->request<game_resp::update_internal>(*this->make<game_reqs::chat>(false, std::format("/마력바꾸기 {}", max_mp)), timeout);
     }
 
     if (current_hp.has_value() && static_cast<uint32_t>(current_hp.value()) != this->_hp)
@@ -1560,8 +1519,7 @@ async::task<uint8_t> game_bot::learn_spell(std::string_view spell_name, std::chr
     });
 }
 
-async::task<size_t> game_bot::learn_spells(const std::vector<std::string>& spell_names,
-                                           std::chrono::milliseconds       timeout)
+async::task<size_t> game_bot::learn_spells(const std::vector<std::string>& spell_names, std::chrono::milliseconds timeout)
 {
 
     size_t learned_count = 0;
@@ -1646,9 +1604,7 @@ async::task<void> game_bot::fill_inventory(std::string_view name, std::chrono::m
     co_return;
 }
 
-async::task<void> game_bot::move_bot_back_to_position(const fb::model::point<uint16_t>& original_position,
-                                                      std::chrono::milliseconds         interval,
-                                                      std::chrono::milliseconds         timeout)
+async::task<void> game_bot::move_bot_back_to_position(const fb::model::point<uint16_t>& original_position, std::chrono::milliseconds interval, std::chrono::milliseconds timeout)
 {
     auto thread           = this->thread();
     auto current_position = this->position();
@@ -1668,8 +1624,7 @@ async::task<void> game_bot::move_bot_back_to_position(const fb::model::point<uin
     }
 }
 
-async::task<void> game_bot::reverse_condition(const std::vector<fb::model::dsl>& conditions,
-                                              std::chrono::milliseconds          timeout)
+async::task<void> game_bot::reverse_condition(const std::vector<fb::model::dsl>& conditions, std::chrono::milliseconds timeout)
 {
     for (auto& condition : conditions)
     {
@@ -1722,8 +1677,7 @@ async::task<void> game_bot::reverse_condition(const std::vector<fb::model::dsl>&
     }
 }
 
-async::task<void> game_bot::apply_condition(const std::vector<fb::model::dsl>& conditions,
-                                            std::chrono::milliseconds          timeout)
+async::task<void> game_bot::apply_condition(const std::vector<fb::model::dsl>& conditions, std::chrono::milliseconds timeout)
 {
     static auto class_names = std::unordered_map<CLASS, std::unordered_map<uint8_t, std::string>>{
         {CLASS::WARRIOR, {{0, "전사"}, {1, "검객"}, {2, "검제"}, {3, "검황"}, {4, "검성"}}  },
@@ -1873,12 +1827,8 @@ async::task<bool> game_bot::kick_group(std::shared_ptr<game_bot> target, std::ch
 bool game_bot::simple_item::is_equipment(const game_bot_controller& controller) const
 {
     // Equipment types used in tests (from item_test.equipment.cpp)
-    static const auto equipment_types = std::unordered_set<ITEM_TYPE>{ITEM_TYPE::WEAPON,
-                                                                      ITEM_TYPE::ARMOR,
-                                                                      ITEM_TYPE::HELMET,
-                                                                      ITEM_TYPE::RING,
-                                                                      ITEM_TYPE::SHIELD,
-                                                                      ITEM_TYPE::AUXILIARY};
+    static const auto equipment_types =
+        std::unordered_set<ITEM_TYPE>{ITEM_TYPE::WEAPON, ITEM_TYPE::ARMOR, ITEM_TYPE::HELMET, ITEM_TYPE::RING, ITEM_TYPE::SHIELD, ITEM_TYPE::AUXILIARY};
 
     try
     {
@@ -1916,21 +1866,17 @@ std::string game_bot::simple_item::get_equipment_info(const game_bot_controller&
         auto&             model = static_cast<fb::model::equipment&>(*item_model);
 
         sstream << name << std::endl;
-        sstream << "내구성: " << std::to_string(model.durability) << '/' << std::to_string(model.durability) << ' '
-                << std::fixed << std::setprecision(1) << (model.durability / (float)model.durability) * 100 << '%'
-                << std::endl;
+        sstream << "내구성: " << std::to_string(model.durability) << '/' << std::to_string(model.durability) << ' ' << std::fixed << std::setprecision(1)
+                << (model.durability / (float)model.durability) * 100 << '%' << std::endl;
 
         if (item_model->type == ITEM_TYPE::WEAPON)
         {
             auto& weapon_model = static_cast<const fb::model::weapon&>(*item_model);
-            sstream << "파괴력: 　　 S:　" << std::to_string(weapon_model.damage_small.min) << 'm'
-                    << std::to_string(weapon_model.damage_small.max) << std::endl;
-            sstream << "　　　  　 　L:　" << std::to_string(weapon_model.damage_large.min) << 'm'
-                    << std::to_string(weapon_model.damage_large.max) << std::endl;
+            sstream << "파괴력: 　　 S:　" << std::to_string(weapon_model.damage_small.min) << 'm' << std::to_string(weapon_model.damage_small.max) << std::endl;
+            sstream << "　　　  　 　L:　" << std::to_string(weapon_model.damage_large.min) << 'm' << std::to_string(weapon_model.damage_large.max) << std::endl;
         }
 
-        sstream << "무장:   " << std::to_string(model.defensive_physical) << " Hit:  " << std::to_string(model.hit)
-                << " Dam:  " << std::to_string(model.damage);
+        sstream << "무장:   " << std::to_string(model.defensive_physical) << " Hit:  " << std::to_string(model.hit) << " Dam:  " << std::to_string(model.damage);
 
         if (model.base_hp)
             sstream << std::left << std::setw(14) << std::endl << "체력치 상승:" << std::to_string(model.base_hp);
@@ -1939,12 +1885,10 @@ std::string game_bot::simple_item::get_equipment_info(const game_bot_controller&
             sstream << std::left << std::setw(14) << std::endl << "마력치 상승:" << std::to_string(model.base_mp);
 
         if (model.hp_percentage != 0.0f)
-            sstream << std::left << std::setw(14) << std::endl
-                    << "최대체력 퍼센트:" << std::fixed << std::setprecision(1) << model.hp_percentage << '%';
+            sstream << std::left << std::setw(14) << std::endl << "최대체력 퍼센트:" << std::fixed << std::setprecision(1) << model.hp_percentage << '%';
 
         if (model.mp_percentage != 0.0f)
-            sstream << std::left << std::setw(14) << std::endl
-                    << "최대마력 퍼센트:" << std::fixed << std::setprecision(1) << model.mp_percentage << '%';
+            sstream << std::left << std::setw(14) << std::endl << "최대마력 퍼센트:" << std::fixed << std::setprecision(1) << model.mp_percentage << '%';
 
         if (model.strength)
             sstream << std::left << std::setw(14) << std::endl << "힘 상승:" << std::to_string(model.strength);

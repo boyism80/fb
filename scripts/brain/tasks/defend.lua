@@ -33,8 +33,7 @@ end
 
 function M.walled_in(snap)
     local blocked = snap.record.memory.blocked
-    return snap.self.ghost == false and type(blocked) == "table" and blocked.map == snap.world.map and
-        snap.now - blocked.at < (snap.pace.swing or data.swing)
+    return snap.self.ghost == false and type(blocked) == "table" and blocked.map == snap.world.map and snap.now - blocked.at < (snap.pace.swing or data.swing)
 end
 
 function M.barred(snap, query)
@@ -81,9 +80,7 @@ local function backed(snap, query)
     local blow = score.capability(snap, query).blow
     local mine = math.max(blow.adjacent, blow.ranged)
     for _, member in ipairs(party.members(snap)) do
-        if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and
-            math.abs(member.world.x - snap.world.x) <= data.sight.x and
-            math.abs(member.world.y - snap.world.y) <= data.sight.y then
+        if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and math.abs(member.world.x - snap.world.x) <= data.sight.x and math.abs(member.world.y - snap.world.y) <= data.sight.y then
             local theirs = score.capability(member, query).blow
             if math.max(theirs.adjacent, theirs.ranged) > mine then
                 return true
@@ -150,10 +147,9 @@ end
 function M.strike_back(snap, query)
     local found = battle.target(snap, query, function(mob)
         local beside = math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) <= 1
-        return battle.attacking(snap, mob) and battle.struck(snap, mob) and
-            (beside or escort.tethered(snap, query, mob.x, mob.y, function()
-                return field.walking(snap, query, mob)
-            end))
+        return battle.attacking(snap, mob) and battle.struck(snap, mob) and (beside or escort.tethered(snap, query, mob.x, mob.y, function()
+            return field.walking(snap, query, mob)
+        end))
     end)
     local afar  = found ~= nil and found.distance > 1 and found.choice.approach ~= true and found.choice.value < 0
     local gate  = afar and barring(snap, query) or nil
@@ -161,8 +157,7 @@ function M.strike_back(snap, query)
         local left  = (found.mob.hp or 0) * (found.mob.ratio or 1)
         local dealt = found.choice.damage or 0
         local blows = dealt > 0 and left / dealt * found.choice.time or math.huge
-        local close = combat.outcome(snap, query, gate.mob).time + (snap.pace.step or data.walk) +
-            combat.outcome(snap, query, found.mob).time
+        local close = combat.outcome(snap, query, gate.mob).time + (snap.pace.step or data.walk) + combat.outcome(snap, query, found.mob).time
         if close < blows then
             return battle.propose(gate)
         end

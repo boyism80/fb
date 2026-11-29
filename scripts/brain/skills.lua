@@ -38,8 +38,7 @@ end
 local SKILLS = {
     [ACTION.MOVE]   = function(brain, bot, action)
         local arrived, event = travel.go(brain, bot, action.dest)
-        if arrived == false and action.dest.mob ~= nil and event ~= nil and
-            (event.type == "BLOCKED" or event.type == "NO_ROUTE" or travel.barred(brain, bot, event)) then
+        if arrived == false and action.dest.mob ~= nil and event ~= nil and (event.type == "BLOCKED" or event.type == "NO_ROUTE" or travel.barred(brain, bot, event)) then
             local visible = {}
             for _, mob in ipairs(brain:mobs(bot)) do
                 visible[tostring(mob.oid)] = mob
@@ -54,8 +53,7 @@ local SKILLS = {
         if event.type == "KILLED" then
             log("debug", string.format("[brain:kill] bot=%s key=%s", bot:name(), tostring(action.key)))
         end
-        return event.type == "KILLED" or event.type == "UNREACHABLE" or event.type == "OCCUPIED" or
-            battle.going(event.type), event.type
+        return event.type == "KILLED" or event.type == "UNREACHABLE" or event.type == "OCCUPIED" or battle.going(event.type), event.type
     end,
     [ACTION.TALK]   = function(brain, bot, action)
         local npc = action.npc ~= nil and brain:npc(bot, action.npc) or nil
@@ -272,11 +270,19 @@ function M.run(brain, bot, action)
             end
             local from = bot:position()
             log("debug",
-                "[brain:kite] bot=" .. bot:name() .. " step from=" .. tostring(from[1]) .. "," .. tostring(from[2]) ..
-                " to=" .. tostring(action.after.dest.x) .. "," .. tostring(action.after.dest.y) .. " mob=" ..
+                "[brain:kite] bot=" ..
+                bot:name() ..
+                " step from=" ..
+                tostring(from[1]) ..
+                "," ..
+                tostring(from[2]) ..
+                " to=" ..
+                tostring(action.after.dest.x) ..
+                "," ..
+                tostring(action.after.dest.y) ..
+                " mob=" ..
                 tostring(action.after.oid) ..
-                " expect=" .. table.concat(action.after.expect or {}, ",") .. " covers=[" ..
-                tostring(action.after.covers) .. "] mobs=" .. table.concat(seen, " "))
+                " expect=" .. table.concat(action.after.expect or {}, ",") .. " covers=[" .. tostring(action.after.covers) .. "] mobs=" .. table.concat(seen, " "))
         end)
         if alive and travel.go(brain, bot, action.after.dest) then
             brain:remember(bot, "kite", {
@@ -297,10 +303,16 @@ function M.run(brain, bot, action)
                 end
             end
             local here = bot:position()
-            log("debug", "[brain:kite] bot=" .. bot:name() .. " waited out at=" .. tostring(here[1]) .. "," ..
-                tostring(here[2]) .. " mob=" .. tostring(action.arm.oid) .. " expect=" ..
-                table.concat(action.arm.expect or {}, ",") .. " covers=[" .. tostring(action.arm.covers) .. "] mobs=" ..
-                table.concat(seen, " "))
+            log("debug",
+                "[brain:kite] bot=" ..
+                bot:name() ..
+                " waited out at=" ..
+                tostring(here[1]) ..
+                "," ..
+                tostring(here[2]) ..
+                " mob=" ..
+                tostring(action.arm.oid) ..
+                " expect=" .. table.concat(action.arm.expect or {}, ",") .. " covers=[" .. tostring(action.arm.covers) .. "] mobs=" .. table.concat(seen, " "))
         end)
         brain:remember(bot, "kite", {
             map = bot:map(),

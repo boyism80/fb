@@ -282,8 +282,7 @@ bool utf8_first_codepoint(std::string_view u8, char32_t& out)
         if ((b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80 || (b3 & 0xC0) != 0x80)
             return false;
 
-        out = (static_cast<char32_t>(b0 & 0x07) << 18) | (static_cast<char32_t>(b1 & 0x3F) << 12) |
-              (static_cast<char32_t>(b2 & 0x3F) << 6) | (b3 & 0x3F);
+        out = (static_cast<char32_t>(b0 & 0x07) << 18) | (static_cast<char32_t>(b1 & 0x3F) << 12) | (static_cast<char32_t>(b2 & 0x3F) << 6) | (b3 & 0x3F);
         return true;
     }
 
@@ -297,8 +296,7 @@ bool codepoint_is_hangul_syllable(char32_t c)
 
 bool codepoint_is_hangul_jamo(char32_t c)
 {
-    return (c >= 0x1100 && c <= 0x11FF) || (c >= 0x3131 && c <= 0x318E) || (c >= 0xA960 && c <= 0xA97F) ||
-           (c >= 0xD7B0 && c <= 0xD7FF);
+    return (c >= 0x1100 && c <= 0x11FF) || (c >= 0x3131 && c <= 0x318E) || (c >= 0xA960 && c <= 0xA97F) || (c >= 0xD7B0 && c <= 0xD7FF);
 }
 
 bool cp949_pair_to_codepoint(uint8_t lead, uint8_t trail, char32_t& out)
@@ -413,8 +411,7 @@ std::string fb::delirious(std::string_view message)
             out.push_back(static_cast<char>(lead));
             out.push_back(static_cast<char>(trail));
         }
-        else if (choice == 1 && lead >= 0xA1 && lead <= 0xFE && trail >= 0xA1 && trail <= 0xFE &&
-                 is_hangul_syllable_bytes(trail, lead))
+        else if (choice == 1 && lead >= 0xA1 && lead <= 0xFE && trail >= 0xA1 && trail <= 0xFE && is_hangul_syllable_bytes(trail, lead))
         {
             // Byte-swap only when swapped KS cell decodes to a Hangul syllable
             out.push_back(static_cast<char>(trail));

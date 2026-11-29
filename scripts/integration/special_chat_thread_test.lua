@@ -21,8 +21,7 @@ test_suite({
 
     should_skip = function(_ctx)
         if localhost() then
-            log(
-                "debug",
+            log("debug",
                 "Special chat thread test skipped on local host (the destination map runs on another game server)"
             )
             return true
@@ -51,8 +50,7 @@ test_suite({
             a:send(protocol.whisper("!", "special chat thread test"))
             ctx:sleep(300)
             if
-                script_step.run_script(
-                    a,
+                script_step.run_script(a,
                     "test/integration",
                     "move_to_map",
                     "special_chat_move",

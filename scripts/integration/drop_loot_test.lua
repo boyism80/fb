@@ -45,8 +45,7 @@ test_suite {
                 bot1:drop_item(i, true)
             end
 
-            bot1:request(
-                resp.update_internal,
+            bot1:request(resp.update_internal,
                 protocol.item_drop_money(50000),
                 function(packet)
                     return packet.ch_money == 0
@@ -62,15 +61,13 @@ test_suite {
                 return false
             end
 
-            bot1:request(
-                resp.item_update,
+            bot1:request(resp.item_update,
                 protocol.loot(false),
                 function(packet)
                     return string.find(packet.name, "도토리", 1, true) ~= nil and packet.count == 200
                 end)
 
-            bot1:request(
-                resp.item_update,
+            bot1:request(resp.item_update,
                 protocol.loot(true),
                 function(packet)
                     return packet.index == 4
@@ -94,8 +91,7 @@ test_suite {
             bot1:drop_item(0, false)
             bot1:create_item("목도", 1)
 
-            bot1:request(
-                resp.message,
+            bot1:request(resp.message,
                 protocol.loot(false),
                 function(packet)
                     return string.find(packet.text, MESSAGE_ITEM_FULL, 1, true) ~= nil
@@ -113,8 +109,7 @@ test_suite {
             bot1:drop_item(dotori_slot, true)
             bot1:create_item("도토리", 2)
 
-            bot1:request(
-                resp.message,
+            bot1:request(resp.message,
                 protocol.loot(false),
                 function(packet)
                     return string.find(packet.text, MESSAGE_ITEM_FULL, 1, true) ~= nil
@@ -136,8 +131,7 @@ test_suite {
             bot1:drop_money(2)
             bot1:money(0xFFFFFFFE)
 
-            bot1:request(
-                resp.update_internal,
+            bot1:request(resp.update_internal,
                 protocol.loot(false),
                 function(packet)
                     return packet.ch_money == ENCODED_PAST_U32
@@ -160,8 +154,7 @@ test_suite {
                 return false
             end
 
-            bot1:request(
-                resp.item_update,
+            bot1:request(resp.item_update,
                 protocol.loot(false),
                 function(packet)
                     return string.find(packet.name, "잔가지", 1, true) ~= nil and packet.count == 500
@@ -200,16 +193,14 @@ test_suite {
             bot2:create_item("목검", 1)
 
             local mokdo_slot = bot2:item_slot("목도")
-            bot2:request(
-                resp.message,
+            bot2:request(resp.message,
                 protocol.item_active(mokdo_slot),
                 function(packet)
                     return string.find(packet.text, "w:무기  :", 1, true) == 1
                 end)
 
             local pos = bot2:position()
-            bot1:request(
-                resp.show,
+            bot1:request(resp.show,
                 protocol.spell_cast("TARGET", hell_slot, "", bot2:oid(), pos),
                 function(packet)
                     return packet.oid == bot2:oid() and packet.state == "GHOST"
@@ -223,8 +214,7 @@ test_suite {
             bot2:move("RIGHT")
             bot1:move("RIGHT")
 
-            bot1:request(
-                resp.message,
+            bot1:request(resp.message,
                 protocol.loot(false),
                 function(packet)
                     return string.find(packet.text, MESSAGE_ITEM_DEATH_PENALTY_WARMTH, 1, true) ~= nil
@@ -266,16 +256,14 @@ test_suite {
             victim:create_item(UNTRADEABLE_DROP_WEAPON, 1)
 
             local weapon_slot = victim:item_slot(UNTRADEABLE_DROP_WEAPON)
-            victim:request(
-                resp.message,
+            victim:request(resp.message,
                 protocol.item_active(weapon_slot),
                 function(packet)
                     return string.find(packet.text, "w:무기  :", 1, true) == 1
                 end)
 
             local pos = victim:position()
-            local killed = attacker:request(
-                resp.show,
+            local killed = attacker:request(resp.show,
                 protocol.spell_cast("TARGET", hell_slot, "", victim:oid(), pos),
                 function(packet)
                     return packet.oid == victim:oid() and packet.state == "GHOST"

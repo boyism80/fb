@@ -18,11 +18,7 @@
 using namespace fb::game;
 using namespace fb::protocol::internal::request;
 
-group::group(server&                         server,
-             uint64_t                        id,
-             std::string_view                master,
-             const std::vector<std::string>& members,
-             uint64_t                        revision) :
+group::group(server& server, uint64_t id, std::string_view master, const std::vector<std::string>& members, uint64_t revision) :
     _server(server),
     _id(id),
     _master(std::string(master)),

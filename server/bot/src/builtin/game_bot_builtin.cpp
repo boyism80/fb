@@ -564,8 +564,7 @@ int builtin::game_bot::builtin_item_base_price(lua_State* L)
 
     auto                           name = lua->tostring(2);
     fb::bot::game_bot::simple_item item(name, 0);
-    lua->pushinteger(
-        static_cast<lua_Integer>(item.get_price(static_cast<fb::bot::game_bot_controller&>(bot->controller))));
+    lua->pushinteger(static_cast<lua_Integer>(item.get_price(static_cast<fb::bot::game_bot_controller&>(bot->controller))));
     return 1;
 }
 
@@ -956,9 +955,8 @@ int builtin::game_bot::builtin_request(lua_State* L)
     auto version = bot->client_version();
     auto result  = std::make_shared<std::shared_ptr<fb::protocol::header>>();
 
-    auto builder = lua->new_co_builder();
-    builder.yield =
-        [lua, bot_ptr, version, response_entry, request, validator_ref, timeout, result]() -> async::task<void> {
+    auto builder  = lua->new_co_builder();
+    builder.yield = [lua, bot_ptr, version, response_entry, request, validator_ref, timeout, result]() -> async::task<void> {
         auto* L_state = static_cast<lua_State*>(*lua);
 
         if (bot_ptr == nullptr)
@@ -998,14 +996,7 @@ int builtin::game_bot::builtin_request(lua_State* L)
 
         try
         {
-            *result = co_await bot_ptr->request_by_opcode(bot_ptr,
-                                                          response_entry->opcode,
-                                                          request.get(),
-                                                          condition,
-                                                          timeout,
-                                                          true,
-                                                          true,
-                                                          std::move(clone));
+            *result = co_await bot_ptr->request_by_opcode(bot_ptr, response_entry->opcode, request.get(), condition, timeout, true, true, std::move(clone));
         }
         catch (...)
         {
@@ -1046,8 +1037,7 @@ int builtin::game_bot::builtin_request_on(lua_State* L)
         request = lua_protocol::to_request(L, 4, sender->client_version());
 
     if (lua->argc() < 5 || lua->is_function(5) == false)
-        return luaL_error(L,
-                          "request_on(target, response, packet|nil, validator) requires a function as fourth argument");
+        return luaL_error(L, "request_on(target, response, packet|nil, validator) requires a function as fourth argument");
 
     if (auto* message = unified_response_opcode_error(response_entry->opcode))
         return luaL_error(L, "%s", message);
@@ -1064,10 +1054,8 @@ int builtin::game_bot::builtin_request_on(lua_State* L)
     auto listener_version = listener->client_version();
     auto result           = std::make_shared<std::shared_ptr<fb::protocol::header>>();
 
-    auto builder = lua->new_co_builder();
-    builder.yield =
-        [lua, sender_ptr, listener_ptr, listener_version, response_entry, request, validator_ref, timeout, result]()
-        -> async::task<void> {
+    auto builder  = lua->new_co_builder();
+    builder.yield = [lua, sender_ptr, listener_ptr, listener_version, response_entry, request, validator_ref, timeout, result]() -> async::task<void> {
         auto* L_state = static_cast<lua_State*>(*lua);
 
         if (sender_ptr == nullptr || listener_ptr == nullptr)
@@ -1076,8 +1064,7 @@ int builtin::game_bot::builtin_request_on(lua_State* L)
             co_return;
         }
 
-        auto condition =
-            [lua, validator_ref, response_entry, listener_version](const fb::protocol::header& header) -> bool {
+        auto condition = [lua, validator_ref, response_entry, listener_version](const fb::protocol::header& header) -> bool {
             auto* L_state = static_cast<lua_State*>(*lua);
             auto* lua_ctx = fb::lua::get(L_state);
             if (lua_ctx == nullptr)
@@ -1108,14 +1095,7 @@ int builtin::game_bot::builtin_request_on(lua_State* L)
 
         try
         {
-            *result = co_await sender_ptr->request_by_opcode(listener_ptr,
-                                                             response_entry->opcode,
-                                                             request.get(),
-                                                             condition,
-                                                             timeout,
-                                                             true,
-                                                             true,
-                                                             std::move(clone));
+            *result = co_await sender_ptr->request_by_opcode(listener_ptr, response_entry->opcode, request.get(), condition, timeout, true, true, std::move(clone));
         }
         catch (...)
         {
@@ -1259,9 +1239,7 @@ int builtin::game_bot::builtin_map_move(lua_State* L)
     if (lua_gettop(L) >= 5 && lua_isnil(L, 5) == false)
         slot = require_integer<uint32_t>(L, lua, 5);
 
-    auto weak_slot = fb::lua::luable::is_weak_userdata(*lua, 1)
-                         ? static_cast<std::weak_ptr<fb::lua::luable>*>(lua_touserdata(*lua, 1))
-                         : nullptr;
+    auto weak_slot = fb::lua::luable::is_weak_userdata(*lua, 1) ? static_cast<std::weak_ptr<fb::lua::luable>*>(lua_touserdata(*lua, 1)) : nullptr;
     auto result    = std::make_shared<std::shared_ptr<fb::bot::game_bot>>();
 
     auto builder  = lua->new_co_builder();
@@ -1624,8 +1602,7 @@ int builtin::game_bot::builtin_setup_bot_stats(lua_State* L)
     builder.yield = [bot_ptr, max_hp, max_mp, current_hp, current_mp, result]() -> async::task<void> {
         if (bot_ptr == nullptr)
             co_return;
-        *result =
-            co_await bot_ptr->setup_bot_stats(max_hp, max_mp, current_hp, current_mp, INTEGRATION_DEFAULT_TIMEOUT);
+        *result = co_await bot_ptr->setup_bot_stats(max_hp, max_mp, current_hp, current_mp, INTEGRATION_DEFAULT_TIMEOUT);
     };
     builder.resume = [lua, result]() -> async::task<int> {
         lua->pushboolean(*result);
@@ -1845,9 +1822,7 @@ int builtin::game_bot::builtin_move_back(lua_State* L)
     builder.yield = [bot_ptr, point, interval]() -> async::task<void> {
         if (bot_ptr == nullptr)
             co_return;
-        co_await bot_ptr->move_bot_back_to_position(point,
-                                                    std::chrono::milliseconds(interval),
-                                                    INTEGRATION_DEFAULT_TIMEOUT);
+        co_await bot_ptr->move_bot_back_to_position(point, std::chrono::milliseconds(interval), INTEGRATION_DEFAULT_TIMEOUT);
     };
     builder.resume = []() -> async::task<int> {
         co_return 0;

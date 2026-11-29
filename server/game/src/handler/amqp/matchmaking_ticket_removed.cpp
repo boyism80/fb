@@ -19,21 +19,20 @@ async::task<void> matchmaking_ticket_removed::handle(const fb::protocol::matchma
 
     for (auto& member : message.members)
     {
-        this->server.characters.address(member.character_id)
-            .post([match_type, ticket_id](character& ch) -> async::task<void> {
-                // The member already dropped or replaced this ticket on its own.
-                if (ch.matchmaker.on_ticket_removed(ticket_id) == false)
-                    co_return;
+        this->server.characters.address(member.character_id).post([match_type, ticket_id](character& ch) -> async::task<void> {
+            // The member already dropped or replaced this ticket on its own.
+            if (ch.matchmaker.on_ticket_removed(ticket_id) == false)
+                co_return;
 
-                auto lua = ch.server.lua.open("scripts/interaction.lua", "on_matchmaking_dequeue");
-                if (lua)
-                {
-                    lua->pushobject(ch);
-                    lua->pushinteger(match_type);
-                    lua->pushinteger(static_cast<lua_Integer>(ticket_id));
-                    std::ignore = co_await lua->call(3);
-                }
-            });
+            auto lua = ch.server.lua.open("scripts/interaction.lua", "on_matchmaking_dequeue");
+            if (lua)
+            {
+                lua->pushobject(ch);
+                lua->pushinteger(match_type);
+                lua->pushinteger(static_cast<lua_Integer>(ticket_id));
+                std::ignore = co_await lua->call(3);
+            }
+        });
     }
 
     co_return;

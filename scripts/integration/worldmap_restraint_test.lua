@@ -28,8 +28,7 @@ test_suite {
         function(ctx)
             local bot = ctx:bot(0)
             for _, kind in ipairs(KINDS) do
-                local worlds = bot:request(
-                    resp.map_worlds,
+                local worlds = bot:request(resp.map_worlds,
                     protocol.chat(false, "/월드맵 국내성"),
                     function()
                         return true
@@ -43,8 +42,7 @@ test_suite {
                 end
 
                 local map = bot:map()
-                local position = bot:request(
-                    resp.position,
+                local position = bot:request(resp.position,
                     protocol.map_world(0, 1, 0),
                     function()
                         return true

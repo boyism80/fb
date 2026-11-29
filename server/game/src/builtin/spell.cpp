@@ -26,9 +26,9 @@ int builtin::spell::builtin_model(lua_State* L)
         return 0;
 
     auto model_ptr = std::make_shared<const fb::model::spell*>();
-    auto owner    = lua->executor.actors.address(const_cast<life&>(spell->owner).shared_from_this_as<fb::game::life>());
-    auto builder  = lua->new_co_builder(owner);
-    builder.yield = [=](fb::game::life&) -> async::task<void> {
+    auto owner     = lua->executor.actors.address(const_cast<life&>(spell->owner).shared_from_this_as<fb::game::life>());
+    auto builder   = lua->new_co_builder(owner);
+    builder.yield  = [=](fb::game::life&) -> async::task<void> {
         *model_ptr = &spell->model();
         co_return;
     };

@@ -72,8 +72,7 @@ local function do_sub8_turnin(me, npc)
     if b == DIALOG_RESULT.QUIT then
         return false
     end
-    local code = me:exchange(
-        { ['item'] = { ["두목의증표"] = 1 } },
+    local code = me:exchange({ ['item'] = { ["두목의증표"] = 1 } },
         { ['item'] = { ["사각방패"] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

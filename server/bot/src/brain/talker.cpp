@@ -19,9 +19,7 @@ namespace game_resp = fb::protocol::game::response;
 constexpr auto TALK_TIMEOUT = 3s;
 constexpr auto DIALOG_CLOSE = uint32_t{0xFFFFFFFD};
 
-async::task<brain::event> brain::talk(std::shared_ptr<game_bot>             bot,
-                                      std::shared_ptr<fb::protocol::header> opening,
-                                      std::vector<answer>                   answers)
+async::task<brain::event> brain::talk(std::shared_ptr<game_bot> bot, std::shared_ptr<fb::protocol::header> opening, std::vector<answer> answers)
 {
     using dialog_type     = fb::bot::integration::dialog_type;
     using dialog_ext_type = fb::bot::integration::dialog_ext_type;
@@ -68,11 +66,9 @@ async::task<brain::event> brain::talk(std::shared_ptr<game_bot>             bot,
         auto ext  = std::optional<fb::bot::integration::dialog_ext_bot>{};
         auto seq  = bot->last_dialog(menu, ext);
 
-        auto asked = menu.has_value() && (menu->type == dialog_type::menu || menu->type == dialog_type::menu_no_ext ||
-                                          menu->type == dialog_type::pursuit);
-        auto listed =
-            ext.has_value() && (ext->type == dialog_ext_type::list || ext->type == dialog_ext_type::list_no_msg);
-        auto paged = ext.has_value() && ext->normal_button_next;
+        auto asked  = menu.has_value() && (menu->type == dialog_type::menu || menu->type == dialog_type::menu_no_ext || menu->type == dialog_type::pursuit);
+        auto listed = ext.has_value() && (ext->type == dialog_ext_type::list || ext->type == dialog_ext_type::list_no_msg);
+        auto paged  = ext.has_value() && ext->normal_button_next;
 
         if (this->active(bot->id) == false)
         {
@@ -87,27 +83,17 @@ async::task<brain::event> brain::talk(std::shared_ptr<game_bot>             bot,
         else if (asked)
         {
             auto& chosen = answers[index++];
-            auto  type =
-                menu->type == dialog_type::pursuit ? fb::game::dialog::type::PURSUIT : fb::game::dialog::type::MENU;
-            bot->send(
-                *bot->make<game_reqs::dialog>(type, uint8_t{0}, std::string{}, chosen.index, uint16_t{0}, chosen.name));
+            auto  type   = menu->type == dialog_type::pursuit ? fb::game::dialog::type::PURSUIT : fb::game::dialog::type::MENU;
+            bot->send(*bot->make<game_reqs::dialog>(type, uint8_t{0}, std::string{}, chosen.index, uint16_t{0}, chosen.name));
         }
         else if (listed)
         {
             auto& chosen = answers[index++];
-            bot->send(*bot->make<game_reqs::dialog_list>(list_type::LIST,
-                                                         uint8_t{0},
-                                                         std::string{},
-                                                         chosen.index,
-                                                         DIALOG_RESULT::NEXT));
+            bot->send(*bot->make<game_reqs::dialog_list>(list_type::LIST, uint8_t{0}, std::string{}, chosen.index, DIALOG_RESULT::NEXT));
         }
         else if (paged)
         {
-            bot->send(*bot->make<game_reqs::dialog_list>(list_type::TEXT,
-                                                         static_cast<uint8_t>(DIALOG_RESULT::NEXT),
-                                                         std::string{},
-                                                         uint16_t{0},
-                                                         DIALOG_RESULT::NEXT));
+            bot->send(*bot->make<game_reqs::dialog_list>(list_type::TEXT, static_cast<uint8_t>(DIALOG_RESULT::NEXT), std::string{}, uint16_t{0}, DIALOG_RESULT::NEXT));
         }
         else
         {
@@ -124,11 +110,7 @@ async::task<brain::event> brain::talk(std::shared_ptr<game_bot>             bot,
             break;
     }
 
-    bot->send(*bot->make<game_reqs::dialog_list>(list_type::TEXT,
-                                                 static_cast<uint8_t>(DIALOG_RESULT::QUIT),
-                                                 std::string{},
-                                                 uint16_t{0},
-                                                 DIALOG_RESULT::QUIT));
+    bot->send(*bot->make<game_reqs::dialog_list>(list_type::TEXT, static_cast<uint8_t>(DIALOG_RESULT::QUIT), std::string{}, uint16_t{0}, DIALOG_RESULT::QUIT));
     bot->send(*bot->make<game_reqs::click>(DIALOG_CLOSE));
     co_await settle();
     this->close(*bot);

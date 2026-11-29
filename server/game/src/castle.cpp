@@ -9,9 +9,7 @@
 using namespace fb::game;
 using namespace std::chrono_literals;
 
-castle::castle(server&                             server,
-               fb::model::enum_value::DIVINE_BEAST divine_beast,
-               const std::optional<uint32_t>&      owner_clan_id) :
+castle::castle(server& server, fb::model::enum_value::DIVINE_BEAST divine_beast, const std::optional<uint32_t>& owner_clan_id) :
     _server(server),
     _divine_beast(divine_beast),
     _owner_clan_id(owner_clan_id),

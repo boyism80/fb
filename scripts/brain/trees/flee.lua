@@ -40,8 +40,7 @@ end
 
 local function can_walk_now(snap)
     local blocked = snap.record.memory.blocked
-    return type(blocked) ~= "table" or blocked.map ~= snap.world.map or
-        snap.now - blocked.at >= require("brain.policies.combat").cast(snap)
+    return type(blocked) ~= "table" or blocked.map ~= snap.world.map or snap.now - blocked.at >= require("brain.policies.combat").cast(snap)
 end
 
 local function fatal_mob(snap, facts)

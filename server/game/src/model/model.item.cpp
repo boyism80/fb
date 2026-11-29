@@ -144,81 +144,52 @@ std::vector<fb::model::item*> fb::model::___item::name2item_prefix(std::string_v
     return result;
 }
 
-std::shared_ptr<fb::game::item> fb::model::item::make(fb::game::server&                  server,
-                                                      uint16_t                           count,
-                                                      std::optional<fb::model::datetime> expire_time) const
+std::shared_ptr<fb::game::item> fb::model::item::make(fb::game::server& server, uint16_t count, std::optional<fb::model::datetime> expire_time) const
 {
-    return server.make<fb::game::item>(*this,
-                                       fb::game::item::initial_params{.count = count, .expire_time = expire_time});
+    return server.make<fb::game::item>(*this, fb::game::item::initial_params{.count = count, .expire_time = expire_time});
 }
 
-std::shared_ptr<fb::game::item> fb::model::cash::make(fb::game::server&                  server,
-                                                      uint16_t                           count,
-                                                      std::optional<fb::model::datetime> expire_time) const
+std::shared_ptr<fb::game::item> fb::model::cash::make(fb::game::server& server, uint16_t count, std::optional<fb::model::datetime> expire_time) const
 {
     return server.make<fb::game::cash>(count);
 }
 
-std::shared_ptr<fb::game::item> fb::model::consume::make(fb::game::server&                  server,
-                                                         uint16_t                           count,
-                                                         std::optional<fb::model::datetime> expire_time) const
+std::shared_ptr<fb::game::item> fb::model::consume::make(fb::game::server& server, uint16_t count, std::optional<fb::model::datetime> expire_time) const
 {
-    return server.make<fb::game::consume>(*this,
-                                          fb::game::item::initial_params{.count = count, .expire_time = expire_time});
+    return server.make<fb::game::consume>(*this, fb::game::item::initial_params{.count = count, .expire_time = expire_time});
 }
 
-std::shared_ptr<fb::game::item> fb::model::pack::make(fb::game::server&                  server,
-                                                      uint16_t                           count,
-                                                      std::optional<fb::model::datetime> expire_time) const
+std::shared_ptr<fb::game::item> fb::model::pack::make(fb::game::server& server, uint16_t count, std::optional<fb::model::datetime> expire_time) const
 {
-    return server.make<fb::game::pack>(*this,
-                                       fb::game::item::initial_params{.count = count, .expire_time = expire_time});
+    return server.make<fb::game::pack>(*this, fb::game::item::initial_params{.count = count, .expire_time = expire_time});
 }
 
-std::shared_ptr<fb::game::item> fb::model::weapon::make(fb::game::server&                  server,
-                                                        uint16_t                           count,
-                                                        std::optional<fb::model::datetime> expire_time) const
+std::shared_ptr<fb::game::item> fb::model::weapon::make(fb::game::server& server, uint16_t count, std::optional<fb::model::datetime> expire_time) const
 {
-    return server.make<fb::game::weapon>(*this,
-                                         fb::game::item::initial_params{.count = count, .expire_time = expire_time});
+    return server.make<fb::game::weapon>(*this, fb::game::item::initial_params{.count = count, .expire_time = expire_time});
 }
 
-std::shared_ptr<fb::game::item> fb::model::armor::make(fb::game::server&                  server,
-                                                       uint16_t                           count,
-                                                       std::optional<fb::model::datetime> expire_time) const
+std::shared_ptr<fb::game::item> fb::model::armor::make(fb::game::server& server, uint16_t count, std::optional<fb::model::datetime> expire_time) const
 {
-    return server.make<fb::game::armor>(*this,
-                                        fb::game::item::initial_params{.count = count, .expire_time = expire_time});
+    return server.make<fb::game::armor>(*this, fb::game::item::initial_params{.count = count, .expire_time = expire_time});
 }
 
-std::shared_ptr<fb::game::item> fb::model::helmet::make(fb::game::server&                  server,
-                                                        uint16_t                           count,
-                                                        std::optional<fb::model::datetime> expire_time) const
+std::shared_ptr<fb::game::item> fb::model::helmet::make(fb::game::server& server, uint16_t count, std::optional<fb::model::datetime> expire_time) const
 {
-    return server.make<fb::game::helmet>(*this,
-                                         fb::game::item::initial_params{.count = count, .expire_time = expire_time});
+    return server.make<fb::game::helmet>(*this, fb::game::item::initial_params{.count = count, .expire_time = expire_time});
 }
 
-std::shared_ptr<fb::game::item> fb::model::shield::make(fb::game::server&                  server,
-                                                        uint16_t                           count,
-                                                        std::optional<fb::model::datetime> expire_time) const
+std::shared_ptr<fb::game::item> fb::model::shield::make(fb::game::server& server, uint16_t count, std::optional<fb::model::datetime> expire_time) const
 {
-    return server.make<fb::game::shield>(*this,
-                                         fb::game::item::initial_params{.count = count, .expire_time = expire_time});
+    return server.make<fb::game::shield>(*this, fb::game::item::initial_params{.count = count, .expire_time = expire_time});
 }
 
-std::shared_ptr<fb::game::item> fb::model::ring::make(fb::game::server&                  server,
-                                                      uint16_t                           count,
-                                                      std::optional<fb::model::datetime> expire_time) const
+std::shared_ptr<fb::game::item> fb::model::ring::make(fb::game::server& server, uint16_t count, std::optional<fb::model::datetime> expire_time) const
 {
-    return server.make<fb::game::ring>(*this,
-                                       fb::game::item::initial_params{.count = count, .expire_time = expire_time});
+    return server.make<fb::game::ring>(*this, fb::game::item::initial_params{.count = count, .expire_time = expire_time});
 }
 
-std::shared_ptr<fb::game::item> fb::model::auxiliary::make(fb::game::server&                  server,
-                                                           uint16_t                           count,
-                                                           std::optional<fb::model::datetime> expire_time) const
+std::shared_ptr<fb::game::item> fb::model::auxiliary::make(fb::game::server& server, uint16_t count, std::optional<fb::model::datetime> expire_time) const
 {
-    return server.make<fb::game::auxiliary>(*this,
-                                            fb::game::item::initial_params{.count = count, .expire_time = expire_time});
+    return server.make<fb::game::auxiliary>(*this, fb::game::item::initial_params{.count = count, .expire_time = expire_time});
 }

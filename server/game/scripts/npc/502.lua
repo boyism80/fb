@@ -41,8 +41,7 @@ local function run_seollal(me, npc)
     end
     if sel == 2 then
         local armor = (me:gender() == GENDER.MALE) and "남자설빔" or "여자설빔"
-        local code = me:exchange(
-            { ['item'] = { ["떡국"] = 1 } },
+        local code = me:exchange({ ['item'] = { ["떡국"] = 1 } },
             { ['item'] = { [armor] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

@@ -102,8 +102,7 @@ return {
                 return
             end
             ::NPC_184_0031::
-            local code = me:exchange(
-                { ['item'] = materials },
+            local code = me:exchange({ ['item'] = materials },
                 { ['item'] = { ['화기삼동충초돈유합'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

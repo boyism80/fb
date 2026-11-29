@@ -21,7 +21,7 @@ async::task<bool> update_move<V>::handle(fb::socket<character>& session, game_re
         co_return true;
 
     auto move_handler = fb::game::handler::protocol::move<V>(this->server);
-    auto moved = co_await move_handler.handle(session, request.direction, request.position, request.walk_queue_slot);
+    auto moved        = co_await move_handler.handle(session, request.direction, request.position, request.walk_queue_slot);
     if (moved == false)
         co_return true;
 

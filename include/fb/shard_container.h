@@ -356,9 +356,7 @@ public:
             // With callback version - callback receives the element before erasure
             // Callback signature: (const T&) -> async::task<void> or void
             using callback_result = decltype(callback(std::declval<const T&>()));
-            using task_type       = std::conditional_t<std::is_same_v<callback_result, async::task<void>>,
-                                                       async::task<void>,
-                                                       async::task<callback_result>>;
+            using task_type       = std::conditional_t<std::is_same_v<callback_result, async::task<void>>, async::task<void>, async::task<callback_result>>;
 
             auto callback_holder = std::make_shared<std::decay_t<Callback>>(std::forward<Callback>(callback));
 
@@ -649,53 +647,47 @@ public:
 
         if constexpr (std::is_same_v<task_type, async::task<void>>)
         {
-            return this->_data.try_async_write(
-                [hash, func_holder, factory_holder](map_type& data) mutable -> async::task<void> {
-                    if (sub_container::needs_factory_insert(data, hash))
+            return this->_data.try_async_write([hash, func_holder, factory_holder](map_type& data) mutable -> async::task<void> {
+                if (sub_container::needs_factory_insert(data, hash))
+                {
+                    if constexpr (std::is_invocable_r_v<T, Factory>)
                     {
-                        if constexpr (std::is_invocable_r_v<T, Factory>)
-                        {
-                            data[hash] = (*factory_holder)();
-                        }
-                        else if constexpr (std::is_invocable_r_v<async::task<T>, Factory>)
-                        {
-                            data[hash] = co_await (*factory_holder)();
-                        }
-                        else
-                        {
-                            static_assert(std::is_invocable_r_v<T, Factory> ||
-                                              std::is_invocable_r_v<async::task<T>, Factory>,
-                                          "Factory must return T or async::task<T>");
-                        }
+                        data[hash] = (*factory_holder)();
                     }
+                    else if constexpr (std::is_invocable_r_v<async::task<T>, Factory>)
+                    {
+                        data[hash] = co_await (*factory_holder)();
+                    }
+                    else
+                    {
+                        static_assert(std::is_invocable_r_v<T, Factory> || std::is_invocable_r_v<async::task<T>, Factory>, "Factory must return T or async::task<T>");
+                    }
+                }
 
-                    co_await (*func_holder)(data.at(hash));
-                });
+                co_await (*func_holder)(data.at(hash));
+            });
         }
         else
         {
-            return this->_data.try_async_write(
-                [hash, func_holder, factory_holder](map_type& data) mutable -> async::task<void> {
-                    if (sub_container::needs_factory_insert(data, hash))
+            return this->_data.try_async_write([hash, func_holder, factory_holder](map_type& data) mutable -> async::task<void> {
+                if (sub_container::needs_factory_insert(data, hash))
+                {
+                    if constexpr (std::is_invocable_r_v<T, Factory>)
                     {
-                        if constexpr (std::is_invocable_r_v<T, Factory>)
-                        {
-                            data[hash] = (*factory_holder)();
-                        }
-                        else if constexpr (std::is_invocable_r_v<async::task<T>, Factory>)
-                        {
-                            data[hash] = co_await (*factory_holder)();
-                        }
-                        else
-                        {
-                            static_assert(std::is_invocable_r_v<T, Factory> ||
-                                              std::is_invocable_r_v<async::task<T>, Factory>,
-                                          "Factory must return T or async::task<T>");
-                        }
+                        data[hash] = (*factory_holder)();
                     }
+                    else if constexpr (std::is_invocable_r_v<async::task<T>, Factory>)
+                    {
+                        data[hash] = co_await (*factory_holder)();
+                    }
+                    else
+                    {
+                        static_assert(std::is_invocable_r_v<T, Factory> || std::is_invocable_r_v<async::task<T>, Factory>, "Factory must return T or async::task<T>");
+                    }
+                }
 
-                    co_await (*func_holder)(data.at(hash));
-                });
+                co_await (*func_holder)(data.at(hash));
+            });
         }
     }
 
@@ -709,28 +701,25 @@ public:
 
         if constexpr (std::is_same_v<task_type, async::task<void>>)
         {
-            return this->_data.async_write(
-                [hash, func_holder, factory_holder](map_type& data) mutable -> async::task<void> {
-                    if (sub_container::needs_factory_insert(data, hash))
+            return this->_data.async_write([hash, func_holder, factory_holder](map_type& data) mutable -> async::task<void> {
+                if (sub_container::needs_factory_insert(data, hash))
+                {
+                    if constexpr (std::is_invocable_r_v<T, Factory>)
                     {
-                        if constexpr (std::is_invocable_r_v<T, Factory>)
-                        {
-                            data[hash] = (*factory_holder)();
-                        }
-                        else if constexpr (std::is_invocable_r_v<async::task<T>, Factory>)
-                        {
-                            data[hash] = co_await (*factory_holder)();
-                        }
-                        else
-                        {
-                            static_assert(std::is_invocable_r_v<T, Factory> ||
-                                              std::is_invocable_r_v<async::task<T>, Factory>,
-                                          "Factory must return T or async::task<T>");
-                        }
+                        data[hash] = (*factory_holder)();
                     }
+                    else if constexpr (std::is_invocable_r_v<async::task<T>, Factory>)
+                    {
+                        data[hash] = co_await (*factory_holder)();
+                    }
+                    else
+                    {
+                        static_assert(std::is_invocable_r_v<T, Factory> || std::is_invocable_r_v<async::task<T>, Factory>, "Factory must return T or async::task<T>");
+                    }
+                }
 
-                    co_await (*func_holder)(data.at(hash));
-                });
+                co_await (*func_holder)(data.at(hash));
+            });
         }
         else
         {
@@ -747,9 +736,7 @@ public:
                     }
                     else
                     {
-                        static_assert(std::is_invocable_r_v<T, Factory> ||
-                                          std::is_invocable_r_v<async::task<T>, Factory>,
-                                      "Factory must return T or async::task<T>");
+                        static_assert(std::is_invocable_r_v<T, Factory> || std::is_invocable_r_v<async::task<T>, Factory>, "Factory must return T or async::task<T>");
                     }
                 }
 

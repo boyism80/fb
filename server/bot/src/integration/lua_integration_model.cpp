@@ -192,12 +192,7 @@ int builtin::model::builtin_equipment_items(lua_State* L)
 
     auto& lua = *context;
 
-    static const std::unordered_set<ITEM_TYPE> equipment_types = {ITEM_TYPE::WEAPON,
-                                                                  ITEM_TYPE::ARMOR,
-                                                                  ITEM_TYPE::HELMET,
-                                                                  ITEM_TYPE::RING,
-                                                                  ITEM_TYPE::SHIELD,
-                                                                  ITEM_TYPE::AUXILIARY};
+    static const std::unordered_set<ITEM_TYPE> equipment_types = {ITEM_TYPE::WEAPON, ITEM_TYPE::ARMOR, ITEM_TYPE::HELMET, ITEM_TYPE::RING, ITEM_TYPE::SHIELD, ITEM_TYPE::AUXILIARY};
 
     lua.new_table();
     auto index      = 1;

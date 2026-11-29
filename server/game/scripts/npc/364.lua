@@ -46,8 +46,7 @@ return {
             target_name = "연등" .. sel
         end
 
-        local code = me:exchange(
-            { ['item'] = { [source_name] = 2 } },
+        local code = me:exchange({ ['item'] = { [source_name] = 2 } },
             { ['item'] = { [target_name] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

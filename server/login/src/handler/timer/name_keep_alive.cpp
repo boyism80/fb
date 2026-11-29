@@ -50,9 +50,7 @@ async::task<void> name_keep_alive::handle()
     {
         try
         {
-            auto&& resp = co_await this->server.http.post("internal",
-                                                          "/account/name-keepalive",
-                                                          internal_reqs::ReserveName{world, std::string{}, uid});
+            auto&& resp = co_await this->server.http.post("internal", "/account/name-keepalive", internal_reqs::ReserveName{world, std::string{}, uid});
             if (resp.success == false)
                 fb::logger::warn("Name reservation {} is no longer held", uid);
         }

@@ -13,8 +13,7 @@ return {
             front = true,
             hp_cost = 0.6666666666666666,
             damage_hp = 1,
-            hp = function(
-                me)
+            hp = function(me)
                 return me.hp * 2 // 3
             end,
             damage = function(me) return me.hp end
@@ -331,8 +330,7 @@ return {
             damage_hp = 1,
             damage_mp = 1,
             drain = true,
-            hp = function(
-                me)
+            hp = function(me)
                 return me.hp // 2
             end,
             mp = function(me) return math.max(me.mp, 60) end,
@@ -349,13 +347,11 @@ return {
             damage_mp = 1.5,
             drain = true,
             damage = function(me) return math.floor(me.mp * 1.5) end,
-            mp = function(
-                me)
+            mp = function(me)
                 return me.mp
             end,
             delay = function(me)
-                return (7) -
-                    (({ ["용랑제삼봉"] = 1, ["용랑제사봉"] = 1, ["용랑제오봉"] = 2, ["용랑제육봉"] = 2, ["용랑제칠봉"] = 3, ["용랑제팔봉"] = 3, ["용랑제구봉"] = 4 })[me.weapon] or 0)
+                return (7) - (({ ["용랑제삼봉"] = 1, ["용랑제사봉"] = 1, ["용랑제오봉"] = 2, ["용랑제육봉"] = 2, ["용랑제칠봉"] = 3, ["용랑제팔봉"] = 3, ["용랑제구봉"] = 4 })[me.weapon] or 0)
             end
         },
         ["혼돈"] = { role = "NONE", type = "TARGET", mp = 0 },

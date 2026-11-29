@@ -10,11 +10,7 @@ namespace fb::protocol::game::response {
 
 #ifndef BOT
 template <CLIENT_VERSION V>
-dialog_list<V>::dialog_list(const fb::game::object&         object,
-                            const std::vector<std::string>& lists,
-                            std::optional<std::string>      message,
-                            bool                            button_prev,
-                            uint32_t                        oid) :
+dialog_list<V>::dialog_list(const fb::game::object& object, const std::vector<std::string>& lists, std::optional<std::string> message, bool button_prev, uint32_t oid) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     lists(lists),
     message(std::move(message)),
@@ -23,11 +19,7 @@ dialog_list<V>::dialog_list(const fb::game::object&         object,
 { }
 
 template <CLIENT_VERSION V>
-dialog_list<V>::dialog_list(const fb::model::object&        object,
-                            const std::vector<std::string>& lists,
-                            std::optional<std::string>      message,
-                            bool                            button_prev,
-                            uint32_t                        oid) :
+dialog_list<V>::dialog_list(const fb::model::object& object, const std::vector<std::string>& lists, std::optional<std::string> message, bool button_prev, uint32_t oid) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     lists(lists),
     message(std::move(message)),
@@ -36,11 +28,7 @@ dialog_list<V>::dialog_list(const fb::model::object&        object,
 { }
 
 template <CLIENT_VERSION V>
-dialog_list<V>::dialog_list(appearance_ptr&&                appearance,
-                            const std::vector<std::string>& lists,
-                            std::optional<std::string>      message,
-                            bool                            button_prev,
-                            uint32_t                        oid) :
+dialog_list<V>::dialog_list(appearance_ptr&& appearance, const std::vector<std::string>& lists, std::optional<std::string> message, bool button_prev, uint32_t oid) :
     appearance(std::move(appearance)),
     lists(lists),
     message(std::move(message)),
@@ -51,8 +39,7 @@ dialog_list<V>::dialog_list(appearance_ptr&&                appearance,
 template <CLIENT_VERSION V>
 void dialog_list<V>::serialize(fb::stream_writer<big_endian>& writer) const
 {
-    auto type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::LIST
-                                                                     : fb::game::dialog::list_type::LIST_NO_MSG);
+    auto type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::LIST : fb::game::dialog::list_type::LIST_NO_MSG);
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
@@ -76,8 +63,7 @@ void dialog_list<V>::serialize(fb::stream_writer<big_endian>& writer) const
 template <>
 void dialog_list<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writer) const
 {
-    auto type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::LIST
-                                                                     : fb::game::dialog::list_type::LIST_NO_MSG);
+    auto type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::LIST : fb::game::dialog::list_type::LIST_NO_MSG);
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);

@@ -31,8 +31,7 @@ return {
         end
 
         if sel == 1 then
-            local code = me:exchange(
-                { ['item'] = { ["작약주"] = 1 } },
+            local code = me:exchange({ ['item'] = { ["작약주"] = 1 } },
                 { ['item'] = { ["방천화극"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
@@ -48,8 +47,7 @@ return {
         end
 
         if sel == 2 then
-            local code = me:exchange(
-                { ['item'] = { ["신작약주"] = 1 } },
+            local code = me:exchange({ ['item'] = { ["신작약주"] = 1 } },
                 { ['item'] = { ["전사방천화극"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

@@ -42,8 +42,7 @@ return {
         end
 
         local ex = EXCHANGES[key_opt]
-        local code = me:exchange(
-            { ['item'] = { [ex.key] = 1 } },
+        local code = me:exchange({ ['item'] = { [ex.key] = 1 } },
             { ['item'] = { [ex.item] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
@@ -55,8 +54,7 @@ return {
             return
         end
         me:dialog(npc,
-            '오호 ' ..
-            name_with(ex.key, '을', '를') .. ' 정말로 가지고 왔구먼, 내 좋은 ' .. name_with(ex.clothes, '을', '를') .. ' 선물로 줌세나',
+            '오호 ' .. name_with(ex.key, '을', '를') .. ' 정말로 가지고 왔구먼, 내 좋은 ' .. name_with(ex.clothes, '을', '를') .. ' 선물로 줌세나',
             { prev = false, next = false })
     end
 }

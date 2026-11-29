@@ -53,8 +53,7 @@ test_suite {
             bot1:create_item("초심자의노리개", 1)
 
             progress(bot1, "GIVE ITEM (expect reject)")
-            local packet = bot1:request(
-                resp.message,
+            local packet = bot1:request(resp.message,
                 protocol.give_item(0, false),
                 function(p)
                     return p.type == "STATE"
@@ -90,8 +89,7 @@ test_suite {
             bot1:create_item("목도", 1)
 
             progress(bot1, "GIVE 목도 -> bot2")
-            bot1:request(
-                resp.item_remove,
+            bot1:request(resp.item_remove,
                 protocol.give_item(0, false),
                 function(p)
                     return p.index == 0
@@ -125,8 +123,7 @@ test_suite {
             bot1:create_item("목도", 1)
 
             progress(bot1, "GIVE 목도 (expect inventory full)")
-            bot1:request(
-                resp.message,
+            bot1:request(resp.message,
                 protocol.give_item(0, false),
                 function(p)
                     return p.type == "STATE"
@@ -145,16 +142,14 @@ test_suite {
             bot2:create_item("도토리", 200)
 
             progress(bot1, "GIVE ONE 도토리")
-            bot1:request(
-                resp.item_update,
+            bot1:request(resp.item_update,
                 protocol.give_item(1, false),
                 function(p)
                     return p.index == 1
                 end)
 
             progress(bot1, "GIVE ALL 도토리 (expect full)")
-            bot1:request(
-                resp.message,
+            bot1:request(resp.message,
                 protocol.give_item(1, true),
                 function(p)
                     return p.type == "STATE"
@@ -227,8 +222,7 @@ test_suite {
             end
 
             progress(bot1, "GIVE 목도 TO MOB")
-            bot1:request(
-                resp.item_remove,
+            bot1:request(resp.item_remove,
                 protocol.give_item(0, false),
                 function(p)
                     return p.index == 0
@@ -244,8 +238,7 @@ test_suite {
             end
 
             progress(bot1, "CAST 헬파이어")
-            bot1:request(
-                resp.update,
+            bot1:request(resp.update,
                 protocol.spell_cast("TARGET", 0, "", mob.oid, mob.position),
                 function(packet)
                     if packet.object_count < 2 then
@@ -305,8 +298,7 @@ test_suite {
             end
 
             progress(bot1, "GIVE 목도 TO MOB")
-            bot1:request(
-                resp.item_remove,
+            bot1:request(resp.item_remove,
                 protocol.give_item(0, false),
                 function(p)
                     return p.index == 0
@@ -435,8 +427,7 @@ test_suite {
 
             progress(bot1, "GIVE 목도 -> bot2")
             bot1:create_item("목도", 1)
-            bot1:request(
-                resp.item_remove,
+            bot1:request(resp.item_remove,
                 protocol.give_item(0, false),
                 function(p)
                     return p.index == 0

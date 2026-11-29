@@ -28,9 +28,8 @@ item_update<V> item_update<V>::from_inventory(const fb::game::character& me, uin
         return item_update<V>(index, 0, 0, std::string{}, 0, false);
 
     auto shown = item != nullptr ? item : held;
-    auto count = static_cast<uint32_t>(item != nullptr ? item->count() - item->trade_count() : 0) +
-                 static_cast<uint32_t>(held != nullptr ? held->count() : 0);
-    auto name = shown->inven_name();
+    auto count = static_cast<uint32_t>(item != nullptr ? item->count() - item->trade_count() : 0) + static_cast<uint32_t>(held != nullptr ? held->count() : 0);
+    auto name  = shown->inven_name();
     if (item != nullptr && held != nullptr && count > 1)
         name = std::format("{} {}개", shown->model().name, count);
 
@@ -64,12 +63,7 @@ void item_update<V>::serialize(fb::stream_writer<big_endian>& writer) const
     writer.write<uint8_t>(0x00);
 }
 
-item_update<CLIENT_VERSION::v651>::item_update(uint8_t     index,
-                                               uint16_t    look,
-                                               uint8_t     color,
-                                               std::string name,
-                                               uint32_t    count,
-                                               bool        valid) :
+item_update<CLIENT_VERSION::v651>::item_update(uint8_t index, uint16_t look, uint8_t color, std::string name, uint32_t count, bool valid) :
     index(index),
     look(look),
     color(color),
@@ -80,8 +74,7 @@ item_update<CLIENT_VERSION::v651>::item_update(uint8_t     index,
     valid(valid)
 { }
 
-item_update<CLIENT_VERSION::v651> item_update<CLIENT_VERSION::v651>::from_inventory(const fb::game::character& me,
-                                                                                    uint8_t                    index)
+item_update<CLIENT_VERSION::v651> item_update<CLIENT_VERSION::v651>::from_inventory(const fb::game::character& me, uint8_t index)
 {
     auto item = me.items.at(index);
     auto held = me.items.escrow().at(index);
@@ -89,9 +82,8 @@ item_update<CLIENT_VERSION::v651> item_update<CLIENT_VERSION::v651>::from_invent
         return item_update<CLIENT_VERSION::v651>(index, 0, 0, std::string{}, 0, false);
 
     auto shown = item != nullptr ? item : held;
-    auto count = static_cast<uint32_t>(item != nullptr ? item->count() - item->trade_count() : 0) +
-                 static_cast<uint32_t>(held != nullptr ? held->count() : 0);
-    auto name = shown->inven_name();
+    auto count = static_cast<uint32_t>(item != nullptr ? item->count() - item->trade_count() : 0) + static_cast<uint32_t>(held != nullptr ? held->count() : 0);
+    auto name  = shown->inven_name();
     if (item != nullptr && held != nullptr && count > 1)
         name = std::format("{} {}개", shown->model().name, count);
 
@@ -102,11 +94,7 @@ item_update<CLIENT_VERSION::v651>::item_update(const fb::game::character& me, ui
     item_update(from_inventory(me, index))
 { }
 
-item_update<CLIENT_VERSION::v651>::item_update(uint8_t     index,
-                                               uint16_t    look,
-                                               uint8_t     color,
-                                               std::string name,
-                                               uint32_t    count) :
+item_update<CLIENT_VERSION::v651>::item_update(uint8_t index, uint16_t look, uint8_t color, std::string name, uint32_t count) :
     item_update(index, look, color, std::move(name), count, true)
 { }
 

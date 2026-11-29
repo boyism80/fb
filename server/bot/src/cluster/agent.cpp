@@ -83,24 +83,19 @@ boost::asio::awaitable<bool> agent::session()
     auto error = boost::system::error_code{};
 
     auto resolver = boost::asio::ip::tcp::resolver{this->_context};
-    auto results =
-        co_await resolver.async_resolve(host, port, boost::asio::redirect_error(boost::asio::use_awaitable, error));
+    auto results  = co_await resolver.async_resolve(host, port, boost::asio::redirect_error(boost::asio::use_awaitable, error));
     if (error)
         co_return false;
 
     auto stream = channel::stream{this->_context};
     boost::beast::get_lowest_layer(stream).expires_after(10s);
-    co_await boost::beast::get_lowest_layer(stream).async_connect(
-        results,
-        boost::asio::redirect_error(boost::asio::use_awaitable, error));
+    co_await boost::beast::get_lowest_layer(stream).async_connect(results, boost::asio::redirect_error(boost::asio::use_awaitable, error));
     if (error)
         co_return false;
 
     boost::beast::get_lowest_layer(stream).expires_never();
     stream.set_option(boost::beast::websocket::stream_base::timeout::suggested(boost::beast::role_type::client));
-    co_await stream.async_handshake(std::format("{}:{}", host, port),
-                                    "/ws/agent",
-                                    boost::asio::redirect_error(boost::asio::use_awaitable, error));
+    co_await stream.async_handshake(std::format("{}:{}", host, port), "/ws/agent", boost::asio::redirect_error(boost::asio::use_awaitable, error));
     if (error)
         co_return false;
 
@@ -284,12 +279,9 @@ void agent::spawn(const Json::Value& message, const std::vector<std::string>& ar
         return;
     }
 
-    fb::console::puts(
-        "agent: run {} started ({})",
-        run_id,
-        std::accumulate(arguments.begin(), arguments.end(), std::string{}, [](auto text, const auto& argument) {
-            return text + " " + argument;
-        }));
+    fb::console::puts("agent: run {} started ({})", run_id, std::accumulate(arguments.begin(), arguments.end(), std::string{}, [](auto text, const auto& argument) {
+                          return text + " " + argument;
+                      }));
     this->_child    = created;
     created->reader = std::thread([this, created]() {
         auto line = std::string{};

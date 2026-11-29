@@ -94,8 +94,7 @@ local function recovering(snap, query, order)
                 weak  = mob
             end
         end
-        if weak ~= nil and snap.self.hp < snap.self.max_hp and (snap.self.hp <= least or
-                (danger.winnable(snap, query, weak) == false and danger.winnable(rested, query, weak))) then
+        if weak ~= nil and snap.self.hp < snap.self.max_hp and (snap.self.hp <= least or (danger.winnable(snap, query, weak) == false and danger.winnable(rested, query, weak))) then
             return true
         end
     end

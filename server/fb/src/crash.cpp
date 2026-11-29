@@ -88,15 +88,7 @@ void fb::crash::write_dump(EXCEPTION_POINTERS* info)
 
     for (int i = 0; i < 64; i++)
     {
-        if (StackWalk64(machine,
-                        process,
-                        thread,
-                        &frame,
-                        &ctx,
-                        nullptr,
-                        SymFunctionTableAccess64,
-                        SymGetModuleBase64,
-                        nullptr) == FALSE)
+        if (StackWalk64(machine, process, thread, &frame, &ctx, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr) == FALSE)
             break;
 
         if (frame.AddrPC.Offset == 0)
@@ -117,14 +109,7 @@ void fb::crash::write_dump(EXCEPTION_POINTERS* info)
             src.SizeOfStruct          = sizeof(src);
             if (SymGetLineFromAddr64(process, frame.AddrPC.Offset, &line_disp, &src) && src.FileName != nullptr)
             {
-                n = std::snprintf(line,
-                                  sizeof(line),
-                                  "#%d %s +0x%llx at %s:%lu\n",
-                                  i,
-                                  symbol->Name,
-                                  static_cast<unsigned long long>(displacement),
-                                  src.FileName,
-                                  src.LineNumber);
+                n = std::snprintf(line, sizeof(line), "#%d %s +0x%llx at %s:%lu\n", i, symbol->Name, static_cast<unsigned long long>(displacement), src.FileName, src.LineNumber);
             }
             else
             {
@@ -139,11 +124,7 @@ void fb::crash::write_dump(EXCEPTION_POINTERS* info)
         }
         else
         {
-            n = std::snprintf(line,
-                              sizeof(line),
-                              "#%d 0x%llx\n",
-                              i,
-                              static_cast<unsigned long long>(frame.AddrPC.Offset));
+            n = std::snprintf(line, sizeof(line), "#%d 0x%llx\n", i, static_cast<unsigned long long>(frame.AddrPC.Offset));
         }
 
         if (n > 0)
@@ -402,13 +383,7 @@ void fb::crash::open_daily()
         return;
 
 #ifdef _WIN32
-    auto file = CreateFileA(path.c_str(),
-                            FILE_APPEND_DATA,
-                            FILE_SHARE_READ | FILE_SHARE_WRITE,
-                            nullptr,
-                            OPEN_ALWAYS,
-                            FILE_ATTRIBUTE_NORMAL,
-                            nullptr);
+    auto file = CreateFileA(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE)
         return;
 
@@ -466,12 +441,8 @@ void fb::crash::install(const char* service)
             open_daily();
         }
 
-        _header_len = static_cast<size_t>(std::snprintf(_header,
-                                                        sizeof(_header),
-                                                        "*** FB CRASH ***\nservice=%s name=%s pid=%lu\n",
-                                                        kind,
-                                                        name.c_str(),
-                                                        static_cast<unsigned long>(pid)));
+        _header_len =
+            static_cast<size_t>(std::snprintf(_header, sizeof(_header), "*** FB CRASH ***\nservice=%s name=%s pid=%lu\n", kind, name.c_str(), static_cast<unsigned long>(pid)));
         if (_header_len >= sizeof(_header))
             _header_len = sizeof(_header) - 1;
 

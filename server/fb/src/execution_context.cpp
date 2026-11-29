@@ -22,9 +22,7 @@ execution_context::execution_context() :
     _slots(std::make_shared<slot_storage>())
 { }
 
-execution_context::execution_context(std::shared_ptr<slot_storage>    slots,
-                                     std::shared_ptr<fb::actor::cell> actor,
-                                     std::shared_ptr<fb::actor::cell> tearing) :
+execution_context::execution_context(std::shared_ptr<slot_storage> slots, std::shared_ptr<fb::actor::cell> actor, std::shared_ptr<fb::actor::cell> tearing) :
     _slots(std::move(slots)),
     _actor(std::move(actor)),
     _tearing(std::move(tearing))
@@ -51,8 +49,7 @@ std::shared_ptr<execution_context> execution_context::fork(std::shared_ptr<fb::a
 std::shared_ptr<execution_context> execution_context::teardown(std::shared_ptr<fb::actor::cell> actor) const
 {
     auto tearing = actor;
-    return std::shared_ptr<execution_context>(
-        new execution_context(this->_slots, std::move(actor), std::move(tearing)));
+    return std::shared_ptr<execution_context>(new execution_context(this->_slots, std::move(actor), std::move(tearing)));
 }
 
 std::shared_ptr<execution_context> execution_context::current()

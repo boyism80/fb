@@ -24,10 +24,7 @@ async::task<bool> exit<V>::handle(fb::socket<character>& session, game_reqs::exi
     auto ch = session.self();
     if (fb::config<std::optional<uint32_t>>("world").has_value())
     {
-        co_await this->server.transfer(session,
-                                       fb::config<std::string_view>("login:ip"),
-                                       fb::config<uint16_t>("login:port"),
-                                       internal::Service::Game);
+        co_await this->server.transfer(session, fb::config<std::string_view>("login:ip"), fb::config<uint16_t>("login:port"), internal::Service::Game);
     }
     else
     {

@@ -100,10 +100,9 @@ local function described(decision)
         return "none"
     end
     local dest = decision.dest or {}
-    return table.concat(
-        { tostring(decision.task), tostring(decision.kind), tostring(decision.key), tostring(decision.slot),
-            tostring(decision.item), tostring(decision.oid), tostring(dest.map), tostring(dest.x), tostring(dest.y),
-            tostring(dest.range), table.concat(dest.maps or {}, ",") }, "|")
+    return table.concat({ tostring(decision.task), tostring(decision.kind), tostring(decision.key), tostring(decision.slot),
+        tostring(decision.item), tostring(decision.oid), tostring(dest.map), tostring(dest.x), tostring(dest.y),
+        tostring(dest.range), table.concat(dest.maps or {}, ",") }, "|")
 end
 
 local Session = {}
@@ -175,9 +174,7 @@ function Session:world(map)
                 local found = {}
                 for _, member in ipairs(ordered()) do
                     local me = member.me
-                    if member.active == world and me.dead == false and
-                        math.abs(me.x // SCREEN.width - point[1] // SCREEN.width) <= 1 and
-                        math.abs(me.y // SCREEN.height - point[2] // SCREEN.height) <= 1 then
+                    if member.active == world and me.dead == false and math.abs(me.x // SCREEN.width - point[1] // SCREEN.width) <= 1 and math.abs(me.y // SCREEN.height - point[2] // SCREEN.height) <= 1 then
                         table.insert(found, me.facade)
                     end
                 end
@@ -397,8 +394,7 @@ function Actor:fire(name, hook, context, problem)
     session.fired            = session.fired or {}
     session.fired[hook.name] = (session.fired[hook.name] or 0) + 1
     self.dumped              = self.dumped or {}
-    local stem               = options.scenes ~= nil and self.seen_snap ~= nil and self.dumped[name] == nil and
-        options.scenes .. "." .. label .. "." .. bot or nil
+    local stem               = options.scenes ~= nil and self.seen_snap ~= nil and self.dumped[name] == nil and options.scenes .. "." .. label .. "." .. bot or nil
     if stem ~= nil then
         self.dumped[name] = true
         serialize.dump(stem .. ".lua", self.seen_snap)
@@ -555,8 +551,7 @@ function Actor:watch(snap, bound, decision)
             total = total + (actor.me.stats.exp or 0)
         end
         local file = io.open(self.options.scenes .. ".exp", "a")
-        file:write(
-            json.encode({ scene = self.options.scene or "solo", seed = self.session.seed, t = self.clock, exp = total }),
+        file:write(json.encode({ scene = self.options.scene or "solo", seed = self.session.seed, t = self.clock, exp = total }),
             "\n")
         file:close()
     end
@@ -764,8 +759,7 @@ function Actor:pick(oids)
     local picked = false
     for _, oid in ipairs(oids or {}) do
         local pile = (self.active.piles or {})[oid]
-        if pile ~= nil and pile.x == self.me.x and pile.y == self.me.y and
-            town.gather(self.bag, pile.names[1], pile.count, pile.capacity) then
+        if pile ~= nil and pile.x == self.me.x and pile.y == self.me.y and town.gather(self.bag, pile.names[1], pile.count, pile.capacity) then
             self.active.piles[oid] = nil
             picked = true
         end
@@ -899,8 +893,7 @@ function Actor:mourn()
             x = me.x,
             y = me.y,
             items = items,
-            money =
-                self.money
+            money = self.money
         }
         self.deaths = (self.deaths or 0) + 1
     elseif me.dead == false and self.fell ~= nil and self.fell.raised == nil then
@@ -1090,8 +1083,7 @@ function Actor:face(target)
     if dx == 0 and dy == 0 then
         return
     end
-    self.me.facing = dx < 0 and DIRECTION.LEFT or dx > 0 and DIRECTION.RIGHT or dy < 0 and DIRECTION.TOP or
-        DIRECTION.BOTTOM
+    self.me.facing = dx < 0 and DIRECTION.LEFT or dx > 0 and DIRECTION.RIGHT or dy < 0 and DIRECTION.TOP or DIRECTION.BOTTOM
 end
 
 function Actor:sighted(oid)
@@ -1115,8 +1107,7 @@ function Actor:await(oid, mob, start, guard)
                 local chaser = self:main(function()
                     return party.chaser(snap, view, snap.world)
                 end)
-                waits = chaser ~= nil and chaser.name == snap.self.name and
-                    math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) - 1 or 0
+                waits = chaser ~= nil and chaser.name == snap.self.name and math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) - 1 or 0
             end
         end
     end
@@ -1154,10 +1145,9 @@ function Actor:engage(oid, steps, leeway, via, guard)
     end
     if math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) ~= 1 then
         local goal  = { x = mob.x, y = mob.y }
-        local aside = via ~= nil and (via.x ~= self.me.x or via.y ~= self.me.y) and
-            world.map:route(self.me, function(x, y)
-                return x == via.x and y == via.y
-            end) or nil
+        local aside = via ~= nil and (via.x ~= self.me.x or via.y ~= self.me.y) and world.map:route(self.me, function(x, y)
+            return x == via.x and y == via.y
+        end) or nil
         local path  = aside
         if aside == nil or #aside == 0 then
             path       = world.map:route(self.me, function(x, y)
@@ -1688,8 +1678,7 @@ function Actor:clear(direction, aim)
     local x, y  = world.map:step(self.me.x, self.me.y, direction)
     local prior = self.memory.blocked
     local since = self.clock
-    if type(prior) == "table" and prior.map == world.map.id and prior.since ~= nil and
-        self.clock - prior.at < combat.rerank then
+    if type(prior) == "table" and prior.map == world.map.id and prior.since ~= nil and self.clock - prior.at < combat.rerank then
         since = prior.since
     end
     local detail = nil
@@ -1983,8 +1972,7 @@ function Actor:perform(action)
                 speed = action.arm.speed,
             }
         end
-        if done and action.after ~= nil and reason ~= "KILLED" and self.me.dead == false and
-            self:sighted(action.after.oid) ~= nil and self:travel(action.after.dest) then
+        if done and action.after ~= nil and reason ~= "KILLED" and self.me.dead == false and self:sighted(action.after.oid) ~= nil and self:travel(action.after.dest) then
             self.memory.kite = {
                 map = self.active.map.id,
                 oid = action.after.oid,
@@ -2061,8 +2049,7 @@ function Actor:settle(task, done, reason, elapsed)
         return
     end
     local record        = self.failures[task] or { failures = 0 }
-    local fresh         = record.failures > 0 and
-        (record.level ~= self.base.self.level or record.map ~= self.active.map.id)
+    local fresh         = record.failures > 0 and (record.level ~= self.base.self.level or record.map ~= self.active.map.id)
     record.failures     = fresh and 1 or record.failures + 1
     record.reason       = reason
     record.at           = self.clock
@@ -2079,8 +2066,7 @@ function Actor:bound(snap)
         roster = self.session:roster(self),
         ally = function(name)
             local other = self.session:find(name)
-            if other == nil or other.transit or other.active ~= self.active or
-                self.active.map:sight(self.me, other.me) == false then
+            if other == nil or other.transit or other.active ~= self.active or self.active.map:sight(self.me, other.me) == false then
                 return nil
             end
             return { oid = other.me.oid, x = other.me.x, y = other.me.y, percent = other.me.hp * 100 // other.me.max_hp }
@@ -2092,8 +2078,7 @@ function Actor:crew_percents()
     local group = self.session:group(self)
     local seen  = {}
     for mate in pairs(group ~= nil and group.members or {}) do
-        if mate ~= self and mate.active == self.active and mate.me.dead == false and
-            self.active.map:sight(self.me, mate.me) then
+        if mate ~= self and mate.active == self.active and mate.me.dead == false and self.active.map:sight(self.me, mate.me) then
             seen[mate] = mate.me.hp * 100 // mate.me.max_hp
         end
     end
@@ -2145,8 +2130,7 @@ function Actor:think()
         self.memory.solo   = solo
         self.memory.swept  = swept
     end
-    local audited           = self.options.audit ~= nil and ((self.decisions or 0) + 1) % self.options.audit == 0 and
-        detached(snap) or nil
+    local audited           = self.options.audit ~= nil and ((self.decisions or 0) + 1) % self.options.audit == 0 and detached(snap) or nil
     local pristine          = audited ~= nil and detached(snap) or nil
     local plans             = moments.plans(self, bound)
     local decision, revisit = decide.choose(snap, bound, nil, nil)
@@ -2591,8 +2575,7 @@ function Session:join(profile, overrides, at)
     }, Actor)
     actor.me     = engine.character(first, base, bound)
     actor.me.oid = OIDS + #self.actors + 1
-    local origin = (start ~= nil and start.x ~= nil and start) or actor:arrival(map) or
-        { x = base.world.x, y = base.world.y }
+    local origin = (start ~= nil and start.x ~= nil and start) or actor:arrival(map) or { x = base.world.x, y = base.world.y }
     if actor:enter(map, origin.x, origin.y) == false then
         return nil, "NO_SPOT"
     end
@@ -2693,8 +2676,7 @@ function M.team(mind, profiles, options, ground)
             end
             local bound = facts.bind(mind, team[1])
             local plan = ground ~= nil and ground.bundle ~= nil and ground_policy.hold(team, bound, ground.bundle) or
-                (#team == 1 and ground_policy.choose(team[1], bound, ground_policy.mode(team[1]))) or
-                ground_policy.party(team, bound, "SUPPLY")
+                (#team == 1 and ground_policy.choose(team[1], bound, ground_policy.mode(team[1]))) or ground_policy.party(team, bound, "SUPPLY")
             if plan == nil or seen[plan.name] then
                 planned = planned or plan
                 break

@@ -97,8 +97,8 @@ int builtin::server::builtin_now(lua_State* L)
 
     if (argc == 0)
     {
-        auto offset = srv.now_offset();
-        auto now_c  = std::chrono::system_clock::now() + std::chrono::milliseconds(offset.total_milliseconds());
+        auto offset          = srv.now_offset();
+        auto now_c           = std::chrono::system_clock::now() + std::chrono::milliseconds(offset.total_milliseconds());
         auto sec_since_epoch = std::chrono::duration_cast<std::chrono::seconds>(now_c.time_since_epoch()).count();
         lua->pushinteger(static_cast<lua_Integer>(sec_since_epoch));
         return 1;
@@ -130,9 +130,7 @@ int builtin::server::builtin_now(lua_State* L)
             if (reset == false)
                 posted = fb::model::datetime(value).local_to_utc().to_string();
 
-            auto&& resp = co_await server.http.post("internal",
-                                                    "/in-game/set-datetime",
-                                                    internal_reqs::SetDateTime{world, posted, reset});
+            auto&& resp = co_await server.http.post("internal", "/in-game/set-datetime", internal_reqs::SetDateTime{world, posted, reset});
             if (resp.error == 0)
                 *success = true;
             else
@@ -186,9 +184,7 @@ int builtin::server::builtin_time_forward(lua_State* L)
     builder.yield = [=]() -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         auto  world  = fb::config<std::optional<uint32_t>>("world");
-        auto  resp   = co_await server.http.post("internal",
-                                              "/in-game/set-datetime",
-                                              internal_reqs::SetDateTime{world, datetime, false});
+        auto  resp   = co_await server.http.post("internal", "/in-game/set-datetime", internal_reqs::SetDateTime{world, datetime, false});
         if (resp.error == 0)
             *success = true;
         else
@@ -241,9 +237,7 @@ int builtin::server::builtin_time_backward(lua_State* L)
     builder.yield = [=]() -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         auto  world  = fb::config<std::optional<uint32_t>>("world");
-        auto  resp   = co_await server.http.post("internal",
-                                              "/in-game/set-datetime",
-                                              internal_reqs::SetDateTime{world, datetime, false});
+        auto  resp   = co_await server.http.post("internal", "/in-game/set-datetime", internal_reqs::SetDateTime{world, datetime, false});
         if (resp.error == 0)
             *success = true;
         else
@@ -365,8 +359,7 @@ int builtin::server::builtin_to_lunar(lua_State* L)
 
         lua_pop(L, 1);
 
-        auto solar = fb::model::datetime(
-            std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", year, month, day, hour, minute, second));
+        auto solar = fb::model::datetime(std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", year, month, day, hour, minute, second));
         auto lunar = solar.to_lunar();
         lua_createtable(L, 0, 4);
         lua_pushinteger(L, static_cast<lua_Integer>(lunar.year));
@@ -982,9 +975,7 @@ int builtin::server::builtin_weather(lua_State* L)
     using weather_value = std::underlying_type_t<WEATHER_TYPE>;
 
     auto& srv   = static_cast<fb::game::server&>(lua->executor);
-    auto  value = lua->tointeger<weather_value>(1,
-                                               static_cast<weather_value>(WEATHER_TYPE::NORMAL),
-                                               static_cast<weather_value>(WEATHER_TYPE::BIRD));
+    auto  value = lua->tointeger<weather_value>(1, static_cast<weather_value>(WEATHER_TYPE::NORMAL), static_cast<weather_value>(WEATHER_TYPE::BIRD));
     if (value.has_value() == false)
     {
         lua->pushboolean(false);
@@ -1157,8 +1148,7 @@ int builtin::server::builtin_reload_table(lua_State* L)
     builder.yield = [=]() -> async::task<void> {
         auto& server = static_cast<fb::game::server&>(lua->executor);
         auto  world  = fb::config<std::optional<uint32_t>>("world");
-        auto  resp =
-            co_await server.http.post("internal", "/in-game/reload-tables", internal_reqs::ReloadTables(world, "", {}));
+        auto  resp   = co_await server.http.post("internal", "/in-game/reload-tables", internal_reqs::ReloadTables(world, "", {}));
         if (resp.error == 0)
             *success = true;
         else
@@ -1574,9 +1564,7 @@ int builtin::server::builtin_exp_multiplier(lua_State* L)
         builder.yield = [=]() -> async::task<void> {
             auto& server = static_cast<fb::game::server&>(lua->executor);
             auto  world  = fb::config<std::optional<uint32_t>>("world");
-            auto  resp   = co_await server.http.post("internal",
-                                                  "/in-game/set-exp-multiplier",
-                                                  internal_reqs::SetExpMultiplier(world, multiplier));
+            auto  resp   = co_await server.http.post("internal", "/in-game/set-exp-multiplier", internal_reqs::SetExpMultiplier(world, multiplier));
             if (resp.error == 0)
                 *success = true;
             else
@@ -1622,9 +1610,7 @@ int builtin::server::builtin_drop_rate_multiplier(lua_State* L)
         builder.yield = [=]() -> async::task<void> {
             auto& server = static_cast<fb::game::server&>(lua->executor);
             auto  world  = fb::config<std::optional<uint32_t>>("world");
-            auto  resp   = co_await server.http.post("internal",
-                                                  "/in-game/set-drop-rate-multiplier",
-                                                  internal_reqs::SetDropRateMultiplier(world, multiplier));
+            auto  resp   = co_await server.http.post("internal", "/in-game/set-drop-rate-multiplier", internal_reqs::SetDropRateMultiplier(world, multiplier));
             if (resp.error == 0)
                 *success = true;
             else
@@ -1905,8 +1891,7 @@ int builtin::server::builtin_match_transfer(lua_State* L)
     auto builder  = lua->new_co_builder();
     builder.yield = [=]() -> async::task<void> {
         auto&  server = static_cast<fb::game::server&>(lua->executor);
-        auto&& resp =
-            co_await server.http.post("internal", "/in-game/match-transfer", internal_reqs::MatchTransfer{match_id});
+        auto&& resp   = co_await server.http.post("internal", "/in-game/match-transfer", internal_reqs::MatchTransfer{match_id});
         if (resp.error == 0 && resp.ip.empty() == false)
         {
             *ok   = true;

@@ -8,12 +8,7 @@
 namespace fb::protocol::game::response {
 
 #ifndef BOT
-unknown_4f<CLIENT_VERSION::v651>::unknown_4f(uint32_t                      token,
-                                             uint32_t                      body_a,
-                                             uint8_t                       alloc,
-                                             uint8_t                       flag,
-                                             uint32_t                      body_b,
-                                             std::vector<unknown_4f_entry> entries) :
+unknown_4f<CLIENT_VERSION::v651>::unknown_4f(uint32_t token, uint32_t body_a, uint8_t alloc, uint8_t flag, uint32_t body_b, std::vector<unknown_4f_entry> entries) :
     token(token),
     body_a(body_a),
     alloc(alloc),

@@ -75,8 +75,7 @@ local function run_dano(me, npc)
     if sel ~= 1 then
         return true
     end
-    local code = me:exchange(
-        { ['money'] = 100 },
+    local code = me:exchange({ ['money'] = 100 },
         { ['item'] = { ["창포"] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -116,8 +115,7 @@ local function run_yudu(me, npc)
         return true
     end
 
-    local code = me:exchange(
-        { ['item'] = { ["벼"] = 1, ["콩"] = 1, ["조"] = 1 } },
+    local code = me:exchange({ ['item'] = { ["벼"] = 1, ["콩"] = 1, ["조"] = 1 } },
         { ['item'] = { ["유두벼"] = 1, ["유두콩"] = 1, ["유두조"] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -307,8 +305,7 @@ local function run_seotdal(me, npc)
         return true
     end
 
-    local code = me:exchange(
-        { ['item'] = { ['김장김치'] = 1 } },
+    local code = me:exchange({ ['item'] = { ['김장김치'] = 1 } },
         { ['item'] = { ['제기'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -352,8 +349,7 @@ local function run_kimjang(me, npc)
         return true
     end
 
-    local code = me:exchange(
-        { ['item'] = { ['파김치'] = 1 } },
+    local code = me:exchange({ ['item'] = { ['파김치'] = 1 } },
         { ['item'] = { ['고사반'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST or code == enum.exchange_result.LACK_CAPACITY then

@@ -118,10 +118,7 @@ return {
 
         ::ON_ACTIVATED_8_0005::
         btn = me:dialog(model,
-            classname ..
-            '의 길에 들어서려구요!!\n좋아요. 그럼 ' ..
-            classname ..
-            ' 길드의\n' .. classmaster .. '님께 데려다 드릴께요..\n' .. name_with(classname, '이', '가') .. ' 되는 방법을\n알려주실 것입니다.',
+            classname .. '의 길에 들어서려구요!!\n좋아요. 그럼 ' .. classname .. ' 길드의\n' .. classmaster .. '님께 데려다 드릴께요..\n' .. name_with(classname, '이', '가') .. ' 되는 방법을\n알려주실 것입니다.',
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return

@@ -32,8 +32,7 @@ local function run_seotdal(me, npc)
         return true
     end
 
-    local code = me:exchange(
-        { ['item'] = { ['말린생선'] = 1 } },
+    local code = me:exchange({ ['item'] = { ['말린생선'] = 1 } },
         { ['item'] = { ['설화의이슬'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -90,8 +89,7 @@ local function run_jungyang(me, npc)
         return
     end
 
-    local code = me:exchange(
-        { ['item'] = { ['국화'] = 1 } },
+    local code = me:exchange({ ['item'] = { ['국화'] = 1 } },
         { ['item'] = { ['국화주'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

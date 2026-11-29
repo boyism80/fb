@@ -69,8 +69,7 @@ return {
         end
 
         local pay = MONEY_PER_EGG * count
-        local code = me:exchange(
-            { ['item'] = { [ITEM_GOOSE_EGG] = count } },
+        local code = me:exchange({ ['item'] = { [ITEM_GOOSE_EGG] = count } },
             { ['money'] = pay }
         )
         if code == enum.exchange_result.LACK_COST then

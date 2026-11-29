@@ -192,8 +192,7 @@ function M.install()
     require("sim.world.driver")
     require("brain.decide")
     for name, loaded in pairs(package.loaded) do
-        if type(loaded) == "table" and (name:find("^brain%.policies%.") or name:find("^brain%.tasks%.") or
-                name == "brain.decide" or name == "brain.snapshot") then
+        if type(loaded) == "table" and (name:find("^brain%.policies%.") or name:find("^brain%.tasks%.") or name == "brain.decide" or name == "brain.snapshot") then
             patch((name:gsub("^brain%.", "")), loaded)
         end
     end

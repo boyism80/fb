@@ -57,8 +57,7 @@ async::task<void> login_bot_controller::on_agreement(login_bot& bot, const login
         while (relogin == false)
         {
             fb::logger::debug("login create request: bot_id={} account={}", bot.id, id);
-            auto&& resp =
-                co_await bot.request<login_resp::message>(*bot.make<login_reqs::create>(id, pw), LOGIN_REQUEST_TIMEOUT);
+            auto&& resp = co_await bot.request<login_resp::message>(*bot.make<login_reqs::create>(id, pw), LOGIN_REQUEST_TIMEOUT);
 
             if (resp.type == 0x00)
                 break;
@@ -86,17 +85,12 @@ async::task<void> login_bot_controller::on_agreement(login_bot& bot, const login
             fb::logger::debug("login complete request: bot_id={} account={}", bot.id, id);
             while (true)
             {
-                auto&& resp = co_await bot.request<login_resp::message>(
-                    *bot.make<login_reqs::complete>(hair, gender, nation, divine_beast),
-                    LOGIN_REQUEST_TIMEOUT);
+                auto&& resp = co_await bot.request<login_resp::message>(*bot.make<login_reqs::complete>(hair, gender, nation, divine_beast), LOGIN_REQUEST_TIMEOUT);
 
                 if (resp.type == 0x00)
                     break;
 
-                fb::logger::debug("login complete rejected: bot_id={} type=0x{:02X} text={}",
-                                  bot.id,
-                                  resp.type,
-                                  resp.text);
+                fb::logger::debug("login complete rejected: bot_id={} type=0x{:02X} text={}", bot.id, resp.type, resp.text);
                 co_await thread->sleep(100ms);
             }
 
@@ -109,8 +103,7 @@ async::task<void> login_bot_controller::on_agreement(login_bot& bot, const login
         auto relogin_deadline = std::chrono::steady_clock::now() + RELOGIN_TIMEOUT;
         while (true)
         {
-            auto&& resp =
-                co_await bot.request<login_resp::message>(*bot.make<login_reqs::login>(id, pw), LOGIN_REQUEST_TIMEOUT);
+            auto&& resp = co_await bot.request<login_resp::message>(*bot.make<login_reqs::login>(id, pw), LOGIN_REQUEST_TIMEOUT);
             if (resp.type == 0x00)
                 break;
 
@@ -160,12 +153,7 @@ async::task<void> login_bot_controller::on_bot_connected(login_bot& bot)
 {
     // Integration test: Initialize authentication test scenario upon connection
     auto& encryption = bot.encryption();
-    bot.send(*bot.make<login_reqs::agreement>(encryption.pattern(),
-                                              fb::encryption::KEY_SIZE,
-                                              encryption.iv(),
-                                              bot.transfer_from(),
-                                              bot.client_version(),
-                                              bot.ui_mode()),
+    bot.send(*bot.make<login_reqs::agreement>(encryption.pattern(), fb::encryption::KEY_SIZE, encryption.iv(), bot.transfer_from(), bot.client_version(), bot.ui_mode()),
              false,
              true);
 

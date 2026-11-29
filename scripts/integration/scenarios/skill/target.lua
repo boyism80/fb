@@ -20,8 +20,7 @@ local CASES = {
         end,
         cast = function(caster, target, slot, state)
             local expected = math.min(target:base_mp(), state.target_before_mp + state.injected)
-            local target_result = caster:request_on(
-                target,
+            local target_result = caster:request_on(target,
                 resp.update_internal,
                 protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()),
                 function(p)
@@ -95,8 +94,7 @@ local CASES = {
             end
 
             local pos = target:position()
-            local packet = caster:request(
-                resp.show,
+            local packet = caster:request(resp.show,
                 protocol.spell_cast("TARGET", state.hell_slot, "", target:oid(), pos),
                 function(pkt)
                     return pkt.oid == target:oid() and pkt.state == "GHOST"

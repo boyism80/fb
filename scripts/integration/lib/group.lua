@@ -23,8 +23,7 @@ function M.form(ctx)
     local caster = ctx:bot(0)
     for i = 1, ctx:bot_count() - 1 do
         local target = ctx:bot(i)
-        local r = caster:request(
-            resp.message,
+        local r = caster:request(resp.message,
             protocol.group(target:name()),
             function(packet)
                 return packet.type == "STATE"
@@ -40,8 +39,7 @@ end
 
 function M.disband(leader)
     local name = leader:name()
-    return leader:request(
-        resp.message,
+    return leader:request(resp.message,
         protocol.group(name),
         function(packet)
             return packet.type == "STATE" and packet.text == MESSAGE_GROUP_DISBANDED
@@ -52,8 +50,7 @@ function M.cleanup(ctx)
     for i = 0, ctx:bot_count() - 1 do
         local bot = ctx:bot(i)
         for _ = 1, 2 do
-            bot:request(
-                resp.message,
+            bot:request(resp.message,
                 protocol.update_option("GROUP", false),
                 function(packet)
                     return packet.type == "STATE"

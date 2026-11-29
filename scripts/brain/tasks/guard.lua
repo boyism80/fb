@@ -18,8 +18,7 @@ end
 
 function M.cast(snap, query)
     local learned, data = guard(snap)
-    if learned == nil or combat.can_cast(snap) == false or (snap.self.mp or 0) < (data.mp or 0) or
-        combat.invincible(snap) > 0 then
+    if learned == nil or combat.can_cast(snap) == false or (snap.self.mp or 0) < (data.mp or 0) or combat.invincible(snap) > 0 then
         return nil
     end
     return { kind = ACTION.CAST, slot = learned.slot, roll = learned.name }
@@ -41,9 +40,7 @@ function M.worth(snap, query, action)
     local open    = math.max(0, (data.buff_time or 0) * 1000 - combat.invincible(snap))
     local blows   = 0
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and (mob.speed or 0) > 0 and
-            math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 and
-            spacing.besets(snap, query, mob, snap.world, {}) then
+        if mob.x ~= nil and (mob.speed or 0) > 0 and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 and spacing.besets(snap, query, mob, snap.world, {}) then
             local _, high = combat.spread(snap, mob)
             blows         = blows + high * open / mob.speed
         end
@@ -53,9 +50,7 @@ function M.worth(snap, query, action)
     -- 흉노 struck it for 20s once it came (online 20261122-131356, 13:17:05-25).
     for _, arrival in ipairs(require("brain.policies.battle").arrivals(snap, true)) do
         local mob = arrival.mob
-        if (mob.speed or 0) > 0 and arrival.at < open and
-            math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) > 1 and
-            spacing.comes(snap, query, mob, snap.world, {}) then
+        if (mob.speed or 0) > 0 and arrival.at < open and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) > 1 and spacing.comes(snap, query, mob, snap.world, {}) then
             local _, high = combat.spread(snap, mob)
             blows         = blows + high * (open - arrival.at) / mob.speed
         end
@@ -67,8 +62,7 @@ function M.worth(snap, query, action)
     local worth  = value.baseline(snap, query)
     local mana   = value.spend(snap, query, nil)
     local chance = combat.rolled(snap, learned.name, data.chance or 1)
-    return chance * (peril * party.death(snap, query, snap, worth) + blows * value.vigor(snap, query, worth, mana)) -
-        (data.mp or 0) * mana
+    return chance * (peril * party.death(snap, query, snap, worth) + blows * value.vigor(snap, query, worth, mana)) - (data.mp or 0) * mana
 end
 
 -- A 공력증강 is cast under a 금강불체 when the guard is worth the death and the blows it keeps off at the hp the charge

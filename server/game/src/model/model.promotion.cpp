@@ -5,8 +5,7 @@
 #include <string>
 #include <string_view>
 
-const fb::model::promotion* fb::model::___promotion::operator() (fb::model::enum_value::CLASS cls,
-                                                                 uint8_t                      promotion) const
+const fb::model::promotion* fb::model::___promotion::operator() (fb::model::enum_value::CLASS cls, uint8_t promotion) const
 {
     try
     {
@@ -19,9 +18,7 @@ const fb::model::promotion* fb::model::___promotion::operator() (fb::model::enum
     }
 }
 
-bool fb::model::___promotion::name2class(std::string_view              name,
-                                         fb::model::enum_value::CLASS& cls,
-                                         uint8_t&                      promotion) const
+bool fb::model::___promotion::name2class(std::string_view name, fb::model::enum_value::CLASS& cls, uint8_t& promotion) const
 {
     for (const auto& [k1, v1] : *this)
     {

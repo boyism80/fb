@@ -22,8 +22,7 @@ return {
             end
         end
         local reward = given and { ['item'] = { [given] = 1 } } or nil
-        local code = me:exchange(
-            { ['money'] = 250000 },
+        local code = me:exchange({ ['money'] = 250000 },
             reward
         )
         if code == enum.exchange_result.LACK_COST then

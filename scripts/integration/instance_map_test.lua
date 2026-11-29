@@ -86,8 +86,7 @@ local function front_info_until(bot, done_fn, timeout_ms)
     timeout_ms = timeout_ms or 5000
     local seen = {}
 
-    local result = bot:request(
-        resp.message,
+    local result = bot:request(resp.message,
         protocol.front_info(),
         function(packet)
             if packet.type ~= "STATE" then
@@ -145,8 +144,7 @@ local function cast_by_name(caster, target_name, spell_name)
     caster:learn_spells({ spell_name })
     caster:set_current_hp_mp(10000, 10000)
     local expected_mp = caster:mp() - 30
-    local result = caster:request(
-        resp.update_internal,
+    local result = caster:request(resp.update_internal,
         protocol.spell_cast("INPUT", 0, target_name, 0, { 0, 0 }),
         function(packet)
             return packet.ch_mp == expected_mp

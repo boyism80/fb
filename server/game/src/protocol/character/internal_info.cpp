@@ -93,8 +93,7 @@ void internal_info<V>::serialize_header(fb::stream_writer<big_endian>& writer) c
     auto     cls      = this->ch.cls();
     auto     level    = this->ch.level();
     uint64_t remained = 0;
-    if (table::ability->contains(cls) && table::ability[cls].contains(level) &&
-        table::ability[cls].contains(static_cast<uint8_t>(level + 1)))
+    if (table::ability->contains(cls) && table::ability[cls].contains(level) && table::ability[cls].contains(static_cast<uint8_t>(level + 1)))
     {
         remained = table::ability->stacked_exp(cls, level) - this->ch.exp();
     }
@@ -131,12 +130,11 @@ void internal_info<V>::serialize(fb::stream_writer<big_endian>& writer) const
     writer.template write<uint8_t>(opcode);
     this->serialize_header(writer);
 
-    auto equipments =
-        std::array<std::shared_ptr<fb::game::equipment>, 5>{this->ch.items.helmet(),
-                                                            this->ch.items.ring(EQUIPMENT_POSITION::LEFT),
-                                                            this->ch.items.ring(EQUIPMENT_POSITION::RIGHT),
-                                                            this->ch.items.auxiliary(EQUIPMENT_POSITION::LEFT),
-                                                            this->ch.items.auxiliary(EQUIPMENT_POSITION::RIGHT)};
+    auto equipments = std::array<std::shared_ptr<fb::game::equipment>, 5>{this->ch.items.helmet(),
+                                                                          this->ch.items.ring(EQUIPMENT_POSITION::LEFT),
+                                                                          this->ch.items.ring(EQUIPMENT_POSITION::RIGHT),
+                                                                          this->ch.items.auxiliary(EQUIPMENT_POSITION::LEFT),
+                                                                          this->ch.items.auxiliary(EQUIPMENT_POSITION::RIGHT)};
     for (auto& eq : equipments)
     {
         if (eq == nullptr)

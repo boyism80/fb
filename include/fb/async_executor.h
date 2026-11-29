@@ -134,8 +134,7 @@ protected:
             boost::asio::detached);
     }
 
-    void bind_thread_timer(std::function<async::task<void>(const fb::model::datetime&, std::thread::id)>&& fn,
-                           const std::chrono::steady_clock::duration&                                      duration)
+    void bind_thread_timer(std::function<async::task<void>(const fb::model::datetime&, std::thread::id)>&& fn, const std::chrono::steady_clock::duration& duration)
     {
         auto weak_this = this->weak_from_this();
         this->threads.settimer(

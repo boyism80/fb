@@ -110,8 +110,7 @@ end
 
 local function cast_until_map_change(caster, cast_type, slot, message)
     local map_before = caster:map()
-    local packet = caster:request(
-        resp.map_config,
+    local packet = caster:request(resp.map_config,
         protocol.spell_cast(cast_type, slot, message, 0, { 0, 0 }),
         function(p)
             return p.id ~= map_before
@@ -194,8 +193,7 @@ local SPECIAL_SPELLS = {
                     slog("귀환: could not set mp before the cast")
                     return false
                 end
-                local packet = caster:request(
-                    resp.message,
+                local packet = caster:request(resp.message,
                     protocol.spell_cast("NORMAL", slot, "", 0, { 0, 0 }),
                     function(p)
                         log("debug", "귀환: p.text=" .. p.text)
@@ -283,8 +281,7 @@ local SPECIAL_SPELLS = {
 
             if hosted then
                 local before = caster:position()
-                local packet = caster:request(
-                    resp.position,
+                local packet = caster:request(resp.position,
                     protocol.spell_cast("INPUT", slot, "동", 0, { 0, 0 }),
                     function(p)
                         return skill.positions_equal(p.abs, before) == false
@@ -299,8 +296,7 @@ local SPECIAL_SPELLS = {
             end
 
             state.before = caster:position()
-            local packet = caster:request(
-                resp.message,
+            local packet = caster:request(resp.message,
                 protocol.spell_cast("INPUT", slot, "동", 0, { 0, 0 }),
                 function(p)
                     return p.type == "STATE"
@@ -360,8 +356,7 @@ local SPECIAL_SPELLS = {
         end,
         condition = weapon_enchant_condition,
         post = function(caster)
-            return script_step.run_script(caster, "test/integration", "verify_weapon_damage", "WEAPON_DAMAGE_30", "30") ==
-                true
+            return script_step.run_script(caster, "test/integration", "verify_weapon_damage", "WEAPON_DAMAGE_30", "30") == true
         end,
     },
     {
@@ -371,8 +366,7 @@ local SPECIAL_SPELLS = {
         message = WEAPON_NAME,
         condition = weapon_enchant_condition,
         post = function(caster)
-            return script_step.run_script(caster, "test/integration", "verify_weapon_damage", "WEAPON_DAMAGE_20", "20") ==
-                true
+            return script_step.run_script(caster, "test/integration", "verify_weapon_damage", "WEAPON_DAMAGE_20", "20") == true
         end,
     },
     {
@@ -454,8 +448,7 @@ local SPECIAL_SPELLS = {
                 caster:oid(), caster:map(), caster:hp(), caster:mp(), pos[1], pos[2])
 
             slog("성황령 pre: casting 헬파이어 on self, waiting show GHOST")
-            local packet = caster:request(
-                resp.show,
+            local packet = caster:request(resp.show,
                 protocol.spell_cast("TARGET", hell_slot, "", caster:oid(), pos),
                 function(pkt)
                     slog("성황령 pre: show oid=%d state=%s (want oid=%d GHOST)",

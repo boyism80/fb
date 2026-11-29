@@ -25,8 +25,7 @@ local function do_sub7_cure(me, npc)
     if b == DIALOG_RESULT.QUIT or not b then
         return false
     end
-    local code = me:exchange(
-        { ['item'] = { ["아픈아기원숭이"] = 1 } },
+    local code = me:exchange({ ['item'] = { ["아픈아기원숭이"] = 1 } },
         { ['item'] = { ["건강한아기원숭이"] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
@@ -146,8 +145,7 @@ local function do_sub1_turnin(me, npc)
     if b == DIALOG_RESULT.QUIT or not b then
         return false
     end
-    local code = me:exchange(
-        { ['item'] = { ["깨끗한얼음"] = 1 } },
+    local code = me:exchange({ ['item'] = { ["깨끗한얼음"] = 1 } },
         { ['item'] = { ["오도독망고과편"] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then

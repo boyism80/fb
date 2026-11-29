@@ -204,8 +204,7 @@ return {
             me:dialog(npc, "인벤에 빈 자리가 없어서 무기를 벗을 수 없소. 자리를 비운 뒤 다시 오게.", { prev = false, next = false })
             return
         end
-        local code = me:exchange(
-            { ['item'] = { ["낡은망치"] = 1, ["금강석"] = 1, [unequipped] = 1 } },
+        local code = me:exchange({ ['item'] = { ["낡은망치"] = 1, ["금강석"] = 1, [unequipped] = 1 } },
             { ['item'] = { [weapon_new] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

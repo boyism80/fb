@@ -69,8 +69,7 @@ return {
                     return run_ox_admin(me, ch)
                 end },
                 { '토큰 구입', function(me, ch)
-                    local code = me:exchange(
-                        { ['item'] = { ['도깨비방망이'] = 1 } },
+                    local code = me:exchange({ ['item'] = { ['도깨비방망이'] = 1 } },
                         { ['item'] = { ['아무나OX주최토큰'] = 1 } }
                     )
                     if code == enum.exchange_result.LACK_COST then

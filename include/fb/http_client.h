@@ -122,8 +122,7 @@ private:
                 pending_task task;
                 {
                     std::lock_guard lock(this->_queue_mutex);
-                    if (this->_queue.empty() ||
-                        this->_in_flight.load(std::memory_order_relaxed) >= this->_max_concurrent)
+                    if (this->_queue.empty() || this->_in_flight.load(std::memory_order_relaxed) >= this->_max_concurrent)
                         break;
 
                     task = std::move(this->_queue.front());
@@ -162,9 +161,7 @@ private:
     class http_request_deadline
     {
     public:
-        http_request_deadline(boost::asio::any_io_executor        executor,
-                              boost::asio::ip::tcp::socket&       socket,
-                              std::chrono::steady_clock::duration timeout) :
+        http_request_deadline(boost::asio::any_io_executor executor, boost::asio::ip::tcp::socket& socket, std::chrono::steady_clock::duration timeout) :
             _timer(std::move(executor))
         {
             this->_timer.expires_after(timeout);
@@ -204,8 +201,7 @@ private:
         socket.close(ec);
     }
 
-    static std::vector<uint8_t>
-    response_body_bytes(const boost::beast::http::response<boost::beast::http::dynamic_body>& res)
+    static std::vector<uint8_t> response_body_bytes(const boost::beast::http::response<boost::beast::http::dynamic_body>& res)
     {
         auto body_bytes = std::vector<uint8_t>{};
         if (res.body().size() > 0)
@@ -222,9 +218,7 @@ private:
     }
 
     template <typename Request>
-    boost::asio::awaitable<std::vector<uint8_t>> exchange_http_async(const http_endpoint&                endpoint,
-                                                                     std::chrono::steady_clock::duration timeout,
-                                                                     Request                             request)
+    boost::asio::awaitable<std::vector<uint8_t>> exchange_http_async(const http_endpoint& endpoint, std::chrono::steady_clock::duration timeout, Request request)
     {
         auto executor = co_await boost::asio::this_coro::executor;
         auto resolver = boost::asio::ip::tcp::resolver{executor};
@@ -266,10 +260,8 @@ private:
             auto reader        = fb::stream_reader<little_endian>(bytes);
             auto protocol_type = reader.read<uint32_t>();
             auto protocol_size = reader.read<uint32_t>();
-            if (protocol_type != static_cast<uint32_t>(Response::FlatBufferProtocolType) ||
-                protocol_size > bytes.size() - sizeof(uint32_t) * 2)
-                throw std::runtime_error(
-                    std::format("unexpected response {} ({} bytes)", protocol_type, protocol_size));
+            if (protocol_type != static_cast<uint32_t>(Response::FlatBufferProtocolType) || protocol_size > bytes.size() - sizeof(uint32_t) * 2)
+                throw std::runtime_error(std::format("unexpected response {} ({} bytes)", protocol_type, protocol_size));
 
             return Response::Deserialize(bytes.data() + sizeof(uint32_t) * 2);
         }
@@ -293,19 +285,14 @@ private:
         return {url.substr(0, path_start), url.substr(path_start)};
     }
 
-    boost::asio::awaitable<std::vector<uint8_t>> boost_get_raw_async(std::string                         host,
-                                                                     std::string                         path,
-                                                                     std::map<std::string, std::string>  headers,
-                                                                     std::chrono::steady_clock::duration timeout)
+    boost::asio::awaitable<std::vector<uint8_t>>
+    boost_get_raw_async(std::string host, std::string path, std::map<std::string, std::string> headers, std::chrono::steady_clock::duration timeout)
     {
         try
         {
             auto endpoint = parse_http_endpoint(std::move(host));
 
-            auto req =
-                boost::beast::http::request<boost::beast::http::empty_body>{boost::beast::http::verb::get,
-                                                                            url_encode(UTF8(path, PLATFORM::WINDOWS)),
-                                                                            11};
+            auto req = boost::beast::http::request<boost::beast::http::empty_body>{boost::beast::http::verb::get, url_encode(UTF8(path, PLATFORM::WINDOWS)), 11};
             req.set(boost::beast::http::field::host, endpoint.host);
             req.set(boost::beast::http::field::user_agent, BOOST_BEAST_VERSION_STRING);
             for (const auto& [name, value] : headers)
@@ -319,8 +306,7 @@ private:
 
             http_request_deadline deadline{executor, socket, timeout};
 
-            const auto results =
-                co_await resolver.async_resolve(endpoint.host, endpoint.port, boost::asio::use_awaitable);
+            const auto results = co_await resolver.async_resolve(endpoint.host, endpoint.port, boost::asio::use_awaitable);
             co_await boost::asio::async_connect(socket, results, boost::asio::use_awaitable);
             co_await boost::beast::http::async_write(socket, req, boost::asio::use_awaitable);
 
@@ -346,20 +332,14 @@ private:
         }
     }
 
-    boost::asio::awaitable<std::vector<uint8_t>> boost_post_raw_async(std::string                         host,
-                                                                      std::string                         path,
-                                                                      std::map<std::string, std::string>  headers,
-                                                                      std::chrono::steady_clock::duration timeout,
-                                                                      std::vector<uint8_t>                body)
+    boost::asio::awaitable<std::vector<uint8_t>>
+    boost_post_raw_async(std::string host, std::string path, std::map<std::string, std::string> headers, std::chrono::steady_clock::duration timeout, std::vector<uint8_t> body)
     {
         try
         {
             auto endpoint = parse_http_endpoint(std::move(host));
 
-            auto req = boost::beast::http::request<boost::beast::http::vector_body<uint8_t>>{
-                boost::beast::http::verb::post,
-                url_encode(UTF8(path, PLATFORM::WINDOWS)),
-                11};
+            auto req = boost::beast::http::request<boost::beast::http::vector_body<uint8_t>>{boost::beast::http::verb::post, url_encode(UTF8(path, PLATFORM::WINDOWS)), 11};
 
             req.set(boost::beast::http::field::host, endpoint.host);
             req.set(boost::beast::http::field::user_agent, BOOST_BEAST_VERSION_STRING);
@@ -524,8 +504,7 @@ public:
     }
 
 private:
-    template <typename Response> [[nodiscard]] async::task<Response> boost_get_async(std::string_view host,
-                                                                                     std::string_view path)
+    template <typename Response> [[nodiscard]] async::task<Response> boost_get_async(std::string_view host, std::string_view path)
     {
         auto host_str = std::string(host);
         auto path_str = std::string(path);
@@ -575,8 +554,7 @@ private:
     }
 
 public:
-    template <typename Request> [[nodiscard]] async::task<typename response_of<Request>::type>
-    post(std::string_view service, std::string_view path, const Request& request)
+    template <typename Request> [[nodiscard]] async::task<typename response_of<Request>::type> post(std::string_view service, std::string_view path, const Request& request)
     {
         execution_context::checkpoint();
         auto thread = this->_executor.threads.current();
@@ -706,8 +684,9 @@ public:
     }
 
 private:
-    template <typename Request> [[nodiscard]] async::task<typename response_of<Request>::type>
-    boost_post_async(std::string const& host, std::string const& path, Request const& body)
+    template <typename Request> [[nodiscard]] async::task<typename response_of<Request>::type> boost_post_async(std::string const& host,
+                                                                                                                std::string const& path,
+                                                                                                                Request const&     body)
     {
         auto const serialized_payload = body.Serialize();
         auto       stream_req         = fb::stream();
@@ -726,30 +705,29 @@ private:
 
         pending_task task = [this, promise, host, path, headers, body_vec]() {
             auto& ctx = static_cast<boost::asio::io_context&>(this->_executor);
-            boost::asio::co_spawn(
-                boost::asio::make_strand(ctx),
-                this->boost_post_raw_async(host, path, headers, request_timeout<Request>::value, body_vec),
-                [this, promise](std::exception_ptr ep, std::vector<uint8_t> bytes) {
-                    if (ep)
-                    {
-                        promise->set_exception(ep);
-                        this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
-                        this->pump();
-                        return;
-                    }
+            boost::asio::co_spawn(boost::asio::make_strand(ctx),
+                                  this->boost_post_raw_async(host, path, headers, request_timeout<Request>::value, body_vec),
+                                  [this, promise](std::exception_ptr ep, std::vector<uint8_t> bytes) {
+                                      if (ep)
+                                      {
+                                          promise->set_exception(ep);
+                                          this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
+                                          this->pump();
+                                          return;
+                                      }
 
-                    try
-                    {
-                        promise->set_value(read_response<typename response_of<Request>::type>(bytes));
-                    }
-                    catch (...)
-                    {
-                        promise->set_exception(std::current_exception());
-                    }
+                                      try
+                                      {
+                                          promise->set_value(read_response<typename response_of<Request>::type>(bytes));
+                                      }
+                                      catch (...)
+                                      {
+                                          promise->set_exception(std::current_exception());
+                                      }
 
-                    this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
-                    this->pump();
-                });
+                                      this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
+                                      this->pump();
+                                  });
         };
 
         bool trigger;
@@ -766,9 +744,7 @@ private:
     }
 
 private:
-    [[nodiscard]] async::task<void> boost_post_binary_async(std::string_view  url,
-                                                            std::string_view  path,
-                                                            const fb::stream& data)
+    [[nodiscard]] async::task<void> boost_post_binary_async(std::string_view url, std::string_view path, const fb::stream& data)
     {
         auto url_str  = std::string(url);
         auto path_str = std::string(path);
@@ -782,22 +758,21 @@ private:
 
         pending_task task = [this, promise, url_str, path_str, headers, body]() {
             auto& ctx = static_cast<boost::asio::io_context&>(this->_executor);
-            boost::asio::co_spawn(
-                boost::asio::make_strand(ctx),
-                this->boost_post_raw_async(url_str, path_str, headers, std::chrono::seconds{30}, body),
-                [this, promise](std::exception_ptr ep, std::vector<uint8_t> /*bytes*/) {
-                    if (ep)
-                    {
-                        promise->set_exception(ep);
-                        this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
-                        this->pump();
-                        return;
-                    }
+            boost::asio::co_spawn(boost::asio::make_strand(ctx),
+                                  this->boost_post_raw_async(url_str, path_str, headers, std::chrono::seconds{30}, body),
+                                  [this, promise](std::exception_ptr ep, std::vector<uint8_t> /*bytes*/) {
+                                      if (ep)
+                                      {
+                                          promise->set_exception(ep);
+                                          this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
+                                          this->pump();
+                                          return;
+                                      }
 
-                    promise->set_value();
-                    this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
-                    this->pump();
-                });
+                                      promise->set_value();
+                                      this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
+                                      this->pump();
+                                  });
         };
 
         bool trigger;

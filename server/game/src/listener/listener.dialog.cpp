@@ -50,11 +50,7 @@ void listener_impl::on_dialog(character&                              me,
     });
 }
 
-void listener_impl::on_dialog(character&                              me,
-                              std::unique_ptr<fb::game::appearance>&& appearance,
-                              std::string_view                        message,
-                              const std::vector<uint8_t>&             item_slots,
-                              uint32_t                                oid)
+void listener_impl::on_dialog(character& me, std::unique_ptr<fb::game::appearance>&& appearance, std::string_view message, const std::vector<uint8_t>& item_slots, uint32_t oid)
 {
     fb::protocol::visit_client_version(me.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
         me.send(game_resp::dialog_slot<V>(std::move(appearance), item_slots, message, oid));
@@ -96,8 +92,7 @@ void listener_impl::on_dialog(character&                              me,
                               uint32_t                                oid)
 {
     fb::protocol::visit_client_version(me.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
-        me.send(game_resp::dialog_input_ext<
-                V>(std::move(appearance), std::move(message), top, bottom, maxlen, prev, password, oid));
+        me.send(game_resp::dialog_input_ext<V>(std::move(appearance), std::move(message), top, bottom, maxlen, prev, password, oid));
     });
 }
 
@@ -113,11 +108,7 @@ void listener_impl::on_dialog_pursuit(character&                              me
     });
 }
 
-void listener_impl::on_dialog_spell(character&                              me,
-                                    std::unique_ptr<fb::game::appearance>&& appearance,
-                                    std::string_view                        message,
-                                    uint32_t                                oid,
-                                    uint16_t                                pursuit)
+void listener_impl::on_dialog_spell(character& me, std::unique_ptr<fb::game::appearance>&& appearance, std::string_view message, uint32_t oid, uint16_t pursuit)
 {
     fb::protocol::visit_client_version(me.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
         me.send(game_resp::dialog_spell<V>(std::move(appearance), message, oid, pursuit));
@@ -173,10 +164,7 @@ void listener_impl::on_dialog_email(character&                              me,
     });
 }
 
-void listener_impl::on_dialog_0x30_10(character&                              me,
-                                      std::unique_ptr<fb::game::appearance>&& appearance,
-                                      std::string_view                        message,
-                                      uint32_t                                oid)
+void listener_impl::on_dialog_0x30_10(character& me, std::unique_ptr<fb::game::appearance>&& appearance, std::string_view message, uint32_t oid)
 {
     fb::protocol::visit_client_version(me.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
         me.send(game_resp::dialog_0x30_10<V>(std::move(appearance), message, false, false, oid));

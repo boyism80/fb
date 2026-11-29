@@ -9,11 +9,7 @@ namespace fb::protocol::game::response {
 
 #ifndef BOT
 template <CLIENT_VERSION V>
-dialog_item<V>::dialog_item(const fb::model::object&            obj,
-                            const fb::game::dialog::item_pairs& items,
-                            std::string_view                    message,
-                            uint32_t                            oid,
-                            uint16_t                            pursuit) :
+dialog_item<V>::dialog_item(const fb::model::object& obj, const fb::game::dialog::item_pairs& items, std::string_view message, uint32_t oid, uint16_t pursuit) :
     appearance(fb::game::appearance_factory::create<V>(obj)),
     items(items),
     message(std::string(message)),
@@ -22,11 +18,7 @@ dialog_item<V>::dialog_item(const fb::model::object&            obj,
 { }
 
 template <CLIENT_VERSION V>
-dialog_item<V>::dialog_item(const fb::game::object&             object,
-                            const fb::game::dialog::item_pairs& items,
-                            std::string_view                    message,
-                            uint32_t                            oid,
-                            uint16_t                            pursuit) :
+dialog_item<V>::dialog_item(const fb::game::object& object, const fb::game::dialog::item_pairs& items, std::string_view message, uint32_t oid, uint16_t pursuit) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     items(items),
     message(std::string(message)),
@@ -35,11 +27,7 @@ dialog_item<V>::dialog_item(const fb::game::object&             object,
 { }
 
 template <CLIENT_VERSION V>
-dialog_item<V>::dialog_item(appearance_ptr&&                    appearance,
-                            const fb::game::dialog::item_pairs& items,
-                            std::string_view                    message,
-                            uint32_t                            oid,
-                            uint16_t                            pursuit) :
+dialog_item<V>::dialog_item(appearance_ptr&& appearance, const fb::game::dialog::item_pairs& items, std::string_view message, uint32_t oid, uint16_t pursuit) :
     appearance(std::move(appearance)),
     items(items),
     message(std::string(message)),

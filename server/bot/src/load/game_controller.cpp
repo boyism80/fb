@@ -48,8 +48,7 @@ void game_bot_controller::initialize()
     fb::bot::atlas::get();
 
     this->bind_thread_timer(&game_bot_controller::on_timer, 100ms);
-    this->bind_timer(&game_bot_controller::on_metrics,
-                     std::chrono::milliseconds(fb::config<uint32_t>("load:metrics_interval_ms", 10000)));
+    this->bind_timer(&game_bot_controller::on_metrics, std::chrono::milliseconds(fb::config<uint32_t>("load:metrics_interval_ms", 10000)));
 }
 
 async::task<void> game_bot_controller::on_timer(const fb::model::datetime& now, std::thread::id id)
@@ -66,8 +65,7 @@ async::task<void> game_bot_controller::on_timer(const fb::model::datetime& now, 
             continue;
 
         auto typed_bot = std::static_pointer_cast<game_bot>(bot);
-        if (typed_bot->inited() == false && typed_bot->oid() != 0 && typed_bot->map() != 0xFFFF &&
-            typed_bot->has_position() && typed_bot->name().empty() == false)
+        if (typed_bot->inited() == false && typed_bot->oid() != 0 && typed_bot->map() != 0xFFFF && typed_bot->has_position() && typed_bot->name().empty() == false)
         {
             typed_bot->inited(true);
             this->_online++;
@@ -89,8 +87,7 @@ async::task<void> game_bot_controller::on_metrics()
     auto line             = Json::writeString(writer, root);
 
     std::filesystem::create_directories("logs");
-    auto file = std::ofstream(std::format("logs/load-metrics-{}.jsonl", fb::config<uint32_t>("load:process", 0)),
-                              std::ios::app);
+    auto file = std::ofstream(std::format("logs/load-metrics-{}.jsonl", fb::config<uint32_t>("load:process", 0)), std::ios::app);
     file << line << std::endl;
     fb::logger::info("load metrics: {}", line);
 
@@ -117,8 +114,7 @@ async::task<void> game_bot_controller::on_bot_disconnected(game_bot& bot)
         this->_online--;
 
     if (bot.credential().has_value())
-        std::static_pointer_cast<gateway_bot_controller>(this->container.gateway)
-            ->relogin(bot, bot.credential().value());
+        std::static_pointer_cast<gateway_bot_controller>(this->container.gateway)->relogin(bot, bot.credential().value());
 
     co_await super::on_bot_disconnected(bot);
     // Bot is automatically removed from bot_controller's thread-safe collection

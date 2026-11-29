@@ -25,8 +25,7 @@ test_suite {
             bot1:create_item("도토리", 201)
 
             local pos = bot1:position()
-            bot1:request(
-                resp.item_throws,
+            bot1:request(resp.item_throws,
                 protocol.item_throws(false, 0),
                 function(packet)
                     if packet.ch_oid ~= bot1:oid() then
@@ -59,8 +58,7 @@ test_suite {
 
             local from = bot1:position()
             local to   = bot2:position()
-            bot1:request(
-                resp.item_throws,
+            bot1:request(resp.item_throws,
                 protocol.item_throws(true, 0),
                 function(packet)
                     if packet.ch_oid ~= bot1:oid() then

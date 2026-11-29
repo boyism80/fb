@@ -10,11 +10,7 @@ namespace fb::protocol::game::response {
 
 #ifndef BOT
 template <CLIENT_VERSION V>
-dialog_input<V>::dialog_input(const fb::model::object&   obj,
-                              std::string_view           message,
-                              uint32_t                   oid,
-                              std::optional<std::string> ext,
-                              uint16_t                   pursuit) :
+dialog_input<V>::dialog_input(const fb::model::object& obj, std::string_view message, uint32_t oid, std::optional<std::string> ext, uint16_t pursuit) :
     appearance(fb::game::appearance_factory::create<V>(obj)),
     message(std::string(message)),
     oid(oid),
@@ -23,11 +19,7 @@ dialog_input<V>::dialog_input(const fb::model::object&   obj,
 { }
 
 template <CLIENT_VERSION V>
-dialog_input<V>::dialog_input(const fb::game::object&    object,
-                              std::string_view           message,
-                              uint32_t                   oid,
-                              std::optional<std::string> ext,
-                              uint16_t                   pursuit) :
+dialog_input<V>::dialog_input(const fb::game::object& object, std::string_view message, uint32_t oid, std::optional<std::string> ext, uint16_t pursuit) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     message(std::string(message)),
     oid(oid),
@@ -36,11 +28,7 @@ dialog_input<V>::dialog_input(const fb::game::object&    object,
 { }
 
 template <CLIENT_VERSION V>
-dialog_input<V>::dialog_input(appearance_ptr&&           appearance,
-                              std::string_view           message,
-                              uint32_t                   oid,
-                              std::optional<std::string> ext,
-                              uint16_t                   pursuit) :
+dialog_input<V>::dialog_input(appearance_ptr&& appearance, std::string_view message, uint32_t oid, std::optional<std::string> ext, uint16_t pursuit) :
     appearance(std::move(appearance)),
     message(std::string(message)),
     oid(oid),
@@ -51,8 +39,7 @@ dialog_input<V>::dialog_input(appearance_ptr&&           appearance,
 template <CLIENT_VERSION V>
 void dialog_input<V>::serialize(fb::stream_writer<big_endian>& writer) const
 {
-    auto type_value = static_cast<uint8_t>(this->ext.has_value() ? fb::game::dialog::type::INPUT
-                                                                 : fb::game::dialog::type::INPUT_NO_EXT);
+    auto type_value = static_cast<uint8_t>(this->ext.has_value() ? fb::game::dialog::type::INPUT : fb::game::dialog::type::INPUT_NO_EXT);
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
@@ -70,8 +57,7 @@ void dialog_input<V>::serialize(fb::stream_writer<big_endian>& writer) const
 template <>
 void dialog_input<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writer) const
 {
-    auto type_value = static_cast<uint8_t>(this->ext.has_value() ? fb::game::dialog::type::INPUT
-                                                                 : fb::game::dialog::type::INPUT_NO_EXT);
+    auto type_value = static_cast<uint8_t>(this->ext.has_value() ? fb::game::dialog::type::INPUT : fb::game::dialog::type::INPUT_NO_EXT);
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);

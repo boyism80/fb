@@ -54,8 +54,7 @@ local function select_option(bot, list_packet, option_text, expect_fn)
         return nil
     end
     bot:chat(option_text)
-    return bot:request_dialog_ext(
-        protocol.dialog("LIST", 0, "", index, 0, "", "NEXT"),
+    return bot:request_dialog_ext(protocol.dialog("LIST", 0, "", index, 0, "", "NEXT"),
         expect_fn)
 end
 
@@ -117,8 +116,7 @@ test_suite {
 
             -- Bot1 kills 토깽이 -> on_mob_kill opens first list dialog; mob stays invincible.
             log("debug", "rabbit quest: bot1 hellfire kill (expect list dialog)")
-            local dlg = bot1:request_dialog_ext(
-                protocol.spell_cast("TARGET", hell1, "", mob_oid, mob.position),
+            local dlg = bot1:request_dialog_ext(protocol.spell_cast("TARGET", hell1, "", mob_oid, mob.position),
                 expect_list("여보시오"))
             if dlg == nil then
                 log("fatal", "rabbit quest: missing first dialog after kill")
@@ -135,8 +133,7 @@ test_suite {
             log("debug", "rabbit quest: bot2 hellfire while invincible")
             bot2:base_mp(10000)
 
-            bot2:request(
-                resp.update_internal,
+            bot2:request(resp.update_internal,
                 protocol.spell_cast("TARGET", hell2, "", mob_oid, mob.position),
                 function(packet)
                     return packet.ch_mp == 0
@@ -166,8 +163,7 @@ test_suite {
             end
 
             log("debug", "rabbit quest: dialog step 3 (normal next)")
-            dlg = bot1:request_dialog_ext(
-                protocol.dialog("NORMAL", 0, "", 0, 0, "", "NEXT"),
+            dlg = bot1:request_dialog_ext(protocol.dialog("NORMAL", 0, "", 0, 0, "", "NEXT"),
                 expect_list("어떻소"))
             if dlg == nil then
                 log("fatal", "rabbit quest: missing list after normal dialog")
@@ -183,8 +179,7 @@ test_suite {
             end
 
             log("debug", "rabbit quest: dialog step 5 (close final dialog, expect die)")
-            bot1:request(
-                resp.die,
+            bot1:request(resp.die,
                 protocol.dialog("NORMAL", 0, "", 0, 0, "", "NEXT"),
                 function(packet)
                     return packet.oid == mob_oid

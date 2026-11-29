@@ -115,8 +115,7 @@ local function run_dongji(me, npc)
             return
         end
 
-        local code = me:exchange(
-            { ['item'] = { ["팥"] = 1 } },
+        local code = me:exchange({ ['item'] = { ["팥"] = 1 } },
             { ['item'] = { ["팥죽"] = 2 } }
         )
         if code == enum.exchange_result.LACK_COST then

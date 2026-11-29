@@ -131,11 +131,7 @@ uint32_t encryption::encrypt(stream& data, uint32_t offset, uint32_t size)
             this->crypt(offset, offset, KEY_SIZE, ((const uint8_t*)HEX_TABLE[this->_pattern]) + block * 4, 1);
         }
 
-        this->crypt(buffer_dst.get() + 2,
-                    buffer_dst.get() + 2,
-                    size - 1,
-                    ((const uint8_t*)HEX_TABLE[this->_pattern]) + this->_sequence * 4,
-                    1);
+        this->crypt(buffer_dst.get() + 2, buffer_dst.get() + 2, size - 1, ((const uint8_t*)HEX_TABLE[this->_pattern]) + this->_sequence * 4, 1);
     }
 
     uint32_t new_size = size + 1;
@@ -175,11 +171,7 @@ uint32_t encryption::decrypt(stream& data, uint32_t offset, uint32_t size)
         if (size <= 2)
             throw nullptr;
 
-        this->crypt(buffer_src + 2,
-                    buffer_dst.get() + 1,
-                    size - 2,
-                    ((const uint8_t*)HEX_TABLE[this->_pattern]) + sequence * 4,
-                    1);
+        this->crypt(buffer_src + 2, buffer_dst.get() + 1, size - 2, ((const uint8_t*)HEX_TABLE[this->_pattern]) + sequence * 4, 1);
         for (int i = 0, loop = (size - 3) / KEY_SIZE + 1; i < loop; i++)
         {
             uint8_t* offset = buffer_dst.get() + (KEY_SIZE * i) + 1;

@@ -191,8 +191,7 @@ public:
     bool              valid(const fb::thread& thread) const;
     bool              valid(thread* thread) const;
 
-    template <typename T = void, typename PivotT> [[nodiscard]] builder<T, PivotT>
-    new_builder(std::weak_ptr<PivotT> pivot)
+    template <typename T = void, typename PivotT> [[nodiscard]] builder<T, PivotT> new_builder(std::weak_ptr<PivotT> pivot)
     {
         static_assert(std::is_base_of_v<thread_switchable, PivotT>, "PivotT must be a thread_switchable");
 
@@ -209,8 +208,7 @@ public:
         return pivot_follow_awaiter<PivotT>(std::move(pivot));
     }
 
-    void        settimer(std::function<async::task<void>(const fb::model::datetime&, std::thread::id)>&& fn,
-                         const fb::model::timespan&                                                      duration);
+    void        settimer(std::function<async::task<void>(const fb::model::datetime&, std::thread::id)>&& fn, const fb::model::timespan& duration);
     void        exit();
     void        join();
     fb::thread* least_loaded() const;
@@ -302,10 +300,10 @@ public:
                 if (hops >= MAX_PIVOT_HOPS)
                     throw std::runtime_error("pivot moved too many times");
 
-                auto retry  = container->template new_builder<T, PivotT>(shared->template weak_from_this_as<PivotT>());
-                retry._hops = hops + 1;
-                retry.when  = when_fn;
-                retry.func  = *fn_holder;
+                auto retry        = container->template new_builder<T, PivotT>(shared->template weak_from_this_as<PivotT>());
+                retry._hops       = hops + 1;
+                retry.when        = when_fn;
+                retry.func        = *fn_holder;
                 retry.on_error    = on_error;
                 retry.on_complete = on_complete;
                 retry.retry_count = retry_count;
@@ -380,13 +378,8 @@ public:
 
         auto fn_holder = std::make_shared<thread::handle_func_type<T>>(std::move(this->func));
         auto inner     = target_thread->template new_builder<T>();
-        inner.func     = [container   = &this->_container,
-                      pivot       = this->_pivot,
-                      hops        = this->_hops,
-                      retry_count = this->retry_count,
-                      context     = this->context,
-                      fn_holder,
-                      when_fn](fb::thread& thread) -> async::task<T> {
+        inner.func     = [container = &this->_container, pivot = this->_pivot, hops = this->_hops, retry_count = this->retry_count, context = this->context, fn_holder, when_fn](
+                         fb::thread& thread) -> async::task<T> {
             auto shared = pivot.lock();
             if (shared == nullptr)
                 throw std::runtime_error("pivot object is expired");
@@ -399,10 +392,10 @@ public:
                 if (hops >= MAX_PIVOT_HOPS)
                     throw std::runtime_error("pivot moved too many times");
 
-                auto retry  = container->template new_builder<T, PivotT>(shared->template weak_from_this_as<PivotT>());
-                retry._hops = hops + 1;
-                retry.when  = when_fn;
-                retry.func  = *fn_holder;
+                auto retry        = container->template new_builder<T, PivotT>(shared->template weak_from_this_as<PivotT>());
+                retry._hops       = hops + 1;
+                retry.when        = when_fn;
+                retry.func        = *fn_holder;
                 retry.retry_count = retry_count;
                 retry.context     = context;
                 if constexpr (std::is_same_v<T, void>)

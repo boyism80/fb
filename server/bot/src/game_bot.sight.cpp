@@ -12,11 +12,7 @@ using namespace fb::bot;
 
 constexpr size_t EVENT_CAPACITY = 512;
 
-void game_bot::sight::show(uint32_t               oid,
-                           const point<uint16_t>& position,
-                           uint16_t               look,
-                           uint8_t                color,
-                           std::string_view       name)
+void game_bot::sight::show(uint32_t oid, const point<uint16_t>& position, uint16_t look, uint8_t color, std::string_view name)
 {
     auto found   = this->_entries.find(oid);
     auto percent = found != this->_entries.end() ? found->second.percent : uint8_t{100};
@@ -81,8 +77,7 @@ void game_bot::events::push(entry value)
 std::vector<game_bot::events::entry> game_bot::events::take()
 {
     auto lock    = std::lock_guard(this->_mutex);
-    auto entries = std::vector<entry>(std::make_move_iterator(this->_entries.begin()),
-                                      std::make_move_iterator(this->_entries.end()));
+    auto entries = std::vector<entry>(std::make_move_iterator(this->_entries.begin()), std::make_move_iterator(this->_entries.end()));
     this->_entries.clear();
     return entries;
 }

@@ -152,13 +152,11 @@ return {
             end
             local apart = false
             for _, member in ipairs(hunting(c) and members(c) or {}) do
-                local coming = member.task == "FIELD" and
-                    require("brain.policies.ground").floor_at(member.world.map) == nil
+                local coming = member.task == "FIELD" and require("brain.policies.ground").floor_at(member.world.map) == nil
                 for _, map in ipairs(member.heading or {}) do
                     coming = coming or map == c.snap.world.map
                 end
-                apart = apart or (member.self.ghost == false and member.world.map ~= c.snap.world.map and
-                    coming == false and going[member.world.map] == nil)
+                apart = apart or (member.self.ghost == false and member.world.map ~= c.snap.world.map and coming == false and going[member.world.map] == nil)
             end
             if apart then
                 state.since = state.since or c.now
@@ -178,9 +176,8 @@ return {
             local apart = false
             for _, member in ipairs(hunting(c) and members(c) or {}) do
                 local world = member.world
-                apart = apart or (member.self.ghost == false and member.pinned ~= true and world.map == here.map and
-                    world.x ~= nil and
-                    (math.abs(world.x - here.x) > data.sight.x or math.abs(world.y - here.y) > data.sight.y))
+                apart = apart or
+                    (member.self.ghost == false and member.pinned ~= true and world.map == here.map and world.x ~= nil and (math.abs(world.x - here.x) > data.sight.x or math.abs(world.y - here.y) > data.sight.y))
             end
             if apart then
                 state.since = state.since or c.now
@@ -200,8 +197,7 @@ return {
             state.hp     = c.me.hp
             local crew   = escort.present(c.snap, c.bound)
             local tended = crew ~= nil and crew.heal > 0 and mended
-            return counted(state, wound(c).low and tended == false and c.task == "FIELD" and c.kind == ACTION.MOVE) >=
-                hook.count
+            return counted(state, wound(c).low and tended == false and c.task == "FIELD" and c.kind == ACTION.MOVE) >= hook.count
         end),
     },
     {
@@ -213,10 +209,8 @@ return {
             local decision  = c.decision
             local spells    = require("brain.data.spells").spells
             local burst     = battle.burst(c.snap)
-            local attacking = decision ~= nil and c.kind == ACTION.ATTACK and c.key ~= "CHARGE" and c.key ~= nil and
-                burst > 0 and c.me.hp <= 2 * burst and wound(c).mending ~= nil and
-                (decision.choice == nil or decision.choice.kind ~= "HEAL") and c.task == "DEFEND" and
-                (decision.hp == nil or decision.hp <= 0)
+            local attacking = decision ~= nil and c.kind == ACTION.ATTACK and c.key ~= "CHARGE" and c.key ~= nil and burst > 0 and c.me.hp <= 2 * burst and wound(c).mending ~= nil and
+                (decision.choice == nil or decision.choice.kind ~= "HEAL") and c.task == "DEFEND" and (decision.hp == nil or decision.hp <= 0)
             return counted(state, attacking and spells[c.key] ~= nil and spells[c.key].role ~= "HEAL") >= hook.count
         end),
     },
@@ -295,10 +289,8 @@ return {
                 spell = math.max(spell, choice.damage)
             end
             local fueled = target ~= nil and value.fuel(snap, c.bound, snap, members(c), target) > 0
-            local melee  = me.class == "WARRIOR" or (me.class == "ROGUE" and cloak == false) or
-                combat.strike(snap, c.bound, neutral) >= spell or fueled
-            return counted(state, c.key == "SWING" and me.cloaked ~= true and near > 0 and melee == false and
-                (spare or cloak)) >= hook.count
+            local melee  = me.class == "WARRIOR" or (me.class == "ROGUE" and cloak == false) or combat.strike(snap, c.bound, neutral) >= spell or fueled
+            return counted(state, c.key == "SWING" and me.cloaked ~= true and near > 0 and melee == false and (spare or cloak)) >= hook.count
         end),
     },
     {
@@ -310,8 +302,7 @@ return {
             local snap, me = c.snap, c.me
             local hurt     = wound(c)
             local least    = recovery.least(snap)
-            local thirsty  = (me.class ~= "WARRIOR" and value.mana(snap, c.bound) > 0) or
-                (hurt.low and hurt.mending.hp > battle.burst(snap))
+            local thirsty  = (me.class ~= "WARRIOR" and value.mana(snap, c.bound) > 0) or (hurt.low and hurt.mending.hp > battle.burst(snap))
             if thirsty and least ~= nil and (me.mp or 0) < least and #recovery.doses(snap, "mp") > 0 then
                 state.since = state.since or c.now
                 return c.now - state.since >= hook.seconds * 1000
@@ -325,8 +316,7 @@ return {
         once = true,
         fails = true,
         when = alive(function(c)
-            return #members(c) > 0 and c.snap.record.memory.servicing == nil and TRIPS[c.task] == true and
-                (c.kind == ACTION.MOVE or c.kind == ACTION.HOLD)
+            return #members(c) > 0 and c.snap.record.memory.servicing == nil and TRIPS[c.task] == true and (c.kind == ACTION.MOVE or c.kind == ACTION.HOLD)
         end),
     },
     {
@@ -340,8 +330,7 @@ return {
                 stocked = stocked + (item.count or 0)
             end
             state.stocked = state.stocked or stocked
-            return c.snap.record.memory.untaught ~= nil and c.task == "SUPPLY" and c.kind == ACTION.MOVE and
-                c.now < hook.seconds * 1000 and stocked >= state.stocked
+            return c.snap.record.memory.untaught ~= nil and c.task == "SUPPLY" and c.kind == ACTION.MOVE and c.now < hook.seconds * 1000 and stocked >= state.stocked
         end),
     },
     {
@@ -354,8 +343,7 @@ return {
             end
             local roster = require("brain.policies.ground").roster_of(c.snap.world.map)
             local entry  = c.snap.record.memory.entry
-            return roster ~= nil and type(entry) == "table" and entry.roster == roster and entry.ready == false and
-                entry.at > 0
+            return roster ~= nil and type(entry) == "table" and entry.roster == roster and entry.ready == false and entry.at > 0
         end),
     },
     {
@@ -368,8 +356,7 @@ return {
             end
             local roster = require("brain.policies.ground").roster_of(c.snap.world.map)
             local struck = roster ~= nil and (c.snap.record.memory.fled or {})["r:" .. roster] or nil
-            return type(struck) == "table" and struck.power == require("brain.policies.danger").power(c.snap) and
-                (struck.strikes or 0) > 1
+            return type(struck) == "table" and struck.power == require("brain.policies.danger").power(c.snap) and (struck.strikes or 0) > 1
         end),
     },
     {
@@ -406,9 +393,8 @@ return {
             end
             local parts = {}
             for _, other in ipairs(actor.session.actors) do
-                table.insert(parts, table.concat(
-                    { other.active.map.id, other.me.x, other.me.y, other.me.hp, other.me.mp,
-                        other.me.stats.kills or 0, other.me.exp or 0 }, "|"))
+                table.insert(parts, table.concat({ other.active.map.id, other.me.x, other.me.y, other.me.hp, other.me.mp,
+                    other.me.stats.kills or 0, other.me.exp or 0 }, "|"))
             end
             local here = table.concat(parts, "/")
             local seen = c.shared
@@ -437,9 +423,7 @@ return {
             local last     = state.spot
             local bounced  = false
             if hop == nil or hop.map ~= map then
-                if hop ~= nil and hop.from == map and c.now - hop.at < actor.options.bounce and errand == false and
-                    hop.errand == false and math.abs(actor.me.x - hop.x) <= data.sight.x and
-                    math.abs(actor.me.y - hop.y) <= data.sight.y then
+                if hop ~= nil and hop.from == map and c.now - hop.at < actor.options.bounce and errand == false and hop.errand == false and math.abs(actor.me.x - hop.x) <= data.sight.x and math.abs(actor.me.y - hop.y) <= data.sight.y then
                     state.bounces = state.bounces or {}
                     table.insert(state.bounces, c.now)
                     while c.now - state.bounces[1] > hook.window * 1000 do

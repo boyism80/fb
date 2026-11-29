@@ -28,8 +28,7 @@ end
 
 local function approachable(snap, mob)
     local distance = math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y)
-    return distance <= 1 or combat.hits(mob) == false or
-        snap.self.hp > combat.spike(snap, { { mob = mob, count = 1 } })
+    return distance <= 1 or combat.hits(mob) == false or snap.self.hp > combat.spike(snap, { { mob = mob, count = 1 } })
 end
 
 -- A mob I would walk to strike is in a crewmate's reach when the crewmate can walk to the fight (escort.tethered),
@@ -71,8 +70,7 @@ local function vanguard(snap, query)
     end
     for _, profile in ipairs(snap.party or {}) do
         local world = profile.world
-        if profile.self ~= nil and profile.self.name == name and profile.self.ghost == false and world ~= nil and
-            world.map == snap.world.map and world.x ~= nil then
+        if profile.self ~= nil and profile.self.name == name and profile.self.ghost == false and world ~= nil and world.map == snap.world.map and world.x ~= nil then
             return world, { profile }
         end
     end
@@ -105,8 +103,7 @@ local function sought(snap, query, names)
     -- where it stands. Walking to its own prey, a poet went nine steps for a skeleton beside its warrior's passing
     -- spot while the warrior walked on to the next floor, and was left alone among skeletons (offline profile pair
     -- rooted healer seed 1, 687-697s, run 08:08).
-    local healer     = #party.members(snap) > 0 and party.vanguard_name(snap, query) ~= snap.self.name and
-        score.healer(snap, query)
+    local healer     = #party.members(snap) > 0 and party.vanguard_name(snap, query) ~= snap.self.name and score.healer(snap, query)
     local lead, tied = vanguard(snap, query)
     local range      = math.min(data.sight.x, data.sight.y)
     -- Whether I would walk to the mob is my best move at it, so it is asked last and only where a crewmate's reach
@@ -130,8 +127,7 @@ local function sought(snap, query, names)
         if lead ~= nil and math.abs(mob.x - lead.x) + math.abs(mob.y - lead.y) > range then
             return beside == false and M.fightable(snap, query, mob) and walks() == false
         end
-        return (healer == false or beside or walks() == false) and
-            escort.tethered(snap, query, mob.x, mob.y, walks, tied)
+        return (healer == false or beside or walks() == false) and escort.tethered(snap, query, mob.x, mob.y, walks, tied)
     end)
 end
 
@@ -198,8 +194,7 @@ function M.wanted(snap, query)
             learned = learned + 1
         end
         log("debug",
-            string.format(
-                "[brain:plan] detail max=%s/%s str=%s dex=%s int=%s hit=%s dam=%s def=%s money=%s spells=%d step=%s swing=%s demand=%s gear=%s bag=%s",
+            string.format("[brain:plan] detail max=%s/%s str=%s dex=%s int=%s hit=%s dam=%s def=%s money=%s spells=%d step=%s swing=%s demand=%s gear=%s bag=%s",
                 tostring(snap.self.max_hp), tostring(snap.self.max_mp), tostring(snap.self.str), tostring(snap.self.dex),
                 tostring(snap.self.int),
                 tostring(snap.self.hit), tostring(snap.self.dam), tostring(snap.self.phydef), tostring(snap.self.money),
@@ -211,8 +206,7 @@ function M.wanted(snap, query)
     -- the full bar made a 52 hp mage, who lost 1 hp to every 동동주, walk to the shrine and back for good
     -- once natural regeneration no longer refilled it (state supplier, online).
     local hp = snap.self.hp + (crew ~= nil and crew.heal or 0) * combat.cast(snap) / 1000
-    return snap.self.hp >= snap.self.max_hp or hp > (plan ~= nil and plan.peak or 0) or
-        require("brain.trees.restore").mendable(snap, query) == false
+    return snap.self.hp >= snap.self.max_hp or hp > (plan ~= nil and plan.peak or 0) or require("brain.trees.restore").mendable(snap, query) == false
 end
 
 return M

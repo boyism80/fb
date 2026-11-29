@@ -56,8 +56,7 @@ local function bound(snap)
 end
 
 local function sighted(snap, mob)
-    return mob.x ~= nil and math.abs(mob.x - snap.world.x) <= data.sight.x and
-        math.abs(mob.y - snap.world.y) <= data.sight.y
+    return mob.x ~= nil and math.abs(mob.x - snap.world.x) <= data.sight.x and math.abs(mob.y - snap.world.y) <= data.sight.y
 end
 
 -- A spell cast with a bar lands on the mob in sight it does most for, with the mobs its area reaches, each up to the hp
@@ -77,8 +76,7 @@ local function struck(snap, skill, bar)
             for _, hit in ipairs(hits) do
                 for _, choice in ipairs(combat.options(filled, hit).offense) do
                     if choice.name == skill.name and (hit.hp or 0) > 0 then
-                        total = total +
-                            math.min(choice.damage, hit.hp * (hit.ratio or 1)) * combat.gain(hit, snap) / hit.hp
+                        total = total + math.min(choice.damage, hit.hp * (hit.ratio or 1)) * combat.gain(hit, snap) / hit.hp
                     end
                 end
             end
@@ -91,8 +89,7 @@ end
 local function cast_at(snap, skill, bar)
     local filled  = copy(snap, { self = copy(snap.self, { mp = bar }) })
     local options = combat.options(filled, {})
-    local listed  = skill.kind == "STRIKE" and options.offense or skill.data.group == true and options.group or
-        options.heal
+    local listed  = skill.kind == "STRIKE" and options.offense or skill.data.group == true and options.group or options.heal
     for _, choice in ipairs(listed) do
         if choice.name == skill.name then
             return choice
@@ -207,8 +204,7 @@ end
 local function fresh(snap, query, need)
     local charging = combat.buffs(snap).charge
     local charger  = recovery.spells(snap).charge
-    if charging == nil or charger == nil or charging.chance <= 0 or (snap.self.mp or 0) < charger.mp or
-        (snap.self.mp or 0) >= need.mp then
+    if charging == nil or charger == nil or charging.chance <= 0 or (snap.self.mp or 0) < charger.mp or (snap.self.mp or 0) >= need.mp then
         return nil
     end
     local aid  = require("brain.tasks.aid")
@@ -230,8 +226,7 @@ function M.refill(snap, query)
     local need   = nil
     for _, choice in ipairs(combat.options(filled, {}).heal) do
         local data = magic.spells[choice.name]
-        if choice.others and choice.hp > 0 and data ~= nil and type(data.mp) ~= "function" and
-            (need == nil or choice.hp > need.hp) then
+        if choice.others and choice.hp > 0 and data ~= nil and type(data.mp) ~= "function" and (need == nil or choice.hp > need.hp) then
             need = choice
         end
     end
@@ -259,8 +254,7 @@ function M.price(snap, query)
     end
     local charger = recovery.spells(snap).charge
     local charge  = combat.buffs(snap).charge
-    if charger == nil or charge == nil or charge.chance <= 0 or combat.can_cast(snap) == false or
-        (snap.self.mp or 0) < charger.mp then
+    if charger == nil or charge == nil or charge.chance <= 0 or combat.can_cast(snap) == false or (snap.self.mp or 0) < charger.mp then
         priced[snap] = math.huge
         return math.huge
     end
@@ -275,8 +269,7 @@ function M.price(snap, query)
         end
     end
     local gain   = (snap.self.max_mp or 0) - (snap.self.mp or 0) - (each < math.huge and toll * each or 0)
-    local cost   = combat.cast(snap) / 1000 * worth.value / charge.chance +
-        (toll <= 0 and 0 or regen > 0 and toll / regen * worth.value or math.huge)
+    local cost   = combat.cast(snap) / 1000 * worth.value / charge.chance + (toll <= 0 and 0 or regen > 0 and toll / regen * worth.value or math.huge)
     priced[snap] = gain > 0 and cost / gain or math.huge
     return priced[snap]
 end

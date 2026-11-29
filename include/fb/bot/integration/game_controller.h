@@ -117,9 +117,7 @@ public:
     virtual async::task<void> on_bot_connected(game_bot& bot) override;
     virtual async::task<void> on_bot_disconnected(game_bot& bot) override;
 
-    template <typename ResponseType> void
-    hook_for_test(bot_integration_test*                                                   test,
-                  const std::function<async::task<void>(game_bot&, const ResponseType&)>& fn)
+    template <typename ResponseType> void hook_for_test(bot_integration_test* test, const std::function<async::task<void>(game_bot&, const ResponseType&)>& fn)
     {
         auto hook_func = [fn](game_bot& bot, const fb::protocol::header& header) -> async::task<void> {
             auto& protocol = static_cast<const ResponseType&>(header);
@@ -133,23 +131,19 @@ public:
     template <template <fb::protocol::CLIENT_VERSION> class ResponseType, typename Fn>
     void hook(bot_integration_test* test, Fn&& fn)
     {
-        auto hook_func = [fn = std::forward<Fn>(fn)](game_bot&                   bot,
-                                                     const fb::protocol::header& header) -> async::task<void> {
+        auto hook_func = [fn = std::forward<Fn>(fn)](game_bot& bot, const fb::protocol::header& header) -> async::task<void> {
             co_await fb::protocol::visit_client_version(bot.client_version(), [&]<fb::protocol::CLIENT_VERSION V>() {
                 return fn(bot, static_cast<const ResponseType<V>&>(header));
             });
         };
 
         auto unique_lock = std::unique_lock<std::shared_mutex>(this->_hook_mutex);
-        this->_test_hooks[test][ResponseType<fb::protocol::CLIENT_VERSION::v550>::opcode].push_back(
-            hook_entry{++this->_hook_sequence, hook_func});
+        this->_test_hooks[test][ResponseType<fb::protocol::CLIENT_VERSION::v550>::opcode].push_back(hook_entry{++this->_hook_sequence, hook_func});
     }
 
-    template <typename Class, typename ResponseType> void
-    hook(bot_integration_test* test, Class* instance, async::task<void> (Class::*fn)(game_bot&, const ResponseType&))
+    template <typename Class, typename ResponseType> void hook(bot_integration_test* test, Class* instance, async::task<void> (Class::*fn)(game_bot&, const ResponseType&))
     {
-        static_assert(versioned_protocol<ResponseType> == false,
-                      "hook the CLIENT_VERSION template (hook<game_resp::show>) so every bot version is parsed");
+        static_assert(versioned_protocol<ResponseType> == false, "hook the CLIENT_VERSION template (hook<game_resp::show>) so every bot version is parsed");
 
         auto hook_func = [instance, fn](game_bot& bot, const fb::protocol::header& header) -> async::task<void> {
             auto& protocol = static_cast<const ResponseType&>(header);

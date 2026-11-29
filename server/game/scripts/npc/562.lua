@@ -110,8 +110,7 @@ return {
             if dialog_btn == DIALOG_RESULT.PREV then
                 goto NPC_562_0010
             end
-            local code = me:exchange(
-                { ['item'] = REQUIRED_ITEMS },
+            local code = me:exchange({ ['item'] = REQUIRED_ITEMS },
                 { ['item'] = { ["지남침"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

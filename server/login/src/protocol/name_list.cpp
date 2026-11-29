@@ -8,12 +8,7 @@
 namespace fb::protocol::login::response {
 
 #ifndef BOT
-name_list<CLIENT_VERSION::v651>::name_list(uint8_t                                       subtype,
-                                           uint16_t                                      count,
-                                           std::string                                   name,
-                                           uint32_t                                      crc,
-                                           std::string                                   body,
-                                           std::vector<std::pair<std::string, uint32_t>> names) :
+name_list<CLIENT_VERSION::v651>::name_list(uint8_t subtype, uint16_t count, std::string name, uint32_t crc, std::string body, std::vector<std::pair<std::string, uint32_t>> names) :
     subtype(subtype),
     count(count),
     name(std::move(name)),

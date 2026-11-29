@@ -90,13 +90,7 @@ void bulletin<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& 
 }
 #else
 template <CLIENT_VERSION V>
-bulletin<V>::bulletin(BULLETIN_ACTION  action,
-                      uint16_t         section,
-                      uint16_t         article,
-                      uint16_t         offset,
-                      std::string_view title,
-                      std::string_view contents,
-                      std::string_view user) :
+bulletin<V>::bulletin(BULLETIN_ACTION action, uint16_t section, uint16_t article, uint16_t offset, std::string_view title, std::string_view contents, std::string_view user) :
     action(action),
     section(section),
     article(article),

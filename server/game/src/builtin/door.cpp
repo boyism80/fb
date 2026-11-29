@@ -46,10 +46,7 @@ int builtin::door::builtin_toggle(lua_State* L)
         *opened  = door->opened();
 
         const auto size = fb::model::size<uint16_t>(door->model().pairs.size(), 1);
-        const auto area = fb::model::area<uint16_t>(door->pivot.x,
-                                                    door->pivot.y,
-                                                    door->pivot.x + size.width,
-                                                    door->pivot.y + size.height);
+        const auto area = fb::model::area<uint16_t>(door->pivot.x, door->pivot.y, door->pivot.x + size.width, door->pivot.y + size.height);
         server.maps.update_map_cache(map.id, area);
         co_return;
     };

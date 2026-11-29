@@ -51,8 +51,7 @@ M.errands = { SUPPLY = true, SELL = true, OUTFIT = true, LEARN = true }
 function M.stuck(snap, span)
     local spot    = snap.record.memory.spot
     local blocked = snap.record.memory.blocked
-    return spot ~= nil and spot.map == snap.world.map and snap.now - spot.at >= span and type(blocked) == "table" and
-        blocked.map == snap.world.map and blocked.at >= spot.at
+    return spot ~= nil and spot.map == snap.world.map and snap.now - spot.at >= span and type(blocked) == "table" and blocked.map == snap.world.map and blocked.at >= spot.at
 end
 
 -- Walled in means every tile beside me is a wall or a mob, so I cannot walk with the crew whatever I am doing
@@ -84,8 +83,7 @@ end
 -- 162427, 16:28-16:36).
 function M.pinned(snap)
     local blocked = snap.record.memory.blocked
-    return M.stuck(snap, snap.pace.swing or combat.swing) and blocked.walls ~= true and blocked.detail ~= "CHARACTER" and
-        blocked.detail ~= "NPC"
+    return M.stuck(snap, snap.pace.swing or combat.swing) and blocked.walls ~= true and blocked.detail ~= "CHARACTER" and blocked.detail ~= "NPC"
 end
 
 -- The tile of the crewmate my last walk stopped at, while I have not moved since: my walker found no way round it.
@@ -126,8 +124,7 @@ end
 
 function M.stalled(snap, span)
     local spot = snap.record.memory.spot
-    return M.stuck(snap, span) or (spot ~= nil and spot.map == snap.world.map and snap.now - spot.at >= span and
-        snap.self.struck ~= nil and snap.self.struck <= span)
+    return M.stuck(snap, span) or (spot ~= nil and spot.map == snap.world.map and snap.now - spot.at >= span and snap.self.struck ~= nil and snap.self.struck <= span)
 end
 
 -- The best mob I take here now and what it is worth, posted while I hunt so the leader can weigh staying on the floor
@@ -325,23 +322,20 @@ function M.profile(snap, query, decision)
         peril     = grouped and M.peril(snap, query) or nil,
         dealt     = grouped and require("brain.policies.battle").threat(snap.record.memory.dealt, snap.world.map) or nil,
         unclad    = grouped and unclad(snap) or nil,
-        fallen    = snap.record.death ~= nil and
-            {
-                map = snap.record.death.map,
-                x = snap.record.death.x,
-                y = snap.record.death.y,
-                at = snap.now - (snap.record.death.age or 0) * 1000
-            } or nil,
+        fallen    = snap.record.death ~= nil and {
+            map = snap.record.death.map,
+            x = snap.record.death.x,
+            y = snap.record.death.y,
+            at = snap.now - (snap.record.death.age or 0) * 1000
+        } or nil,
         raising   = grouped and require("brain.policies.raise").promise(snap, query) or nil,
         going     = going(snap, decision),
         leg       = grouped and snap.record.memory.leg ~= nil and snap.record.memory.leg.map or nil,
-        heading   = decision ~= nil and decision.kind == ACTION.MOVE and decision.dest ~= nil and
-            (decision.dest.maps or { decision.dest.map }) or nil,
+        heading   = decision ~= nil and decision.kind == ACTION.MOVE and decision.dest ~= nil and (decision.dest.maps or { decision.dest.map }) or nil,
         arrives   = arrival(snap, query, decision),
         battle    = grouped and snap.record.memory.battle or nil,
         prey      = mine,
-        stay      = stay ~= nil and { map = snap.world.map, stay = stay } or
-            nil,
+        stay      = stay ~= nil and { map = snap.world.map, stay = stay } or nil,
         marks     = grouped and snap.record.memory.marks or nil,
         plan      = grouped and M.known(snap) and snap.leader == snap.self.name and summary(M.plan(base, query)) or nil,
         vanguard  = grouped and snap.leader == snap.self.name and M.vanguard_name(snap, query) or nil,
@@ -350,8 +344,7 @@ function M.profile(snap, query, decision)
         spare     = grouped and escort.spare(snap, query) or nil,
         safe      = grouped and require("brain.tasks.rest").safe(snap, query) or nil,
     }
-    posted.rally = grouped and snap.leader == snap.self.name and (M.entry(snap, query, posted) or M.rally(snap, query)) or
-        nil
+    posted.rally = grouped and snap.leader == snap.self.name and (M.entry(snap, query, posted) or M.rally(snap, query)) or nil
     return posted
 end
 
@@ -441,8 +434,7 @@ function M.feasible(snap, query, plan, team)
     end
     for _, member in ipairs(team) do
         local origin = { map = member.world.map, x = member.world.x, y = member.world.y }
-        local route  = member == snap and
-            query.route({ gate }, danger.perilous(snap, query, false), danger.shunned(snap, query)) or
+        local route  = member == snap and query.route({ gate }, danger.perilous(snap, query, false), danger.shunned(snap, query)) or
             query.path({ maps = { gate } }, danger.perilous(member, query, false), {}, origin)
         if route == nil and member.world.map ~= gate then
             return nil
@@ -463,8 +455,7 @@ end
 -- respawn, and taken whole, two mages each alone on 국내해골굴 outweighed hunting it together (brain unit probe).
 function M.offer(snap, query)
     local grouped = #(snap.group or {}) > 0
-    if snap.self.ghost or snap.self.class == "NONE" or snap.self.grouping ~= true or
-        (grouped and (snap.leader ~= snap.self.name or #snap.group >= combat.party.size)) then
+    if snap.self.ghost or snap.self.class == "NONE" or snap.self.grouping ~= true or (grouped and (snap.leader ~= snap.self.name or #snap.group >= combat.party.size)) then
         return nil
     end
     if offers[snap] ~= nil then
@@ -487,10 +478,7 @@ function M.offer(snap, query)
     local crew = snap.record.memory.crew
     for _, entry in ipairs(query.roster()) do
         local profile = entry.profile
-        if type(profile) == "table" and recent[entry.name] == nil and profile.grouped == false and
-            (crew == nil or crew[entry.name]) and
-            profile.self ~= nil and profile.self.grouping == true and profile.self.ghost == false and
-            profile.self.class ~= "NONE" then
+        if type(profile) == "table" and recent[entry.name] == nil and profile.grouped == false and (crew == nil or crew[entry.name]) and profile.self ~= nil and profile.self.grouping == true and profile.self.ghost == false and profile.self.class ~= "NONE" then
             table.insert(nearby, entry)
         end
     end
@@ -530,8 +518,7 @@ function M.offer(snap, query)
         end
         if plan ~= nil then
             local theirs  = solo(other, query)
-            local mine    = grouped and (current ~= nil and (current.top or current.rate) or 0) or
-                ground.contended(snap, query, alone, theirs)
+            local mine    = grouped and (current ~= nil and (current.top or current.rate) or 0) or ground.contended(snap, query, alone, theirs)
             local gain    = (plan.top or plan.rate) - mine
             local partner = (plan.top or plan.rate) - ground.contended(other, query, theirs, alone)
             table.insert(weighed, string.format("%s:%s:gain=%.0f:partner=%.0f", entry.name, plan.name, gain, partner))
@@ -678,8 +665,7 @@ function M.plan(snap, query)
     local pinned  = M.pin(snap)
     if #members > 0 and snap.leader ~= nil and snap.leader ~= snap.self.name then
         for _, member in ipairs(members) do
-            if member.self.name == snap.leader and member.plan ~= nil and
-                (pinned == nil or member.plan.name == pinned) then
+            if member.self.name == snap.leader and member.plan ~= nil and (pinned == nil or member.plan.name == pinned) then
                 return member.plan
             end
         end
@@ -696,8 +682,7 @@ function M.plan(snap, query)
         local plan   = nil
         if made ~= nil then
             plan = made.plan
-        elseif kept ~= nil and (kept.key == key or (kept.plan ~= nil and M.recovering(snap))) and
-            (pinned == nil or kept.plan == nil or kept.plan.name == pinned) then
+        elseif kept ~= nil and (kept.key == key or (kept.plan ~= nil and M.recovering(snap))) and (pinned == nil or kept.plan == nil or kept.plan.name == pinned) then
             plan = kept.plan
         else
             plan = M.compute(snap, query)
@@ -878,8 +863,7 @@ function M.peril(snap, query)
     local total     = 0
     for _, mob in ipairs(snap.world.mobs or {}) do
         local chaser = mob.x ~= nil and M.chaser(snap, mob, snap.world) or nil
-        if mob.x ~= nil and (mob.speed or 0) > 0 and battle.attacking(snap, mob) and
-            (chaser == nil or chaser.name == snap.self.name) then
+        if mob.x ~= nil and (mob.speed or 0) > 0 and battle.attacking(snap, mob) and (chaser == nil or chaser.name == snap.self.name) then
             local _, high             = fight.spread(snap, mob)
             drains[tostring(mob.oid)] = high * 1000 / mob.speed
             drain                     = drain + drains[tostring(mob.oid)]
@@ -933,8 +917,7 @@ function M.chaser(snap, mob, at, without)
         table.insert(crew, { name = snap.self.name, world = at, dealt = dealt_by(snap, snap), member = snap })
     end
     for _, member in ipairs(M.members(snap)) do
-        if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and
-            member.self.name ~= without then
+        if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and member.self.name ~= without then
             table.insert(crew,
                 { name = member.self.name, world = member.world, dealt = dealt_by(snap, member), member = member })
         end
@@ -974,8 +957,7 @@ local function stranded(snap, query, member)
         end
     end
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and fight.hits(mob) and (mob.speed or 0) > 0 and
-            math.abs(mob.x - world.x) + math.abs(mob.y - world.y) == 1 and battle.aim(snap, mob, member) ~= "OTHER" then
+        if mob.x ~= nil and fight.hits(mob) and (mob.speed or 0) > 0 and math.abs(mob.x - world.x) + math.abs(mob.y - world.y) == 1 and battle.aim(snap, mob, member) ~= "OTHER" then
             table.insert(found.mobs, mob)
         end
     end
@@ -1045,8 +1027,7 @@ local function priced(snap, query, member, worth, raised)
         if back ~= nil then
             away = math.min(away, back)
         end
-        known[worth] = danger.loss(member, query, worth, away) + M.alone(snap, member, away, worth) +
-            bequeathed(snap, query, member, worth, left, raised)
+        known[worth] = danger.loss(member, query, worth, away) + M.alone(snap, member, away, worth) + bequeathed(snap, query, member, worth, left, raised)
     end
     return known[worth]
 end
@@ -1090,8 +1071,7 @@ function M.held(member)
 end
 
 local function walk_cost(member, query, target, worth, loss, companions)
-    if member.world.map == target.map and member.world.x ~= nil and
-        math.abs(member.world.x - target.x) + math.abs(member.world.y - target.y) <= combat.adjacent then
+    if member.world.map == target.map and member.world.x ~= nil and math.abs(member.world.x - target.x) + math.abs(member.world.y - target.y) <= combat.adjacent then
         return 0
     end
     if member.world.x == nil then
@@ -1198,10 +1178,7 @@ local function compute_rally(snap, query)
                 if member ~= candidate then
                     local companions = {}
                     for _, other in ipairs(team) do
-                        if other ~= member and other ~= candidate and fixed(other) == false and
-                            other.world.map == member.world.map and other.world.x ~= nil and member.world.x ~= nil and
-                            math.abs(other.world.x - member.world.x) + math.abs(other.world.y - member.world.y) <=
-                            combat.adjacent then
+                        if other ~= member and other ~= candidate and fixed(other) == false and other.world.map == member.world.map and other.world.x ~= nil and member.world.x ~= nil and math.abs(other.world.x - member.world.x) + math.abs(other.world.y - member.world.y) <= combat.adjacent then
                             table.insert(companions, score.rested(other, ground.mode(other)))
                         end
                     end
@@ -1333,9 +1310,7 @@ function M.crossing(snap, query)
     local entry     = memory.entry
     local leg       = memory.leg
     local servicing = memory.servicing
-    if plan == nil or entry == nil or entry.at == nil or entry.map == nil or leg == nil or leg.name ~= plan.name or
-        ground.same_ground(entry.map, plan.floors[1].map) == false or M.regrouping(snap) or
-        (servicing ~= nil and servicing.at >= entry.at) then
+    if plan == nil or entry == nil or entry.at == nil or entry.map == nil or leg == nil or leg.name ~= plan.name or ground.same_ground(entry.map, plan.floors[1].map) == false or M.regrouping(snap) or (servicing ~= nil and servicing.at >= entry.at) then
         return false
     end
     local onto = false
@@ -1359,8 +1334,7 @@ function M.outbound(snap, gate)
         return false
     end
     local servicing = lead.servicing
-    local gathering = servicing ~= nil and servicing.leave == true and
-        (lead.joined == nil or lead.joined <= servicing.at)
+    local gathering = servicing ~= nil and servicing.leave == true and (lead.joined == nil or lead.joined <= servicing.at)
     for _, map in ipairs(lead.heading or {}) do
         gathering = gathering or map == gate
     end
@@ -1419,9 +1393,7 @@ function M.gathered(snap, query, team, maps, spot, hunting)
             through = through or (floor.map == world.map and world.map ~= spot.map)
         end
         local alive = member.self.ghost == false
-        if (alive or hunting ~= true) and through == false and (world.map ~= spot.map or world.x == nil or
-                alive == false or M.held(member) or (member.task ~= "FIELD" and member.task ~= "NOTHING") or
-                M.walk(snap, query, member, spot) > 2 * combat.adjacent) then
+        if (alive or hunting ~= true) and through == false and (world.map ~= spot.map or world.x == nil or alive == false or M.held(member) or (member.task ~= "FIELD" and member.task ~= "NOTHING") or M.walk(snap, query, member, spot) > 2 * combat.adjacent) then
             return false
         end
     end
@@ -1469,8 +1441,7 @@ function M.entry(snap, query, me)
             landing = hop
         end
     end
-    if exit == nil or exit.x == nil or landing == nil or
-        M.gathered(snap, query, team, { floor }, { map = world.map, x = exit.x, y = exit.y }) == false then
+    if exit == nil or exit.x == nil or landing == nil or M.gathered(snap, query, team, { floor }, { map = world.map, x = exit.x, y = exit.y }) == false then
         return nil
     end
     return { name = name, map = floor, x = landing.ax, y = landing.ay }
@@ -1566,8 +1537,8 @@ function M.crossable(snap, query, lead, arrival)
     local world = setmetatable({ map = arrival.map, x = arrival.x, y = arrival.y, mobs = landing.mobs },
         { __index = snap.world })
     local view  = setmetatable({ world = world }, { __index = snap })
-    local mine  = math.min(1, math.max(0, blows - kept) / math.max(snap.self.hp or 1, 1)) *
-        M.death(view, query, view, worth) + blows * value.vigor(snap, query, worth, value.spend(snap, query, nil))
+    local mine  = math.min(1, math.max(0, blows - kept) / math.max(snap.self.hp or 1, 1)) * M.death(view, query, view, worth) +
+        blows * value.vigor(snap, query, worth, value.spend(snap, query, nil))
     local peril = lead.peril
     local net   = math.max(0, (peril ~= nil and peril.drain or 0) - (lead.healed or 0))
     local risk  = math.min(1, net * look / 1000 / math.max(lead.self.hp or 1, 1))
@@ -1598,8 +1569,7 @@ end
 function M.regained(snap, query)
     local crew = escort.present(snap, query)
     local lap  = ground.lap(M.plan(snap, query))
-    return recovery.rates(snap).hp + recovery.refilling(snap, "hp", lap) + (crew ~= nil and crew.heal or 0) +
-        recovery.natural(snap)
+    return recovery.rates(snap).hp + recovery.refilling(snap, "hp", lap) + (crew ~= nil and crew.heal or 0) + recovery.natural(snap)
 end
 
 return M

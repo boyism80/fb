@@ -21,8 +21,7 @@ end
 
 function M.cast(snap)
     local learned, spell = cover(snap)
-    if learned == nil or combat.can_cast(snap) == false or (snap.self.mp or 0) < (spell.mp or 0) or
-        combat.covered(snap) > 0 then
+    if learned == nil or combat.can_cast(snap) == false or (snap.self.mp or 0) < (spell.mp or 0) or combat.covered(snap) > 0 then
         return nil
     end
     return { kind = ACTION.CAST, slot = learned.slot, key = learned.name }
@@ -33,8 +32,7 @@ function M.off_way(snap)
         return true
     end
     for _, member in ipairs(party.members(snap)) do
-        if member.blocker ~= nil and member.world.map == snap.world.map and member.blocker.x == snap.world.x and
-            member.blocker.y == snap.world.y then
+        if member.blocker ~= nil and member.world.map == snap.world.map and member.blocker.x == snap.world.x and member.blocker.y == snap.world.y then
             return false
         end
     end
@@ -106,9 +104,7 @@ function M.worth(snap, query)
     local staying = {}
     local coming  = {}
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 and
-            math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 and
-            spacing.besets(snap, query, mob, snap.world, {}) then
+        if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 and spacing.besets(snap, query, mob, snap.world, {}) then
             -- The mobs beside me strike me for the whole of it: shut in with me they are stepped off no more, and the
             -- crew that ends them at the floor's pace is not a thing to count on. Counted until the crew would have
             -- ended them, three 진인 of a 검황 cast it again every 21s ahead of the 흉노 coming for them, one of them
@@ -139,8 +135,7 @@ function M.worth(snap, query)
     -- 사마귀굴 414 cast 차폐 six times on end, every 21s, at 17 mobs six to nine tiles off behind the walls west of it,
     -- 45 to 60 steps by the way round, its 전사 and 도적 standing by it (offline profile trio seed 6, 245-351s, run
     -- 20261126-100424; user 11-26: only the mobs that come for me count).
-    local walks = #goals > 0 and query.steps ~= nil and
-        query.steps(snap.world.map, snap.world.x, snap.world.y, goals, nil, true) or {}
+    local walks = #goals > 0 and query.steps ~= nil and query.steps(snap.world.map, snap.world.x, snap.world.y, goals, nil, true) or {}
     for index, comer in ipairs(comers) do
         local walk = walks[index]
         comer.at   = walk == false and math.huge or math.max(comer.at, (walk or 0) * comer.mob.speed)
@@ -229,9 +224,7 @@ function M.worth(snap, query)
     -- 20261128-171951), and after that cast the fight there ended in 6s and its crew stood by it 15s more.
     local ranged = 0
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - snap.world.x) <= data.sight.x and
-            math.abs(mob.y - snap.world.y) <= data.sight.y and (combat.seeks(mob) or coming[mob.oid] ~= nil or
-                math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1) then
+        if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - snap.world.x) <= data.sight.x and math.abs(mob.y - snap.world.y) <= data.sight.y and (combat.seeks(mob) or coming[mob.oid] ~= nil or math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1) then
             ranged = ranged + 1
         end
     end
@@ -245,13 +238,11 @@ function M.worth(snap, query)
     local score  = require("brain.policies.score")
     local spared = 0
     for _, member in ipairs(party.members(snap)) do
-        if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and
-            score.melee(member, query) then
+        if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and score.melee(member, query) then
             local sides, shut = 0, 0
             for _, side in ipairs(SIDES) do
                 local x, y = member.world.x + side[1], member.world.y + side[2]
-                if taken[x .. "," .. y] == nil and (x ~= snap.world.x or y ~= snap.world.y) and
-                    (query.floor == nil or query.floor(snap.world.map, x, y)) then
+                if taken[x .. "," .. y] == nil and (x ~= snap.world.x or y ~= snap.world.y) and (query.floor == nil or query.floor(snap.world.map, x, y)) then
                     sides = sides + 1
                     shut  = shut + (math.abs(x - snap.world.x) + math.abs(y - snap.world.y) == 1 and 1 or 0)
                 end

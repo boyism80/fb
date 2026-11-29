@@ -69,11 +69,7 @@ update_external<V>::update_external(const fb::game::character& ch, const fb::gam
 }
 
 template <CLIENT_VERSION V>
-update_external<V>::update_external(uint32_t                                 oid,
-                                    HEAD_MARKER                              head_marker,
-                                    std::string                              name,
-                                    const fb::game::character_appearance<V>& appearance,
-                                    CLIENT_UI_MODE                           ui_mode) :
+update_external<V>::update_external(uint32_t oid, HEAD_MARKER head_marker, std::string name, const fb::game::character_appearance<V>& appearance, CLIENT_UI_MODE ui_mode) :
     oid(oid),
     head_marker(head_marker),
     name(std::move(name)),

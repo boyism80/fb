@@ -247,8 +247,7 @@ function World:damage(attacker, target, value, options)
         return
     end
     local physical = options.physical ~= false
-    local final    = options.fixed and value or
-        self:calculate(attacker, value, target, options.critical == true, options.rate or 1.0, physical)
+    local final    = options.fixed and value or self:calculate(attacker, value, target, options.critical == true, options.rate or 1.0, physical)
     local dealt    = target.invincible == true and 0 or math.min(final, target.hp)
     target.hp      = target.hp - dealt
     if target:is(self.enums.OBJECT_TYPE.MOB) then
@@ -451,8 +450,7 @@ function World:flee(mob, target)
             end
             for _, direction in ipairs({ DIRECTION.LEFT, DIRECTION.TOP, DIRECTION.RIGHT, DIRECTION.BOTTOM }) do
                 local allowed, x, y = self.map:passable(mob.x, mob.y, direction, mob)
-                if allowed == true and math.abs(x - target.x) + math.abs(y - target.y) - before == want and
-                    self:move(mob, direction) then
+                if allowed == true and math.abs(x - target.x) + math.abs(y - target.y) - before == want and self:move(mob, direction) then
                     moved = true
                     break
                 end
@@ -476,8 +474,7 @@ end
 function World:strongest(mob, adjacent)
     local best, most = nil, 0
     for attacker, record in pairs(mob.damaged) do
-        if self:visible(mob, attacker) and (adjacent == false or self:adjacent(mob, attacker) ~= nil) and
-            (record.damage > most or (record.damage == most and attacker == mob.locked)) then
+        if self:visible(mob, attacker) and (adjacent == false or self:adjacent(mob, attacker) ~= nil) and (record.damage > most or (record.damage == most and attacker == mob.locked)) then
             best, most = attacker, record.damage
         end
     end
@@ -514,8 +511,7 @@ end
 
 function World:held(mob)
     local provoked = mob.provoked
-    return mob.locked ~= nil and provoked ~= nil and mob.locked == provoked.target and
-        self.now - provoked.at <= RULES.lock
+    return mob.locked ~= nil and provoked ~= nil and mob.locked == provoked.target and self.now - provoked.at <= RULES.lock
 end
 
 function World:strike(mob, direction, victim)
@@ -666,8 +662,7 @@ function World:concast(object)
     table.sort(names)
     for _, name in ipairs(names) do
         local buff   = object.buffs[name]
-        local script = buff ~= nil and object.dead == false and self.now < buff.expires and
-            spells.script(self, buff.model.key) or nil
+        local script = buff ~= nil and object.dead == false and self.now < buff.expires and spells.script(self, buff.model.key) or nil
         if script ~= nil and script.on_concast ~= nil then
             local caster = buff.caster ~= nil and buff.caster.world == self and buff.caster.facade or nil
             script.on_concast(object.facade, caster, {

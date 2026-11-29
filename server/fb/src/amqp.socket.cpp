@@ -25,12 +25,7 @@ socket::~socket()
     }
 }
 
-bool socket::connect(std::string_view hostname,
-                     uint16_t         port,
-                     std::string_view id,
-                     std::string_view pw,
-                     std::string_view vhost,
-                     uint16_t         heartbeat)
+bool socket::connect(std::string_view hostname, uint16_t port, std::string_view id, std::string_view pw, std::string_view vhost, uint16_t heartbeat)
 {
     // Clean up any existing connection before creating a new one
     if (this->_conn != nullptr)
@@ -63,15 +58,7 @@ bool socket::connect(std::string_view hostname,
         return false;
     }
 
-    if (amqp_login(this->_conn,
-                   vhost_str.c_str(),
-                   0,
-                   131072,
-                   heartbeat,
-                   AMQP_SASL_METHOD_PLAIN,
-                   id_str.c_str(),
-                   pw_str.c_str())
-            .reply_type != AMQP_RESPONSE_NORMAL)
+    if (amqp_login(this->_conn, vhost_str.c_str(), 0, 131072, heartbeat, AMQP_SASL_METHOD_PLAIN, id_str.c_str(), pw_str.c_str()).reply_type != AMQP_RESPONSE_NORMAL)
     {
         amqp_connection_close(this->_conn, AMQP_REPLY_SUCCESS);
         amqp_destroy_connection(this->_conn);
@@ -111,14 +98,7 @@ queue& socket::declare_queue(bool durable, bool exclusive, bool auto_delete, boo
     }
 
     // Use empty bytes for auto-generated queue name
-    auto r     = amqp_queue_declare(this->_conn,
-                                1,
-                                amqp_empty_bytes,
-                                0,
-                                durable ? 1 : 0,
-                                exclusive ? 1 : 0,
-                                auto_delete ? 1 : 0,
-                                arguments);
+    auto r     = amqp_queue_declare(this->_conn, 1, amqp_empty_bytes, 0, durable ? 1 : 0, exclusive ? 1 : 0, auto_delete ? 1 : 0, arguments);
     auto reply = amqp_get_rpc_reply(this->_conn);
     if (reply.reply_type != AMQP_RESPONSE_NORMAL)
     {
@@ -136,9 +116,7 @@ queue& socket::declare_queue(bool durable, bool exclusive, bool auto_delete, boo
             error_detail = "Unexpected reply type during queue declaration.";
         }
 
-        fb::logger::warn("Failed to declare auto-generated queue: {} (reply_type: {})",
-                         error_detail,
-                         static_cast<int>(reply.reply_type));
+        fb::logger::warn("Failed to declare auto-generated queue: {} (reply_type: {})", error_detail, static_cast<int>(reply.reply_type));
         throw std::runtime_error("Declaring auto-generated queue: " + error_detail);
     }
 
@@ -154,10 +132,7 @@ queue& socket::declare_queue(bool durable, bool exclusive, bool auto_delete, boo
     return ref;
 }
 
-bool socket::publish(std::string_view               exchange,
-                     std::string_view               routing_key,
-                     const std::vector<uint8_t>&    message,
-                     const amqp_basic_properties_t* properties)
+bool socket::publish(std::string_view exchange, std::string_view routing_key, const std::vector<uint8_t>& message, const amqp_basic_properties_t* properties)
 {
     if (this->_conn == nullptr)
         return false;
@@ -243,7 +218,7 @@ bool socket::select(const timeval* timeout)
             if (queue->consumer_tag() == consumer_tag)
             {
                 auto message_bytes_c = static_cast<uint8_t*>(envelope.message.body.bytes);
-                auto message = std::vector<uint8_t>(message_bytes_c, message_bytes_c + envelope.message.body.len);
+                auto message         = std::vector<uint8_t>(message_bytes_c, message_bytes_c + envelope.message.body.len);
                 queue->invoke_async(message);
                 break;
             }

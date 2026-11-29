@@ -39,12 +39,7 @@ void agreement<V>::deserialize(fb::stream_reader<big_endian>& reader)
 }
 #else
 template <CLIENT_VERSION V>
-agreement<V>::agreement(uint8_t        type,
-                        uint8_t        ksize,
-                        const uint8_t* key,
-                        uint8_t        from,
-                        CLIENT_VERSION client_version,
-                        CLIENT_UI_MODE ui_mode) :
+agreement<V>::agreement(uint8_t type, uint8_t ksize, const uint8_t* key, uint8_t from, CLIENT_VERSION client_version, CLIENT_UI_MODE ui_mode) :
     enc_type(type),
     enc_key_size(ksize),
     from(from),

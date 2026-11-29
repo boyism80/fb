@@ -55,8 +55,7 @@ local function wait_magpie(ctx, bot, step, spec, timeout_ms)
 end
 
 local function warp(bot, map, map_id, pos)
-    local packet = bot:request(
-        resp.position,
+    local packet = bot:request(resp.position,
         protocol.chat(false, string.format("/맵이동 %s %d %d", map, pos[1], pos[2])),
         function(p)
             return p.abs[1] == pos[1] and p.abs[2] == pos[2]
@@ -72,8 +71,7 @@ local function npc_said(text)
 end
 
 local function mob_spec(statue, gyeonu, jiknyeo, couple)
-    return string.format(
-        "mob%d=%d,mob%d=%d,mob%d=%d,mob%d=%d",
+    return string.format("mob%d=%d,mob%d=%d,mob%d=%d,mob%d=%d",
         MOB_STATUE,
         statue,
         MOB_GYEONU,
@@ -106,8 +104,7 @@ test_suite({
                 return fail("could not let the partners walk without support")
             end
             if
-                wait_magpie(
-                    ctx,
+                wait_magpie(ctx,
                     a,
                     "magpie_idle",
                     "check=0,warped=false,baek_done=false,remaining=none," .. mob_spec(0, 0, 0, 0),
@@ -133,8 +130,7 @@ test_suite({
                 return fail(string.format("the 고사 did not send the bot to 견우/직녀의집, map=%d", a:map()))
             end
             if
-                wait_magpie(
-                    ctx,
+                wait_magpie(ctx,
                     a,
                     "magpie_warped",
                     "warped=true,baek_done=true,baek_running=false,remaining=positive",
@@ -149,8 +145,7 @@ test_suite({
             end
             for _ = 1, NO_RERUN_CHECKS do
                 if
-                    run_step(
-                        a,
+                    run_step(a,
                         "verify_magpie",
                         "magpie_no_rerun",
                         "warped=true,baek_done=true,baek_running=false,remaining=positive"
@@ -188,8 +183,7 @@ test_suite({
                 return fail("the ceremony did not clear a character standing on the bridge line")
             end
             if
-                wait_magpie(
-                    ctx,
+                wait_magpie(ctx,
                     a,
                     "magpie_reunited",
                     "reunited=true,meet_running=false," .. mob_spec(2, 0, 0, 1),
@@ -219,8 +213,7 @@ test_suite({
                 return fail("could not set the clock to 13:00:00")
             end
             if
-                wait_magpie(
-                    ctx,
+                wait_magpie(ctx,
                     a,
                     "magpie_closed",
                     "check=0,warped=false,remaining=none," .. mob_spec(0, 0, 0, 0),

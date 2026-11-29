@@ -275,14 +275,11 @@ void fb::thread::exit()
     this->_wake.notify_one();
 }
 
-std::shared_ptr<fb::timer> fb::thread::settimer(fb::timer::handle_callback_type&& fn,
-                                                const fb::model::timespan&        duration,
-                                                fb::timer::repeat_type            repeat)
+std::shared_ptr<fb::timer> fb::thread::settimer(fb::timer::handle_callback_type&& fn, const fb::model::timespan& duration, fb::timer::repeat_type repeat)
 {
     if (this->id() != std::this_thread::get_id())
     {
-        throw std::runtime_error(std::format("cannot set timer. thread mismatched. stacktrace : {}",
-                                             boost::stacktrace::to_string(boost::stacktrace::stacktrace())));
+        throw std::runtime_error(std::format("cannot set timer. thread mismatched. stacktrace : {}", boost::stacktrace::to_string(boost::stacktrace::stacktrace())));
     }
 
     auto snapshot = execution_context::detach({});
@@ -326,39 +323,30 @@ void fb::thread::term(std::chrono::milliseconds value)
     this->_term = value;
 }
 
-void fb::thread::enqueue(handle_func_type<void>&&  fn,
-                         handle_error_type&&       error,
-                         std::function<void()>&&   callback,
-                         async::propagation::token context)
+void fb::thread::enqueue(handle_func_type<void>&& fn, handle_error_type&& error, std::function<void()>&& callback, async::propagation::token context)
 {
     auto fn_holder = std::make_shared<handle_func_type<void>>(std::move(fn));
-    this->push([fn_holder = std::move(fn_holder),
-                error     = std::move(error),
-                callback  = std::move(callback),
-                context   = std::move(context),
-                this]() {
+    this->push([fn_holder = std::move(fn_holder), error = std::move(error), callback = std::move(callback), context = std::move(context), this]() {
         execution_context::pending(context);
-        async::awaitable_then((*fn_holder)(*this),
-                              [fn_holder, error = std::move(error), callback = std::move(callback)](
-                                  async::awaitable_result<void> result) {
-                                  try
-                                  {
-                                      result();
-                                      if (callback)
-                                          callback();
-                                  }
-                                  catch (const fb::cancelled&)
-                                  { }
-                                  catch (std::exception& e)
-                                  {
-                                      error(e);
-                                  }
-                                  catch (...)
-                                  {
-                                      auto unknown = std::runtime_error("unknown error");
-                                      error(unknown);
-                                  }
-                              });
+        async::awaitable_then((*fn_holder)(*this), [fn_holder, error = std::move(error), callback = std::move(callback)](async::awaitable_result<void> result) {
+            try
+            {
+                result();
+                if (callback)
+                    callback();
+            }
+            catch (const fb::cancelled&)
+            { }
+            catch (std::exception& e)
+            {
+                error(e);
+            }
+            catch (...)
+            {
+                auto unknown = std::runtime_error("unknown error");
+                error(unknown);
+            }
+        });
     });
 }
 

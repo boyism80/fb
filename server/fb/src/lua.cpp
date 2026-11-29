@@ -119,8 +119,7 @@ context& context::pushuserdata(const luable& value, bool borrowed)
 
     if (weak.expired() && pin != nullptr)
     {
-        auto allocated =
-            static_cast<luable::pinned_userdata*>(lua_newuserdata(this->_ctx, sizeof(luable::pinned_userdata)));
+        auto allocated = static_cast<luable::pinned_userdata*>(lua_newuserdata(this->_ctx, sizeof(luable::pinned_userdata)));
         new (allocated) luable::pinned_userdata{&target, std::move(pin)};
     }
     else if (weak.expired())
@@ -130,8 +129,7 @@ context& context::pushuserdata(const luable& value, bool borrowed)
     }
     else
     {
-        auto allocated =
-            static_cast<std::weak_ptr<luable>*>(lua_newuserdata(this->_ctx, sizeof(std::weak_ptr<luable>)));
+        auto allocated = static_cast<std::weak_ptr<luable>*>(lua_newuserdata(this->_ctx, sizeof(std::weak_ptr<luable>)));
         new (allocated) std::weak_ptr<luable>(std::move(weak));
     }
 
@@ -687,9 +685,8 @@ void fb::lua::context::resume(int argc, int* n)
 
     if (state != LUA_OK)
     {
-        const char* raw = lua_tostring(*this, -1);
-        auto        message =
-            std::format("lua error message : {}", raw != nullptr ? std::string_view{raw} : std::string_view{});
+        const char* raw     = lua_tostring(*this, -1);
+        auto        message = std::format("lua error message : {}", raw != nullptr ? std::string_view{raw} : std::string_view{});
         lua_pop(*this, 1);
         this->fail(std::make_exception_ptr(std::runtime_error(message)), this->script_path());
         this->finish_resume();
@@ -792,10 +789,8 @@ void context::drop(std::string_view message)
     this->release();
 }
 
-async::task<std::optional<int>> fb::lua::context::co_builder::run_pipeline(context*                           lua_ptr,
-                                                                           std::weak_ptr<char>                lease,
-                                                                           std::function<async::task<void>()> yield_fn,
-                                                                           std::function<async::task<int>()>  resume_fn)
+async::task<std::optional<int>>
+fb::lua::context::co_builder::run_pipeline(context* lua_ptr, std::weak_ptr<char> lease, std::function<async::task<void>()> yield_fn, std::function<async::task<int>()> resume_fn)
 {
     auto& initial = lua_ptr->_initial_thread;
 
@@ -862,31 +857,29 @@ int fb::lua::context::co_builder::run()
 
     auto homed = std::optional<async::propagation::scoped_guard>{};
     homed.emplace(execution_context::token(std::move(frame)));
-    auto immediate = async::awaitable_then_immediate(
-        run_pipeline(lua_ptr, lease, std::move(yield_fn), std::move(resume_fn)),
-        [lua_ptr, lease, &sync_result, &rejected, has_resume](async::awaitable_result<std::optional<int>> result,
-                                                              bool                                        immediate) {
-            try
-            {
-                auto n = result();
-                if (has_resume == false)
-                    return;
+    auto immediate = async::awaitable_then_immediate(run_pipeline(lua_ptr, lease, std::move(yield_fn), std::move(resume_fn)),
+                                                     [lua_ptr, lease, &sync_result, &rejected, has_resume](async::awaitable_result<std::optional<int>> result, bool immediate) {
+                                                         try
+                                                         {
+                                                             auto n = result();
+                                                             if (has_resume == false)
+                                                                 return;
 
-                if (n.has_value() == false)
-                    return;
+                                                             if (n.has_value() == false)
+                                                                 return;
 
-                if (immediate)
-                    sync_result = *n;
-                else if (lease.expired() == false)
-                    lua_ptr->resume(*n);
-            }
-            catch (...)
-            {
-                // abort_pipeline already rejected; lua_ptr must not be touched here.
-                if (immediate)
-                    rejected = true;
-            }
-        });
+                                                             if (immediate)
+                                                                 sync_result = *n;
+                                                             else if (lease.expired() == false)
+                                                                 lua_ptr->resume(*n);
+                                                         }
+                                                         catch (...)
+                                                         {
+                                                             // abort_pipeline already rejected; lua_ptr must not be touched here.
+                                                             if (immediate)
+                                                                 rejected = true;
+                                                         }
+                                                     });
 
     homed.reset();
     if (has_resume == false)
@@ -1230,9 +1223,7 @@ context* root::pop()
 
         if (this->idle.contains(key) || this->busy.contains(key))
         {
-            fb::logger::warn("lua context alloc failed: duplicate key idle={} busy={}",
-                             this->idle.size(),
-                             this->busy.size());
+            fb::logger::warn("lua context alloc failed: duplicate key idle={} busy={}", this->idle.size(), this->busy.size());
             return nullptr;
         }
 
@@ -1254,11 +1245,7 @@ context* root::pop()
             detail += std::format(" {}={}", path, count);
         }
 
-        fb::logger::warn("lua pool exhausted: idle={} busy={} max={} holders:{}",
-                         this->idle.size(),
-                         this->busy.size(),
-                         DEFAULT_POOL_SIZE,
-                         detail);
+        fb::logger::warn("lua pool exhausted: idle={} busy={} max={} holders:{}", this->idle.size(), this->busy.size(), DEFAULT_POOL_SIZE, detail);
         return nullptr;
     }
 }
@@ -1626,8 +1613,7 @@ async::task<void> fb::lua::context_pool::patch_scripts(const std::vector<script_
             temp      += ".tmp";
             {
                 auto out = std::ofstream(temp, std::ios::binary | std::ios::trunc);
-                out.write(reinterpret_cast<const char*>(file.bytes.data()),
-                          static_cast<std::streamsize>(file.bytes.size()));
+                out.write(reinterpret_cast<const char*>(file.bytes.data()), static_cast<std::streamsize>(file.bytes.size()));
                 if (!out)
                     throw std::runtime_error(std::format("cannot write script: {}", temp.string()));
             }

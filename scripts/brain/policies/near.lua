@@ -3,8 +3,7 @@ local data = require("brain.data.combat")
 local M = {}
 
 function M.visible(snap, spot)
-    return spot.map == snap.world.map and math.abs(spot.x - snap.world.x) <= data.sight.x and
-        math.abs(spot.y - snap.world.y) <= data.sight.y
+    return spot.map == snap.world.map and math.abs(spot.x - snap.world.x) <= data.sight.x and math.abs(spot.y - snap.world.y) <= data.sight.y
 end
 
 function M.approach(snap, query, names)

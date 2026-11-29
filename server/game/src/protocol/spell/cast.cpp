@@ -10,11 +10,7 @@ namespace fb::protocol::game::request {
 
 #ifdef BOT
 template <CLIENT_VERSION V>
-spell_cast<V>::spell_cast(SPELL_TYPE                        type,
-                          uint8_t                           slot,
-                          std::string_view                  message,
-                          uint32_t                          oid,
-                          const fb::model::point<uint16_t>& position) :
+spell_cast<V>::spell_cast(SPELL_TYPE type, uint8_t slot, std::string_view message, uint32_t oid, const fb::model::point<uint16_t>& position) :
     type(type),
     slot(slot),
     message(std::string(message)),

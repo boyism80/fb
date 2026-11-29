@@ -130,8 +130,7 @@ int lua_builder_dialog(lua_State* L)
         button = enum_parse<DIALOG_RESULT>(lua.tostring(7));
 
         // TEXT dialogs carry the pressed button in the action field.
-        if (type_name == "NORMAL" || type_name == "TEXT" || type_name == "TEXT_NO_MSG" ||
-            type_name == "NORMAL_NO_MSG" || type_name == "LOOK")
+        if (type_name == "NORMAL" || type_name == "TEXT" || type_name == "TEXT_NO_MSG" || type_name == "NORMAL_NO_MSG" || type_name == "LOOK")
             action = static_cast<uint8_t>(button);
     }
 
@@ -231,29 +230,12 @@ int lua_builder_dialog(lua_State* L)
         auto row   = static_cast<uint32_t>(lua.tointeger(8, 0));
         auto count = static_cast<uint8_t>(lua.tointeger(9, 0));
         push_request(L, request_factory([=](fb::protocol::CLIENT_VERSION version) {
-                         return fb::protocol::visit_client_version(
-                             version,
-                             [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
-                                 if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
-                                     return std::make_shared<game_reqs::dialog<V>>(dialog_type::BUY,
-                                                                                   action,
-                                                                                   message,
-                                                                                   index,
-                                                                                   pursuit,
-                                                                                   name,
-                                                                                   0,
-                                                                                   0,
-                                                                                   std::string{},
-                                                                                   row,
-                                                                                   count);
-                                 else
-                                     return std::make_shared<game_reqs::dialog<V>>(dialog_type::BUY,
-                                                                                   action,
-                                                                                   message,
-                                                                                   index,
-                                                                                   pursuit,
-                                                                                   name);
-                             });
+                         return fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
+                             if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
+                                 return std::make_shared<game_reqs::dialog<V>>(dialog_type::BUY, action, message, index, pursuit, name, 0, 0, std::string{}, row, count);
+                             else
+                                 return std::make_shared<game_reqs::dialog<V>>(dialog_type::BUY, action, message, index, pursuit, name);
+                         });
                      }));
 
         return 1;
@@ -289,10 +271,7 @@ int lua_builder_trade(lua_State* L)
         auto action_name = std::string_view(luaL_checkstring(L, 1));
         auto i           = states.find(action_name);
         if (i == states.end())
-            return luaL_error(L,
-                              "%.*s is not a valid trade action",
-                              static_cast<int>(action_name.size()),
-                              action_name.data());
+            return luaL_error(L, "%.*s is not a valid trade action", static_cast<int>(action_name.size()), action_name.data());
 
         auto oid = static_cast<uint32_t>(luaL_checkinteger(L, 2));
 
@@ -327,16 +306,11 @@ int lua_builder_trade(lua_State* L)
 
         auto action = static_cast<uint8_t>(i->second);
         push_request(L, request_factory([action, oid, index, count, money](fb::protocol::CLIENT_VERSION version) {
-                         return fb::protocol::visit_client_version(
-                             version,
-                             [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
-                                 using trade_type = game_reqs::trade<V>;
-                                 auto parameter =
-                                     typename trade_type::params{.index = index, .count = count, .money = money};
-                                 return std::make_shared<trade_type>(static_cast<typename trade_type::state>(action),
-                                                                     oid,
-                                                                     parameter);
-                             });
+                         return fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
+                             using trade_type = game_reqs::trade<V>;
+                             auto parameter   = typename trade_type::params{.index = index, .count = count, .money = money};
+                             return std::make_shared<trade_type>(static_cast<typename trade_type::state>(action), oid, parameter);
+                         });
                      }));
 
         return 1;
@@ -464,10 +438,9 @@ void register_manual_builders(lua_State* L)
         if (context == nullptr)
             return luaL_error(L, "integration protocol requires active lua context");
 
-        auto& lua = *context;
-        auto  oid = static_cast<uint32_t>(lua.tointeger(1));
-        auto  flag =
-            static_cast<uint8_t>(lua.tointeger(2, game_reqs::click<fb::protocol::CLIENT_VERSION::v550>::FLAG_OBJECT));
+        auto& lua  = *context;
+        auto  oid  = static_cast<uint32_t>(lua.tointeger(1));
+        auto  flag = static_cast<uint8_t>(lua.tointeger(2, game_reqs::click<fb::protocol::CLIENT_VERSION::v550>::FLAG_OBJECT));
         push_request<game_reqs::click>(L, oid, flag);
         return 1;
     });

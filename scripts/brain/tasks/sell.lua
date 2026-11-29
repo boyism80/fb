@@ -25,8 +25,7 @@ local function goods(snap, query)
     for _, item in ipairs(snap.bag.items) do
         local name  = bag.unpack(item)
         local buyer = buyers[name]
-        if buyer ~= nil and items[name] == nil and skip[name] == nil and gear.upgrade(query, item, current) == false and
-            (usable[name] or 0) > 0 then
+        if buyer ~= nil and items[name] == nil and skip[name] == nil and gear.upgrade(query, item, current) == false and (usable[name] or 0) > 0 then
             table.insert(found, {
                 name = name,
                 value = buyer.price * usable[name],

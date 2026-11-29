@@ -236,11 +236,7 @@ atlas::atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj) :
         for (auto& entry : entries)
         {
             this->_spawns[static_cast<uint16_t>(id)].push_back(
-                spawn{entry.mob,
-                      entry.begin,
-                      entry.end,
-                      entry.count,
-                      static_cast<uint64_t>(static_cast<std::chrono::milliseconds>(entry.rezen).count())});
+                spawn{entry.mob, entry.begin, entry.end, entry.count, static_cast<uint64_t>(static_cast<std::chrono::milliseconds>(entry.rezen).count())});
         }
     }
 
@@ -366,10 +362,9 @@ const atlas::grid* atlas::find_grid(uint16_t map) const
     if (found != this->_grids.end())
         return found->second.get();
 
-    auto& slot = this->_grids[map];
-    auto  file = std::ifstream(std::format("{}/{:06}.map", this->_maps_path, map), std::ios::binary);
-    auto  bytes =
-        file.is_open() ? std::vector<uint8_t>(std::istreambuf_iterator<char>(file), {}) : std::vector<uint8_t>{};
+    auto& slot  = this->_grids[map];
+    auto  file  = std::ifstream(std::format("{}/{:06}.map", this->_maps_path, map), std::ios::binary);
+    auto  bytes = file.is_open() ? std::vector<uint8_t>(std::istreambuf_iterator<char>(file), {}) : std::vector<uint8_t>{};
     if (bytes.size() < 4)
         return nullptr;
 
@@ -433,8 +428,7 @@ const atlas::grid* atlas::find_grid(uint16_t map) const
                 for (auto& [direction, back] : sides)
                 {
                     auto next = atlas::forward(at, direction);
-                    if (grid.movable(next) == false || this->warp_at(map, next) ||
-                        grid.regions[next.y * grid.width + next.x] != 0)
+                    if (grid.movable(next) == false || this->warp_at(map, next) || grid.regions[next.y * grid.width + next.x] != 0)
                         continue;
 
                     if (grid.passable(at, direction) == false && grid.passable(next, back) == false)
@@ -575,8 +569,7 @@ const std::vector<bool>& atlas::lanes(uint16_t map) const
                     auto side = next[current]++;
                     auto from = spot(current);
                     auto to   = atlas::forward(from, sides[side]);
-                    if (to.x >= grid->width || to.y >= grid->height || node(to) == false ||
-                        linked(from, to, side) == false)
+                    if (to.x >= grid->width || to.y >= grid->height || node(to) == false || linked(from, to, side) == false)
                         continue;
 
                     auto index = static_cast<uint32_t>(to.y) * width + to.x;
@@ -651,8 +644,7 @@ std::optional<atlas::plan> atlas::route(uint16_t                            from
             return known->second;
 
         auto& spawns = this->spawns(map);
-        auto  found  = targets.contains(map) == false &&
-                     std::any_of(spawns.begin(), spawns.end(), [&perilous](const spawn& spawn) {
+        auto  found  = targets.contains(map) == false && std::any_of(spawns.begin(), spawns.end(), [&perilous](const spawn& spawn) {
                          return perilous.contains(spawn.mob);
                      });
         fatal.emplace(map, found);
@@ -704,10 +696,8 @@ std::optional<atlas::plan> atlas::route(uint16_t                            from
         {
             auto& hop   = hops[index];
             auto& after = lands[index];
-            if (after.count == 0 || level < hop.min_level || level > hop.max_level ||
-                closed.contains(atlas::gate(here.map, hop.before)) ||
-                (deadly(hop.dest) || shunned.contains(hop.dest) && targets.contains(hop.dest) == false) ||
-                (around != nullptr && around->enters(here.region, hop.before) == false))
+            if (after.count == 0 || level < hop.min_level || level > hop.max_level || closed.contains(atlas::gate(here.map, hop.before)) ||
+                (deadly(hop.dest) || shunned.contains(hop.dest) && targets.contains(hop.dest) == false) || (around != nullptr && around->enters(here.region, hop.before) == false))
                 continue;
 
             auto steps = static_cast<uint32_t>(std::abs(hop.before.x - here.at.x) + std::abs(hop.before.y - here.at.y));
@@ -785,8 +775,7 @@ std::unordered_set<uint16_t> atlas::reach(uint16_t                            fr
         {
             auto& hop   = hops[index];
             auto& after = lands[index];
-            if (after.count == 0 || level < hop.min_level || level > hop.max_level ||
-                closed.contains(atlas::gate(current, hop.before)) || shunned.contains(hop.dest) ||
+            if (after.count == 0 || level < hop.min_level || level > hop.max_level || closed.contains(atlas::gate(current, hop.before)) || shunned.contains(hop.dest) ||
                 (around != nullptr && around->enters(region, hop.before) == false))
                 continue;
 
@@ -870,9 +859,7 @@ std::unordered_map<uint16_t, uint32_t> atlas::distances(uint16_t                
                 auto params = fb::model::dsl::map(dsl.params);
                 auto right  = std::max<uint16_t>(params.right, params.x);
                 auto bottom = std::max<uint16_t>(params.bottom, params.y);
-                start(static_cast<uint16_t>(params.id),
-                      position((params.x + right) / 2, (params.y + bottom) / 2),
-                      teleport.cost);
+                start(static_cast<uint16_t>(params.id), position((params.x + right) / 2, (params.y + bottom) / 2), teleport.cost);
             }
         }
         else if (teleport.via == VIA::REVIVE && root != nullptr)
@@ -914,8 +901,7 @@ std::unordered_map<uint16_t, uint32_t> atlas::distances(uint16_t                
         {
             auto& hop   = hops[index];
             auto& after = lands[index];
-            if (after.count == 0 || level < hop.min_level || level > hop.max_level ||
-                closed.contains(atlas::gate(here.map, hop.before)) || shunned.contains(hop.dest) ||
+            if (after.count == 0 || level < hop.min_level || level > hop.max_level || closed.contains(atlas::gate(here.map, hop.before)) || shunned.contains(hop.dest) ||
                 (around != nullptr && around->enters(here.region, hop.before) == false))
                 continue;
 
@@ -974,10 +960,7 @@ atlas::leap_options atlas::leaps(uint16_t                            from,
         if (plan.has_value() == false)
             return std::nullopt;
 
-        auto rest =
-            goal.has_value()
-                ? static_cast<uint32_t>(std::abs(plan->arrival.x - goal->x) + std::abs(plan->arrival.y - goal->y))
-                : 0u;
+        auto rest = goal.has_value() ? static_cast<uint32_t>(std::abs(plan->arrival.x - goal->x) + std::abs(plan->arrival.y - goal->y)) : 0u;
         return plan->cost + rest;
     };
 
@@ -995,8 +978,7 @@ atlas::leap_options atlas::leaps(uint16_t                            from,
     {
         auto sorted = std::vector<uint32_t>(targets.begin(), targets.end());
         std::sort(sorted.begin(), sorted.end());
-        scope = std::to_string(level) + "|" +
-                (goal.has_value() ? std::to_string(goal->x) + "," + std::to_string(goal->y) : "") + "|";
+        scope = std::to_string(level) + "|" + (goal.has_value() ? std::to_string(goal->x) + "," + std::to_string(goal->y) : "") + "|";
         for (auto target : sorted)
         {
             scope += std::to_string(target) + ",";
@@ -1038,13 +1020,12 @@ atlas::leap_options atlas::leaps(uint16_t                            from,
     auto maps  = fb::model::table::map;
     auto model = maps->find(from);
     auto root  = model != nullptr ? maps->find(model->root) : nullptr;
-    auto offer =
-        [&](size_t index, CARDINAL side, uint16_t dest, const position& landing, std::optional<uint32_t> after) {
-            if (after.has_value() == false)
-                return;
+    auto offer = [&](size_t index, CARDINAL side, uint16_t dest, const position& landing, std::optional<uint32_t> after) {
+        if (after.has_value() == false)
+            return;
 
-            found.options.push_back(leap{index, side, dest, teleports[index].cost + after.value(), landing});
-        };
+        found.options.push_back(leap{index, side, dest, teleports[index].cost + after.value(), landing});
+    };
 
     for (auto index = size_t{0}; index < teleports.size(); index++)
     {
@@ -1102,18 +1083,13 @@ atlas::leap_options atlas::leaps(uint16_t                            from,
                 }
             }
             if (reachable == teleport.to.size())
-                offer(index,
-                      CARDINAL::EAST,
-                      teleport.to.front(),
-                      atlas::landing(teleport.to.front()),
-                      static_cast<uint32_t>(total_cost / reachable));
+                offer(index, CARDINAL::EAST, teleport.to.front(), atlas::landing(teleport.to.front()), static_cast<uint32_t>(total_cost / reachable));
         }
     }
     return found;
 }
 
-std::optional<std::vector<atlas::DIRECTION>>
-atlas::path(uint16_t map, const position& from, const position& to, uint16_t range, const blocked_func& blocked) const
+std::optional<std::vector<atlas::DIRECTION>> atlas::path(uint16_t map, const position& from, const position& to, uint16_t range, const blocked_func& blocked) const
 {
     auto grid = this->find_grid(map);
     if (grid == nullptr || from.x >= grid->width || from.y >= grid->height)
@@ -1184,10 +1160,8 @@ atlas::path(uint16_t map, const position& from, const position& to, uint16_t ran
     return directions;
 }
 
-std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_t                            map,
-                                                                         const std::vector<mover>&           requested,
-                                                                         const std::unordered_set<uint32_t>& blocked,
-                                                                         uint32_t limit) const
+std::optional<std::vector<std::vector<atlas::position>>>
+atlas::untangle(uint16_t map, const std::vector<mover>& requested, const std::unordered_set<uint32_t>& blocked, uint32_t limit) const
 {
     auto grid = this->find_grid(map);
     if (grid == nullptr || requested.empty())
@@ -1236,8 +1210,7 @@ std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_
                 for (auto side = size_t{0}; side < sides.size(); side++)
                 {
                     auto next = atlas::forward(at, sides[side]);
-                    if (inside(next) == false || grid->movable(next) == false || blocked.contains(key(next)) ||
-                        this->warp_at(map, next) || found[next.y * width + next.x] != far ||
+                    if (inside(next) == false || grid->movable(next) == false || blocked.contains(key(next)) || this->warp_at(map, next) || found[next.y * width + next.x] != far ||
                         (grid->passable(next, backs[side]) == false && grid->passable(at, sides[side]) == false))
                         continue;
 
@@ -1272,8 +1245,7 @@ std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_
             return found.empty() || inside(at) == false ? far : found[at.y * width + at.x];
         };
         auto arrived = [&](size_t index) {
-            return movers[index].goal.has_value() == false || gone[index] ||
-                   distance(index, current[index]) <= movers[index].range;
+            return movers[index].goal.has_value() == false || gone[index] || distance(index, current[index]) <= movers[index].range;
         };
         for (auto index = size_t{0}; index < count; index++)
         {
@@ -1332,23 +1304,21 @@ std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_
                                return other != index;
                            });
                 };
-                std::stable_sort(candidates.begin(),
-                                 candidates.end(),
-                                 [&](const position& left, const position& right) {
-                                     if (heading && distance(index, left) != distance(index, right))
-                                         return distance(index, left) < distance(index, right);
+                std::stable_sort(candidates.begin(), candidates.end(), [&](const position& left, const position& right) {
+                    if (heading && distance(index, left) != distance(index, right))
+                        return distance(index, left) < distance(index, right);
 
-                                     if (heading)
-                                         return taken(left) == false && taken(right);
+                    if (heading)
+                        return taken(left) == false && taken(right);
 
-                                     if ((left == here) != (right == here))
-                                         return left == here;
+                    if ((left == here) != (right == here))
+                        return left == here;
 
-                                     if (this->lane(map, left) != this->lane(map, right))
-                                         return this->lane(map, right);
+                    if (this->lane(map, left) != this->lane(map, right))
+                        return this->lane(map, right);
 
-                                     return gap(left) > gap(right);
-                                 });
+                    return gap(left) > gap(right);
+                });
 
                 pushing.insert(index);
                 for (auto& candidate : candidates)
@@ -1424,8 +1394,7 @@ std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_
     for (auto index = size_t{0}; index < requested.size(); index++)
     {
         const auto& mover = requested[index];
-        if (mover.goal.has_value() && inside(mover.goal.value()) && inside(mover.start) &&
-            (lead.has_value() == false || mover.priority > requested[lead.value()].priority))
+        if (mover.goal.has_value() && inside(mover.goal.value()) && inside(mover.start) && (lead.has_value() == false || mover.priority > requested[lead.value()].priority))
             lead = index;
     }
     if (lead.has_value() == false)
@@ -1445,8 +1414,7 @@ std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_
             for (auto side = size_t{0}; side < sides.size(); side++)
             {
                 auto next = atlas::forward(at, sides[side]);
-                if (inside(next) == false || grid->movable(next) == false || blocked.contains(key(next)) ||
-                    this->warp_at(map, next) || found[cell(next)] != far ||
+                if (inside(next) == false || grid->movable(next) == false || blocked.contains(key(next)) || this->warp_at(map, next) || found[cell(next)] != far ||
                     (grid->passable(next, backs[side]) == false && grid->passable(at, sides[side]) == false))
                     continue;
 
@@ -1487,8 +1455,7 @@ std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_
     for (auto index = size_t{0}; index < requested.size(); index++)
     {
         const auto& mover = requested[index];
-        if (index == lead.value() || mover.goal.has_value() || inside(mover.start) == false ||
-            route(mover.start) == false)
+        if (index == lead.value() || mover.goal.has_value() || inside(mover.start) == false || route(mover.start) == false)
             continue;
 
         auto from = spread(mover.start);
@@ -1503,11 +1470,9 @@ std::optional<std::vector<std::vector<atlas::position>>> atlas::untangle(uint16_
                 pockets[index].push_back(at);
             }
         }
-        std::stable_sort(pockets[index].begin(),
-                         pockets[index].end(),
-                         [&](const position& left, const position& right) {
-                             return from[cell(left)] < from[cell(right)];
-                         });
+        std::stable_sort(pockets[index].begin(), pockets[index].end(), [&](const position& left, const position& right) {
+            return from[cell(left)] < from[cell(right)];
+        });
     }
 
     for (auto rank = uint32_t{0}; rank < limit; rank++)

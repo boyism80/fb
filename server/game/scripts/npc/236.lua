@@ -32,8 +32,7 @@ return {
             end
             ::NPC_236_0003::
             btn = me:dialog(npc,
-                '고맙네. 후는 번식력도 강해서 한번에 ' ..
-                BONE_COUNT .. '마리 이상 잡지 않으면 금방 다시 번식을 한다네. 후는 여러종류가 있지만, 어떤 종류든 후를 잡으면 뼈를 남긴다네.',
+                '고맙네. 후는 번식력도 강해서 한번에 ' .. BONE_COUNT .. '마리 이상 잡지 않으면 금방 다시 번식을 한다네. 후는 여러종류가 있지만, 어떤 종류든 후를 잡으면 뼈를 남긴다네.',
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0012
@@ -43,9 +42,7 @@ return {
             end
             ::NPC_236_0004::
             btn = me:dialog(npc,
-                '자네가 후를 ' ..
-                BONE_COUNT ..
-                '마리 이상 잡았다는 증거로, ' .. BONE_COUNT .. '마리의 뼈를 가지고 오면 내 포상을 하지. \'후의뼈\' ' .. BONE_COUNT .. '개라네.',
+                '자네가 후를 ' .. BONE_COUNT .. '마리 이상 잡았다는 증거로, ' .. BONE_COUNT .. '마리의 뼈를 가지고 오면 내 포상을 하지. \'후의뼈\' ' .. BONE_COUNT .. '개라네.',
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0003
@@ -77,8 +74,7 @@ return {
             end
             ::NPC_236_0005::
             btn = me:dialog(npc,
-                BONE_COUNT ..
-                '마리를 잡는데 성공했군! 하지만 아직 일이 끝난게 아닐세. 미리 얘기를 하지 않았지만 후라는 녀석은 마계천신이라는 왕이 있어서 그 왕이 사라지지 않는 이상 시간이 지나면 더욱 강하게 되살아나지.',
+                BONE_COUNT .. '마리를 잡는데 성공했군! 하지만 아직 일이 끝난게 아닐세. 미리 얘기를 하지 않았지만 후라는 녀석은 마계천신이라는 왕이 있어서 그 왕이 사라지지 않는 이상 시간이 지나면 더욱 강하게 되살아나지.',
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -151,8 +147,7 @@ return {
                 return
             end
 
-            local code = me:exchange(
-                { ['item'] = { ['마계천신의뼈'] = 1 } },
+            local code = me:exchange({ ['item'] = { ['마계천신의뼈'] = 1 } },
                 { ['item'] = { ['강철투구'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

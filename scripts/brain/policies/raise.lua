@@ -121,8 +121,7 @@ end
 -- 00:50:35-00:57:57; and 20261128-215839, 22:03:28-22:11:00).
 local function busy(snap, mob, raised)
     local chaser = party.chaser(snap, mob, snap.world, raised)
-    return chaser ~= nil and ((chaser.dealt[tostring(mob.oid)] or {}).damage or 0) > 0 and
-        math.abs(chaser.world.x - mob.x) + math.abs(chaser.world.y - mob.y) <= 1
+    return chaser ~= nil and ((chaser.dealt[tostring(mob.oid)] or {}).damage or 0) > 0 and math.abs(chaser.world.x - mob.x) + math.abs(chaser.world.y - mob.y) <= 1
 end
 
 -- The tiles about a fallen one that lie outside my sight may hold a mob like those I see, and one on the nearest of
@@ -156,8 +155,7 @@ local function caught(snap, mate, window, mend, near)
     for _, mob in ipairs(snap.world.mobs or {}) do
         if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 then
             local gap = math.abs(mob.x - mate.world.x) + math.abs(mob.y - mate.world.y)
-            if (gap <= 1 and busy(snap, mob, mate.self.name) == false) or
-                (gap > 1 and coming(snap, mob, mate.world, gap, mate.self.name)) then
+            if (gap <= 1 and busy(snap, mob, mate.self.name) == false) or (gap > 1 and coming(snap, mob, mate.world, gap, mate.self.name)) then
                 local _, high = combat.spread(mate, mob)
                 if high >= data.penalty.revive_hp then
                     local casts = mend > 0 and math.ceil((high - data.penalty.revive_hp) / mend) or math.huge
@@ -197,8 +195,7 @@ local function worth(snap, query, member, at, near)
     local window   = combat.cast(snap)
     local blows    = 0
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 and
-            math.abs(mob.x - at.x) + math.abs(mob.y - at.y) == 1 and busy(snap, mob, member.self.name) == false then
+        if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 and math.abs(mob.x - at.x) + math.abs(mob.y - at.y) == 1 and busy(snap, mob, member.self.name) == false then
             local _, high = combat.spread(mate, mob)
             blows         = blows + high * math.max(0, 2 * window - combat.invincible(mate)) / mob.speed
         end
@@ -293,8 +290,7 @@ function M.soonest(snap, member)
     end
     local beside = {}
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - world.x) + math.abs(mob.y - world.y) == 1 and
-            battle.aim(snap, mob, member) ~= "OTHER" then
+        if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - world.x) + math.abs(mob.y - world.y) == 1 and battle.aim(snap, mob, member) ~= "OTHER" then
             table.insert(beside, { mob = mob, count = 1 })
         end
     end
@@ -344,11 +340,9 @@ function M.soonest(snap, member)
                     cover = cover + mending(other, member, other.self.mp or 0)
                 end
             end
-            local steps = own and 0 or
-                math.max(0, math.abs(raiser.world.x - world.x) + math.abs(raiser.world.y - world.y) - 1)
+            local steps = own and 0 or math.max(0, math.abs(raiser.world.x - world.x) + math.abs(raiser.world.y - world.y) - 1)
             local rise  = (leaving(snap, raiser.world) + combat.cast(raiser)) / 1000
-            local time  = (steps * ((raiser.pace or {}).step or data.walk) + combat.cast(raiser)) / 1000 +
-                (up and 0 or rise)
+            local time  = (steps * ((raiser.pace or {}).step or data.walk) + combat.cast(raiser)) / 1000 + (up and 0 or rise)
             if cover > blows then
                 best = math.min(best or time, time)
             elseif mend > 0 then
@@ -397,12 +391,10 @@ function M.promise(snap, query)
         if member.self.ghost and fallen ~= nil and rises(member) == false then
             local mana  = (snap.self.mp or 0) >= (spell.mp or 0) or require("brain.policies.recovery").sustains(snap)
             local able  = mana and fallen.map == snap.world.map and member.world.x ~= nil and snap.world.x ~= nil
-            local steps = able and query ~= nil and query.steps ~= nil and
-                query.steps(snap.world.map, snap.world.x, snap.world.y,
-                    { { x = member.world.x, y = member.world.y, range = 1 } })[1] or nil
+            local steps = able and query ~= nil and query.steps ~= nil and query.steps(snap.world.map, snap.world.x, snap.world.y,
+                { { x = member.world.x, y = member.world.y, range = 1 } })[1] or nil
             able        = able and (steps == nil or (type(steps) == "number" and steps < math.huge))
-            local eta   = able and type(steps) == "number" and steps * (snap.pace.step or data.walk) + combat.cast(snap) or
-                nil
+            local eta   = able and type(steps) == "number" and steps * (snap.pace.step or data.walk) + combat.cast(snap) or nil
             local back  = eta ~= nil and danger.revival(snap, query, fallen.map) or 0
             local late  = back > 0 and (snap.now - fallen.at + eta) / 1000 >= back
             return {
@@ -425,8 +417,7 @@ local SIGHTED = 3
 local function sooner(snap, mine)
     for _, other in ipairs(party.members(snap)) do
         local raising = other.raising
-        if other.self.ghost == false and raising ~= nil and raising.name == mine.name and raising.refused ~= true and
-            raising.eta ~= nil and (raising.eta < mine.eta or (raising.eta == mine.eta and other.self.name < snap.self.name)) then
+        if other.self.ghost == false and raising ~= nil and raising.name == mine.name and raising.refused ~= true and raising.eta ~= nil and (raising.eta < mine.eta or (raising.eta == mine.eta and other.self.name < snap.self.name)) then
             return true
         end
     end
@@ -466,8 +457,7 @@ end
 -- with 11 to 16 흉노 about it had the second ring of them beside its 검성's corpse for 93s, and the 검성 stood up 107s
 -- after it fell (online 20261129-002603, 00:28:16-00:30:03).
 function M.make_room(snap, query)
-    if snap.self.ghost or snap.world.x == nil or combat.covered(snap) > 0 or
-        require("brain.tasks.gather").can_move(snap) == false then
+    if snap.self.ghost or snap.world.x == nil or combat.covered(snap) > 0 or require("brain.tasks.gather").can_move(snap) == false then
         return nil
     end
     local crowd = 0
@@ -486,11 +476,9 @@ function M.make_room(snap, query)
     for _, member in ipairs(party.members(snap)) do
         local corpse = member.world
         local beset  = false
-        if member.self.ghost and corpse.map == snap.world.map and corpse.x ~= nil and M.soonest(snap, member) ~= nil and
-            math.abs(corpse.x - snap.world.x) + math.abs(corpse.y - snap.world.y) < need then
+        if member.self.ghost and corpse.map == snap.world.map and corpse.x ~= nil and M.soonest(snap, member) ~= nil and math.abs(corpse.x - snap.world.x) + math.abs(corpse.y - snap.world.y) < need then
             for _, mob in ipairs(snap.world.mobs or {}) do
-                beset = beset or (mob.x ~= nil and combat.hits(mob) and
-                    math.abs(mob.x - corpse.x) + math.abs(mob.y - corpse.y) <= 1)
+                beset = beset or (mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - corpse.x) + math.abs(mob.y - corpse.y) <= 1)
             end
         end
         if beset then
@@ -503,15 +491,12 @@ function M.make_room(snap, query)
                 for dy = -(need - math.abs(dx)), need - math.abs(dx) do
                     local x, y = snap.world.x + dx, snap.world.y + dy
                     local off  = math.abs(x - corpse.x) + math.abs(y - corpse.y)
-                    if off >= need and x >= 0 and y >= 0 and taken[x .. "," .. y] == nil and
-                        (query.floor == nil or query.floor(snap.world.map, x, y)) and
-                        (query.warp == nil or query.warp(snap.world.map, x, y) == false) then
+                    if off >= need and x >= 0 and y >= 0 and taken[x .. "," .. y] == nil and (query.floor == nil or query.floor(snap.world.map, x, y)) and (query.warp == nil or query.warp(snap.world.map, x, y) == false) then
                         table.insert(tiles, { x = x, y = y, range = 0, off = off, steps = math.abs(dx) + math.abs(dy) })
                     end
                 end
             end
-            local walks = #tiles > 0 and query.steps ~= nil and
-                query.steps(snap.world.map, snap.world.x, snap.world.y, tiles) or nil
+            local walks = #tiles > 0 and query.steps ~= nil and query.steps(snap.world.map, snap.world.x, snap.world.y, tiles) or nil
             local best, walk, far = nil, math.huge, 0
             for index, tile in ipairs(tiles) do
                 local steps = walks == nil and tile.steps or walks[index]
@@ -666,8 +651,7 @@ function M.wait(snap, query)
     for _, member in ipairs(party.members(snap)) do
         local raising = member.raising
         local answer  = raising ~= nil and raising.name == snap.self.name and raising.at >= died and raising or nil
-        if known(member) ~= nil and ((member.self.ghost == false and (answer == nil or answer.refused ~= true)) or
-                (member.self.ghost and rises(member) and member.world.map == death.map)) then
+        if known(member) ~= nil and ((member.self.ghost == false and (answer == nil or answer.refused ~= true)) or (member.self.ghost and rises(member) and member.world.map == death.map)) then
             return { kind = ACTION.HOLD }
         end
     end

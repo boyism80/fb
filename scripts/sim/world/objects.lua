@@ -209,8 +209,7 @@ function Life:nears(kind, points, height)
     local found = {}
     if type(points) == "number" then
         for object in pairs(inner.world.map.objects) do
-            if object ~= inner and (kind == nil or object:is(kind)) and math.abs(object.x - inner.x) <= points and
-                math.abs(object.y - inner.y) <= height then
+            if object ~= inner and (kind == nil or object:is(kind)) and math.abs(object.x - inner.x) <= points and math.abs(object.y - inner.y) <= height then
                 table.insert(found, object)
             end
         end
@@ -224,9 +223,7 @@ function Life:nears(kind, points, height)
     end
     if points == nil then
         for object in pairs(inner.world.map.objects) do
-            if object ~= inner and (kind == nil or object:is(kind)) and
-                math.abs(object.x // SCREEN.width - inner.x // SCREEN.width) <= 1 and
-                math.abs(object.y // SCREEN.height - inner.y // SCREEN.height) <= 1 then
+            if object ~= inner and (kind == nil or object:is(kind)) and math.abs(object.x // SCREEN.width - inner.x // SCREEN.width) <= 1 and math.abs(object.y // SCREEN.height - inner.y // SCREEN.height) <= 1 then
                 table.insert(found, object)
             end
         end

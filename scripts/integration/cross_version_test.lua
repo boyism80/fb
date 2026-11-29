@@ -75,24 +75,20 @@ local function observe_weapon(ctx, wearer, item_name)
                 return fail(string.format("%s did not see %s equip %s", describe(viewer), describe(wearer), item_name))
             end
             if viewer:client_version() == 550 and packet.name ~= wearer:name() then
-                return fail(
-                    string.format(
-                        "%s read name '%s' for %s named '%s'",
-                        describe(viewer),
-                        tostring(packet.name),
-                        describe(wearer),
-                        wearer:name()
-                    )
+                return fail(string.format("%s read name '%s' for %s named '%s'",
+                    describe(viewer),
+                    tostring(packet.name),
+                    describe(wearer),
+                    wearer:name()
+                )
                 )
             end
             if weapon ~= nil and packet.weapon_dress ~= weapon then
-                return fail(
-                    string.format(
-                        "%s read weapon %d, another viewer read %d",
-                        describe(viewer),
-                        packet.weapon_dress,
-                        weapon
-                    )
+                return fail(string.format("%s read weapon %d, another viewer read %d",
+                    describe(viewer),
+                    packet.weapon_dress,
+                    weapon
+                )
                 )
             end
             weapon = packet.weapon_dress
@@ -167,14 +163,12 @@ test_suite({
                     return fail(string.format("ctx:bot(%d) is %s", i, describe(bot)))
                 end
                 if bot:client_version() ~= expected.version or bot:ui_mode() ~= expected.ui_mode then
-                    return fail(
-                        string.format(
-                            "ctx:bot(%d) is %s, expected %d/%s",
-                            i,
-                            describe(bot),
-                            expected.version,
-                            expected.ui_mode
-                        )
+                    return fail(string.format("ctx:bot(%d) is %s, expected %d/%s",
+                        i,
+                        describe(bot),
+                        expected.version,
+                        expected.ui_mode
+                    )
                     )
                 end
                 if bot:oid() == 0 or bot:map() == 0xFFFF then
@@ -247,14 +241,12 @@ test_suite({
             end)
 
             if legacy:item_count("도토리") ~= 50 or modern:money() ~= 1000 then
-                return fail(
-                    string.format(
-                        "trade result: %s has %d 도토리, %s has %d money",
-                        describe(legacy),
-                        legacy:item_count("도토리"),
-                        describe(modern),
-                        modern:money()
-                    )
+                return fail(string.format("trade result: %s has %d 도토리, %s has %d money",
+                    describe(legacy),
+                    legacy:item_count("도토리"),
+                    describe(modern),
+                    modern:money()
+                )
                 )
             end
             return true
@@ -266,27 +258,22 @@ test_suite({
             for i = 0, ctx:bot_count() - 1 do
                 local bot = ctx:bot(i)
                 for opcode, count in pairs(bot:unread_opcodes()) do
-                    log(
-                        "debug",
-                        string.format(
-                            "cross_version_test: %s misread %d packet(s) of opcode 0x%02X",
+                    log("debug",
+                        string.format("cross_version_test: %s misread %d packet(s) of opcode 0x%02X",
                             describe(bot),
                             count,
                             opcode
                         )
                     )
                     if CHECKED_OPCODES[opcode] ~= nil then
-                        ok = fail(
-                            string.format(
-                                "%s misread %s (opcode 0x%02X)",
-                                describe(bot),
-                                CHECKED_OPCODES[opcode],
-                                opcode
-                            )
+                        ok = fail(string.format("%s misread %s (opcode 0x%02X)",
+                            describe(bot),
+                            CHECKED_OPCODES[opcode],
+                            opcode
+                        )
                         )
                     elseif legacy[opcode] == nil then
-                        ok =
-                            fail(string.format("%s misread opcode 0x%02X that 5.50 reads fully", describe(bot), opcode))
+                        ok = fail(string.format("%s misread opcode 0x%02X that 5.50 reads fully", describe(bot), opcode))
                     end
                 end
             end

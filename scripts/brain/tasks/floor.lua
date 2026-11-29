@@ -71,11 +71,9 @@ end
 local function free_member(snap, facts)
     for _, member in ipairs(party.members(snap)) do
         local world = member.world
-        if (member.pinned or member.walled) and member.self.ghost == false and world.map == snap.world.map and
-            world.x ~= nil then
+        if (member.pinned or member.walled) and member.self.ghost == false and world.map == snap.world.map and world.x ~= nil then
             local found = battle.target(snap, facts, function(mob)
-                return math.abs(mob.x - world.x) + math.abs(mob.y - world.y) <= 1 and combat.hits(mob) and
-                    field.castable(snap, facts, mob)
+                return math.abs(mob.x - world.x) + math.abs(mob.y - world.y) <= 1 and combat.hits(mob) and field.castable(snap, facts, mob)
             end)
             if found ~= nil and aid.net(snap, facts, found) >= 0 then
                 return battle.propose(found)
@@ -96,8 +94,7 @@ local function claim(snap, facts)
         local world = member.world
         if member.self.ghost and world.map == snap.world.map and world.x ~= nil and raise.soonest(snap, member) ~= nil then
             local found = battle.target(snap, facts, function(mob)
-                if math.abs(mob.x - world.x) + math.abs(mob.y - world.y) > 1 or combat.hits(mob) == false or
-                    field.castable(snap, facts, mob) == false then
+                if math.abs(mob.x - world.x) + math.abs(mob.y - world.y) > 1 or combat.hits(mob) == false or field.castable(snap, facts, mob) == false then
                     return false
                 end
                 local chaser = party.chaser(snap, mob, snap.world, member.self.name)
@@ -250,8 +247,7 @@ local function unseen(snap, facts)
             table.insert(goals, { x = spot.x, y = spot.y, range = math.min(data.sight.x, data.sight.y) })
         end
     end
-    local paths = #goals > 0 and facts.steps ~= nil and facts.steps(snap.world.map, snap.world.x, snap.world.y, goals) or
-        {}
+    local paths = #goals > 0 and facts.steps ~= nil and facts.steps(snap.world.map, snap.world.x, snap.world.y, goals) or {}
     local open  = {}
     for index, spot in ipairs(list) do
         if paths[index] ~= false then
@@ -387,8 +383,7 @@ end
 -- (walking out first split the group on the floor, RO+PO and WA+PO, 610-660s).
 local function servicing_on_floor(snap, facts)
     local servicing = snap.record.memory.servicing
-    if gather.grouped(snap) == false or servicing == nil or servicing.leave ~= true or
-        ground.floor_at(snap.world.map) == nil or party.returned(snap, facts) then
+    if gather.grouped(snap) == false or servicing == nil or servicing.leave ~= true or ground.floor_at(snap.world.map) == nil or party.returned(snap, facts) then
         return false
     end
     for _, member in ipairs(party.members(snap)) do

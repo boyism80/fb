@@ -62,9 +62,7 @@ void listener_impl::on_equipment_on(character& me, item& item, EQUIPMENT_PARTS p
 {
     this->send_equipment_on(me, item, parts);
     me.sound(SOUND::EQUIPMENT_ON);
-    me.message(
-        std::format(_TEXT(MESSAGE_EQUIPMENT_STAT_ARMOR), me.stat.phydef(), me.stat.regenerative(), me.stat.magdef()),
-        MESSAGE_TYPE::STATE);
+    me.message(std::format(_TEXT(MESSAGE_EQUIPMENT_STAT_ARMOR), me.stat.phydef(), me.stat.regenerative(), me.stat.magdef()), MESSAGE_TYPE::STATE);
     me.update(UPDATE_STATE_LEVEL::BASED | UPDATE_STATE_LEVEL::HP_MP);
 }
 
@@ -77,9 +75,7 @@ void listener_impl::on_equipment_sync(character& me)
     }
 
     me.sound(SOUND::EQUIPMENT_ON);
-    me.message(
-        std::format(_TEXT(MESSAGE_EQUIPMENT_STAT_ARMOR), me.stat.phydef(), me.stat.regenerative(), me.stat.magdef()),
-        MESSAGE_TYPE::STATE);
+    me.message(std::format(_TEXT(MESSAGE_EQUIPMENT_STAT_ARMOR), me.stat.phydef(), me.stat.regenerative(), me.stat.magdef()), MESSAGE_TYPE::STATE);
     me.update(UPDATE_STATE_LEVEL::BASED | UPDATE_STATE_LEVEL::HP_MP);
 }
 

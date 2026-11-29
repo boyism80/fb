@@ -34,24 +34,15 @@ async::task<void> updated_group::handle(const internal_resp::UpdatedGroup& messa
     switch (message.action)
     {
     case fb::protocol::internal::GroupActionType::Enter:
-        co_await this->server.groups.on_enter(std::move(target),
-                                              message.group_id,
-                                              std::move(new_member),
-                                              message.revision);
+        co_await this->server.groups.on_enter(std::move(target), message.group_id, std::move(new_member), message.revision);
         break;
 
     case fb::protocol::internal::GroupActionType::Leave:
-        co_await this->server.groups.on_leave(std::move(target),
-                                              message.group_id,
-                                              std::move(deleted_member),
-                                              message.revision);
+        co_await this->server.groups.on_leave(std::move(target), message.group_id, std::move(deleted_member), message.revision);
         break;
 
     case fb::protocol::internal::GroupActionType::Kick:
-        co_await this->server.groups.on_kick(std::move(target),
-                                             message.group_id,
-                                             std::move(deleted_member),
-                                             message.revision);
+        co_await this->server.groups.on_kick(std::move(target), message.group_id, std::move(deleted_member), message.revision);
         break;
 
     default:

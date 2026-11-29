@@ -79,8 +79,7 @@ function M.run(ctx, index, case)
     expect.release(ctx, index, mind, TIMEOUT)
     local cleared = ghost.clear(ctx, index)
     local kept    = case.guard ~= nil or ((case.money or MONEY) > 0) == (money > 0)
-    local passed  = cleared and settled and recovered and again == false and kept and
-        (case.jump == "*" or jumped == case.jump)
+    local passed  = cleared and settled and recovered and again == false and kept and (case.jump == "*" or jumped == case.jump)
     local summary = string.format("died=%s settled=%s again=%s money=%d weapon_in_bag=%d jumped=%s history=%s",
         tostring(died), tostring(settled), tostring(again), money, bagged, tostring(jumped), table.concat(lines, " -> "))
     if passed then

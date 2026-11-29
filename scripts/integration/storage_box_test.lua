@@ -101,8 +101,7 @@ local function close_dialog(bot)
 end
 
 local function f1_open_menu(bot)
-    return bot:request_dialog(
-        protocol.click(F1_OID),
+    return bot:request_dialog(protocol.click(F1_OID),
         function(packet)
             return packet.type == "pursuit"
         end)
@@ -120,16 +119,14 @@ local function f1_select_pursuit(bot, option, expect_type)
 end
 
 local function send_input_expect_input(bot, text)
-    return bot:request_dialog(
-        protocol.dialog("INPUT", 0, text, 0, 0, "", "NEXT"),
+    return bot:request_dialog(protocol.dialog("INPUT", 0, text, 0, 0, "", "NEXT"),
         function(packet)
             return packet.type == "input"
         end)
 end
 
 local function send_input_expect_pursuit(bot, text)
-    return bot:request_dialog(
-        protocol.dialog("INPUT", 0, text, 0, 0, "", "NEXT"),
+    return bot:request_dialog(protocol.dialog("INPUT", 0, text, 0, 0, "", "NEXT"),
         function(packet)
             return packet.type == "pursuit"
         end)
@@ -191,8 +188,7 @@ local function grant_flow(bot_a, target_name, title, message, item_name, item_co
         return true, packet.message
     end
 
-    packet = bot_a:request_dialog_ext(
-        pursuit_select(OPT_REWARD_NONE),
+    packet = bot_a:request_dialog_ext(pursuit_select(OPT_REWARD_NONE),
         function(p)
             return p.type == "normal"
         end)
@@ -231,8 +227,7 @@ local function open_storage_entry_detail(bot, title)
         return nil, "entry not found: " .. title
     end
 
-    packet = bot:request_dialog_ext(
-        pursuit_select(option),
+    packet = bot:request_dialog_ext(pursuit_select(option),
         function(p)
             return p.type == "normal"
         end)
@@ -244,8 +239,7 @@ end
 
 local function close_detail_with_prev(bot)
     -- PREV returns to STORAGE_LIST; entry still exists so response is pursuit.
-    bot:request_dialog(
-        dialog_normal_prev(),
+    bot:request_dialog(dialog_normal_prev(),
         function(p)
             return p.type == "pursuit"
         end)
@@ -263,8 +257,7 @@ local function dump_dialog(bot, label, packet)
     elseif packet.list_lists ~= nil then
         lists = table.concat(packet.list_lists, "|")
     end
-    progress(bot, string.format(
-        "DIALOG[%s] type=%s msg=%q lists=%q",
+    progress(bot, string.format("DIALOG[%s] type=%s msg=%q lists=%q",
         label,
         tostring(packet.type),
         tostring(packet.message),
@@ -276,8 +269,7 @@ local function receive_from_detail(bot, expect_text)
         tostring(bot:inventory_size()),
         expect_text))
 
-    local packet = bot:request_dialog(
-        dialog_normal_next(),
+    local packet = bot:request_dialog(dialog_normal_next(),
         function(p)
             return p.type == "pursuit"
         end)
@@ -291,12 +283,10 @@ local function receive_from_detail(bot, expect_text)
     end
 
     progress(bot, "receive_from_detail click YES")
-    packet = bot:request_dialog_ext(
-        pursuit_select(OPT_YES),
+    packet = bot:request_dialog_ext(pursuit_select(OPT_YES),
         function(p)
             if p.type == "normal" and p.message ~= nil then
-                log("debug", string.format(
-                    "storage_box_test receive YES candidate type=%s msg=%q",
+                log("debug", string.format("storage_box_test receive YES candidate type=%s msg=%q",
                     tostring(p.type),
                     tostring(p.message)))
             end
@@ -513,8 +503,7 @@ test_suite {
             end
             ctx:sleep(300)
 
-            local packet = a:request_dialog_ext(
-                pursuit_select(OPT_YES),
+            local packet = a:request_dialog_ext(pursuit_select(OPT_YES),
                 function(p)
                     return p.type == "normal"
                 end)

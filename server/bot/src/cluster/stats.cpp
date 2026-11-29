@@ -142,9 +142,7 @@ std::string stats::name(const std::type_info& type)
     }
 
     auto protocol = std::find(parts.begin(), parts.end(), "protocol");
-    auto result   = protocol != parts.end() && std::next(protocol) != parts.end() && parts.size() >= 2
-                        ? std::format("{}:{}", *std::next(protocol), parts.back())
-                        : parts.back();
+    auto result   = protocol != parts.end() && std::next(protocol) != parts.end() && parts.size() >= 2 ? std::format("{}:{}", *std::next(protocol), parts.back()) : parts.back();
     this->_names.insert({type, result});
     return result;
 }

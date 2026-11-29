@@ -105,8 +105,7 @@ local function select_pursuit(bot, option, expect_type)
 end
 
 local function select_pursuit_expect_input(bot, option)
-    return bot:request_dialog(
-        protocol.dialog("PURSUIT", 0, "", 0, 0, option),
+    return bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, option),
         function(p)
             return p.type == "input"
         end)
@@ -124,8 +123,7 @@ local function send_input_expect(bot, text, expect_type)
 end
 
 local function wait_normal(bot)
-    return bot:request_dialog_ext(
-        protocol.chat(false, "."),
+    return bot:request_dialog_ext(protocol.chat(false, "."),
         function(p)
             return p.type == "normal"
         end)
@@ -233,24 +231,21 @@ local function divorce_wait_result(bot)
 end
 
 local function wait_menu(bot)
-    return bot:request_dialog(
-        protocol.chat(false, "."),
+    return bot:request_dialog(protocol.chat(false, "."),
         function(p)
             return p.type == "menu"
         end)
 end
 
 local function reply_menu_expect_normal(bot, index)
-    return bot:request_dialog_ext(
-        protocol.dialog("MENU", 0, "", index, 0, "", "NEXT"),
+    return bot:request_dialog_ext(protocol.dialog("MENU", 0, "", index, 0, "", "NEXT"),
         function(p)
             return p.type == "normal"
         end)
 end
 
 local function assert_spouse_info(bot, spouse_name)
-    local info = bot:request(
-        resp.internal_info,
+    local info = bot:request(resp.internal_info,
         protocol.self_info(),
         function()
             return true
@@ -281,8 +276,7 @@ local function use_caller_expect_message(bot, text)
     if slot == 0xFF then
         return nil, "caller item missing"
     end
-    local packet = bot:request(
-        resp.message,
+    local packet = bot:request(resp.message,
         protocol.item_active(slot),
         function(p)
             return p.type == "STATE"

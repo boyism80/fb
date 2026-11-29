@@ -17,10 +17,7 @@ dialog_spell<V>::dialog_spell(const fb::model::object& obj, std::string_view mes
 { }
 
 template <CLIENT_VERSION V>
-dialog_spell<V>::dialog_spell(const fb::game::object& object,
-                              std::string_view        message,
-                              uint32_t                oid,
-                              uint16_t                pursuit) :
+dialog_spell<V>::dialog_spell(const fb::game::object& object, std::string_view message, uint32_t oid, uint16_t pursuit) :
     appearance(fb::game::appearance_factory::create<V>(object)),
     message(std::string(message)),
     pursuit(pursuit),

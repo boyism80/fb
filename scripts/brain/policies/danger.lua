@@ -123,8 +123,7 @@ function M.fought(snap, query, mob, crew)
     if cached[slot] == nil and book ~= nil then
         local known = book.known[key .. "|" .. slot]
         local worst = battle.burst(snap)
-        if known ~= nil and known.now < snap.now and math.abs((snap.self.hp or 0) - known.hp) <= worst and
-            math.abs(known.result.ending) > worst and party.endangered(snap, known.crew) == false then
+        if known ~= nil and known.now < snap.now and math.abs((snap.self.hp or 0) - known.hp) <= worst and math.abs(known.result.ending) > worst and party.endangered(snap, known.crew) == false then
             cached[slot] = known.result
         end
     end
@@ -291,8 +290,7 @@ end
 
 function M.fled(snap, map)
     local entry = (snap.record.memory.fled or {})[tostring(map)]
-    return type(entry) == "table" and entry.power == M.power(snap.actual or snap) and
-        (entry.ends == nil or snap.now < entry.ends)
+    return type(entry) == "table" and entry.power == M.power(snap.actual or snap) and (entry.ends == nil or snap.now < entry.ends)
 end
 
 function M.company(snap, query)
@@ -316,8 +314,7 @@ function M.shunned(snap, query)
             local mob    = type(seen) == "table" and (known[seen.mob] or seen.stats) or nil
             local id     = tonumber(map)
             local recent = mob ~= nil and snap.now - seen.at < respawn(seen)
-            if mob ~= nil and ((recent and combat.seeks(mob) and M.winnable(rested, query, mob, crew) == false) or
-                    (M.deadly(rested, query, mob, crew) and query.native(id, mob.id))) then
+            if mob ~= nil and ((recent and combat.seeks(mob) and M.winnable(rested, query, mob, crew) == false) or (M.deadly(rested, query, mob, crew) and query.native(id, mob.id))) then
                 table.insert(found, id)
             end
         end

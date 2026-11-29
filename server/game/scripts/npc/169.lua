@@ -75,8 +75,7 @@ return {
             return
         end
 
-        local code = me:exchange(
-            { ['item'] = { ["내통문서"] = 1 } },
+        local code = me:exchange({ ['item'] = { ["내통문서"] = 1 } },
             { ['item'] = { ["번역된내통문서"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

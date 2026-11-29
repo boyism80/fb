@@ -17,9 +17,8 @@ using namespace fb;
 const std::string& transfer_ticket::secret()
 {
     static const std::string value = [] {
-        constexpr uint8_t expected[] = {0x5b, 0xdc, 0xc1, 0x46, 0xbf, 0x60, 0x75, 0x4e, 0x6a, 0x04, 0x24,
-                                        0x26, 0x08, 0x95, 0x75, 0xc7, 0x5a, 0x00, 0x3f, 0x08, 0x9d, 0x27,
-                                        0x39, 0x83, 0x9d, 0xec, 0x58, 0xb9, 0x64, 0xec, 0x38, 0x43};
+        constexpr uint8_t expected[] = {0x5b, 0xdc, 0xc1, 0x46, 0xbf, 0x60, 0x75, 0x4e, 0x6a, 0x04, 0x24, 0x26, 0x08, 0x95, 0x75, 0xc7,
+                                        0x5a, 0x00, 0x3f, 0x08, 0x9d, 0x27, 0x39, 0x83, 0x9d, 0xec, 0x58, 0xb9, 0x64, 0xec, 0x38, 0x43};
         auto              digest     = fb::hmac_sha256("Jefe", 4, "what do ya want for nothing?", 28);
         if (std::memcmp(digest.data(), expected, sizeof(expected)) != 0)
             throw std::runtime_error("HMAC-SHA256 self-test failed");
@@ -45,8 +44,7 @@ uint32_t transfer_ticket::now()
 
 uint64_t transfer_ticket::make_nonce()
 {
-    thread_local auto engine =
-        std::mt19937_64((uint64_t(std::random_device{}()) << 32) | uint64_t(std::random_device{}()));
+    thread_local auto engine = std::mt19937_64((uint64_t(std::random_device{}()) << 32) | uint64_t(std::random_device{}()));
     return engine();
 }
 

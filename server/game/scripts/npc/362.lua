@@ -82,8 +82,7 @@ local function run_samjit(me, npc)
             return
         end
 
-        local code = me:exchange(
-            { ['item'] = { ["맛있는화면"] = 1 } },
+        local code = me:exchange({ ['item'] = { ["맛있는화면"] = 1 } },
             { ['item'] = { ["버들피리"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
@@ -217,8 +216,7 @@ local function run_seotdal(me, npc)
                 return
             end
 
-            local code = me:exchange(
-                { ['item'] = { ['귤'] = 1, ['제기'] = 1 } },
+            local code = me:exchange({ ['item'] = { ['귤'] = 1, ['제기'] = 1 } },
                 { ['item'] = { ['복조리'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

@@ -11,8 +11,7 @@
 #include <model.additional.h>
 
 fb::model::___ability::___ability() :
-    fb::model::kv_container<fb::model::enum_value::CLASS, fb::model::kv_container<uint8_t, fb::model::ability>>(
-        std::string_view("json/ability.json"))
+    fb::model::kv_container<fb::model::enum_value::CLASS, fb::model::kv_container<uint8_t, fb::model::ability>>(std::string_view("json/ability.json"))
 { }
 
 void fb::model::___ability::build_stacked_exp()
@@ -55,10 +54,9 @@ void fb::model::___ability::build_stacked_exp()
         auto none_base = uint32_t{0};
         if (auto none_iter = intra.find(none_cls); none_iter != intra.end())
         {
-            auto min_level =
-                std::min_element(class_intra.begin(), class_intra.end(), [](const auto& lhs, const auto& rhs) {
-                    return lhs.first < rhs.first;
-                })->first;
+            auto min_level = std::min_element(class_intra.begin(), class_intra.end(), [](const auto& lhs, const auto& rhs) {
+                                 return lhs.first < rhs.first;
+                             })->first;
 
             auto prev_level = static_cast<uint8_t>(min_level - 1);
             if (prev_level > 0)
@@ -90,8 +88,7 @@ uint64_t fb::model::___ability::stacked_exp(fb::model::enum_value::CLASS cls, ui
     if (level_iter == cls_iter->second.cend())
     {
         auto sstream = std::stringstream();
-        sstream << enum_tostring<fb::model::enum_value::CLASS>(cls) << " level " << static_cast<int>(level)
-                << " does not exists in ability stacked cache";
+        sstream << enum_tostring<fb::model::enum_value::CLASS>(cls) << " level " << static_cast<int>(level) << " does not exists in ability stacked cache";
         throw std::runtime_error(sstream.str());
     }
 

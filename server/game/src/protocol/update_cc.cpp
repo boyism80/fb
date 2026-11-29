@@ -28,10 +28,8 @@ void update_cc::deserialize(fb::stream_reader<big_endian>& reader)
     auto s   = reader.read<bool>();
     auto h   = reader.read<bool>();
     auto c   = reader.read<bool>();
-    this->cc = static_cast<CROWD_CONTROL>((d ? static_cast<uint32_t>(CROWD_CONTROL::DIRECTION) : 0) |
-                                          (s ? static_cast<uint32_t>(CROWD_CONTROL::SIGHT) : 0) |
-                                          (h ? static_cast<uint32_t>(CROWD_CONTROL::HEAR) : 0) |
-                                          (c ? static_cast<uint32_t>(CROWD_CONTROL::CHAT) : 0));
+    this->cc = static_cast<CROWD_CONTROL>((d ? static_cast<uint32_t>(CROWD_CONTROL::DIRECTION) : 0) | (s ? static_cast<uint32_t>(CROWD_CONTROL::SIGHT) : 0) |
+                                          (h ? static_cast<uint32_t>(CROWD_CONTROL::HEAR) : 0) | (c ? static_cast<uint32_t>(CROWD_CONTROL::CHAT) : 0));
 }
 #endif
 

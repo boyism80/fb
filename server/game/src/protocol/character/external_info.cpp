@@ -152,21 +152,19 @@ void external_info<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian
     appearance.speed = this->ch.stat.speed();
     appearance.state = this->ch.state_to(this->to, appearance.state.value_or(this->ch.state()));
     appearance.face  = this->ch.face();
-    auto ui_mode     = this->to.is(OBJECT_TYPE::CHARACTER) ? static_cast<const fb::game::character&>(this->to).ui_mode
-                                                           : fb::protocol::CLIENT_UI_MODE::OLD;
+    auto ui_mode     = this->to.is(OBJECT_TYPE::CHARACTER) ? static_cast<const fb::game::character&>(this->to).ui_mode : fb::protocol::CLIENT_UI_MODE::OLD;
     writer.write<bool>(appearance.disguise.has_value());
     appearance.serialize(writer, ui_mode);
 
-    auto                                 armor  = this->ch.items.armor();
-    auto                                 weapon = this->ch.items.weapon();
-    auto                                 shield = this->ch.items.shield();
-    auto                                 helmet = this->ch.items.helmet();
-    auto                                 ring_l = this->ch.items.ring(EQUIPMENT_POSITION::LEFT);
-    auto                                 ring_r = this->ch.items.ring(EQUIPMENT_POSITION::RIGHT);
-    auto                                 aux_l  = this->ch.items.auxiliary(EQUIPMENT_POSITION::LEFT);
-    auto                                 aux_r  = this->ch.items.auxiliary(EQUIPMENT_POSITION::RIGHT);
-    std::shared_ptr<fb::game::equipment> slots[] =
-        {weapon, armor, shield, helmet, ring_l, ring_r, aux_l, aux_r, nullptr};
+    auto                                 armor   = this->ch.items.armor();
+    auto                                 weapon  = this->ch.items.weapon();
+    auto                                 shield  = this->ch.items.shield();
+    auto                                 helmet  = this->ch.items.helmet();
+    auto                                 ring_l  = this->ch.items.ring(EQUIPMENT_POSITION::LEFT);
+    auto                                 ring_r  = this->ch.items.ring(EQUIPMENT_POSITION::RIGHT);
+    auto                                 aux_l   = this->ch.items.auxiliary(EQUIPMENT_POSITION::LEFT);
+    auto                                 aux_r   = this->ch.items.auxiliary(EQUIPMENT_POSITION::RIGHT);
+    std::shared_ptr<fb::game::equipment> slots[] = {weapon, armor, shield, helmet, ring_l, ring_r, aux_l, aux_r, nullptr};
     for (auto& eq : slots)
     {
         if (eq == nullptr)
@@ -321,15 +319,7 @@ void external_info<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endi
         reader.read<uint8_t>();
     }
 
-    equipment_data* slots[] = {nullptr,
-                               nullptr,
-                               nullptr,
-                               &this->helmet,
-                               &this->ring_left,
-                               &this->ring_right,
-                               &this->aux_left,
-                               &this->aux_right,
-                               nullptr};
+    equipment_data* slots[] = {nullptr, nullptr, nullptr, &this->helmet, &this->ring_left, &this->ring_right, &this->aux_left, &this->aux_right, nullptr};
     for (auto* dst : slots)
     {
         auto look   = reader.read<uint16_t>();

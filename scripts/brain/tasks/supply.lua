@@ -285,8 +285,7 @@ local function plan(snap, query, kind)
     local gain = need.gain
     if gain ~= nil and gain <= 0 then
         local shop = snap.record.memory.shop
-        gain = shop ~= nil and shop.kind == kind and (snap.now or 0) - shop.at < data.rerank and
-            shop.gain or nil
+        gain = shop ~= nil and shop.kind == kind and (snap.now or 0) - shop.at < data.rerank and shop.gain or nil
         if gain == nil then
             return nil
         end
@@ -338,8 +337,7 @@ local function plan(snap, query, kind)
                 end
             end
             local budget = money
-            if lesson ~= nil and (lesson.net > party.death(snap, query, snap, value.baseline(snap, query)) or
-                    held + (money - lesson.price) / offer.price * offer.each >= (need.crisis or 0)) then
+            if lesson ~= nil and (lesson.net > party.death(snap, query, snap, value.baseline(snap, query)) or held + (money - lesson.price) / offer.price * offer.each >= (need.crisis or 0)) then
                 budget = money - lesson.price
             end
             local count   = math.min(math.ceil(amount / offer.each),
@@ -356,8 +354,7 @@ local function plan(snap, query, kind)
                 cost = refill ~= nil and refill_cost(snap, offer, refill, worth) or offer.unit,
             } or nil
             if option ~= nil and better(option, best) then
-                local span    = need.usage ~= nil and need.usage > 0 and (held + count * offer.each) / need.usage or
-                    length
+                local span    = need.usage ~= nil and need.usage > 0 and (held + count * offer.each) / need.usage or length
                 option.length = math.min(length, span)
                 best          = option
             end
@@ -365,8 +362,7 @@ local function plan(snap, query, kind)
     end
     if data.journal and best == nil then
         log("debug",
-            string.format(
-                "[brain:supplyend] bot=%s map=%s kind=%s reason=nooffer dest=%s free=%s money=%s held=%.0f usage=%s loot=%s level=%s",
+            string.format("[brain:supplyend] bot=%s map=%s kind=%s reason=nooffer dest=%s free=%s money=%s held=%.0f usage=%s loot=%s level=%s",
                 snap.self.name or "", tostring(snap.world.map), kind, tostring(route.dest), tostring(free),
                 tostring(money), held,
                 tostring(need.usage), tostring(need.loot), tostring(need.level)))
@@ -391,16 +387,14 @@ local function plan(snap, query, kind)
     if need.gain ~= nil then
         local shortage = best.amount / math.max(need.usage * best.length, 1)
         local cover    = held / math.max(need.usage, 1)
-        local urgency  = gone == nil and route.dest ~= snap.world.map and spent > 0 and
-            math.max(0, math.min(1, 2 - cover / spent)) or 1
+        local urgency  = gone == nil and route.dest ~= snap.world.map and spent > 0 and math.max(0, math.min(1, 2 - cover / spent)) or 1
         delta          = gain * best.length * math.min(1, shortage) * urgency * reach - need.base * spent - spend - risk
     else
         local loss   = stake
         local stock  = need.stock or (need.usage ~= nil and held + best.amount) or need.crisis
         local target = route.dest == snap.world.map and stock or need.crisis
         local charge = recovery.spells(snap).charge
-        local onhand = (charge == nil and kind == "mp" and route.dest ~= snap.world.map) and held + (snap.self.mp or 0) or
-            held
+        local onhand = (charge == nil and kind == "mp" and route.dest ~= snap.world.map) and held + (snap.self.mp or 0) or held
         delta        = loss * math.max(0, 1 - onhand / math.max(target, 1)) * reach - worth.value * spent - spend - risk
     end
     if route.dest ~= snap.world.map then
@@ -415,8 +409,7 @@ local function plan(snap, query, kind)
     end
     if data.journal then
         log("debug",
-            string.format(
-                "[brain:supply] bot=%s t=%s map=%s kind=%s dest=%s item=%s count=%s delta=%.0f held=%.0f spent=%.1f gain=%s base=%s crisis=%s stock=%s hp=%s mp=%s",
+            string.format("[brain:supply] bot=%s t=%s map=%s kind=%s dest=%s item=%s count=%s delta=%.0f held=%.0f spent=%.1f gain=%s base=%s crisis=%s stock=%s hp=%s mp=%s",
                 snap.self.name or "", tostring(snap.now), tostring(snap.world.map), kind, tostring(route.dest),
                 best.offer.name, tostring(best.count), delta, held, spent,
                 tostring(need.gain), tostring(need.base), tostring(need.crisis), tostring(need.stock),
@@ -434,8 +427,7 @@ local function plan(snap, query, kind)
         dest = route.dest,
         spent = spent,
         stake = stake,
-        gain =
-            gain,
+        gain = gain,
         kind = kind,
         detail = {
             item = best.offer.name,

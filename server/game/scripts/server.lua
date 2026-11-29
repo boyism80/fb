@@ -101,8 +101,7 @@ return {
             end
 
             me:dialog(nil, '기특한 인간이여.. 내 그대에게 선물을 주겠노라..', { prev = false, next = true })
-            local code = me:exchange(
-                { ['item'] = { [take_name] = 1 } },
+            local code = me:exchange({ ['item'] = { [take_name] = 1 } },
                 { ['item'] = { [reward_name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then

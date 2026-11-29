@@ -105,8 +105,7 @@ local function walkable(query, map, paths)
     end
     local function taken(index, tile)
         for other, stood in ipairs(at) do
-            if other ~= index and stood.x == tile.x and stood.y == tile.y and
-                (query.warp == nil or query.warp(map, stood.x, stood.y) ~= true) then
+            if other ~= index and stood.x == tile.x and stood.y == tile.y and (query.warp == nil or query.warp(map, stood.x, stood.y) ~= true) then
                 return true
             end
         end
@@ -174,8 +173,7 @@ local function behind(snap, query, movers, names, stood, blocked, destination, e
     for dx = -reach, reach do
         for dy = -(reach - math.abs(dx)), reach - math.abs(dx) do
             local x, y = snap.world.x + dx, snap.world.y + dy
-            if (dx ~= 0 or dy ~= 0) and x >= 0 and y >= 0 and (query.floor == nil or query.floor(snap.world.map, x, y)) and
-                (query.warp == nil or query.warp(snap.world.map, x, y) ~= true) then
+            if (dx ~= 0 or dy ~= 0) and x >= 0 and y >= 0 and (query.floor == nil or query.floor(snap.world.map, x, y)) and (query.warp == nil or query.warp(snap.world.map, x, y) ~= true) then
                 table.insert(goals, { x = x, y = y, range = 0 })
             end
         end
@@ -220,8 +218,7 @@ local function behind(snap, query, movers, names, stood, blocked, destination, e
             local paths = query.untangle(snap.world.map, asked, blocked, LIMIT)
             local came  = paths ~= nil and paths[1][#paths[1]] or nil
             local stood = paths ~= nil and paths[2][#paths[2]] or nil
-            if came ~= nil and came.x == room.x and came.y == room.y and stood ~= nil and stood.x == snap.world.x and
-                stood.y == snap.world.y then
+            if came ~= nil and came.x == room.x and came.y == room.y and stood ~= nil and stood.x == snap.world.x and stood.y == snap.world.y then
                 return asked, order, paths
             end
         end
@@ -286,8 +283,7 @@ function M.untangle(brain, bot, snap, query, destination, event, since)
         local ally    = query.ally(entry.name)
         local world   = type(profile) == "table" and profile.world or nil
         local going   = type(profile) == "table" and profile.going or nil
-        if type(profile) == "table" and profile.self ~= nil and profile.self.ghost == false and
-            (ally ~= nil or (world ~= nil and world.map == snap.world.map)) then
+        if type(profile) == "table" and profile.self ~= nil and profile.self.ghost == false and (ally ~= nil or (world ~= nil and world.map == snap.world.map)) then
             join(entry.name, ally ~= nil and ally.x ~= nil and ally or world,
                 type(going) == "table" and going.map == snap.world.map and going or nil, profile)
         end
@@ -483,8 +479,7 @@ function M.worth(snap, facts)
     local cast = combat.cast(snap)
     for _, member in ipairs(party.members(snap)) do
         local hp = member.self.hp or 0
-        if member.self.ghost == false and hp > 0 and facts.ally(member.self.name) ~= nil and
-            combat.pressure(snap, member, cast) >= hp then
+        if member.self.ghost == false and hp > 0 and facts.ally(member.self.name) ~= nil and combat.pressure(snap, member, cast) >= hp then
             risk = risk + party.death(snap, facts, member, worth)
         end
     end
@@ -557,12 +552,10 @@ function M.follow(snap, facts)
             cancel(snap, facts, plan, "fallen")
             return nil
         end
-        if seen ~= nil and seen.x ~= nil and other.id == plan.id and at < #walked and
-            same(walked[at], seen.x, seen.y) == false and same(walked[at + 1], seen.x, seen.y) then
+        if seen ~= nil and seen.x ~= nil and other.id == plan.id and at < #walked and same(walked[at], seen.x, seen.y) == false and same(walked[at + 1], seen.x, seen.y) then
             at = at + 1
         end
-        if seen ~= nil and seen.x ~= nil and other.id == plan.id and (aside or at < done) and at < #walked and
-            same(walked[at], seen.x, seen.y) then
+        if seen ~= nil and seen.x ~= nil and other.id == plan.id and (aside or at < done) and at < #walked and same(walked[at], seen.x, seen.y) then
             local reason = string.format("%s for %s at %d,%d done=%d/%d mine=%d/%d aside=%s", tostring(plan.id), name,
                 seen.x, seen.y, at, #walked, done, #steps, tostring(aside))
             if waits[snap.self.name] ~= reason then

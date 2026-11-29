@@ -42,8 +42,7 @@ end
 -- outside the ground made a member on an errand stop for 3% of its hp and walk to a crewmate to be healed
 -- (RO+PO, 680s).
 local function at_gate(snap, query, plan)
-    return plan ~= nil and outside(snap, query) and
-        (#party.members(snap) == 0 or snap.world.map == party.entry_gate(snap, query, plan))
+    return plan ~= nil and outside(snap, query) and (#party.members(snap) == 0 or snap.world.map == party.entry_gate(snap, query, plan))
 end
 
 -- Topping up at the gate is worth a cast or a bite only when at least half of it is used, as a healer weighs
@@ -81,8 +80,7 @@ end
 -- heals of a poet's own or the other's while the 검성 was hurt in two runs, each with a 진선's line above its bar).
 local function crowded(snap, query, plan)
     local front = #party.members(snap) == 0 and snap.self.name or party.vanguard_name(snap, query)
-    return (front == nil or front == snap.self.name or combat.bleeds(snap)) and volleys(snap, plan) or
-        2 * battle.burst(snap)
+    return (front == nil or front == snap.self.name or combat.bleeds(snap)) and volleys(snap, plan) or 2 * battle.burst(snap)
 end
 
 -- What my next 공력증강 takes is hp a healer needs once its bar is down to the mana that brings that hp back: the charge
@@ -109,10 +107,7 @@ local function short(snap, query, extra)
     local hp     = snap.self.hp + escort.ready(crew, combat.cast(snap))
     local later  = hp + extra
     return snap.self.hp < snap.self.max_hp and
-        ((at_gate(snap, query, plan) and toppable(snap)) or
-            (threat > 0 and later <= threat) or
-            hp <= battle.reachable(snap) or hp <= 2 * battle.burst(snap) or later <= crowded(snap, query, plan) or
-            later <= ground.need(snap, query) or hp <= battle.need(snap, query) or snap.self.hp < owed(snap, query))
+        ((at_gate(snap, query, plan) and toppable(snap)) or (threat > 0 and later <= threat) or hp <= battle.reachable(snap) or hp <= 2 * battle.burst(snap) or later <= crowded(snap, query, plan) or later <= ground.need(snap, query) or hp <= battle.need(snap, query) or snap.self.hp < owed(snap, query))
 end
 
 local function low(snap, query)
@@ -427,8 +422,7 @@ function M.worth(snap, query, action, healing)
     local spent = value.cost(snap, query, action, worth, time)
     if data.journal then
         log("debug",
-            string.format(
-                "[brain:restval] bot=%s map=%s kind=%s item=%s gain=%.0f cost=%.0f mana=%.3f worth=%.0f hp=%s mp=%s ceiling=%s",
+            string.format("[brain:restval] bot=%s map=%s kind=%s item=%s gain=%.0f cost=%.0f mana=%.3f worth=%.0f hp=%s mp=%s ceiling=%s",
                 snap.self.name or "", tostring(snap.world.map), tostring(action.kind), tostring(action.item), gain, spent,
                 value.mana(snap, query),
                 worth.value, tostring(snap.self.hp), tostring(snap.self.mp), tostring(recovery.ceiling(snap))))

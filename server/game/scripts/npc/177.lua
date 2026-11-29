@@ -42,8 +42,7 @@ return {
         end
 
         local materials = { [item_tainted] = 1, ['향료'] = 1, ['기름'] = 1 }
-        local code = me:exchange(
-            { ['item'] = materials },
+        local code = me:exchange({ ['item'] = materials },
             { ['item'] = { [item_result] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then

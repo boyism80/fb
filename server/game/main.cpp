@@ -31,9 +31,7 @@ int main(int argc, char* argv[])
     try
     {
         po::options_description desc("Game Server Options");
-        desc.add_options()("help,h", "Show help message")("config,c",
-                                                          po::value<std::string>()->default_value("config.json"),
-                                                          "Configuration file path");
+        desc.add_options()("help,h", "Show help message")("config,c", po::value<std::string>()->default_value("config.json"), "Configuration file path");
 
         po::variables_map vm;
         po::store(po::parse_command_line(argc, argv, desc), vm);
@@ -92,9 +90,7 @@ int main(int argc, char* argv[])
     }
     catch (std::exception& e)
     {
-        fb::logger::fatal("unhandled exception catched in main : {}\n{}",
-                          e.what(),
-                          boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
+        fb::logger::fatal("unhandled exception catched in main : {}\n{}", e.what(), boost::stacktrace::to_string(boost::stacktrace::stacktrace()));
     }
 
     // Release

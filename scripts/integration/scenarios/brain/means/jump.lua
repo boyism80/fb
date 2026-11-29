@@ -89,8 +89,7 @@ function M.run(ctx, index, case)
     for name, count in pairs(items) do
         used = used and count == 0
     end
-    local passed = done and arrived and cast == (case.cast or false) and
-        (case.items == nil or used == (case.use or false))
+    local passed = done and arrived and cast == (case.cast or false) and (case.items == nil or used == (case.use or false))
     local summary = string.format("done=%s map=%s %d,%d mp_spent=%d cast=%s items_used=%s", tostring(done),
         landed and landed:name() or "?", here ~= nil and here[1] or -1, here ~= nil and here[2] or -1, spent,
         tostring(cast), tostring(used))

@@ -1156,11 +1156,7 @@ int builtin::map::builtin_spawn_mob(lua_State* L)
         auto mob = std::make_shared<fb::game::mob>(*server, *mob_model, mob::initial_params{.alive = true});
         if (co_await mob->map(map_ptr, fb::model::point16_t{x, y}, {.notify = notify}) == false)
         {
-            fb::logger::warn("map:spawn_mob failed to place mob id={} at ({},{}) map={}",
-                             model_id,
-                             x,
-                             y,
-                             map_ptr->model().id);
+            fb::logger::warn("map:spawn_mob failed to place mob id={} at ({},{}) map={}", model_id, x, y, map_ptr->model().id);
             co_return;
         }
 

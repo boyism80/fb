@@ -66,8 +66,7 @@ return {
             goto NPC_545_0003
         end
 
-        local code = me:exchange(
-            { ['item'] = { ["천상복숭아"] = 1 } },
+        local code = me:exchange({ ['item'] = { ["천상복숭아"] = 1 } },
             { ['item'] = { ["진랑검"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
