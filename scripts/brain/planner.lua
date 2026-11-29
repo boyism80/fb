@@ -35,9 +35,10 @@ local prints = setmetatable({}, { __mode = "k" })
 
 function M.fingerprint(snap, query)
     if prints[snap] == nil then
+        local combat = require("brain.data.combat")
         local party  = require("brain.policies.party")
         local score  = require("brain.policies.score")
-        prints[snap] = party.key(snap, query) .. "#" .. score.signature(snap)
+        prints[snap] = (snap.now or 0) // combat.rerank .. "|" .. party.key(snap, query) .. "#" .. score.signature(snap)
     end
     return prints[snap]
 end
@@ -45,13 +46,21 @@ end
 -- The planning thread works on a copy of the snapshot with no bot behind it: the walks, reaches and routes are asked of
 -- the atlas from the place the copy stands (sim.facts), and what other bots take of a ground is read from the ledger.
 function M.bind(brain, snap)
-    local query = require("sim.facts").bind(brain, snap, {})
-    query.demand = function(map, crew)
-        local except = { snap.self.name }
-        for _, name in ipairs(crew or {}) do
-            table.insert(except, name)
+    local query   = require("sim.facts").bind(brain, snap, {})
+    local demands = {}
+    local alone   = {}
+    query.demands = function(crew)
+        local names = crew or alone
+        local found = demands[names]
+        if found == nil then
+            local except = { snap.self.name }
+            for _, name in ipairs(names) do
+                table.insert(except, name)
+            end
+            found          = brain:demands(nil, except)
+            demands[names] = found
         end
-        return brain:demand(nil, map, except)
+        return found
     end
     return query
 end
@@ -75,6 +84,7 @@ function M.run(brain, snap)
 end
 
 local received = {}
+local settled  = {}
 local asked    = {}
 local current  = setmetatable({}, { __mode = "k" })
 local stale    = setmetatable({}, { __mode = "k" })
@@ -108,7 +118,14 @@ local function read(snap, query)
     if known ~= nil then
         return known.value, known.stale
     end
-    local name = snap.self.name
+    local name       = snap.self.name
+    local recovering = require("brain.policies.party").recovering(snap)
+    -- While the crew recovers from a death the plan read is the last one made before the fall, and none is asked for
+    -- the fall itself (party.recovering).
+    if recovering and settled[name] ~= nil then
+        current[snap] = { value = settled[name] }
+        return settled[name], nil
+    end
     local function fetch(kept)
         local found = query.planned(kept ~= nil and kept.version or nil)
         if found ~= nil and found.value ~= nil then
@@ -129,6 +146,9 @@ local function read(snap, query)
     local result = kept ~= nil and { value = kept.value, stale = own(kept.key) ~= own(key) and key or nil } or nil
     if result ~= nil then
         current[snap] = result
+        if recovering == false then
+            settled[name] = result.value
+        end
     end
     if result ~= nil and result.stale ~= nil and noted[name] ~= key then
         noted[name] = key

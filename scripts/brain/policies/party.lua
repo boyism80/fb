@@ -176,7 +176,7 @@ local function judged(snap, query, own)
     local stay = type(own) == "table" and own.map == snap.world.map and (own.gain or 0) > (own.time or 0) / 1000 * rate
     local why  = stay and { "own:" .. tostring(own.oid) } or {}
     -- Of what a crewmate does besides the hunt only a fight holds the crew here: a heal, a step of a plan, a dose or a
-    -- buff is done as it comes along, and the exit is crossed only with every member gathered there (hunt.stage).
+    -- buff is done as it comes along, and the exit is crossed only with every member gathered there (entry.stage).
     -- Held for any of them, a crew of four stood 80 of its 112 idle seconds on 흉노족5 with no mob in sight while a
     -- poet healed its warrior 10,000 at a time from 1.6M (online 001330, 00:19-00:23).
     for _, member in ipairs(M.members(snap)) do
@@ -257,6 +257,23 @@ function M.endangered(snap, floors)
     return false
 end
 
+-- A slot my death left empty with its piece still in my bag: I am not back in my gear.
+local function unclad(snap)
+    local open = {}
+    for _, slot in ipairs(snap.gear or {}) do
+        if #slot.names == 0 then
+            open[slot.type] = true
+        end
+    end
+    local refused = snap.record ~= nil and snap.record.memory.refused or {}
+    for _, item in ipairs(snap.bag ~= nil and snap.bag.items or {}) do
+        if open[item.type] and (refused[item.name] or 0) < (snap.self.level or 0) then
+            return true
+        end
+    end
+    return false
+end
+
 function M.profile(snap, query, decision)
     local grouped = #(snap.group or {}) > 0
     local base    = score.recovered(snap, query)
@@ -307,8 +324,14 @@ function M.profile(snap, query, decision)
         walled    = grouped and snap.world.x ~= nil and M.walled(snap, query) or nil,
         peril     = grouped and M.peril(snap, query) or nil,
         dealt     = grouped and require("brain.policies.battle").threat(snap.record.memory.dealt, snap.world.map) or nil,
+        unclad    = grouped and unclad(snap) or nil,
         fallen    = snap.record.death ~= nil and
-            { map = snap.record.death.map, at = snap.now - (snap.record.death.age or 0) * 1000 } or nil,
+            {
+                map = snap.record.death.map,
+                x = snap.record.death.x,
+                y = snap.record.death.y,
+                at = snap.now - (snap.record.death.age or 0) * 1000
+            } or nil,
         raising   = grouped and require("brain.policies.raise").promise(snap, query) or nil,
         going     = going(snap, decision),
         leg       = grouped and snap.record.memory.leg ~= nil and snap.record.memory.leg.map or nil,
@@ -322,11 +345,10 @@ function M.profile(snap, query, decision)
         marks     = grouped and snap.record.memory.marks or nil,
         plan      = grouped and M.known(snap) and snap.leader == snap.self.name and summary(M.plan(base, query)) or nil,
         vanguard  = grouped and snap.leader == snap.self.name and M.vanguard_name(snap, query) or nil,
-        rescue    = grouped and snap.leader == snap.self.name and M.rescue(snap, query) or nil,
         healed    = grouped and escort.healing(snap, query) or nil,
         landing   = grouped and M.landing(snap, query) or nil,
         spare     = grouped and escort.spare(snap, query) or nil,
-        need      = grouped and require("brain.tasks.rest").need(snap, query) or nil,
+        safe      = grouped and require("brain.tasks.rest").safe(snap, query) or nil,
     }
     posted.rally = grouped and snap.leader == snap.self.name and (M.entry(snap, query, posted) or M.rally(snap, query)) or
         nil
@@ -549,6 +571,32 @@ function M.known(snap)
     return #M.members(snap) >= need
 end
 
+-- The crew is recovering from a death while one of us lies fallen or is not yet back in what its death took off it
+-- (its pile not picked up or given up). What it hunts by is what it hunted by before the fall: the fall and the gear
+-- off are over in seconds, and a plan made for them is a plan for a crew that will not be. Planned anew for them, the
+-- hour of a crew of three all fallen on 흉노족5-3 was worth nothing, so neither 진선 raised itself in the four minutes
+-- they lay there with no mob within six tiles (online 20261128-201416, 20:22:04-20:26:09, and 20261128-202850,
+-- rate=0 in every weighing of the raise once all three were down); each piece a raised 검성 put back on had its
+-- decisions wait 1.3-3.3s for the next plan, 13s for six pieces among nine 흉노 (online 20261128-201416,
+-- 20:21:43-56), a 진선 raised with 50 hp stood 9s and 12s on such plans before its first heal and was struck down
+-- (online 20261128-202850, 20:34:55-20:35:12, decisions of 1.4-3.1s with 1.6-8.2s in the ranking and the plan); and
+-- a dead 검성 leading its crew had its plan leave 흉노족5- for 부여비밀세작의집 while it lay there, so the crew fled
+-- as it stood up (online 20261128-051626, 05:26:35-41).
+-- Not back in its gear is still recovering: the pile is picked up and the death forgotten before the pieces are on,
+-- and planned for the bare 검성 then, the plan kept for its next fall was worth nothing again (online 20261128-213303,
+-- rate=0 in every weighing of the raise through the four minutes all three lay fallen, 21:41:08-21:45:12).
+function M.recovering(snap)
+    if snap.self.ghost or (snap.record ~= nil and snap.record.death ~= nil) or unclad(snap) then
+        return true
+    end
+    for _, member in ipairs(M.members(snap)) do
+        if member.self.ghost or member.fallen ~= nil or member.unclad then
+            return true
+        end
+    end
+    return false
+end
+
 local held     = {}
 local gates    = {}
 local injected = {}
@@ -557,6 +605,7 @@ function M.forget()
     for name in pairs(held) do
         held[name] = nil
     end
+    ground.forget()
     for name in pairs(injected) do
         injected[name] = nil
     end
@@ -586,13 +635,22 @@ local function committed(snap, members)
     return #members == 0 and snap.record.memory.solo or snap.record.memory.commit
 end
 
+-- A plan is kept by what it is made from, all of which moves with an event: the pin, the ground held, the crew, the
+-- floors emptied, and each member's build, supply, shunned maps and reach with the rosters fled (ground.range). A held
+-- ground reads neither what others take nor how far an emptied floor has come back (ground.hold); a ground is chosen
+-- in the decision after its hold ends (decide.lap, decide.commit), which reads both as they are then. With no ground
+-- yet, where each member stands is part of it. Kept by a five-second period as well, the same plan was worked out again
+-- at every turn of it: taken out, 1,809 rows of a two-minute lane stayed the same (offline profile w4pp, runs
+-- 20261129-113418 and 20261129-113943).
 function M.key(snap, query)
     local members = M.members(snap)
-    local parts   = { (snap.now or 0) // combat.rerank, tostring(M.pin(snap)),
-        tostring(committed(snap, members)), tostring(#(snap.group or {})), tostring(#members),
-        table.concat(danger.shunned(snap, query), ",") }
-    for _, member in ipairs(team_of(snap, members)) do
-        table.insert(parts, score.signature(member, ""))
+    local team    = team_of(snap, members)
+    local pinned  = M.pin(snap)
+    local commit  = committed(snap, members)
+    local parts   = { tostring(pinned), tostring(commit), tostring(#(snap.group or {})), ground.range(team, query),
+        pinned == nil and commit == nil and ground.places(team, query) or "" }
+    for _, member in ipairs(team) do
+        table.insert(parts, member.self.name or "")
         table.insert(parts, tostring(member.self.ghost))
         table.insert(parts, tostring(ground.emptied(member)))
     end
@@ -638,20 +696,21 @@ function M.plan(snap, query)
         local plan   = nil
         if made ~= nil then
             plan = made.plan
-        elseif kept ~= nil and kept.key == key and (pinned == nil or kept.plan == nil or kept.plan.name == pinned) then
+        elseif kept ~= nil and (kept.key == key or (kept.plan ~= nil and M.recovering(snap))) and
+            (pinned == nil or kept.plan == nil or kept.plan.name == pinned) then
             plan = kept.plan
         else
             plan = M.compute(snap, query)
             held[snap.self.name] = { key = key, plan = plan }
         end
-        if plan ~= nil and plan ~= logged[snap.self.name] and plan.floors[1] ~= nil and query.demand ~= nil then
+        if plan ~= nil and plan ~= logged[snap.self.name] and plan.floors[1] ~= nil and query.demands ~= nil then
             logged[snap.self.name] = plan
             local names = {}
             for _, member in ipairs(team) do
                 table.insert(names, member.self.name)
             end
             log("debug", string.format("[brain:plan] bot=%s ground=%s first=%d others=%.3f committed=%s",
-                snap.self.name, tostring(plan.name), plan.floors[1].map, query.demand(plan.floors[1].map, names),
+                snap.self.name, tostring(plan.name), plan.floors[1].map, query.demands(names)[plan.floors[1].map] or 0,
                 tostring(commit ~= nil or pinned ~= nil)))
         end
         if plan ~= nil then
@@ -803,7 +862,7 @@ function M.fronts(snap, query)
     return M.vanguard_name(snap, query) == snap.self.name
 end
 
--- What the mobs beside me take and what I set against them, posted so the leader can weigh a rescue for a
+-- What the mobs beside me take and what I set against them, posted so the crew can weigh the blows on a
 -- crewmate it cannot see. What I set against them is the damage I have dealt them over the time I have been at it:
 -- a poet healing under blows kills nothing. Counted by the spell damage it could deal while it fought one, a poet
 -- swinging at a skeleton at about 110 a second looked able to end it at 1070, so no draw was named and it swung on
@@ -843,39 +902,6 @@ function M.peril(snap, query)
     end
     local dps = damage > 0 and damage * 1000 / math.max(snap.now - since, fight.cast(snap)) or 0
     return { drain = drain, drains = drains, hp = total, dps = dps, attackers = attackers }
-end
-
--- The leader names one crewmate to save and the one who goes. Saving is worth the death chance it removes
--- times what that death costs, the chance counted as in a heal's rescue from the blows left after the heals
--- crewmates in sight give it. The blows stop once the helper has drawn the attackers off: a mob turns on whoever
--- hurt it most, so the helper outdoes the crewmate's damage on each, with a spell from where it stands or with
--- blows once it has walked there (user, 11-12). Counted until the attackers died instead, a poet three skeletons
--- struck was not worth a warrior's walk of seven tiles (brain unit test, rescuer draws). The attackers then
--- strike the helper until the crew kills them, a chance of its own death counted the same way against the heals
--- the others give it, so a poet is not sent to take a rogue's mobs on. Its own heals do not count, as healing
--- itself is what a poet under blows must stop doing to keep its crew alive. Going costs the hunting the helper
--- gives up meanwhile, priced by the crew's one plan. A rogue that kills its attackers itself is worth little and a
--- poet that cannot is worth its life: a poet under blows waited a minute for a warrior held by its own attackers
--- (offline stage supply seed 2, 165-210s).
--- A helper's spells count only where they pay for their mana as the helper prices its own strikes (aid.net):
--- counted in full, the poet beside a 건곤대나이 warrior was the one sent and then kept its mana for heals, so the
--- warrior was never sent (offline profile trio rooted seed 2, 516.8s, run 21:55).
-local rescues = setmetatable({}, { __mode = "k" })
-
-local function casts_pay(snap, query, helper, team, attacker, strong)
-    if attacker == nil or strong.blow.mana <= 0 then
-        return true
-    end
-    local crew = {}
-    for _, other in ipairs(team) do
-        if other ~= helper then
-            table.insert(crew, other.member)
-        end
-    end
-    local value = require("brain.policies.value")
-    local share = strong.blow.ranged / math.max(attacker.hp or 1, 1) *
-        require("brain.policies.combat").gain(attacker, helper.member)
-    return share >= strong.blow.mana * value.fuel(snap, query, helper.member, crew, attacker)
 end
 
 local function dealt_by(snap, member)
@@ -1044,232 +1070,6 @@ function M.raised_death(snap, query, member, worth)
     return priced(snap, query, member, worth, true)
 end
 
--- The time a helper takes to draw the attackers, and whether it walks for any of them. A spell draws from where the
--- helper stands only while its mana lasts: counted for a rogue at 0 mp that 필살검무 had emptied, the draw named no
--- walk, and the mobs in its way to its poet were worth nothing to it (offline RO+PO 세작, run 23:21). A helper whose
--- strike spends all its mana keeps none and drinks what each spell needs (recovery.spare), one drink before the cast.
-local function drawing_time(snap, helper, team, peril, strong, spells, arrive)
-    local fight    = require("brain.policies.combat")
-    local recovery = require("brain.policies.recovery")
-    local cast     = fight.cast(helper.member) / 1000
-    local swing    = ((helper.member.pace or {}).swing or combat.swing) / 1000
-    local mana     = helper.member.self.mp or 0
-    local top      = helper.member.self.max_mp or 0
-    local doses    = recovery.draining(helper.member) and recovery.doses(helper.member, "mp") or {}
-    local seen     = {}
-    for _, mob in ipairs(snap.world.mobs or {}) do
-        seen[mob.oid] = mob
-    end
-    local ranged, close = 0, 0
-    for _, oid in ipairs(peril.attackers) do
-        local lead, mine = 0, 0
-        for _, other in ipairs(team) do
-            local entry  = dealt_by(snap, other.member)[tostring(oid)]
-            local damage = entry ~= nil and entry.damage or 0
-            if other == helper then
-                mine = damage
-            else
-                lead = math.max(lead, damage)
-            end
-        end
-        local need  = math.max(0, lead - mine)
-        local mob   = seen[oid]
-        local casts = strong.blow.ranged > 0 and math.floor(need / strong.blow.ranged) + 1 or 0
-        local cost  = casts * strong.blow.mana
-        local dose  = nil
-        for _, entry in ipairs(cost > mana and doses or {}) do
-            dose = dose or (mana + math.min(entry.amount, top - mana) >= cost and entry or nil)
-        end
-        if spells and casts > 0 and (cost <= mana or dose ~= nil) and mob ~= nil and mob.x ~= nil and
-            sighted(helper.member.world, mob) then
-            ranged = ranged + casts * cast + (dose ~= nil and cast or 0)
-            mana   = mana + (dose ~= nil and math.min(dose.amount, top - mana) or 0) - cost
-        else
-            close = close + (math.floor(need / math.max(strong.blow.adjacent, 1e-9)) + 1) * swing
-        end
-    end
-    return ranged + (close > 0 and arrive + close or 0), close > 0
-end
-
-local function exposure(snap, query, helper, team, peril, worth, span)
-    local fight = require("brain.policies.combat")
-    local hits  = 0
-    for _, mob in ipairs(snap.world.mobs or {}) do
-        for _, oid in ipairs(peril.attackers) do
-            if mob.oid == oid and (mob.speed or 0) > 0 then
-                local _, high = fight.spread(helper.member, mob)
-                hits          = hits + high * 1000 / mob.speed
-            end
-        end
-    end
-    local mend = 0
-    for _, other in ipairs(team) do
-        local world = other.member.world
-        if other ~= helper and world.map == helper.member.world.map and world.x ~= nil and
-            sighted(world, helper.member.world) then
-            mend = mend + score.capability(other.member, query).hps.others
-        end
-    end
-    local bleed = hits - mend
-    if bleed <= 0 or span <= 0 then
-        return 0
-    end
-    return math.exp(-helper.member.self.hp / (bleed * span)) * M.death(snap, query, helper.member, worth)
-end
-
--- The blows a crewmate takes until its attackers are drawn off cost it the hp they take, priced as it gets that hp
--- back, which for a poet is the mana its crew's strikes burn as fuel: priced by the chance of its death alone, a
--- poet struck at full hp was not worth a rescue, and the warrior beside it fought its own four mobs while three
--- more beat the poet (offline 25 teams, run 20:53; user 11-12).
-local function struck_price(snap, query, victim, team, worth, attacker)
-    local value = require("brain.policies.value")
-    local crew  = {}
-    for _, other in ipairs(team) do
-        if other ~= victim then
-            table.insert(crew, other.member)
-        end
-    end
-    local mana  = math.max(value.refill(victim.member, query, worth),
-        value.fuel(snap, query, victim.member, crew, attacker))
-    local price = value.vigor(victim.member, query, worth, mana)
-    return price < math.huge and price or 0
-end
-
-local function weigh_rescue(snap, query)
-    local worth = require("brain.policies.value").baseline(snap, query)
-    local team  = { { member = snap, peril = M.peril(snap, query) } }
-    for _, member in ipairs(M.members(snap)) do
-        if member.self.ghost == false then
-            table.insert(team, { member = member, peril = member.peril })
-        end
-    end
-    local best = nil
-    for _, victim in ipairs(team) do
-        local peril  = victim.peril
-        local member = victim.member
-        if peril ~= nil and member.world.x ~= nil and ground.floor_at(member.world.map) ~= nil then
-            local healing = 0
-            for _, other in ipairs(team) do
-                local world = other.member.world
-                if other ~= victim and world.map == member.world.map and world.x ~= nil and
-                    math.abs(world.x - member.world.x) <= combat.sight.x and
-                    math.abs(world.y - member.world.y) <= combat.sight.y then
-                    healing = healing + score.capability(other.member, query).hps.others
-                end
-            end
-            local drain = peril.drain - healing
-            if drain > 0 and member.self.hp > 0 then
-                local alone    = peril.dps > 0 and peril.hp / peril.dps or math.huge
-                local risk     = math.exp(-member.self.hp / (drain * alone))
-                local loss     = M.death(snap, query, member, worth)
-                local attacker = nil
-                for _, mob in ipairs(snap.world.mobs or {}) do
-                    for _, oid in ipairs(peril.attackers or {}) do
-                        attacker = attacker or (mob.oid == oid and mob or nil)
-                    end
-                end
-                local price = struck_price(snap, query, victim, team, worth, attacker)
-                for _, helper in ipairs(team) do
-                    local world  = helper.member.world
-                    local strong = helper ~= victim and score.capability(helper.member, query) or nil
-                    local spells = strong ~= nil and casts_pay(snap, query, helper, team, attacker, strong)
-                    local dps    = strong ~= nil and (spells and strong.dps.single or strong.dps.melee) or 0
-                    local burst  = strong ~= nil and (spells and strong.burst or strong.blow.strike) or 0
-                    if dps > 0 and world.map == member.world.map and world.x ~= nil then
-                        local steps = escort.steps(snap, query, helper.member,
-                            { { x = member.world.x, y = member.world.y } })[1]
-                        if type(steps) == "number" then
-                            local arrive       = steps * ((helper.member.pace or {}).step or combat.walk) / 1000
-                            local drawn, walks = drawing_time(snap, helper, team, peril, strong, spells, arrive)
-                            local left         = math.max(0, peril.hp - peril.dps * drawn - burst)
-                            local ended        = drawn + left / (peril.dps + dps)
-                            local saved        = (risk - math.exp(-member.self.hp / (drain * drawn))) * loss +
-                                drain * math.max(0, ended - drawn) * price
-                            local taken        = exposure(snap, query, helper, team, peril, worth, ended - drawn)
-                            local net          = saved - taken - drawn * worth.value
-                            if net > 0 and (best == nil or net > best.value) then
-                                local shares = {}
-                                for oid, each in pairs(peril.drains or {}) do
-                                    shares[oid] = each / peril.drain
-                                end
-                                best = {
-                                    name = member.self.name,
-                                    by = helper.member.self.name,
-                                    value = net,
-                                    walks = walks,
-                                    shares = shares,
-                                }
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-    return best
-end
-
-function M.rescue(snap, query)
-    if rescues[snap] == nil then
-        rescues[snap] = weigh_rescue(snap, query) or false
-    end
-    return rescues[snap] or nil
-end
-
--- The crewmate the leader sent me to save, with the rescue it named.
-function M.rescued(snap, query)
-    local rescue = snap.leader == snap.self.name and M.rescue(snap, query) or (M.leader(snap) or {}).rescue
-    if rescue == nil or rescue.by ~= snap.self.name then
-        return nil
-    end
-    for _, member in ipairs(M.members(snap)) do
-        if member.self.name == rescue.name and member.self.ghost == false then
-            return member, rescue
-        end
-    end
-    return nil
-end
-
--- The rescue the leader named for me, with the crewmate it sends.
-function M.awaited(snap, query)
-    local rescue = snap.leader == snap.self.name and M.rescue(snap, query) or (M.leader(snap) or {}).rescue
-    if rescue == nil or rescue.name ~= snap.self.name or rescue.by == snap.self.name then
-        return nil
-    end
-    for _, member in ipairs(M.members(snap)) do
-        if member.self.name == rescue.by and member.self.ghost == false then
-            return rescue, member
-        end
-    end
-    return nil
-end
-
--- A rescuer's share in a mob: the rescue's worth in the share of the crewmate's blows that mob deals, and the whole
--- rescue for one beside me that stands nearer that crewmate than I do, so the way is cut open before the crewmate's
--- attackers. Counted whole for every mob beside the crewmate, the rescue went to mobs that struck nobody, and with the
--- rescue worth the blows its draw ends a warrior cast 백열장 at them 11,398 times in a run (offline, run 18:35).
--- The way matters only when the rescue walks: with spells that draw from where it stands, a warrior its own mobs
--- surrounded fought them for the whole rescue (1.49M) over the 백열장 at the skeleton on its poet, worth 89% of it
--- (offline profile 63+65, run 23:21; user 11-12).
-function M.rescue_share(snap, query, mob)
-    local victim, rescue = M.rescued(snap, query)
-    if victim == nil or victim.world.map ~= snap.world.map or victim.world.x == nil or mob.x == nil then
-        return 0
-    end
-    local share = (rescue.shares or {})[tostring(mob.oid)]
-    if share ~= nil then
-        return rescue.value * share
-    end
-    if rescue.walks and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 then
-        local steps = escort.steps(snap, query, victim,
-            { { x = mob.x, y = mob.y }, { x = snap.world.x, y = snap.world.y } })
-        if type(steps[1]) == "number" and type(steps[2]) == "number" and steps[1] < steps[2] then
-            return rescue.value
-        end
-    end
-    return 0
-end
-
 -- Rally point: where a scattered group meets. Only the leader decides it and publishes it in its
 -- profile; members read it instead of each picking a member to walk to. Before this, the leader and
 -- members each chose where to meet with their own first-match branches (left_behind, lead_gate,
@@ -1356,8 +1156,7 @@ local function compute_rally(snap, query)
     end
     -- Blows alone do not hold a member where it stands: it can still walk with its attackers. Counting them,
     -- a warrior and a poet hit at once tied as candidates, the rally fell on the warrior, and it stood under its
-    -- own attackers while the poet could not reach it (offline stage supply seed 2, 165-210s). A crewmate under
-    -- blows that cannot win is fetched by the rescue the leader names instead (rescue).
+    -- own attackers while the poet could not reach it (offline stage supply seed 2, 165-210s).
     local function fixed(member)
         if member == snap then
             local blocked = snap.record.memory.blocked
@@ -1601,7 +1400,7 @@ end
 -- came back for a poet held at the exit (offline profile trio rooted seed 2, 244-250s; RO+PO 흉가 seed 1,
 -- 219-222s).
 -- Entering from outside, a member waits for the crossing within its steps of the door, on whichever side of it
--- it came to (together.waiting), so it is gathered by its walk to the door, not to me: counted by its walk to me,
+-- it came to (gather.waiting), so it is gathered by its walk to the door, not to me: counted by its walk to me,
 -- a mage four steps south of the door of 개주비밀세작의집 was eleven steps round the wall from its mage leader two
 -- steps north, and each waited for the other for good (online 024320, 02:45:10). On the hunting floors the crew
 -- gathers on the vanguard (together.cross_after), and is counted by its walk to me.

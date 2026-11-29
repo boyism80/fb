@@ -310,14 +310,31 @@ end
 -- 14%, and was ended 17s later (online 20261121-045404, 04:58:16).
 local measured = setmetatable({}, { __mode = "k" })
 
+-- Me as I stand once the 금강불체 on me has run out.
+local function unguarded(snap)
+    local left = {}
+    for name, ms in pairs(snap.buff_left or {}) do
+        local data = magic.spells[name]
+        if data == nil or data.trigger ~= "EMERGENCY" then
+            left[name] = ms
+        end
+    end
+    return setmetatable({ buff_left = left }, { __index = snap })
+end
+
 -- The moments a 공력증강 cast now meets: the window before my next heal lands and each mob that comes for me before my
--- hp is back, each with the blows of a cast of the mobs come by then and the hp held then.
+-- hp is back, each with the blows of a cast of the mobs come by then and the hp held then. Under 금강불체 no blow lands
+-- until it has run out, so each moment comes no sooner than that, with the hp back by then: taken for no moment at all
+-- while any of it was left, a 진선 charged under a 금강불체 with 2.7s to go and was ended at 7% of its bar as it ran out
+-- (offline profile wrpp, run 20261127-033836; user 11-27: the guard's time left against the time the hp takes back).
 local function moments(snap, query)
     if measured[snap] ~= nil then
         return measured[snap]
     end
     local found = {}
-    if fight.buffs(snap).charge ~= nil and fight.invincible(snap) <= 0 then
+    if fight.buffs(snap).charge ~= nil then
+        local guard    = fight.invincible(snap)
+        local bare     = guard > 0 and unguarded(snap) or snap
         local left     = M.charged(snap)
         local escort   = require("brain.policies.escort")
         local crew     = escort.present(snap, query)
@@ -338,15 +355,15 @@ local function moments(snap, query)
             table.insert(found, { burst = burst, held = cover })
         end
         for _, arrival in ipairs(arrivals) do
-            if arrival.at > back then
+            local at = math.max(arrival.at, guard)
+            if at > back then
                 break
             end
             table.insert(come, { mob = arrival.mob, count = 1 })
-            local blows = fight.imminent(snap, come)
+            local blows = fight.imminent(bare, come)
             local part  = shared(snap, crew, blows)
             if blows > 0 then
-                table.insert(found,
-                    { burst = blows, held = left + (own + heal * part) * math.max(0, arrival.at - start) / 1000 })
+                table.insert(found, { burst = blows, held = left + (own + heal * part) * math.max(0, at - start) / 1000 })
             end
         end
     end

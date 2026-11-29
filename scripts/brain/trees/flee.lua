@@ -117,11 +117,15 @@ local function stranded(snap)
     return recovery.stranded(snap)
 end
 
-local beset = when(struck, when(hitter_near, choose({
+local function unraised(snap, facts)
+    return require("brain.policies.raise").covered(snap, facts) == false
+end
+
+local beset = when(unraised, when(struck, when(hitter_near, choose({
     when(burst_lethal, when(cannot_lift, flee("IMMINENT", escape.adjacent_hitter, certain))),
     when(doomed, flee("DOOMED", escape.adjacent_hitter, doom)),
     when(stranded, when(below_outrun, flee("STRANDED", escape.adjacent_hitter, certain))),
-})))
+}))))
 
 -- A crewmate's flight calls me out to the entrance the group meets at (escape.flee), and my own life at stake under
 -- the blows on me sends me out at once first, to any town, as the call did when it went to any town in haste: put
@@ -132,9 +136,14 @@ M.notified = when(escape.able, when(crew_notified, when(not_fleeing_myself, when
 
 M.flee = when(escape.able, choose({
     when(crew_notified, called),
-    when(fatal_near, when(unrecoverable, when(off_plan, when(not_passing, flee("FATAL", fatal_mob, fatal_chance))))),
+    when(fatal_near,
+        when(unraised, when(unrecoverable, when(off_plan, when(not_passing, flee("FATAL", fatal_mob, fatal_chance)))))),
     beset,
-    when(hemmed_in, flee("HEMMED", escape.hemmed, certain)),
+    -- A jump out of a spot I am shut in at leaves the floor and my crew as a flight does, so it is held where the crew
+    -- raises its fallen (unraised): a 진선 beside its 검성 just fallen among 13 흉노 jumped to town by 귀환 0.2s after
+    -- the fall at full hp, the other 진선 followed 8s later, and the 검성 left its corpse by 성황령 (online
+    -- 20261128-195831, 20:08:46-20:09:00; user 11-29: no member leaves its crew on the hunt, no flight with 부활).
+    when(unraised, when(hemmed_in, flee("HEMMED", escape.hemmed, certain))),
 }), "flee")
 
 return M

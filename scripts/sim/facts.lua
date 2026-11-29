@@ -51,7 +51,7 @@ function M.bind(mind, snap, world)
         spawns = function(map, names)
             return mind:spawns(nil, names, map or snap.world.map)
         end,
-        demand = function(map, crew)
+        demands = function(crew)
             local names = crew or alone
             local found = demands[names]
             if found == nil then
@@ -67,7 +67,7 @@ function M.bind(mind, snap, world)
                 end
                 demands[names] = found
             end
-            return found[map] or 0
+            return found
         end,
         roster = function()
             return world.roster or {}

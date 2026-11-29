@@ -17,6 +17,7 @@ local danger        = require("brain.policies.danger")
 local escort        = require("brain.policies.escort")
 local ground        = require("brain.policies.ground")
 local party         = require("brain.policies.party")
+local raise         = require("brain.policies.raise")
 local recovery      = require("brain.policies.recovery")
 local supply        = require("brain.tasks.supply")
 local fight         = require("brain.policies.combat")
@@ -892,8 +893,15 @@ function Actor:mourn()
         if now ~= nil and after ~= nil then
             me.exp = me.exp - math.min(math.max(0, me.exp - now.exp), (after.exp - now.exp) * combat.penalty.exp)
         end
-        self.fell   = { at = me.died or self.clock, map = self.active.map.id, x = me.x, y = me.y, items = items, money =
-        self.money }
+        self.fell   = {
+            at = me.died or self.clock,
+            map = self.active.map.id,
+            x = me.x,
+            y = me.y,
+            items = items,
+            money =
+                self.money
+        }
         self.deaths = (self.deaths or 0) + 1
     elseif me.dead == false and self.fell ~= nil and self.fell.raised == nil then
         self.fell.raised = me.raised or self.clock
@@ -1097,13 +1105,8 @@ function Actor:sighted(oid)
     return mob
 end
 
-function Actor:engage(oid, steps, leeway, via)
-    local world      = self.active
-    local start      = self.me.hp
-    local mob, ended = self:sighted(oid)
-    if mob == nil then
-        return ended
-    end
+function Actor:await(oid, mob, start, guard)
+    local ended = nil
     local waits = 0
     if math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) > 1 and (mob.data.speed or 0) > 0 then
         local snap = self:snapshot()
@@ -1117,6 +1120,9 @@ function Actor:engage(oid, steps, leeway, via)
             end
         end
     end
+    if waits > 0 and guard ~= nil then
+        self:face(guard)
+    end
     while waits > 0 and self.me.dead == false do
         local x, y  = mob.x, mob.y
         local limit = self.clock + mob.data.speed
@@ -1124,13 +1130,27 @@ function Actor:engage(oid, steps, leeway, via)
             self:advance(self.pace.step)
             mob, ended = self:sighted(oid)
             if mob == nil then
-                return ended
+                return nil, ended
             end
         end
         if self.me.hp < start then
-            return "STRUCK"
+            return nil, "STRUCK"
         end
         waits = (mob.x == x and mob.y == y) and 0 or waits - 1
+    end
+    return mob
+end
+
+function Actor:engage(oid, steps, leeway, via, guard)
+    local world      = self.active
+    local start      = self.me.hp
+    local mob, ended = self:sighted(oid)
+    if mob == nil then
+        return ended
+    end
+    mob, ended = self:await(oid, mob, start, guard)
+    if mob == nil then
+        return ended
     end
     if math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) ~= 1 then
         local goal  = { x = mob.x, y = mob.y }
@@ -1297,8 +1317,26 @@ function Actor:attack(action)
     local maneuver = action.maneuver or {}
     local event    = nil
     local x, y     = self.me.x, self.me.y
+    local aimed    = nil
+    for _, mob in ipairs(self:visible()) do
+        aimed = mob.oid == action.oid and { oid = mob.oid, x = mob.x, y = mob.y } or aimed
+    end
     self:open(action.oid, action)
-    if maneuver.kind == MANEUVER.USE then
+    local waited = nil
+    if action.counter == true then
+        local mob, ended = self:sighted(action.oid)
+        if mob ~= nil then
+            mob, ended = self:await(action.oid, mob, self.me.hp, action.guard)
+        end
+        if mob == nil then
+            waited = ended
+        elseif math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) ~= 1 then
+            waited = "WAITED"
+        end
+    end
+    if waited ~= nil then
+        event = waited
+    elseif maneuver.kind == MANEUVER.USE then
         event = self:consume(maneuver.item, 1) and "DONE" or "REFUSED"
     elseif maneuver.kind == MANEUVER.CAST then
         local mp         = self.me.mp
@@ -1316,7 +1354,7 @@ function Actor:attack(action)
             event = battle.answered(action, "REFUSED", seen, self.me.hp, struck, target)
         end
     else
-        event = self:engage(action.oid, maneuver.steps, maneuver.leeway, maneuver.via)
+        event = self:engage(action.oid, maneuver.steps, maneuver.leeway, maneuver.via, action.guard)
     end
     self:fight(action.oid, action, event)
     local visible = {}
@@ -1326,7 +1364,8 @@ function Actor:attack(action)
     self.memory.battle, self.memory.unreachable = battle.settle(self.memory.battle, self.memory.unreachable,
         action.oid, self.active.map.id, action, { type = event }, self.clock, visible, x ~= self.me.x or y ~= self.me.y,
         { x = self.me.x, y = self.me.y })
-    self.memory.dealt = battle.tally(self.memory.dealt, action.oid, action, event, self.clock, self.active.map.id)
+    self.memory.dealt = battle.tally(self.memory.dealt, action.oid, action, event, self.clock, self.active.map.id,
+        battle.splashed(self:visible(), { x = x, y = y }, aimed, action))
     return event == "KILLED" or event == "UNREACHABLE" or battle.going(event), event
 end
 
@@ -1933,7 +1972,28 @@ function Actor:perform(action)
     if self.me.dead and (action.kind == ACTION.MOVE or action.kind == ACTION.TALK) then
         return false, "DEAD"
     elseif action.kind == ACTION.ATTACK then
-        return self:attack(action)
+        local started      = self.clock
+        local done, reason = self:attack(action)
+        if done and action.arm ~= nil and reason == "WAITED" then
+            self.memory.kite = {
+                map = self.active.map.id,
+                oid = action.arm.oid,
+                expect = action.arm.expect,
+                at = started,
+                speed = action.arm.speed,
+            }
+        end
+        if done and action.after ~= nil and reason ~= "KILLED" and self.me.dead == false and
+            self:sighted(action.after.oid) ~= nil and self:travel(action.after.dest) then
+            self.memory.kite = {
+                map = self.active.map.id,
+                oid = action.after.oid,
+                expect = action.after.expect,
+                at = self.clock,
+                speed = action.after.speed,
+            }
+        end
+        return done, reason
     elseif action.kind == ACTION.MOVE then
         local arrived, reason = self:travel(action.dest)
         if arrived == false and action.dest.mob ~= nil and (reason == "BLOCKED" or reason == "NO_ROUTE") then
@@ -2064,6 +2124,10 @@ function Actor:think()
         self.memory.apart = snap.now
     elseif apart == false and self.memory.apart ~= nil then
         self.memory.apart = nil
+    end
+    self.memory.rising = raise.rising(snap, bound)
+    if snap.self.ghost then
+        self.memory.dealt = nil
     end
     local threat = snap.self.ghost == false and danger.fatal(snap, bound) or nil
     if threat ~= nil then
@@ -2238,6 +2302,9 @@ function Actor:run()
         if action == nil or action.kind == ACTION.HOLD or action.kind == ACTION.TASK or action.task == nil then
             local started = self.clock
             local why     = action ~= nil and tostring(action.task) or "NOTHING"
+            if action ~= nil and action.kind == ACTION.HOLD and action.guard ~= nil then
+                self:face(action.guard)
+            end
             self:wait(action ~= nil and action.revisit or revisit)
             self.idle[why] = (self.idle[why] or 0) + self.clock - started
             if self.options.acts then
@@ -2259,7 +2326,7 @@ function Actor:run()
             if self.current ~= nil and self.me.dead then
                 self:close("DIED")
             end
-            if done and action.clear ~= nil then
+            if done and action.clear ~= nil and reason ~= "WAITED" then
                 self.memory[action.clear] = nil
             end
             self:settle(action.task, done, reason, self.clock - started)

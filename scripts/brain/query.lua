@@ -47,14 +47,14 @@ function M.bind(brain, bot, snap)
         spawns = function(map, names)
             return brain:spawns(bot, names, map)
         end,
-        demand = function(map, crew)
+        demands = function(crew)
             local names = crew or alone
             local found = demands[names]
             if found == nil then
                 found          = brain:demands(bot, names)
                 demands[names] = found
             end
-            return found[map] or 0.0
+            return found
         end,
         roster = function()
             return brain:roster(bot)

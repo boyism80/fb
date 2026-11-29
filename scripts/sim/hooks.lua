@@ -45,6 +45,7 @@ local function seen(actor, snap, decision, path, result)
             dead = actor.me.dead == true,
             held = ((actor.memory or {}).battle or {}).awaiting ~= nil and
                 (actor.clock - actor.memory.battle.awaiting.since) / 1000 or nil,
+            kited = type((actor.memory or {}).kite) == "table" and (actor.clock - actor.memory.kite.at) / 1000 or nil,
         },
         crew = {},
         mobs = {},
@@ -75,6 +76,9 @@ local function seen(actor, snap, decision, path, result)
                 hp = other.me.hp,
                 mp = other.me.mp,
                 dead = other.me.dead == true,
+                covered = other.me.covered == true,
+                oid = other.me.oid,
+                max_hp = other.me.max_hp,
                 task = other.performing,
             })
         end

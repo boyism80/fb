@@ -58,7 +58,7 @@ end
 -- that struck back on its turn kept its crew waiting for up to 18% of a poet's time (online runs of 20261116); the
 -- plan then ended by its time, 0.75s a step from when it was made (user 11-24), and a bot struck on its turn has since
 -- walked its step first (fight, plan_step).
--- A crewmate under 차폐 walks no step until it is over (tree rooted), so it is no bot of a plan and its tile is shut
+-- A crewmate under 차폐 walks no step until it is over (walk.rooted), so it is no bot of a plan and its tile is shut
 -- as a wall's: planned for as the others are, it called the plan off on its turn and my walk asked for the next one,
 -- 61 plans of 549 so ended in 24 8-minute seeds (offline profile trio, run 20261126-091806).
 local function rooted(profile)
@@ -502,7 +502,7 @@ end
 -- walked back onto the tile its 도사 had yet to step to, and the 도사 and the 도적 dropped the plan at their third
 -- step (offline profile trio seed 13, 339.2-340.6s, run 20261126-064151). A crewmate fallen with steps left walks them
 -- no more, and the plan is called off; so is it by me under 차폐 with a step left, as I send no step until it is over
--- and the server would turn each down (tree rooted): a step that fails, known before it is sent (brain unit test). A
+-- and the server would turn each down (walk.rooted): a step that fails, known before it is sent (brain unit test). A
 -- step waits for any bot of the plan on its tile to leave it, whatever step that bot has counted. A part that ends on
 -- a warp ends one step before it, and my own
 -- walk takes me through: walked as a step on this map, the walk went on after the warp and came back to its tile, by a

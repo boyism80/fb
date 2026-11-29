@@ -225,60 +225,78 @@ local function kept(snap)
     return byself[key]
 end
 
-local lapses = setmetatable({}, { __mode = "k" })
+local builds  = setmetatable({}, { __mode = "k" })
+local resteds = setmetatable({}, { __mode = "k" })
+local NOTHING = {}
 
-local function waits(name)
-    local data = magic.spells[name]
-    return data ~= nil and data.delay ~= nil
-end
-
-local function lapsed(source, listed)
-    if source == nil then
-        return nil
-    end
-    local found = lapses[source]
-    if found ~= nil then
-        return found
-    end
-    found = source
-    for key, value in pairs(source) do
-        if waits(listed and value or key) then
-            found = {}
-            break
+local function build(snap)
+    local found = builds[snap]
+    if found == nil then
+        found = { phydef = snap.self.phydef or 0, hit = snap.self.hit or 0, dam = snap.self.dam or 0, wards = {} }
+        for _, name in ipairs(snap.buffs or NOTHING) do
+            local data   = magic.spells[name]
+            local stats  = data ~= nil and data.delay == nil and data.stats or NOTHING
+            found.phydef = found.phydef - (stats.buff_phydef or 0)
+            found.hit    = found.hit - (stats.buff_hit or 0)
+            found.dam    = found.dam - (stats.buff_dam or 0)
         end
-    end
-    if found ~= source and listed then
-        for _, name in ipairs(source) do
-            if not waits(name) then
-                table.insert(found, name)
-            end
+        for name in pairs(fight.kept(snap)) do
+            table.insert(found.wards, name)
         end
-    elseif found ~= source then
-        for name, ms in pairs(source) do
-            if not waits(name) then
-                found[name] = ms
-            end
+        table.sort(found.wards)
+        for _, name in ipairs(found.wards) do
+            local stats  = magic.spells[name].stats or NOTHING
+            found.phydef = found.phydef + (stats.buff_phydef or 0)
+            found.hit    = found.hit + (stats.buff_hit or 0)
+            found.dam    = found.dam + (stats.buff_dam or 0)
         end
+        builds[snap] = found
     end
-    lapses[source] = found
     return found
 end
 
--- Rested is the bot after a rest, and the reuse waits running now are over by then. Kept in it, a ground swept while
--- the poets' 백호의희원 were on their delays barred 1576 for good, for the sweeps are kept by the crew's builds and not
--- by their waits, and a crew of four stood on an emptied 1575 for 250s (offline wrpp seed 2, 20261118-110556).
+-- Rested is the bot as a plan has it, and a plan is made for what the bot keeps up, not for what is on it this moment
+-- (user 11-29: a buff of one second is cast every second, and nothing is planned anew each time it goes on or off).
+-- So nothing running now is in it: no reuse wait, no time left on a buff, and of the buffs on it only the wards its
+-- crew keeps up (combat.kept), on whether they are this moment or not; its defence, hit and damage are its build's
+-- with those wards, and the fight model adds its own buffs back from its spells (combat.buffs).
+-- Kept in it, a ground swept while the poets' 백호의희원 were on their delays barred 1576 for good, for the sweeps are
+-- kept by the crew's builds and not by their waits, and a crew of four stood on an emptied 1575 for 250s (offline
+-- wrpp seed 2, 20261118-110556). Read as told that moment, the numbers were ten off for up to 1.8s each time a 무장
+-- ended, as the server tells the end before its script gives the defence back: the builds moved with them and each of
+-- the crew ranked its grounds and planned anew inside a decision of 2.6-6.1s (online 20261129-061400, 06:21:10 and
+-- 06:24:13-16, and 20261128-234648, 23:50:59-23:51:09). With the 차폐, 금강불체 and aura marks of the moment on its
+-- list, the floors were weighed anew 3,121 times in a run for the lists those made (online 20261129-075652). A poet's
+-- aura is counted off: it was on the 검성 3-5% of its time on the floors (online 20261129-061400, -071621, -075652).
 function M.rested(snap, mode)
-    local state  = mode or recovery.reserve(snap)
-    local mp     = state == "REFILL" and recovery.ceiling(snap) or 0
-    local full   = setmetatable({ hp = snap.self.max_hp, mp = mp }, { __index = snap.self })
-    local spells = mode == "DRY" and kept(snap) or snap.spells
-    return setmetatable({
-        self = full,
-        mode = state,
-        spells = spells,
-        buffs = lapsed(snap.buffs, true),
-        buff_left = lapsed(snap.buff_left, false),
-    }, { __index = snap })
+    local views = resteds[snap]
+    if views == nil then
+        views         = {}
+        resteds[snap] = views
+    end
+    local found = views[mode or false]
+    if found == nil then
+        local state          = mode or recovery.reserve(snap)
+        local mp             = state == "REFILL" and recovery.ceiling(snap) or 0
+        local made           = build(snap)
+        local full           = setmetatable({
+            hp     = snap.self.max_hp,
+            mp     = mp,
+            phydef = made.phydef,
+            hit    = made.hit,
+            dam    = made.dam,
+        }, { __index = snap.self })
+        local spells         = mode == "DRY" and kept(snap) or snap.spells
+        found                = setmetatable({
+            self = full,
+            mode = state,
+            spells = spells,
+            buffs = made.wards,
+            buff_left = NOTHING,
+        }, { __index = snap })
+        views[mode or false] = found
+    end
+    return found
 end
 
 local signatures = setmetatable({}, { __mode = "k" })
@@ -300,36 +318,24 @@ function M.signature(snap, mode)
     return found
 end
 
+-- A build is told by what changes with an event alone: the level, the bars, the gear, the spells, the wards the crew
+-- keeps on it and its mana supply. The defence, hit and damage told this moment are no part of it (rested).
 compute_signature = function(snap, mode)
     local gear = {}
     for _, slot in ipairs(snap.gear) do
         table.insert(gear, table.concat(slot.names, "+"))
     end
-    local active = {}
-    for _, name in ipairs(snap.buffs or {}) do
-        active[name] = true
-    end
-    local spells  = {}
-    local learned = {}
-    local kept    = fight.kept(snap)
-    local phydef  = snap.self.phydef or 0
-    local hit     = snap.self.hit or 0
-    local dam     = snap.self.dam or 0
+    local spells = {}
     for _, spell in ipairs(snap.spells or {}) do
         table.insert(spells, spell.name)
-        learned[spell.name] = true
     end
-    for name in pairs(active) do
-        local data = magic.spells[name]
-        if data ~= nil and data.role == "BUFF" and (learned[name] or kept[name]) then
-            local stats = data.stats or {}
-            phydef      = phydef - (stats.buff_phydef or 0)
-            hit         = hit - (stats.buff_hit or 0)
-            dam         = dam - (stats.buff_dam or 0)
-        end
+    local wards = {}
+    for name in pairs(fight.kept(snap)) do
+        table.insert(wards, name)
     end
-    return table.concat({ snap.self.level, snap.self.max_hp, snap.self.max_mp or 0, phydef, hit,
-        dam, table.concat(gear, ","), table.concat(spells, ","), mode or recovery.reserve(snap) }, "|")
+    table.sort(wards)
+    return table.concat({ snap.self.level, snap.self.max_hp, snap.self.max_mp or 0, table.concat(gear, ","),
+        table.concat(spells, ","), table.concat(wards, ","), mode or recovery.reserve(snap) }, "|")
 end
 
 function M.capability(snap, query, extra)
@@ -388,6 +394,7 @@ function M.capability(snap, query, extra)
         mobility = mobility(snap),
     }
 end
+
 
 -- What a bot deals a mob a second at its attacks kept up: its swing, and its strikes and attack spells mixed as its
 -- heals are (kept_up), its strongest with no wait cast every cast and each with a wait cast once the wait is over in

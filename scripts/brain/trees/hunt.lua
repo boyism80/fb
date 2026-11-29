@@ -7,6 +7,7 @@ local muster   = require("brain.tasks.muster")
 local rest     = require("brain.tasks.rest")
 local restore  = require("brain.trees.restore")
 local gather   = require("brain.tasks.gather")
+local kite     = require("brain.tasks.kite")
 local together = require("brain.trees.together")
 
 local choose, when, act, plain     = tree.select, tree.when, tree.act, tree.plain
@@ -114,7 +115,8 @@ local strike = tree.proposed(tree.given({ kind = "act", run = floor.aim }, choos
     when(party.fronts, plain("hold_for_crew", hold), "holds_back"),
 })))
 
-local next_floor = floor.legged(tree.proposed(at_exit(entry.stage(floor.onward_maps, true, muster.gathered), true)))
+local onward     = entry.stage(floor.onward_maps, true, muster.gathered)
+local next_floor = floor.legged(tree.proposed(at_exit(onward, true)))
 
 -- While the crew is apart I wait for it where it meets, and the mobs there are fought from where I wait: a crewmate
 -- they hold is freed, a step off them is taken where the blows it spares are worth its walk (gather.step_first),
@@ -123,6 +125,7 @@ local next_floor = floor.legged(tree.proposed(at_exit(entry.stage(floor.onward_m
 -- warrior that came in last was walled in by them (online 20261122-141701, 14:18:57-14:19:43; user 11-22: waiting,
 -- keep off the mobs or strike the one in front).
 local freeing  = act("FIELD", occupied(tree.fought(floor.free_member)), "free_member")
+local claiming = act("FIELD", occupied(tree.fought(floor.claim)), "claim_corpse")
 local stepping = act("FIELD", gather.step_first, "step_off")
 local striking = act("FIELD", occupied(strike), "strike")
 
@@ -145,6 +148,7 @@ local mustering = choose({
 local on_ground = choose({
     when(floor.recharges, restore.guarded(act("REST", floor.recharge, "recharge"))),
     act("FIELD", occupied(tree.fought(floor.free_member)), "free_member"),
+    when(kite.armed, act("FIELD", occupied(tree.fought(kite.counter)), "counter")),
     act("FIELD", occupied(strike), "strike"),
     mustering,
     when(floor.several, choose({
@@ -161,13 +165,17 @@ local on_ground = choose({
     act("FIELD", searching(floor.idle), "no_prey"),
 }, "on_ground")
 
-return choose({
-    when(floor.servicing_on_floor, act("FIELD", floor.head_out, "service_exit")),
-    -- A floor I am only passing through is left for the entrance as one is for servicing, as the crew gathers there:
-    -- held on it as the group's meeting point, a warrior back from the shop behind 연청산소 stood on the floor it came
-    -- out on, five floors in, and its poet left the entrance to walk them alone, 72s in every one of nine seeds
-    -- (offline WA40+PO40 seeds 0-8, run 07:06).
-    when(party.passing_through, act("FIELD", floor.head_out, "to_entrance")),
+local service_exit = when(floor.servicing_on_floor, act("FIELD", floor.head_out, "service_exit"))
+
+-- A floor I am only passing through is left for the entrance as one is for servicing, as the crew gathers there:
+-- held on it as the group's meeting point, a warrior back from the shop behind 연청산소 stood on the floor it came
+-- out on, five floors in, and its poet left the entrance to walk them alone, 72s in every one of nine seeds
+-- (offline WA40+PO40 seeds 0-8, run 07:06).
+local to_entrance = when(party.passing_through, act("FIELD", floor.head_out, "to_entrance"))
+
+local root = choose({
+    service_exit,
+    to_entrance,
     when(function(snap, facts)
         if field.wanted(snap, facts) then
             return true
@@ -175,9 +183,35 @@ return choose({
         tree.postpone(snap, field.revisit(snap))
         return false
     end, choose({
-        act("FIELD", occupied(tree.fought(floor.rescue)), "rescue"),
         kept,
         when(gather.on_ground, on_ground),
         enter,
     })),
 }, "hunt")
+
+-- A floor with no mob left in my sight and nothing holding the crew on it is done, and the one that leads the crew on
+-- walks to the way onto the next floor before its upkeep: the crew heals on the way and fills up at the exit, where
+-- it waits for all (at_exit, muster). Upkeep first, a 검황 at 26% stood 12s in the middle of 흉노족5-3 casting its
+-- 50 hp 대지의기원 eight times at a 진선 a second 공력증강 had left at 100 hp, its crew healing beside it, and only then
+-- walked for the exit (online 20261128-101809, 10:26:21-33; user 11-28: with no mob in sight the crew gathers in front
+-- of the way to the next floor and waits there, not where it stands).
+local function done(snap, facts)
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x ~= nil then
+            return false
+        end
+    end
+    return gather.on_ground(snap, facts) and floor.several(snap, facts) and
+        (gather.grouped(snap) == false or party.fronts(snap, facts)) and party.stays(snap, facts) == false and
+        floor.other_floor_ready(snap, facts) and onward.no_exit(snap, facts) == false and onward.far_off(snap, facts)
+end
+
+-- The walk onward is not held for short hp as the hunt is (field.wanted): the hp is filled at the exit. Held so, a 검성
+-- at 23% of its bar that had set off for the exit stood 6s casting 누리의기원 where it was (online 20261128-153653,
+-- 15:39:08-16; user 11-29: recovery only in front of the warp to the next floor).
+return {
+    tree = root,
+    done = done,
+    onward = choose({ service_exit, to_entrance, kept, on_ground }, "hunt"),
+    claim = claiming,
+}

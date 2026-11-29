@@ -26,7 +26,9 @@ M.save = act("AID", aid.save, "save", aid.saved)
 
 M.approach = act("AID", raise.approach, "raise_walk", raise.approached)
 
--- A heal comes before a walk: the walk toward the crew is walked in the gap between casts (decide.idle), and when
+M.make_room = act("FIELD", raise.make_room, "make_room")
+
+-- A heal comes before a walk: the walk toward the crew is walked in the gap between casts (trees/gap), and when
 -- nothing is left to heal, after the leader (hunt). Weighed as one more answer beside the heals, the walk took the cast,
 -- and five 진선 following their 검황 19 tiles across 흉노족4 healed 0 to 5 times in 20s each while two of them stood at
 -- 21% and 46% of their bars (online 20261120-203417, 20:37:45-20:38:05; user 11-21: healing comes before walking).

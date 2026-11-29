@@ -100,11 +100,17 @@ local SKILLS = {
     [ACTION.PICK]   = function(brain, bot, action)
         local money  = bot:money()
         local before = carried(brain, bot)
+        -- One pick takes every item under me (the server's loot with boost), so the picks end with the first that
+        -- takes nothing: picked once for each item of the pile, a 진선 raised with 50 hp stood 4.1s on its pile of
+        -- gear before its first heal and was struck down 6.5s after its raise (online 20261128-211139,
+        -- 21:18:10.9-17.4; user 11-29: the pick on the corpse is very short).
         for _ = 1, #(action.oids or { 0 }) do
             if brain:active(bot) == false then
                 return false, "INTERRUPTED"
             end
-            brain:loot(bot)
+            if brain:loot(bot) == false then
+                break
+            end
         end
         if bot:money() == money and carried(brain, bot) == before then
             local stuck = {}
@@ -248,10 +254,62 @@ function M.run(brain, bot, action)
         brain:occupy(bot, action.occupy.map, action.occupy.load)
     end
     local mp           = bot:mp()
+    local started      = action.arm ~= nil and brain:observe(bot).now or nil
     local done, reason = skill(brain, bot, action)
     trace.act(brain, bot, action, done, reason)
     ledger.act(brain, bot, action, done, mp)
-    if done and action.clear ~= nil and brain:active(bot) then
+    if done and action.after ~= nil and reason ~= "KILLED" and brain:active(bot) then
+        local alive = false
+        for _, mob in ipairs(brain:mobs(bot)) do
+            alive = alive or mob.oid == action.after.oid
+        end
+        pcall(function()
+            local seen = {}
+            for _, mob in ipairs(brain:mobs(bot)) do
+                if mob.x ~= nil then
+                    table.insert(seen, tostring(mob.oid) .. "@" .. tostring(mob.x) .. "," .. tostring(mob.y))
+                end
+            end
+            local from = bot:position()
+            log("debug",
+                "[brain:kite] bot=" .. bot:name() .. " step from=" .. tostring(from[1]) .. "," .. tostring(from[2]) ..
+                " to=" .. tostring(action.after.dest.x) .. "," .. tostring(action.after.dest.y) .. " mob=" ..
+                tostring(action.after.oid) ..
+                " expect=" .. table.concat(action.after.expect or {}, ",") .. " covers=[" ..
+                tostring(action.after.covers) .. "] mobs=" .. table.concat(seen, " "))
+        end)
+        if alive and travel.go(brain, bot, action.after.dest) then
+            brain:remember(bot, "kite", {
+                map = bot:map(),
+                oid = action.after.oid,
+                expect = action.after.expect,
+                at = brain:observe(bot).now,
+                speed = action.after.speed,
+            })
+        end
+    end
+    if done and action.arm ~= nil and reason == "WAITED" and brain:active(bot) then
+        pcall(function()
+            local seen = {}
+            for _, mob in ipairs(brain:mobs(bot)) do
+                if mob.x ~= nil then
+                    table.insert(seen, tostring(mob.oid) .. "@" .. tostring(mob.x) .. "," .. tostring(mob.y))
+                end
+            end
+            local here = bot:position()
+            log("debug", "[brain:kite] bot=" .. bot:name() .. " waited out at=" .. tostring(here[1]) .. "," ..
+                tostring(here[2]) .. " mob=" .. tostring(action.arm.oid) .. " expect=" ..
+                table.concat(action.arm.expect or {}, ",") .. " covers=[" .. tostring(action.arm.covers) .. "] mobs=" ..
+                table.concat(seen, " "))
+        end)
+        brain:remember(bot, "kite", {
+            map = bot:map(),
+            oid = action.arm.oid,
+            expect = action.arm.expect,
+            at = started,
+            speed = action.arm.speed,
+        })
+    elseif done and action.clear ~= nil and reason ~= "WAITED" and brain:active(bot) then
         brain:remember(bot, action.clear, nil)
     end
     if done and action.kind == ACTION.CAST and brain:active(bot) then

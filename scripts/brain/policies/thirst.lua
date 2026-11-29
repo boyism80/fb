@@ -139,8 +139,7 @@ local function quench(snap, query, tolled)
     local mp       = snap.self.mp or 0
     local top      = snap.self.max_mp or 0
     local skills   = bound(snap)
-    if charging == nil or charger == nil or charging.chance <= 0 or mp < charger.mp or mp >= top or #skills == 0 or
-        recovery.exposed(snap, query) then
+    if charging == nil or charger == nil or charging.chance <= 0 or mp < charger.mp or mp >= top or #skills == 0 then
         return nil
     end
     local cast  = combat.cast(snap)

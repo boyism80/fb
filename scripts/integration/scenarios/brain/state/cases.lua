@@ -269,8 +269,8 @@ function M.pure(ctx, index)
         native = function()
             return false
         end,
-        demand = function()
-            return 0
+        demands = function()
+            return {}
         end,
         roster = function()
             return {}
@@ -1371,15 +1371,23 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub)
     for index = 1, #names do
         crew[ctx:bot(index - 1):name()] = true
     end
+    local unit = live.open(ctx, 0, names, 0)
     for index = 1, #names do
         minds[index] = brain.new()
         ctx:bot(index - 1):brain(minds[index], {
             seed = index,
             persona = { hunt = 1 },
-            memory = { crew = crew, ground = ground_name, commit = ground_name, solo = ground_name },
+            memory = {
+                crew = crew,
+                ground = ground_name,
+                commit = ground_name,
+                solo = ground_name,
+                ledger = { since = unit.since },
+            },
         })
     end
     local engaged = expect.within(ctx, TIMEOUT * 4, function()
+        live.sample(unit, minds)
         if on_bundle(ctx:bot(0), bundle) == false then
             return false
         end
@@ -1394,7 +1402,26 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub)
     local fought  = 0
     local pinned  = 0
     local watched = 0
-    while watched < (watch or GROUP_WATCH) do
+    local fell    = {}
+    local left    = nil
+    while watched < (watch or GROUP_WATCH) and left == nil do
+        for index = 1, #names do
+            local ok, seen = pcall(function()
+                return minds[index]:observe(ctx:bot(index - 1))
+            end)
+            local map = ok and seen ~= nil and ctx:bot(index - 1):map() or nil
+            if map ~= nil and seen.ghost then
+                fell[index] = fell[index] or map
+                if map ~= fell[index] then
+                    left = string.format("%s ghost %s->%s", names[index], tostring(fell[index]), tostring(map))
+                end
+            elseif map ~= nil then
+                if fell[index] ~= nil and map ~= fell[index] then
+                    left = string.format("%s revived %s->%s", names[index], tostring(fell[index]), tostring(map))
+                end
+                fell[index] = nil
+            end
+        end
         if on_bundle(ctx:bot(0), bundle) then
             stayed = stayed + 1
         end
@@ -1410,17 +1437,19 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub)
         if plan ~= nil and plan.name == ground_name then
             pinned = pinned + 1
         end
+        live.sample(unit, minds)
         ctx:sleep(1000)
         watched = watched + 1000
     end
+    local passed = engaged and stayed > 0 and fought > 0 and pinned > 0 and left == nil
+    live.close(unit, minds, passed)
     for index = 1, #names do
         expect.release(ctx, index - 1, minds[index], TIMEOUT)
     end
-    local passed = engaged and stayed > 0 and fought > 0 and pinned > 0
     log(passed and "debug" or "fatal", string.format(
-        "[brain:forced] %s ground=%s hub=%s engaged=%s stayed=%ds fought=%d pinned=%d watched=%ds",
+        "[brain:forced] %s ground=%s hub=%s engaged=%s stayed=%ds fought=%d pinned=%d watched=%ds left=%s",
         passed and "SUCCESS" or "FAILED", ground_name, tostring(start), tostring(engaged), stayed, fought, pinned,
-        watched // 1000))
+        watched // 1000, tostring(left)))
     return passed
 end
 

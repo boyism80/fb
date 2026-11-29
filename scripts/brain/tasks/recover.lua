@@ -1,5 +1,6 @@
-local party = require("brain.policies.party")
-local value = require("brain.policies.value")
+local outfits = require("brain.data.outfits")
+local party   = require("brain.policies.party")
+local value   = require("brain.policies.value")
 
 local M = {}
 
@@ -52,6 +53,38 @@ function M.exhausted(snap)
     local death  = snap.record.death
     local failed = snap.record.failures.RECOVER
     return death.left <= 0 or missing(snap, death) == false or (failed ~= nil and BARRED[failed.reason] == true)
+end
+
+-- Standing on the pile my death left, I pick it up before anything else: the pick is one short action, and the gear
+-- in it is what keeps me alive and striking (user 11-29: the corpse first, then keep off the mobs).
+function M.on_pile(snap)
+    local death = snap.record.death
+    return snap.self.ghost == false and death ~= nil and death.map == snap.world.map and death.x == snap.world.x and
+        death.y == snap.world.y and #M.piles(snap) > 0
+end
+
+-- A slot a death left empty takes the piece in my bag that guards most, the highest defense first and then the most
+-- hp (user 11-29: the gear back on in order of defense, kept safe meanwhile); a piece the server refused me at this
+-- level or of the other gender is left (equip.best).
+function M.lost(snap, query)
+    local open = {}
+    for _, slot in ipairs(snap.gear or {}) do
+        if #slot.names == 0 then
+            open[slot.type] = true
+        end
+    end
+    local refused = snap.record.memory.refused or {}
+    local found, guard, body = nil, -math.huge, -math.huge
+    for _, item in ipairs(snap.bag.items or {}) do
+        local data   = open[item.type] and query.item(item.name) or nil
+        local outfit = outfits[item.name]
+        if data ~= nil and (refused[item.name] or 0) < snap.self.level and
+            (outfit == nil or outfit.gender == nil or outfit.gender == snap.self.gender) and
+            ((data.defense or 0) > guard or ((data.defense or 0) == guard and (data.hp or 0) > body)) then
+            found, guard, body = item.name, data.defense or 0, data.hp or 0
+        end
+    end
+    return found
 end
 
 function M.profit(snap, query, action)

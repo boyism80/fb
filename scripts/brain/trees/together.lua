@@ -15,7 +15,6 @@ local function rally_of(leaf)
         end)
     end
     return when(gather.rallying, choose({
-        when(gather.awaiting, wait("awaiting")),
         when(gather.lead_passing, wait("passing")),
         when(gather.rally_mine, when(gather.unstuck, wait("rally_on_me"))),
         when(gather.at_rally, wait("at_rally")),

@@ -224,14 +224,6 @@ local function passing(snap, facts, member)
     return through
 end
 
--- A member the leader sent a crewmate to save stays for it where it stands, and under blows fights there: walking
--- to the rally while its rescuer walked to it, a rogue and its warrior passed each other across the floor in one
--- walk each, and the poet left between them fought alone (offline profile trio rooted seed 1, 507-520s, run 07:05).
-local function awaiting(snap, facts)
-    local rescue = snap.leader == snap.self.name and party.rescue(snap, facts) or (party.leader(snap) or {}).rescue
-    return rescue ~= nil and rescue.name == snap.self.name and rescue.by ~= snap.self.name
-end
-
 local function rallying(snap, facts)
     return party.rally(snap, facts) ~= nil
 end
@@ -314,9 +306,6 @@ local function holds(_snap, _facts, found)
 end
 
 local function to_center(snap, facts)
-    if awaiting(snap, facts) then
-        return nil
-    end
     local center = escort.center(snap)
     local reach  = recovery.heal(snap) ~= nil and escort.complete(snap, facts) and
         math.min(data.sight.x, data.sight.y) or data.adjacent
@@ -622,7 +611,7 @@ end
 -- Crossing to the next floor the vanguard goes first: when the vanguard standing beside me heads for a floor of the
 -- plan, I stay beside it until it is over, and the rally takes me after it. Crossing in the same decision, a rogue and
 -- a poet landed on the floor with their warrior and the poet, last, stood ahead of it (online trio 085344, 18:07;
--- user 11-14). Beside is counted in my steps to it, as it counts me gathered at the exit (hunt.stage).
+-- user 11-14). Beside is counted in my steps to it, as it counts me gathered at the exit (entry.stage).
 local function cross_after(snap, facts)
     local lead = party.vanguard(snap, facts)
     if lead == nil or lead.world.map ~= snap.world.map or lead.world.x == nil or lead.heading == nil then
@@ -697,7 +686,7 @@ end
 -- the next floor). Beside a mob I stay for that walk, as leaving it costs the fight its target. Elsewhere the tile
 -- is weighed with the blows taken there and the swings given up off a mob's side (spacing.place). A bot alone has
 -- no entrance to meet at and takes its tile wherever it fights.
--- Under 차폐 there is no tile to take: every step is turned down until it is over (tree rooted). Asked all the same, a
+-- Under 차폐 there is no tile to take: every step is turned down until it is over (walk.rooted). Asked all the same, a
 -- 진선 that had cast it with two 흉노평민 beside it had its 금강불체 put off for a step first (step_first) 36 times in
 -- 8.3s, each step turned down, cast nothing in all that time and died from its full 751,200 hp (offline profile w4pp
 -- seed 7, 242.8-251.2s, run 20261125-153926).
@@ -710,8 +699,18 @@ local function placed(snap, facts, budget)
     if lead == nil then
         local place = spacing.place(snap, facts, budget)
         return place ~= nil and
-            { kind = ACTION.MOVE, dest = { map = snap.world.map, x = place.x, y = place.y, range = 0, steps = place.steps, placed = true } } or
-            nil
+            {
+                kind = ACTION.MOVE,
+                dest = {
+                    map = snap.world.map,
+                    x = place.x,
+                    y = place.y,
+                    range = 0,
+                    steps = place.steps,
+                    placed = true,
+                    engaged = place.engaged,
+                },
+            } or nil
     else
         local engaged = false
         for _, mob in ipairs(snap.world.mobs or {}) do
@@ -840,7 +839,6 @@ function M.can_move(snap)
     return type(blocked) ~= "table" or snap.now - blocked.at >= (snap.pace.swing or data.swing)
 end
 
-M.awaiting = awaiting
 M.rallying = rallying
 M.lead_passing = lead_passing
 M.rally_mine = rally_mine
@@ -858,5 +856,6 @@ M.wait = wait
 M.retry = retry
 M.cross_after = cross_after
 M.close_in = close_in
+M.stepped = stepped
 
 return M

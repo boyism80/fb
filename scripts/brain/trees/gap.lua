@@ -5,6 +5,7 @@ local tree    = require("brain.tree")
 local hunt    = require("brain.trees.hunt")
 local spare   = require("brain.trees.idle")
 local gather  = require("brain.tasks.gather")
+local kite    = require("brain.tasks.kite")
 
 local choose, when, only = tree.select, tree.when, tree.only
 
@@ -47,29 +48,31 @@ local function off_ground(snap, facts)
     return gather.on_ground(snap, facts) == false
 end
 
-local onward = {
-    kind = "act",
-    name = "onward",
-    run = function(snap, facts)
-        local found = tree.run(hunt, snap, facts)
-        local walk  = found ~= nil and found.action or nil
-        if walk == nil or walk.kind ~= ACTION.MOVE or walk.dest == nil then
-            return nil
-        end
-        local steps = strides(snap)
-        local dest  = {}
-        for key, entry in pairs(walk.dest) do
-            dest[key] = entry
-        end
-        dest.steps = math.min((dest.steps or 0) > 0 and dest.steps or steps, steps)
-        local move = {}
-        for key, entry in pairs(walk) do
-            move[key] = entry
-        end
-        move.dest = dest
-        return { name = found.name, action = move }
-    end,
-}
+local function onward(way)
+    return {
+        kind = "act",
+        name = "onward",
+        run = function(snap, facts)
+            local found = tree.run(way, snap, facts)
+            local walk  = found ~= nil and found.action or nil
+            if walk == nil or walk.kind ~= ACTION.MOVE or walk.dest == nil then
+                return nil
+            end
+            local steps = strides(snap)
+            local dest  = {}
+            for key, entry in pairs(walk.dest) do
+                dest[key] = entry
+            end
+            dest.steps = math.min((dest.steps or 0) > 0 and dest.steps or steps, steps)
+            local move = {}
+            for key, entry in pairs(walk) do
+                move[key] = entry
+            end
+            move.dest = dest
+            return { name = found.name, action = move }
+        end,
+    }
+end
 
 local cooling = {
     kind = "act",
@@ -86,13 +89,19 @@ return choose({
     -- gaps of 0.2s after its casts while its 검황 waited on the step, and dropped the plan 0.8s after it was made
     -- (online 20261124-143159, 14:35:43.2-14:35:44.0).
     offer("TRAFFIC", "plan_step", plan_step),
+    offer("RECOVER", "wear_lost", require("brain.trees.corpse").wear_now),
     only(spare, fits),
     when(traffic.underway, cooling, "plan_held"),
-    offer("FIELD", "closer", closer),
+    -- On a floor with no mob left in sight the gap walks the steps toward the next floor, ahead of a step to my place
+    -- among the crew, so a heal cast on the way does not hold the walk: stepping to its place instead, a 검성 at 23% of
+    -- its bar paced by its two 진선 for 6s casting 누리의기원 short of the exit (online 20261128-153653, 15:39:10-16;
+    -- user 11-29: recovering on the move is fine, standing short of the warp is not).
+    when(has_strides, when(hunt.done, onward(hunt.onward))),
+    when(kite.none, when(kite.loose, offer("FIELD", "closer", closer))),
     -- Off the ground the gap walks the steps of my own way on that fit in it, the walk the hunt gives me (after the
     -- crew, to the entrance), and stands where the hunt waits (user 11-20: healing goes on while walking, the crew is
     -- never left for it). Held still, a poet cast 신령의기원 30 times by the entrance after its crew had gone in and
     -- stood 12s (offline profile wppp seed 1, 66-78s, run 20261119-190721).
-    when(has_strides, when(gather.grouped, when(off_ground, onward))),
+    when(has_strides, when(gather.grouped, when(off_ground, onward(hunt.tree)))),
     cooling,
 }, "gap")

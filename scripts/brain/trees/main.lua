@@ -1,6 +1,7 @@
 local tree     = require("brain.tree")
 local defend   = require("brain.tasks.defend")
 local chores   = require("brain.trees.chores")
+local corpse   = require("brain.trees.corpse")
 local fight    = require("brain.trees.fight")
 local hunt     = require("brain.trees.hunt")
 local restore  = require("brain.trees.restore")
@@ -15,17 +16,36 @@ local choose, when, must, pick = tree.select, tree.when, tree.must, tree.pick
 
 return choose({
     revive,
+    corpse.pick,
+    -- Raised with 50 hp, a cast that makes me safe (a heal, 금강불체, 차폐, a 공력증강) comes before my gear, and the
+    -- gear goes on in its cooldown (gap) and where no cast is worth it; a step off the mobs comes after the gear, as a
+    -- walk leaves no cooldown to put it on in. With the gear first, a 진선 raised among 11 흉노 put a piece on, stood
+    -- through the plans that piece set off, and was struck down 15s after its raise without one heal cast (online
+    -- 20261128-202850, 20:34:54-20:35:09; user 11-29: the gear back on while keeping safe, the 도사 healing in between).
+    tree.only(survive.risen, function(_, _, found)
+        return found.action.kind == ACTION.CAST
+    end),
+    corpse.wear,
+    survive.risen,
+    survive.bide,
     when(function(snap)
         return snap.world.dialog == true
     end, must("DIALOG"), "dialog"),
     when(gather.grouped, survive.notified),
     survive.danger,
+    when(gather.grouped, survive.evade),
+    -- A crewmate to be raised comes before the fight I am in, unless a crewmate's life hangs on my heal now: I strike
+    -- the mobs beside its corpse that none of us has struck, so each is on the one that struck it (floor.claim), and
+    -- with none left to strike I step off the corpse so the mobs on me leave it (raise.make_room).
+    when(gather.grouped, when(function(snap, facts)
+        return require("brain.tasks.aid").urgent(snap, facts) == nil
+    end, choose({ hunt.claim, support.make_room }))),
     fight,
     -- My own step of a plan comes first unless a crewmate or I could die meanwhile: it is one step, and every bot of the
     -- plan waits on it. Weighed beside poisoning and resting, a mage put its step off for 38s while its rogue stood
     -- waiting (online 20261115-120942, 12:13:31-12:14:09; user 11-15). Waiting on another's step I do what is worth
     -- most from where I stand: ordered first, a poet waited 14s without one heal and its vanguard died (online 180725).
-    -- Waiting or keeping my tile for the plan, only my walks are off (tree held) and everything else goes on as it
+    -- Waiting or keeping my tile for the plan, only my walks are off (walk.held) and everything else goes on as it
     -- would, heals, strikes and buffs alike (user 11-26: as under 차폐, the plan stops my steps and nothing else).
     when(traffic.planned, when(traffic.stepping, pick({
         tree.act("TRAFFIC", traffic.follow, "traffic", traffic.worth),
@@ -43,6 +63,15 @@ return choose({
         tree.act("FIELD", gather.step_off, "step_off", gather.close_worth),
         survive.guard,
     }, tree.compared, "walled_in")), "walled_in"),
+    -- With no mob in sight I recover on my way to the next floor, never standing for it short of the warp: a heal I cast
+    -- goes in with the walk in its cooldown (gap), and what holds me still, a bite, a drink or a wait for a heal, waits
+    -- for the warp. Recovering first, a 검성 at 23% of its bar that had set off for the exit stood 6s casting 누리의기원
+    -- where it was, its two 진선 healing it there (online 20261128-153653, 15:39:08-16; user 11-29: not standing to
+    -- recover short of the warp, recovering on the move is fine).
+    when(gather.grouped, corpse.escort),
+    when(hunt.done, choose({ tree.only(survive.steady, function(snap, facts, found)
+        return found.action.kind ~= ACTION.USE and found.action.kind ~= ACTION.HOLD
+    end), hunt.onward }), "floor_done"),
     survive.steady,
     -- The step a crewmate needs me to make out of its way comes before my upkeep: a heal nobody is short of, a drink or
     -- a curse laid ahead (혼마술 425s) loses nothing by one step, while the crewmate waits for it. After the upkeep, the
@@ -58,6 +87,6 @@ return choose({
     chores.errand,
     chores.duties,
     chores.crew,
-    hunt,
+    hunt.tree,
     restore.recuperate,
 }, "main")

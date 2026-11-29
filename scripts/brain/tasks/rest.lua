@@ -73,9 +73,16 @@ end
 -- about to die, as its striker's hp is always worth more). Held to the crowd of 흉노족5-, two volleys of 4,394,216
 -- against its 752,400 hp, a 진선 was short at any hp below full and healed itself while its 검황 at 31% was ended
 -- (online 20261121-083555, 08:40:05-14).
+-- A striker whose strike spends hp keeps its bar for the crowd wherever it stands, as the strike deals what the bar
+-- holds (user 11-29: the crowd for the one in front and for every striker paying its strike with hp). The hp that
+-- keeps me alive (alive) is held so too: held to the crowd of 흉노족5- in all of us, two volleys of 2,694,951 over a
+-- 진선's 752,400 hp, any hp a 진선 lacked counted as its death spared, and a 진선 at 31% healed itself, and the other
+-- 진선 healed it, while their 검성 stood at a tenth of its bar (online 20261128-192843, 19:30:54-19:31:04; 106
+-- heals of a poet's own or the other's while the 검성 was hurt in two runs, each with a 진선's line above its bar).
 local function crowded(snap, query, plan)
     local front = #party.members(snap) == 0 and snap.self.name or party.vanguard_name(snap, query)
-    return (front == nil or front == snap.self.name) and volleys(snap, plan) or 2 * battle.burst(snap)
+    return (front == nil or front == snap.self.name or combat.bleeds(snap)) and volleys(snap, plan) or
+        2 * battle.burst(snap)
 end
 
 -- What my next 공력증강 takes is hp a healer needs once its bar is down to the mana that brings that hp back: the charge
@@ -191,6 +198,20 @@ function M.thank(snap)
     return thanks(snap)
 end
 
+-- What the crewmates beside me heal per second, under blows or not: their heal is there for me either way, so my own
+-- heal or bite is worth its turn only past it (user 11-29: beside a poet a striker's own recovery means little, a
+-- swing means more). Counted only under blows (mending), a 검성 beside two 진선 cast 누리의기원 in 115 of 136
+-- decisions below its bar with no mob beside it and drank its potions for more (online 20261128-153653), and food was
+-- never skipped, as no mob beside me and blows on me never come together.
+-- A healer is healed by the crew's other healers only when its life is at stake (user 11-20: the striker first, poets
+-- each other only in danger), so their heals stand for none of its own: counted for it, a 진선 its 공력증강 had left
+-- at 100 hp beside another 진선 took its own 봉황의기원 for no help, and walked to the shrine away from its crew
+-- (online 20261128-171951, 17:22:01; 20261128-162703, 16:29:52).
+local function beside(snap, query)
+    local crew = escort.present(snap, query)
+    return crew ~= nil and score.healer(snap, query) == false and crew.heal or 0
+end
+
 function M.edible(snap, query)
     local worth = value.baseline(snap, query)
     local hurt  = 0
@@ -204,7 +225,7 @@ function M.edible(snap, query)
     -- existed anywhere left "walk to the healer" as the only choice even for a poet that could not cast
     -- on a no-magic map (RO+PO, 680s).
     local found = {}
-    if hurt <= 0 and M.mending(snap, query) > 0 then
+    if hurt <= 0 and beside(snap, query) > 0 then
         return found
     end
     -- A bite is worth what it really refills, up to the hp missing, at what that hp costs to wait for (value.vigor): no
@@ -290,16 +311,29 @@ function M.need(snap, query)
     return math.max(M.asked(snap, query), snap.self.hp <= data.shrine.limit and data.shrine.limit + 1 or 1)
 end
 
+local function alive(snap, query)
+    local plan = party.plan(snap, query)
+    return math.max(danger.threat(snap, ahead(snap, query)), ground.need(snap, query), battle.need(snap, query),
+        battle.reachable(snap), crowded(snap, query, plan))
+end
+
 -- What I do asks that hp of me, and under it I stop for hp: the shrine's bar on top of it (need) is what the shrine
 -- gives a bot it heals, 101 for one of 100 hp at any hp, and tells its full bar from none (brain unit probe 11-23).
 function M.asked(snap, query)
-    local plan = party.plan(snap, query)
-    return math.max(danger.threat(snap, ahead(snap, query)), ground.need(snap, query), battle.need(snap, query),
-        battle.reachable(snap), volleys(snap, plan), owed(snap, query))
+    return math.max(alive(snap, query), owed(snap, query))
 end
 
--- Hp brought back to one of us below the hp it needs (need, posted by each crewmate of itself) is worth its share of
--- that need of its death, by the share my heal is of all that brings its hp back the while, or the share of the two
+-- The hp that keeps me alive is my need without what my next 공력증강 takes (owed), and a death a heal spares is
+-- counted only up to it (mend; user 11-28: a crewmate's hp is kept only above what would end it, the striker's bar
+-- full). Counted up to the charge's hp, a 진선 at 48% of its bar whose need was 62% from its charge alone was worth
+-- 12.7M a heal against 208k for its 검황 at 18% (offline profile w4pp seed 9, 246.3s, run 20261128-093427), and online
+-- a poet healed the other nine times running while their 검황 stood at a tenth of its bar (online 11-28, 18:48).
+function M.safe(snap, query)
+    return math.max(alive(snap, query), snap.self.hp <= data.shrine.limit and data.shrine.limit + 1 or 1)
+end
+
+-- Hp brought back to one of us below the hp that keeps it alive (safe, posted by each crewmate of itself) is worth its
+-- share of that hp of its death, by the share my heal is of all that brings its hp back the while, or the share of the two
 -- volleys on it the heal lifts it out of, whichever is more, the same for me and for a crewmate (user 11-20). My cure
 -- or bite counted as if it alone filled its share of the need, a 검황 beside two poets healing it 70k a second cast
 -- its 200 hp 하늘의기원 and drank 73 마법의시약 for it, standing among the 흉노 that shut it in (offline profiles trio3
@@ -307,7 +341,7 @@ end
 -- one by its need and the other by the hp alone (offline profile wrpp, run 20261119-152424). A walk to the shrine is
 -- all of it.
 function M.mend(snap, query, member, current, amount, own, flow, blows, worth)
-    local need  = member == snap and M.need(snap, query) or (member.need or 0)
+    local need  = member == snap and M.safe(snap, query) or (member.safe or 0)
     local given = math.min(amount, math.max(0, math.min(need, member.self.max_hp or 0) - current))
     local saved = 0
     if blows > 0 then
@@ -400,6 +434,70 @@ function M.worth(snap, query, action, healing)
                 worth.value, tostring(snap.self.hp), tostring(snap.self.mp), tostring(recovery.ceiling(snap))))
     end
     return gain - spent
+end
+
+local function cure_of(snap)
+    return recovery.mending(snap, snap.self.max_hp - snap.self.hp)
+end
+
+-- My own heal is worth its cast only where it brings back more than the crewmates beside me heal in that time (beside;
+-- user 11-29: with a poet beside, a warrior's heal skill is never cast, 봉황의기원 against its own).
+function M.cure_helps(snap, facts)
+    local cure = cure_of(snap)
+    if cure == nil then
+        return false
+    end
+    return cure.hp > beside(snap, facts) * combat.cast(snap) / 1000
+end
+
+function M.cure_beats_food(snap, facts)
+    local cure     = cure_of(snap)
+    local deficit  = math.max(1, snap.self.max_hp - snap.self.hp)
+    local exchange = value.baseline(snap, facts).exchange
+    local most     = 0
+    local cheapest = math.huge
+    for _, dose in ipairs(M.edible(snap, facts)) do
+        local sale = buyers[dose.name] ~= nil and buyers[dose.name].price or 0
+        most       = math.max(most, dose.amount)
+        cheapest   = math.min(cheapest, sale * exchange / math.min(dose.amount, deficit))
+    end
+    local mana = math.max(value.spend(snap, facts, nil), value.held(snap, facts, nil))
+    return cure.hp >= most and cure.mp * mana / math.min(cure.hp, deficit) <= cheapest
+end
+
+function M.cure_leaves_prime(snap)
+    return cure_of(snap).mp + recovery.prime(snap) <= recovery.free(snap)
+end
+
+function M.cast_cure(snap)
+    return { kind = ACTION.CAST, slot = cure_of(snap).slot }
+end
+
+function M.drink(snap, facts)
+    local top = recovery.frugal(snap) and M.mana_need(snap, facts) or recovery.ceiling(snap)
+    return { kind = ACTION.USE, item = M.dose(recovery.doses(snap, "mp"), top - (snap.self.mp or 0)) }
+end
+
+-- A bar short of a 공력증강 is drunk up to what the 공력증강 costs, as it is stocked for (supply refilled): the charge
+-- fills the rest. Drunk for the whole bar, the dose was the largest carried, and poets drank 마법의시약, which no shop
+-- sells, 29 times in 72 minutes (offline profile wppp, run 20261124-114421); with a pour before a charge (aid.pour)
+-- that drink comes at every pour.
+function M.sip(snap)
+    local short = recovery.spells(snap).charge.mp - (snap.self.mp or 0)
+    return { kind = ACTION.USE, item = M.dose(recovery.doses(snap, "mp"), short) }
+end
+
+function M.surge_ready(snap)
+    local surge = recovery.spells(snap).surge
+    return surge ~= nil and (snap.self.mp or 0) >= surge.mp and M.buffed(snap, surge.name) == false
+end
+
+function M.cast_surge(snap)
+    return { kind = ACTION.CAST, slot = recovery.spells(snap).surge.slot }
+end
+
+function M.eat(snap, facts)
+    return { kind = ACTION.USE, item = M.dose(M.edible(snap, facts), snap.self.max_hp - snap.self.hp) }
 end
 
 return M

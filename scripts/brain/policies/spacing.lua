@@ -322,9 +322,9 @@ local places = setmetatable({}, { __mode = "k" })
 -- to keep and the blows alone weigh the tile (user 11-12: a bot alone keeps off the mobs as well). Left out of the
 -- choice, a bot alone cast where the mob beside it struck: mages alone took 115,006 hp for 1,082 kills over six
 -- 15-minute seeds (offline MA and profile mage60, run 20:18).
-function M.place(snap, query, budget)
+function M.place(snap, query, budget, accept)
     places[snap] = places[snap] or {}
-    if places[snap][budget] ~= nil then
+    if accept == nil and places[snap][budget] ~= nil then
         return places[snap][budget] or nil
     end
     local found = nil
@@ -377,7 +377,22 @@ function M.place(snap, query, budget)
         -- Away from its fight it takes no tile for the blows: the mob it steps from follows before it ever struck, and
         -- weighed so, warriors and rogues alone stepped back from the mobs their 백열장 had called and killed 38,428 for
         -- 40,736 (offline 120 solos, runs 21:06 and 19:16).
-        local melee  = score.melee(snap, query)
+        local melee = score.melee(snap, query)
+        local ways  = {}
+        for _, member in ipairs(melee == false and members or {}) do
+            local pressed = false
+            for _, mob in ipairs(score.melee(member, query) and snap.world.mobs or {}) do
+                pressed = pressed or (mob.x ~= nil and combat.hits(mob) and
+                    math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) == 1)
+            end
+            for _, side in ipairs(pressed and OFFSETS or {}) do
+                ways[(member.world.x + side[1]) .. "," .. (member.world.y + side[2])] = true
+            end
+        end
+        local barring = ways[snap.world.x .. "," .. snap.world.y] == true
+        for key in pairs(ways) do
+            taken[key] = true
+        end
         local fought = nil
         local memory = snap.record.memory.battle
         for _, mob in ipairs(melee and snap.world.mobs or {}) do
@@ -406,7 +421,8 @@ function M.place(snap, query, budget)
                 local x, y = snap.world.x + dx, snap.world.y + dy
                 if (dx ~= 0 or dy ~= 0) and x >= 0 and y >= 0 and taken[x .. "," .. y] == nil and
                     (query.floor == nil or query.floor(snap.world.map, x, y)) and
-                    (query.warp == nil or query.warp(snap.world.map, x, y) == false) then
+                    (query.warp == nil or query.warp(snap.world.map, x, y) == false) and
+                    (accept == nil or accept(x, y)) then
                     table.insert(tiles, { x = x, y = y })
                 end
             end
@@ -466,9 +482,14 @@ function M.place(snap, query, budget)
             for _, tile in ipairs(tiles) do
                 table.insert(goals, { x = tile.x, y = tile.y, range = 0 })
             end
+            -- A tile past a mob is no place for a bot that cannot jump it: counted by the bare walk, a 검황 shut in at
+            -- 21,25 of 흉노족5- took the tile past the 흉노평민 north of it as two steps off, swung at it as the walk's
+            -- blocker 30 times in 28s and turned its back on the 흉노전사 south of it at every blow (online
+            -- 20261128-051626, 05:22:10-38; user 11-28: with no 비영승보 there is nowhere to go).
             local walks, routes = nil, nil
             if query.steps ~= nil then
-                walks, routes = query.steps(snap.world.map, snap.world.x, snap.world.y, goals, true)
+                walks, routes = query.steps(snap.world.map, snap.world.x, snap.world.y, goals, true,
+                    require("brain.policies.battle").ambush(snap) == nil)
             else
                 walks = escort.steps(snap, query, snap, tiles)
             end
@@ -523,6 +544,39 @@ function M.place(snap, query, budget)
             local hold  = holding(snap, query, tiles, taken, horizon)
             local reach = escort.reach()
             local kept  = far == nil or far[1] <= reach
+            local order = function(index)
+                return far == nil or far[index] <= reach
+            end
+            -- A striker in its fight is the one the crew comes to, so its step keeps it in the sight of those that do
+            -- not come: the other strikers, each in a fight of its own, and a crewmate that cannot walk (pinned, 차폐,
+            -- walled in). Sight is where the heals reach from. Held to the walk the crew's order counts for those that
+            -- follow, a 검성 with a mob between it and its 진선 counted the walk to them past seven, took no step off,
+            -- and stood while the 흉노 filled its four sides: 29 of the 33 scenes it weighed a step in and took none,
+            -- before 18 of its deaths, with tiles of 46 to 139 free ones behind them a step away (replay of the online
+            -- runs 20261128-234648 to 20261129-075652; user 11-29: strikers are free of the crew's reach and the
+            -- others follow, but strikers must not part from one another and a striker must not leave a healer that
+            -- cannot follow).
+            if fought ~= nil then
+                local tied = {}
+                for _, member in ipairs(members) do
+                    if member.pinned == true or member.walled == true or score.melee(member, query) then
+                        table.insert(tied, member.world)
+                    end
+                end
+                local function unseen(tile, at)
+                    return math.max(0, math.abs(tile.x - at.x) - data.sight.x) +
+                        math.max(0, math.abs(tile.y - at.y) - data.sight.y)
+                end
+                kept  = true
+                order = function(index)
+                    for _, at in ipairs(tied) do
+                        if unseen(tiles[index], at) > unseen(snap.world, at) then
+                            return false
+                        end
+                    end
+                    return true
+                end
+            end
             for index = 2, #tiles do
                 local steps = type(walks[index]) == "number" and walks[index] or false
                 -- A step off is walked in the gap between casts, so a tile reached only through a crewmate's tile is
@@ -546,17 +600,18 @@ function M.place(snap, query, budget)
                 local closer = fought == nil and costs[1] - costs[index] or 0
                 local gain   = fought == nil and costs[1] + struck[1] - costs[index] - struck[index] + eased or spared
                 local ahead  = false
+                local wide   = fought ~= nil and combat.room(snap, query, tiles[index]) or 0
                 if steps ~= false and steps <= extent and kept then
-                    ahead = (far == nil or far[index] <= reach) and (spared > 0 or (spared == 0 and closer > 0)) and
-                        (found == nil or spared > found.spared or (spared == found.spared and closer > found.closer))
+                    ahead = order(index) and (barring or spared > 0 or (spared == 0 and closer > 0)) and
+                        (found == nil or wide > found.wide or (wide == found.wide and
+                            (spared > found.spared or (spared == found.spared and closer > found.closer))))
                     -- Within the reach the crew's order holds wherever I stand, so the step is worth what it spares and
                     -- any gap it closes, never charged for the gap it opens: summed with that gap, a tile one step
                     -- farther from the warrior cost 1,360-3,082 against 135-747 of blows spared, and the poet swung
                     -- where it stood in 40 of the 46 moments a better tile was there (online team, run 03:11, rebuilt).
                     gain  = spared + math.max(closer, 0)
                 elseif steps ~= false and steps <= extent then
-                    ahead = gain > 0 and (fought == nil or far == nil or far[index] <= far[1]) and
-                        (found == nil or gain > found.gain)
+                    ahead = (barring or gain > 0) and (found == nil or gain > found.gain)
                 end
                 if ahead then
                     found = {
@@ -564,15 +619,19 @@ function M.place(snap, query, budget)
                         y = tiles[index].y,
                         steps = steps,
                         gain = gain,
+                        wide = wide,
                         spared = spared,
                         closer = closer,
-                        engaged = fought ~= nil
+                        engaged = fought ~= nil,
+                        forgone = forgone,
                     }
                 end
             end
         end
     end
-    places[snap][budget] = found or false
+    if accept == nil then
+        places[snap][budget] = found or false
+    end
     return found
 end
 

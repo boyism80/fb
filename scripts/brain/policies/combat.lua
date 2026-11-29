@@ -69,11 +69,17 @@ end
 -- me whether it is on this moment or not, as my own kept buffs are. Counted only while it was on, every cast and every
 -- end of one changed the build the crew planned for, and the whole crew worked its plan out anew and held its walks
 -- 1-3s each time (online 20261115-151147; user 11-16). A member's view carries the set its crew posted.
+local kepts = setmetatable({}, { __mode = "k" })
+
 function M.kept(snap)
     if snap.kept ~= nil then
         return snap.kept
     end
-    local found = {}
+    local found = kepts[snap]
+    if found ~= nil then
+        return found
+    end
+    found = {}
     local function add(spells)
         for _, learned in ipairs(spells or {}) do
             local data = magic.spells[learned.name]
@@ -88,6 +94,7 @@ function M.kept(snap)
             add(profile.spells)
         end
     end
+    kepts[snap] = found
     return found
 end
 
@@ -1279,22 +1286,48 @@ local function compute_outcome(snap, query, mob, density, aid, extra, ahead)
     local period = 0
     local cycle  = 0
     local pace   = waits[1]
-    -- The strikes the heals pay for in the rest of the fight are cast from my full bar, after the wait the first refill
-    -- takes: the same heals then pay for the fewest casts, the swings filling the waits. Weighed at the hp a strike just
-    -- left me, every strike after it came out weaker, no faster than the swings, a warrior at full hp beside its poet
-    -- swung first to keep its strike for later (brain unit test, warrior93 beside poet94), and a 검황 never cast
-    -- 초혼비무 at a 흉노전사 four tiles off (brain unit probe, 11-19; user 11-19: heals are a flow). Only the fight ahead
-    -- of the blow I strike now is weighed so: the grounds, the dangers and the rescues weighed with it changed their
-    -- plans and moves, twenty brain unit tests failed (user 11-19: only for the strike).
+    -- The strikes the heals pay for in the rest of the fight are cast as soon as the bar holds the strike and a blow
+    -- after it, the heals refilling what each spent and the swings filling the waits (user 11-28: strike once the hp
+    -- after it outlasts the next blow, never waiting for the full bar). Cast from the full bar only, a strike now left
+    -- the rest of the fight a wait for the whole bar, so a 검황 beside one 흉노평민 at 39% swung from 34% to 84% of its
+    -- hp for 5.2s before its 백호참 (online 20261128-051626, 05:24:26-31; replayed at half its bar, the 백호참 now
+    -- planned 5.7s against 4.1s for the swing, where a second 백호참 from 28% of the bar ended the mob). Only the fight
+    -- ahead of the blow I strike now is weighed so: the grounds, the dangers and the rescues weighed with it changed
+    -- their plans and moves, twenty brain unit tests failed (user 11-19: only for the strike).
+    -- Where the heals bring back more within a cast than a strike spends, the bar climbs between the casts and a
+    -- strike from a fuller bar deals more in the same cast, so the strikes from the bar the heals keep up within a cast
+    -- are weighed beside those from the bar I hold, the sooner end taken: from the bar a strike left alone, a warrior
+    -- whose poet heals 15,004 a second against its 7,004 hp swung at full hp where its 건곤대나이 ended the 지해골
+    -- sooner (brain unit test, warrior93 beside poet94).
+    local stand  = waits[1].net
     local topped = options.strike
-    local refill = false
-    if ahead and hp < snap.self.max_hp and mend > 0 then
+    local level  = {}
+    if ahead and mend > 0 then
         topped = {}
-        refill = true
-        for _, choice in ipairs(M.bloodless(M.options(setmetatable({
-            self = setmetatable({ hp = snap.self.max_hp }, { __index = snap.self })
-        }, { __index = snap }), exposed, extra)).strike) do
-            if choice.clear == nil then
+        local function raised(choice, from)
+            if from <= hp then
+                return choice
+            end
+            for _, found in ipairs(M.options(setmetatable({
+                self = setmetatable({ hp = from }, { __index = snap.self })
+            }, { __index = snap }), exposed, extra).strike) do
+                if found.name == choice.name and found.clear == nil then
+                    level[found] = from
+                    return found
+                end
+            end
+            return nil
+        end
+        for _, choice in ipairs(options.strike) do
+            local cost = (magic.spells[choice.name] or {}).hp_cost or 0
+            if cost > 0 and cost < 1 then
+                local need = math.min(snap.self.max_hp, math.max(hp, blow / (1 - cost)))
+                local kept = math.min(snap.self.max_hp, math.max(need, stand * cast / cost))
+                table.insert(topped, raised(choice, need))
+                if kept > need then
+                    table.insert(topped, raised(choice, kept))
+                end
+            else
                 table.insert(topped, choice)
             end
         end
@@ -1308,9 +1341,12 @@ local function compute_outcome(snap, query, mob, density, aid, extra, ahead)
     -- what a turn deals a second, a warrior's heal of its own beat its weak swings, spent the mana of its 건곤대나이 and
     -- planned 19.4s for a mob it swung down in 5.7s (brain unit probe, 11-19; user 11-19: by the end of the fight). A
     -- wait off the mob refilled a 3rd promotion 검황's 백호참 in 11.7s where one beside it took 19.6s (user 11-19: kite
-    -- meanwhile).
+    -- meanwhile). The cast itself is struck beside the mob whatever the wait, so its blows land on the bar the wait then
+    -- refills: refilled at the kite's flow through the cast too, a 검성 at 19% of its bar planned fourteen 백호참 back to
+    -- back that ended it at 1 hp, its full share of the heals came out a death in three and its 어검술 lost to a swing
+    -- (brain unit probe, 11-28).
     local function turning(choice, wait, span, made)
-        local filled = refill and (snap.self.max_hp - hp) / wait.net or 0
+        local filled = level[choice] ~= nil and (level[choice] - hp) / wait.net or 0
         filled       = math.min(filled, left / math.max(wait.deal, 1e-9))
         if wait.mana > 0 then
             filled = math.min(filled, mp / wait.mana)
@@ -1344,7 +1380,8 @@ local function compute_outcome(snap, query, mob, density, aid, extra, ahead)
             ((magic.spells[choice.name] or {}).hp_cost or 0) < 1 then
             for _, wait in ipairs(waits) do
                 if wait.net > 0 then
-                    local span = math.max(cast, choice.hp / wait.net, (choice.delay or 0) * 1000)
+                    local span = math.max(cast + math.max(0, choice.hp - stand * cast) / wait.net,
+                        (choice.delay or 0) * 1000)
                     local made = choice.damage + wait.deal * (span - cast)
                     if ahead then
                         local found = turning(choice, wait, span, made)
@@ -1532,6 +1569,10 @@ local function bleeds(spells)
         bleeding[spells] = known
     end
     return known
+end
+
+function M.bleeds(snap)
+    return bleeds(snap.spells or NONE)
 end
 
 -- With no fight ahead weighed, the heals coming in (aid) count only for a strike paid with hp, so a bot without one

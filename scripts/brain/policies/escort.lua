@@ -35,7 +35,6 @@ function M.member(profile)
         walled    = profile.walled,
         peril     = profile.peril,
         dealt     = profile.dealt,
-        rescue    = profile.rescue,
         going     = profile.going,
         leg       = profile.leg,
         errand    = profile.errand,
@@ -52,7 +51,7 @@ function M.member(profile)
         healed    = profile.healed,
         landing   = profile.landing,
         spare     = profile.spare,
-        need      = profile.need,
+        safe      = profile.safe,
     }
 end
 
@@ -258,9 +257,9 @@ end
 -- with a crew on the map is held to the same, as the vanguard walks from its crew no farther than walking reach
 -- (decide): held to my crewmates' walks alone, a warrior beside its poet walked 40 steps round a wall to a mantis
 -- near the poet, 35 tiles from it (offline WA63+PO65 seed 1, 795-806s, run 19:45).
-function M.tethered(snap, query, x, y, walks)
+function M.tethered(snap, query, x, y, walks, tied)
     local crew = {}
-    for _, profile in ipairs(snap.party or {}) do
+    for _, profile in ipairs(tied or snap.party or {}) do
         local world = profile.world
         if world ~= nil and profile.self ~= nil and profile.self.ghost == false and world.map == snap.world.map and
             world.x ~= nil then
@@ -270,7 +269,7 @@ function M.tethered(snap, query, x, y, walks)
             table.insert(crew, profile)
         end
     end
-    if #crew == 0 or walks() == false then
+    if (#crew == 0 and tied == nil) or walks() == false then
         return true
     end
     local reach = combat.sight.x + combat.sight.y

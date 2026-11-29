@@ -60,9 +60,13 @@ local function held(name)
     end
 end
 
+-- A jump only a ghost may take is mine while no crewmate will raise me (raise.wait): taken whenever I was a ghost, a
+-- walk to the shrine decided at 0 hp before the death came went on as a ghost, and the 검황 jumped to town by 성황령
+-- 0.09s after it fell, the alarm of its death coming too late to stop the walk (online 20261128-113738, 11:42:24).
 local function ghost_match(entry)
-    return function(ctx)
-        return (entry.ghost == true) == ctx.self.ghost
+    return function(ctx, facts)
+        return (entry.ghost == true) == ctx.self.ghost and
+            (entry.ghost ~= true or facts == nil or require("brain.policies.raise").wait(ctx, facts) == nil)
     end
 end
 
@@ -134,8 +138,9 @@ local entries = {}
 local nodes   = {}
 for _, spell in ipairs(teleport.spells) do
     local entry = setmetatable({ spell = true }, { __index = spell })
-    entry.usable = function(ctx)
-        return castable.can_cast(ctx) and learned(spell.name)(ctx) and ghost_match(entry)(ctx) and enough_mp(entry)(ctx)
+    entry.usable = function(ctx, facts)
+        return castable.can_cast(ctx) and learned(spell.name)(ctx) and ghost_match(entry)(ctx, facts) and
+            enough_mp(entry)(ctx)
     end
     table.insert(entries, entry)
     table.insert(nodes, tree.when(unspent(spell.name), tree.node(spell.name, faster_option(spell.name))))
@@ -193,10 +198,10 @@ local function leaving(snap, facts, destination)
     return true
 end
 
-function M.jumps(snap, urgent, leaving)
+function M.jumps(snap, urgent, leaving, facts)
     local jumps = {}
     for _, entry in ipairs(entries) do
-        if entry.usable(snap) then
+        if entry.usable(snap, facts) then
             table.insert(jumps, jump_of(entry, snap, urgent, leaving))
         end
     end
@@ -231,7 +236,7 @@ end
 
 function M.choose(snap, facts, destination, detour)
     detour.leaving = leaving(snap, facts, destination)
-    detour.jumps   = trip(snap, destination) and M.jumps(snap, destination.urgent, detour.leaving) or {}
+    detour.jumps   = trip(snap, destination) and M.jumps(snap, destination.urgent, detour.leaving, facts) or {}
     detour.spent   = detour.spent or {}
     detour.leap    = nil
     detour.side    = nil

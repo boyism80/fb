@@ -19,6 +19,42 @@ local function known(member)
     return nil, nil
 end
 
+-- A crew with a 도사 on my floor that can cast 부활 now raises its fallen, so none of it flees for its own life or for a
+-- fight it cannot win (flee): its death is a wait for the raise (user 11-28: with 부활 in the crew a flight is wrong in
+-- itself; user 11-29: 부활 is there where a 도사 that learned it can use it now, alive with the mana or fallen with the
+-- mana to raise itself, and no mana is kept back for it, as 공력주입 pours the bar out before a 공력증강). A 검황 among
+-- 26 일본밀정 fled at 13% with its 도사 beside it, and that 도사 fled itself at 79% out of mana, three times in two runs
+-- (online 20261128-113738 11:41:11, 20261128-131124 13:14:53, 20261128-132449 13:28:28); with its 검성 fallen, a 진선
+-- at 58% and the mana for 부활 fled the floor for a fight it could not win alone, and the 검성 left by 성황령 (online
+-- 20261128-171951, 17:22:31-44).
+-- The 도사 is there on any floor of the ground the crew hunts: the one in front crosses to the next floor first and
+-- its 도사 follow within seconds. Counted on my own floor alone, a 검성 that landed on 흉노족5-3 among six 흉노 at full
+-- hp, its two 진선 still a floor behind, jumped to town by 노란비서 shut in on its landing, and the crew was off the
+-- ground for the last four minutes of the run (online 20261128-205045, 20:58:56).
+function M.covered(snap, query)
+    if #(snap.party or {}) == 0 then
+        return false
+    end
+    local function able(member)
+        local learned, spell = known(member)
+        return learned ~= nil and (member.self.mp or 0) >= (spell.mp or 0)
+    end
+    if able(snap) then
+        return true
+    end
+    local plan   = party.plan(snap, query)
+    local floors = { [snap.world.map] = true }
+    for _, floor in ipairs(plan ~= nil and plan.floors or {}) do
+        floors[floor.map] = true
+    end
+    for _, member in ipairs(party.members(snap)) do
+        if floors[member.world.map] and able(member) then
+            return true
+        end
+    end
+    return false
+end
+
 -- A fallen member that raises itself: it knows 부활 and kept the mana for it, and the server lets a ghost cast it on
 -- itself. It picks its own time, so no crewmate spends a 부활 on it or answers for it, and its crew stays on the floor
 -- for it (user 11-26: poets that know 부활 do not raise each other; the fallen one times its own raise and joins
@@ -51,13 +87,19 @@ local function mending(snap, member, left)
     return best
 end
 
--- Whether a mob farther off comes for the one raised at a tile: one none of the crew has struck goes for the nearest
--- it sees (party.chaser), and the raised one is that nearest where it is no farther than the crewmate the mob is on.
-local function coming(snap, mob, at, gap)
+-- Whether a mob farther off comes for the one raised at a tile: one a crewmate has struck stays on those that struck
+-- it, as the server's mob takes the strongest of its attackers and only with none the nearest it sees (ai
+-- strongest_attacker, find_target_in_sight), and one none of the crew has struck goes for the nearest (party.chaser),
+-- the raised one where it is no farther than the crewmate the mob is on; what the raised one had dealt it went with
+-- its death. A mob beside the tile strikes the raised one whoever it is on: the server's 흉노 strikes any character
+-- beside it when it cannot step toward its own (aggressive find_adjacent_target, ai chase), as among a dozen of them
+-- it mostly cannot. Told as one farther off is, a 검성 was raised beside 흉노 its 진선 had struck 32 times in ten
+-- minutes and struck down within 15s of 26 of them, most within a second (online 20261128-231214).
+local function coming(snap, mob, at, gap, raised)
     if math.abs(mob.x - at.x) > data.sight.x or math.abs(mob.y - at.y) > data.sight.y then
         return false
     end
-    local chaser = party.chaser(snap, mob, snap.world)
+    local chaser = party.chaser(snap, mob, snap.world, raised)
     if chaser == nil then
         return true
     end
@@ -71,14 +113,51 @@ end
 -- Counted by the mobs beside it alone, a 진선 fallen among the 흉노 raised itself whenever none stood beside its corpse,
 -- the 흉노평민 two tiles off striking 75,381 against the 30,000 of each heal of its, and died again 1.6s after, three
 -- raises in 10s (offline staged scene profile wmpp seed 7, 33.6-43.3s, run 20261126-214004).
-local function caught(snap, mate, window, mend)
+-- A mob beside the tile strikes the one raised there unless it is busy with its own: the server's mob strikes the
+-- strongest of its attackers while that one stands beside it, and only when it can neither strike nor step toward it
+-- whoever else is beside it (ai chase). So one a living crewmate has struck that stands beside that crewmate leaves the
+-- raised one be. Counted all the same, a 진선 shut in by 12 흉노 on the tile its 검성 and the other 진선 had fallen
+-- on, with no tile to step to, held both raises for the 7m22s the run still had (online 20261129-004624,
+-- 00:50:35-00:57:57; and 20261128-215839, 22:03:28-22:11:00).
+local function busy(snap, mob, raised)
+    local chaser = party.chaser(snap, mob, snap.world, raised)
+    return chaser ~= nil and ((chaser.dealt[tostring(mob.oid)] or {}).damage or 0) > 0 and
+        math.abs(chaser.world.x - mob.x) + math.abs(chaser.world.y - mob.y) <= 1
+end
+
+-- The tiles about a fallen one that lie outside my sight may hold a mob like those I see, and one on the nearest of
+-- them strikes the raised one as a mob that comes for it does: the chance of that blow, by the quickest step and the
+-- hardest blow of the mobs in my sight. Weighed by the mobs in my sight alone, a 진선 eight tiles south of its 검성's
+-- corpse, the 흉노 beside the corpse beyond its sight, raised it on a tile it took for clear, and the 검성 was struck
+-- down 1.9s later (online 20261128-211139, 21:22:06.5-08.6).
+local function veil(snap, mate, window, mend)
+    local quick, hard = nil, 0
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 then
+            local _, high = combat.spread(mate, mob)
+            quick         = math.min(quick or mob.speed, mob.speed)
+            hard          = math.max(hard, high)
+        end
+    end
+    if quick == nil or hard < data.penalty.revive_hp then
+        return 0, 0
+    end
+    local casts = mend > 0 and math.ceil((hard - data.penalty.revive_hp) / mend) or math.huge
+    local ready = math.max(0, window - combat.invincible(mate)) + math.max(0, casts - 1) * window
+    local gap   = math.min(data.sight.x - math.abs(mate.world.x - snap.world.x),
+        data.sight.y - math.abs(mate.world.y - snap.world.y)) + 1
+    return math.min(1, math.max(0, ready - math.max(0, gap - 1) * quick) / quick), quick
+end
+
+local function caught(snap, mate, window, mend, near)
     local open   = math.max(0, window - combat.invincible(mate))
     local spared = 1
     local slow   = 0
     for _, mob in ipairs(snap.world.mobs or {}) do
         if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 then
             local gap = math.abs(mob.x - mate.world.x) + math.abs(mob.y - mate.world.y)
-            if gap <= 1 or coming(snap, mob, mate.world, gap) then
+            if (gap <= 1 and busy(snap, mob, mate.self.name) == false) or
+                (gap > 1 and coming(snap, mob, mate.world, gap, mate.self.name)) then
                 local _, high = combat.spread(mate, mob)
                 if high >= data.penalty.revive_hp then
                     local casts = mend > 0 and math.ceil((high - data.penalty.revive_hp) / mend) or math.huge
@@ -90,6 +169,11 @@ local function caught(snap, mate, window, mend)
                 end
             end
         end
+    end
+    if near ~= true then
+        local hidden, quick = veil(snap, mate, window, mend)
+        spared              = spared * (1 - hidden)
+        slow                = hidden > 0 and math.max(slow, quick) or slow
     end
     return 1 - spared, slow
 end
@@ -105,16 +189,23 @@ end
 -- hold is worth more (user 11-26: wait until the raised one will not be struck down at once): weighed against the
 -- shrine alone, a 검황 raised at a third of a chance of a blow before its heal was struck down 0.5s later and again
 -- 0.7s after its next raise (offline staged scene profile wrpp seed 8, 29.9-32.1s, run 20261126-215529).
-local function worth(snap, query, member, at)
-    local _, spell    = known(snap)
-    local rates       = value.baseline(snap, query)
-    local seconds     = danger.revival(member, query, member.world.map)
-    local mate        = { self = member.self, world = { map = snap.world.map, x = at.x, y = at.y } }
-    local window      = combat.cast(snap)
-    local blows       = combat.pressure(snap, mate, 2 * window)
+local function worth(snap, query, member, at, near)
+    local _, spell = known(snap)
+    local rates    = value.baseline(snap, query)
+    local seconds  = danger.revival(member, query, member.world.map)
+    local mate     = { self = member.self, world = { map = snap.world.map, x = at.x, y = at.y } }
+    local window   = combat.cast(snap)
+    local blows    = 0
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 and
+            math.abs(mob.x - at.x) + math.abs(mob.y - at.y) == 1 and busy(snap, mob, member.self.name) == false then
+            local _, high = combat.spread(mate, mob)
+            blows         = blows + high * math.max(0, 2 * window - combat.invincible(mate)) / mob.speed
+        end
+    end
     local mend        = mending(snap, member, (snap.self.mp or 0) - (spell.mp or 0))
     local cover       = data.penalty.revive_hp + mend
-    local early, slow = caught(snap, mate, window, mend)
+    local early, slow = caught(snap, mate, window, mend, near)
     local late        = blows > 0 and math.exp(-cover / blows) or 0
     local risk        = 1 - (1 - early) * (1 - late)
     local gain        = party.alone(snap, member, seconds, rates) + seconds * rates.value
@@ -291,8 +382,11 @@ function M.raised(snap, query, action)
 end
 
 -- The answer a poet posts for a fallen crewmate: a promise with the time it takes to reach it, or a refusal when it
--- cannot raise it (another floor, no way there, no mana and none to come). The crew holds its ground on a promise and
--- leaves on a refusal (abandoned), and the fallen waits for the promise as long as it beats the shrine (wait).
+-- cannot raise it (another floor, no way there, no mana and none to come, or no raise before the walk back from the
+-- shrine would have it back). The crew holds its ground on a promise and leaves on a refusal (abandoned), and the
+-- fallen waits for any answer but a refusal (wait), so the time a raise may take is the poet's to weigh: weighed by the
+-- fallen, a 검황 fallen among 23 일본밀정 two tiles from its 도사 left by 성황령 before the 도사 had answered (online
+-- 20261128-113738, 11:42:24; user 11-28: the fallen waits, and only the poet's word that it cannot sends it off).
 function M.promise(snap, query)
     local learned, spell = known(snap)
     if learned == nil or snap.self.ghost then
@@ -307,20 +401,23 @@ function M.promise(snap, query)
                 query.steps(snap.world.map, snap.world.x, snap.world.y,
                     { { x = member.world.x, y = member.world.y, range = 1 } })[1] or nil
             able        = able and (steps == nil or (type(steps) == "number" and steps < math.huge))
+            local eta   = able and type(steps) == "number" and steps * (snap.pace.step or data.walk) + combat.cast(snap) or
+                nil
+            local back  = eta ~= nil and danger.revival(snap, query, fallen.map) or 0
+            local late  = back > 0 and (snap.now - fallen.at + eta) / 1000 >= back
             return {
                 name    = member.self.name,
                 at      = snap.now,
-                eta     = able and type(steps) == "number" and steps * (snap.pace.step or data.walk) + combat.cast(snap) or
-                    nil,
-                refused = able == false or nil,
+                eta     = late == false and eta or nil,
+                refused = (able == false or late) or nil,
             }
         end
     end
     return nil
 end
 
--- The poet whose promise comes soonest walks to where it sees the corpse, as a raise is cast only on a corpse in sight
--- (cast): kept from out of sight, a promise would hold the fallen on its corpse for as long as the walk from the
+-- The poet whose promise comes soonest walks to where it sees the corpse and the tiles a mob could strike the raised
+-- one from (veil), as a raise is cast only on a corpse in sight (cast): kept from out of sight, a promise would hold the fallen on its corpse for as long as the walk from the
 -- shrine, its time never shrinking (wait). It stops three steps off, past the tiles where a mob that follows it would
 -- stand beside the corpse (spacing holding).
 local SIGHTED = 3
@@ -348,7 +445,83 @@ local function unseen(snap, query)
     for _, member in ipairs(party.members(snap)) do
         if member.self.name == mine.name and member.world.x ~= nil then
             local ally = query.ally(member.self.name)
-            return (ally == nil or ally.x == nil) and member or nil, mine
+            local far  = ally == nil or ally.x == nil
+            if far == false then
+                local mate = { self = member.self, world = { map = snap.world.map, x = ally.x, y = ally.y } }
+                local mend = mending(snap, member, (snap.self.mp or 0) - (spell.mp or 0))
+                far        = veil(snap, mate, combat.cast(snap), mend) > 0
+            end
+            return far and member or nil, mine
+        end
+    end
+    return nil
+end
+
+-- Within that reach of the corpse of a crewmate that is to be raised, the mobs on me stand beside it and hold its
+-- raise for as long as I stay (caught), so I step out to where a mob beside me is not beside it: two 진선 two tiles
+-- from their 검성's corpse stood there among 13 흉노 for 271s, the raise held for the 흉노 beside the corpse all that
+-- time, until the 검성 left by 성황령 (online 20261128-225252, 22:57:17-23:01:48; user 11-26: the 도사 keeps its
+-- distance while the mobs let go, and raises then). The mobs on me pack the tiles about me ring by ring, 2r(r+1) of
+-- them within r steps, so the corpse is clear of them only past the ring they fill and one more: at three tiles a 진선
+-- with 11 to 16 흉노 about it had the second ring of them beside its 검성's corpse for 93s, and the 검성 stood up 107s
+-- after it fell (online 20261129-002603, 00:28:16-00:30:03).
+function M.make_room(snap, query)
+    if snap.self.ghost or snap.world.x == nil or combat.covered(snap) > 0 or
+        require("brain.tasks.gather").can_move(snap) == false then
+        return nil
+    end
+    local crowd = 0
+    local taken = {}
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x ~= nil then
+            taken[mob.x .. "," .. mob.y] = true
+            crowd                        = crowd + (combat.hits(mob) and 1 or 0)
+        end
+    end
+    for _, tile in ipairs(snap.world.occupied or {}) do
+        taken[tile.x .. "," .. tile.y] = true
+    end
+    local ring = math.ceil((math.sqrt(1 + 2 * crowd) - 1) / 2)
+    local need = math.max(SIGHTED, ring + 2)
+    for _, member in ipairs(party.members(snap)) do
+        local corpse = member.world
+        local beset  = false
+        if member.self.ghost and corpse.map == snap.world.map and corpse.x ~= nil and M.soonest(snap, member) ~= nil and
+            math.abs(corpse.x - snap.world.x) + math.abs(corpse.y - snap.world.y) < need then
+            for _, mob in ipairs(snap.world.mobs or {}) do
+                beset = beset or (mob.x ~= nil and combat.hits(mob) and
+                    math.abs(mob.x - corpse.x) + math.abs(mob.y - corpse.y) <= 1)
+            end
+        end
+        if beset then
+            -- The tile is one my walk reaches (steps): taken by the tiles between alone, two 진선 on the landing of
+            -- 흉노족5-3 with seven 흉노 about them walked for a tile they had no way to 86 times in seven minutes, each
+            -- walk turned back, and never came to strike the mobs beside their 검성's corpse (online 20261129-010326,
+            -- 01:07:52-01:15:10).
+            local tiles = {}
+            for dx = -need, need do
+                for dy = -(need - math.abs(dx)), need - math.abs(dx) do
+                    local x, y = snap.world.x + dx, snap.world.y + dy
+                    local off  = math.abs(x - corpse.x) + math.abs(y - corpse.y)
+                    if off >= need and x >= 0 and y >= 0 and taken[x .. "," .. y] == nil and
+                        (query.floor == nil or query.floor(snap.world.map, x, y)) and
+                        (query.warp == nil or query.warp(snap.world.map, x, y) == false) then
+                        table.insert(tiles, { x = x, y = y, range = 0, off = off, steps = math.abs(dx) + math.abs(dy) })
+                    end
+                end
+            end
+            local walks = #tiles > 0 and query.steps ~= nil and
+                query.steps(snap.world.map, snap.world.x, snap.world.y, tiles) or nil
+            local best, walk, far = nil, math.huge, 0
+            for index, tile in ipairs(tiles) do
+                local steps = walks == nil and tile.steps or walks[index]
+                if type(steps) == "number" and (steps < walk or (steps == walk and tile.off > far)) then
+                    best, walk, far = tile, steps, tile.off
+                end
+            end
+            if best ~= nil and walk < math.huge then
+                return { kind = ACTION.MOVE, dest = { map = snap.world.map, x = best.x, y = best.y, range = 0 } }
+            end
         end
     end
     return nil
@@ -373,7 +546,7 @@ function M.approached(snap, query)
     end
     local rates = value.baseline(snap, query)
     local walk  = mine.eta / 1000
-    return worth(snap, query, member, member.world) - walk * (party.alone(snap, member, 1, rates) + rates.value)
+    return worth(snap, query, member, member.world, true) - walk * (party.alone(snap, member, 1, rates) + rates.value)
 end
 
 -- A fallen crewmate sends the crew off its ground only when no poet of the crew will raise it: with one alive that
@@ -406,36 +579,95 @@ function M.abandoned(snap, member, fallen)
     return true
 end
 
--- Fallen, I wait on my corpse for the poet that promised to raise me while the wait so far and the time it says it
--- needs stay under the walk to the shrine and back: a poet that does not come closer keeps its time while my wait
--- grows, so the wait ends by itself and I walk to the shrine. With my own 부활 and the mana for it I wait the same way
--- for the tile to be safe to raise myself on (self_cast), as the step after this one is the walk to the shrine (user
--- 11-26: a fallen poet times its own raise). A crewmate there that knows 부활 and has not answered yet is waited for
--- the same way, as the crew holds its ground for that answer (abandoned): its profile comes late, and decided at once,
--- a 검성 struck down on 흉노족5 took the way to the shrine 0.02s after it fell, before its two 진선 could promise, and
--- the 진선 left the floor after it (online 20261126-174600, 17:56:26-50). Short of a refusal, a promise with no
--- time to it yet is waited for the same way: a 검황 fallen on 흉노족3 held 0.08s, then cast 성황령 while its five 진선
--- stood two to four tiles from the corpse and the crew held its ground for 37s more, so none had refused (online
--- 20261126-201425, 20:22:55-20:23:32).
+-- From my fall until I first stand again at the hp that keeps me alive in the fight about me (rest.safe, or my whole
+-- bar where that asks for more), I am rising: raised, I make myself safe before anything else, and only then raise
+-- and mend my crew (user 11-28: the poet raises itself once the mobs about have let go, gets past the danger by a
+-- heal, 금강불체, 차폐 or a 공력증강 first, whatever does it, and then raises its fallen crewmate). The raise is worth
+-- its walk saved only if I live on: left to the crew's rescue first, a 도사 that raised itself 2s after it fell among
+-- 12 일본밀정 healed its rogue at 10% instead and was struck down again 3s later (online 20261128-134908,
+-- 13:53:15.9-18.9). Once steady it is over: the death is kept until my pile is picked up, after the fight, and below
+-- my line in that fight I am weighed as at any other time.
+-- With the death forgotten once the pile is picked up I am rising still while one blow of the mobs about would end me.
+local function hardest(snap)
+    local hard = 0
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x ~= nil and combat.hits(mob) then
+            local _, high = combat.spread(snap, mob)
+            hard          = math.max(hard, high)
+        end
+    end
+    return hard
+end
+
+function M.rising(snap, query)
+    if snap.self.ghost then
+        return true
+    end
+    if snap.record.memory.rising == nil or (snap.record.death == nil and (snap.self.hp or 0) > hardest(snap)) then
+        return nil
+    end
+    local steady = math.min(require("brain.tasks.rest").safe(snap, query), snap.self.max_hp or 0)
+    return (snap.self.hp or 0) < steady or nil
+end
+
+function M.risen(snap)
+    return snap.self.ghost == false and snap.record.memory.rising == true
+end
+
+-- Every 도사 of my crew that raises lies fallen on my floor and one of them raises itself: until one stands no heal
+-- comes, so I strike nothing and keep off the mobs (user 11-26: with the 도사 fallen the striker only keeps away, not
+-- one blow taken if it can, no kiting, until a 도사 has raised itself; user 11-27: nothing new where there is no way
+-- off, both strikers alike with two).
+function M.orphaned(snap)
+    if snap.self.ghost or known(snap) ~= nil then
+        return false
+    end
+    local rising = false
+    for _, member in ipairs(party.members(snap)) do
+        if known(member) ~= nil and member.world.map == snap.world.map then
+            if member.self.ghost == false then
+                return false
+            end
+            rising = rising or rises(member)
+        end
+    end
+    return rising
+end
+
+-- Raised, I strike nothing while one blow of the mobs about me would end me: a mob my crew has struck is on them and
+-- leaves me be until I strike it (the server's mob takes the strongest of its attackers), and my blow makes me one.
+-- Striking at once, a 검성 raised with 50 hp among 13 흉노 its 진선 held cast 백열장 at the one beside it 0.2s after it
+-- stood and was struck down 0.2s later, four raises in 40s ending so (online 20261128-223026, 22:35:59.6-22:36:00.0;
+-- user 11-27: a raised striker fights no one until it stands a blow).
+function M.frail(snap)
+    return M.risen(snap) and (snap.self.hp or 0) <= hardest(snap)
+end
+
+-- Fallen, I wait on my corpse while my crew can raise me: a crewmate that knows 부활 has given no refusal since I fell
+-- (promise), or a poet fallen on my floor raises itself and comes then (soonest). Whether it can is its word, not my
+-- reckoning of its time, and with no word yet I wait for it: its profile comes late, and decided at once, a 검성 struck
+-- down on 흉노족5 took the way to the shrine 0.02s after it fell, before its two 진선 could promise (online
+-- 20261126-174600, 17:56:26-50); a 검황 held 0.08s, then cast 성황령 while its five 진선 stood two to four tiles from
+-- the corpse (online 20261126-201425, 20:22:55). With my own 부활 and the mana for it I wait for the tile to be safe to
+-- raise myself on (self_cast) however long that takes, as I can raise myself: held to the walk from the shrine, a 도사
+-- with 76% of its mana left its corpse among the 일본밀정 by 성황령 64s after it fell, and its rogue waiting for it
+-- followed (online 20261128-134908, 13:54:23; user 11-26: a fallen poet times its own raise; user 11-28: no 성황령
+-- while the crew can raise).
 function M.wait(snap, query)
     local death = snap.record.death
     if snap.self.ghost == false or death == nil then
         return nil
     end
     local waited = death.age or 0
-    local died   = snap.now - waited * 1000
-    local shrine = danger.revival(snap, query)
-    if rises(snap) and waited < shrine then
+    if rises(snap) then
         return { kind = ACTION.HOLD }
     end
+    local died = snap.now - waited * 1000
     for _, member in ipairs(party.members(snap)) do
         local raising = member.raising
         local answer  = raising ~= nil and raising.name == snap.self.name and raising.at >= died and raising or nil
-        if member.self.ghost == false and answer ~= nil and answer.refused ~= true and answer.eta ~= nil and
-            waited + answer.eta / 1000 < shrine then
-            return { kind = ACTION.HOLD }
-        elseif member.self.ghost == false and (answer == nil or (answer.refused ~= true and answer.eta == nil)) and
-            known(member) ~= nil and member.world.map == death.map and waited < shrine then
+        if known(member) ~= nil and ((member.self.ghost == false and (answer == nil or answer.refused ~= true)) or
+                (member.self.ghost and rises(member) and member.world.map == death.map)) then
             return { kind = ACTION.HOLD }
         end
     end

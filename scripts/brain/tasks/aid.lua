@@ -1,4 +1,5 @@
 local data     = require("brain.data.combat")
+local hunting  = require("brain.data.hunting")
 local magic    = require("brain.data.spells")
 local battle   = require("brain.policies.battle")
 local combat   = require("brain.policies.combat")
@@ -148,6 +149,39 @@ local function fuel_of(snap, member, target)
     return target ~= nil and value.convertible(member, copy(target, { applied = applied(snap, target.oid) })) or 0
 end
 
+local names = nil
+
+-- A striker between fights burns its hp on the next mob the crew hunts, the nearest of them in sight or else the
+-- first the plan names, so its bar is damage then as in a fight and is kept full, the rest of the crew only above what
+-- would end them (user 11-28: the striker's hp is always damage). Priced as hp alone once its fight was over, a 검황
+-- at 18% of its bar was worth 8 a point of a heal, and its poet healed the other poet at 48% instead (offline profile
+-- w4pp seed 9, 246.3s, run 20261128-093427).
+local function quarry(snap, query, member)
+    if names == nil then
+        names = {}
+        for _, mob in pairs(hunting.mobs) do
+            names[mob.name] = names[mob.name] or mob
+        end
+    end
+    local plan   = party.plan(snap, query)
+    local hunted = {}
+    local first  = nil
+    for _, floor in ipairs(plan ~= nil and plan.floors or {}) do
+        for _, name in ipairs(floor.targets or {}) do
+            hunted[name] = hunted[name] or floor.map == snap.world.map
+            first        = first or names[name]
+        end
+    end
+    local found, apart = nil, math.huge
+    for _, mob in ipairs(member.world.x ~= nil and snap.world.mobs or {}) do
+        local steps = mob.x ~= nil and math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) or math.huge
+        if hunted[mob.name] == true and steps < apart then
+            found, apart = mob, steps
+        end
+    end
+    return found or first
+end
+
 local function mending(snap, query, mob, worth, member)
     local mana  = value.spend(snap, query, mob)
     local price = nil
@@ -227,7 +261,7 @@ local function mended(snap, query, member, current, heal, pooled, worth, seen, m
     local deficit  = math.max(0, (member.self.max_hp or 0) - current)
     local restored = math.min(deficit, heal.hp)
     local target   = value.fought(snap, member, seen)
-    local fuel     = fuel_of(snap, member, target)
+    local fuel     = fuel_of(snap, member, target or quarry(snap, query, member))
     local spilled  = (heal.hp - restored) * wasting(snap, query, heal, pooled)
     local saved    = owned(snap, member, heal, share, better) * math.max((restored - spilled) * fuel,
         recovery.useful(heal.hp, deficit, member.self.max_hp or 0) * value.vigor(member, query, worth, mana))
@@ -249,6 +283,14 @@ function M.mends(snap, query, member, wait, heal, pooled)
     local saved, averted = mended(snap, query, member, current, heal, pooled, value.baseline(snap, query),
         value.targets(snap), value.spend(snap, query, nil), share, better)
     return saved + averted
+end
+
+-- A walk to heal a crewmate out of my sight ends within these steps of where it last posted itself (walker), so one
+-- already that near is no walk at all: offered at any distance, a 진선 five steps from the spot its 검황 had posted
+-- before walking on across 만리장성1 walked there and arrived at once 12,726 times in 108 seconds, and its crew waited
+-- two minutes at the entrance (online 20261128-101809, 10:19:45-10:21:33).
+local function arrival()
+    return math.min(data.sight.x, data.sight.y)
 end
 
 -- The hp I restore counts only as far as it is mine to restore (escort.owed); the death a heal may spare meanwhile
@@ -277,10 +319,8 @@ local function heals(snap, query, slots, worth)
                 end
             end
             local steps = math.abs(member.world.x - snap.world.x) + math.abs(member.world.y - snap.world.y)
-            if best > 0 and steps > 0 then
-                local hunted  = member.battle
-                local target  = type(hunted) == "table" and seen[hunted.oid] or nil
-                local fuel    = fuel_of(snap, member, target)
+            if best > 0 and steps > arrival() then
+                local fuel    = fuel_of(snap, member, value.fought(snap, member, seen) or quarry(snap, query, member))
                 local averted = rest.mend(snap, query, member, member.self.hp, best, best * 1000 / combat.cast(snap),
                     others_on(snap, query, member), volley(snap, member), worth)
                 table.insert(found, {
@@ -1069,7 +1109,7 @@ local function action_of(snap, found)
     if found.walk ~= nil then
         return {
             kind = ACTION.MOVE,
-            dest = { map = snap.world.map, x = found.walk.x, y = found.walk.y, range = math.min(data.sight.x, data.sight.y) },
+            dest = { map = snap.world.map, x = found.walk.x, y = found.walk.y, range = arrival() },
         }
     end
     if found.self then
@@ -1233,20 +1273,20 @@ function M.spared(group, measure)
 end
 
 -- A strike is worth its share of the kill and what ending the mob spares the crewmates it strikes (relief), less what
--- its mana would heal into a crewmate that turns hp into damage, the hold it keeps on a mob a crewmate is sent to draw
--- off me (battle.holding) and the aggro it takes off the vanguard (battle.stolen), wherever I strike from: freeing a
--- walled crewmate, clearing my own way, hunting, saving a crewmate or striking back. Only the rescue went unpriced,
--- and a poet sent to save a rogue cast 화염주 five tiles from its 건곤대나이 warrior at 1644 hp (offline profile trio
--- rooted seed 2, 516.8s, 7 of 25 rescue 화염주 beside such a warrior, run 21:55). Priced apart, the hunt let a poet
--- strike whatever aggro it took and a heal was weighed against a strike that left it out (user 11-20: a poet's strike
--- is worth its share beside its striker's, less the aggro it takes off it).
+-- its mana would heal into a crewmate that turns hp into damage and the aggro it takes off the vanguard
+-- (battle.stolen), wherever I strike from: freeing a walled crewmate, clearing my own way, hunting or striking back.
+-- Left unpriced on a rescue, a poet sent to save a rogue cast 화염주 five tiles from its 건곤대나이 warrior at 1644 hp
+-- (offline profile trio rooted seed 2, 516.8s, 7 of 25 rescue 화염주 beside such a warrior, run 21:55). Priced apart,
+-- the hunt let a poet strike whatever aggro it took and a heal was weighed against a strike that left it out (user
+-- 11-20: a poet's strike is worth its share beside its striker's, less the aggro it takes off it).
 function M.net(snap, query, found)
     return battle.marginal(snap, found) +
         M.relief(snap, query, found.mob, M.shortened(snap, query, found.mob, found.choice.damage),
             M.shortened(snap, query, found.mob, math.huge)) -
         (found.choice.mp or 0) * M.fueling(snap, query, found.mob) -
-        battle.holding(snap, query, found.mob, found.choice.damage) -
         battle.stolen(snap, query, found.mob, found.choice)
 end
+
+M.applied = applied
 
 return M

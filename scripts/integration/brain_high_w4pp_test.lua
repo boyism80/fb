@@ -13,7 +13,7 @@ test_suite {
         {
             parallel = {
                 [0] = { function(ctx)
-                    return cases.group(ctx, { "warrior4", "poet4", "poet4b" }, 0, WATCH, 0, FORM, true)
+                    return cases.forced_hunt(ctx, { "warrior4", "poet4", "poet4b" }, "흉노족5-", WATCH, 1489)
                 end },
             },
         },

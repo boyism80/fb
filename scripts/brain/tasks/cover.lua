@@ -1,3 +1,4 @@
+local data     = require("brain.data.combat")
 local magic    = require("brain.data.spells")
 local combat   = require("brain.policies.combat")
 local party    = require("brain.policies.party")
@@ -148,12 +149,9 @@ function M.worth(snap, query)
         return left.at < right.at
     end)
     local blows = {}
-    local crowd = 0
     for _, comer in ipairs(comers) do
         local mob = comer.mob
-        if comer.at < open and comer.mine == false then
-            crowd = crowd + 1
-        elseif comer.at < open then
+        if comer.at < open and comer.mine then
             local _, high   = combat.spread(snap, mob)
             local reach     = comer.at + combat.kiting(snap, query, mob)
             here            = here + 1
@@ -165,9 +163,8 @@ function M.worth(snap, query)
     -- Ahead of the blows it is cast for what those mobs, as many as I have free sides, would deal from when they stand
     -- beside me until the crew ends them, whatever of it my mana would heal off: a blow not taken is never worse than
     -- one healed (user 11-26: where the mobs that come for me threaten me and the fight lasts the 21s or more it is
-    -- cast whatever my mana, as fewer blows from the start cost nothing). The fight that lasts by me is all of ours, the
-    -- mobs that come for my crewmates too, as the crew stays by me (below); where it ends sooner the crew waits out the
-    -- rest of the 21s, and that wait is the price.
+    -- cast whatever my mana, as fewer blows from the start cost nothing). The crew stays by me for all of it and waits
+    -- out what is left of the 21s past the fight about me (below), and that wait is the price.
     local taken = {}
     for _, tile in ipairs(snap.world.occupied or {}) do
         taken[tile.x .. "," .. tile.y] = true
@@ -223,7 +220,22 @@ function M.worth(snap, query)
     if held > 0 then
         cost = cost + stays * death + math.min(snap.self.hp, held) * point
     end
-    local stay   = pace > 0 and math.min(open, (here + crowd) * each) or 0
+    -- The fight about me is every mob within the screen round me that comes at whoever it sees or is on one of us
+    -- already, as a mob goes for a character only within its own screen (ai find_target_in_sight), ended one after
+    -- another at the floor's pace with its walks left out (user 11-29: the mobs in range times the time each takes, six
+    -- of 5s being 30s; the time they take to come is no part of it). Counted by the walk any mob I knew of would take
+    -- within the 21s, three of the six counted stood 17 to 20 tiles off, out of the screen (online 20261128-162703,
+    -- 16:28:37): the fight came to the whole 21s each time a 진선 cast it, the wait cost nothing (online
+    -- 20261128-171951), and after that cast the fight there ended in 6s and its crew stood by it 15s more.
+    local ranged = 0
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - snap.world.x) <= data.sight.x and
+            math.abs(mob.y - snap.world.y) <= data.sight.y and (combat.seeks(mob) or coming[mob.oid] ~= nil or
+                math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1) then
+            ranged = ranged + 1
+        end
+    end
+    local stay   = pace > 0 and math.min(open, ranged * each) or 0
     -- The tiles beside me are shut to the mobs, and those of them that are beside a crewmate striking at arm's length
     -- too take none of the mobs that come for it: as many of those stand beside it as it has sides left open, and the
     -- blows of the rest are spared it while the fight lasts by me. It is added to a cover worth weighing for the mobs

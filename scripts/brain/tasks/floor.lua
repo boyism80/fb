@@ -64,26 +64,6 @@ local function close_on(snap, found)
     return battle.propose(found)
 end
 
--- The crewmate the leader sent me to save comes before my own prey: the mob in my way to it first, then the
--- ones on it (party.rescue_share), and with none in sight I walk to it. The strike is priced like any other
--- (aid.net); one its mana does not pay for leaves the crewmate to my heals and the crew.
-local function rescue(snap, facts)
-    local victim = gather.on_ground(snap, facts) and party.rescued(snap, facts) or nil
-    if victim == nil or victim.world.map ~= snap.world.map or victim.world.x == nil or
-        math.abs(victim.world.x - snap.world.x) + math.abs(victim.world.y - snap.world.y) <= 1 then
-        return nil
-    end
-    local found = battle.target(snap, facts, function(mob)
-        return party.rescue_share(snap, facts, mob) > 0 and field.castable(snap, facts, mob)
-    end)
-    if found == nil then
-        return { kind = ACTION.MOVE, dest = { map = victim.world.map, x = victim.world.x, y = victim.world.y, range = 1 } }
-    elseif aid.net(snap, facts, found) < 0 then
-        return nil
-    end
-    return close_on(snap, found)
-end
-
 -- A crewmate walled in is freed by striking the mobs on it: nobody struck the foxes round a poet on 흉가 91
 -- that were no prey of the floor, and the group waited for good (offline RO+PO 흉가 seed 2, 300s). The strike
 -- is worth what any strike is (below): freeing its warrior, a poet cast 화염주 that a heal was worth more than
@@ -98,6 +78,32 @@ local function free_member(snap, facts)
                     field.castable(snap, facts, mob)
             end)
             if found ~= nil and aid.net(snap, facts, found) >= 0 then
+                return battle.propose(found)
+            end
+        end
+    end
+    return nil
+end
+
+-- A mob beside the corpse of a crewmate that is to be raised goes for the one that stands up there while none of us
+-- has struck it, and is on the one that struck it once one has (the server's mob takes the strongest of its attackers,
+-- and the nearest it sees only with none; raise.coming). So it is struck before the raise: left unstruck, two 진선 two
+-- tiles from their 검성's corpse cast 지진 at the same two 흉노 of 13 for 271s, the raise held all that time for the
+-- others beside the corpse, until the 검성 left by 성황령 (online 20261128-225252, 22:57:17-23:01:48).
+local function claim(snap, facts)
+    local raise = require("brain.policies.raise")
+    for _, member in ipairs(party.members(snap)) do
+        local world = member.world
+        if member.self.ghost and world.map == snap.world.map and world.x ~= nil and raise.soonest(snap, member) ~= nil then
+            local found = battle.target(snap, facts, function(mob)
+                if math.abs(mob.x - world.x) + math.abs(mob.y - world.y) > 1 or combat.hits(mob) == false or
+                    field.castable(snap, facts, mob) == false then
+                    return false
+                end
+                local chaser = party.chaser(snap, mob, snap.world, member.self.name)
+                return chaser == nil or ((chaser.dealt[tostring(mob.oid)] or {}).damage or 0) <= 0
+            end)
+            if found ~= nil then
                 return battle.propose(found)
             end
         end
@@ -354,7 +360,7 @@ end
 local function recharge(snap, facts)
     local value = require("brain.policies.value")
     local mana  = math.max(value.spend(snap, facts, nil), value.held(snap, facts, nil))
-    if recovery.exposed(snap, facts) or thirst.price(snap, facts) >= mana then
+    if thirst.price(snap, facts) >= mana then
         return nil
     end
     return { kind = ACTION.CAST, slot = recovery.spells(snap).charge.slot }
@@ -403,8 +409,8 @@ end
 
 return {
     occupied = occupied,
-    rescue = rescue,
     free_member = free_member,
+    claim = claim,
     aim = aim,
     pays = pays,
     close = close,

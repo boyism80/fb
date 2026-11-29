@@ -100,7 +100,6 @@ function M.value(snap, query)
     if passing(snap, query, found.mob, fight) then
         return -1
     end
-    local hold    = battle.holding(snap, query, found.mob, found.choice.damage)
     -- Striking back only removes the danger of an attacker it ends within the window, so the danger counts in the
     -- share of the fight one cast takes. Counted in full, a poet beside a 18000 hp skeleton cast 화염주 (320) over
     -- healing the warrior whenever it was hit (online group, 14:45, 36 화염주 to 28 heals).
@@ -126,7 +125,7 @@ function M.value(snap, query)
         gain = math.min(gain, aid.net(snap, query, found))
         return gain + ignored * ended * party.death(snap, query, snap, worth)
     end
-    return math.max(-hold, gain + ignored * ended * party.death(snap, query, snap, worth))
+    return math.max(0, gain + ignored * ended * party.death(snap, query, snap, worth))
 end
 
 function M.attacked(snap, query)
@@ -138,9 +137,9 @@ function M.holds_ground(snap, query)
     return passing(snap, query, found.mob, combat.outcome(snap, query, found.mob)) == false
 end
 
--- Striking back, the mobs on the crewmate the leader sent me to save are mine to strike too, weighed with the rescue
--- (battle.target): picking only from the mobs on me, a warrior beside its poet fought its own three skeletons while
--- three more beat the poet into a flight for 15s (offline stage group seed 1, 173-188s, run 08:29; user 11-11).
+-- Striking back picks from the mobs on me: the crewmates keep themselves off theirs (차폐, 금강불체, the step off) and
+-- one shut in is freed (hunt free_member), so a walk to theirs is time out of my fight (user 11-28: the rescue the
+-- leader named came before the poets could keep themselves alive, and the striker's steps cost more than it saved).
 -- One not beside me is struck within the crew's reach, as any fight is (field.target): a warrior chased a mob that fled
 -- its blows 35 tiles round a wall, out of sight of its poet that three others held (offline WA63+PO65 seed 1, 793-806s,
 -- run 19:45).
@@ -151,7 +150,7 @@ end
 function M.strike_back(snap, query)
     local found = battle.target(snap, query, function(mob)
         local beside = math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) <= 1
-        return ((battle.attacking(snap, mob) and battle.struck(snap, mob)) or party.rescue_share(snap, query, mob) > 0) and
+        return battle.attacking(snap, mob) and battle.struck(snap, mob) and
             (beside or escort.tethered(snap, query, mob.x, mob.y, function()
                 return field.walking(snap, query, mob)
             end))

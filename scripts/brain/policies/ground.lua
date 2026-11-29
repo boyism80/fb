@@ -325,9 +325,8 @@ end
 
 function M.evaluate(snap, query, floor, ability, crew)
     local owner  = (snap.self.name or "") .. (snap.hypothesis or "") .. (crew ~= nil and crew.key or "")
-    -- Active buffs change the fight forecast (a cloak multiplies the opening strike), so they are part of
-    -- the key; the signature only strips their stat bonuses. Without them a rogue kept a forecast made
-    -- before or after its cloak and swung where its skill paid more.
+    -- The buffs on the view are part of the key. A plan's view carries the wards its crew keeps alone (score.rested),
+    -- so they move with its build and with nothing that goes on or off in a fight.
     local active = {}
     for _, name in ipairs(snap.buffs or {}) do
         table.insert(active, name)
@@ -722,17 +721,17 @@ end
 -- is not entered to take from them, while beginners weigh the walk to an empty ground against what a crowded one has
 -- left). The share is taken where a ground is picked, not in the ranking a period keeps: kept in it, three groups that
 -- chose within one period all saw 흑해골굴 empty and went there (online 170334, 17:05:11-41).
--- What others take is read once a decision, for every map at once (query.demand): asked of the ledger floor by floor
+-- What others take is read once a decision, for every map at once (query.demands): asked of the ledger floor by floor
 -- for every ground on the list, a crew of four's picks asked it 59.7M times in 6,685 decisions, the largest part of
 -- their cost (offline profile 132441), and asked once a pick still 44M times in 7,780 (offline profile 20261122-214842).
 local function held(query, floors, crew)
-    local names  = crew ~= nil and crew.names or nil
+    local taken  = query.demands(crew ~= nil and crew.names or nil)
     local wanted = 0
     local left   = 0
     for _, floor in ipairs(floors) do
         local mobs = floor.mobs or 0
         local stay = (floor.rate or 0) > 0 and (floor.stock or 0) / floor.rate or 0
-        local take = query.demand(floor.map, names) * stay
+        local take = (taken[floor.map] or 0) * stay
         wanted     = wanted + mobs
         left       = left + math.max(0, mobs - take)
     end
@@ -847,8 +846,15 @@ function M.contended(snap, query, plan, rival)
         return value
     end
     local shared  = setmetatable({
-        demand = function(map, crew)
-            return query.demand(map, crew) + (taken[map] or 0)
+        demands = function(crew)
+            local found = {}
+            for map, rate in pairs(query.demands(crew)) do
+                found[map] = rate
+            end
+            for map, kills in pairs(taken) do
+                found[map] = (found[map] or 0) + kills
+            end
+            return found
         end
     }, { __index = query })
     local _, rate = lapped(snap, shared, { floors = plan.floors }, {}, false, nil, true)
@@ -927,6 +933,27 @@ local function rank(snap, query, mode, crew, worth)
     return ranked
 end
 
+local housed = setmetatable({}, { __mode = "k" })
+
+local function homes(listed)
+    local found = housed[listed]
+    if found == nil then
+        found = {}
+        for index, entry in ipairs(listed) do
+            for _, floor in ipairs(entry.candidate.floors) do
+                local among = found[floor.map]
+                if among == nil then
+                    among            = {}
+                    found[floor.map] = among
+                end
+                table.insert(among, index)
+            end
+        end
+        housed[listed] = found
+    end
+    return found
+end
+
 local drieds = setmetatable({}, { __mode = "k" })
 
 -- Whether a ground has a floor still coming back depends on the record of emptied floors, replaced whole when it
@@ -961,14 +988,22 @@ end
 -- a floor, and the list is ordered again by the same steps as the ranking.
 local function recovered(snap, query, ranked, crew)
     local found = nil
-    for index, entry in ipairs(ranked) do
-        if found == nil and dried(snap, entry.candidate) then
+    local among = nil
+    for map in pairs((((snap.actual or snap).record or {}).memory or {}).dry or {}) do
+        for _, index in ipairs(homes(ranked)[tonumber(map)] or {}) do
+            among        = among or {}
+            among[index] = true
+        end
+    end
+    for index, entry in ipairs(among ~= nil and ranked or {}) do
+        local dry = among[index] == true and dried(snap, entry.candidate)
+        if found == nil and dry then
             found = {}
             for before = 1, index - 1 do
                 found[before] = ranked[before]
             end
         end
-        if found ~= nil and dried(snap, entry.candidate) then
+        if found ~= nil and dry then
             local finish, rate, score = lapped(snap, query, entry.candidate, ranked.worth, false, crew, true)
             if score > 0 then
                 table.insert(found, { candidate = entry.candidate, finish = finish, rate = rate, score = score })
@@ -1061,7 +1096,7 @@ function M.emptied(snap)
     return latest
 end
 
-function M.ranked(snap, query, mode, crew)
+local function ranked_now(snap, query, mode, crew)
     local _, context = reach(snap, query, crew)
     local _, marks   = avoided(snap, crew)
     local region     = snap.world.x ~= nil and query.region(snap.world.map, snap.world.x, snap.world.y) or 0
@@ -1090,12 +1125,76 @@ function M.ranked(snap, query, mode, crew)
     end)
 end
 
+local steadied = {}
+local teamed   = {}
+
+function M.ranked(snap, query, mode, crew)
+    -- While the crew recovers from a death the grounds stand as they were ranked before the fall (party.recovering),
+    -- for the crew asked or, with none ranked for it, for the last crew ranked: ranked anew for a bot without its gear,
+    -- each piece it put back on was a ranking of 1.6-4.0s in its decision, and ranked anew for the crew a fall or a
+    -- raise leaves, a 진선 that had just raised its 검성 decided 1.9-2.5s on, its heal after the blow (online
+    -- 20261128-213303, 21:40:17-41).
+    local actual     = snap.actual or snap
+    local any        = (actual.self.name or "") .. "|" .. (mode or "")
+    local mine       = any .. "|" .. slot(snap, crew)
+    local recovering = require("brain.policies.party").recovering(actual)
+    if recovering and (steadied[mine] or steadied[any]) ~= nil then
+        return steadied[mine] or steadied[any]
+    end
+    local found = ranked_now(snap, query, mode, crew)
+    if recovering == false then
+        steadied[mine] = found
+        steadied[any]  = found
+    end
+    return found
+end
+
+function M.forget()
+    for name in pairs(steadied) do
+        steadied[name] = nil
+    end
+    for name in pairs(teamed) do
+        teamed[name] = nil
+    end
+end
+
 function M.standing(snap, query, crew)
     return (recovered(snap, query, M.ranked(snap, query, nil, crew), crew))
 end
 
 function M.reachable(snap, query, candidate, crew)
     return reach(snap, query, crew)[candidate.floors[1].map] == true
+end
+
+-- What a crew's plan is made from beside its builds and the floors it emptied: the rosters it fled from twice (avoided)
+-- and, for each member, its supply, what it shuns and the grounds in reach of where it stands (reach). Each moves with
+-- an event, so a plan kept by them (party.key) is worked out when one moves and not as time passes (user 11-29: a plan
+-- is worked out only when it is needed).
+function M.range(members, query)
+    local others = {}
+    for index = 2, #members do
+        table.insert(others, members[index])
+    end
+    local _, marks = avoided(members[1], { members = others })
+    local parts    = { marks }
+    for _, member in ipairs(members) do
+        local _, _, area = reach(member, query)
+        table.insert(parts, area)
+    end
+    return table.concat(parts, "#")
+end
+
+-- Where each member stands, by the region of its map: what a crew with no ground yet is asked again by, as a ground can
+-- come in reach of any of them from another region.
+function M.places(members, query)
+    local parts = {}
+    for _, member in ipairs(members) do
+        local world  = member.world
+        local region = world.x ~= nil and query.region(world.map, world.x, world.y) or 0
+        local spot   = region ~= 0 and region or tostring(world.x) .. "," .. tostring(world.y)
+        table.insert(parts, world.map .. ":" .. spot)
+    end
+    return table.concat(parts, "#")
 end
 
 function M.floor_at(map)
@@ -1247,6 +1346,22 @@ end
 
 local picked = setmetatable({}, { __mode = "k" })
 
+-- The grounds of a list somebody else hunts on. Only they lose a share (held), and most lists have none: asked of
+-- every ground of the list at every pick, the shares took 9.9M calls in 5,369 decisions, 146s of a run of 860 with
+-- nobody else on any ground (offline profile w4pp, run 20261129-092037).
+local function occupied(query, listed, crew)
+    local found = nil
+    for map, rate in pairs(query.demands(crew ~= nil and crew.names or nil)) do
+        if rate > 0 then
+            for _, index in ipairs(homes(listed)[map] or {}) do
+                found        = found or {}
+                found[index] = true
+            end
+        end
+    end
+    return found
+end
+
 local function fighter(snap, query, crew)
     local active = {}
     for _, name in ipairs(snap.buffs or {}) do
@@ -1261,7 +1376,9 @@ end
 -- The grounds open to a list depend on the list, on where each fighter can walk and what it shuns, and on how
 -- each guard fares on a floor (the key of evaluate): while none of those moved they are the ones found before.
 -- Walking the list again for every decision of every crewmate cost more than the ranking itself.
-local function pick(snap, query, mode, crew, guards)
+-- A timeless pick weighs neither the regrowth of emptied floors nor what others take: the grounds as they stand full
+-- with nobody else on them, which a worth kept between events is read from (value.mana).
+local function pick(snap, query, mode, crew, guards, timeless)
     local shunned = {}
     for _, map in ipairs(danger.shunned(snap, query)) do
         shunned[map] = true
@@ -1272,13 +1389,17 @@ local function pick(snap, query, mode, crew, guards)
         end
     end
     local ranked           = M.ranked(snap, query, mode, crew)
-    local listed, regrowth = recovered(snap, query, ranked, crew)
-    local _, context       = reach(snap, query, crew)
-    local parts            = { context, regrowth }
-    local shares           = {}
-    local open             = listed
-    for index, entry in ipairs(listed) do
-        local kept = held(query, entry.candidate.floors, crew)
+    local listed, regrowth = ranked, ""
+    if timeless ~= true then
+        listed, regrowth = recovered(snap, query, ranked, crew)
+    end
+    local _, context = reach(snap, query, crew)
+    local parts      = { context, regrowth }
+    local shares     = {}
+    local open       = listed
+    local taken      = timeless ~= true and occupied(query, listed, crew) or nil
+    for index, entry in ipairs(taken ~= nil and listed or {}) do
+        local kept = taken[index] and held(query, entry.candidate.floors, crew) or 1
         if kept < 1 then
             table.insert(shares, index .. ":" .. string.format("%.2f", kept))
         end
@@ -1317,44 +1438,38 @@ local function pick(snap, query, mode, crew, guards)
         picked[ranked] = known
     end
     if known[key] == nil then
-        known[key] = available(snap, query, open, shunned, crew, guards)
-    end
-    local options = {}
-    for index, option in ipairs(known[key]) do
-        local copy = {}
-        for name, value in pairs(option) do
-            copy[name] = value
+        local options = available(snap, query, open, shunned, crew, guards)
+        local chosen  = prefer(options)
+        if chosen ~= nil then
+            chosen.options = options
         end
-        options[index] = copy
+        known[key] = { chosen = chosen }
     end
-    local chosen = prefer(options)
-    if chosen ~= nil then
-        chosen.options = options
-    end
-    return chosen
+    return known[key].chosen
 end
 
 local chosen = setmetatable({}, { __mode = "k" })
 
-function M.choose(snap, query, mode, crew, guards)
+function M.choose(snap, query, mode, crew, guards, timeless)
     local cached = chosen[snap]
     if cached == nil then
         cached       = {}
         chosen[snap] = cached
     end
-    local key = (mode or "") .. (crew ~= nil and crew.key or "") .. (guards ~= nil and "|guarded" or "")
+    local key = (mode or "") .. (crew ~= nil and crew.key or "") .. (guards ~= nil and "|guarded" or "") ..
+        (timeless and "|timeless" or "")
     if cached[key] == nil then
-        local made  = mode == nil and crew == nil and guards == nil and snap.hypothesis == nil and
+        local made  = mode == nil and crew == nil and guards == nil and timeless ~= true and snap.hypothesis == nil and
             require("brain.policies.party").pin(snap) == nil and require("brain.planner").current(snap, query) or nil
         local found = nil
         if made ~= nil then
             found = made.chosen
         elseif mode == nil and recovery.rates(snap).mp <= 0 and #recovery.doses(snap, "mp") == 0 then
-            local full = pick(snap, query, "REFILL", crew, guards)
-            local dry  = pick(snap, query, "DRY", crew, guards)
+            local full = pick(snap, query, "REFILL", crew, guards, timeless)
+            local dry  = pick(snap, query, "DRY", crew, guards, timeless)
             found      = (full ~= nil and (dry == nil or full.rate > dry.rate)) and full or dry
         else
-            found = pick(snap, query, mode, crew, guards)
+            found = pick(snap, query, mode, crew, guards, timeless)
         end
         cached[key] = found or false
     end
@@ -1379,7 +1494,28 @@ end
 -- A mode is the state of the member asking (members[1]): its plan with its mana refilled against one without. Set on
 -- whoever leads instead, a warrior weighing its mana potions compared its own refilled plan with its poet's dry one
 -- and skipped its first supply (online 105006, 111611; plans logged in 112645).
-function M.party(members, query, mode)
+local party_now = nil
+
+-- The plan of a crew stands through its recovery from a death as its ranking does (ranked): worked out anew for the
+-- crew as a fall leaves it, the team plans took 3.4-6.7s of the decisions above.
+function M.party(members, query, mode, timeless)
+    local names = {}
+    for _, member in ipairs(members) do
+        table.insert(names, member.self.name)
+    end
+    local mine       = table.concat(names, ",") .. "|" .. (mode or "") .. (timeless and "|timeless" or "")
+    local recovering = require("brain.policies.party").recovering(members[1].actual or members[1])
+    if recovering and teamed[mine] ~= nil then
+        return teamed[mine] or nil
+    end
+    local found = party_now(members, query, mode, timeless)
+    if recovering == false then
+        teamed[mine] = found or false
+    end
+    return found
+end
+
+party_now = function(members, query, mode, timeless)
     local function state(member)
         if member == members[1] and mode ~= "SUPPLY" then
             return mode
@@ -1431,7 +1567,7 @@ function M.party(members, query, mode)
             table.insert(guards, { rested = rested(member), ability = known.ability[member], crew = crew(rest) })
         end
         local plan = M.choose(lead, query, state(lead),
-            #others > 0 and crew(others) or nil, #guards > 0 and guards or nil)
+            #others > 0 and crew(others) or nil, #guards > 0 and guards or nil, timeless)
         for _, option in ipairs(plan ~= nil and plan.options or {}) do
             table.insert(merged, option)
             owners[option] = index

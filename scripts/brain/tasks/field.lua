@@ -58,16 +58,25 @@ M.walking = walking
 -- keeps the tighter reach: let through as one, a rogue followed a skeleton to nine tiles from its poet, fought it there,
 -- was drawn on by the next ones and stood 57s out of its poet's sight (offline watch trio seed 4, 274-348s, run
 -- 031445).
-local function near_crew(snap, mob)
-    local range = math.min(data.sight.x, data.sight.y)
-    for _, member in ipairs(party.members(snap)) do
-        local world = member.world
-        if member.self.ghost == false and world.map == snap.world.map and world.x ~= nil and
-            math.abs(mob.x - world.x) + math.abs(mob.y - world.y) > range then
-            return false
+-- The crew keeps its order round the vanguard, its healers walking after it, so a prey is in the crew's reach by the
+-- vanguard alone: held to the sight of every crewmate, a 검황 left the 흉노평민 beside it, eight tiles off its 진선, and
+-- walked four steps to one beside its poets (offline profile w4pp, 424.1s, run 20261127-171241; user 11-28: centre on
+-- the vanguard).
+local function vanguard(snap, query)
+    local name = party.vanguard_name(snap, query)
+    if name == nil then
+        return nil, nil
+    elseif name == snap.self.name then
+        return snap.world, {}
+    end
+    for _, profile in ipairs(snap.party or {}) do
+        local world = profile.world
+        if profile.self ~= nil and profile.self.name == name and profile.self.ghost == false and world ~= nil and
+            world.map == snap.world.map and world.x ~= nil then
+            return world, { profile }
         end
     end
-    return true
+    return nil, nil
 end
 
 local function sought(snap, query, names)
@@ -96,8 +105,10 @@ local function sought(snap, query, names)
     -- where it stands. Walking to its own prey, a poet went nine steps for a skeleton beside its warrior's passing
     -- spot while the warrior walked on to the next floor, and was left alone among skeletons (offline profile pair
     -- rooted healer seed 1, 687-697s, run 08:08).
-    local healer = #party.members(snap) > 0 and party.vanguard_name(snap, query) ~= snap.self.name and
+    local healer     = #party.members(snap) > 0 and party.vanguard_name(snap, query) ~= snap.self.name and
         score.healer(snap, query)
+    local lead, tied = vanguard(snap, query)
+    local range      = math.min(data.sight.x, data.sight.y)
     -- Whether I would walk to the mob is my best move at it, so it is asked last and only where a crewmate's reach
     -- hangs on it (escort.tethered). Asked first of every mob in sight, it was weighed for bots with no crew at all:
     -- 107,047 asks, a fifth of the time spent deciding (offline 8 teams, run 19:36).
@@ -113,13 +124,14 @@ local function sought(snap, query, names)
             return walk
         end
         if shared[mob.oid] then
-            return escort.tethered(snap, query, mob.x, mob.y, walks)
+            return escort.tethered(snap, query, mob.x, mob.y, walks, tied)
         end
         local beside = math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) <= 1
-        if near_crew(snap, mob) == false then
+        if lead ~= nil and math.abs(mob.x - lead.x) + math.abs(mob.y - lead.y) > range then
             return beside == false and M.fightable(snap, query, mob) and walks() == false
         end
-        return (healer == false or beside or walks() == false) and escort.tethered(snap, query, mob.x, mob.y, walks)
+        return (healer == false or beside or walks() == false) and
+            escort.tethered(snap, query, mob.x, mob.y, walks, tied)
     end)
 end
 
@@ -192,7 +204,7 @@ function M.wanted(snap, query)
                 tostring(snap.self.int),
                 tostring(snap.self.hit), tostring(snap.self.dam), tostring(snap.self.phydef), tostring(snap.self.money),
                 learned,
-                tostring(snap.pace.step), tostring(snap.pace.swing), tostring(query.demand(plan.floors[1].map)),
+                tostring(snap.pace.step), tostring(snap.pace.swing), tostring(query.demands()[plan.floors[1].map] or 0),
                 table.concat(worn, ","), table.concat(held, ",")))
     end
     -- Short hp holds the walk to the ground back only while some way to recover pays for itself. Waiting for

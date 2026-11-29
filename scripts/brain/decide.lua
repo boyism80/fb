@@ -5,6 +5,8 @@ local combat   = require("brain.policies.combat")
 local danger   = require("brain.policies.danger")
 local defend   = require("brain.tasks.defend")
 local escort   = require("brain.policies.escort")
+local raise    = require("brain.policies.raise")
+local facing   = require("brain.policies.facing")
 local failure  = require("brain.policies.failure")
 local ground   = require("brain.policies.ground")
 local party    = require("brain.policies.party")
@@ -17,6 +19,7 @@ local snapshot = require("brain.snapshot")
 local trace    = require("brain.trace")
 local traffic  = require("brain.policies.traffic")
 local value    = require("brain.policies.value")
+local walk     = require("brain.policies.walk")
 local tree     = require("brain.tree")
 local main     = require("brain.trees.main")
 local gap      = require("brain.trees.gap")
@@ -59,13 +62,11 @@ local function decision(snap, facts, found, revisit)
             profile.measure(snap.self.name, "propose:" .. name, task.propose, snap, facts)) or
         { kind = ACTION.TASK }
     local stages            = {}
-    if result.kind == ACTION.MOVE and result.dest ~= nil and value.recoiling(snap, facts, result.dest) then
-        revisit = snap.record.memory.fleeing.ends - snap.now
+    local stopped, wait     = walk.stopped(snap, facts, name, result)
+    if stopped ~= nil then
+        revisit = wait or revisit
         result  = { kind = ACTION.HOLD }
-        table.insert(stages, "walk:recoiling")
-    elseif result.kind == ACTION.MOVE and name ~= "TRAFFIC" and name ~= "ESCAPE" and traffic.underway(snap, facts) then
-        result = { kind = ACTION.HOLD }
-        table.insert(stages, "walk:plan_held")
+        table.insert(stages, "walk:" .. stopped)
     end
     -- A cast or swing still cooling is held only as long as the cooldown outlasts the time from the end of a hold to
     -- the decision made after it (lags: the wake, the wait for the thread and the decision itself): that decision
@@ -136,74 +137,24 @@ local function decision(snap, facts, found, revisit)
                 tostring(snap.self.hp), tostring(snap.self.max_hp), tostring(snap.self.mp), tostring(snap.self.max_mp),
                 tostring(snap.self.exp), seen, close, far, tostring(snap.self.level), partner, tostring(result.text)))
     end
-    -- The vanguard's walk on a hunting floor keeps the crew within walking reach, and that is decided here once:
-    -- a walk away from a crewmate goes only as far as keeps it within walking reach, and with nothing left the
-    -- vanguard waits (leashed) for the crew to close in. A leader that walked the long way round a wall left its
-    -- poet behind and died alone 15 tiles away (WA+PO 세작, 534-546s). Stopping the walk midway instead made the
-    -- vanguard and its crew wait for each other: the crew walked on to where the vanguard was going while the
-    -- vanguard waited where it stopped (offline RO+PO 흉가 and trio scenes, run 08:53). A walk toward a crewmate
-    -- is never held back, and a crewmate out of sight is measured from the spot it last posted. One with no
-    -- walk to me is not waited for: it cannot come, and the rally takes the group to it. A step of a traffic plan
-    -- is never held back either: the bots of the plan wait on it, so a crewmate held by the plan cannot close in.
-    -- Held, the warrior waited for its rogue 7 steps off while the rogue waited for the warrior's next step, and
-    -- the crew of four stood 145s on 국내백륜동 (online 20261115-125736, 13:00:41-13:03:06).
-    -- The reach held is a healer's: a crewmate that heals keeps me in its heals while one of them stays within reach,
-    -- and a striker fends for itself. Held to every crewmate within reach, a 검황 among five 진선 healing as they
-    -- walked took a step at a time to the next floor, waiting between steps, 27% of its time on the floor, and struck in
-    -- 10% of it (online 20261120-205544; user 11-21: the wait for the crew is a shackle, strikers kill what they see
-    -- and go on).
-    if result.kind == ACTION.MOVE and result.dest ~= nil and result.dest.x ~= nil and result.dest.map == snap.world.map and
-        result.dest.traffic == nil and name ~= "ESCAPE" and party.vanguard_name(snap, facts) == snap.self.name and
-        ground.floor_at(snap.world.map) ~= nil then
-        local here  = { x = snap.world.x, y = snap.world.y }
-        local there = { x = result.dest.x, y = result.dest.y }
-        local leg   = nil
-        for _, member in ipairs(party.members(snap)) do
-            if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and
-                require("brain.policies.score").healer(member, facts) then
-                local ally  = facts.ally(member.self.name)
-                local spot  = ally ~= nil and ally.x ~= nil and ally or member.world
-                local mate  = { self = member.self, world = { map = snap.world.map, x = spot.x, y = spot.y } }
-                local steps = escort.steps(snap, facts, mate, { here, there })
-                local held  = math.huge
-                if type(steps[1]) == "number" and type(steps[2]) == "number" and steps[2] > steps[1] then
-                    held = escort.reach() - steps[1]
-                end
-                leg = math.max(leg or -math.huge, held)
-            end
-        end
-        leg = leg ~= math.huge and leg or nil
-        if leg ~= nil and leg <= 0 then
-            result = { kind = ACTION.HOLD, leashed = true }
-            table.insert(stages, "walk:leashed")
-        elseif leg ~= nil then
-            local dest = {}
-            for key, entry in pairs(result.dest) do
-                dest[key] = entry
-            end
-            dest.steps  = (dest.steps or 0) > 0 and math.min(dest.steps, leg) or leg
-            result.dest = dest
-        end
-    end
-    -- A walk takes a way round what stands in it only while that way is no longer than the crew's reach, the gap
-    -- at which it still counts as together, and than the steps I have already stood blocked: past that the walker
-    -- goes up to what blocks it and tells me, a mob is fought and a crewmate steps aside (together.make_way). Left
-    -- to the walker, any way round was taken at once: with a skeleton in a one-tile neck of 흉가 93 a rogue and a
-    -- poet walked the 72 steps round the floor while their warrior fought at the neck, and the three were apart
-    -- 148s of 720 over six 2-minute seeds (offline scene profile trio on 흉가 93, run 00:44). Held to two steps, a
-    -- warrior stopped at a doorway its crew stood in that it passes in four (offline profile trio rooted seed 6,
-    -- 320-740s, run 22:38). A step of an untangling plan takes no way round: taken round the bot it waited on, a mage
-    -- left its part of the plan and the way to 흑해골굴 from 국내성 was untangled again and again (online 174502).
-    if result.kind == ACTION.MOVE and result.dest ~= nil then
-        local blocked = snap.record.memory.blocked
-        local waited  = party.stuck(snap, 0) and
-            (snap.now - (blocked.since or blocked.at)) // (snap.pace.step or data.walk) or
-            0
-        local dest    = {}
+    local leg = walk.leash(snap, facts, name, result)
+    if leg ~= nil and leg <= 0 then
+        result = { kind = ACTION.HOLD, leashed = true }
+        table.insert(stages, "walk:leashed")
+    elseif leg ~= nil then
+        local dest = {}
         for key, entry in pairs(result.dest) do
             dest[key] = entry
         end
-        dest.leeway = dest.traffic ~= nil and 0 or escort.reach() + waited
+        dest.steps  = (dest.steps or 0) > 0 and math.min(dest.steps, leg) or leg
+        result.dest = dest
+    end
+    if result.kind == ACTION.MOVE and result.dest ~= nil then
+        local dest = {}
+        for key, entry in pairs(result.dest) do
+            dest[key] = entry
+        end
+        dest.leeway = walk.leeway(snap, dest)
         result.dest = dest
     end
     if data.shadow and result.kind ~= ACTION.HOLD then
@@ -296,6 +247,9 @@ function M.choose(snap, facts, current, sink)
     -- swing waits, and the gap drinks again): that is the task already running, so it is not interrupted.
     if result == nil or (current ~= nil and result.task == current) then
         return nil, revisit
+    end
+    if result.kind == ACTION.HOLD or result.kind == ACTION.ATTACK then
+        result.guard = facing.guard(snap)
     end
     local picked = result.task .. ":" .. tostring(result.buff or result.text or "")
     if sink ~= nil and picks[owner] ~= picked then
@@ -610,6 +564,19 @@ function M.first(brain, bot, current, alarm)
         brain:remember(bot, "apart", nil)
         snap.record.memory.apart = nil
     end
+    local rising = raise.rising(snap, facts)
+    if rising ~= snap.record.memory.rising then
+        brain:remember(bot, "rising", rising)
+        snap.record.memory.rising = rising
+    end
+    -- Fallen, what I dealt the mobs is gone with me, as the server's mob forgets an attacker that is dead (ai
+    -- forget_departed): kept past my fall, the mobs I had struck were taken for mine still, and a 검성 was raised
+    -- beside 14 흉노 its two 진선 took for theirs after their own falls and raises, and struck down 0.6s and 0.8s after
+    -- (online 20261128-221522, 22:25:20.6-21.2 and 22:27:57.5-58.3).
+    if snap.self.ghost and snap.record.memory.dealt ~= nil then
+        brain:remember(bot, "dealt", nil)
+        snap.record.memory.dealt = nil
+    end
     local threat = snap.self.ghost == false and profile.measure(owner, "fatal", danger.fatal, snap, facts) or nil
     if threat ~= nil then
         log("debug", string.format("[brain:decide] peril %s attack=%s at map=%d %d,%d", tostring(threat.name),
@@ -737,6 +704,9 @@ function M.first(brain, bot, current, alarm)
     if decision ~= nil and decision.looted ~= nil then
         snap.record.memory.looted = decision.looted
         brain:remember(bot, "looted", decision.looted)
+    end
+    if decision ~= nil and decision.kind == ACTION.HOLD and decision.guard ~= nil then
+        brain:face(bot, decision.guard.x, decision.guard.y)
     end
     if decision ~= nil and decision.shop ~= nil then
         snap.record.memory.shop = decision.shop

@@ -441,36 +441,45 @@ end
 
 local manas = {}
 
+-- Weighed on the grounds as they stand full with nobody else on them, as the plan of a held ground is (ground.hold),
+-- and kept by the plan's key: what moves with time alone is no part of it (user 11-29). Weighed again every five
+-- seconds with the regrowth of the floors just emptied, it took 72.6k of the 870.4k instructions of a decision, and
+-- kept by the key each bot weighed it one to three times in its first second and not again (offline profile w4pp,
+-- two-minute lane, runs 20261129-113418, 20261129-114105 and 20261129-114745; 1,808 of 1,809 rows the same, the other
+-- the worth itself).
 function M.mana(snap, query)
-    local made   = require("brain.policies.party").pin(snap) == nil and require("brain.planner").latest(snap, query) or
+    local made  = require("brain.policies.party").pin(snap) == nil and require("brain.planner").latest(snap, query) or
         nil
-    local period = (snap.now or 0) // data.rerank
-    local known  = manas[snap.self.name]
-    local found  = 0
+    local found = 0
     if made ~= nil then
         found = made.mana or 0
-    elseif known ~= nil and known.period == period then
-        found = known.found
     else
-        local full = ground.choose(snap, query, "REFILL")
-        local dry  = ground.choose(snap, query, "DRY")
-        local team = party.members(snap)
-        if #team > 0 then
-            local members = { snap }
-            for _, member in ipairs(team) do
-                table.insert(members, member)
+        local key   = party.key(snap, query)
+        local known = manas[snap.self.name]
+        if known ~= nil and known.key == key then
+            found = known.found
+        else
+            local full = ground.choose(snap, query, "REFILL", nil, nil, true)
+            local dry  = ground.choose(snap, query, "DRY", nil, nil, true)
+            local team = party.members(snap)
+            if #team > 0 then
+                local members = { snap }
+                for _, member in ipairs(team) do
+                    table.insert(members, member)
+                end
+                full = ground.party(members, query, "REFILL", true) or full
+                dry  = ground.party(members, query, "DRY", true) or dry
             end
-            full = ground.party(members, query, "REFILL") or full
-            dry  = ground.party(members, query, "DRY") or dry
+            -- Mana is worth what it adds to the best hunt open with it over the best one open without: between grounds
+            -- of one tier the denser is hunted (ground.prefer), and set by that pick a rogue's mana was worth 0.84 a
+            -- point for a ground 5% better than a denser one, while a better ground was open to it dry (brain unit
+            -- test).
+            local drain = full ~= nil and ground.drain(full, snap) or 0
+            if drain > 0 then
+                found = math.max(0, ((full.top or full.rate) - (dry ~= nil and (dry.top or dry.rate) or 0)) / drain)
+            end
+            manas[snap.self.name] = { key = key, found = found }
         end
-        -- Mana is worth what it adds to the best hunt open with it over the best one open without: between grounds of
-        -- one tier the denser is hunted (ground.prefer), and set by that pick a rogue's mana was worth 0.84 a point for
-        -- a ground 5% better than a denser one, while a better ground was open to it dry (brain unit test).
-        local drain = full ~= nil and ground.drain(full, snap) or 0
-        if drain > 0 then
-            found = math.max(0, ((full.top or full.rate) - (dry ~= nil and (dry.top or dry.rate) or 0)) / drain)
-        end
-        manas[snap.self.name] = { period = period, found = found }
     end
     return found
 end

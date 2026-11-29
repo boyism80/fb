@@ -1,5 +1,6 @@
 local tree    = require("brain.tree")
 local recover = require("brain.tasks.recover")
+local corpse  = require("brain.trees.corpse")
 
 local choose, when, act = tree.select, tree.when, tree.act
 
@@ -39,7 +40,9 @@ return when(function(snap)
 end, choose({
     act("RECOVER", wear_spare, "wear_spare"),
     act("RECOVER", worthless, "give_up"),
-    act("RECOVER", go_back, "go_back"),
-    act("RECOVER", pick_up, "pick_up"),
-    act("RECOVER", forget, "nothing_left"),
+    when(corpse.escorted, choose({
+        act("RECOVER", go_back, "go_back"),
+        act("RECOVER", pick_up, "pick_up"),
+        act("RECOVER", forget, "nothing_left"),
+    }), "escorted"),
 }), "recover")
