@@ -52,15 +52,12 @@ async::task<castle::container::entity_ptr> castle::container::fetch(uint32_t id)
 
 async::task<void> castle::container::load_all()
 {
-    // clang-format off
     static constexpr fb::model::enum_value::DIVINE_BEAST ALL[] = {
         fb::model::enum_value::DIVINE_BEAST::VERMILION_BIRD,
         fb::model::enum_value::DIVINE_BEAST::WHITE_TIGER,
         fb::model::enum_value::DIVINE_BEAST::BLACK_TORTOISE,
         fb::model::enum_value::DIVINE_BEAST::AZURE_DRAGON,
     };
-
-    // clang-format on
 
     for (auto divine_beast : ALL)
     {

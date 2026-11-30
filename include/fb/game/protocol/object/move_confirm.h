@@ -22,7 +22,6 @@ public:
     static constexpr uint8_t opcode = 0x0B;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     const DIRECTION                  direction;
     const fb::model::point<uint16_t> position;
@@ -35,7 +34,6 @@ public:
     uint8_t                    walk_queue_slot = 0;
 #endif
 
-public:
 #ifndef BOT
     // clang-format off
     move_confirm(DIRECTION direction, const fb::model::point<uint16_t>& position, const fb::model::point<uint16_t>& viewport, uint8_t walk_queue_slot);
@@ -45,7 +43,6 @@ public:
     move_confirm() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

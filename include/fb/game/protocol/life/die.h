@@ -19,14 +19,12 @@ class die : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x5F;
 
-public:
 #ifndef BOT
     const uint32_t oid;
 #else
     uint32_t oid;
 #endif
 
-public:
 #ifndef BOT
     die(const fb::game::life& life);
     die(uint32_t oid);
@@ -34,7 +32,6 @@ public:
     die() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -27,7 +27,6 @@ public:
     T base = 0;
     T buff = 0;
 
-public:
     T value() const
     {
         auto limit = std::numeric_limits<T>::max();
@@ -162,7 +161,6 @@ private:
 public:
     character& owner;
 
-public:
     character_stat(character& owner);
     ~character_stat() = default;
 
@@ -213,7 +211,6 @@ class mob_stat : public stat
 public:
     mob& owner;
 
-public:
     // clang-format off
     mob_stat(mob& owner);
     mob_stat(const mob_stat& other);
@@ -221,7 +218,6 @@ public:
     // clang-format on
     ~mob_stat() = default;
 
-public:
     using fb::game::stat::hp;
 
     // clang-format off

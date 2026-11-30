@@ -77,7 +77,6 @@ private:
         bool decrypt = true;
     };
 
-private:
     fb::acceptor<T>& _owner;
     // opcode → packed CLIENT_VERSION → entry
     std::unordered_map<uint8_t, std::unordered_map<uint16_t, version_entry>> _entries;
@@ -92,7 +91,6 @@ public:
     protocol_handler_registry(const protocol_handler_registry&)             = delete;
     protocol_handler_registry& operator= (const protocol_handler_registry&) = delete;
 
-public:
     // Registers Handler<V> for each CLIENT_VERSION where protocol_type::supported.
     template <template <fb::protocol::CLIENT_VERSION> class Handler> void bind()
     {

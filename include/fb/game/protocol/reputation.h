@@ -17,7 +17,6 @@ public:
     static constexpr uint8_t opcode = 0x46;
     FB_PROTOCOL_VERSION_TAGS_SINCE(V, CLIENT_VERSION::v651);
 
-public:
 #ifdef BOT
     const uint8_t     subtype = 0;
     const std::string name;
@@ -28,14 +27,12 @@ public:
     bool        raise = false;
 #endif
 
-public:
 #ifdef BOT
     reputation(std::string_view name, bool raise);
 #else
     reputation() = default;
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

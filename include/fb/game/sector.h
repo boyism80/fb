@@ -20,7 +20,6 @@ private:
 public:
     class container;
 
-public:
     using super::at;
     using super::begin;
     using super::cbegin;
@@ -38,7 +37,6 @@ public:
     explicit sector(uint32_t id);
     ~sector();
 
-public:
     void     push(std::shared_ptr<object> object);
     void     erase(std::shared_ptr<object> object);
     uint32_t id() const;
@@ -62,7 +60,6 @@ public:
     using iterator       = std::vector<sector>::iterator;
     using const_iterator = std::vector<sector>::const_iterator;
 
-public:
     explicit container(fb::game::map& map);
     container(const container&)             = delete;
     container(container&&)                  = delete;
@@ -70,14 +67,12 @@ public:
     container& operator= (container&&)      = delete;
     ~container()                            = default;
 
-public:
     iterator       begin();
     iterator       end();
     const_iterator begin() const;
     const_iterator end() const;
     size_t         size() const;
 
-public:
     bool loaded() const;
     void load(const fb::model::size16_t& map_size, const fb::model::size16_t& cell_size);
 

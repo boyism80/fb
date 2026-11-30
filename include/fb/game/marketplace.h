@@ -77,7 +77,6 @@ private:
 public:
     explicit marketplace(character& owner);
 
-public:
     // clang-format off
     async::task<listing>              list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t price, uint16_t expire_hours = 72);
     async::task<bool>                 cancel(uint64_t id);

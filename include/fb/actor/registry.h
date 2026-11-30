@@ -44,7 +44,6 @@ public:
         migration() = default;
         migration(registry& owner, std::shared_ptr<cell> moving, const void* key, fb::thread& destination);
 
-    public:
         bool await_ready() const;
         bool await_suspend(std::coroutine_handle<> handle);
         void await_resume();
@@ -61,7 +60,6 @@ private:
         std::shared_ptr<cell> owner;
     };
 
-private:
     std::unordered_map<const fb::thread*, table> _tables;
     mutable std::shared_mutex                    _index_mutex;
     std::unordered_map<const void*, entry>       _index;
@@ -71,7 +69,6 @@ public:
     registry(const registry&)             = delete;
     registry& operator= (const registry&) = delete;
 
-public:
     template <typename T>
     [[nodiscard]] ref<T> spawn(const std::shared_ptr<T>& object, fb::thread& executor)
     {

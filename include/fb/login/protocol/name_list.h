@@ -29,7 +29,6 @@ public:
     static constexpr uint8_t opcode = 0x6F;
     FB_PROTOCOL_VERSION_TAGS_SINCE(CLIENT_VERSION::v651, CLIENT_VERSION::v651);
 
-public:
 #ifdef BOT
     uint8_t                                       subtype = 1;
     uint16_t                                      count   = 0;
@@ -46,7 +45,6 @@ public:
     const std::vector<std::pair<std::string, uint32_t>> names;
 #endif
 
-public:
 #ifdef BOT
     name_list() = default;
 #else
@@ -55,7 +53,6 @@ public:
     // clang-format on
 #endif
 
-public:
 #ifdef BOT
     void deserialize(fb::stream_reader<big_endian>& reader);
 #else

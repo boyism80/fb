@@ -33,10 +33,8 @@ public:
     static constexpr uint8_t opcode = 0x4F;
     FB_PROTOCOL_VERSION_TAGS_SINCE(V, CLIENT_VERSION::v565);
 
-public:
     unknown_4f() = default;
 
-public:
 #ifdef BOT
     void deserialize(fb::stream_reader<big_endian>& reader);
 #else
@@ -51,7 +49,6 @@ public:
     static constexpr uint8_t opcode = 0x4F;
     FB_PROTOCOL_VERSION_TAGS(CLIENT_VERSION::v651);
 
-public:
 #ifndef BOT
     const uint32_t                      token;
     const uint32_t                      body_a;
@@ -68,7 +65,6 @@ public:
     std::vector<unknown_4f_entry> entries;
 #endif
 
-public:
 #ifdef BOT
     unknown_4f() = default;
 #else
@@ -77,7 +73,6 @@ public:
     // clang-format on
 #endif
 
-public:
 #ifdef BOT
     void deserialize(fb::stream_reader<big_endian>& reader);
 #else

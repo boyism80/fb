@@ -20,19 +20,16 @@ class bulletin_sections : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x31;
 
-public:
 #ifdef BOT
     std::vector<fb::bot::bulletin> bulletins;
 #endif
 
-public:
 #ifdef BOT
     bulletin_sections() = default;
 #else
     bulletin_sections();
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

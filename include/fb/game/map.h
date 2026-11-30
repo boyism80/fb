@@ -53,7 +53,6 @@ private:
 public:
     LUA_PROTOTYPE
 
-public:
     static constexpr uint32_t MAX_SCREEN_WIDTH   = 17;
     static constexpr uint32_t HALF_SCREEN_WIDTH  = uint32_t(MAX_SCREEN_WIDTH / 2);
     static constexpr uint32_t MAX_SCREEN_HEIGHT  = 15;
@@ -64,11 +63,9 @@ public:
     static constexpr uint32_t MAX_UPDATE_HEIGHT = MAX_SCREEN_HEIGHT + 2;
     static constexpr uint32_t MAX_SUMMONED_MOBS = 8;
 
-public:
     struct tile;
     struct cache_bytes;
 
-public:
     using unique_tiles = std::unique_ptr<tile[]>;
     using object_ptr   = std::shared_ptr<object>;
 
@@ -90,19 +87,18 @@ public:
     sector::container       sectors = sector::container(*this);
     const bool              active;
 
-public:
     map(fb::game::server& server, uint32_t id, const fb::model::map& model, bool active);
     map(const fb::game::map&) = delete;
     virtual ~map();
-
-protected:
-    void copy_tiles(const fb::game::map& source);
 
 private:
     // clang-format off
     void load_tiles(const void* data, size_t size, const std::vector<fb::model::point16_t>& blocks);
     void update_door();
     // clang-format on
+
+protected:
+    void copy_tiles(const fb::game::map& source);
 
 public:
     // clang-format off
@@ -144,7 +140,6 @@ public:
     async::task<bool>                   kick(character& ch) const;
     // clang-format on
 
-public:
     tile* operator() (uint16_t x, uint16_t y) const;
 };
 
@@ -191,7 +186,6 @@ public:
     fb::game::server& server;
     const uint32_t    host;
 
-public:
     // clang-format off
     container(fb::game::server& server, uint32_t host);
     ~container();

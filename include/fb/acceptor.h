@@ -79,7 +79,6 @@ private:
     static constexpr auto IO_ERROR_LOG_EVERY = uint32_t(100);
     static constexpr auto DISCONNECT_TIMEOUT = std::chrono::seconds(30);
 
-private:
     boost_timers                         _timers;
     mutable std::mutex                   _now_mutex;
     fb::model::timespan                  _now_offset;
@@ -93,7 +92,6 @@ private:
 protected:
     socket_container_sync _sockets;
 
-protected:
     acceptor(boost::asio::io_context& context, std::string_view name, uint16_t port, size_t http_max_concurrent = 128) :
         fb::async_executor(context, name, config<uint32_t>("thread:logic")),
         boost::asio::ip::tcp::acceptor(context),
@@ -297,7 +295,6 @@ private:
         }
     }
 
-private:
     async::task<void> disconnect(fb::socket<T>& socket)
     {
         // Counted before the mark so exit() never sees a skipped socket with a zero count.
@@ -498,7 +495,6 @@ private:
         });
     }
 
-private:
     static uint16_t transfer_client_version(fb::socket<T>& socket)
     {
         auto data = socket.data_ptr();
@@ -542,7 +538,6 @@ public:
         std::ignore = co_await socket.send(stream, false, true);
     }
 
-public:
     [[nodiscard]] async::task<void>
     transfer(fb::socket<T>& socket, uint32_t ip, uint16_t port, fb::protocol::internal::Service from, uint32_t world, uint8_t host, const fb::stream& parameter)
     {
@@ -578,13 +573,11 @@ public:
         std::ignore = co_await socket.send(stream, false, true);
     }
 
-public:
     [[nodiscard]] async::task<void> transfer(fb::socket<T>& socket, std::string_view ip, uint16_t port, fb::protocol::internal::Service from)
     {
         co_await this->transfer(socket, inet_addr(this->ipv4(ip).c_str()), port, from);
     }
 
-public:
     [[nodiscard]] async::task<void>
     transfer(fb::socket<T>& socket, std::string_view ip, uint16_t port, fb::protocol::internal::Service from, uint32_t world, uint8_t host, const fb::stream& parameter)
     {
@@ -602,13 +595,11 @@ protected:
         return true;
     }
 
-protected:
     virtual async::task<void> on_accepted(fb::socket<T>& socket)
     {
         co_return;
     }
 
-protected:
     virtual async::task<void> on_start()
     {
         for (auto& [_, root] : this->lua)
@@ -622,37 +613,31 @@ protected:
         co_return;
     }
 
-protected:
     virtual async::task<bool> on_connected(fb::socket<T>& session)
     {
         co_return true;
     }
 
-protected:
     virtual async::task<bool> on_disconnected(fb::socket<T>& session)
     {
         co_return true;
     }
 
-protected:
     virtual async::task<void> on_exit()
     {
         co_return;
     }
 
-protected:
     virtual uint8_t id() const
     {
         return fb::config<uint8_t>("id");
     }
 
-protected:
     virtual std::string name() const
     {
         return fb::config<std::string>("name");
     }
 
-protected:
     virtual fb::protocol::internal::Service service() const = 0;
 
 public:
@@ -664,7 +649,6 @@ public:
         co_return co_await socket.send(stream, encrypt, wrap);
     }
 
-public:
     async::task<size_t> send(fb::socket<T>& socket, const fb::protocol::header& response, bool encrypt = true, bool wrap = true)
     {
         auto stream = fb::stream();
@@ -676,7 +660,6 @@ public:
         co_return co_await socket.send(stream, encrypt, wrap);
     }
 
-public:
     void run()
     {
         auto threads = std::vector<std::thread>();
@@ -764,26 +747,22 @@ public:
         this->threads.join();
     }
 
-public:
     bool running() const
     {
         return this->_running;
     }
 
-public:
     [[nodiscard]] fb::thread_switch_awaiter sleep(const fb::model::timespan& duration)
     {
         return fb::thread_switch_awaiter(this->threads.current(), duration, fb::thread_switch_awaiter::landing::HOME);
     }
 
-public:
     fb::model::datetime now() const
     {
         auto lock = std::lock_guard<std::mutex>(this->_now_mutex);
         return fb::model::datetime::utc_now() + this->_now_offset;
     }
 
-public:
     void now(const fb::model::datetime& value)
     {
         auto current      = fb::model::datetime::utc_now();
@@ -791,14 +770,12 @@ public:
         this->_now_offset = value - current;
     }
 
-public:
     fb::model::timespan now_offset() const
     {
         auto lock = std::lock_guard<std::mutex>(this->_now_mutex);
         return this->_now_offset;
     }
 
-public:
     void reset_now_offset()
     {
         auto lock         = std::lock_guard<std::mutex>(this->_now_mutex);
@@ -837,7 +814,6 @@ public:
         fn(guard.value());
     }
 
-public:
     // Only requests shutdown, so IO threads (signals) and logic threads (AMQP) can call it.
     // run() performs the shutdown on the main thread.
     void exit() override final

@@ -32,6 +32,15 @@ public:
 
     class guard
     {
+    private:
+        friend class lazy_container;
+
+        std::optional<write_guard> _write_guard;
+        entity_ptr                 _empty;
+
+        guard();
+        explicit guard(write_guard&& guard);
+
     public:
         guard(guard&&) noexcept             = default;
         guard& operator= (guard&&) noexcept = delete;
@@ -41,18 +50,8 @@ public:
         entity_ptr&       value() noexcept;
         const entity_ptr& value() const noexcept;
         bool              holds_lock() const noexcept;
-
-    private:
-        friend class lazy_container;
-
-        std::optional<write_guard> _write_guard;
-        entity_ptr                 _empty;
-
-        guard();
-        explicit guard(write_guard&& guard);
     };
 
-public:
     using super::async_write;
     using super::enter_read;
     using super::erase;
@@ -70,22 +69,21 @@ private:
     std::mutex                                         _fetch_lock;
     std::unordered_map<Key, std::vector<fetch_waiter>> _fetching;
 
+public:
+    explicit lazy_container(server& server);
+    lazy_container(const lazy_container&) = delete;
+    lazy_container(lazy_container&&)      = delete;
+    virtual ~lazy_container()             = default;
+
 private:
     fetch_waiter join_fetch(Key id);
     void         end_fetch(Key id);
 
 protected:
     virtual async::task<entity_ptr> fetch(Key id) = 0;
-
-    async::task<guard> enter_write_impl(Key id);
+    async::task<guard>              enter_write_impl(Key id);
 
 public:
-    explicit lazy_container(server& server);
-
-    lazy_container(const lazy_container&) = delete;
-    lazy_container(lazy_container&&)      = delete;
-    virtual ~lazy_container()             = default;
-
     async::task<guard> enter_write(Key id);
     bool               contains(hash_type id) const;
 };

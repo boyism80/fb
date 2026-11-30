@@ -743,7 +743,6 @@ private:
         return promise->task();
     }
 
-private:
     [[nodiscard]] async::task<void> boost_post_binary_async(std::string_view url, std::string_view path, const fb::stream& data)
     {
         auto url_str  = std::string(url);

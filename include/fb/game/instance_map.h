@@ -22,7 +22,6 @@ public:
     instance_map(fb::game::server& server, uint32_t id, uint32_t slot, const std::shared_ptr<fb::game::map>& source);
     ~instance_map();
 
-public:
     bool                           is_instance() const override;
     std::shared_ptr<fb::game::map> source() const override;
     uint32_t                       slot() const override;

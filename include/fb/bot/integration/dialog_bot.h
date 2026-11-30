@@ -41,7 +41,6 @@ class dialog_bot : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x2F;
 
-public:
     dialog_type type = dialog_type::menu_no_ext;
 
     uint16_t    look  = 0;
@@ -57,7 +56,6 @@ public:
     std::vector<uint8_t>                             slot_slots;
     std::vector<std::pair<std::string, std::string>> buy_entries;
 
-public:
     dialog_bot() = default;
 
 private:

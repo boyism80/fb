@@ -35,12 +35,10 @@ class base_bot_controller : public std::enable_shared_from_this<base_bot_control
 public:
     bot_container& container;
 
-public:
     base_bot_controller(bot_container& container) :
         container(container)
     { }
 
-public:
     virtual async::task<void> on_receive(fb::socket<>& socket, fb::stream& stream) = 0;
     virtual async::task<void> on_closed(fb::socket<>& socket)                      = 0;
     virtual async::task<void> on_bot_connected(base_bot& bot)                      = 0;
@@ -121,12 +119,10 @@ public:
 protected:
     fb::synchronized<std::unordered_map<uint32_t, std::shared_ptr<BotType>>> _bots;
 
-protected:
     bot_controller(bot_container& container) :
         base_bot_controller(container)
     { }
 
-protected:
     // Unknown opcodes default to decrypting (same as server registry).
     bool should_decrypt(uint8_t opcode) const
     {
@@ -657,13 +653,13 @@ async::task<std::pair<uint8_t, std::shared_ptr<fb::protocol::header>>> bot<BotTy
 }
 
 template <typename BotType>
-async::task<std::shared_ptr<fb::protocol::header>> bot<BotType>::request_by_opcode(std::shared_ptr<BotType>                                     target,
-                                                                                   uint8_t                                                      response_opcode,
-                                                                                   const fb::protocol::header*                                  protocol,
-                                                                                   const std::function<bool(const fb::protocol::header& resp)>& condition,
-                                                                                   const fb::model::timespan&                                   timeout,
-                                                                                   bool                                                         encrypt,
-                                                                                   bool                                                         wrap,
+async::task<std::shared_ptr<fb::protocol::header>> bot<BotType>::request_by_opcode(std::shared_ptr<BotType>                                                          target,
+                                                                                   uint8_t                                                                           response_opcode,
+                                                                                   const fb::protocol::header*                                                       protocol,
+                                                                                   const std::function<bool(const fb::protocol::header& resp)>&                      condition,
+                                                                                   const fb::model::timespan&                                                        timeout,
+                                                                                   bool                                                                              encrypt,
+                                                                                   bool                                                                              wrap,
                                                                                    std::function<std::shared_ptr<fb::protocol::header>(const fb::protocol::header&)> clone)
 {
     static_cast<base_bot_controller&>(target->controller).bind_default(response_opcode);
@@ -768,37 +764,37 @@ async::task<std::shared_ptr<fb::protocol::header>> bot<BotType>::request_by_opco
 }
 
 template <typename BotType>
-async::task<std::shared_ptr<fb::protocol::header>> bot<BotType>::request_by_opcode(std::shared_ptr<BotType>                                     target,
-                                                                                   uint8_t                                                      response_opcode,
-                                                                                   const fb::protocol::header&                                  protocol,
-                                                                                   const std::function<bool(const fb::protocol::header& resp)>& condition,
-                                                                                   const fb::model::timespan&                                   timeout,
-                                                                                   bool                                                         encrypt,
-                                                                                   bool                                                         wrap,
+async::task<std::shared_ptr<fb::protocol::header>> bot<BotType>::request_by_opcode(std::shared_ptr<BotType>                                                          target,
+                                                                                   uint8_t                                                                           response_opcode,
+                                                                                   const fb::protocol::header&                                                       protocol,
+                                                                                   const std::function<bool(const fb::protocol::header& resp)>&                      condition,
+                                                                                   const fb::model::timespan&                                                        timeout,
+                                                                                   bool                                                                              encrypt,
+                                                                                   bool                                                                              wrap,
                                                                                    std::function<std::shared_ptr<fb::protocol::header>(const fb::protocol::header&)> clone)
 {
     co_return co_await this->request_by_opcode(target, response_opcode, &protocol, condition, timeout, encrypt, wrap, std::move(clone));
 }
 
 template <typename BotType>
-async::task<std::shared_ptr<fb::protocol::header>> bot<BotType>::request_by_opcode(uint8_t                                                      response_opcode,
-                                                                                   const fb::protocol::header*                                  protocol,
-                                                                                   const std::function<bool(const fb::protocol::header& resp)>& condition,
-                                                                                   const fb::model::timespan&                                   timeout,
-                                                                                   bool                                                         encrypt,
-                                                                                   bool                                                         wrap,
+async::task<std::shared_ptr<fb::protocol::header>> bot<BotType>::request_by_opcode(uint8_t                                                                           response_opcode,
+                                                                                   const fb::protocol::header*                                                       protocol,
+                                                                                   const std::function<bool(const fb::protocol::header& resp)>&                      condition,
+                                                                                   const fb::model::timespan&                                                        timeout,
+                                                                                   bool                                                                              encrypt,
+                                                                                   bool                                                                              wrap,
                                                                                    std::function<std::shared_ptr<fb::protocol::header>(const fb::protocol::header&)> clone)
 {
     co_return co_await this->request_by_opcode(this->shared_from_this_as<BotType>(), response_opcode, protocol, condition, timeout, encrypt, wrap, std::move(clone));
 }
 
 template <typename BotType>
-async::task<std::shared_ptr<fb::protocol::header>> bot<BotType>::request_by_opcode(uint8_t                                                      response_opcode,
-                                                                                   const fb::protocol::header&                                  protocol,
-                                                                                   const std::function<bool(const fb::protocol::header& resp)>& condition,
-                                                                                   const fb::model::timespan&                                   timeout,
-                                                                                   bool                                                         encrypt,
-                                                                                   bool                                                         wrap,
+async::task<std::shared_ptr<fb::protocol::header>> bot<BotType>::request_by_opcode(uint8_t                                                                           response_opcode,
+                                                                                   const fb::protocol::header&                                                       protocol,
+                                                                                   const std::function<bool(const fb::protocol::header& resp)>&                      condition,
+                                                                                   const fb::model::timespan&                                                        timeout,
+                                                                                   bool                                                                              encrypt,
+                                                                                   bool                                                                              wrap,
                                                                                    std::function<std::shared_ptr<fb::protocol::header>(const fb::protocol::header&)> clone)
 {
     co_return co_await this->request_by_opcode(this->shared_from_this_as<BotType>(), response_opcode, &protocol, condition, timeout, encrypt, wrap, std::move(clone));

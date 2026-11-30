@@ -22,7 +22,6 @@ public:
         _exc_type(type)
     { }
 
-public:
     uint8_t type() const
     {
         return this->_exc_type;

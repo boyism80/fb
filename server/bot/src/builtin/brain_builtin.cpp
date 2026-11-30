@@ -888,7 +888,9 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
                 jump.item = lua->tostring(-1);
             lua_getfield(L, -3, "via");
             auto via          = lua_isstring(L, -1) ? lua->tostring(-1) : std::string{};
-            jump.teleport.via = via == "CARDINAL" ? atlas::VIA::CARDINAL : via == "REVIVE" ? atlas::VIA::REVIVE : via == "RANDOM" ? atlas::VIA::RANDOM : atlas::VIA::FIXED;
+            jump.teleport.via = via == "CARDINAL" ? atlas::VIA::CARDINAL : via == "REVIVE" ? atlas::VIA::REVIVE
+                                                                       : via == "RANDOM"   ? atlas::VIA::RANDOM
+                                                                                           : atlas::VIA::FIXED;
             lua_getfield(L, -4, "cost");
             jump.teleport.cost = static_cast<uint32_t>(lua_tointeger(L, -1));
             lua_pop(L, 4);
@@ -1509,8 +1511,8 @@ int builtin::brain::builtin_loot(lua_State* L)
             constexpr auto ITEM    = game_resp::item_update<fb::protocol::CLIENT_VERSION::v550>::opcode;
             constexpr auto MESSAGE = game_resp::message::opcode;
             auto           money   = bot->money();
-            auto refusal = std::unordered_set<std::string>{fb::model::const_value::string::MESSAGE_ITEM_FULL, fb::model::const_value::string::MESSAGE_ITEM_DEATH_PENALTY_WARMTH};
-            constexpr auto SYNCED = game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode;
+            auto           refusal = std::unordered_set<std::string>{fb::model::const_value::string::MESSAGE_ITEM_FULL, fb::model::const_value::string::MESSAGE_ITEM_DEATH_PENALTY_WARMTH};
+            constexpr auto SYNCED  = game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode;
             bot->send(*bot->make<game_reqs::loot>(true));
             auto answer = co_await bot->first_of(
                 {ITEM, game_resp::update<fb::protocol::CLIENT_VERSION::v550>::opcode, MESSAGE, SYNCED},
@@ -1661,7 +1663,10 @@ std::string builtin::brain::text(std::string_view value)
     while (index < value.size())
     {
         auto lead   = static_cast<unsigned char>(value[index]);
-        auto length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xE ? 3 : (lead >> 3) == 0x1E ? 4 : 0;
+        auto length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2
+                                    : (lead >> 4) == 0xE   ? 3
+                                    : (lead >> 3) == 0x1E  ? 4
+                                                           : 0;
         if (length == 0 || index + length > value.size())
             return fb::utf8(value);
 
@@ -3303,7 +3308,9 @@ int builtin::brain::builtin_face(lua_State* L)
     auto here       = bot->position();
     auto dx         = static_cast<int>(lua_tointeger(L, 3)) - static_cast<int>(here.x);
     auto dy         = static_cast<int>(lua_tointeger(L, 4)) - static_cast<int>(here.y);
-    auto direction  = dx < 0 ? DIRECTION::LEFT : dx > 0 ? DIRECTION::RIGHT : dy < 0 ? DIRECTION::TOP : DIRECTION::BOTTOM;
+    auto direction  = dx < 0 ? DIRECTION::LEFT : dx > 0 ? DIRECTION::RIGHT
+                                             : dy < 0   ? DIRECTION::TOP
+                                                        : DIRECTION::BOTTOM;
     if (bot->direction() != direction)
     {
         bot->send(*bot->make<game_reqs::direction>(direction));

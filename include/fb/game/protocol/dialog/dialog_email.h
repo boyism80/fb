@@ -28,7 +28,6 @@ public:
     FB_PROTOCOL_VERSION_TAGS(V);
     using appearance_ptr = std::unique_ptr<fb::game::appearance>;
 
-public:
     const appearance_ptr appearance;
     const std::string    message;
     const std::string    str1;
@@ -37,14 +36,12 @@ public:
     const bool           button_next;
     const uint32_t       oid;
 
-public:
     // clang-format off
     dialog_email(const fb::model::object& obj, std::string_view message, std::string_view str1, std::string_view str2, bool button_prev = false, bool button_next = false, uint32_t oid = 0xFFFFFFFD);
     dialog_email(const fb::game::object& object, std::string_view message, std::string_view str1, std::string_view str2, bool button_prev = false, bool button_next = false, uint32_t oid = 0xFFFFFFFD);
     dialog_email(appearance_ptr&& appearance, std::string_view message, std::string_view str1, std::string_view str2, bool button_prev = false, bool button_next = false, uint32_t oid = 0xFFFFFFFD);
     // clang-format on
 
-public:
     void serialize(fb::stream_writer<big_endian>& writer) const;
 };
 
@@ -61,7 +58,6 @@ public:
     static constexpr uint8_t                     opcode = 0x30;
     static constexpr fb::game::dialog::list_type type   = fb::game::dialog::list_type::EMAIL;
 
-public:
     uint8_t     type_echo = 0;
     uint32_t    oid       = 0;
     std::string message;
@@ -70,10 +66,8 @@ public:
     bool        button_prev = false;
     bool        button_next = false;
 
-public:
     dialog_email() = default;
 
-public:
     void deserialize(fb::stream_reader<big_endian>& reader);
 };
 #endif

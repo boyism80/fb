@@ -24,7 +24,6 @@ class game_bot_controller : public bot_controller<game_bot>
 public:
     using bot_type = game_bot;
 
-public:
     struct transfer_context
     {
         using promise_type = async::task_completion_source<std::shared_ptr<game_bot>>;
@@ -113,7 +112,6 @@ public:
     virtual ~game_bot_controller() = default;
     virtual void initialize()      = 0;
 
-public:
     virtual async::task<void> on_bot_connected(game_bot& bot) override = 0;
     virtual async::task<void> on_bot_disconnected(game_bot& bot) override;
 
@@ -212,7 +210,6 @@ private:
         co_return;
     }
 
-private:
     template <fb::protocol::CLIENT_VERSION V>
     async::task<void> on_item_update(game_bot& bot, const game_resp::item_update<V>& response);
     async::task<void> on_item_remove(game_bot& bot, const game_resp::item_remove& response);

@@ -23,7 +23,6 @@ public:
     static constexpr uint8_t opcode = 0x17;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifdef BOT
     uint8_t     index;
     uint8_t     type;
@@ -34,14 +33,12 @@ public:
     const uint8_t         index;
 #endif
 
-public:
 #ifndef BOT
     spell_update(const fb::game::life& me, uint8_t index);
 #else
     spell_update() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

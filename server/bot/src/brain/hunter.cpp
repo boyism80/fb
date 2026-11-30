@@ -42,7 +42,9 @@ async::task<brain::event> brain::engage(std::shared_ptr<game_bot> bot, uint32_t 
     auto face = [&bot, &here, &target]() {
         auto dx        = target.x - here.x;
         auto dy        = target.y - here.y;
-        auto direction = dx < 0 ? DIRECTION::LEFT : dx > 0 ? DIRECTION::RIGHT : dy < 0 ? DIRECTION::TOP : DIRECTION::BOTTOM;
+        auto direction = dx < 0 ? DIRECTION::LEFT : dx > 0 ? DIRECTION::RIGHT
+                                                : dy < 0   ? DIRECTION::TOP
+                                                           : DIRECTION::BOTTOM;
         if (bot->direction() != direction)
         {
             bot->send(*bot->make<game_reqs::direction>(direction));
@@ -169,7 +171,8 @@ async::task<brain::event> brain::engage(std::shared_ptr<game_bot> bot, uint32_t 
     }
     catch (const std::exception&)
     {
-        failure = bot->aborted() ? "TRANSFERRED" : this->active(bot->id) ? "TIMEOUT" : "INTERRUPTED";
+        failure = bot->aborted() ? "TRANSFERRED" : this->active(bot->id) ? "TIMEOUT"
+                                                                         : "INTERRUPTED";
     }
     if (failure.empty() == false)
         co_return event{failure, map, here};

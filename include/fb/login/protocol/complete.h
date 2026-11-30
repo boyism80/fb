@@ -24,7 +24,6 @@ public:
     static constexpr uint8_t opcode = 0x04;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     uint8_t hair;
     uint8_t gender;
@@ -39,14 +38,12 @@ public:
     const uint8_t face = 0;
 #endif
 
-public:
 #ifndef BOT
     complete() = default;
 #else
     complete(uint8_t hair, uint8_t gender, uint8_t nation, uint8_t divine_beast, uint8_t face = 0);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

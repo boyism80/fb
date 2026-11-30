@@ -149,7 +149,6 @@ private:
             this->super::erase(evicted.value());
     }
 
-private:
     // Const lookups run under the owner's shared lock, so concurrent readers reorder the list under this mutex.
     mutable std::mutex          _lru_mutex;
     mutable std::list<HashType> _lru_list; ///< LRU list to track access order

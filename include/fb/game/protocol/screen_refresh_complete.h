@@ -12,10 +12,8 @@ class screen_refresh_complete : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x22;
 
-public:
     screen_refresh_complete() = default;
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

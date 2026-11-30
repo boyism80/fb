@@ -15,7 +15,6 @@ class weapon : public equipment
 public:
     LUA_PROTOTYPE
 
-public:
     enum class types : uint8_t
     {
         NORMAL,
@@ -29,17 +28,14 @@ private:
     std::optional<std::string> _custom_name;
 
 public:
-    // clang-format off
     weapon(fb::game::server& server, const fb::model::weapon& model, const initial_params& params = {});
     weapon(const fb::game::weapon& right);
     ~weapon();
-    // clang-format on
 
 protected:
     std::string mid_message() const override final;
 
 public:
-    // clang-format off
     const fb::model::weapon&          model() const override;
     const std::string&                name() const override final;
     std::string                       inven_name() const override;
@@ -47,7 +43,6 @@ public:
     const std::optional<std::string>& custom_name() const;
     void                              custom_name(const std::optional<std::string>& name) override;
     fb::protocol::internal::Item      to_protocol(EQUIPMENT_PARTS parts = EQUIPMENT_PARTS::UNKNOWN) const override;
-    // clang-format on
 };
 
 } // namespace fb::game

@@ -15,7 +15,6 @@ public:
     set_datetime& operator= (const set_datetime&) = delete;
     set_datetime& operator= (set_datetime&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::SetDateTime& message) override;
 };
 

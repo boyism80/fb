@@ -18,7 +18,6 @@ class bulletin_mail : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x31;
 
-public:
 #ifndef BOT
     const Mail&              mail;
     const MAIL_BUTTON_ENABLE flag;
@@ -32,14 +31,12 @@ public:
     std::string        contents;
 #endif
 
-public:
 #ifndef BOT
     bulletin_mail(const Mail& mail, MAIL_BUTTON_ENABLE flag);
 #else
     bulletin_mail() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

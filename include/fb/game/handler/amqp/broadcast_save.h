@@ -15,7 +15,6 @@ public:
     broadcast_save& operator= (const broadcast_save&) = delete;
     broadcast_save& operator= (broadcast_save&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::BroadcastSave& message) override;
 };
 

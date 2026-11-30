@@ -29,7 +29,6 @@ public:
             throw stale_access();
     }
 
-public:
     template <typename U>
     requires std::convertible_to<T*, U*>
     operator self<U> () const

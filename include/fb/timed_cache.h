@@ -36,7 +36,6 @@ private:
         std::vector<fetch_waiter> waiters;
     };
 
-private:
     fb::async_executor&            _executor;
     const clock::duration          _ttl;
     std::mutex                     _mutex;
@@ -51,7 +50,6 @@ public:
     timed_cache(const timed_cache&)             = delete;
     timed_cache& operator= (const timed_cache&) = delete;
 
-public:
     async::task<value_ptr> get(const Key& key, fetcher fetch)
     {
         auto thread = this->_executor.threads.current();

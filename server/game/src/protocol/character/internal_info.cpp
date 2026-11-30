@@ -70,7 +70,8 @@ void internal_info<V>::serialize_header(fb::stream_writer<big_endian>& writer) c
             if (guard.has_value() && guard->value() != nullptr)
             {
                 auto& group = guard->value();
-                sstream << _TEXT(MESSAGE_GROUP_MEMBERS_HEADER) << std::endl << "  * " << group->master() << std::endl;
+                sstream << _TEXT(MESSAGE_GROUP_MEMBERS_HEADER) << std::endl
+                        << "  * " << group->master() << std::endl;
                 auto master_name = group->master();
                 for (auto& member : group->members())
                 {

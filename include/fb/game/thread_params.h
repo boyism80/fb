@@ -35,7 +35,6 @@ public:
     character_container                 characters;
     std::shared_ptr<const map_snapshot> map_view = std::make_shared<map_snapshot>();
 
-public:
     thread_params(server& server);
 
     void add_map(const std::shared_ptr<map>& map);

@@ -98,13 +98,11 @@ public:
     bool                interruptible() const;
     bool                aborted() const;
 
-public:
     virtual fb::thread* thread() const;
     void                pin_thread(fb::thread* t);
     fb::thread*         pinned_thread() const;
     fb::async_executor& executor() const;
 
-public:
     const client_profile&        profile() const;
     void                         profile(const client_profile& value);
     fb::protocol::CLIENT_VERSION client_version() const;
@@ -268,7 +266,6 @@ public:
         }
     };
 
-public:
     bot_controller<BotType>& controller;
 
 protected:

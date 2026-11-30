@@ -16,7 +16,6 @@ class holyday_screen : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x5A;
 
-public:
 #ifndef BOT
     const uint8_t   screen;
     const uint8_t   hair;
@@ -29,14 +28,12 @@ public:
     point8_t  position;
 #endif
 
-public:
 #ifndef BOT
     holyday_screen(uint8_t screen, uint8_t hair, DIRECTION direction, const point8_t& position);
 #else
     holyday_screen() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

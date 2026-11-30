@@ -12,7 +12,6 @@ public:
     helmet(const helmet& right);
     ~helmet();
 
-public:
     const fb::model::helmet& model() const override;
 };
 

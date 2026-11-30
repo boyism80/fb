@@ -27,7 +27,6 @@ public:
     static constexpr uint8_t opcode = 0x39;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifdef BOT
     const fb::game::dialog::type type;
     const uint32_t               oid;
@@ -50,7 +49,6 @@ public:
     std::string            ext; // S2C echo blob (MENU/INPUT only)
 #endif
 
-public:
 #ifndef BOT
     dialog() = default;
 #else
@@ -59,7 +57,6 @@ public:
     // clang-format on
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -74,7 +71,6 @@ public:
     static constexpr uint8_t opcode = 0x39;
     FB_PROTOCOL_VERSION_TAGS(CLIENT_VERSION::v651);
 
-public:
 #ifdef BOT
     const fb::game::dialog::type type;
     const uint32_t               oid;
@@ -101,7 +97,6 @@ public:
     uint8_t                count = 0; // BUY only: quantity from client prompt
 #endif
 
-public:
 #ifndef BOT
     dialog() = default;
 #else
@@ -110,7 +105,6 @@ public:
     // clang-format on
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -125,7 +119,6 @@ public:
     static constexpr uint8_t opcode = 0x3A;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifdef BOT
     const fb::game::dialog::list_type type;
     const uint32_t                    oid;
@@ -144,7 +137,6 @@ public:
     DIALOG_RESULT               button = DIALOG_RESULT::QUIT;
 #endif
 
-public:
 #ifndef BOT
     dialog_list() = default;
 #else
@@ -153,7 +145,6 @@ public:
     // clang-format on
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -176,14 +167,12 @@ public:
     FB_PROTOCOL_VERSION_TAGS(V);
     using appearance_ptr = std::unique_ptr<fb::game::appearance>;
 
-public:
     const appearance_ptr             appearance;
     const std::optional<std::string> message; // nullopt → subtype 1 (no text)
     const bool                       button_prev;
     const bool                       button_next;
     const uint32_t                   oid;
 
-public:
     // clang-format off
     dialog(std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid = 0xFFFFFFFD);
     dialog(const fb::model::object& object, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid = 0xFFFFFFFD);
@@ -191,7 +180,6 @@ public:
     dialog(appearance_ptr&& appearance, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid = 0xFFFFFFFD);
     // clang-format on
 
-public:
     void serialize(fb::stream_writer<big_endian>& writer) const;
 };
 
@@ -207,7 +195,6 @@ class dialog : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x30;
 
-public:
     uint16_t                   look;
     uint8_t                    color;
     std::optional<std::string> message;
@@ -216,10 +203,8 @@ public:
     uint8_t                    type_echo;
     uint32_t                   oid;
 
-public:
     dialog() = default;
 
-public:
     void deserialize(fb::stream_reader<big_endian>& reader);
 };
 #endif

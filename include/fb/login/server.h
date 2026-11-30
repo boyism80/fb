@@ -47,7 +47,6 @@ public:
     fb::log_collector log;
     fb::meta_dat_file meta;
 
-public:
     server(boost::asio::io_context& io_context, uint16_t port);
     server(const server&) = delete;
     server(server&&)      = delete;
@@ -64,7 +63,6 @@ protected:
     [[nodiscard]] async::task<bool> on_connected(fb::socket<fb::login::session>& socket) override final;
     [[nodiscard]] async::task<bool> on_disconnected(fb::socket<fb::login::session>& socket) override final;
 
-protected:
     fb::protocol::internal::Service service() const override final
     {
         return fb::protocol::internal::Service::Login;

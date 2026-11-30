@@ -27,13 +27,11 @@ public:
     kv_container()  = default;
     ~kv_container() = default;
 
-public:
     bool contains(const K& k) const
     {
         return this->_pairs.find(k) != this->_pairs.cend();
     }
 
-public:
     std::shared_ptr<V> find(const K& k) const
     {
         auto i = this->_pairs.find(k);
@@ -43,7 +41,6 @@ public:
         return i->second;
     }
 
-public:
     void push(K key, std::shared_ptr<V> value)
     {
         this->_ptrs.push_back(value);
@@ -61,13 +58,11 @@ public:
         this->_ptrs.erase(std::remove(this->_ptrs.begin(), this->_ptrs.end(), ptr), this->_ptrs.end());
     }
 
-public:
     uint32_t size() const
     {
         return static_cast<uint32_t>(this->_pairs.size());
     }
 
-public:
     std::shared_ptr<V> operator[] (const K& k)
     {
         auto found = this->find(k);
@@ -90,25 +85,21 @@ public:
         return found;
     }
 
-public:
     iterator begin()
     {
         return this->_pairs.begin();
     }
 
-public:
     iterator end()
     {
         return this->_pairs.end();
     }
 
-public:
     const const_iterator begin() const
     {
         return this->_pairs.begin();
     }
 
-public:
     const const_iterator end() const
     {
         return this->_pairs.end();
@@ -125,7 +116,6 @@ public:
     class iterator;
     class const_iterator;
 
-public:
     using super::size;
 
 protected:
@@ -137,7 +127,6 @@ public:
         super::push_back(std::unique_ptr<T>(value));
     }
 
-public:
     T* find(uint32_t i) const
     {
         if (i > super::size() - 1)
@@ -146,7 +135,6 @@ public:
         return &super::at(i);
     }
 
-public:
     T& operator[] (uint32_t i) const
     {
         auto found = this->find(i);
@@ -156,7 +144,6 @@ public:
         return *found;
     }
 
-public:
     iterator             begin();
     iterator             end();
     const const_iterator begin() const;
@@ -175,7 +162,6 @@ public:
     { }
     ~iterator() = default;
 
-public:
     T& operator* ()
     {
         return std::vector<std::unique_ptr<T>>::iterator::operator* ();
@@ -194,7 +180,6 @@ public:
     { }
     ~const_iterator() = default;
 
-public:
     const T& operator* () const
     {
         return std::vector<std::unique_ptr<T>>::const_iterator::operator* ();

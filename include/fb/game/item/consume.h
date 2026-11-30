@@ -8,16 +8,11 @@ namespace fb::game {
 class consume : public item
 {
 public:
-    // clang-format off
     consume(fb::game::server& server, const fb::model::consume& model, const initial_params& params = {});
     consume(const consume& right);
     ~consume();
-    // clang-format on
 
-public:
-    const fb::model::consume& model() const override;
-
-public:
+    const fb::model::consume&       model() const override;
     [[nodiscard]] async::task<bool> active() override;
 };
 

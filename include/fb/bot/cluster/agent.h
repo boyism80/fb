@@ -30,7 +30,6 @@ public:
 private:
     struct child;
 
-private:
     boost::asio::io_context& _context;
     options                  _options;
     std::shared_ptr<channel> _channel;

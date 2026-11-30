@@ -17,7 +17,6 @@ public:
     reload_tables& operator= (const reload_tables&) = delete;
     reload_tables& operator= (reload_tables&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::ReloadTables& message) override;
 };
 

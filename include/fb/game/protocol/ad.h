@@ -16,7 +16,6 @@ class ad : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x5B;
 
-public:
 #ifndef BOT
     const uint32_t    width;
     const uint32_t    height;
@@ -29,14 +28,12 @@ public:
     uint8_t     time;
 #endif
 
-public:
 #ifndef BOT
     ad(uint32_t width, uint32_t height, std::string url, uint8_t time);
 #else
     ad() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

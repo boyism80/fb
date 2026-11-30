@@ -19,14 +19,12 @@ class hide : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x0E;
 
-public:
 #ifndef BOT
     const uint32_t oid;
 #else
     uint32_t oid;
 #endif
 
-public:
 #ifndef BOT
     hide(const fb::game::object& object);
     hide(uint32_t oid);
@@ -34,7 +32,6 @@ public:
     hide() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

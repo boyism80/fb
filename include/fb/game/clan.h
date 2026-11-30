@@ -27,7 +27,6 @@ class clan : public lua::luable
 public:
     LUA_PROTOTYPE
 
-public:
     class container;
 
 private:
@@ -36,7 +35,6 @@ private:
     using member_map      = std::unordered_map<std::string, clan_member>;
     using character_map   = std::unordered_map<uint32_t, character_ref>;
 
-private:
     server&                      _server;
     uint32_t                     _id;
     std::string                  _name;
@@ -56,7 +54,6 @@ public:
     ~clan() = default;
     // clang-format on
 
-public:
     // clang-format off
     void                                update(std::string_view name, const std::optional<std::string>& title, const member_map& members, uint64_t revision);
     void                                reload(const clan& fresh);
@@ -97,14 +94,14 @@ public:
 
 class clan::container : public lazy_container<clan>
 {
-protected:
-    async::task<entity_ptr> fetch(uint32_t id) override;
+public:
+    explicit container(server& server);
 
 private:
     async::task<void> reload(uint32_t id);
 
-public:
-    explicit container(server& server);
+protected:
+    async::task<entity_ptr> fetch(uint32_t id) override;
 
 public:
     // clang-format off

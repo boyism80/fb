@@ -25,7 +25,6 @@ public:
     static constexpr uint8_t opcode = 0x17;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     bool    all;
     uint8_t index;
@@ -34,14 +33,12 @@ public:
     const uint8_t index;
 #endif
 
-public:
 #ifndef BOT
     item_throws() = default;
 #else
     item_throws(const bool all, const uint8_t index);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -58,7 +55,6 @@ class item_throws : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x16;
 
-public:
 #ifndef BOT
     const fb::game::character&       ch;
     const fb::game::item&            item;
@@ -74,14 +70,12 @@ public:
     uint16_t to_y;
 #endif
 
-public:
 #ifndef BOT
     item_throws(const fb::game::character& ch, const fb::game::item& item, const fb::model::point<uint16_t>& to);
 #else
     item_throws() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

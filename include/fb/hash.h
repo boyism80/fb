@@ -31,7 +31,6 @@ public:
     hash(hash&&)      = default;
     ~hash()           = default;
 
-public:
     uint32_t mod(uint32_t k) const
     {
         return k % SHARD_MODULAR_SIZE;
@@ -48,7 +47,6 @@ public:
         return mod(k);
     }
 
-public:
     T* operator[] (uint32_t hash) const
     {
         return this->_data.at(this->mod(hash)).get();

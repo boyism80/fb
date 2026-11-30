@@ -37,7 +37,6 @@ public:
     fb::model::point<uint16_t> position;
 #endif
 
-public:
 #ifndef BOT
     spell_cast() = default;
 #else
@@ -46,7 +45,6 @@ public:
     // clang-format on
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

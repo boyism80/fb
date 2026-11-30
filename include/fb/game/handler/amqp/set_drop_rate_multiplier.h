@@ -17,7 +17,6 @@ public:
     set_drop_rate_multiplier& operator= (const set_drop_rate_multiplier&) = delete;
     set_drop_rate_multiplier& operator= (set_drop_rate_multiplier&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::SetDropRateMultiplier& message) override;
 };
 

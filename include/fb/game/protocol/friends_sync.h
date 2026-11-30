@@ -20,7 +20,6 @@ class friends_sync : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x6A;
 
-public:
 #ifndef BOT
     /** 0 = disable sync, non-zero = enable sync (client sends friends list to server). */
     const uint8_t enabled;
@@ -28,14 +27,12 @@ public:
     uint8_t enabled;
 #endif
 
-public:
 #ifndef BOT
     explicit friends_sync(uint8_t enabled);
 #else
     friends_sync() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

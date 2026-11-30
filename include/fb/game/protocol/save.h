@@ -15,10 +15,8 @@ class save : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x21;
 
-public:
     save() = default;
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

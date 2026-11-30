@@ -18,7 +18,6 @@ public:
     static constexpr uint8_t opcode = 0x3F;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT // server only
     uint16_t value;
     uint16_t before;
@@ -29,14 +28,12 @@ public:
     const uint16_t after;
 #endif
 
-public:
 #ifndef BOT
     map_world() = default;
 #else
     map_world(uint16_t value, uint16_t before, uint16_t after);
 #endif
 
-public:
 #ifdef BOT // bot only
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else // server only

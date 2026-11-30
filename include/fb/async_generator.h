@@ -373,7 +373,6 @@ public:
         }
     };
 
-public:
     [[nodiscard]] async::task<bool> next()
     {
         if (this->_coro == nullptr)

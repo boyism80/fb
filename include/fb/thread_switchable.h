@@ -26,7 +26,6 @@ protected:
 public:
     virtual ~thread_switchable() = default;
 
-public:
     virtual fb::thread* thread() const = 0;
     virtual void        assert_thread() const;
     virtual bool        matched_thread() const;

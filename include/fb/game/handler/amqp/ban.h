@@ -15,7 +15,6 @@ public:
     ban& operator= (const ban&) = delete;
     ban& operator= (ban&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::Ban& message) override;
 };
 

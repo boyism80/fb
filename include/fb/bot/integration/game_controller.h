@@ -31,7 +31,6 @@ private:
     using super    = fb::bot::game_bot_controller;
     using bot_type = game_bot;
 
-private:
     std::vector<std::unique_ptr<bot_integration_test>> _test_instances;
 
     std::deque<bot_integration_test*> _parallel_queue;

@@ -111,7 +111,6 @@ private:
         Json::Value                         timeline{Json::arrayValue};
     };
 
-private:
     boost::asio::io_context&              _context;
     options                               _options;
     std::map<uint32_t, agent_entry>       _agents;

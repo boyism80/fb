@@ -39,7 +39,6 @@ public:
         return this->_iv.get();
     }
 
-public:
     uint32_t encrypt(fb::stream& data, uint32_t offset, uint32_t size);
     uint32_t encrypt(fb::stream& data);
     uint32_t decrypt(fb::stream& data, uint32_t offset, uint32_t size);
@@ -49,10 +48,8 @@ public:
     uint32_t unwrap(fb::stream& data, uint32_t offset) const;
     uint32_t unwrap(fb::stream& data) const;
 
-public:
     encryption& operator= (const encryption&);
 
-public:
     static encryption generate();
     static bool       validate(uint8_t type, const uint8_t* key, uint8_t ksize);
 };

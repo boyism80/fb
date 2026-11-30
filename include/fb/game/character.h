@@ -91,7 +91,6 @@ class character : public life
 public:
     using object::map;
 
-public:
     class container;
 
 private:
@@ -112,9 +111,47 @@ public:
 
     static constexpr size_t MAX_TITLE_LENGTH = 32;
 
-public:
     struct listener_t;
-    struct initial_params;
+
+    struct initial_params : fb::game::life::initial_params
+    {
+    public:
+        std::shared_ptr<fb::socket<character>>  socket;
+        uint32_t                                id    = 0;
+        uint32_t                                world = 0;
+        std::string                             name;
+        std::optional<uint32_t>                 birthday         = std::nullopt;
+        fb::model::datetime                     created_date     = fb::model::datetime::utc_now();
+        fb::model::datetime                     updated_date     = fb::model::datetime::utc_now();
+        std::optional<fb::model::datetime>      first_login_date = std::nullopt;
+        ROLE                                    role             = ROLE::USER;
+        CLASS                                   class_type       = CLASS::NONE;
+        uint8_t                                 promotion        = 0;
+        uint16_t                                color            = 0;
+        DIRECTION                               direction        = DIRECTION::BOTTOM;
+        uint16_t                                hair             = 0;
+        uint8_t                                 face             = 0;
+        uint16_t                                ridable_id       = 1;
+        uint64_t                                money            = 0;
+        GENDER                                  gender           = GENDER::MALE;
+        uint8_t                                 level            = 1;
+        uint64_t                                exp              = 0;
+        STATE                                   state            = STATE::NORMAL;
+        std::string                             title;
+        std::optional<uint8_t>                  armor_color         = std::nullopt;
+        std::optional<uint8_t>                  weapon_color        = std::nullopt;
+        std::optional<uint8_t>                  shield_color        = std::nullopt;
+        std::optional<character_appearance<>>   mimicry             = std::nullopt;
+        NATION                                  nation              = NATION::GOGURYEO;
+        DIVINE_BEAST                            divine_beast        = DIVINE_BEAST::AZURE_DRAGON;
+        bool                                    super_hide          = false;
+        int16_t                                 reputation          = 0;
+        uint16_t                                evaluation          = 0;
+        uint32_t                                evaluation_playtime = 0;
+        std::map<uint32_t, fb::model::datetime> evaluated_targets;
+        fb::protocol::CLIENT_VERSION            client_version = fb::protocol::CLIENT_VERSION::v550;
+        fb::protocol::CLIENT_UI_MODE            ui_mode        = fb::protocol::CLIENT_UI_MODE::OLD;
+    };
 
     /**
      * Ping state for keepalive: last ping time, token, and whether pong was received.
@@ -138,6 +175,9 @@ public:
     public:
         explicit clan(character& owner);
 
+    private:
+        [[nodiscard]] async::task<std::optional<bool>> transfer_money(uint32_t clan_id, int64_t clan_delta, int64_t money_delta);
+
     public:
         // clang-format off
         const std::optional<uint32_t>&                 id() const;
@@ -152,9 +192,6 @@ public:
         [[nodiscard]] async::task<bool>                map(std::shared_ptr<fb::game::map> map, std::optional<fb::model::point16_t> position, map_options options, uint32_t clan_id, uint64_t money, uint64_t clan_money);
         async::task<void>                              settle_fee(uint64_t request_id);
         // clang-format on
-
-    private:
-        [[nodiscard]] async::task<std::optional<bool>> transfer_money(uint32_t clan_id, int64_t clan_delta, int64_t money_delta);
     };
 
     class marriage
@@ -170,6 +207,10 @@ public:
     public:
         explicit marriage(character& owner);
 
+    private:
+        std::optional<std::string>                                          refusal(const character& target) const;
+        async::task<std::array<std::shared_ptr<fb::async_shared_mutex>, 2>> lock(character& spouse);
+
     public:
         // clang-format off
         const std::optional<uint32_t>&                        spouse_id() const;
@@ -180,10 +221,6 @@ public:
         [[nodiscard]] async::task<std::optional<std::string>> divorce();
         void                                                  restore(const fb::protocol::internal::Marriage& row);
         // clang-format on
-
-    private:
-        std::optional<std::string>                                          refusal(const character& target) const;
-        async::task<std::array<std::shared_ptr<fb::async_shared_mutex>, 2>> lock(character& spouse);
     };
 
     class friends
@@ -197,7 +234,6 @@ public:
     public:
         explicit friends(character& owner);
 
-    public:
         // clang-format off
         const std::vector<friend_entry>& entries() const;
         void                             load(std::vector<friend_entry> value, uint64_t revision);
@@ -220,7 +256,6 @@ public:
     public:
         explicit group(character& owner);
 
-    public:
         // clang-format off
         const std::optional<uint64_t>&  id() const;
         bool                            enter(fb::game::group& group);
@@ -280,6 +315,9 @@ public:
     public:
         explicit home(character& owner);
 
+    private:
+        void disconnect();
+
     public:
         // clang-format off
         const std::optional<spot>&      pinned() const;
@@ -290,9 +328,6 @@ public:
         void                            to_protocol(fb::protocol::internal::Character& dto) const;
         [[nodiscard]] async::task<bool> recall();
         // clang-format on
-
-    private:
-        void disconnect();
     };
 
     class options
@@ -412,48 +447,6 @@ public:
     character_stat                                stat;
     const std::shared_ptr<fb::async_shared_mutex> save_lock = std::make_shared<fb::async_shared_mutex>();
 
-public:
-    struct initial_params : fb::game::life::initial_params
-    {
-    public:
-        std::shared_ptr<fb::socket<character>>  socket;
-        uint32_t                                id    = 0;
-        uint32_t                                world = 0;
-        std::string                             name;
-        std::optional<uint32_t>                 birthday         = std::nullopt;
-        fb::model::datetime                     created_date     = fb::model::datetime::utc_now();
-        fb::model::datetime                     updated_date     = fb::model::datetime::utc_now();
-        std::optional<fb::model::datetime>      first_login_date = std::nullopt;
-        ROLE                                    role             = ROLE::USER;
-        CLASS                                   class_type       = CLASS::NONE;
-        uint8_t                                 promotion        = 0;
-        uint16_t                                color            = 0;
-        DIRECTION                               direction        = DIRECTION::BOTTOM;
-        uint16_t                                hair             = 0;
-        uint8_t                                 face             = 0;
-        uint16_t                                ridable_id       = 1;
-        uint64_t                                money            = 0;
-        GENDER                                  gender           = GENDER::MALE;
-        uint8_t                                 level            = 1;
-        uint64_t                                exp              = 0;
-        STATE                                   state            = STATE::NORMAL;
-        std::string                             title;
-        std::optional<uint8_t>                  armor_color         = std::nullopt;
-        std::optional<uint8_t>                  weapon_color        = std::nullopt;
-        std::optional<uint8_t>                  shield_color        = std::nullopt;
-        std::optional<character_appearance<>>   mimicry             = std::nullopt;
-        NATION                                  nation              = NATION::GOGURYEO;
-        DIVINE_BEAST                            divine_beast        = DIVINE_BEAST::AZURE_DRAGON;
-        bool                                    super_hide          = false;
-        int16_t                                 reputation          = 0;
-        uint16_t                                evaluation          = 0;
-        uint32_t                                evaluation_playtime = 0;
-        std::map<uint32_t, fb::model::datetime> evaluated_targets;
-        fb::protocol::CLIENT_VERSION            client_version = fb::protocol::CLIENT_VERSION::v550;
-        fb::protocol::CLIENT_UI_MODE            ui_mode        = fb::protocol::CLIENT_UI_MODE::OLD;
-    };
-
-public:
     character(fb::game::server& server, const initial_params& params);
     ~character();
 
@@ -479,6 +472,7 @@ private:
     async::task<void>               reward_kill(uint32_t id, const mob_vector& mobs) override;
     void                            enqueue_death_warp();
     [[nodiscard]] async::task<void> ride(mob& horse, uint16_t ridable_id = 1);
+    void                            restrict_super_hide();
     // clang-format on
 
 protected:
@@ -531,7 +525,6 @@ public:
     bool                                     portrait() const override;
     // clang-format on
 
-public:
     // clang-format off
     bool                                                      inited() const;
     bool                                                      loaded() const;
@@ -641,9 +634,6 @@ public:
     std::shared_ptr<fb::socket<character>>                    socket_ptr() const;
     ping_state_t&                                             ping_state();
     // clang-format on
-
-private:
-    void restrict_super_hide();
 };
 
 class character::container
@@ -658,7 +648,6 @@ private:
     using character_async_function_t = std::function<async::task<void>(character_ptr_t&)>;
     using character_function_t_miss  = std::function<void(std::string_view name)>;
 
-private:
     mutable std::shared_mutex                        _mutex;
     std::unordered_map<uint32_t, character_ptr_t>    _from_uid;
     std::unordered_map<std::string, character_ptr_t> _from_name;
@@ -667,6 +656,11 @@ private:
 public:
     container(fb::game::server& server);
     ~container() = default;
+
+private:
+    character_ptr_t  find(uint32_t uid) const;
+    character_ptr_t  find(std::string_view name) const;
+    character_refs_t snapshot(character_predicate_t predict = nullptr) const;
 
 public:
     // clang-format off
@@ -698,15 +692,9 @@ public:
     async::task<void>       kick_banned(std::string name, std::string reason, std::optional<std::string> expire_date);
     // clang-format on
 
-public:
     fb::actor::ref<character>        address(uint32_t uid) const;
     fb::actor::ref<character>        address(std::string_view name) const;
     static fb::actor::ref<character> address(const character_ptr_t& ch);
-
-private:
-    character_ptr_t  find(uint32_t uid) const;
-    character_ptr_t  find(std::string_view name) const;
-    character_refs_t snapshot(character_predicate_t predict = nullptr) const;
 };
 
 struct character::listener_t : public virtual life::listener_t, public virtual fb::game::dialog::listener_t, public virtual trade::listener_t, public virtual equipment::listener_t

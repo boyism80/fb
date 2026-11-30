@@ -17,7 +17,6 @@ class message : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x0A;
 
-public:
 #ifdef BOT
     std::string  text;
     MESSAGE_TYPE type;
@@ -26,14 +25,12 @@ public:
     const MESSAGE_TYPE type;
 #endif
 
-public:
 #ifdef BOT
     message() = default;
 #else
     message(std::string_view text, MESSAGE_TYPE type);
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

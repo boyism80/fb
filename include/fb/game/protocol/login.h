@@ -37,7 +37,6 @@ public:
     static constexpr bool    decrypt = false;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
     struct transfer_param
     {
     public:
@@ -65,7 +64,6 @@ public:
         std::vector<uint8_t>          signed_bytes;
     };
 
-public:
 #ifndef BOT
     fb::protocol::internal::Service from;
 #else
@@ -82,14 +80,12 @@ public:
     std::optional<match_param>    match;
     std::optional<ticket_param>   ticket;
 
-public:
 #ifndef BOT
     login() = default;
 #else
     login(const fb::stream& params);
 #endif
 
-public:
     void serialize(fb::stream_writer<big_endian>& writer) const;
     void deserialize(fb::stream_reader<big_endian>& reader);
 };

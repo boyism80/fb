@@ -44,7 +44,6 @@ public:
 
     static constexpr uint32_t CLOSED_RETENTION_SECONDS = 3600;
 
-public:
     class team;
     class container;
 
@@ -68,7 +67,6 @@ public:
     match(match&&)      = delete;
     ~match()            = default;
 
-public:
     uint64_t                               id() const;
     uint32_t                               type() const;
     uint32_t                               slot() const;
@@ -119,7 +117,6 @@ public:
     team(team&&)      = delete;
     ~team()           = default;
 
-public:
     uint32_t                               id() const;
     fb::actor::ref<character>              leader() const;
     std::vector<fb::actor::ref<character>> members();
@@ -141,7 +138,6 @@ private:
 public:
     explicit container(server& server);
 
-public:
     // clang-format off
     async::task<void> join(character& ch, uint64_t match_id, uint32_t match_type, uint32_t team, uint32_t expected, uint32_t team_count);
     void              leave(character& ch);

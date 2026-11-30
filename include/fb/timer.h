@@ -26,10 +26,8 @@ public:
         repeat = 1,
     };
 
-public:
     friend class fb::thread;
 
-public:
     using handle_callback_type = std::function<async::task<void>(const fb::model::datetime&, std::thread::id)>;
 
 private:
@@ -55,7 +53,6 @@ private:
 public:
     ~timer() = default;
 
-public:
     void cancel()
     {
         this->_canceled.store(true, std::memory_order_release);

@@ -49,7 +49,6 @@ private:
     std::thread             _writer;
     static constexpr size_t _queue_limit = 4096;
 
-private:
     logger(fb::logger::level level, std::string service, std::string name);
 
 public:
@@ -57,7 +56,6 @@ public:
     logger(logger&&)      = delete;
     ~logger();
 
-public:
     logger& operator= (logger&)       = delete;
     logger& operator= (const logger&) = delete;
 
@@ -72,7 +70,6 @@ public:
     static std::string daily_path(std::string_view service);
     static void        flush(std::chrono::milliseconds timeout);
 
-public:
     template <class... Args> static fb::logger& debug(std::string_view fmt, Args&&... args);
     template <class... Args> static fb::logger& debug(fb::console::color color, std::string_view fmt, Args&&... args);
     template <class... Args> static fb::logger& info(std::string_view fmt, Args&&... args);

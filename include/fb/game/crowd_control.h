@@ -26,7 +26,6 @@ public:
     // clang-format on
     ~crowd_control() = default;
 
-public:
     // clang-format off
     CROWD_CONTROL add(CROWD_CONTROL value);
     CROWD_CONTROL remove(CROWD_CONTROL value);

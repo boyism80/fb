@@ -17,7 +17,6 @@ public:
     kick_out& operator= (const kick_out&) = delete;
     kick_out& operator= (kick_out&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::KickOut& message) override;
 };
 

@@ -19,7 +19,6 @@ class trade_money : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x42;
 
-public:
 #ifndef BOT
     const uint32_t money;
     const bool     mine;
@@ -28,14 +27,12 @@ public:
     bool     mine;
 #endif
 
-public:
 #ifndef BOT
     trade_money(uint64_t money, bool mine);
 #else
     trade_money() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

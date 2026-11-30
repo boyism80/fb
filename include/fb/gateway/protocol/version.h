@@ -26,19 +26,16 @@ public:
     static constexpr bool    decrypt = false;
     FB_PROTOCOL_VERSION_TAGS_NAMED(V);
 
-public:
     uint16_t       v              = 0;
     uint8_t        nation         = 0;
     uint16_t       build          = 0;
     CLIENT_VERSION client_version = CLIENT_VERSION::v550;
 
-public:
     version() = default;
 #ifdef BOT
     version(CLIENT_VERSION client_version, uint8_t nation, uint16_t build = 0);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -19,7 +19,6 @@ class id : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x05;
 
-public:
 #ifndef BOT
     const fb::game::character& ch;
 #else
@@ -28,14 +27,12 @@ public:
     uint8_t  cls       = 0;
 #endif
 
-public:
 #ifndef BOT
     id(const fb::game::character& ch);
 #else
     id() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -18,10 +18,8 @@ public:
     static constexpr uint8_t opcode = 0x2D;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
     self_info() = default;
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -36,21 +34,18 @@ public:
     static constexpr uint8_t opcode = 0x2D;
     FB_PROTOCOL_VERSION_TAGS(CLIENT_VERSION::v651);
 
-public:
 #ifndef BOT
     bool party = false;
 #else
     const bool party = false;
 #endif
 
-public:
 #ifndef BOT
     self_info() = default;
 #else
     self_info(bool party = false);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

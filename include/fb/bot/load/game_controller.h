@@ -27,7 +27,6 @@ public:
 
     void initialize();
 
-public:
     virtual async::task<void> on_bot_connected(game_bot& bot) override;
     virtual async::task<void> on_bot_disconnected(game_bot& bot) override;
 

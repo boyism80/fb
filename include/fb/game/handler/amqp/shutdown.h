@@ -17,7 +17,6 @@ public:
     shutdown& operator= (const shutdown&) = delete;
     shutdown& operator= (shutdown&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::Shutdown& message) override;
 };
 

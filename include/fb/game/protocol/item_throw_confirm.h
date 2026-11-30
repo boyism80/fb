@@ -15,21 +15,18 @@ class item_throw_confirm : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x4E;
 
-public:
 #ifndef BOT
     const uint8_t inventory_slot;
 #else
     uint8_t inventory_slot;
 #endif
 
-public:
 #ifndef BOT
     explicit item_throw_confirm(uint8_t inventory_slot);
 #else
     item_throw_confirm() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

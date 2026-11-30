@@ -46,7 +46,6 @@ protected:
 public:
     boost::asio::io_context& io_context;
 
-public:
     thread_container    threads;
     fb::actor::registry actors;
 
@@ -56,7 +55,6 @@ protected:
 public:
     virtual ~async_executor() = default;
 
-public:
     bool running() const
     {
         return this->_running;
@@ -256,10 +254,8 @@ public:
         }
     }
 
-public:
     virtual void exit();
 
-public:
     operator boost::asio::io_context& () const;
 };
 

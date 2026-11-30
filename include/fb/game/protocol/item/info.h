@@ -18,7 +18,6 @@ public:
     static constexpr uint8_t opcode = 0x66;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     uint16_t position = 0;
     uint8_t  filler0  = 0;
@@ -33,14 +32,12 @@ public:
     const uint8_t  slot     = 0;
 #endif
 
-public:
 #ifndef BOT
     item_info() = default;
 #else
     item_info(uint16_t position, uint8_t slot);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

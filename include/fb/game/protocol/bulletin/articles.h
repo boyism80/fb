@@ -23,7 +23,6 @@ public:
     static constexpr uint8_t opcode               = 0x31;
     static constexpr uint8_t SUBTYPE_ARTICLE_LIST = 0x02;
 
-public:
 #ifndef BOT
     const fb::model::bulletin&                    bulletin;
     const std::list<fb::game::bulletin::article>& article_list;
@@ -44,7 +43,6 @@ public:
     std::vector<article_data> articles;
 #endif
 
-public:
 #ifndef BOT
     // clang-format off
     bulletin_articles(const fb::model::bulletin& bulletin, const std::list<fb::game::bulletin::article>& article_list, BULLETIN_BUTTON_ENABLE button_flags);
@@ -53,7 +51,6 @@ public:
     bulletin_articles() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

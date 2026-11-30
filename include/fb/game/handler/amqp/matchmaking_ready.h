@@ -15,7 +15,6 @@ public:
     matchmaking_ready& operator= (const matchmaking_ready&) = delete;
     matchmaking_ready& operator= (matchmaking_ready&&)      = delete;
 
-public:
     async::task<void> handle(const fb::protocol::matchmaking::mq::MatchReady& message) override;
 };
 

@@ -47,6 +47,9 @@ public:
     // clang-format off
     rezen(fb::game::server& server, const table_ptr& table, uint32_t parent, uint32_t index, const std::shared_ptr<fb::game::map>& map);
     ~rezen() = default;
+    // clang-format on
+
+    // clang-format off
     const fb::model::mob_spawn&     model() const;
     const table_ptr&                table() const;
     void                            table(const table_ptr& value);
@@ -74,13 +77,10 @@ public:
     using appearance_ptr = std::shared_ptr<fb::game::appearance>;
     using parts_vector_t = std::vector<std::shared_ptr<mob>>;
 
-public:
     LUA_PROTOTYPE
 
-public:
     struct listener_t;
 
-public:
     struct initial_params : fb::game::life::initial_params
     {
     public:
@@ -109,15 +109,10 @@ public:
     mob::listener_t&                listener;
     fb::game::mob_stat              stat;
 
-public:
     // clang-format off
     mob(fb::game::server& server, const fb::model::mob& model, const initial_params& params);
     ~mob();
     // clang-format on
-
-public:
-    const fb::model::mob& model() const override;
-    spawn_type            type() const;
 
 private:
     // clang-format off
@@ -137,13 +132,15 @@ private:
     // clang-format on
 
 public:
+    const fb::model::mob& model() const override;
+    spawn_type            type() const;
+
     // clang-format off
     bool                            targetable(const fb::game::life& target) const;
     bool                            near_target(const std::shared_ptr<fb::game::life>& target, DIRECTION& out) const;
     [[nodiscard]] async::task<bool> move_step(const fb::model::point16_t& position);
     // clang-format on
 
-public:
     // clang-format off
     [[nodiscard]] async::task<void> action(fb::model::datetime now);
     async::task<void>               attack(DURATION duration = DURATION::ATTACK, std::shared_ptr<fb::game::life> victim = nullptr) override final;

@@ -21,17 +21,14 @@ private:
     using super    = fb::bot::login_bot_controller;
     using bot_type = login_bot;
 
-private:
     std::vector<wchar_t>  _syllables;
     std::atomic<uint32_t> _next_account;
 
 public:
     login_bot_controller(bot_container& container);
 
-public:
     void initialize() override;
 
-public:
     virtual async::task<void> on_bot_connected(login_bot& bot) override;
     virtual async::task<void> on_bot_disconnected(login_bot& bot) override;
 

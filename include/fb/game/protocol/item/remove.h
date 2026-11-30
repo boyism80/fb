@@ -15,7 +15,6 @@ class item_remove : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x10;
 
-public:
 #ifndef BOT
     const ITEM_DELETE_TYPE type;
     const uint32_t         index;
@@ -26,14 +25,12 @@ public:
     uint16_t         count;
 #endif
 
-public:
 #ifndef BOT
     item_remove(ITEM_DELETE_TYPE type, uint32_t index, uint16_t count = 0);
 #else
     item_remove() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

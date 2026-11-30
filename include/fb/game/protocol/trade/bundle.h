@@ -15,10 +15,8 @@ class trade_bundle : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x42;
 
-public:
     trade_bundle() = default;
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

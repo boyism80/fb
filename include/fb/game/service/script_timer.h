@@ -32,7 +32,6 @@ class script_timer
 public:
     static constexpr size_t MAX_ACTIVE = 256;
 
-public:
     fb::game::server& server;
 
 private:
@@ -74,7 +73,6 @@ private:
 public:
     explicit script_timer(fb::game::server& server);
 
-public:
     // clang-format off
     async::task<std::optional<uint64_t>> start(fb::game::map& map, std::string name, uint32_t interval_ms, std::string path, std::string func, bool repeat);
     bool                                 cancel(uint32_t map_id, std::string_view name);

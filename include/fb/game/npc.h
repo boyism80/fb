@@ -17,7 +17,6 @@ public:
     using model_type     = fb::model::npc;
     using appearance_ptr = std::shared_ptr<fb::game::appearance>;
 
-public:
     LUA_PROTOTYPE
 
 private:
@@ -30,15 +29,12 @@ public:
     ~npc();
     // clang-format on
 
-public:
-    const fb::model::npc& model() const override;
-
-public:
     // clang-format off
-    void           soliloquy();
-    void           assert_thread() const override final;
-    appearance_ptr appearance() const override;
-    bool           portrait() const override;
+    const fb::model::npc& model() const override;
+    void                  soliloquy();
+    void                  assert_thread() const override final;
+    appearance_ptr        appearance() const override;
+    bool                  portrait() const override;
     // clang-format on
 };
 

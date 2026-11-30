@@ -37,7 +37,6 @@ private:
     std::unordered_set<uint32_t>       _joined;
     fb::async_generator<void>          _sending;
 
-private:
     // clang-format off
     static fb::game::system_mail from_system_mail_dto(const fb::protocol::internal::SystemMail& dto);
     static bool                  expired(const fb::game::system_mail& mail, const fb::model::datetime& now);

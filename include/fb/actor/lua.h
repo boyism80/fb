@@ -21,13 +21,11 @@ public:
     std::function<async::task<void>(T&)> yield;
     std::function<async::task<int>()>    resume;
 
-public:
     target_builder(context& lua, fb::actor::ref<T> target) :
         _lua(lua),
         _target(std::move(target))
     { }
 
-public:
     int run()
     {
         auto builder   = this->_lua.new_co_builder();

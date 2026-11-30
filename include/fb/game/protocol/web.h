@@ -19,7 +19,6 @@ public:
     static constexpr uint8_t opcode = 0x66;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     const uint8_t     type;
     const std::string address;
@@ -30,14 +29,12 @@ public:
     std::string message;
 #endif
 
-public:
 #ifndef BOT
     web(uint8_t type, std::string address, std::string message);
 #else
     web() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -30,7 +30,6 @@ public:
     FB_PROTOCOL_VERSION_TAGS(V);
     using appearance_ptr = std::unique_ptr<fb::game::appearance>;
 
-public:
     const appearance_ptr             appearance;
     const std::optional<std::string> message; // nullopt → subtype 5/8 (no text)
     const std::string                top, bottom;
@@ -39,14 +38,12 @@ public:
     const bool                       password; // false → 4/5; true → 7/8
     const uint32_t                   oid;
 
-public:
     // clang-format off
     dialog_input_ext(const fb::model::object& obj, std::optional<std::string> message, std::string_view top, std::string_view bottom, int maxlen, bool button_prev, bool password = false, uint32_t oid = 0xFFFFFFFD);
     dialog_input_ext(const fb::game::object& object, std::optional<std::string> message, std::string_view top, std::string_view bottom, int maxlen, bool button_prev, bool password = false, uint32_t oid = 0xFFFFFFFD);
     dialog_input_ext(appearance_ptr&& appearance, std::optional<std::string> message, std::string_view top, std::string_view bottom, int maxlen, bool button_prev, bool password = false, uint32_t oid = 0xFFFFFFFD);
     // clang-format on
 
-public:
     void serialize(fb::stream_writer<big_endian>& writer) const;
 };
 
@@ -62,7 +59,6 @@ class dialog_input_ext : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x30;
 
-public:
     uint16_t                   look;
     uint8_t                    color;
     std::optional<std::string> message;
@@ -74,10 +70,8 @@ public:
     uint8_t                    type_echo;
     uint32_t                   oid;
 
-public:
     dialog_input_ext() = default;
 
-public:
     void deserialize(fb::stream_reader<big_endian>& reader);
 };
 #endif

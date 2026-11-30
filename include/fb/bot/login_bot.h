@@ -30,12 +30,10 @@ private:
 public:
     using bot_controller_type = login_bot_controller;
 
-public:
     login_bot(bot_controller<login_bot>& bot_controller, uint32_t id);
     login_bot(bot_controller<login_bot>& bot_controller, uint32_t id, const fb::stream& params);
     ~login_bot();
 
-public:
     std::string                               generate_id() const;
     uint8_t                                   transfer_from() const;
     const std::optional<fb::bot::credential>& credential() const;

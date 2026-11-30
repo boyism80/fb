@@ -31,21 +31,18 @@ public:
     FB_PROTOCOL_VERSION_TAGS(V);
     using appearance_ptr = std::unique_ptr<fb::game::appearance>;
 
-public:
     const appearance_ptr             appearance;
     const std::vector<std::string>   menus;
     const std::string                message;
     const uint32_t                   oid;
     const std::optional<std::string> ext;
 
-public:
     // clang-format off
     dialog_menu(const fb::model::object& obj, const std::vector<std::string>& menus, std::string_view message, uint32_t oid = 0xFFFFFFFD, std::optional<std::string> ext = std::nullopt);
     dialog_menu(const fb::game::object& object, const std::vector<std::string>& menus, std::string_view message, uint32_t oid = 0xFFFFFFFD, std::optional<std::string> ext = std::nullopt);
     dialog_menu(appearance_ptr&& appearance, const std::vector<std::string>& menus, std::string_view message, uint32_t oid = 0xFFFFFFFD, std::optional<std::string> ext = std::nullopt);
     // clang-format on
 
-public:
     void serialize(fb::stream_writer<big_endian>& writer) const;
 };
 
@@ -61,7 +58,6 @@ class dialog_menu : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x2F;
 
-public:
     uint16_t                   look;
     uint8_t                    color;
     std::string                message;
@@ -70,10 +66,8 @@ public:
     std::vector<std::string>   menus;
     std::optional<std::string> ext;
 
-public:
     dialog_menu() = default;
 
-public:
     void deserialize(fb::stream_reader<big_endian>& reader);
 };
 #endif

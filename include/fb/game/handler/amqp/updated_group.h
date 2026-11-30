@@ -15,7 +15,6 @@ public:
     updated_group& operator= (const updated_group&)  = delete;
     updated_group& operator= (const updated_group&&) = delete;
 
-public:
     async::task<void> handle(const internal_resp::UpdatedGroup& message) override;
 };
 

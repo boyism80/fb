@@ -21,12 +21,10 @@ private:
 public:
     using bot_controller_type = gateway_bot_controller;
 
-public:
     gateway_bot(bot_controller<gateway_bot>& bot_controller, uint32_t id);
     gateway_bot(bot_controller<gateway_bot>& bot_controller, uint32_t id, const fb::stream& params);
     ~gateway_bot();
 
-public:
     const std::optional<fb::bot::credential>& credential() const;
     void                                      credential(const std::optional<fb::bot::credential>& value);
     uint32_t                                  reconnect_from() const;

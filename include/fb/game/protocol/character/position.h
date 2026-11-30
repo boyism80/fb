@@ -20,7 +20,6 @@ class position : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x04;
 
-public:
 #ifndef BOT
     const fb::game::character& ch;
 #else
@@ -28,14 +27,12 @@ public:
     fb::model::point<uint16_t> rel;
 #endif
 
-public:
 #ifndef BOT
     position(const fb::game::character& ch);
 #else
     position() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

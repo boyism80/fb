@@ -32,7 +32,6 @@ class dialog_ext_bot : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x30;
 
-public:
     dialog_ext_type type = dialog_ext_type::normal;
 
     uint16_t    look  = 0;
@@ -57,7 +56,6 @@ public:
     std::string email_str1;
     std::string email_str2;
 
-public:
     dialog_ext_bot() = default;
 
 private:

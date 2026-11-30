@@ -169,7 +169,6 @@ protected:
 public:
     virtual ~luable();
 
-public:
     struct pinned_userdata
     {
         luable*               raw = nullptr;
@@ -280,7 +279,6 @@ private:
     std::vector<value>      _keys;
     std::vector<value>      _values;
 
-private:
     static value copy(lua_State* L, int offset, std::unordered_set<const void*>& visited, bool objects);
 
 public:
@@ -310,7 +308,6 @@ public:
         guard(const guard&)             = delete;
         guard& operator= (const guard&) = delete;
 
-    public:
         context* get() const
         {
             return this->_ctx;
@@ -332,7 +329,6 @@ public:
         }
     };
 
-public:
     using promise_type = std::shared_ptr<async::task_completion_source<bool>>;
 
 private:
@@ -365,11 +361,9 @@ protected:
 public:
     virtual ~context() = default;
 
-public:
     context operator= (context&)       = delete;
     context operator= (const context&) = delete;
 
-public:
     template <class... Args> bool load(std::string_view fmt, Args&&... args);
     template <class... Args> bool dofile(std::string_view fmt, Args&&... args);
     template <class... Args> bool func(std::string_view fmt, Args&&... args);
@@ -508,7 +502,6 @@ public:
     void new_table();
     bool next(int offset);
 
-public:
     int               argc();
     async::task<bool> call(int argc, int* retc = nullptr);
     void              resume(int argc, int* n = nullptr);
@@ -523,7 +516,6 @@ public:
     void              clear_on_error();
     std::string_view  script_path() const;
 
-public:
     class co_builder
     {
         friend class context;
@@ -560,10 +552,8 @@ public:
     template <typename T>
     [[nodiscard]] fb::actor::local<T> tolocal(int offset);
 
-public:
     operator lua_State* () const;
 
-public:
     template <typename T> T* env(const char* key)
     {
         ::lua_getfield(*this, LUA_REGISTRYINDEX, key);
@@ -586,7 +576,6 @@ public:
     static constexpr const char* REGISTRY_KEY = "fb.root";
     static constexpr const char* MODULES_KEY  = "fb.script_modules";
 
-public:
     using unique_lua_map = std::unordered_map<lua_State*, std::unique_ptr<thread>>;
     using bytecode_set   = std::unordered_map<std::string, std::vector<char>>;
 
@@ -604,16 +593,13 @@ private:
 public:
     unique_lua_map idle, busy;
 
-public:
     root(fb::async_executor& executor, fb::thread& thread);
     root(const root&&) = delete;
     ~root();
 
-public:
     root& operator= (root&)  = delete;
     root& operator= (root&&) = delete;
 
-public:
     bool        dump(std::string_view path);
     bool        load_module(lua_State* L, std::string_view path);
     bool        validate(std::string_view path, const std::vector<uint8_t>& bytes);
@@ -629,7 +615,6 @@ public:
     void        revoke(context& ctx);
     fb::thread& initial_thread();
 
-public:
     template <typename T> void build()
     {
         auto metaname = T::LUA_METATABLE_NAME.c_str();
@@ -731,7 +716,6 @@ class thread : public context
 public:
     const int ref;
 
-public:
     thread(fb::async_executor& executor, context& owner);
     thread(const thread& other) = delete;
     thread(thread&& ctx);

@@ -19,7 +19,6 @@ public:
     static constexpr uint8_t opcode = 0x1B;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     OPTION option;
     bool   ride = false;
@@ -28,14 +27,12 @@ public:
     const bool   ride = false;
 #endif
 
-public:
 #ifndef BOT
     update_option() = default;
 #else
     update_option(OPTION option, bool ride);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -50,7 +47,6 @@ public:
     static constexpr uint8_t opcode = 0x1B;
     FB_PROTOCOL_VERSION_TAGS(CLIENT_VERSION::v651);
 
-public:
 #ifndef BOT
     std::vector<OPTION> options;
     bool                ride = false;
@@ -59,14 +55,12 @@ public:
     const bool                ride = false;
 #endif
 
-public:
 #ifndef BOT
     update_option() = default;
 #else
     update_option(OPTION option, bool ride);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

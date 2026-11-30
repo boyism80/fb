@@ -31,7 +31,6 @@ public:
     static constexpr uint8_t opcode = 0x39;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     fb::game::character& ch;
 #else
@@ -67,14 +66,12 @@ public:
     std::vector<achievement_data> achievements;
 #endif
 
-public:
 #ifndef BOT
     internal_info(fb::game::character& ch);
 #else
     internal_info() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

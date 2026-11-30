@@ -188,32 +188,41 @@ std::string fb::game::equipment::tip_message() const
     sstream << "무장:   " << std::to_string(model.defensive_physical) << " Hit:  " << std::to_string(model.hit) << " Dam:  " << std::to_string(model.damage);
 
     if (model.base_hp)
-        sstream << std::left << std::setw(14) << std::endl << "체력치 상승:" << std::to_string(model.base_hp);
+        sstream << std::left << std::setw(14) << std::endl
+                << "체력치 상승:" << std::to_string(model.base_hp);
 
     if (model.base_mp)
-        sstream << std::left << std::setw(14) << std::endl << "마력치 상승:" << std::to_string(model.base_mp);
+        sstream << std::left << std::setw(14) << std::endl
+                << "마력치 상승:" << std::to_string(model.base_mp);
 
     if (model.hp_percentage != 0.0f)
-        sstream << std::left << std::setw(14) << std::endl << "최대체력 퍼센트:" << std::fixed << std::setprecision(1) << model.hp_percentage << '%';
+        sstream << std::left << std::setw(14) << std::endl
+                << "최대체력 퍼센트:" << std::fixed << std::setprecision(1) << model.hp_percentage << '%';
 
     if (model.mp_percentage != 0.0f)
-        sstream << std::left << std::setw(14) << std::endl << "최대마력 퍼센트:" << std::fixed << std::setprecision(1) << model.mp_percentage << '%';
+        sstream << std::left << std::setw(14) << std::endl
+                << "최대마력 퍼센트:" << std::fixed << std::setprecision(1) << model.mp_percentage << '%';
 
     if (model.strength)
-        sstream << std::left << std::setw(14) << std::endl << "힘 상승:" << std::to_string(model.strength);
+        sstream << std::left << std::setw(14) << std::endl
+                << "힘 상승:" << std::to_string(model.strength);
 
     if (model.dexterity)
-        sstream << std::left << std::setw(14) << std::endl << "민첩성 상승:" << std::to_string(model.dexterity);
+        sstream << std::left << std::setw(14) << std::endl
+                << "민첩성 상승:" << std::to_string(model.dexterity);
 
     if (model.intelligence)
-        sstream << std::left << std::setw(14) << std::endl << "지력 상승:" << std::to_string(model.intelligence);
+        sstream << std::left << std::setw(14) << std::endl
+                << "지력 상승:" << std::to_string(model.intelligence);
 
     if (model.healing_cycle)
-        sstream << std::left << std::setw(14) << std::endl << "재생력 상승:" << std::to_string(model.healing_cycle);
+        sstream << std::left << std::setw(14) << std::endl
+                << "재생력 상승:" << std::to_string(model.healing_cycle);
 
     std::stringstream class_stream;
 
-    class_stream << std::endl << std::setw(14) << std::left;
+    class_stream << std::endl
+                 << std::setw(14) << std::left;
 
     auto cls   = CLASS::NONE;
     auto level = uint8_t(0);
@@ -246,7 +255,9 @@ std::string fb::game::equipment::tip_message() const
     sstream << " 레벨 " << std::to_string(level) << " 이상";
 
     if (model.desc.empty() == false)
-        sstream << std::endl << std::endl << model.desc;
+        sstream << std::endl
+                << std::endl
+                << model.desc;
 
     return sstream.str();
 }

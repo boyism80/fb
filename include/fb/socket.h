@@ -46,7 +46,6 @@ public:
     // buffer without a bounds check, so the plain payload (opcode + body) must not exceed 40000 bytes.
     static constexpr size_t MAX_PAYLOAD_SIZE = 40000;
 
-public:
     using handle_read_event = std::function<async::task<void>(fb::socket<T>&, fb::stream&)>;
     using handler_event     = std::function<async::task<void>(fb::socket<T>&)>;
 
@@ -131,7 +130,6 @@ protected:
 public:
     rate_limiter limiter;
 
-public:
     socket(fb::async_executor& executor, const handle_read_event& handle_received, const handler_event& handle_closed) :
         fb::tcp_socket(static_cast<boost::asio::io_context&>(executor)),
         _executor(executor),
@@ -140,7 +138,6 @@ public:
         _last_packet_time(fb::model::datetime::utc_now())
     { }
 
-public:
     socket(fb::async_executor& executor, const fb::encryption& encryption, const handle_read_event& handle_received, const handler_event& handle_closed) :
         fb::tcp_socket(static_cast<boost::asio::io_context&>(executor)),
         _executor(executor),
@@ -150,7 +147,6 @@ public:
         _last_packet_time(fb::model::datetime::utc_now())
     { }
 
-public:
     ~socket() = default;
 
 protected:
@@ -159,7 +155,6 @@ protected:
         return this->_encryption.encrypt(out) != static_cast<uint32_t>(-1);
     }
 
-protected:
     virtual bool on_wrap(fb::stream& out)
     {
         return this->_encryption.wrap(out) != static_cast<uint32_t>(-1);
@@ -183,7 +178,6 @@ public:
         return true;
     }
 
-public:
     async::task<size_t> send(const fb::stream& stream, bool encrypt = true, bool wrap = true)
     {
         auto promise = std::make_shared<async::task_completion_source<size_t>>();
@@ -225,7 +219,6 @@ public:
         fb::tcp_socket::close(std::static_pointer_cast<fb::socket<T>>(self));
     }
 
-public:
     std::string ip() const
     {
         return this->remote_endpoint().address().to_string();
@@ -252,7 +245,6 @@ public:
         return this->remote_endpoint().port();
     }
 
-public:
     async::task<size_t> send(const fb::protocol::header& response, bool encrypt = true, bool wrap = true)
     {
         auto stream = fb::stream();
@@ -261,7 +253,6 @@ public:
         co_return co_await this->send(stream, encrypt, wrap);
     }
 
-public:
     boost::asio::awaitable<void> recv()
     {
         try
@@ -309,7 +300,6 @@ public:
         }
     }
 
-public:
     void data(std::shared_ptr<T> value)
     {
         this->data(std::move(value), fb::actor::ref<T>{});
@@ -337,14 +327,12 @@ public:
         return std::move(found.value());
     }
 
-public:
     std::shared_ptr<T> data_ptr() const
     {
         auto lock = std::lock_guard(this->_data_mutex);
         return this->_data;
     }
 
-public:
     uint32_t fd() const
     {
         std::call_once(this->_fd_once, [this]() {
@@ -354,25 +342,21 @@ public:
         return this->_fd;
     }
 
-public:
     fb::encryption& encryption()
     {
         return this->_encryption;
     }
 
-public:
     void encryption(const fb::encryption& encryption)
     {
         this->_encryption = encryption;
     }
 
-public:
     void encryption(uint8_t enctype, const uint8_t* enckey)
     {
         this->_encryption = fb::encryption(enctype, enckey);
     }
 
-public:
     virtual fb::thread* thread() const override
     {
         if constexpr (std::is_base_of_v<fb::thread_switchable, T>)
@@ -389,19 +373,16 @@ public:
         }
     }
 
-public:
     void update_last_packet_time(const fb::model::datetime& now)
     {
         this->_last_packet_time = now;
     }
 
-public:
     const fb::model::datetime& last_packet_time() const
     {
         return this->_last_packet_time;
     }
 
-public:
     // Returns true only for the first caller so on_disconnected runs once per socket.
     bool mark_disconnected()
     {

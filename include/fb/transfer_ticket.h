@@ -41,7 +41,6 @@ private:
     static constexpr auto PURGE_INTERVAL = std::chrono::seconds(10);
     static constexpr auto RETENTION      = std::chrono::seconds(TTL_SECONDS + CLOCK_SKEW_SECONDS * 2);
 
-private:
     std::mutex                                      _mutex;
     std::unordered_map<uint64_t, clock::time_point> _nonces;
     clock::time_point                               _purged_at = {};

@@ -23,17 +23,14 @@ public:
     static constexpr uint8_t opcode = 0x18;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     uint8_t unused = 0; // optional; real client often omits (opcode-only)
 #else
     const uint8_t unused = 0;
 #endif
 
-public:
     user_list() = default;
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -59,7 +56,6 @@ public:
         NAME  = 0x01, // sort by name
     };
 
-public:
     struct user_data
     {
         uint8_t     nation;
@@ -77,14 +73,12 @@ public:
     std::vector<user_data> users;
 #endif
 
-public:
 #ifdef BOT
     user_list() = default;
 #else
     user_list(std::vector<user_data>&& users, SORT_TYPE sort = SORT_TYPE::CLASS);
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -25,21 +25,18 @@ class ui_screen : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x3E;
 
-public:
 #ifndef BOT
     const UI_SCREEN screen;
 #else
     UI_SCREEN screen;
 #endif
 
-public:
 #ifndef BOT
     explicit ui_screen(UI_SCREEN screen);
 #else
     ui_screen() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

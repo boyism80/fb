@@ -16,11 +16,9 @@ class clan_member : public lua::luable
 public:
     LUA_PROTOTYPE
 
-public:
     std::string name;
     CLAN_ROLE   role;
 
-public:
     clan_member(std::string_view name, CLAN_ROLE role);
     ~clan_member() = default;
 };

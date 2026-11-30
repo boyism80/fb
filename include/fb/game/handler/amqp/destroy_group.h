@@ -15,7 +15,6 @@ public:
     destroy_group& operator= (const destroy_group&)  = delete;
     destroy_group& operator= (const destroy_group&&) = delete;
 
-public:
     async::task<void> handle(const internal_resp::DestroyGroup& message) override;
 };
 

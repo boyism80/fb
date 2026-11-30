@@ -12,7 +12,6 @@ public:
     auxiliary(const fb::game::auxiliary& right);
     ~auxiliary();
 
-public:
     const fb::model::auxiliary& model() const override;
 };
 

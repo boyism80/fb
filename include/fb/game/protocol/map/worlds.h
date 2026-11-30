@@ -19,7 +19,6 @@ public:
 
 #ifdef BOT
 
-public:
     struct world_point
     {
         uint16_t              offset_x;
@@ -33,7 +32,6 @@ public:
     };
 #endif
 
-public:
 #ifndef BOT
     const uint32_t id;
     const uint16_t index;
@@ -45,14 +43,12 @@ public:
     std::vector<world_point> points;
 #endif
 
-public:
 #ifndef BOT
     map_worlds(uint32_t id, uint16_t index, bool use_offset_new = false);
 #else
     map_worlds() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

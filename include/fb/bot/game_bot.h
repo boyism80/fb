@@ -258,12 +258,10 @@ public:
     class sight  sight;
     class events events;
 
-public:
     game_bot(bot_controller<game_bot>& bot_controller, uint32_t id);
     game_bot(bot_controller<game_bot>& bot_controller, uint32_t id, const fb::stream& params);
     ~game_bot();
 
-public:
     // clang-format off
     uint32_t                                  oid() const;
     void                                      set_oid(uint32_t value);
@@ -397,7 +395,6 @@ public:
     async::task<void>                         direction(DIRECTION direction, std::chrono::milliseconds timeout);
     // clang-format on
 
-public:
     // clang-format off
     void                                  update_item(uint8_t slot, std::string_view name, uint32_t count);
     void                                  remove_item(uint8_t slot);

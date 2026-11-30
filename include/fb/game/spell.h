@@ -32,14 +32,12 @@ public:
     const fb::game::server& server;
     const fb::game::life&   owner;
 
-public:
     // clang-format off
     spell(const fb::game::server& server, const fb::game::life& owner, const fb::model::spell& model, uint16_t delay = 0);
     spell(const fb::game::server& server, const fb::game::life& owner, const fb::model::spell& model, const fb::model::datetime& next);
     ~spell();
     // clang-format on
 
-public:
     // clang-format off
     const fb::model::spell&    model() const;
     void                       delay(uint16_t value);
@@ -62,7 +60,6 @@ public:
     spells();
     ~spells();
 
-public:
     // clang-format off
     void                             owner(std::shared_ptr<fb::game::life> owner);
     std::shared_ptr<fb::game::life>  owner() const;
@@ -70,7 +67,6 @@ public:
     std::shared_ptr<fb::game::spell> find(const fb::model::spell& model) const;
     // clang-format on
 
-public:
     // clang-format off
     uint8_t add(std::shared_ptr<fb::game::spell> element);
     uint8_t add(std::shared_ptr<fb::game::spell> element, uint8_t index) override;
@@ -80,7 +76,6 @@ public:
     bool    swap(uint8_t src, uint8_t dst) override;
     // clang-format on
 
-public:
     // clang-format off
     std::vector<fb::protocol::internal::Spell> to_protocol(uint32_t user) const;
     void                                       load(const std::vector<fb::protocol::internal::Spell>& rows);
@@ -113,11 +108,13 @@ public:
     const std::weak_ptr<fb::game::object> caster;
     const fb::model::datetime             start;
 
-public:
     // clang-format off
     buff(const fb::game::server& server, const fb::model::spell& model, const std::weak_ptr<fb::game::object>& owner, const std::weak_ptr<fb::game::object>& caster, uint32_t seconds);
     ~buff();
     // clang-format on
+
+private:
+    void remaining(const fb::model::timespan& value);
 
 public:
     // clang-format off
@@ -125,9 +122,6 @@ public:
     const fb::model::timespan& duration() const;
     fb::model::timespan        remaining() const;
     // clang-format on
-
-private:
-    void remaining(const fb::model::timespan& value);
 };
 
 class buffs : private std::unordered_map<uint32_t, std::shared_ptr<buff>>
@@ -135,7 +129,6 @@ class buffs : private std::unordered_map<uint32_t, std::shared_ptr<buff>>
 private:
     using super = std::unordered_map<uint32_t, std::shared_ptr<buff>>;
 
-private:
     fb::game::object& _owner;
 
 public:
@@ -147,7 +140,6 @@ public:
     using super::insert;
     using super::size;
 
-public:
     buffs(fb::game::object& owner);
     buffs(const buffs& other);
     ~buffs();
@@ -158,7 +150,6 @@ private:
 public:
     std::shared_ptr<buff> find(uint32_t id) const;
 
-public:
     // clang-format off
     bool                                             contains(uint32_t id) const;
     bool                                             contains(const fb::model::spell& model) const;
@@ -169,7 +160,6 @@ public:
     [[nodiscard]] async::task<bool>                  remove(const fb::model::spell& spell);
     // clang-format on
 
-public:
     std::shared_ptr<buff> operator[] (uint32_t id) const;
 };
 

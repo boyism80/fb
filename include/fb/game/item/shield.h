@@ -12,7 +12,6 @@ public:
     shield(const shield& right);
     ~shield();
 
-public:
     const fb::model::shield& model() const override;
 };
 

@@ -19,21 +19,18 @@ public:
     static constexpr uint8_t opcode = 0x27;
     FB_PROTOCOL_VERSION_TAGS_SINCE(V, CLIENT_VERSION::v565);
 
-public:
 #ifdef BOT
     const uint8_t slot;
 #else
     uint8_t slot = 0;
 #endif
 
-public:
 #ifdef BOT
     explicit collection(uint8_t slot);
 #else
     collection() = default;
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -48,7 +45,6 @@ public:
     static constexpr uint8_t opcode = 0x27;
     FB_PROTOCOL_VERSION_TAGS(CLIENT_VERSION::v651);
 
-public:
 #ifndef BOT
     uint8_t action = 0;
     uint8_t slot   = 0;
@@ -57,14 +53,12 @@ public:
     const uint8_t slot   = 0;
 #endif
 
-public:
 #ifndef BOT
     collection() = default;
 #else
     collection(uint8_t action, uint8_t slot = 0);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -98,7 +92,6 @@ public:
     static constexpr uint8_t opcode = 0x12;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     const uint32_t oid;
     const uint8_t  slot;
@@ -109,14 +102,12 @@ public:
     uint8_t  flag = 0;
 #endif
 
-public:
 #ifndef BOT
     collection(uint32_t oid, uint8_t slot, uint8_t flag);
 #else
     collection() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -131,7 +122,6 @@ public:
     static constexpr uint8_t opcode = 0x12;
     FB_PROTOCOL_VERSION_TAGS(CLIENT_VERSION::v651);
 
-public:
 #ifndef BOT
     const COLLECTION_TYPE               type;
     const std::vector<collection_entry> entries;
@@ -148,7 +138,6 @@ public:
     bool                          onoff = false;
 #endif
 
-public:
 #ifndef BOT
     collection(uint32_t oid, uint8_t slot, uint8_t flag);
     collection(uint8_t group_id, uint8_t slot, bool onoff);
@@ -158,7 +147,6 @@ public:
     collection() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

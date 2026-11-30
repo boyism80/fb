@@ -53,7 +53,6 @@ private:
 public:
     explicit system_storage(fb::game::server& server);
 
-public:
     // clang-format off
     async::task<create_result> create(uint32_t world, std::string_view user_name, std::string_view external_ref, std::string_view title, std::string_view message, const std::vector<fb::model::dsl>& attachments, const std::optional<std::string>& expire_date = std::nullopt);
     async::task<void> sync(character& ch);

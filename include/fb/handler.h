@@ -26,7 +26,6 @@ public:
 protected:
     server_type& server;
 
-protected:
     protocol(server_type& server) :
         server(server)
     { }
@@ -44,7 +43,6 @@ public:
 protected:
     server_type& server;
 
-protected:
     amqp(server_type& server) :
         server(server)
     { }
@@ -61,7 +59,6 @@ public:
 protected:
     server_type& server;
 
-protected:
     timer(server_type& server) :
         server(server)
     { }

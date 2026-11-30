@@ -22,13 +22,10 @@ public:
     static constexpr bool    decrypt = false;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
     std::string client_name;
 
-public:
     connection_ack() = default;
 
-public:
 #ifndef BOT
     void deserialize(fb::stream_reader<big_endian>& reader) override;
 #else

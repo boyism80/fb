@@ -36,7 +36,6 @@ class brain : public fb::lua::luable
 public:
     LUA_PROTOTYPE
 
-public:
     using clock      = std::chrono::steady_clock;
     using time_point = clock::time_point;
 
@@ -320,7 +319,6 @@ public:
     explicit brain(bool recording = true);
     ~brain();
 
-public:
     // clang-format off
     void               attach(game_bot& bot, const profile& profile);
     void               persona(uint32_t bot, const std::unordered_map<std::string, double>& values);

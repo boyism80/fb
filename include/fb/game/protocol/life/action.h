@@ -19,7 +19,6 @@ class action : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x1A;
 
-public:
 #ifndef BOT
     const fb::game::life& me;
     const ACTION          value;
@@ -32,14 +31,12 @@ public:
     uint8_t  sound;
 #endif
 
-public:
 #ifndef BOT
     action(const fb::game::life& me, ACTION value, DURATION duration, uint8_t sound = 0x00);
 #else
     action() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

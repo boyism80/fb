@@ -47,7 +47,6 @@ public:
         _turn(other._turn)
     { }
 
-public:
     T* operator->() const
     {
         auto thread = fb::thread::current();

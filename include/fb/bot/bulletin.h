@@ -14,7 +14,6 @@ public:
     const uint16_t    id = 0;
     const std::string title;
 
-public:
     bulletin() = default;
     bulletin(uint16_t id, std::string_view title) :
         id(id),

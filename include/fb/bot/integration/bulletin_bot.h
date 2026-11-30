@@ -18,7 +18,6 @@ class bulletin_bot : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x31;
 
-public:
     enum class bulletin_type : uint8_t
     {
         sections     = 0x01,
@@ -88,10 +87,8 @@ public:
     bool        message_success;
     bool        message_mail;
 
-public:
     bulletin_bot() = default;
 
-public:
     void deserialize(fb::stream_reader<big_endian>& reader);
 };
 

@@ -24,7 +24,6 @@ class trade : public std::enable_shared_from_this<trade>
 public:
     enum class state : uint8_t;
 
-public:
     struct listener_t;
 
 private:
@@ -44,7 +43,6 @@ private:
     public:
         const size_t side;
 
-    public:
         exchange_error(size_t side, const std::string& message) :
             std::runtime_error(message),
             side(side)

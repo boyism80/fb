@@ -18,7 +18,6 @@ public:
     static constexpr uint8_t opcode = 0x54;
     FB_PROTOCOL_VERSION_TAGS_SINCE(V, CLIENT_VERSION::v565);
 
-public:
 #ifdef BOT
     const uint32_t token;
     const uint8_t  phase;
@@ -27,14 +26,12 @@ public:
     uint8_t  phase = 0;
 #endif
 
-public:
 #ifdef BOT
     unknown_54(uint32_t token, uint8_t phase);
 #else
     unknown_54() = default;
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

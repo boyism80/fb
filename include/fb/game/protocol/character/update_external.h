@@ -28,7 +28,6 @@ public:
     static constexpr uint8_t opcode = 0x1D;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     uint32_t                          oid;
     HEAD_MARKER                       head_marker;
@@ -52,7 +51,6 @@ public:
     std::string name;
 #endif
 
-public:
 #ifndef BOT
     // clang-format off
     update_external(const fb::game::character& ch, const fb::game::object& to);
@@ -63,7 +61,6 @@ public:
     update_external() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

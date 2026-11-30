@@ -22,7 +22,6 @@ class bulletin_article : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x31;
 
-public:
 #ifndef BOT
     const fb::game::bulletin::article& value;
     const BULLETIN_BUTTON_ENABLE       flag;
@@ -36,14 +35,12 @@ public:
     std::string            contents;
 #endif
 
-public:
 #ifndef BOT
     bulletin_article(const fb::game::bulletin::article& value, BULLETIN_BUTTON_ENABLE flag);
 #else
     bulletin_article() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

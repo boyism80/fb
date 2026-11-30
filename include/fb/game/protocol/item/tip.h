@@ -20,7 +20,6 @@ public:
     static constexpr uint8_t opcode = 0x59;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     const uint16_t    position;
     const std::string message;
@@ -29,14 +28,12 @@ public:
     std::string message;
 #endif
 
-public:
 #ifndef BOT
     item_tip(uint16_t position, std::string_view message);
 #else
     item_tip() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

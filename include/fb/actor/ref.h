@@ -87,7 +87,6 @@ public:
         _locate(std::move(locate))
     { }
 
-public:
     template <typename U>
     requires std::convertible_to<T*, U*>
     operator ref<U> () const

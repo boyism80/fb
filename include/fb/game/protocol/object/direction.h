@@ -22,21 +22,18 @@ public:
     static constexpr uint8_t opcode = 0x11;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     DIRECTION value;
 #else
     const DIRECTION value;
 #endif
 
-public:
 #ifndef BOT
     direction() = default;
 #else
     direction(DIRECTION value);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -55,7 +52,6 @@ class direction : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x11;
 
-public:
 #ifndef BOT
     const uint32_t  oid;
     const DIRECTION value;
@@ -64,7 +60,6 @@ public:
     DIRECTION value;
 #endif
 
-public:
 #ifndef BOT
     direction(const fb::game::object& object);
     direction(uint32_t oid, DIRECTION value);
@@ -72,7 +67,6 @@ public:
     direction() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

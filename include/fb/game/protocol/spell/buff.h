@@ -21,7 +21,6 @@ class spell_buff : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x3A;
 
-public:
 #ifndef BOT
     const std::string         name;
     const fb::model::timespan duration;
@@ -30,7 +29,6 @@ public:
     fb::model::timespan duration;
 #endif
 
-public:
 #ifndef BOT
     spell_buff(std::string_view name, const fb::model::timespan& duration);
     spell_buff(const fb::game::buff& buff);
@@ -38,7 +36,6 @@ public:
     spell_buff() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

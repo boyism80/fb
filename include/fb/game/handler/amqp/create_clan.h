@@ -15,7 +15,6 @@ public:
     create_clan& operator= (const create_clan&) = delete;
     create_clan& operator= (create_clan&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::ClanDetails& message) override;
 };
 

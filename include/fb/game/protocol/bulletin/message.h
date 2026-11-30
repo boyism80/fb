@@ -17,7 +17,6 @@ class bulletin_message : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x31;
 
-public:
 #ifndef BOT
     const std::string           text;
     const bool                  success;
@@ -28,14 +27,12 @@ public:
     uint8_t     action;
 #endif
 
-public:
 #ifndef BOT
     bulletin_message(std::string_view text, bool success, BULLETIN_MESSAGE_TYPE action);
 #else
     bulletin_message() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

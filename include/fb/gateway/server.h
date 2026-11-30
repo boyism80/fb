@@ -32,7 +32,6 @@ private:
 public:
     fb::log_collector log;
 
-public:
     server(boost::asio::io_context& io_context, uint16_t port);
     server(const server&) = delete;
     server(server&&)      = delete;
@@ -51,7 +50,6 @@ protected:
     [[nodiscard]] async::task<bool> on_connected(fb::socket<fb::gateway::session>& session) override final;
     [[nodiscard]] async::task<bool> on_disconnected(fb::socket<fb::gateway::session>& session) override final;
 
-protected:
     Service service() const override final
     {
         return Service::Gateway;

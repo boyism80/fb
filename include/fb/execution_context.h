@@ -80,7 +80,6 @@ private:
     execution_context(std::shared_ptr<slot_storage> slots, std::shared_ptr<fb::actor::cell> actor, std::shared_ptr<fb::actor::cell> tearing);
     explicit execution_context(std::shared_ptr<execution_context> origin);
 
-private:
     std::shared_ptr<slot_storage>      _slots;
     fb::thread*                        _home = nullptr;
     std::shared_ptr<fb::actor::cell>   _actor;

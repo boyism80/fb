@@ -17,7 +17,6 @@ class popup_message : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x35;
 
-public:
 #ifndef BOT
     const uint8_t     param0;
     const uint8_t     param1;
@@ -32,14 +31,12 @@ public:
     std::string text;
 #endif
 
-public:
 #ifndef BOT
     popup_message(uint8_t param0, uint8_t param1, uint8_t param2, uint8_t param3, std::string_view text);
 #else
     popup_message() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -52,7 +49,6 @@ class popup_input : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x1B;
 
-public:
 #ifndef BOT
     const uint8_t     param0;
     const uint8_t     param1;
@@ -67,14 +63,12 @@ public:
     std::string text;
 #endif
 
-public:
 #ifndef BOT
     popup_input(uint8_t param0, uint8_t param1, uint8_t param2, uint8_t param3, std::string_view text);
 #else
     popup_input() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

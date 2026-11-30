@@ -23,7 +23,6 @@ public:
     static constexpr uint8_t opcode = 0x0F;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     const uint8_t     index;
     const uint16_t    look;
@@ -39,7 +38,6 @@ public:
     uint32_t    count;
 #endif
 
-public:
 #ifndef BOT
     item_update(const fb::game::character& me, uint8_t index);
     item_update(uint8_t index, uint16_t look, uint8_t color, std::string name, uint32_t count);
@@ -68,7 +66,6 @@ public:
     static constexpr uint8_t opcode = 0x0F;
     FB_PROTOCOL_VERSION_TAGS(CLIENT_VERSION::v651);
 
-public:
 #ifndef BOT
     const uint8_t     index;
     const uint16_t    look;
@@ -89,7 +86,6 @@ public:
     uint32_t    extra = 0;
 #endif
 
-public:
 #ifndef BOT
     item_update(const fb::game::character& me, uint8_t index);
     item_update(uint8_t index, uint16_t look, uint8_t color, std::string name, uint32_t count);

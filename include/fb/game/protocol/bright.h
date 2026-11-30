@@ -15,21 +15,18 @@ class bright : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x20;
 
-public:
 #ifndef BOT
     const uint8_t value;
 #else
     uint8_t value;
 #endif
 
-public:
 #ifndef BOT
     bright(uint8_t value);
 #else
     bright() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

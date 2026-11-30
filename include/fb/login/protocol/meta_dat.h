@@ -19,21 +19,18 @@ public:
     static constexpr uint8_t opcode = 0x7B;
     FB_PROTOCOL_VERSION_TAGS_SINCE(V, CLIENT_VERSION::v550);
 
-public:
 #ifdef BOT
     const std::string name;
 #else
     std::string name;
 #endif
 
-public:
 #ifdef BOT
     explicit meta_dat(const std::string& name);
 #else
     meta_dat() = default;
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

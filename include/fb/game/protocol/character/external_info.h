@@ -26,7 +26,6 @@ public:
     FB_PROTOCOL_VERSION_TAGS(V);
 #ifdef BOT
 
-public:
     struct equipment_data
     {
         uint16_t    look  = 0;
@@ -44,7 +43,6 @@ public:
     };
 #endif
 
-public:
 #ifndef BOT
     const fb::game::character& ch;
     const fb::game::object&    to;
@@ -82,14 +80,12 @@ public:
     std::vector<achievement_data> achievements;
 #endif
 
-public:
 #ifndef BOT
     external_info(const fb::game::character& ch, const fb::game::object& to);
 #else
     external_info() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -24,7 +24,6 @@ public:
     static constexpr uint8_t opcode = 0x37;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     const fb::game::character& me;
     const EQUIPMENT_PARTS      parts;
@@ -39,14 +38,12 @@ public:
     uint32_t        unknown_u32;
 #endif
 
-public:
 #ifndef BOT
     item_update_slot(const fb::game::character& me, EQUIPMENT_PARTS parts);
 #else
     item_update_slot() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

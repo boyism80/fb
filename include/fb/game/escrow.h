@@ -38,7 +38,6 @@ private:
         value_ptr value;
     };
 
-private:
     std::array<std::optional<slot>, N> _slots   = {};
     std::map<uint64_t, uint64_t>       _entries = {};
     uint64_t                           _money   = 0;

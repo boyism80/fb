@@ -19,21 +19,18 @@ class update_cc : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x24;
 
-public:
 #ifndef BOT
     const fb::game::life& life;
 #else
     CROWD_CONTROL cc = CROWD_CONTROL::NONE;
 #endif
 
-public:
 #ifndef BOT
     explicit update_cc(const fb::game::life& value);
 #else
     update_cc() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -17,7 +17,6 @@ public:
     reload_scripts& operator= (const reload_scripts&) = delete;
     reload_scripts& operator= (reload_scripts&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::ReloadScripts& message) override;
 };
 

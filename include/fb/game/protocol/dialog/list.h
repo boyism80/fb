@@ -30,21 +30,18 @@ public:
     FB_PROTOCOL_VERSION_TAGS(V);
     using appearance_ptr = std::unique_ptr<fb::game::appearance>;
 
-public:
     const appearance_ptr             appearance;
     const std::vector<std::string>   lists;
     const std::optional<std::string> message; // nullopt → subtype 3 (no text)
     const bool                       button_prev;
     const uint32_t                   oid;
 
-public:
     // clang-format off
     dialog_list(const fb::game::object& object, const std::vector<std::string>& list, std::optional<std::string> message, bool button_prev, uint32_t oid = 0xFFFFFFFD);
     dialog_list(const fb::model::object& object, const std::vector<std::string>& list, std::optional<std::string> message, bool button_prev, uint32_t oid = 0xFFFFFFFD);
     dialog_list(appearance_ptr&& appearance, const std::vector<std::string>& list, std::optional<std::string> message, bool button_prev, uint32_t oid = 0xFFFFFFFD);
     // clang-format on
 
-public:
     void serialize(fb::stream_writer<big_endian>& writer) const;
 };
 
@@ -60,7 +57,6 @@ class dialog_list : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x30;
 
-public:
     uint16_t                   look;
     uint8_t                    color;
     std::optional<std::string> message;
@@ -69,10 +65,8 @@ public:
     uint32_t                   oid;
     std::vector<std::string>   lists;
 
-public:
     dialog_list() = default;
 
-public:
     void deserialize(fb::stream_reader<big_endian>& reader);
 };
 #endif

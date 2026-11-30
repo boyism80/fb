@@ -20,7 +20,6 @@ class spell_remove : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x18;
 
-public:
 #ifndef BOT
     const fb::game::life& me;
     const uint8_t         index;
@@ -28,14 +27,12 @@ public:
     uint8_t index;
 #endif
 
-public:
 #ifndef BOT
     spell_remove(const fb::game::life& me, uint8_t index);
 #else
     spell_remove() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

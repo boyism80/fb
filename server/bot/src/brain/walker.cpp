@@ -89,7 +89,8 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             auto npc    = spawns != nullptr && std::any_of(spawns->begin(), spawns->end(), [&at](const auto& spawn) {
                            return spawn.position == at;
                        });
-            auto kind   = atlas.mob(map, entry.look, entry.color).has_value() ? "MOB" : npc ? "NPC" : "CHARACTER";
+            auto kind   = atlas.mob(map, entry.look, entry.color).has_value() ? "MOB" : npc ? "NPC"
+                                                                                            : "CHARACTER";
             result      = event{"OCCUPIED", map, at, kind, oid, target};
             break;
         }
@@ -338,7 +339,8 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             }
             catch (const std::exception&)
             {
-                failure = bot->aborted() ? "TRANSFERRED" : this->active(bot->id) ? "TIMEOUT" : "INTERRUPTED";
+                failure = bot->aborted() ? "TRANSFERRED" : this->active(bot->id) ? "TIMEOUT"
+                                                                                 : "INTERRUPTED";
             }
             bot->interruptible(interruptible);
             answered();

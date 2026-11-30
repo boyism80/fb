@@ -15,21 +15,18 @@ class freeze : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x51;
 
-public:
 #ifndef BOT
     const bool enable;
 #else
     bool enable;
 #endif
 
-public:
 #ifndef BOT
     explicit freeze(bool enable);
 #else
     freeze() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

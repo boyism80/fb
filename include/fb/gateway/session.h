@@ -11,7 +11,6 @@ class session
 public:
     const fb::protocol::CLIENT_VERSION client_version;
 
-public:
     explicit session(fb::protocol::CLIENT_VERSION client_version);
     ~session();
 };

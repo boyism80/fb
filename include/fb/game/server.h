@@ -160,7 +160,6 @@ class server : public fb::acceptor<fb::game::character>
 public:
     LUA_PROTOTYPE
 
-public:
     using object_set         = std::unordered_map<const fb::game::object*, std::unique_ptr<fb::game::object>>;
     using protocol_generator = std::function<std::unique_ptr<fb::protocol::header>(const fb::game::object&)>;
 
@@ -198,7 +197,6 @@ public:
     fb::game::snowflake                                    ids;
     std::atomic<bool>                                      settle_paused = false;
 
-public:
     server(boost::asio::io_context& io_context, uint16_t port);
     server(const server&) = delete;
     server(server&&)      = delete;
@@ -215,6 +213,20 @@ private:
     void                  init_amqp_handlers();
     async::task<void>     init_map_scripts();
     async::task<void>     init_script();
+    // clang-format on
+
+protected:
+    // clang-format off
+    uint8_t           id() const override final;
+    internal::Service service() const override final;
+    bool              assert_tps(const fb::socket<character>& socket) const override final;
+    bool              accepts(const fb::socket<character>& socket) const override final;
+    bool              homing() const override final;
+    void              on_init_amqp(fb::amqp::socket& amqp) override final;
+    async::task<void> on_start() override final;
+    async::task<void> on_exit() override final;
+    async::task<bool> on_connected(fb::socket<character>& ch) override final;
+    async::task<bool> on_disconnected(fb::socket<character>& ch) override final;
     // clang-format on
 
 public:
@@ -241,24 +253,6 @@ public:
         co_return;
     }
 
-    // clang-format on
-
-protected:
-    // clang-format off
-    uint8_t           id() const override final;
-    internal::Service service() const override final;
-    bool              assert_tps(const fb::socket<character>& socket) const override final;
-    bool              accepts(const fb::socket<character>& socket) const override final;
-    bool              homing() const override final;
-    void              on_init_amqp(fb::amqp::socket& amqp) override final;
-    async::task<void> on_start() override final;
-    async::task<void> on_exit() override final;
-    async::task<bool> on_connected(fb::socket<character>& ch) override final;
-    async::task<bool> on_disconnected(fb::socket<character>& ch) override final;
-    // clang-format on
-
-public:
-    // clang-format off
     void                              send(object& obj, const fb::protocol::header& header, fb::game::scope scope, send_option options = {});
     async::task<void>                 save();
     async::task<void>                 save(fb::thread& thread);
@@ -271,7 +265,6 @@ public:
     async::task<internal_resp::Unban> unban(std::string_view actor, std::string_view name);
     // clang-format on
 
-public:
     // clang-format off
     fb::model::datetime                                  time() const;
     async::task<void>                                    update_status();

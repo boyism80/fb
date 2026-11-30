@@ -15,7 +15,6 @@ public:
     static constexpr uint8_t opcode  = 0x00;
     static constexpr bool    decrypt = false;
 
-public:
 #ifdef BOT
     fb::encryption cryptor;
     uint32_t       crc;
@@ -24,7 +23,6 @@ public:
     const uint32_t       crc;
 #endif
 
-public:
 #ifdef BOT
     encryption() = default;
     encryption(const encryption& other);
@@ -33,7 +31,6 @@ public:
     encryption(const fb::encryption& cryptor, uint32_t crc);
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -28,7 +28,6 @@ public:
     static constexpr uint8_t opcode = 0x33;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     uint32_t                          oid;
     fb::model::point<uint16_t>        position;
@@ -57,7 +56,6 @@ public:
     std::string name;
 #endif
 
-public:
 #ifndef BOT
     // clang-format off
     show(const fb::game::character& ch, const fb::game::object& to);
@@ -68,7 +66,6 @@ public:
     show() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

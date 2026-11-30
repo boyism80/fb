@@ -18,7 +18,6 @@ public:
     static constexpr uint8_t opcode = 0x08;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     uint8_t index;
     bool    all;
@@ -27,14 +26,12 @@ public:
     const bool    all;
 #endif
 
-public:
 #ifndef BOT
     item_drop() = default;
 #else
     item_drop(uint8_t index, bool all);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

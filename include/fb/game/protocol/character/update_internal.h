@@ -24,7 +24,6 @@ public:
     static constexpr uint8_t opcode = 0x08;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifdef BOT
     UPDATE_STATE_LEVEL level;
     bool               ch_follow_camera   = false;
@@ -60,14 +59,12 @@ public:
     uint8_t                    unknown_exp_pad = 0;
 #endif
 
-public:
 #ifdef BOT
     update_internal() = default;
 #else
     update_internal(const fb::game::character& ch, UPDATE_STATE_LEVEL level);
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

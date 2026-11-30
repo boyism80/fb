@@ -121,11 +121,9 @@ private:
         void progress(std::string_view text, float progress) override;
     };
 
-private:
     using policy_map = std::unordered_map<mode, std::unique_ptr<console_policy>>;
     using color_map  = std::unordered_map<color, std::string>;
 
-private:
     inline static std::recursive_mutex _mutex;
     inline static float                _max_progress = 0.f;
     inline static uint16_t             _width, _height;
@@ -158,7 +156,6 @@ public:
     console();
     ~console();
 
-public:
     static bool        is_tty();
     static mode        get_mode();
     static void        set_mode(mode new_mode);
@@ -166,7 +163,6 @@ public:
     static void        restore_terminal();
     static std::string colorize(color color);
 
-public:
     static void newline();
     static void clear();
     static void save_point();
@@ -175,7 +171,6 @@ public:
     static void down(uint8_t line);
     static void progress(std::string_view text, float progress);
 
-public:
     template <class... Args>
     static void put(align_type align, color color, std::string_view fmt, Args&&... args)
     {

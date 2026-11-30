@@ -19,15 +19,12 @@ public:
     static constexpr uint8_t opcode = 0x06;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
     fb::model::point<uint16_t> begin;
     fb::model::size<uint8_t>   size;
     uint16_t                   crc;
 
-public:
     update_move() = default;
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

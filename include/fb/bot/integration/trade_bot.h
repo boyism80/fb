@@ -15,7 +15,6 @@ class trade_bot : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x42;
 
-public:
     enum class trade_type : uint8_t
     {
         dialog = 0x00,
@@ -47,10 +46,8 @@ public:
     // trade_close data
     std::string close_message;
 
-public:
     trade_bot() = default;
 
-public:
     void deserialize(fb::stream_reader<big_endian>& reader);
     void deserialize(fb::stream_reader<big_endian>& reader, fb::protocol::CLIENT_VERSION version);
 };

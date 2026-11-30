@@ -22,19 +22,16 @@ public:
     static constexpr uint8_t opcode = 0x32;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
     DIRECTION                  direction;
     uint8_t                    walk_queue_slot = 0; // client circular walk-queue index (0..63)
     fb::model::point<uint16_t> position;
 
-public:
 #ifndef BOT
     move() = default;
 #else
     move(DIRECTION direction, uint32_t walk_queue_slot, fb::model::point<uint16_t> position);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -53,7 +50,6 @@ class move : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x0C;
 
-public:
 #ifndef BOT
     const uint32_t                   id;
     const fb::model::point<uint16_t> position;
@@ -64,7 +60,6 @@ public:
     DIRECTION                  direction;
 #endif
 
-public:
 #ifndef BOT
     move(const fb::game::object& object, const fb::model::point<uint16_t>& position);
     move(const uint32_t id, DIRECTION direction, const fb::model::point<uint16_t>& position);
@@ -72,7 +67,6 @@ public:
     move() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -33,7 +33,6 @@ private:
     using threat_map  = std::map<std::weak_ptr<life>, uint64_t, std::owner_less<std::weak_ptr<life>>>;
     using provocation = std::pair<std::weak_ptr<life>, datetime>;
 
-private:
     threat_map                 _threats;
     std::optional<provocation> _provoked;
 

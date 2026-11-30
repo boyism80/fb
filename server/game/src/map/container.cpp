@@ -794,7 +794,7 @@ async::task<void> map::container::rebuild_rezens()
                 {
                     auto& before = current[i]->model();
                     auto& after  = (*latest)[i];
-                    same = before.begin == after.begin && before.end == after.end && before.count == after.count && before.mob == after.mob && before.rezen == after.rezen &&
+                    same         = before.begin == after.begin && before.end == after.end && before.count == after.count && before.mob == after.mob && before.rezen == after.rezen &&
                            before.condition.size() == after.condition.size();
                     for (size_t j = 0; same && j < before.condition.size(); j++)
                     {

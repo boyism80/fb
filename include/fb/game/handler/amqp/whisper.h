@@ -17,7 +17,6 @@ public:
     whisper& operator= (const whisper&) = delete;
     whisper& operator= (whisper&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::Whisper& message) override;
 };
 

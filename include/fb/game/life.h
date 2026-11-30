@@ -21,7 +21,6 @@ class life : public object
 public:
     LUA_PROTOTYPE
 
-public:
     struct listener_t;
     struct initial_params;
     class batch_update_guard;
@@ -69,10 +68,6 @@ protected:
     virtual ~life();
     // clang-format on
 
-public:
-    const fb::model::life& model() const override;
-
-protected:
     // clang-format off
     damage_settle             damage_targets(const damage_list& targets, const damage_opts& opts, std::shared_ptr<life> attacker);
     virtual void              hit(uint64_t value, const std::shared_ptr<life>& attacker, const damage_opts& opts, damage_settle& settle);
@@ -84,9 +79,9 @@ protected:
     // clang-format on
 
 public:
-    virtual void on_init() override;
+    const fb::model::life& model() const override;
+    virtual void           on_init() override;
 
-public:
     // clang-format off
     virtual async::task<void> attack(DURATION duration = DURATION::ATTACK, std::shared_ptr<life> victim = nullptr);
     virtual uint64_t          exp() const;
@@ -161,7 +156,6 @@ public:
     batch_update_guard(batch_update_guard&&)      = delete;
     ~batch_update_guard();
 
-public:
     batch_update_guard& operator= (const batch_update_guard&) = delete;
     batch_update_guard& operator= (batch_update_guard&&)      = delete;
 };

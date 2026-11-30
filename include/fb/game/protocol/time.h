@@ -16,7 +16,6 @@ class time : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x20;
 
-public:
 #ifndef BOT
     const uint8_t hours;
     const uint8_t minutes;
@@ -25,14 +24,12 @@ public:
     uint8_t minutes;
 #endif
 
-public:
 #ifndef BOT
     time(uint8_t hours, uint8_t minutes = 0);
 #else
     time() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

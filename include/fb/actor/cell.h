@@ -38,7 +38,6 @@ class cell : public std::enable_shared_from_this<cell>
 private:
     using waiter = std::shared_ptr<async::task_completion_source<void>>;
 
-private:
     std::shared_ptr<void>    _object;
     std::atomic<fb::thread*> _executor;
     std::atomic<fb::thread*> _moving = nullptr;
@@ -51,7 +50,6 @@ public:
     cell(const cell&)             = delete;
     cell& operator= (const cell&) = delete;
 
-public:
     bool              here() const;
     bool              arrived() const;
     bool              running() const;

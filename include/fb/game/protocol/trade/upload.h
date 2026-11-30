@@ -20,7 +20,6 @@ class trade_upload : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x42;
 
-public:
 #ifndef BOT
     const uint8_t         index;
     const fb::game::item& item;
@@ -33,14 +32,12 @@ public:
     bool        mine;
 #endif
 
-public:
 #ifndef BOT
     trade_upload(uint8_t index, const fb::game::item& item, bool mine);
 #else
     trade_upload() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

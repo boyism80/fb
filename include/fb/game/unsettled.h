@@ -48,7 +48,6 @@ private:
 public:
     explicit unsettled_requests(character& owner);
 
-public:
     // clang-format off
     std::optional<uint64_t> add(UNSETTLED_TYPE type, uint64_t target, uint64_t money, const std::vector<items::escrow_part>& parts, Json::Value detail = Json::Value{Json::objectValue});
     // clang-format on

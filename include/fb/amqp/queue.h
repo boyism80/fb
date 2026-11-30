@@ -20,7 +20,6 @@ class queue
 public:
     friend class socket;
 
-public:
     using handle_func      = std::function<async::task<void>(const uint8_t*)>;
     using handle_container = std::unordered_map<uint32_t, handle_func>;
 
@@ -34,14 +33,12 @@ private:
     std::string           _route;
     fb::thread_container& _threads;
 
-private:
     queue(socket& owner, const amqp_bytes_t& name, fb::thread_container& threads);
     queue(const queue&) = delete;
 
 public:
     ~queue();
 
-public:
     bool                            bind(std::string_view exchange, std::string_view route);
     const std::string&              name() const;
     const std::string&              route() const;

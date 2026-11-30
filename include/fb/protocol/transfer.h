@@ -16,7 +16,6 @@ public:
     static constexpr uint8_t opcode  = 0x03;
     static constexpr bool    decrypt = false;
 
-public:
 #ifdef BOT
     uint32_t   ip;
     uint16_t   port;
@@ -27,7 +26,6 @@ public:
     const fb::stream parameter;
 #endif
 
-public:
 #ifdef BOT
     transfer() = default;
 #else
@@ -38,7 +36,6 @@ public:
     { }
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const
     {

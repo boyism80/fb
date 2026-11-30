@@ -18,21 +18,18 @@ public:
     static constexpr uint8_t opcode = 0x1F;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     EQUIPMENT_PARTS parts;
 #else
     const EQUIPMENT_PARTS parts;
 #endif
 
-public:
 #ifndef BOT
     item_inactive() = default;
 #else
     item_inactive(EQUIPMENT_PARTS parts);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -31,11 +31,9 @@ private:
 public:
     character& owner;
 
-public:
     mail_box(character& owner);
     ~mail_box() = default;
 
-public:
     // clang-format off
     void                              show(const std::vector<summary>& summaries, MAIL_BUTTON_ENABLE flag);
     void                              show(const mail& mail, MAIL_BUTTON_ENABLE flag);

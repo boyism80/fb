@@ -36,7 +36,6 @@ public:
     static constexpr uint8_t opcode = 0x63;
     FB_PROTOCOL_VERSION_TAGS_SINCE(V, CLIENT_VERSION::v651);
 
-public:
 #ifdef BOT
     uint8_t subtype = 2;
     uint8_t count   = 0;
@@ -45,14 +44,12 @@ public:
     const uint8_t count;
 #endif
 
-public:
 #ifdef BOT
     group_portrait() = default;
 #else
     group_portrait(uint8_t subtype, uint8_t count);
 #endif
 
-public:
 #ifdef BOT
     void deserialize(fb::stream_reader<big_endian>& reader);
 #else
@@ -67,7 +64,6 @@ public:
     static constexpr uint8_t opcode = 0x63;
     FB_PROTOCOL_VERSION_TAGS(CLIENT_VERSION::v651);
 
-public:
 #ifdef BOT
     uint8_t                           subtype = 2;
     uint8_t                           count   = 0;
@@ -78,7 +74,6 @@ public:
     const std::vector<group_portrait_entry> entries;
 #endif
 
-public:
 #ifdef BOT
     group_portrait() = default;
 #else
@@ -86,7 +81,6 @@ public:
     group_portrait(std::string name, uint32_t cur_hp);
 #endif
 
-public:
 #ifdef BOT
     void deserialize(fb::stream_reader<big_endian>& reader);
 #else

@@ -55,7 +55,6 @@ private:
         std::optional<schedule_ref> schedule;
     };
 
-private:
     fb::game::server&                               _server;
     const std::string                               _name;
     const std::string                               _path;
@@ -67,7 +66,6 @@ private:
     bool                                            _running      = false;
     std::deque<pending_hook>                        _pending;
 
-private:
     async::task<void> dispatch(pending_hook entry);
     async::task<void> run_entry(const pending_hook& entry);
     async::task<void> run(const std::string& hook, const std::vector<fb::lua::value>& args);
@@ -77,7 +75,6 @@ public:
     state_machine(const state_machine&) = delete;
     state_machine(state_machine&&)      = delete;
 
-public:
     const std::string&            name() const;
     fb::thread&                   thread() const;
     bool                          on_thread() const;
@@ -100,7 +97,6 @@ public:
     container(const container&) = delete;
     container(container&&)      = delete;
 
-public:
     async::task<void>              load();
     std::shared_ptr<state_machine> find(std::string_view name) const;
 };

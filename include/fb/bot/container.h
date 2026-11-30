@@ -44,7 +44,6 @@ public:
     cluster::stats                          stats;
     cluster::link                           link;
 
-public:
     bot_container(boost::asio::io_context& context, uint32_t thread_count);
     void set_gateway_bot_controller(std::shared_ptr<gateway_bot_controller> bot_controller);
     void set_login_bot_controller(std::shared_ptr<login_bot_controller> bot_controller);

@@ -22,7 +22,6 @@ public:
     static constexpr uint8_t opcode = 0x23;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifdef BOT
     bool weather_effect = false;
     bool magic_effect   = false;
@@ -34,14 +33,12 @@ public:
     const fb::game::character& ch;
 #endif
 
-public:
 #ifdef BOT
     option() = default;
 #else
     option(const fb::game::character& ch);
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

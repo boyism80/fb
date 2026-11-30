@@ -17,7 +17,6 @@ public:
     static constexpr uint8_t opcode = 0x19;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifdef BOT // bot only
     const std::string name;
     const std::string message;
@@ -26,14 +25,12 @@ public:
     std::string message;
 #endif
 
-public:
 #ifdef BOT // bot only
     whisper(std::string_view name, std::string_view message);
 #else
     whisper() = default;
 #endif
 
-public:
 #ifdef BOT // bot only
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

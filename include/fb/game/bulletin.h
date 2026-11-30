@@ -20,14 +20,11 @@ class bulletin
 public:
     struct article;
 
-public:
     character& owner;
 
-public:
     bulletin(character& owner);
     ~bulletin() = default;
 
-public:
     // clang-format off
     void show();
     void show(const fb::model::bulletin& model, const std::list<article>& articles, BULLETIN_BUTTON_ENABLE flag);

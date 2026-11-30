@@ -15,7 +15,6 @@ public:
     write_mail& operator= (const write_mail&) = delete;
     write_mail& operator= (write_mail&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::WriteMail& message) override;
 };
 

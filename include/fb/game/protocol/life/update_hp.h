@@ -19,7 +19,6 @@ class update_hp : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x13;
 
-public:
 #ifndef BOT
     const fb::game::life& me;
     const uint32_t        damage;
@@ -31,14 +30,12 @@ public:
     uint8_t  percent;
 #endif
 
-public:
 #ifndef BOT
     update_hp(const fb::game::life& me, uint64_t damage, bool critical);
 #else
     update_hp() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

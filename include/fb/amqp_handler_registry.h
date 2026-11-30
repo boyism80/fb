@@ -34,7 +34,6 @@ public:
 private:
     static constexpr uint16_t HEARTBEAT_SECONDS = 30;
 
-private:
     fb::acceptor<T>&                                                            _owner;    ///< Reference to the owner acceptor
     std::unordered_map<std::string, std::unordered_map<uint32_t, handler_func>> _handlers; ///< Maps exchange+routing_key to handlers
     std::unique_ptr<fb::amqp::socket>                                           _amqp;     ///< AMQP connection for inter-service communication
@@ -42,7 +41,6 @@ private:
 public:
     initialize_handler on_initialize; ///< Handler called after AMQP connection is established
 
-public:
     amqp_handler_registry(fb::acceptor<T>& owner) :
         _owner(owner),
         on_initialize(nullptr)
@@ -51,7 +49,6 @@ public:
     amqp_handler_registry(const amqp_handler_registry&)             = delete;
     amqp_handler_registry& operator= (const amqp_handler_registry&) = delete;
 
-public:
     void thread_loop()
     {
         auto timeout = timeval{5, 0}; // 5 second timeout for select operations

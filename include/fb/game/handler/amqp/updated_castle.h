@@ -15,7 +15,6 @@ public:
     updated_castle& operator= (const updated_castle&) = delete;
     updated_castle& operator= (updated_castle&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::UpdatedCastle& message) override;
 };
 

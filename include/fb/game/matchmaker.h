@@ -23,12 +23,10 @@ struct matchmaking_skill
 public:
     using dto_type = fb::protocol::internal::MatchmakingSkill;
 
-public:
     uint32_t match_type = 0;
     double   mu         = 0.0;
     double   sigma      = 0.0;
 
-public:
     dto_type to_protocol(uint32_t user) const;
 };
 

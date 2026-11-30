@@ -24,7 +24,6 @@ public:
     static constexpr uint8_t opcode = 0x3B;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #if BOT
     const BULLETIN_ACTION action;
     const uint16_t        section;
@@ -43,7 +42,6 @@ public:
     std::string     contents;
 #endif
 
-public:
 #ifdef BOT
     // clang-format off
     bulletin(BULLETIN_ACTION action, uint16_t section = 0, uint16_t article = 0, uint16_t offset = 0, std::string_view title = "", std::string_view contents = "", std::string_view user = "");
@@ -52,7 +50,6 @@ public:
     bulletin() = default;
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

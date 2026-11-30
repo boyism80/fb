@@ -20,7 +20,6 @@ private:
     using super    = fb::bot::gateway_bot_controller;
     using bot_type = gateway_bot;
 
-private:
     std::atomic<uint32_t> _target;
     std::atomic<uint32_t> _spawned = 0;
 

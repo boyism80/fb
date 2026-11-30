@@ -33,7 +33,6 @@ public:
     { }
     stream_reader(std::vector<uint8_t>&&) = delete;
 
-public:
     template <typename ValueType> ValueType read()
     {
         if constexpr (std::is_same_v<ValueType, std::string>)
@@ -75,7 +74,6 @@ public:
         }
     }
 
-public:
     void read(void* buffer, size_t size)
     {
         if (this->readable_size() < size)

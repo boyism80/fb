@@ -48,7 +48,6 @@ public:
     listener_impl(listener_impl&&)      = delete;
     ~listener_impl()                    = default;
 
-public:
     listener_impl& operator= (const listener_impl&) = delete;
     listener_impl& operator= (listener_impl&&)      = delete;
 

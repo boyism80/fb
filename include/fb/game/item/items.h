@@ -46,22 +46,6 @@ public:
         uint16_t count = 0;
     };
 
-private:
-    using super = fb::game::inventory<fb::game::item>;
-
-    // Type aliases for internal use
-    using character_ptr   = std::shared_ptr<fb::game::character>;
-    using weapon_ptr      = std::shared_ptr<fb::game::weapon>;
-    using armor_ptr       = std::shared_ptr<fb::game::armor>;
-    using helmet_ptr      = std::shared_ptr<fb::game::helmet>;
-    using shield_ptr      = std::shared_ptr<fb::game::shield>;
-    using ring_ptr        = std::shared_ptr<fb::game::ring>;
-    using auxiliary_ptr   = std::shared_ptr<fb::game::auxiliary>;
-    using item_ptr        = std::shared_ptr<fb::game::item>;
-    using equipment_ptr   = std::shared_ptr<fb::game::equipment>;
-    using equipment_map_t = std::map<EQUIPMENT_PARTS, equipment_ptr>;
-
-public:
     enum class money_transfer
     {
         DONE,
@@ -82,6 +66,19 @@ public:
     static constexpr uint64_t MONEY_LIMIT = 0xFFFFFFFF;
 
 private:
+    using super = fb::game::inventory<fb::game::item>;
+
+    using character_ptr   = std::shared_ptr<fb::game::character>;
+    using weapon_ptr      = std::shared_ptr<fb::game::weapon>;
+    using armor_ptr       = std::shared_ptr<fb::game::armor>;
+    using helmet_ptr      = std::shared_ptr<fb::game::helmet>;
+    using shield_ptr      = std::shared_ptr<fb::game::shield>;
+    using ring_ptr        = std::shared_ptr<fb::game::ring>;
+    using auxiliary_ptr   = std::shared_ptr<fb::game::auxiliary>;
+    using item_ptr        = std::shared_ptr<fb::game::item>;
+    using equipment_ptr   = std::shared_ptr<fb::game::equipment>;
+    using equipment_map_t = std::map<EQUIPMENT_PARTS, equipment_ptr>;
+
     std::weak_ptr<fb::game::character> _owner;
     weapon_ptr                         _weapon         = nullptr;
     armor_ptr                          _armor          = nullptr;
@@ -94,10 +91,16 @@ private:
     escrow_type                        _escrow;
 
 public:
-    // clang-format off
-   items();
-   ~items();
-    // clang-format on
+    items();
+    ~items();
+
+private:
+    equipment_ptr put(EQUIPMENT_PARTS parts, equipment_ptr equipment);
+    void          deactivate(EQUIPMENT_PARTS parts, const equipment_ptr& equipment);
+    bool          fits(const std::map<uint8_t, uint16_t>& costs, const std::unordered_map<uint32_t, uint16_t>& rewards) const;
+    void          notify_equipment_swap(EQUIPMENT_PARTS parts, const equipment_ptr& before, const equipment_ptr& after);
+    void          write_item_log(std::string_view event, const fb::game::item& item, uint16_t count, uint8_t index, std::optional<ITEM_DELETE_TYPE> attr = std::nullopt) const;
+    bool          warm(const fb::game::item& item) const;
 
 public:
     // clang-format off
@@ -130,16 +133,6 @@ public:
     std::vector<fb::protocol::internal::Item>       to_protocol() const;
     std::vector<fb::protocol::internal::Escrow>     to_escrow_protocol(uint32_t user) const;
     void                                            sync() const;
-
-private:
-    equipment_ptr                                   put(EQUIPMENT_PARTS parts, equipment_ptr equipment);
-    void                                            deactivate(EQUIPMENT_PARTS parts, const equipment_ptr& equipment);
-    bool                                            fits(const std::map<uint8_t, uint16_t>& costs, const std::unordered_map<uint32_t, uint16_t>& rewards) const;
-    void                                            notify_equipment_swap(EQUIPMENT_PARTS parts, const equipment_ptr& before, const equipment_ptr& after);
-    void                                            write_item_log(std::string_view event, const fb::game::item& item, uint16_t count, uint8_t index, std::optional<ITEM_DELETE_TYPE> attr = std::nullopt) const;
-    bool                                            warm(const fb::game::item& item) const;
-
-public:
     weapon_ptr                                      weapon() const;
     armor_ptr                                       armor() const;
     shield_ptr                                      shield() const;

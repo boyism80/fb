@@ -17,7 +17,6 @@ public:
     friend_message& operator= (const friend_message&) = delete;
     friend_message& operator= (friend_message&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::FriendMessage& message) override;
 };
 

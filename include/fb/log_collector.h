@@ -28,7 +28,6 @@ private:
     static constexpr size_t MAX_BATCH_BYTES    = 1024 * 1024;
     static constexpr auto   RECONNECT_INTERVAL = std::chrono::seconds(5);
 
-private:
     std::string                           _hostname;
     uint16_t                              _port;
     std::string                           _uid;
@@ -56,7 +55,6 @@ public:
     log_collector& operator= (const log_collector&) = delete;
     log_collector& operator= (log_collector&&)      = delete;
 
-public:
     void write(std::string_view event_type, const Json::Value& data);
 
     /**

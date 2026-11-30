@@ -19,7 +19,6 @@ public:
     static constexpr uint8_t opcode = 0x58;
     FB_PROTOCOL_VERSION_TAGS_SINCE(V, CLIENT_VERSION::v651);
 
-public:
 #ifdef BOT
     uint8_t     flag = 0;
     std::string text;
@@ -28,14 +27,12 @@ public:
     const std::string text;
 #endif
 
-public:
 #ifdef BOT
     notice() = default;
 #else
     notice(uint8_t flag, const std::string& text);
 #endif
 
-public:
 #ifdef BOT
     void deserialize(fb::stream_reader<big_endian>& reader);
 #else

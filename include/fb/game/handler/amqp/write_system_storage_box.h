@@ -15,7 +15,6 @@ public:
     write_system_storage_box& operator= (const write_system_storage_box&) = delete;
     write_system_storage_box& operator= (write_system_storage_box&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::WriteSystemStorageBox& message) override;
 };
 

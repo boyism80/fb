@@ -23,7 +23,6 @@ public:
     static constexpr uint8_t opcode = 0x15;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     const fb::game::map& map;
     uint8_t              unknown_extra = 0x00;
@@ -38,7 +37,6 @@ public:
     std::string               name;
 #endif
 
-public:
 #ifndef BOT
     map_config(const fb::game::map& map);
 
@@ -47,7 +45,6 @@ public:
     map_config() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

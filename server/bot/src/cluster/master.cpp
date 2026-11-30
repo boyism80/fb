@@ -448,7 +448,9 @@ Json::Value master::snapshot() const
         item["bots"]      = agent.bots;
         item["users"]     = agent.users;
         item["seen"]      = std::round(seen * 10.0) / 10.0;
-        item["state"]     = agent.link == nullptr ? "lost" : seen > 6.0 ? "slow" : agent.busy ? "run" : "idle";
+        item["state"]     = agent.link == nullptr ? "lost" : seen > 6.0 ? "slow"
+                                                         : agent.busy   ? "run"
+                                                                        : "idle";
         item["version"]   = agent.version;
         item["process"]   = lease != this->_leases.end() ? lease->second.process : 0;
         item["seat_base"] = lease != this->_leases.end() ? lease->second.seat_base : 0;

@@ -15,10 +15,8 @@ class init : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x1E;
 
-public:
     init() = default;
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #endif

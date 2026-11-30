@@ -22,7 +22,6 @@ public:
     static constexpr uint8_t opcode = 0x29;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     const fb::game::object& me;
     const uint8_t           value;
@@ -31,14 +30,12 @@ public:
     uint8_t  value;
 #endif
 
-public:
 #ifndef BOT
     effect(const fb::game::object& me, uint8_t value);
 #else
     effect() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

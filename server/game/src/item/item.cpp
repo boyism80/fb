@@ -83,7 +83,9 @@ std::string item::tip_message() const
     sstream << "가격: " << model.price;
     const std::string& desc = model.desc;
     if (desc.empty() == false)
-        sstream << std::endl << std::endl << desc;
+        sstream << std::endl
+                << std::endl
+                << desc;
 
     return sstream.str();
 }

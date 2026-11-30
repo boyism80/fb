@@ -19,21 +19,18 @@ public:
     static constexpr uint8_t opcode = 0x73;
     FB_PROTOCOL_VERSION_TAGS_SINCE(V, CLIENT_VERSION::v651);
 
-public:
 #ifdef BOT
     const uint8_t type;
 #else
     uint8_t type = 0;
 #endif
 
-public:
 #ifdef BOT
     explicit browser(uint8_t type = 0);
 #else
     browser() = default;
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -54,10 +51,8 @@ public:
     static constexpr uint8_t opcode = 0x62;
     FB_PROTOCOL_VERSION_TAGS_SINCE(V, CLIENT_VERSION::v651);
 
-public:
     browser() = default;
 
-public:
 #ifdef BOT
     void deserialize(fb::stream_reader<big_endian>& reader);
 #else
@@ -72,7 +67,6 @@ public:
     static constexpr uint8_t opcode = 0x62;
     FB_PROTOCOL_VERSION_TAGS(CLIENT_VERSION::v651);
 
-public:
 #ifndef BOT
     const uint8_t     type;
     const std::string url;
@@ -85,14 +79,12 @@ public:
     std::string cookie;
 #endif
 
-public:
 #ifdef BOT
     browser() = default;
 #else
     browser(uint8_t type = 0, std::string url = {}, std::string key = {}, std::string cookie = {});
 #endif
 
-public:
 #ifdef BOT
     void deserialize(fb::stream_reader<big_endian>& reader);
 #else

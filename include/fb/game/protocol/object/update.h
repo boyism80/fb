@@ -23,7 +23,6 @@ public:
     static constexpr uint8_t opcode = 0x07;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     const std::vector<fb::game::object*> objects;
 #else
@@ -42,7 +41,6 @@ public:
     std::vector<object_data> objects_data;
 #endif
 
-public:
 #ifndef BOT
     update(const fb::game::object& object);
     update(const std::vector<fb::game::object*>& objects);
@@ -50,7 +48,6 @@ public:
     update() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

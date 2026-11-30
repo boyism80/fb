@@ -19,7 +19,6 @@ public:
     static constexpr uint8_t opcode = 0x23;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifdef BOT
     const uint8_t     param0;
     const std::string text;
@@ -28,14 +27,12 @@ public:
     std::string text;
 #endif
 
-public:
 #ifdef BOT
     popup_input_submit(uint8_t param0, const std::string& text);
 #else
     popup_input_submit() = default;
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

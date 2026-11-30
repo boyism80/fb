@@ -18,21 +18,18 @@ public:
     static constexpr uint8_t opcode = 0x24;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     uint32_t chunk;
 #else
     const uint32_t chunk;
 #endif
 
-public:
 #ifndef BOT
     item_drop_money() = default;
 #else
     item_drop_money(uint32_t chunk);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

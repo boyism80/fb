@@ -29,7 +29,6 @@ public:
         _stream(stream)
     { }
 
-public:
     template <typename ValueType>
     stream_writer& write(const ValueType& value)
     {

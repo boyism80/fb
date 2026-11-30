@@ -17,21 +17,18 @@ class trade_close : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x42;
 
-public:
 #ifndef BOT
     const std::string message;
 #else
     std::string message;
 #endif
 
-public:
 #ifndef BOT
     trade_close(std::string_view message);
 #else
     trade_close() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

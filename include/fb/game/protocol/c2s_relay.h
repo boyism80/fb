@@ -17,21 +17,18 @@ class c2s_relay : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x4B;
 
-public:
 #ifndef BOT
     const std::string payload;
 #else
     std::string payload;
 #endif
 
-public:
 #ifndef BOT
     explicit c2s_relay(std::string_view payload);
 #else
     c2s_relay() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

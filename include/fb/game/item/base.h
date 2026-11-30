@@ -14,42 +14,31 @@
 
 namespace fb::game {
 
-// Forward declarations
 class character;
 class items;
 
 class item : public object
 {
-public:
-    using model_type = fb::model::item;
-
-public:
-    using object::map;
-
-public:
+private:
     friend class items;
 
 public:
+    using model_type    = fb::model::item;
+    using nullable_time = std::optional<fb::model::datetime>;
+    using map_ptr_t     = std::shared_ptr<fb::game::map>;
+
+    using object::map;
+
     struct listener_t;
     struct conditions;
 
-public:
     LUA_PROTOTYPE
 
-public:
     struct initial_params : fb::game::object::initial_params
     {
-    public:
         uint16_t                           count = 1;
         std::optional<fb::model::datetime> expire_time;
     };
-
-public:
-    static const conditions DEFAULT_CONDITION;
-
-public:
-    using nullable_time = std::optional<fb::model::datetime>;
-    using map_ptr_t     = std::shared_ptr<fb::game::map>;
 
 protected:
     uint16_t                _count        = 0;
@@ -60,23 +49,18 @@ protected:
     uint64_t                _uid          = 0;
 
 public:
+    static const conditions                  DEFAULT_CONDITION;
     const std::optional<fb::model::datetime> expire_time = std::nullopt;
+    listener_t&                              listener;
 
-public:
-    listener_t& listener;
-
-public:
     // clang-format off
-            item(fb::game::server& server, const fb::model::item& model, const initial_params& params = initial_params{.count = 1});
-            item(const item& right);
+    item(fb::game::server& server, const fb::model::item& model, const initial_params& params = initial_params{.count = 1});
+    item(const item& right);
     virtual ~item();
     // clang-format on
 
-public:
-    const fb::model::item& model() const override;
-
-public:
     // clang-format off
+    const fb::model::item&                  model() const override;
     std::shared_ptr<fb::game::character>    owner() const;
     uint16_t                                fill(uint16_t count);
     uint16_t                                free_space() const;
@@ -105,13 +89,9 @@ public:
     std::shared_ptr<fb::game::appearance>   appearance() const override;
     bool                                    portrait() const override;
     bool                                    expired() const;
+    void                                    container(fb::game::items* container);
+    virtual fb::protocol::internal::Item    to_protocol(EQUIPMENT_PARTS parts = EQUIPMENT_PARTS::UNKNOWN) const;
     // clang-format on
-
-public:
-    void container(fb::game::items* container);
-
-public:
-    virtual fb::protocol::internal::Item to_protocol(EQUIPMENT_PARTS parts = EQUIPMENT_PARTS::UNKNOWN) const;
 };
 
 } // namespace fb::game

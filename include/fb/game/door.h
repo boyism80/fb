@@ -22,7 +22,6 @@ public:
 
     class container;
 
-public:
     class model;
 
 private:
@@ -35,14 +34,12 @@ public:
     const fb::model::point16_t         pivot;
     const uint16_t                     width;
 
-public:
     // clang-format off
     door(std::weak_ptr<fb::game::map> map, const fb::model::door& model, const fb::model::point16_t& pivot, bool opened);
     door(const door&) = delete;
     ~door();
     // clang-format on
 
-public:
     const fb::model::door& model() const;
     bool                   toggle();
     bool                   opened() const;
@@ -65,10 +62,8 @@ public:
     friend class iterator;
     friend class const_iterator;
 
-public:
     const fb::game::map& map;
 
-public:
     using super::at;
     using super::begin;
     using super::cbegin;
@@ -77,12 +72,10 @@ public:
     using super::end;
     using super::size;
 
-public:
     container(const fb::game::map& map);
     container(const container&) = delete;
     ~container();
 
-public:
     iterator              begin();
     iterator              end();
     const_iterator        begin() const;
@@ -100,7 +93,6 @@ public:
     iterator(const container::base_iterator& i, const container& container);
     ~iterator() = default;
 
-public:
     std::pair<fb::model::point16_t, door&> operator* ();
 };
 
@@ -113,7 +105,6 @@ public:
     const_iterator(const container::const_base_iterator& i, const container& container);
     ~const_iterator() = default;
 
-public:
     const std::pair<fb::model::point16_t, door&> operator* () const;
 };
 

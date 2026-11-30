@@ -18,21 +18,18 @@ public:
     static constexpr uint8_t opcode = 0x1D;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     uint8_t value;
 #else
     const uint8_t value;
 #endif
 
-public:
 #ifndef BOT
     emotion() = default;
 #else
     emotion(uint8_t value);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

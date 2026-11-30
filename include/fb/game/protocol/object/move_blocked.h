@@ -23,14 +23,11 @@ public:
     static constexpr uint8_t opcode = 0x69;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
     fb::model::point<uint16_t> position;
     DIRECTION                  direction;
 
-public:
     move_blocked() = default;
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

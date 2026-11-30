@@ -15,7 +15,6 @@ class session
 public:
     static constexpr uint32_t MAX_PASSWORD_FAILURES = 5;
 
-public:
     uint32_t                           pk                = -1;
     uint32_t                           password_failures = 0;
     std::string                        name;
@@ -23,7 +22,6 @@ public:
     const fb::protocol::CLIENT_VERSION client_version;
     const fb::protocol::CLIENT_UI_MODE ui_mode;
 
-public:
     // clang-format off
     session(fb::protocol::CLIENT_VERSION client_version, fb::protocol::CLIENT_UI_MODE ui_mode = fb::protocol::CLIENT_UI_MODE::OLD);
     ~session();

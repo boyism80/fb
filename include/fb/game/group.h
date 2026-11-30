@@ -24,7 +24,6 @@ class group : public fb::lua::luable
 public:
     LUA_PROTOTYPE
 
-public:
     class container;
 
 private:
@@ -55,7 +54,6 @@ public:
     ~group() = default;
     // clang-format on
 
-public:
     // clang-format off
     bool                       enter(character& ch);
     void                       detach(const character_ref& ch);
@@ -80,14 +78,21 @@ public:
 
 class group::container : public lazy_container<group, 16, uint64_t>
 {
-protected:
-    async::task<entity_ptr> fetch(uint64_t id) override;
+public:
+    explicit container(server& server);
 
 private:
     async::task<void> reload(uint64_t id);
+    // clang-format off
+    async::task<void>                                         remove_member(uint64_t group_id, std::string name, std::string message, std::string others_message, std::string log_name, uint64_t revision);
+    async::task<bool>                                         enter_member(character& ch, uint64_t group_id);
+    async::task<void>                                         drop_stale_membership(character& ch, uint64_t group_id);
+    async::task<void>                                         send_portraits(std::vector<std::string> names, std::string master, std::vector<fb::actor::ref<character>> online, std::vector<fb::actor::ref<character>> recipients);
+    static fb::protocol::game::response::group_portrait_entry portrait_entry(const character& ch, bool leader);
+    // clang-format on
 
-public:
-    explicit container(server& server);
+protected:
+    async::task<entity_ptr> fetch(uint64_t id) override;
 
 public:
     // clang-format off
@@ -109,15 +114,6 @@ public:
     void              update_portraits(character& ch);
     void              clear_portraits(character& ch);
     void              update_hp(character& source, bool include_max = false);
-    // clang-format on
-
-private:
-    // clang-format off
-    async::task<void>                                         remove_member(uint64_t group_id, std::string name, std::string message, std::string others_message, std::string log_name, uint64_t revision);
-    async::task<bool>                                         enter_member(character& ch, uint64_t group_id);
-    async::task<void>                                         drop_stale_membership(character& ch, uint64_t group_id);
-    async::task<void>                                         send_portraits(std::vector<std::string> names, std::string master, std::vector<fb::actor::ref<character>> online, std::vector<fb::actor::ref<character>> recipients);
-    static fb::protocol::game::response::group_portrait_entry portrait_entry(const character& ch, bool leader);
     // clang-format on
 };
 

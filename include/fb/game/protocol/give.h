@@ -18,7 +18,6 @@ public:
     static constexpr uint8_t opcode = 0x29;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     uint8_t slot = 0;
     bool    all  = false;
@@ -27,14 +26,12 @@ public:
     const bool    all  = false;
 #endif
 
-public:
 #ifndef BOT
     give_item() = default;
 #else
     give_item(uint8_t slot, bool all);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -49,21 +46,18 @@ public:
     static constexpr uint8_t opcode = 0x2A;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     uint32_t money;
 #else
     const uint32_t money;
 #endif
 
-public:
 #ifndef BOT
     give_money() = default;
 #else
     give_money(uint32_t money);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

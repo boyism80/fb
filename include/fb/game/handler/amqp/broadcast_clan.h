@@ -15,7 +15,6 @@ public:
     broadcast_clan& operator= (const broadcast_clan&) = delete;
     broadcast_clan& operator= (broadcast_clan&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::BroadcastClan& message) override;
 };
 

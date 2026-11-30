@@ -24,7 +24,6 @@ class bulletin
 public:
     fb::game::server& server;
 
-public:
     explicit bulletin(fb::game::server& server);
 
     // clang-format off

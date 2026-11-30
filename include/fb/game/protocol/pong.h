@@ -16,7 +16,6 @@ public:
     static constexpr uint8_t opcode = 0x75;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifndef BOT
     uint32_t token          = 0;
     uint32_t client_tick_ms = 0; // client timeGetTime(); server ignores
@@ -25,14 +24,12 @@ public:
     const uint32_t client_tick_ms;
 #endif
 
-public:
 #ifndef BOT
     pong() = default;
 #else
     pong(uint32_t token, uint32_t client_tick_ms);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

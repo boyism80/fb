@@ -15,7 +15,6 @@ public:
     updated_clan& operator= (const updated_clan&) = delete;
     updated_clan& operator= (updated_clan&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::UpdatedClan& message) override;
 };
 

@@ -15,21 +15,18 @@ class weather : public fb::protocol::header
 public:
     static constexpr uint8_t opcode = 0x1F;
 
-public:
 #ifndef BOT
     const WEATHER_TYPE value;
 #else
     WEATHER_TYPE value;
 #endif
 
-public:
 #ifndef BOT
     weather(WEATHER_TYPE value);
 #else
     weather() = default;
 #endif
 
-public:
 #ifndef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

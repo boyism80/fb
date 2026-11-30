@@ -20,21 +20,18 @@ public:
     static constexpr uint8_t opcode = 0x77;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifdef BOT
     const std::vector<std::string> names;
 #else
     std::vector<std::string> names;
 #endif
 
-public:
 #ifdef BOT
     friends(const std::vector<std::string>& names);
 #else
     friends() = default;
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

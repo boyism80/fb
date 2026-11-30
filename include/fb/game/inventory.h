@@ -28,7 +28,6 @@ protected:
 
     ~inventory() = default;
 
-protected:
     std::shared_ptr<T> set(std::shared_ptr<T> element, int position)
     {
         auto before               = this->_elements[position];
@@ -147,7 +146,6 @@ public:
         return this->_elements.cend();
     }
 
-public:
     std::shared_ptr<T> operator[] (int index)
     {
         return this->at(index);

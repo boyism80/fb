@@ -12,7 +12,6 @@ public:
     armor(const fb::game::armor& right);
     ~armor();
 
-public:
     const fb::model::armor& model() const override;
 };
 

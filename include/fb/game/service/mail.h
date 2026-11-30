@@ -24,14 +24,12 @@ class mail
 public:
     fb::game::server& server;
 
-public:
     explicit mail(fb::game::server& server);
 
     async::task<void> on_received(const mail_box::received& entry);
 
     void on_error(uint32_t error) const;
 
-public:
     // clang-format off
     static mail_box::summary to_summary(const fb::protocol::internal::MailSummary& mail);
     static mail_box::summary to_summary(const fb::protocol::internal::Mail& mail);

@@ -26,7 +26,6 @@ class castle : public lua::luable
 public:
     LUA_PROTOTYPE
 
-public:
     class container;
 
     enum class siege_end_result : uint8_t
@@ -72,7 +71,6 @@ public:
     ~castle() = default;
     // clang-format on
 
-public:
     // clang-format off
     uint32_t                            id() const;
     fb::model::enum_value::DIVINE_BEAST divine_beast() const;
@@ -92,15 +90,15 @@ public:
 
 class castle::container : public lazy_container<castle>
 {
-protected:
-    async::task<entity_ptr> fetch(uint32_t id) override;
+public:
+    explicit container(server& server);
 
 private:
     void              on_owner_changed(const std::optional<uint32_t>& previous);
     async::task<void> reflect(const castle_dto& row);
 
-public:
-    explicit container(server& server);
+protected:
+    async::task<entity_ptr> fetch(uint32_t id) override;
 
 public:
     // clang-format off

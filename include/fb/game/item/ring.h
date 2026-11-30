@@ -12,7 +12,6 @@ public:
     ring(const ring& right);
     ~ring();
 
-public:
     const fb::model::ring& model() const override;
 };
 

@@ -21,7 +21,6 @@ public:
     static constexpr uint8_t FLAG_OBJECT = 1;
     static constexpr uint8_t FLAG_COORD  = 3;
 
-public:
 #ifndef BOT
     uint8_t  flag = 0;
     uint32_t oid  = 0;
@@ -30,14 +29,12 @@ public:
     const uint32_t oid;
 #endif
 
-public:
 #ifndef BOT
     click() = default;
 #else
     click(uint32_t oid, uint8_t flag = FLAG_OBJECT);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

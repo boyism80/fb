@@ -73,7 +73,6 @@ protected:
         return false;
     }
 
-protected:
     bool subtree(const fb::mst<T>& sub) const
     {
         if (this->contains(sub))
@@ -88,7 +87,6 @@ protected:
         return false;
     }
 
-protected:
     void travel(const std::function<bool(const node_route&)>& fn) const
     {
         auto queue = std::queue<fb::mst<T>::node_route>();
@@ -139,14 +137,12 @@ public:
         return static_cast<R&>(*node);
     }
 
-public:
     template <typename R> R& add(R& node)
     {
         this->_nodes.push_back(&node);
         return static_cast<R&>(*this);
     }
 
-public:
     const mst<T>& root() const
     {
         const mst* node = this;
@@ -158,7 +154,6 @@ public:
         return *node;
     }
 
-public:
     fb::mst<T>* search(const fb::mst<T>& node) const
     {
         if (this->compare(node.data))
@@ -174,31 +169,26 @@ public:
         return nullptr;
     }
 
-public:
     node_list::iterator begin()
     {
         return this->_nodes.begin();
     }
 
-public:
     node_list::iterator end()
     {
         return this->_nodes.end();
     }
 
-public:
     node_list::const_iterator begin() const
     {
         return this->_nodes.cbegin();
     }
 
-public:
     node_list::const_iterator end() const
     {
         return this->_nodes.cend();
     }
 
-public:
     virtual bool compare(const T& data) const = 0;
 };
 

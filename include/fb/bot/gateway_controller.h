@@ -19,7 +19,6 @@ public:
     virtual ~gateway_bot_controller() = default;
     virtual void initialize()         = 0;
 
-public:
     virtual async::task<void> on_bot_connected(gateway_bot& bot) override    = 0;
     virtual async::task<void> on_bot_disconnected(gateway_bot& bot) override = 0;
 };

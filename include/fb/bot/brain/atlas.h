@@ -147,7 +147,6 @@ private:
     std::unordered_map<uint16_t, size_t>                                              _ranks;
     std::unordered_map<std::string, std::vector<dweller>>                             _dwellers;
 
-private:
     atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj);
 
     static uint64_t place(uint16_t map, uint32_t region);
@@ -161,7 +160,6 @@ public:
     static position     forward(const position& from, DIRECTION direction);
     static position     landing(uint16_t map);
 
-public:
     // clang-format off
     const grid*                                             find_grid(uint16_t map) const;
     const std::vector<warp>&                                warps(uint16_t map) const;

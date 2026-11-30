@@ -22,7 +22,6 @@ public:
 
     void initialize() override;
 
-public:
     virtual async::task<void> on_bot_connected(login_bot& bot) override;
     virtual async::task<void> on_bot_disconnected(login_bot& bot) override;
 

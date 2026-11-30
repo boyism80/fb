@@ -46,7 +46,6 @@ public:
         return value;
     }
 
-public:
     template <typename ValueType>
     static void put(const ValueType& value, uint8_t* p)
     {
@@ -81,7 +80,6 @@ public:
         return value;
     }
 
-public:
     template <typename ValueType>
     static void put(const ValueType& value, uint8_t* p)
     {

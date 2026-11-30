@@ -33,7 +33,6 @@ protected:
 public:
     virtual ~appearance() = default;
 
-public:
     virtual void serialize(fb::stream_writer<big_endian>& writer) const = 0;
     virtual void to_lua(fb::lua::context* lua) const                    = 0;
 };
@@ -55,10 +54,6 @@ public:
     std::optional<uint16_t> disguise     = std::nullopt;
     uint8_t                 speed        = 0;
 
-public:
-    static character_appearance from(const character& ch);
-
-public:
     // clang-format off
     character_appearance() = default;
     character_appearance(GENDER gender, std::optional<STATE> state, uint16_t hair, std::optional<uint8_t> hair_color, std::optional<uint16_t> weapon, std::optional<uint8_t> weapon_color, std::optional<uint8_t> armor, std::optional<uint8_t> armor_color, std::optional<uint8_t> shield, std::optional<uint8_t> shield_color, std::optional<uint16_t> disguise);
@@ -83,9 +78,9 @@ public:
 
     ~character_appearance() = default;
 
-public:
-    void serialize(fb::stream_writer<big_endian>& writer) const override;
-    void to_lua(fb::lua::context* lua) const override;
+    static character_appearance from(const character& ch);
+    void                        serialize(fb::stream_writer<big_endian>& writer) const override;
+    void                        to_lua(fb::lua::context* lua) const override;
 };
 
 template <>
@@ -116,10 +111,6 @@ public:
     uint8_t                      accessory_color = 0;
     fb::protocol::CLIENT_UI_MODE ui_mode         = fb::protocol::CLIENT_UI_MODE::OLD;
 
-public:
-    static character_appearance from(const character& ch);
-
-public:
     // clang-format off
     character_appearance() = default;
     character_appearance(GENDER gender, std::optional<STATE> state, uint16_t hair, std::optional<uint8_t> hair_color, std::optional<uint16_t> weapon, std::optional<uint8_t> weapon_color, std::optional<uint8_t> armor, std::optional<uint8_t> armor_color, std::optional<uint8_t> shield, std::optional<uint8_t> shield_color, std::optional<uint16_t> disguise);
@@ -144,10 +135,10 @@ public:
 
     ~character_appearance() = default;
 
-public:
-    void serialize(fb::stream_writer<big_endian>& writer) const override;
-    void serialize(fb::stream_writer<big_endian>& writer, fb::protocol::CLIENT_UI_MODE ui_mode) const;
-    void to_lua(fb::lua::context* lua) const override;
+    static character_appearance from(const character& ch);
+    void                        serialize(fb::stream_writer<big_endian>& writer) const override;
+    void                        serialize(fb::stream_writer<big_endian>& writer, fb::protocol::CLIENT_UI_MODE ui_mode) const;
+    void                        to_lua(fb::lua::context* lua) const override;
 };
 
 template <fb::protocol::CLIENT_VERSION V = fb::protocol::CLIENT_VERSION::v550>
@@ -157,13 +148,11 @@ public:
     uint16_t look  = 0;
     uint8_t  color = 0;
 
-public:
     object_appearance() = default;
     object_appearance(uint16_t look, uint8_t color);
     object_appearance(const object_appearance& right);
     ~object_appearance() = default;
 
-public:
     void serialize(fb::stream_writer<big_endian>& writer) const override;
     void to_lua(fb::lua::context* lua) const override;
 };
@@ -173,6 +162,9 @@ void object_appearance<fb::protocol::CLIENT_VERSION::v651>::serialize(fb::stream
 
 class appearance_factory
 {
+private:
+    appearance_factory() = default;
+
 public:
     static std::unique_ptr<appearance> create(const fb::model::object& obj);
     static std::unique_ptr<appearance> create(const fb::game::object& obj);
@@ -182,9 +174,6 @@ public:
     static std::unique_ptr<appearance> create(const fb::game::object& obj);
     static std::unique_ptr<appearance> create(const fb::model::object& obj, const fb::game::character& viewer);
     static std::unique_ptr<appearance> create(const fb::game::object& obj, const fb::game::character& viewer);
-
-private:
-    appearance_factory() = default;
 };
 
 } // namespace fb::game

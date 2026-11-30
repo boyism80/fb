@@ -70,7 +70,6 @@ public:
 
     class container;
 
-public:
     LUA_PROTOTYPE
 
     using map_ptr        = std::shared_ptr<fb::game::map>;
@@ -103,9 +102,6 @@ protected:
     // clang-format off
     object(fb::game::server& server, const fb::model::object& model, const initial_params& c);
     object(const object& right);
-    virtual void on_direction_changed();
-    virtual void on_map_entered(fb::game::map& map);
-    virtual void on_map_left(fb::game::map& map);
     // clang-format on
 
 public:
@@ -118,10 +114,14 @@ private:
     async::task<void>                invoke_map_character_hook(const fb::model::map& map_model, std::string_view hook);
     // clang-format on
 
+protected:
+    virtual void on_direction_changed();
+    virtual void on_map_entered(fb::game::map& map);
+    virtual void on_map_left(fb::game::map& map);
+
 public:
     virtual void on_init();
 
-public:
     // clang-format off
     [[nodiscard]] virtual async::task<void>                 destroy(DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT);
     virtual size_t                                          send(const fb::stream& stream, bool encrypt = true, bool wrap = true);
@@ -190,7 +190,6 @@ public:
     virtual bool                                            portrait() const = 0;
     // clang-format on
 
-public:
     bool operator== (const object& right) const;
     bool operator!= (const object& right) const;
 };
@@ -242,7 +241,6 @@ public:
     public:
         explicit iterator(ptrs::const_iterator it);
 
-    public:
         std::pair<uint32_t, fb::actor::local<object>> operator* () const;
         iterator&                                     operator++ ();
         bool                                          operator== (const iterator& other) const;
@@ -256,7 +254,6 @@ private:
 public:
     fb::game::map& owner;
 
-public:
     container(fb::game::map& map);
     ~container() = default;
 
@@ -282,7 +279,6 @@ public:
     bool contains(uint32_t fd) const;
     // clang-format on
 
-public:
     fb::actor::local<object> operator[] (uint32_t fd);
 };
 

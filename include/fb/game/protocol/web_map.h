@@ -20,10 +20,8 @@ public:
     static constexpr uint8_t opcode = 0x7C;
     FB_PROTOCOL_VERSION_TAGS_SINCE(V, CLIENT_VERSION::v651);
 
-public:
     web_map() = default;
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -51,21 +49,18 @@ public:
     static constexpr uint8_t opcode = 0x70;
     FB_PROTOCOL_VERSION_TAGS_SINCE(V, CLIENT_VERSION::v651);
 
-public:
 #ifdef BOT
     std::vector<web_map_entry> entries;
 #else
     const std::vector<web_map_entry> entries;
 #endif
 
-public:
 #ifdef BOT
     web_map() = default;
 #else
     explicit web_map(const std::vector<web_map_entry>& entries);
 #endif
 
-public:
 #ifdef BOT
     void deserialize(fb::stream_reader<big_endian>& reader);
 #else

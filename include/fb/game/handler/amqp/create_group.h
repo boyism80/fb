@@ -17,7 +17,6 @@ public:
     create_group& operator= (const create_group&) = delete;
     create_group& operator= (create_group&&)      = delete;
 
-public:
     async::task<void> handle(const internal_resp::GroupDetails& message) override;
 };
 

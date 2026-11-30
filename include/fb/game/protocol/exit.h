@@ -19,10 +19,8 @@ public:
     static constexpr uint8_t opcode = 0x0B;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
     exit() = default;
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -22,7 +22,6 @@ public:
     static constexpr uint8_t opcode = 0x4A;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
     struct params
     {
         uint8_t  index = 0;
@@ -30,7 +29,6 @@ public:
         uint32_t money = 0;
     };
 
-public:
 #ifndef BOT
     fb::game::trade::state action;
     uint32_t               oid;
@@ -51,14 +49,12 @@ public:
     const params   parameter;
 #endif
 
-public:
 #ifndef BOT
     trade() = default;
 #else
     trade(state action, uint32_t oid, const params& parameter);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

@@ -19,10 +19,8 @@ public:
     static constexpr uint8_t opcode = 0x13;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
     attack() = default;
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
@@ -37,17 +35,14 @@ public:
     static constexpr uint8_t opcode = 0x13;
     FB_PROTOCOL_VERSION_TAGS(CLIENT_VERSION::v651);
 
-public:
 #ifndef BOT
     uint8_t               kind  = 4;
     uint8_t               delay = 0;
     std::vector<uint32_t> oids;
 #endif
 
-public:
     attack() = default;
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else

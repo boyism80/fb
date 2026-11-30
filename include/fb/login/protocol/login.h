@@ -25,7 +25,6 @@ public:
     static constexpr uint8_t opcode = 0x03;
     FB_PROTOCOL_VERSION_TAGS(V);
 
-public:
 #ifdef BOT
     const std::string id;
     const std::string pw;
@@ -34,14 +33,12 @@ public:
     std::string pw;
 #endif
 
-public:
 #ifndef BOT
     login() = default;
 #else
     login(std::string_view id, std::string_view pw);
 #endif
 
-public:
 #ifdef BOT
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
