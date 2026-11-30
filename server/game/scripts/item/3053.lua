@@ -1,9 +1,8 @@
 -- item: 환약
 
 return {
-    on_activated = function(me, item)
-        me:hp(math.min(me:hp() + 10, me:maxhp()))
-    end,
+    -- on_activated = function(me, item)
+    -- end,
 
     -- on_deactivated = function(me, item)
     -- end,

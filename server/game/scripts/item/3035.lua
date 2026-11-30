@@ -1,9 +1,8 @@
 -- item: 산삼
 
 return {
-    on_activated = function(me, item)
-        me:hp(math.min(me:hp() + 12, me:maxhp()))
-    end,
+    -- on_activated = function(me, item)
+    -- end,
 
     -- on_deactivated = function(me, item)
     -- end,

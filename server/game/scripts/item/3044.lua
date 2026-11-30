@@ -1,9 +1,8 @@
 -- item: 감자
 
 return {
-    on_activated = function(me, item)
-        me:hp(math.min(me:hp() + 50, me:maxhp()))
-    end,
+    -- on_activated = function(me, item)
+    -- end,
 
     -- on_deactivated = function(me, item)
     -- end,

@@ -60,6 +60,8 @@ async::task<bool> pack::active()
     if (this->_durability <= 0)
         co_return false;
 
+    owner->stat.use(this->model());
+
     std::ignore = co_await fb::game::item::active();
     this->_durability--;
     if (this->_durability <= 0)

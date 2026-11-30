@@ -168,6 +168,7 @@ private:
     // clang-format off
     uint8_t          speed_cap() const;
     void             update_speed();
+    void             use(int64_t base_hp, int64_t base_mp, int64_t hp, int64_t mp, float hp_percentage, float mp_percentage);
     // clang-format on
 
 public:
@@ -198,6 +199,8 @@ public:
     uint64_t         base_regenerative() const;
     void             equipment_on(const fb::model::equipment& model);
     void             equipment_off(const fb::model::equipment& model);
+    void             use(const fb::model::consume& model);
+    void             use(const fb::model::pack& model);
     void             recover(const fb::model::datetime& now);
     bool             natural_recovery() const;
     void             natural_recovery(bool enabled);

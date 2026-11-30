@@ -37,6 +37,8 @@ async::task<bool> consume::active()
     if (this->_count == 0)
         co_return false;
 
+    owner->stat.use(this->model());
+
     std::ignore = co_await fb::game::item::active();
     this->_count--;
 

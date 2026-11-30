@@ -743,6 +743,76 @@ void character_stat::equipment_off(const fb::model::equipment& model)
     this->buff_regenerative(this->buff_regenerative() - static_cast<int64_t>(model.healing_cycle));
 }
 
+void character_stat::use(const fb::model::consume& model)
+{
+    this->use(model.base_hp, model.base_mp, model.hp, model.mp, model.hp_percentage, model.mp_percentage);
+}
+
+void character_stat::use(const fb::model::pack& model)
+{
+    this->use(model.base_hp, model.base_mp, model.hp, model.mp, model.hp_percentage, model.mp_percentage);
+}
+
+void character_stat::use(int64_t base_hp, int64_t base_mp, int64_t hp, int64_t mp, float hp_percentage, float mp_percentage)
+{
+    auto changed = false;
+
+    if (base_hp != 0)
+    {
+        auto next = static_cast<int64_t>(this->base_hp()) + base_hp;
+        this->base_hp(static_cast<uint64_t>(std::max<int64_t>(1, next)), false);
+        changed = true;
+    }
+
+    if (base_mp != 0)
+    {
+        auto next = static_cast<int64_t>(this->base_mp()) + base_mp;
+        this->base_mp(static_cast<uint64_t>(std::max<int64_t>(0, next)), false);
+        changed = true;
+    }
+
+    auto change_hp = [this, &changed](int64_t delta) {
+        if (delta == 0)
+            return;
+
+        if (delta > 0)
+        {
+            this->heal(static_cast<uint64_t>(delta), nullptr, false);
+        }
+        else
+        {
+            auto sub  = static_cast<uint64_t>(-delta);
+            auto cur  = this->hp();
+            auto next = cur > sub ? cur - sub : 0;
+            this->hp(std::max<uint64_t>(1, next), false);
+        }
+        changed = true;
+    };
+
+    auto change_mp = [this, &changed](int64_t delta) {
+        if (delta == 0)
+            return;
+
+        if (delta > 0)
+            this->mp_up(static_cast<uint64_t>(delta), nullptr, false);
+        else
+            this->mp_down(static_cast<uint64_t>(-delta), nullptr, false);
+        changed = true;
+    };
+
+    change_hp(hp);
+    change_mp(mp);
+
+    if (hp_percentage != 0.0f)
+        change_hp(static_cast<int64_t>(static_cast<double>(this->maxhp()) * hp_percentage / 100.0));
+
+    if (mp_percentage != 0.0f)
+        change_mp(static_cast<int64_t>(static_cast<double>(this->maxmp()) * mp_percentage / 100.0));
+
+    if (changed)
+        this->owner.update(UPDATE_STATE_LEVEL::BASED | UPDATE_STATE_LEVEL::HP_MP);
+}
+
 uint64_t character_stat::damage(uint64_t value, std::shared_ptr<fb::game::object> from, bool critical, float rate, bool physical, bool fixed, bool notify)
 {
     if (this->owner.alive() == false)

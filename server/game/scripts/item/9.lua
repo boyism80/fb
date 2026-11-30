@@ -8,7 +8,6 @@ return {
         if q and not q:completed() and q:step() == 1 and q:progress() < 2 then
             q:progress(q:progress() + 1)
         end
-        me:hp(math.min(me:hp() + 8, me:maxhp()))
     end,
 
     -- on_deactivated = function(me, item)

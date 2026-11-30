@@ -1,9 +1,8 @@
 -- item: 마법의시약
 
 return {
-    on_activated = function(me, item)
-        me:mp(me:maxmp())
-    end,
+    -- on_activated = function(me, item)
+    -- end,
 
     -- on_deactivated = function(me, item)
     -- end,

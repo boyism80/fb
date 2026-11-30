@@ -1,9 +1,8 @@
 -- item: 1차도시락
 
 return {
-    on_activated = function(me, item)
-        me:hp(math.min(me:hp() + 100, me:maxhp()))
-    end,
+    -- on_activated = function(me, item)
+    -- end,
 
     -- on_deactivated = function(me, item)
     -- end,

@@ -1,9 +1,8 @@
 -- item: 홍주
 
 return {
-    on_activated = function(me, item)
-        me:mp(math.min(me:mp() + 300, me:maxmp()))
-    end,
+    -- on_activated = function(me, item)
+    -- end,
 
     -- on_deactivated = function(me, item)
     -- end,

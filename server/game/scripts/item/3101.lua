@@ -1,9 +1,8 @@
 -- item: 구기자
 
 return {
-    on_activated = function(me, item)
-        me:hp(math.min(me:hp() + 300, me:maxhp()))
-    end,
+    -- on_activated = function(me, item)
+    -- end,
 
     -- on_deactivated = function(me, item)
     -- end,

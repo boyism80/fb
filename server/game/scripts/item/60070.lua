@@ -1,8 +1,15 @@
 -- item: 파김치
--- Kimjang festival kimchi: HP +1000 per use (durability 40).
 
 return {
-    on_activated = function(me, item)
-        me:hp(math.min(me:hp() + 1000, me:maxhp()))
-    end,
+    -- on_activated = function(me, item)
+    -- end,
+
+    -- on_deactivated = function(me, item)
+    -- end,
+
+    -- on_concast = function(me, item)
+    -- end,
+
+    -- on_attack = function(me, item)
+    -- end
 }
