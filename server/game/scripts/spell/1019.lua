@@ -10,7 +10,7 @@ return {
         end
 
         local hp = me:hp() * 2 // 3
-        local mp = 140
+        local mp = 350
         local effect = 97
         local sound = 100
         local damage = me:hp() * 3

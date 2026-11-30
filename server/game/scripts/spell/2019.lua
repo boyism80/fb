@@ -9,11 +9,11 @@ return {
     -- end,
 
     on_buff = function(me, spell)
-        me:buff_phydef(me:buff_phydef() - 30)
+        me:buff_phydef(me:buff_phydef() + 30)
     end,
 
     on_unbuff = function(me, spell)
-        me:buff_phydef(me:buff_phydef() + 30)
+        me:buff_phydef(me:buff_phydef() - 30)
     end,
 
     -- on_concast = function(me, sp)

@@ -8,7 +8,7 @@ local spell = require('lib.spell')
 
 return {
     on_cast = function(me, sp)
-        local mp = 0
+        local mp = 390
         local sound = 108
         local effect = 115
         local buff_time = 45

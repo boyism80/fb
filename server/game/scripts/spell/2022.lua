@@ -11,7 +11,7 @@ return {
         local sound = 501
         local effect = 167
         local hp = me:hp() // 2
-        local mp = 180
+        local mp = 0
         local damage = me:hp()
         local message = '파천검무'
         local delay = 30

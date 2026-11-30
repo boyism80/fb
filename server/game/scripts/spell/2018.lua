@@ -15,9 +15,10 @@ return {
         local damage = me:hp() + math.min(20000, me:mp())
         local message = '이기어검'
 
+        local delay = 30
         local front = me:front(OBJECT_TYPE.LIFE)
-        if not spell.attack_cast(me, front, sp, { hp = hp, mp = mp, damage = damage, message = message, sound = sound, effect = effect, preprocess = preprocess }) then
-            return
+        if spell.attack_cast(me, front, sp, { hp = hp, mp = mp, damage = damage, message = message, sound = sound, effect = effect, preprocess = preprocess }) and me:is(OBJECT_TYPE.CHARACTER) then
+            me:spell(sp):delay(delay)
         end
     end,
 

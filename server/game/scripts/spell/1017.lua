@@ -10,7 +10,7 @@ return {
         local mp = 40
         local damage = me:hp()
         local message = '어검술'
-        local delay = 20
+        local delay = 60
 
         local targets = {}
         local x, y = me:position()
