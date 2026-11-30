@@ -408,12 +408,7 @@ async::task<void> game_bot_controller::on_die(game_bot& bot, const game_resp::di
 
 async::task<void> game_bot_controller::on_buff(game_bot& bot, const game_resp::spell_buff& response)
 {
-    // spell_unbuff shares opcode 0x3A with spell_buff and is sent as the buff name with a zero duration.
-    if (response.duration.total_milliseconds() == 0)
-        bot.remove_buff(response.name);
-    else
-        bot.add_buff(response.name, std::chrono::milliseconds(response.duration.total_milliseconds()));
-
+    bot.count_down(response.name, std::chrono::milliseconds(response.duration.total_milliseconds()));
     co_return;
 }
 

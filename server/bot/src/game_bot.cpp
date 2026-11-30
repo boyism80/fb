@@ -229,24 +229,60 @@ const std::optional<game_bot::death_record>& game_bot::last_death() const
 }
 
 // Buff management method implementations
-const game_bot::buff_ends& game_bot::active_buffs() const
+void game_bot::count_down(std::string_view name, std::chrono::milliseconds left)
 {
-    return this->_active_buffs;
+    auto key = std::string(name);
+    if (left.count() <= 0)
+    {
+        this->_countdowns.erase(key);
+        this->_ended.insert(key);
+    }
+    else
+    {
+        auto now   = std::chrono::steady_clock::now();
+        auto found = this->_countdowns.find(key);
+        if (found != this->_countdowns.end() && found->second.ends > now)
+            found->second.ends = now + left;
+        else
+            this->_countdowns.insert_or_assign(key, countdown{now + left, this->_ended.erase(key) > 0});
+    }
 }
 
-void game_bot::add_buff(std::string_view name, std::chrono::milliseconds duration)
+void game_bot::recast(std::string_view name)
 {
-    this->_active_buffs.insert_or_assign(std::string(name), std::chrono::steady_clock::now() + duration);
+    this->_ended.erase(std::string(name));
 }
 
-void game_bot::remove_buff(std::string_view name)
+std::map<std::string, std::chrono::milliseconds> game_bot::left() const
 {
-    this->_active_buffs.erase(std::string(name));
+    auto now    = std::chrono::steady_clock::now();
+    auto result = std::map<std::string, std::chrono::milliseconds>{};
+    for (auto& [name, timer] : this->_countdowns)
+    {
+        if (timer.ends > now)
+            result.emplace(name, std::chrono::duration_cast<std::chrono::milliseconds>(timer.ends - now));
+    }
+
+    return result;
+}
+
+std::vector<std::string> game_bot::buffs() const
+{
+    auto now    = std::chrono::steady_clock::now();
+    auto result = std::vector<std::string>{};
+    for (auto& [name, timer] : this->_countdowns)
+    {
+        if (timer.ends > now && timer.after_end == false)
+            result.push_back(name);
+    }
+
+    return result;
 }
 
 bool game_bot::has_buff(std::string_view name) const
 {
-    return this->_active_buffs.count(std::string(name)) > 0;
+    auto worn = this->buffs();
+    return std::find(worn.begin(), worn.end(), name) != worn.end();
 }
 
 // Spell management method implementations
@@ -672,7 +708,7 @@ void game_bot::set_prowess(const struct prowess& value)
 {
     this->_prowess = value;
     this->_prowess.counted.clear();
-    for (auto& [name, ends] : this->_active_buffs)
+    for (auto& name : this->buffs())
     {
         this->_prowess.counted.insert(name);
     }

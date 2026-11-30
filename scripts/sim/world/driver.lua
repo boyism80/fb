@@ -919,8 +919,11 @@ end
 
 function Actor:buffs()
     local names = {}
-    for name in pairs(self:buff_left()) do
-        table.insert(names, name)
+    for name, timer in pairs(self.me.buffs) do
+        local ends = type(timer) == "table" and timer.expires or timer
+        if ends > self.clock then
+            table.insert(names, name)
+        end
     end
     table.sort(names)
     return names

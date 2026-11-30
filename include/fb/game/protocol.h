@@ -96,9 +96,7 @@
 #include <fb/game/protocol/self_info.h>
 #include <fb/game/protocol/spell/buff.h>
 #include <fb/game/protocol/spell/cast.h>
-#include <fb/game/protocol/spell/delay.h>
 #include <fb/game/protocol/spell/remove.h>
-#include <fb/game/protocol/spell/unbuff.h>
 #include <fb/game/protocol/spell/update.h>
 #include <fb/game/protocol/swap.h>
 #include <fb/game/protocol/time.h>

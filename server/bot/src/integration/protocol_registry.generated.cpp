@@ -1661,21 +1661,6 @@ std::shared_ptr<fb::protocol::header> create_game_resp__spell_buff(fb::protocol:
     return nullptr;
 }
 
-void bind_default_game_resp__spell_delay(fb::bot::game_bot_controller& controller)
-{
-    controller.bind_default<game_resp::spell_delay>();
-}
-
-std::shared_ptr<fb::protocol::header> clone_game_resp__spell_delay(const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
-{
-    return std::make_shared<game_resp::spell_delay>(static_cast<const game_resp::spell_delay&>(header));
-}
-
-std::shared_ptr<fb::protocol::header> create_game_resp__spell_delay(fb::protocol::CLIENT_VERSION)
-{
-    return nullptr;
-}
-
 void bind_default_game_resp__spell_remove(fb::bot::game_bot_controller& controller)
 {
     controller.bind_default<game_resp::spell_remove>();
@@ -1687,21 +1672,6 @@ std::shared_ptr<fb::protocol::header> clone_game_resp__spell_remove(const fb::pr
 }
 
 std::shared_ptr<fb::protocol::header> create_game_resp__spell_remove(fb::protocol::CLIENT_VERSION)
-{
-    return nullptr;
-}
-
-void bind_default_game_resp__spell_unbuff(fb::bot::game_bot_controller& controller)
-{
-    controller.bind_default<game_resp::spell_unbuff>();
-}
-
-std::shared_ptr<fb::protocol::header> clone_game_resp__spell_unbuff(const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
-{
-    return std::make_shared<game_resp::spell_unbuff>(static_cast<const game_resp::spell_unbuff&>(header));
-}
-
-std::shared_ptr<fb::protocol::header> create_game_resp__spell_unbuff(fb::protocol::CLIENT_VERSION)
 {
     return nullptr;
 }
@@ -2923,28 +2893,12 @@ static const protocol_entry ENTRIES[] = {
      &detail::marshal_lua_game_resp__spell_buff,
      },
     {
-     "game_resp::spell_delay",                                  "spell_delay",
-     protocol_direction::response,
-     0x3A,                                                                                                &detail::bind_default_game_resp__spell_delay,
-     &detail::clone_game_resp__spell_delay,
-     &detail::create_game_resp__spell_delay,
-     &detail::marshal_lua_game_resp__spell_delay,
-     },
-    {
      "game_resp::spell_remove",                                                         "spell_remove",
      protocol_direction::response,
      0x18,                      &detail::bind_default_game_resp__spell_remove,
      &detail::clone_game_resp__spell_remove,
      &detail::create_game_resp__spell_remove,
      &detail::marshal_lua_game_resp__spell_remove,
-     },
-    {
-     "game_resp::spell_unbuff",               "spell_unbuff",
-     protocol_direction::response,
-     0x3A,                                                                                                         &detail::bind_default_game_resp__spell_unbuff,
-     &detail::clone_game_resp__spell_unbuff,
-     &detail::create_game_resp__spell_unbuff,
-     &detail::marshal_lua_game_resp__spell_unbuff,
      },
     {
      "game_resp::spell_update",                 "spell_update",

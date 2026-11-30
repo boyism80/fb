@@ -130,8 +130,15 @@ end
 local NONE = {}
 
 function M.ready(snap, name)
-    local data = magic.spells[name]
-    return data == nil or data.delay == nil or ((snap.buff_left or NONE)[name] or 0) <= 0
+    if ((snap.buff_left or NONE)[name] or 0) <= 0 then
+        return true
+    end
+    for _, worn in ipairs(snap.buffs or NONE) do
+        if worn == name then
+            return true
+        end
+    end
+    return false
 end
 
 function M.cooled(cooled, name, now)

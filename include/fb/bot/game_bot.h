@@ -102,7 +102,13 @@ public:
         uint32_t                                  money = 0;
     };
 
-    using buff_ends = std::map<std::string, std::chrono::steady_clock::time_point>;
+    struct countdown
+    {
+        std::chrono::steady_clock::time_point ends;
+        bool                                  after_end = false;
+    };
+
+    using countdowns = std::map<std::string, countdown>;
 
     struct simple_npc
     {
@@ -195,7 +201,8 @@ private:
     std::chrono::steady_clock::time_point _struck;
     std::vector<std::pair<uint16_t, uint8_t>> _accessories;
     std::optional<death_record>     _last_death;
-    buff_ends                       _active_buffs;
+    countdowns                      _countdowns;
+    std::set<std::string>           _ended;
     std::map<uint8_t, simple_item>  _items;
     std::map<uint8_t, simple_spell> _spells;
     uint8_t                         _nation        = 0;
@@ -287,9 +294,10 @@ public:
     const std::vector<std::pair<uint16_t, uint8_t>>& accessories() const;
     void                                      notice(std::string_view kind, uint32_t oid = 0);
     const std::optional<death_record>&        last_death() const;
-    const buff_ends&                          active_buffs() const;
-    void                                      add_buff(std::string_view name, std::chrono::milliseconds duration);
-    void                                      remove_buff(std::string_view name);
+    void                                      count_down(std::string_view name, std::chrono::milliseconds left);
+    void                                      recast(std::string_view name);
+    std::map<std::string, std::chrono::milliseconds> left() const;
+    std::vector<std::string>                  buffs() const;
     bool                                      has_buff(std::string_view name) const;
     void                                      update_spell(uint8_t slot, std::string_view name, uint8_t type);
     void                                      remove_spell(uint8_t slot);

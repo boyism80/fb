@@ -84,6 +84,21 @@ function M.prowess(seen)
     return result
 end
 
+function M.worn(seen)
+    local mine = {}
+    for _, learned in ipairs(seen.spells or {}) do
+        local data = magic.spells[learned.name]
+        mine[learned.name] = data == nil or (data.role == "BUFF" and data.self ~= false)
+    end
+    local result = {}
+    for _, name in ipairs(seen.buffs or {}) do
+        if mine[name] ~= false then
+            table.insert(result, name)
+        end
+    end
+    return result
+end
+
 function M.cooling(seen, cooled)
     local left = {}
     for name, ms in pairs(seen.buff_left or {}) do
@@ -99,6 +114,7 @@ end
 
 function M.take(brain, bot)
     local seen           = brain:observe(bot)
+    seen.buffs           = M.worn(seen)
     local position       = bot:position()
     local names          = {}
     local listed, leader = grouped(seen.group)

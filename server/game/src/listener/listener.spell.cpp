@@ -30,5 +30,5 @@ void listener_impl::on_spell_delay(life& me, const spell& spell, uint32_t delay)
     if (buff != nullptr && buff->remaining() >= std::chrono::seconds(1))
         me.send(game_resp::spell_buff(*buff));
     else
-        me.send(game_resp::spell_delay(spell, delay));
+        me.send(game_resp::spell_buff(spell.model().name, fb::model::timespan{std::chrono::seconds(delay)}));
 }

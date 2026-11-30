@@ -4,6 +4,7 @@
 #include <fb/protocol/client_version.h>
 #include <macro.h>
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -389,12 +390,12 @@ void listener_impl::on_buff(object& me, buff& buff)
 
 void listener_impl::on_unbuff(object& me, buff& buff)
 {
-    me.send(game_resp::spell_unbuff(buff));
+    me.send(game_resp::spell_buff(buff.model().name, fb::model::timespan{}));
     if (me.is(OBJECT_TYPE::LIFE))
     {
         auto spell = static_cast<life&>(me).spells.find(buff.model());
         if (spell != nullptr && spell->delay() > 0)
-            me.send(game_resp::spell_delay(*spell, spell->delay()));
+            me.send(game_resp::spell_buff(spell->model().name, fb::model::timespan{std::chrono::seconds(spell->delay())}));
     }
 }
 

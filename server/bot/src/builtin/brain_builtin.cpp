@@ -669,19 +669,18 @@ int builtin::brain::builtin_observe(lua_State* L)
     lua->pushstring("buffs");
     lua->new_table();
     auto buff = lua_Integer{1};
-    for (auto& entry : bot->active_buffs())
+    for (auto& name : bot->buffs())
     {
-        lua->pushstring(entry.first);
+        lua->pushstring(name);
         lua_rawseti(L, -2, buff++);
     }
     lua->settable(-3);
     lua->pushstring("buff_left");
     lua->new_table();
-    for (auto& [name, ends] : bot->active_buffs())
+    for (auto& [name, left] : bot->left())
     {
-        auto left = std::chrono::duration_cast<std::chrono::milliseconds>(ends - std::chrono::steady_clock::now());
         lua->pushstring(name);
-        lua->pushinteger(std::max<lua_Integer>(0, left.count()));
+        lua->pushinteger(left.count());
         lua->settable(-3);
     }
     lua->settable(-3);
@@ -3279,6 +3278,7 @@ int builtin::brain::builtin_cast(lua_State* L)
     auto cast    = learned.has_value();
     if (cast)
     {
+        bot->recast(learned->name);
         bot->send(*bot->make<game_reqs::spell_cast>(static_cast<fb::model::enum_value::SPELL_TYPE>(learned->type), slot, std::string{}, target, at));
         brain->act(bot->id, "cast");
         brain->casting(bot->id);

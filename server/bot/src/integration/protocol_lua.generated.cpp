@@ -1680,22 +1680,6 @@ void marshal_lua_game_resp__spell_buff(lua_State* L, const fb::protocol::header&
     lua->settable(-3);
 }
 
-void marshal_lua_game_resp__spell_delay(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
-{
-    auto* lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return;
-
-    const auto& resp = static_cast<const game_resp::spell_delay&>(header);
-    lua->new_table();
-    lua->pushstring("spell_name");
-    lua->pushstring(resp.spell_name);
-    lua->settable(-3);
-    lua->pushstring("delay");
-    lua->pushinteger(resp.delay);
-    lua->settable(-3);
-}
-
 void marshal_lua_game_resp__spell_remove(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
@@ -1706,19 +1690,6 @@ void marshal_lua_game_resp__spell_remove(lua_State* L, const fb::protocol::heade
     lua->new_table();
     lua->pushstring("index");
     lua->pushinteger(resp.index);
-    lua->settable(-3);
-}
-
-void marshal_lua_game_resp__spell_unbuff(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
-{
-    auto* lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return;
-
-    const auto& resp = static_cast<const game_resp::spell_unbuff&>(header);
-    lua->new_table();
-    lua->pushstring("buff_name");
-    lua->pushstring(resp.buff_name);
     lua->settable(-3);
 }
 
