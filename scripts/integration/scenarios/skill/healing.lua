@@ -292,6 +292,25 @@ local CASES = {
             return true
         end,
     },
+    {
+        name = "개혈체식",
+        response = resp.update_internal,
+        cast_type = "NORMAL",
+        pre = function(caster, _, state)
+            caster:set_current_hp_mp(50, 100000)
+            state.expected_hp = caster:hp() + 10000
+            state.expected_mp = caster:mp() - 10000
+        end,
+        condition = function(packet, _, _, state)
+            if state.expected_hp ~= nil and packet.ch_hp ~= state.expected_hp then
+                return nil
+            end
+            if state.expected_mp ~= nil and packet.ch_mp ~= state.expected_mp then
+                return nil
+            end
+            return true
+        end,
+    },
 }
 
 local resp = require("integration.response")

@@ -1,23 +1,15 @@
 -- spell: 마계천신둔갑술
--- 마계천신둔갑술 (id 138). Add logic as needed.
---     -- TODO: implement
-
---     -- TODO: implement
-
---     -- TODO: implement
-
---     -- TODO: implement
+local spell = require('lib.spell')
 
 return {
-    -- on_cast = function(me, you, sp)
-    -- end,
+    on_cast = function(me, sp, name)
+        local mobs = {
+            ['마계천신'] = name2mob('마계천신'):look()
+        }
+        spell.disguise(me, mobs, name, sp, { mp = 30, sound = 25, effect = 3, buff_time = 60 })
+    end,
 
-    -- on_buff = function(me, sp)
-    -- end,
-
-    -- on_unbuff = function(me, sp)
-    -- end,
-
-    -- on_concast = function(me, sp)
-    -- end
+    on_unbuff = function(me, sp)
+        me:mimic(nil)
+    end,
 }

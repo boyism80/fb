@@ -2,9 +2,6 @@
 -- 분신 캐스팅
 local spell = require('lib.spell')
 
--- 분신 버프 효과
--- 분신 버프 해제 효과
-
 return {
     on_cast = function(me, sp)
         local mp = 0
@@ -16,11 +13,13 @@ return {
         end
     end,
 
-    -- on_buff = function(me, sp)
-    -- end,
+    on_buff = function(me, sp)
+        me:damage_rate(me:damage_rate() + 1000)
+    end,
 
-    -- on_unbuff = function(me, sp)
-    -- end,
+    on_unbuff = function(me, sp)
+        me:damage_rate(me:damage_rate() - 1000)
+    end,
 
     -- on_concast = function(me, sp)
     -- end

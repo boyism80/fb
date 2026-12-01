@@ -12,8 +12,9 @@ return {
         local sound = 79
         local effect = 39
         local buff_time = 425
-        if spell.debuff_cast(me, you, sp, { mp = mp, sound = sound, effect = effect }) then
-            you:buff(sp, buff_time, me)
+        local target = spell.debuff_cast(me, you, sp, { mp = mp, sound = sound, effect = effect })
+        if target then
+            target:buff(sp, buff_time, me)
         end
     end,
 

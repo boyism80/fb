@@ -44,6 +44,120 @@ local CASES = {
             return true
         end,
     },
+    {
+        name = "선풍각",
+        response = resp.update_internal,
+        cast_type = "TARGET",
+        oid = function(_, _, state) return state.mob.oid end,
+        position = function(_, _, state) return state.mob.position end,
+        pre = function(caster, _, state)
+            state.mob = caster:spawn_monster_relative("다람쥐", 0, 2)
+            caster:spawn_monsters_relative("다람쥐", { { 0, 1 }, { -1, 2 }, { 1, 2 }, { 0, 3 } })
+            caster:set_current_hp_mp(1000, 100000)
+            state.expected_hp = caster:hp()
+            state.expected_mp = caster:mp() - 120
+        end,
+        condition = function(packet, _, _, state)
+            if packet.ch_hp ~= state.expected_hp then return nil end
+            if packet.ch_mp ~= state.expected_mp then return nil end
+            return true
+        end,
+    },
+    {
+        name = "일성선풍각",
+        response = resp.update_internal,
+        cast_type = "TARGET",
+        oid = function(_, _, state) return state.mob.oid end,
+        position = function(_, _, state) return state.mob.position end,
+        pre = function(caster, _, state)
+            state.mob = caster:spawn_monster_relative("다람쥐", 0, 2)
+            caster:spawn_monsters_relative("다람쥐", { { 0, 1 }, { -1, 2 }, { 1, 2 }, { 0, 3 } })
+            caster:set_current_hp_mp(1000, 100000)
+            state.expected_hp = caster:hp()
+            state.expected_mp = caster:mp() - 360
+        end,
+        condition = function(packet, _, _, state)
+            if packet.ch_hp ~= state.expected_hp then return nil end
+            if packet.ch_mp ~= state.expected_mp then return nil end
+            return true
+        end,
+    },
+    {
+        name = "이성선풍각",
+        response = resp.update_internal,
+        cast_type = "TARGET",
+        oid = function(_, _, state) return state.mob.oid end,
+        position = function(_, _, state) return state.mob.position end,
+        pre = function(caster, _, state)
+            state.mob = caster:spawn_monster_relative("다람쥐", 0, 2)
+            caster:spawn_monsters_relative("다람쥐", { { 0, 1 }, { -1, 2 }, { 1, 2 }, { 0, 3 } })
+            caster:set_current_hp_mp(1000, 100000)
+            state.expected_hp = caster:hp()
+            state.expected_mp = caster:mp() - 580
+        end,
+        condition = function(packet, _, _, state)
+            if packet.ch_hp ~= state.expected_hp then return nil end
+            if packet.ch_mp ~= state.expected_mp then return nil end
+            return true
+        end,
+    },
+    {
+        name = "삼성선풍각",
+        response = resp.update_internal,
+        cast_type = "TARGET",
+        oid = function(_, _, state) return state.mob.oid end,
+        position = function(_, _, state) return state.mob.position end,
+        pre = function(caster, _, state)
+            state.mob = caster:spawn_monster_relative("다람쥐", 0, 2)
+            caster:spawn_monsters_relative("다람쥐", { { 0, 1 }, { -1, 2 }, { 1, 2 }, { 0, 3 } })
+            caster:set_current_hp_mp(1000, 100000)
+            state.expected_hp = caster:hp()
+            state.expected_mp = caster:mp() - 780
+        end,
+        condition = function(packet, _, _, state)
+            if packet.ch_hp ~= state.expected_hp then return nil end
+            if packet.ch_mp ~= state.expected_mp then return nil end
+            return true
+        end,
+    },
+    {
+        name = "사성선풍각",
+        response = resp.update_internal,
+        cast_type = "TARGET",
+        oid = function(_, _, state) return state.mob.oid end,
+        position = function(_, _, state) return state.mob.position end,
+        pre = function(caster, _, state)
+            state.mob = caster:spawn_monster_relative("다람쥐", 0, 2)
+            caster:spawn_monsters_relative("다람쥐", { { 0, 1 }, { -1, 2 }, { 1, 2 }, { 0, 3 } })
+            caster:set_current_hp_mp(1000, 100000)
+            state.expected_hp = caster:hp()
+            state.expected_mp = caster:mp() - 1050
+        end,
+        condition = function(packet, _, _, state)
+            if packet.ch_hp ~= state.expected_hp then return nil end
+            if packet.ch_mp ~= state.expected_mp then return nil end
+            return true
+        end,
+    },
+    {
+        name = "오성선풍각",
+        response = resp.update_internal,
+        cast_type = "TARGET",
+        oid = function(_, _, state) return state.mob.oid end,
+        position = function(_, _, state) return state.mob.position end,
+        pre = function(caster, _, state)
+            state.mob = caster:spawn_monster_relative("다람쥐", 0, 2)
+            caster:spawn_monsters_relative("다람쥐", { { 0, 1 }, { -1, 2 }, { 1, 2 }, { 0, 3 } })
+            caster:set_current_hp_mp(1000, 100000)
+            state.expected_hp = caster:hp()
+            state.expected_mp = caster:mp() - 1500
+        end,
+        condition = function(packet, _, _, state)
+            if packet.ch_hp ~= state.expected_hp then return nil end
+            if packet.ch_mp ~= state.expected_mp then return nil end
+            return true
+        end,
+    },
 }
 
 function M.run(ctx, bot_index)

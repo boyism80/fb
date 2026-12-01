@@ -16,6 +16,8 @@ local COVER_WAIT_MS = 3000
 local CHAPYE_MP = 100
 local LURE_MP = 50
 local OBLIVION_MP = 60
+local CHANCE_EFFECT_MAX_ATTEMPTS = 80
+local CHANCE_EFFECT_ATTEMPT_MS = 1000
 
 local function request_phydef(bot)
     local info = bot:request(resp.internal_info,
@@ -27,6 +29,58 @@ local function request_phydef(bot)
         return nil
     end
     return info.phydef
+end
+
+local function make_self_buff_case(name, mp_cost, opts)
+    opts = opts or {}
+    return {
+        name = name,
+        response = resp.message,
+        cast_type = "NORMAL",
+        reset_buffs = opts.reset_buffs,
+        pre = function(caster, target, state)
+            caster:set_current_hp_mp(10000, 10000)
+            if opts.pre ~= nil then
+                local pre_ok = opts.pre(caster, target, state)
+                if pre_ok == false then
+                    return false
+                end
+            end
+            state.buff_target = caster
+            state.expected_mp = caster:mp() - mp_cost
+        end,
+        condition = function(packet)
+            if packet.text == nil then
+                return nil
+            end
+            if skill.is_cast_ready(packet.text, name) then
+                return true
+            end
+            return false
+        end,
+        post = function(caster, target, state, packet, ctx)
+            if caster:mp() ~= state.expected_mp then
+                return false
+            end
+            local buff_result = state.buff_target:request(resp.spell_buff, protocol.self_info(), function(p)
+                return p.name == name
+            end)
+            if buff_result == false or buff_result == nil then
+                return false
+            end
+            if opts.post ~= nil then
+                local post_ok = opts.post(caster, target, state, ctx)
+                if post_ok == false then
+                    return false
+                end
+            end
+            state.buff_target:remove_buffs()
+            if target ~= nil then
+                target:remove_buffs()
+            end
+            return true
+        end,
+    }
 end
 
 local function make_phydef_debuff_case(name, mp_cost, phydef_delta, dispel_name, dispel_mp)
@@ -1334,6 +1388,171 @@ local CASES = {
             return true
         end,
     },
+    make_self_buff_case("반탄공", 0, {
+        reset_buffs = false,
+        post = function(caster, target, state)
+            if target == nil then
+                return false
+            end
+            if state.attack_slot == nil then
+                state.attack_slot = target:learn_spell("뢰진주")
+                if state.attack_slot == 0xFF then
+                    return false
+                end
+            end
+
+            local reflected = false
+            for _ = 1, CHANCE_EFFECT_MAX_ATTEMPTS do
+                if caster:has_buff("반탄공") ~= true then
+                    return false
+                end
+                caster:set_current_hp_mp(10000, caster:mp())
+                target:set_current_hp_mp(10000, 10000)
+                local msg = target:request(resp.message,
+                    protocol.spell_cast("TARGET", state.attack_slot, "", caster:oid(), caster:position()),
+                    function(packet)
+                        return packet.text ~= nil
+                            and packet.text:find("마법 보호", 1, true) ~= nil
+                    end,
+                    CHANCE_EFFECT_ATTEMPT_MS)
+                if msg ~= false and msg ~= nil then
+                    reflected = true
+                    break
+                end
+            end
+            return reflected == true
+        end,
+    }),
+    make_self_buff_case("무영보법", 30),
+    make_self_buff_case("호체주술", 160, {
+        reset_buffs = false,
+        post = function(caster, target, state)
+            if target == nil then
+                return false
+            end
+            target:set_current_hp_mp(10000, 10000)
+            if state.curse_slot == nil then
+                state.curse_slot = target:learn_spell("저주")
+                if state.curse_slot == 0xFF then
+                    return false
+                end
+            end
+
+            local base_phydef = request_phydef(caster)
+            if base_phydef == nil then
+                return false
+            end
+
+            local blocked = target:request(resp.message,
+                protocol.spell_cast("TARGET", state.curse_slot, "", caster:oid(), caster:position()),
+                function(packet)
+                    return packet.text ~= nil
+                        and packet.text:find("보호되어", 1, true) ~= nil
+                end)
+            if blocked == false or blocked == nil then
+                return false
+            end
+            if caster:has_buff("저주") == true then
+                return false
+            end
+
+            local after_phydef = request_phydef(caster)
+            if after_phydef == nil or after_phydef ~= base_phydef then
+                return false
+            end
+            return true
+        end,
+    }),
+    make_self_buff_case("마기지체", 160, {
+        reset_buffs = false,
+        post = function(caster, target, state)
+            if target == nil then
+                return false
+            end
+            target:set_current_hp_mp(10000, 10000)
+            target:remove_buffs()
+            if state.attack_slot == nil then
+                state.attack_slot = target:learn_spell("뢰진주")
+                if state.attack_slot == 0xFF then
+                    return false
+                end
+            end
+
+            local base_phydef = request_phydef(target)
+            if base_phydef == nil then
+                return false
+            end
+
+            local applied = false
+            for _ = 1, CHANCE_EFFECT_MAX_ATTEMPTS do
+                if target:has_buff("마기지체저주") == true then
+                    applied = true
+                    break
+                end
+                caster:set_current_hp_mp(10000, caster:mp())
+                target:set_current_hp_mp(10000, 10000)
+                local cursed = target:request(resp.spell_buff,
+                    protocol.spell_cast("TARGET", state.attack_slot, "", caster:oid(), caster:position()),
+                    function(packet)
+                        return packet.name == "마기지체저주"
+                    end,
+                    CHANCE_EFFECT_ATTEMPT_MS)
+                if cursed ~= false and cursed ~= nil then
+                    applied = true
+                    break
+                end
+            end
+            if applied ~= true then
+                return false
+            end
+
+            local cursed_phydef = request_phydef(target)
+            if cursed_phydef == nil or cursed_phydef ~= base_phydef + 50 then
+                return false
+            end
+            return true
+        end,
+    }),
+    make_self_buff_case("환기", 300, {
+        pre = function(caster)
+            caster:set_current_hp_mp(5000, 10000)
+        end,
+        post = function(caster)
+            local before_hp = caster:hp()
+            local tick = caster:request(resp.update_hp, nil, function(packet)
+                return packet.oid == caster:oid() and caster:hp() > before_hp
+            end, 15000)
+            return tick ~= false and tick ~= nil
+        end,
+    }),
+    make_self_buff_case("기문방술", 600, {
+        post = function(caster)
+            if caster:has_buff("기문방술") ~= true then
+                return false
+            end
+            if caster:state() == "CLOACK" then
+                return true
+            end
+            local shown = caster:request(resp.show, nil, function(pkt)
+                return pkt.oid == caster:oid() and pkt.state == "CLOACK"
+            end, 3000)
+            return shown ~= false and shown ~= nil
+        end,
+    }),
+    make_self_buff_case("환마술", 300, {
+        post = function(caster)
+            if caster:has_buff("환마술") ~= true then
+                return false
+            end
+            if caster:state() == "RIDING" then
+                return true
+            end
+            local shown = caster:request(resp.show, nil, function(pkt)
+                return pkt.oid == caster:oid() and pkt.state == "RIDING"
+            end, 3000)
+            return shown ~= false and shown ~= nil
+        end,
+    }),
 }
 
 function M.run(ctx, bot_index, target_index)
@@ -1347,6 +1566,10 @@ function M.run(ctx, bot_index, target_index)
     log("debug", "BUFF/DEBUFF SPELL TEST STARTED")
     if lib.option.disable_pk_protect(caster) == false then
         log("fatal", "BUFF/DEBUFF SPELL TEST: failed to disable PK_PROTECT for caster")
+        return false
+    end
+    if lib.option.disable_pk_protect(target) == false then
+        log("fatal", "BUFF/DEBUFF SPELL TEST: failed to disable PK_PROTECT for target")
         return false
     end
     caster:setup_bot_stats(100000, 100000)

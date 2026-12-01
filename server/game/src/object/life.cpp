@@ -19,6 +19,7 @@
 #include <tuple>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 using namespace fb::game;
 
@@ -168,6 +169,7 @@ async::task<void> life::damage_to(const damage_list& targets)
 async::task<void> life::damage_to(const damage_list& targets, const damage_opts& opts)
 {
     auto settle = this->damage_targets(targets, opts, this->shared_from_this_as<life>());
+    co_await this->invoke_on_buff_damaged(targets);
     co_await this->invoke_on_mob_damaged(targets);
     co_await this->settle_character_deaths(settle.dead_characters, this->shared_from_this_as<life>());
     if (settle.dead_mobs.empty() == false)
@@ -210,6 +212,49 @@ async::task<void> life::settle_character_deaths(const character_vector& dead, st
             // Do not co_await map() here — that would migrate this damage coroutine
             // onto the victim's destination map thread.
             co_await victim.settle_death(killer);
+        });
+    }
+}
+
+async::task<void> life::invoke_on_buff_damaged(const damage_list& targets)
+{
+    auto attacker = this->shared_from_this_as<life>();
+    for (auto& [target, value] : targets)
+    {
+        if (target == nullptr || target->buffs.size() == 0)
+            continue;
+
+        std::ignore = co_await this->server.actors.address(target).enter([attacker](life& damaged) -> async::task<void> {
+            auto ids = std::vector<uint32_t>{};
+            for (auto& [id, _] : damaged.buffs)
+                ids.push_back(id);
+
+            for (auto id : ids)
+            {
+                auto buff = damaged.buffs.find(id);
+                if (buff == nullptr)
+                    continue;
+
+                auto lua = damaged.server.lua.open(std::format("scripts/spell/{}.lua", id), "on_damaged");
+                if (!lua)
+                    continue;
+
+                lua->pushobject(damaged);
+                lua->pushobject(attacker);
+                lua->pushobject(buff->model());
+                try
+                {
+                    std::ignore = co_await fb::lua::call(std::move(lua), damaged.weak_from_this_as<life>(), 3);
+                }
+                catch (std::exception& e)
+                {
+                    fb::logger::warn("error in on_damaged {}: {}", id, e.what());
+                }
+                catch (...)
+                {
+                    fb::logger::warn("unknown error in on_damaged {}", id);
+                }
+            }
         });
     }
 }

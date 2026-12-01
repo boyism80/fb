@@ -1,16 +1,11 @@
 -- spell: 마기지체저주
--- 마기지체저주 버프 해제 효과
 
 return {
-    -- on_cast = function(me, you, sp)
-    -- end,
+    on_buff = function(me, sp)
+        me:buff_phydef(me:buff_phydef() + 50)
+    end,
 
-    -- on_buff = function(me, sp)
-    -- end,
-
-    -- on_unbuff = function(me, sp)
-    -- end,
-
-    -- on_concast = function(me, sp)
-    -- end
+    on_unbuff = function(me, sp)
+        me:buff_phydef(me:buff_phydef() - 50)
+    end,
 }

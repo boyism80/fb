@@ -13,8 +13,9 @@ return {
         local effect = 96
         local buff_time = 30
         local delay = 255
-        if spell.debuff_cast(me, you, sp, { mp = mp, sound = sound, effect = effect }) then
-            you:buff(sp, buff_time, me)
+        local target = spell.debuff_cast(me, you, sp, { mp = mp, sound = sound, effect = effect })
+        if target then
+            target:buff(sp, buff_time, me)
             if me:is(OBJECT_TYPE.CHARACTER) then
                 me:spell(sp):delay(delay)
             end

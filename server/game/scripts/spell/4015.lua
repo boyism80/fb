@@ -1,18 +1,18 @@
 -- spell: 반탄공
--- 반탄공 캐스팅
--- 반탄공 버프 효과
--- 반탄공 버프 해제 효과
+local spell = require('lib.spell')
 
 return {
-    -- on_cast = function(me, you, sp)
-    -- end,
-
-    -- on_buff = function(me, sp)
-    -- end,
-
-    -- on_unbuff = function(me, sp)
-    -- end,
-
-    -- on_concast = function(me, sp)
-    -- end
+    on_cast = function(me, sp)
+        local mp = 0
+        local sound = 96
+        local effect = 74
+        local buff_time = 30
+        local delay = 61
+        if spell.buff_cast(me, me, sp, { mp = mp, sound = sound, effect = effect }) then
+            me:buff(sp, buff_time)
+            if me:is(OBJECT_TYPE.CHARACTER) then
+                me:spell(sp):delay(delay)
+            end
+        end
+    end,
 }
