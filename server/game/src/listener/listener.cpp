@@ -70,6 +70,23 @@ void listener_impl::send_object_update_pivot(object& me)
                                                                      }});
 }
 
+void listener_impl::send_update_appearance(object& obj, const character_appearance<>& appearance)
+{
+    using cv = fb::protocol::CLIENT_VERSION;
+    using um = fb::protocol::CLIENT_UI_MODE;
+    this->send_appearance_pivot<cv::v550>(obj, appearance, um::OLD);
+    this->send_appearance_pivot<cv::v565>(obj, appearance, um::OLD);
+    this->send_appearance_pivot<cv::v651>(obj, appearance, um::OLD);
+    this->send_appearance_pivot<cv::v651>(obj, appearance, um::NEW);
+}
+
+void listener_impl::send_update_appearance(object& obj, character& to, const character_appearance<>& appearance)
+{
+    fb::protocol::visit_client_version(to.client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
+        to.send(game_resp::show<Ver>(obj.oid(), obj.position(), obj.direction(), HEAD_MARKER::NONE, obj.name(), fb::game::character_appearance<Ver>(appearance), to.ui_mode));
+    });
+}
+
 void listener_impl::send_update_appearance(object& obj, const fb::model::appearance& appearance)
 {
     auto app = character_appearance<>(appearance.gender,
@@ -83,13 +100,7 @@ void listener_impl::send_update_appearance(object& obj, const fb::model::appeara
                                       appearance.shield,
                                       appearance.shield_color,
                                       appearance.disguise);
-
-    using cv = fb::protocol::CLIENT_VERSION;
-    using um = fb::protocol::CLIENT_UI_MODE;
-    this->send_appearance_pivot<cv::v550>(obj, app, um::OLD);
-    this->send_appearance_pivot<cv::v565>(obj, app, um::OLD);
-    this->send_appearance_pivot<cv::v651>(obj, app, um::OLD);
-    this->send_appearance_pivot<cv::v651>(obj, app, um::NEW);
+    this->send_update_appearance(obj, app);
 }
 
 void listener_impl::send_update_appearance(object& obj, character& to, const fb::model::appearance& appearance)
@@ -105,10 +116,7 @@ void listener_impl::send_update_appearance(object& obj, character& to, const fb:
                                       appearance.shield,
                                       appearance.shield_color,
                                       appearance.disguise);
-
-    fb::protocol::visit_client_version(to.client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
-        to.send(game_resp::show<Ver>(obj.oid(), obj.position(), obj.direction(), HEAD_MARKER::NONE, obj.name(), fb::game::character_appearance<Ver>(app), to.ui_mode));
-    });
+    this->send_update_appearance(obj, to, app);
 }
 
 void listener_impl::on_create(object& me)
@@ -174,17 +182,24 @@ void listener_impl::send_non_character_external(object& me)
 
     case OBJECT_TYPE::MOB:
     {
-        auto& mob   = static_cast<fb::game::mob&>(me);
-        auto& model = mob.model();
-        if (model.appearance.has_value())
+        auto& mob = static_cast<fb::game::mob&>(me);
+        if (mob.mimicry().has_value())
         {
-            auto  appearance_table2 = table::appearance;
-            auto& app               = appearance_table2[model.appearance.value()];
-            this->send_update_appearance(mob, app);
+            this->send_update_appearance(mob, mob.mimicry().value());
         }
         else
         {
-            this->send_object_update_pivot(me);
+            auto& model = mob.model();
+            if (model.appearance.has_value())
+            {
+                auto  appearance_table2 = table::appearance;
+                auto& app               = appearance_table2[model.appearance.value()];
+                this->send_update_appearance(mob, app);
+            }
+            else
+            {
+                this->send_object_update_pivot(me);
+            }
         }
     }
 
@@ -204,6 +219,16 @@ void listener_impl::send_non_character_external(const std::vector<object*>& obje
     auto plain = std::vector<object*>();
     for (auto obj : objects)
     {
+        if (obj->what() == OBJECT_TYPE::MOB)
+        {
+            auto& mob = *static_cast<fb::game::mob*>(obj);
+            if (mob.mimicry().has_value())
+            {
+                this->send_update_appearance(mob, you, mob.mimicry().value());
+                continue;
+            }
+        }
+
         auto appearance = std::optional<uint32_t>();
         if (obj->what() == OBJECT_TYPE::NPC)
             appearance = static_cast<fb::game::npc*>(obj)->model().appearance;

@@ -1,6 +1,7 @@
 #include <fb/game/ai.h>
 
 #include <fb/game/ai/aggressive.h>
+#include <fb/game/ai/clone.h>
 #include <fb/game/ai/inert.h>
 #include <fb/game/ai/none.h>
 #include <fb/game/ai/retaliate.h>
@@ -46,6 +47,11 @@ std::unique_ptr<ai> ai::create(MOB_ATTACK_TYPE attack_type)
     default:
         return nullptr;
     }
+}
+
+std::unique_ptr<ai> ai::create_clone()
+{
+    return std::make_unique<clone_ai>();
 }
 
 async::task<bool> ai::execute(mob& mob_obj, const datetime& now)

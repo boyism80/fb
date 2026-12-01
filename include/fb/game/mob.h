@@ -11,6 +11,8 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -69,7 +71,8 @@ public:
     enum class spawn_type : uint8_t
     {
         NATURAL,
-        SUMMONED
+        SUMMONED,
+        CLONE
     };
 
     using model_type     = fb::model::mob;
@@ -87,22 +90,27 @@ public:
         const bool                     alive = false;
         std::weak_ptr<fb::game::rezen> rezen;
         character*                     owner = nullptr;
+        spawn_type                     spawn = spawn_type::NATURAL;
     };
 
 private:
-    fb::model::datetime             _action_time;
-    fb::actor::ref<life>            _target;
-    fb::actor::ref<life>            _oblivion;
-    std::weak_ptr<rezen>            _rezen;
-    bool                            _action_busy = false;
-    item_vector_t                   _items;
-    bool                            _hidden = false;
-    std::unique_ptr<ai>             _ai_strategy;
-    std::weak_ptr<mob>              _body;
-    std::vector<std::weak_ptr<mob>> _parts;
-    MOB_PARTS_MODE                  _parts_mode = MOB_PARTS_MODE::PARTS;
-    bool                            _destroying = false;
-    const spawn_type                _spawn_type;
+    fb::model::datetime                   _action_time;
+    fb::actor::ref<life>                  _target;
+    fb::actor::ref<life>                  _oblivion;
+    std::weak_ptr<rezen>                  _rezen;
+    bool                                  _action_busy = false;
+    item_vector_t                         _items;
+    bool                                  _hidden = false;
+    std::unique_ptr<ai>                   _ai_strategy;
+    std::weak_ptr<mob>                    _body;
+    std::vector<std::weak_ptr<mob>>       _parts;
+    MOB_PARTS_MODE                        _parts_mode = MOB_PARTS_MODE::PARTS;
+    bool                                  _destroying = false;
+    const spawn_type                      _spawn_type;
+    std::optional<character_appearance<>> _mimicry;
+    std::string                           _custom_name;
+    std::optional<uint64_t>               _override_hp;
+    std::optional<uint64_t>               _override_mp;
 
 public:
     const fb::actor::ref<character> owner;
@@ -166,16 +174,23 @@ public:
     bool                            hidden() const override final;
     bool                            hidden(const fb::game::object& target) const override final;
     void                            hidden(bool enabled);
-    appearance_ptr                  appearance() const override;
-    bool                            portrait() const override;
-    bool                            add_part(const std::shared_ptr<mob>& part);
-    parts_vector_t                  parts() const;
-    std::shared_ptr<mob>            body() const;
-    bool                            has_parts() const;
-    bool                            sums_parts_hp() const;
-    void                            parts_mode(MOB_PARTS_MODE mode);
-    MOB_PARTS_MODE                  parts_mode() const;
-    uint64_t                        total_exp() const;
+    appearance_ptr                                    appearance() const override;
+    bool                                              portrait() const override;
+    const std::string&                                name() const override;
+    void                                              custom_name(std::string_view value);
+    const std::optional<character_appearance<>>&      mimicry() const;
+    void                                              mimicry(std::optional<character_appearance<>> value);
+    void                                              override_vitals(uint64_t hp, uint64_t mp);
+    std::optional<uint64_t>                           override_hp() const;
+    std::optional<uint64_t>                           override_mp() const;
+    bool                                              add_part(const std::shared_ptr<mob>& part);
+    parts_vector_t                                    parts() const;
+    std::shared_ptr<mob>                              body() const;
+    bool                                              has_parts() const;
+    bool                                              sums_parts_hp() const;
+    void                                              parts_mode(MOB_PARTS_MODE mode);
+    MOB_PARTS_MODE                                    parts_mode() const;
+    uint64_t                                          total_exp() const;
     // clang-format on
 };
 

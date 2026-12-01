@@ -19,7 +19,7 @@ async::task<void> unsettled_settle_timer::handle(const fb::model::datetime& now,
     auto thread = this->server.threads.at(id);
     auto params = thread->template data<thread_params>();
 
-    co_await params->characters.foreach ([](auto& character) {
+    co_await params->characters.foreach([](auto& character) {
         std::ignore = character->unsettled.settle();
     });
 

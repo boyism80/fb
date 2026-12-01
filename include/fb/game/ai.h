@@ -44,6 +44,7 @@ public:
     virtual void                            on_damage(mob& mob_obj, std::shared_ptr<life> attacker, uint64_t amount, const datetime& now);
     void                                    provoke(mob& mob_obj, std::shared_ptr<life> target, const datetime& now);
     static std::unique_ptr<ai>              create(MOB_ATTACK_TYPE attack_type);
+    static std::unique_ptr<ai>              create_clone();
     // clang-format on
 
 protected:

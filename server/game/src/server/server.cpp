@@ -316,7 +316,7 @@ async::task<void> fb::game::server::save(fb::thread& thread)
 
     auto params   = thread.template data<thread_params>();
     auto by_world = std::map<uint32_t, std::vector<std::weak_ptr<character>>>{};
-    co_await params->characters.foreach ([&](auto& character) {
+    co_await params->characters.foreach([&](auto& character) {
         if (!character->inited() || !character->loaded())
             return;
 

@@ -275,6 +275,13 @@ function M.attacker_blocks_pvp(me)
     return me ~= nil and me:is(OBJECT_TYPE.CHARACTER) and me:option(OPTION.PK_PROTECT)
 end
 
+function M.attack_source(me)
+    if me ~= nil and me:is(OBJECT_TYPE.MOB) and me:owner() ~= nil then
+        return me:owner()
+    end
+    return me
+end
+
 function M.harmable_character(me, you, pk, blocks_pvp)
     if you == nil or not you:is(OBJECT_TYPE.CHARACTER) then
         return false
@@ -284,19 +291,20 @@ function M.harmable_character(me, you, pk, blocks_pvp)
         return true
     end
 
-    if not me:is(OBJECT_TYPE.CHARACTER) then
+    local attacker = M.attack_source(me)
+    if not attacker:is(OBJECT_TYPE.CHARACTER) then
         return not castle.blocks_siege_friendly_fire(me, you)
     end
 
     if pk == nil then
-        pk = castle.map_pk_enabled(me)
+        pk = castle.map_pk_enabled(attacker)
     end
     if not pk then
         return false
     end
 
     if blocks_pvp == nil then
-        blocks_pvp = M.attacker_blocks_pvp(me)
+        blocks_pvp = M.attacker_blocks_pvp(attacker)
     end
     if blocks_pvp then
         return false

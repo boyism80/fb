@@ -32,6 +32,7 @@ public:
         bool  physical = true;
         bool  fixed    = false;
         bool  notify   = true;
+        bool  shared   = false;
     };
 
     using damage_target    = std::pair<std::shared_ptr<life>, uint64_t>;
@@ -98,6 +99,8 @@ public:
     bool                      active(fb::game::spell& spell, uint32_t oid);
     bool                      active(fb::game::spell& spell, std::string_view message);
     bool                      active(fb::game::spell& spell, fb::game::object& to);
+    bool                      active(const fb::model::spell& model);
+    bool                      active(const fb::model::spell& model, fb::game::object& to);
     virtual void              action(ACTION action, DURATION duration, uint8_t sound = 0x00);
     virtual uint64_t          normal_attack_damage(MOB_SIZE size) const = 0;
     virtual bool              calculate_critical(life& you) const;

@@ -143,7 +143,7 @@ std::vector<uint32_t> character::container::collect_ids(character_predicate_t pr
     return ids;
 }
 
-async::task<void> character::container::foreach (character_function_t fn, character_predicate_t predict)
+async::task<void> character::container::foreach(character_function_t fn, character_predicate_t predict)
 {
     co_await this->foreach_async(
         [fn](character_ptr_t& ch) -> async::task<void> {
@@ -160,7 +160,7 @@ async::task<void> character::container::foreach_async(character_async_function_t
     co_await this->foreach_async(std::move(fn), std::move(targets));
 }
 
-async::task<void> character::container::foreach (character_function_t fn, const character_refs_t& characters)
+async::task<void> character::container::foreach(character_function_t fn, const character_refs_t& characters)
 {
     co_await this->foreach_async(
         [fn](character_ptr_t& ch) -> async::task<void> {
@@ -216,7 +216,7 @@ async::task<void> character::container::foreach_async(character_async_function_t
     co_await promise->task();
 }
 
-async::task<void> character::container::foreach (const std::vector<std::string>& names, character_function_t fn, character_function_t_miss miss)
+async::task<void> character::container::foreach(const std::vector<std::string>& names, character_function_t fn, character_function_t_miss miss)
 {
     co_await this->foreach_async(
         std::move(names),

@@ -22,7 +22,7 @@ async::task<bool> web_map<V>::handle(fb::socket<character>& session, game_reqs::
         auto map     = ch->map();
         if (map != nullptr)
         {
-            map->objects.foreach (OBJECT_TYPE::CHARACTER, [&](object& obj) {
+            map->objects.foreach(OBJECT_TYPE::CHARACTER, [&](object& obj) {
                 auto& other = static_cast<character&>(obj);
                 if (&other == &*ch)
                     return true;

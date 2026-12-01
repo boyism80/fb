@@ -118,7 +118,9 @@ IMPLEMENT_LUA_EXTENSION(character, "fb.game.character")
 {"weapon_damage",                builtin::character::builtin_weapon_damage},
 {"detect",                       builtin::character::builtin_detect},
 {"spawn_mob",                    builtin::character::builtin_spawn_mob},
+{"spawn_clone",                  builtin::character::builtin_spawn_clone},
 {"spawned_mobs",                 builtin::character::builtin_spawned_mobs},
+{"clear_clones",                 builtin::character::builtin_clear_clones},
 {"base_hp",                      builtin::character::builtin_base_hp},
 {"base_mp",                      builtin::character::builtin_base_mp},
 {"base_str",                     builtin::character::builtin_base_str},
@@ -3817,7 +3819,8 @@ int builtin::character::builtin_spawn_mob(lua_State* L)
             coords->second = ch.y();
         }
 
-        *mob_ptr = co_await ch.spawn_mob(*model, fb::model::point16_t(coords->first, coords->second), owned, notify);
+        auto kind = owned ? std::optional{character::companions::type::SUMMON} : std::nullopt;
+        *mob_ptr  = co_await ch.companions.spawn(*model, fb::model::point16_t(coords->first, coords->second), kind, notify);
         co_return;
     };
 
@@ -3828,6 +3831,100 @@ int builtin::character::builtin_spawn_mob(lua_State* L)
             lua->pushobject(*mob_ptr);
 
         co_return 1;
+    };
+
+    return builder.run();
+}
+
+int builtin::character::builtin_spawn_clone(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto argc = lua->argc();
+    auto ch   = lua->toref<fb::game::character>(1);
+    if (ch.expired())
+        return 0;
+
+    auto name  = lua->tostring(2);
+    auto model = table::mob->name2mob(name);
+    if (model == nullptr)
+    {
+        lua->pushnil();
+        return 1;
+    }
+
+    uint16_t x      = 0;
+    uint16_t y      = 0;
+    auto     notify = true;
+    if (argc >= 3 && lua->is_table(3))
+    {
+        lua->rawgeti(3, 1);
+        x = (uint16_t)lua->tointeger(-1);
+        lua->remove(-1);
+
+        lua->rawgeti(3, 2);
+        y = (uint16_t)lua->tointeger(-1);
+        lua->remove(-1);
+
+        if (argc >= 4)
+            notify = lua->toboolean(4, true);
+    }
+    else if (argc >= 4)
+    {
+        x = (uint16_t)lua->tointeger(3);
+        y = (uint16_t)lua->tointeger(4);
+        if (argc >= 5)
+            notify = lua->toboolean(5, true);
+    }
+    else
+    {
+        lua->pushnil();
+        return 1;
+    }
+
+    auto coords   = std::make_shared<std::pair<uint16_t, uint16_t>>(x, y);
+    auto mob_ptr  = std::make_shared<std::shared_ptr<fb::game::mob>>();
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        if (ch.map() == nullptr)
+            co_return;
+
+        *mob_ptr = co_await ch.companions.spawn(*model, fb::model::point16_t(coords->first, coords->second), character::companions::type::CLONE, notify);
+        co_return;
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        if (*mob_ptr == nullptr)
+            lua->pushnil();
+        else
+            lua->pushobject(*mob_ptr);
+
+        co_return 1;
+    };
+
+    return builder.run();
+}
+
+int builtin::character::builtin_clear_clones(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto ch = lua->toref<fb::game::character>(1);
+    if (ch.expired())
+        return 0;
+
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        co_await ch.companions.clear(character::companions::type::CLONE);
+        co_return;
+    };
+
+    builder.resume = []() -> async::task<int> {
+        co_return 0;
     };
 
     return builder.run();
@@ -3846,9 +3943,9 @@ int builtin::character::builtin_spawned_mobs(lua_State* L)
     auto buffer   = std::make_shared<std::vector<std::shared_ptr<fb::game::mob>>>();
     auto builder  = lua->new_co_builder(ch);
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
-        auto& spawned_mobs = ch.spawned_mobs();
-        buffer->reserve(spawned_mobs.size());
-        for (const auto& mob : spawned_mobs)
+        auto& summoned = ch.companions.get(character::companions::type::SUMMON);
+        buffer->reserve(summoned.size());
+        for (const auto& mob : summoned)
         {
             buffer->push_back(mob);
         }
@@ -5158,7 +5255,7 @@ int builtin::character::builtin_web_map(lua_State* L)
         auto map     = ch.map();
         if (map != nullptr)
         {
-            map->objects.foreach (OBJECT_TYPE::CHARACTER, [&](fb::game::object& obj) {
+            map->objects.foreach(OBJECT_TYPE::CHARACTER, [&](fb::game::object& obj) {
                 auto& other = static_cast<fb::game::character&>(obj);
                 if (&other == &ch)
                     return true;

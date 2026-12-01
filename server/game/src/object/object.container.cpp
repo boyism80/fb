@@ -151,7 +151,7 @@ fb::actor::local<fb::game::object> object::container::operator[] (uint32_t seq)
     return fb::actor::local<fb::game::object>(found->second);
 }
 
-void object::container::foreach (OBJECT_TYPE type, const object::container::handle_predicate_type& fn)
+void object::container::foreach(OBJECT_TYPE type, const object::container::handle_predicate_type& fn)
 {
     for (auto& [seq, obj] : this->_ptrs)
     {

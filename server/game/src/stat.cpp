@@ -281,7 +281,7 @@ uint64_t fb::game::stat::damage(uint64_t value, std::shared_ptr<fb::game::object
     if (from != nullptr && from->is(OBJECT_TYPE::CHARACTER))
     {
         auto ch = std::static_pointer_cast<fb::game::character>(from);
-        for (const auto& mob : ch->spawned_mobs())
+        for (const auto& mob : ch->companions.get(character::companions::type::SUMMON))
         {
             if (mob.get() == &this->owner)
                 continue;
@@ -822,7 +822,7 @@ uint64_t character_stat::damage(uint64_t value, std::shared_ptr<fb::game::object
     if (from == nullptr)
         return result;
 
-    for (const auto& mob : this->owner.spawned_mobs())
+    for (const auto& mob : this->owner.companions.get(character::companions::type::SUMMON))
     {
         if (mob->map() != this->owner.map())
             continue;
@@ -864,12 +864,18 @@ mob_stat::mob_stat(mob_stat&& other) :
 
 uint64_t mob_stat::base_hp() const
 {
+    if (auto override_hp = this->owner.override_hp(); override_hp.has_value())
+        return override_hp.value();
+
     auto& model = this->owner.model();
     return model.hp;
 }
 
 uint64_t mob_stat::base_mp() const
 {
+    if (auto override_mp = this->owner.override_mp(); override_mp.has_value())
+        return override_mp.value();
+
     auto& model = this->owner.model();
     return model.mp;
 }

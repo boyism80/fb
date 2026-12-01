@@ -51,6 +51,7 @@ character::character(fb::game::server& server, const initial_params& params) :
     friends(*this),
     group(*this),
     evaluation(*this, server.now(), params.evaluation, params.evaluation_playtime, params.evaluated_targets),
+    companions(*this),
     options(*this),
     home(*this),
     matchmaker(*this),
@@ -246,19 +247,8 @@ async::task<bool> character::map(std::shared_ptr<fb::game::map> map, std::option
 
         this->_world_map = std::nullopt;
 
-        if (this->_spawned_mobs.empty() == false)
-        {
-            auto pending = std::move(this->_spawned_mobs);
-            this->_spawned_mobs.clear();
-            for (auto& mob : pending)
-            {
-                if (mob == nullptr || mob->invincible())
-                    continue;
-                if (mob->map() != old_map)
-                    continue;
-                co_await mob->destroy(DESTROY_TYPE::DEFAULT);
-            }
-        }
+        co_await this->companions.clear(companions::type::SUMMON, old_map.get());
+        co_await this->companions.clear(companions::type::CLONE);
     }
 
     auto switch_process = (map != nullptr && map->active == false);
@@ -338,6 +328,16 @@ uint64_t character::normal_attack_damage(MOB_SIZE size) const
     auto  min   = std::max<uint64_t>(1, range.min);
     auto  max   = std::max<uint64_t>(min, range.max);
     return random<uint64_t>(min, max) + this->_weapon_damage;
+}
+
+bool character::is_first_login() const
+{
+    return !this->_first_login_date.has_value();
+}
+
+const fb::model::datetime& character::created_date() const
+{
+    return this->_created_date;
 }
 
 bool character::inited() const
@@ -1900,6 +1900,7 @@ async::task<void> character::settle_death(std::shared_ptr<fb::game::object> kill
         if (this->trade != nullptr)
             this->trade->cancel(*this);
 
+        co_await this->companions.clear();
         co_await this->death_penalty();
         this->state(STATE::GHOST);
         this->handle_death(killer);
@@ -2079,6 +2080,9 @@ void character::award_exp(uint64_t exp)
 
 void character::hit(uint64_t value, const std::shared_ptr<life>& attacker, const damage_opts& opts, damage_settle& settle)
 {
+    if (opts.shared == false && this->companions.share_hit(*this, value, attacker, opts, settle))
+        return;
+
     life::hit(value, attacker, opts, settle);
 
     // Defer kill/death_warp until after invoke_on_mob_damaged so later target
@@ -2287,52 +2291,6 @@ void character::detect(bool value)
 bool character::detect() const
 {
     return this->_detect;
-}
-
-async::task<std::shared_ptr<fb::game::mob>> character::spawn_mob(const fb::model::mob& model, const fb::model::point16_t& position, bool owned, bool notify)
-{
-    auto map = this->_map;
-    if (map == nullptr)
-        co_return nullptr;
-
-    if (owned && map->spawnable_summon() == false)
-        co_return nullptr;
-
-    auto  params    = fb::game::mob::initial_params{.alive = true, .owner = owned ? this : nullptr};
-    auto& mob_model = static_cast<const fb::model::mob&>(model);
-    auto  mob       = std::make_shared<fb::game::mob>(this->server, mob_model, params);
-    if (co_await mob->map(map, position, {.notify = notify}) == false)
-        co_return nullptr;
-
-    if (owned)
-        this->_spawned_mobs.push_back(mob);
-
-    co_return mob;
-}
-
-const std::vector<std::shared_ptr<fb::game::mob>>& character::spawned_mobs() const
-{
-    return this->_spawned_mobs;
-}
-
-bool character::detach_spawned_mob(fb::game::mob& mob)
-{
-    if ((mob.owner == *this) == false)
-        return false;
-
-    if (this->_spawned_mobs.size() == 0)
-        return false;
-
-    for (auto it = this->_spawned_mobs.begin(); it != this->_spawned_mobs.end(); ++it)
-    {
-        if (it->get() == &mob)
-        {
-            this->_spawned_mobs.erase(it);
-            return true;
-        }
-    }
-
-    return false;
 }
 
 void character::bright(uint8_t value)

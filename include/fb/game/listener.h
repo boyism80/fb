@@ -60,6 +60,8 @@ private:
     void        send_object_update_pivot(fb::game::object& me);
     void        send_update_appearance(fb::game::object& obj, const fb::model::appearance& appearance);
     void        send_update_appearance(fb::game::object& obj, fb::game::character& to, const fb::model::appearance& appearance);
+    void        send_update_appearance(fb::game::object& obj, const fb::game::character_appearance<>& appearance);
+    void        send_update_appearance(fb::game::object& obj, fb::game::character& to, const fb::game::character_appearance<>& appearance);
     void        send_non_character_external(fb::game::object& me);
     void        send_non_character_external(const std::vector<fb::game::object*>& objects, fb::game::character& you);
     void        send_equipment_on(character& me, const item& item, EQUIPMENT_PARTS parts);

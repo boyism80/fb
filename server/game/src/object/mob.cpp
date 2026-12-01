@@ -1,6 +1,7 @@
 #include <fb/game/mob.h>
 
 #include <fb/game/ai.h>
+#include <fb/game/ai/clone.h>
 #include <fb/game/character.h>
 #include <fb/game/map.h>
 #include <fb/game/server.h>
@@ -235,11 +236,13 @@ mob::mob(fb::game::server& server, const fb::model::mob& model, const initial_pa
     listener(server.listener),
     _action_time(server.now()),
     _rezen(params.rezen),
-    _spawn_type(params.owner != nullptr ? spawn_type::SUMMONED : spawn_type::NATURAL),
+    _spawn_type(params.spawn),
     owner(params.owner != nullptr ? character::container::address(params.owner->shared_from_this_as<character>()) : fb::actor::ref<character>())
 {
-    // Initialize AI strategy based on mob's attack type
-    this->_ai_strategy = ai::create(model.attack_type);
+    if (this->_spawn_type == spawn_type::CLONE)
+        this->_ai_strategy = ai::create_clone();
+    else
+        this->_ai_strategy = ai::create(model.attack_type);
 
     this->_hidden = !params.alive;
     if (model.invincible)
@@ -284,7 +287,7 @@ void mob::detach_owner()
     this->owner.post([weak_mob](character& owner) {
         auto mob = weak_mob.lock();
         if (mob != nullptr)
-            owner.detach_spawned_mob(*mob);
+            owner.companions.detach(*mob);
     });
 }
 
@@ -521,7 +524,7 @@ async::task<void> mob::damage_to(const damage_list& targets, const damage_opts& 
         co_return;
 
     auto owner = this->owner.here();
-    if (this->_spawn_type == spawn_type::SUMMONED && owner != nullptr)
+    if ((this->_spawn_type == spawn_type::SUMMONED || this->_spawn_type == spawn_type::CLONE) && owner != nullptr)
         co_await owner->settle_deaths(std::move(settle.dead_mobs));
     else
         co_await this->settle_deaths(std::move(settle.dead_mobs));
@@ -606,7 +609,7 @@ async::task<void> mob::drop_items()
     auto& position = this->position();
     co_await this->drop_held_items(oids);
 
-    if (this->_spawn_type != spawn_type::SUMMONED && this->owner.expired())
+    if (this->_spawn_type == spawn_type::NATURAL)
         co_await this->drop_model_items(model, position, oids);
 
     if (!oids.empty() && this->map() != nullptr)
@@ -615,7 +618,7 @@ async::task<void> mob::drop_items()
 
 async::task<void> mob::die()
 {
-    if (this->_spawn_type == spawn_type::SUMMONED)
+    if (this->_spawn_type == spawn_type::SUMMONED || this->_spawn_type == spawn_type::CLONE)
     {
         this->detach_owner();
     }
@@ -819,12 +822,56 @@ void mob::hidden(bool enabled)
 
 std::shared_ptr<fb::game::appearance> mob::appearance() const
 {
+    if (this->_mimicry.has_value())
+        return std::make_shared<character_appearance<>>(this->_mimicry.value());
+
     return this->model().create_appearance();
 }
 
 bool mob::portrait() const
 {
-    return this->model().appearance.has_value();
+    return this->_mimicry.has_value() || this->model().appearance.has_value();
+}
+
+const std::string& mob::name() const
+{
+    if (this->_custom_name.empty() == false)
+        return this->_custom_name;
+
+    return object::name();
+}
+
+void mob::custom_name(std::string_view value)
+{
+    this->_custom_name = std::string{value};
+}
+
+const std::optional<character_appearance<>>& mob::mimicry() const
+{
+    return this->_mimicry;
+}
+
+void mob::mimicry(std::optional<character_appearance<>> value)
+{
+    this->_mimicry = std::move(value);
+    if (this->map() != nullptr)
+        this->update_external();
+}
+
+void mob::override_vitals(uint64_t hp, uint64_t mp)
+{
+    this->_override_hp = hp;
+    this->_override_mp = mp;
+}
+
+std::optional<uint64_t> mob::override_hp() const
+{
+    return this->_override_hp;
+}
+
+std::optional<uint64_t> mob::override_mp() const
+{
+    return this->_override_mp;
 }
 
 bool mob::add_part(const std::shared_ptr<mob>& part)
@@ -908,6 +955,13 @@ void mob::unlink_part(mob& part)
 
 void mob::hit(uint64_t value, const std::shared_ptr<life>& attacker, const damage_opts& opts, damage_settle& settle)
 {
+    if (opts.shared == false && this->_spawn_type == spawn_type::CLONE)
+    {
+        auto owner = this->owner.here();
+        if (owner != nullptr && owner->companions.share_hit(*this, value, attacker, opts, settle))
+            return;
+    }
+
     // Assembly part: PARTS mode settles the part on its own death;
     // BODY mode treats the part as a hitbox (damage already went to body).
     auto body = this->body();

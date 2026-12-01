@@ -111,7 +111,7 @@ async::task<void> life::settle_deaths(mob_vector dead)
         if (m == nullptr)
             continue;
 
-        if (m->type() == mob::spawn_type::SUMMONED)
+        if (m->type() == mob::spawn_type::SUMMONED || m->type() == mob::spawn_type::CLONE)
         {
             co_await m->die();
             continue;
@@ -368,6 +368,53 @@ bool life::active(fb::game::spell& spell)
     lua->pushobject(this);
     lua->pushobject(spell.model());
     fb::lua::run_async(std::move(lua), 2);
+    return true;
+}
+
+bool life::active(const fb::model::spell& model)
+{
+    auto path = std::format("scripts/spell/{}.lua", model.id);
+    auto func = "on_cast";
+
+    auto lua = this->server.lua.open(path, func);
+    if (!lua)
+        return false;
+
+    if (model.type != SPELL_TYPE::NORMAL)
+        return false;
+
+    lua->pushobject(this);
+    lua->pushobject(model);
+    fb::lua::run_async(std::move(lua), 2);
+    return true;
+}
+
+bool life::active(const fb::model::spell& model, fb::game::object& to)
+{
+    auto path = std::format("scripts/spell/{}.lua", model.id);
+    auto func = "on_cast";
+
+    auto lua = this->server.lua.open(path, func);
+    if (!lua)
+        return false;
+
+    if (model.type != SPELL_TYPE::TARGET)
+        return false;
+
+    auto map = this->map();
+    if (map == nullptr)
+        return false;
+
+    if (to.map() != this->map())
+        return false;
+
+    if (this->sight(to) == false || to.hidden(*this))
+        return true;
+
+    lua->pushobject(this);
+    lua->pushobject(&to);
+    lua->pushobject(model);
+    fb::lua::run_async(std::move(lua), 3);
     return true;
 }
 
