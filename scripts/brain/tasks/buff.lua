@@ -3,6 +3,7 @@ local aid      = require("brain.tasks.aid")
 local combat   = require("brain.policies.combat")
 local recovery = require("brain.policies.recovery")
 local ground   = require("brain.policies.ground")
+local score    = require("brain.policies.score")
 local value    = require("brain.policies.value")
 
 local M = {}
@@ -27,8 +28,17 @@ local function worth(snap, query, name, data)
     local extra    = baseline.hunt ~= nil and baseline.hunt.crowd or nil
     local power    = value.power(snap, query, extra)
     local lost     = power > 0 and 1 - value.power(without, query, extra) / power or 0
-    local rate     = baseline.value
-    local cast     = combat.cast(snap) / 1000
+    -- A build's power counts its swings and the spell it keeps up on its mana, not the strikes it makes of its hp, so a
+    -- buff of those strikes is worth the share of the strike it adds: weighed by the power alone, 진백호령 took nothing
+    -- off a 검성 whose 백호참 deals 6,305,400 with it and 4,203,600 without against 1,369 a second of swings, came out
+    -- at the cost of its cast, and was on for none of the 1,070s three 검성 fought (online 20261129-121653, -132013 and
+    -- -133850; user 11-30: the buff raises a striker's damage by a great deal and is to be kept up).
+    local blow     = score.capability(score.rested(snap), query, extra).blow.strike
+    if blow > 0 then
+        lost = math.max(lost, 1 - score.capability(score.rested(without), query, extra).blow.strike / blow)
+    end
+    local rate = baseline.value
+    local cast = combat.cast(snap) / 1000
     return rate * (lost * (data.buff_time or 0) - cast) - value.spend(snap, query) * (data.mp or 0)
 end
 
@@ -43,9 +53,29 @@ function M.best(snap, query)
     end
     local best    = nil
     local weighed = {}
+    -- A buff of mine that raises a cast and waits on a delay is kept for my area cast only where laying it now would
+    -- leave it waiting as that cast comes: while my plan has mobs for the cast (tasks.sweep lays it then), and while
+    -- the cast comes back sooner than the buff would (user 11-30: kept for the area cast alone it is lost to every
+    -- other fight; 진백호령 waits 60s and 포효검황 180s, so it is free for two thirds of that).
+    local planned = require("brain.policies.sweep").plan(snap, query)
+    for _, name in ipairs(planned ~= nil and (#planned.caught > 0 or planned.more > 0) and planned.buffs or {}) do
+        active[name] = true
+    end
+    for name in pairs(learned) do
+        local data = magic.spells[name]
+        if data ~= nil and data.role == "BUFF" and data.self == true and type(data.delay) == "number" and ((data.boost or {}).skill_damage_rate or 0) > 0 then
+            for other in pairs(learned) do
+                local cast = magic.spells[other]
+                local left = (snap.buff_left or {})[other] or 0
+                if cast ~= nil and cast.role == "AREA" and cast.hp_spend ~= nil and left > 0 and left < data.delay * 1000 then
+                    active[name] = true
+                end
+            end
+        end
+    end
     for name, slot in pairs(learned) do
         local data = magic.spells[name]
-        if data ~= nil and data.role == "BUFF" and data.self ~= false and data.trigger == nil and combat.valued(name) and active[name] == nil and recovery.free(snap) >= (data.mp or 0) then
+        if data ~= nil and data.role == "BUFF" and data.self ~= false and data.trigger == nil and combat.valued(name) and active[name] == nil and combat.ready(snap, name) and recovery.free(snap) >= (data.mp or 0) then
             local blocked = false
             local rate    = (data.boost or {}).damage_rate or 0
             for _, other in ipairs(data.excludes or {}) do

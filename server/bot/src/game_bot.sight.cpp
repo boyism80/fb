@@ -16,7 +16,8 @@ void game_bot::sight::show(uint32_t oid, const point<uint16_t>& position, uint16
 {
     auto found   = this->_entries.find(oid);
     auto percent = found != this->_entries.end() ? found->second.percent : uint8_t{100};
-    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::string(name), percent});
+    auto acted   = found != this->_entries.end() ? found->second.acted : std::nullopt;
+    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::string(name), percent, acted});
     this->_dead.erase(oid);
 }
 
@@ -27,6 +28,16 @@ void game_bot::sight::move(uint32_t oid, const point<uint16_t>& position)
         return;
 
     found->second.position = position;
+    found->second.acted    = std::chrono::steady_clock::now();
+}
+
+void game_bot::sight::act(uint32_t oid)
+{
+    auto found = this->_entries.find(oid);
+    if (found == this->_entries.end())
+        return;
+
+    found->second.acted = std::chrono::steady_clock::now();
 }
 
 void game_bot::sight::hurt(uint32_t oid, uint8_t percent)

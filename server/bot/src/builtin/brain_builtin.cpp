@@ -2714,6 +2714,12 @@ int builtin::brain::builtin_mobs(lua_State* L)
         lua->pushstring("ratio");
         lua_pushnumber(L, entry.percent / 100.0);
         lua->settable(-3);
+        if (entry.acted.has_value())
+        {
+            lua->pushstring("acted");
+            lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(entry.acted.value().time_since_epoch()).count());
+            lua->settable(-3);
+        }
         if (model != nullptr)
             builtin::brain::push_mob(L, *model);
         lua_rawseti(L, -2, index++);

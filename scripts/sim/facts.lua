@@ -84,6 +84,9 @@ function M.bind(mind, snap, world)
         floor = function(map, x, y)
             return terrain.floor(mind, map, x, y)
         end,
+        crosses = function(map, x, y, dx, dy)
+            return terrain.crosses(mind, map, x, y, dx, dy)
+        end,
         warp = function(map, x, y)
             return mind:warp_at(map, x, y)
         end,

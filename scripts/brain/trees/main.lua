@@ -9,6 +9,7 @@ local revive   = require("brain.trees.revive")
 local support  = require("brain.trees.support")
 local survive  = require("brain.trees.survive")
 local gather   = require("brain.tasks.gather")
+local kite     = require("brain.tasks.kite")
 local together = require("brain.trees.together")
 local traffic  = require("brain.policies.traffic")
 
@@ -40,6 +41,12 @@ return choose({
     when(gather.grouped, when(function(snap, facts)
         return require("brain.tasks.aid").urgent(snap, facts) == nil
     end, choose({ hunt.claim, support.make_room }))),
+    -- A striker answers the clocks of the mobs beside it before the rest of its fight (tasks.kite; user 12-01: kiting,
+    -- it is not struck, never shut in and never out of its healers' reach), after what its life, its raise and its
+    -- crew's flight ask of it above. On a tile a crewmate lands on it makes way first, as ever.
+    when(function(snap, facts)
+        return gather.clear_way(snap, facts) == nil
+    end, when(kite.pressed, tree.act("DEFEND", tree.fought(kite.answer), "evade"), "pressed")),
     fight,
     -- My own step of a plan comes first unless a crewmate or I could die meanwhile: it is one step, and every bot of the
     -- plan waits on it. Weighed beside poisoning and resting, a mage put its step off for 38s while its rogue stood

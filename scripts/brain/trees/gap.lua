@@ -73,6 +73,37 @@ local function onward(way)
     }
 end
 
+local swing = {
+    kind = "act",
+    name = "swing",
+    run = function(snap, facts)
+        local gap = snap.gap
+        local pressed = kite.answer(snap, facts)
+        if gap.casting ~= true or gap.oid == nil or require("brain.policies.score").melee(snap, facts) == false or (pressed ~= nil and pressed.kind ~= ACTION.ATTACK) then
+            return nil
+        end
+        for _, mob in ipairs(snap.world.mobs or {}) do
+            local apart = mob.oid == gap.oid and mob.x ~= nil and
+                math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) or nil
+            if apart == 1 and combat.backswing(snap) <= 0 then
+                return {
+                    name = gap.task,
+                    action = { kind = ACTION.ATTACK, oid = mob.oid, maneuver = { kind = MANEUVER.SWING }, key = "SWING" },
+                }
+            elseif apart ~= nil and apart > 1 and strides(snap) > 0 and kite.none(snap, facts) then
+                return {
+                    name = gap.task,
+                    action = {
+                        kind = ACTION.MOVE,
+                        dest = { map = snap.world.map, x = mob.x, y = mob.y, range = 1, steps = strides(snap), mob = mob.oid },
+                    },
+                }
+            end
+        end
+        return nil
+    end,
+}
+
 local cooling = {
     kind = "act",
     name = "cooling",
@@ -90,6 +121,7 @@ return choose({
     offer("TRAFFIC", "plan_step", plan_step),
     offer("RECOVER", "wear_lost", require("brain.trees.corpse").wear_now),
     only(spare, fits),
+    swing,
     when(traffic.underway, cooling, "plan_held"),
     -- On a floor with no mob left in sight the gap walks the steps toward the next floor, ahead of a step to my place
     -- among the crew, so a heal cast on the way does not hold the walk: stepping to its place instead, a 검성 at 23% of

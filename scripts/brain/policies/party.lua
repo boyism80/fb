@@ -21,7 +21,7 @@ local function summary(plan)
     local floors = {}
     for _, floor in ipairs(plan.floors) do
         table.insert(floors,
-            { map = floor.map, targets = floor.targets, kills = floor.kills, tempo = floor.tempo, supply = floor.supply })
+            { map = floor.map, targets = floor.targets, kills = floor.kills, tempo = floor.tempo, supply = floor.supply, mobs = floor.mobs, density = floor.density })
     end
     return {
         name = plan.name,
@@ -109,6 +109,10 @@ end
 local function going(snap, decision)
     if decision ~= nil and decision.kind == ACTION.MOVE and decision.dest ~= nil and decision.dest.x ~= nil then
         return { map = decision.dest.map, x = decision.dest.x, y = decision.dest.y, mob = decision.dest.mob }
+    end
+    local step = decision ~= nil and decision.after ~= nil and decision.after.dest or nil
+    if step ~= nil and step.x ~= nil then
+        return { map = step.map, x = step.x, y = step.y }
     end
     local by      = M.blocker(snap)
     local blocked = snap.record.memory.blocked
@@ -304,6 +308,8 @@ function M.profile(snap, query, decision)
         ground    = M.pin(snap),
         servicing = snap.record.memory.servicing,
         fleeing   = grouped and snap.record.memory.fleeing or nil,
+        rising    = grouped and snap.record.memory.rising or nil,
+        sweep     = grouped and require("brain.policies.sweep").plan(snap, query) or nil,
         joined    = grouped and snap.record.memory.joined or nil,
         leashed   = grouped and decision ~= nil and decision.leashed == true or nil,
         gathering = grouped and decision ~= nil and decision.gathering == true or nil,

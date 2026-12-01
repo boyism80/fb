@@ -42,6 +42,8 @@ function M.member(profile)
         arrives   = profile.arrives,
         task      = profile.task,
         fleeing   = profile.fleeing,
+        rising    = profile.rising,
+        sweep     = profile.sweep,
         fallen    = profile.fallen,
         raising   = profile.raising,
         joined    = profile.joined,

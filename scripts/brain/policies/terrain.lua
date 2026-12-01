@@ -20,6 +20,29 @@ function M.floor(source, map, x, y)
     return string.byte(grid.blocked, y * grid.width + x + 1) == 0
 end
 
+-- Whether a step from a tile to the one beside it is one the server lets me take: both are floor and no object
+-- between them bars the side I leave by or the one I come in by (server map::movable, the static objects' sides).
+local SOUTH, NORTH, WEST, EAST = 0x01, 0x02, 0x04, 0x08
+
+function M.crosses(source, map, x, y, dx, dy)
+    if M.floor(source, map, x, y) == false or M.floor(source, map, x + dx, y + dy) == false then
+        return false
+    end
+    local grid = grids[map]
+    if grid.collisions == nil then
+        return true
+    end
+    local leave, enter = EAST, WEST
+    if dy > 0 then
+        leave, enter = SOUTH, NORTH
+    elseif dy < 0 then
+        leave, enter = NORTH, SOUTH
+    elseif dx < 0 then
+        leave, enter = WEST, EAST
+    end
+    return (string.byte(grid.collisions, y * grid.width + x + 1) & leave) == 0 and (string.byte(grid.collisions, (y + dy) * grid.width + x + dx + 1) & enter) == 0
+end
+
 -- What I see standing about counts for a walk I start from where I stand, not for a crewmate's walk or the gap
 -- between us: those bodies move, and a wall stays. Counted for the gap, a poet whose warrior mobs had closed round
 -- followed the walk round the floor away from it, one step a cast, and the trio stood apart for 296s (offline

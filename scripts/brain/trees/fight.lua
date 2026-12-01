@@ -5,6 +5,7 @@ local support  = require("brain.trees.support")
 local survive  = require("brain.trees.survive")
 local gather   = require("brain.tasks.gather")
 local kite     = require("brain.tasks.kite")
+local sweeping = require("brain.tasks.sweep")
 local together = require("brain.trees.together")
 local rest     = require("brain.tasks.rest")
 local traffic  = require("brain.policies.traffic")
@@ -15,11 +16,29 @@ local function steady(snap, facts)
     return rest.low(snap, facts) == false
 end
 
+local function hold()
+    return { kind = ACTION.HOLD }
+end
+
 return when(defend.attacked, when(defend.holds_ground, choose({
     when(gather.grouped, choose({
-        support.urgent,
+        tree.only(support.urgent, sweeping.spares),
         when(steady, when(gather.parted, when(gather.on_ground, when(gather.can_move, together.rejoin)))),
     })),
+    -- Under blows the one that plans an area cast answers them by its plan, with no strike of its hp among the
+    -- answers: its life, its bar and its crew are weighed against the plan as against any fight. With none of them
+    -- to take it waits rather than fight on: let through to the fight while a step of the plan a mob had barred kept
+    -- the plan's task off, a 검성 that had drawn 16 흉노 cast 포효검황 from the fight at once, with no 진백호령, 파력무참
+    -- or curse laid, and ended two of them (online 20261130-081231, 08:13:48).
+    when(sweeping.planned, choose({
+        pick({
+            pick({ survive.flee, survive.guard, survive.cover }, tree.compared, "survive"),
+            pick({ restore.recover, restore.thirst, restore.refill }, tree.compared, "mend"),
+            tree.only(support.care, sweeping.spares),
+            act("FIELD", tree.fought(sweeping.step), "sweep", sweeping.worth),
+        }, tree.compared, "sweep"),
+        act("REST", hold, "await_plan"),
+    }), "sweep"),
     pick({
         pick({ survive.flee, survive.guard, survive.cover }, tree.compared, "survive"),
         pick({ restore.recover, restore.thirst, restore.refill }, tree.compared, "mend"),
@@ -34,7 +53,6 @@ return when(defend.attacked, when(defend.holds_ground, choose({
                 when(traffic.stepping, act("TRAFFIC", traffic.follow, "plan_step", gather.plan_worth))),
         }, tree.compared, "place"),
         act("DEFEND", tree.fought(defend.strike_back), "attack", defend.value),
-        act("DEFEND", tree.fought(kite.strike_step), "kite", kite.worth),
     }, tree.compared, "weigh"),
     -- With nothing above worth doing, what is left for a hurt bot beside its healer is the wait for a heal, and the
     -- blows land whether it strikes back or stands: a warrior at 1,884 of 5,607 hp, whose own fight with one fox

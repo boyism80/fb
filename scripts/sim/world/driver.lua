@@ -717,6 +717,7 @@ function Actor:visible()
             entry.x     = mob.x
             entry.y     = mob.y
             entry.ratio = mob.hp / mob.max_hp
+            entry.acted = mob.acted
             table.insert(found, entry)
         end
     end
@@ -1100,9 +1101,10 @@ function Actor:sighted(oid)
     return mob
 end
 
-function Actor:await(oid, mob, start, guard)
+function Actor:await(oid, mob, start, guard, once)
     local ended = nil
     local waits = 0
+    local watch = mob.data.speed or 0
     if math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) > 1 and (mob.data.speed or 0) > 0 then
         local snap = self:snapshot()
         for _, view in ipairs(snap.world.mobs or {}) do
@@ -1112,16 +1114,23 @@ function Actor:await(oid, mob, start, guard)
                 end)
                 waits = chaser ~= nil and chaser.name == snap.self.name and math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) - 1 or 0
             end
+            if once and view.x ~= nil and (view.speed or 0) > 0 and (view.attack or "NONE") ~= "NONE" then
+                watch = math.min(watch, view.speed)
+            end
+        end
+        if once then
+            watch = math.max(1, watch - self.pace.step - (self.pace.latency or 0))
         end
     end
+    local coming = waits > 0
     if waits > 0 and guard ~= nil then
         self:face(guard)
     end
     while waits > 0 and self.me.dead == false do
         local x, y  = mob.x, mob.y
-        local limit = self.clock + mob.data.speed
+        local limit = self.clock + watch
         while self.clock < limit and mob.x == x and mob.y == y and self.me.dead == false and self.me.hp >= start do
-            self:advance(self.pace.step)
+            self:advance(math.min(100, limit - self.clock))
             mob, ended = self:sighted(oid)
             if mob == nil then
                 return nil, ended
@@ -1130,9 +1139,9 @@ function Actor:await(oid, mob, start, guard)
         if self.me.hp < start then
             return nil, "STRUCK"
         end
-        waits = (mob.x == x and mob.y == y) and 0 or waits - 1
+        waits = (once or (mob.x == x and mob.y == y)) and 0 or waits - 1
     end
-    return mob
+    return mob, nil, coming
 end
 
 function Actor:engage(oid, steps, leeway, via, guard)
@@ -1142,9 +1151,14 @@ function Actor:engage(oid, steps, leeway, via, guard)
     if mob == nil then
         return ended
     end
-    mob, ended = self:await(oid, mob, start, guard)
+    local came = math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y)
+    local coming = nil
+    mob, ended, coming = self:await(oid, mob, start, guard, true)
     if mob == nil then
         return ended
+    end
+    if came > 1 and coming and math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) ~= 1 then
+        return "WAITED"
     end
     if math.abs(mob.x - self.me.x) + math.abs(mob.y - self.me.y) ~= 1 then
         local goal  = { x = mob.x, y = mob.y }
@@ -1319,7 +1333,7 @@ function Actor:attack(action)
     if action.counter == true then
         local mob, ended = self:sighted(action.oid)
         if mob ~= nil then
-            mob, ended = self:await(action.oid, mob, self.me.hp, action.guard)
+            mob, ended = self:await(action.oid, mob, self.me.hp, action.guard, true)
         end
         if mob == nil then
             waited = ended
@@ -1592,7 +1606,7 @@ function Actor:walk(dest, kinds, braves)
                 return false, "NO_GRID"
             elseif warp ~= nil then
                 return true, "HOPPED"
-            elseif self.me.hp < hp or self.me.dead then
+            elseif self.me.hp < hp or (self.me.dead and hp > 0) then
                 return true, "ATTACKED"
             elseif (dest.steps or 0) > 0 and walked >= dest.steps then
                 return true, "ARRIVED"
@@ -1732,7 +1746,8 @@ function Actor:travel(dest)
         end)
     end
     if dest.map == here and dest.x ~= nil then
-        while self.clock < self.ends and self.me.dead == false do
+        local fallen = self.me.dead
+        while self.clock < self.ends and self.me.dead == fallen do
             local now          = self:snapshot()
             local jump, detour = self:weigh_leap(now, dest)
             if jump ~= nil and self:leap(now, detour, jump) == false then
@@ -1961,7 +1976,7 @@ function Actor:perform(action)
             forecast = self.occupied[action.occupy.map],
         })
     end
-    if self.me.dead and (action.kind == ACTION.MOVE or action.kind == ACTION.TALK) then
+    if self.me.dead and action.kind == ACTION.TALK then
         return false, "DEAD"
     elseif action.kind == ACTION.ATTACK then
         local started      = self.clock
@@ -1975,7 +1990,7 @@ function Actor:perform(action)
                 speed = action.arm.speed,
             }
         end
-        if done and action.after ~= nil and reason ~= "KILLED" and self.me.dead == false and self:sighted(action.after.oid) ~= nil and self:travel(action.after.dest) then
+        if done and action.after ~= nil and (action.after.always == true or (reason ~= "KILLED" and self:sighted(action.after.oid) ~= nil)) and self.me.dead == false and self:travel(action.after.dest) then
             self.memory.kite = {
                 map = self.active.map.id,
                 oid = action.after.oid,

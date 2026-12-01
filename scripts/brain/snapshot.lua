@@ -88,14 +88,32 @@ function M.worn(seen)
     local mine = {}
     for _, learned in ipairs(seen.spells or {}) do
         local data = magic.spells[learned.name]
-        mine[learned.name] = data == nil or (data.role == "BUFF" and data.self ~= false)
+        -- A ward I know is a buff on me as on anyone I lay it on (보호 and 무장 are cast on their caster too): left out as
+        -- cast on others alone, two 진선 saw no 보호 on themselves and cast it 232 times in three minutes, never leaving
+        -- their upkeep, while their 검성 fell five times alone (online 20261130-075232).
+        mine[learned.name] = data == nil or data.role == "BUFF"
     end
     local result = {}
+    local listed = {}
     for _, name in ipairs(seen.buffs or {}) do
         if mine[name] ~= false then
             table.insert(result, name)
+            listed[name] = true
         end
     end
+    -- The bot takes a countdown that opens after its name was cleared for a delay, which is right only for a spell of
+    -- mine that waits on one: a buff a crewmate lays on me again after it ended once (보호, 무장) and an aura's mark,
+    -- laid anew every two seconds (파력무참진), are buffs each time. Read as delays, a 검성 saw 보호, 무장 and 파력무참진
+    -- on none of its 437 decisions on the floor, its two 진선 cast 보호 1,121 times and their heals 359 in twelve
+    -- minutes, and it fell four times (online 20261130-083224).
+    for name, left in pairs(seen.buff_left or {}) do
+        local data  = magic.spells[name]
+        local delay = mine[name] ~= nil and data ~= nil and data.delay ~= nil
+        if left > 0 and listed[name] == nil and mine[name] ~= false and delay == false then
+            table.insert(result, name)
+        end
+    end
+    table.sort(result)
     return result
 end
 

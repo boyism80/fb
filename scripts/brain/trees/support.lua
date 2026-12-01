@@ -41,6 +41,7 @@ M.care = pick({
     act("AID", aid.offer("curse"), "curse", aid.worth("curse")),
     act("AID", aid.offer("ward"), "ward", aid.worth("ward")),
     act("AID", aid.offer("aura"), "aura", aid.worth("aura")),
+    tree.when(raise.holding, act("AID", aid.offer("shelter"), "shelter", aid.worth("shelter")), "holding"),
     act("AID", aid.offer("taunt"), "taunt", aid.worth("taunt")),
     act("AID", aid.offer("transfer"), "transfer", aid.worth("transfer")),
 }, tree.compared, "care")
@@ -54,6 +55,7 @@ M.tend = pick({
     act("AID", aid.offer("curse"), "curse", aid.spared("curse")),
     act("AID", aid.offer("ward"), "ward", aid.spared("ward")),
     act("AID", aid.offer("aura"), "aura", aid.spared("aura")),
+    tree.when(raise.holding, act("AID", aid.offer("shelter"), "shelter", aid.spared("shelter")), "holding"),
     act("AID", aid.offer("taunt"), "taunt", aid.spared("taunt")),
     act("AID", aid.offer("transfer"), "transfer", aid.spared("transfer")),
 }, tree.compared, "tend")

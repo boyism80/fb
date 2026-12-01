@@ -20,18 +20,20 @@ M.notified = flee.notified
 -- that knew it never cast it once in 20,352 fights over 30 hours, while the fight forecast counted on it.
 M.guard = tree.act("GUARD", guard.cast, "guard", guard.worth)
 
-M.cover = when(cover.off_way,
-    when(cover.alone, tree.act("GUARD", cover.cast, "cover", cover.worth), "alone"), "off_way")
+M.cover = when(cover.staying, when(cover.off_way,
+    when(cover.alone, tree.act("GUARD", cover.cast, "cover", cover.worth), "alone"), "off_way"), "staying")
 
 M.aura = tree.act("AID", aid.offer("aura"), "aura", aid.worth("aura"))
 
+M.shelter = when(raise.holding, tree.act("AID", aid.offer("shelter"), "shelter", aid.worth("shelter")), "holding")
+
 M.steady = pick({ M.flee, restore.restore }, tree.compared, "steady")
 
-local steady_self = pick({ M.flee, M.guard, M.cover, M.aura, restore.recover }, tree.compared, "steady")
+local steady_self = pick({ M.flee, M.guard, M.cover, M.aura, M.shelter, restore.recover }, tree.compared, "steady")
 
 -- Raised, a step off the mobs about me is one of the ways to be safe again, as is a guard or a heal (user 11-29: off
 -- the mobs while the gear goes back on).
-M.risen = when(raise.risen, pick({ M.flee, M.guard, M.cover, M.aura, restore.recover,
+M.risen = when(raise.risen, pick({ M.flee, M.guard, M.cover, M.aura, M.shelter, restore.recover,
     tree.act("FIELD", gather.step_off, "step_off", gather.close_worth) }, tree.compared, "steady"), "risen")
 
 -- With every 도사 fallen and one to raise itself I take the tile with the fewest blows, and with no blow on me I wait

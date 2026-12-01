@@ -145,6 +145,11 @@ local SKILLS = {
             return packet.type == "STATE"
         end, WEAR_WAIT)
         synced(bot)
+        -- The server lets no ghost wear anything (items::active), and that is no word on the piece: told as one, a
+        -- 검성 that fell as its armour went back on never wore it again that run (online 20261130, seen by the user).
+        if brain:observe(bot).ghost == true then
+            return false, "GHOST"
+        end
         if worn == nil or bot:item_count(action.item) >= count then
             local refused = brain:recall(bot, "refused") or {}
             refused[action.item] = bot:level()
@@ -256,8 +261,11 @@ function M.run(brain, bot, action)
     local done, reason = skill(brain, bot, action)
     trace.act(brain, bot, action, done, reason)
     ledger.act(brain, bot, action, done, mp)
-    if done and action.after ~= nil and reason ~= "KILLED" and brain:active(bot) then
-        local alive = false
+    -- With other mobs beside me the walk off is made though the strike ended its mob (always): left out, a 검성 that
+    -- ended one of two 흉노 beside it stood on, and the step it then chose came 19ms after the other's act (offline
+    -- floor-entry scene, profile w4pp seed 6, 53.3-53.6s).
+    if done and action.after ~= nil and (reason ~= "KILLED" or action.after.always == true) and brain:active(bot) then
+        local alive = action.after.always == true
         for _, mob in ipairs(brain:mobs(bot)) do
             alive = alive or mob.oid == action.after.oid
         end

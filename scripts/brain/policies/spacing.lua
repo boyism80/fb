@@ -58,6 +58,32 @@ local function stay(snap)
     return math.max(combat.cast(snap), (snap.pace or {}).turn or 0) + (snap.pace.step or data.walk)
 end
 
+-- A crewmate that walks is weighed where its walk has it by the time I can step again (stay), not where it stands:
+-- its place is told with its move (party.profile going), and it walks that long at its own pace. Weighed where it
+-- stood, a 진선 took the tile the fewest blows reached within the crew's reach of its 검성, which kited the other way
+-- with the mobs after it: it walked from (25,7) to (22,7) while the 검성 stood at (30,8) and went on east, 66 of its
+-- 185 steps between heals led away from it, 40 of them to six tiles or more, and its heals fell to a third of their
+-- pace with the 검성 at 4% of its bar (online 20261130-124316, 79.1-79.8s and 140-160s).
+local function ahead(snap, query, member)
+    local going = member.going
+    if type(going) ~= "table" or going.map ~= member.world.map or going.x == nil then
+        return member
+    end
+    local left = math.floor(stay(snap) / ((member.pace or {}).step or data.walk))
+    local x, y = member.world.x, member.world.y
+    local dx   = math.max(-left, math.min(left, going.x - x))
+    left       = left - math.abs(dx)
+    local dy   = math.max(-left, math.min(left, going.y - y))
+    x, y       = x + dx, y + dy
+    if (x == member.world.x and y == member.world.y) or (query.floor ~= nil and query.floor(member.world.map, x, y) ~= true) then
+        return member
+    end
+    return setmetatable({
+        self  = setmetatable({ name = (member.self.name or "") .. ">" }, { __index = member.self }),
+        world = setmetatable({ x = x, y = y }, { __index = member.world }),
+    }, { __index = member })
+end
+
 function M.weight(snap, steps)
     local stride = math.max(combat.cast(snap) / (snap.pace.step or data.walk), 1e-9)
     local over   = (steps - escort.reach()) / stride
@@ -78,7 +104,7 @@ function M.costs(snap, query, tiles)
     local fields  = {}
     local sizes   = {}
     for index, member in ipairs(members) do
-        fields[index] = escort.steps(snap, query, member, tiles)
+        fields[index] = escort.steps(snap, query, ahead(snap, query, member), tiles)
         sizes[index]  = scale(snap, query, member)
     end
     local result = {}
@@ -375,9 +401,41 @@ function M.place(snap, query, budget, accept)
         local melee = score.melee(snap, query)
         local ways  = {}
         for _, member in ipairs(melee == false and members or {}) do
+            -- A striker is pressed by a mob that is beside it within its next act and the walk the striker takes off
+            -- it, not only by one beside it now: between two walks of a kite no mob is beside it, and told by the
+            -- mob beside it alone a 진선 stepped beside its kiting 검성 in such a gap, to (19,15) south of it at
+            -- (19,14) by a wall, and one 흉노 east of it held it there for 96 blows (offline floor-entry scene, profile
+            -- w4pp seed 1116, 26.4-27.3s).
             local pressed = false
             for _, mob in ipairs(score.melee(member, query) and snap.world.mobs or {}) do
-                pressed = pressed or (mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) == 1)
+                local near = mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 and
+                    math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) <= math.floor(mob.speed / (snap.pace.step or data.walk)) + 1
+                local chaser = near and require("brain.policies.party").chaser(snap, mob, snap.world) or nil
+                pressed = pressed or (chaser ~= nil and chaser.name == member.self.name)
+            end
+            -- The tiles a pressed striker walks to off its mobs before they act again are no place of mine either
+            -- (user 12-01: a striker kites and is never shut in): standing two tiles behind their 검성, two 진선 were
+            -- the ends of its walks west and it stepped between the two tiles left it until three 흉노 shut it in
+            -- (offline floor-entry scene, profile w4pp seed 6, 28.2-28.9s).
+            -- Under a mob myself I keep only off the striker's sides: the step off my own mob comes first, and kept
+            -- off every tile two strikers walk to, a 진선 with its bar emptied stood under the 흉노 beside it (unit:
+            -- a poet with its bar emptied steps off).
+            local beset = false
+            for _, mob in ipairs(snap.world.mobs or {}) do
+                beset = beset or (mob.x ~= nil and combat.hits(mob) and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1)
+            end
+            local walk = 0
+            for _, mob in ipairs(pressed and beset == false and snap.world.mobs or {}) do
+                if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 then
+                    walk = math.max(walk, math.floor(mob.speed / (snap.pace.step or data.walk)) - 1)
+                end
+            end
+            for dx = -walk, walk do
+                for dy = -(walk - math.abs(dx)), walk - math.abs(dx) do
+                    if dx ~= 0 or dy ~= 0 then
+                        ways[(member.world.x + dx) .. "," .. (member.world.y + dy)] = true
+                    end
+                end
             end
             for _, side in ipairs(pressed and OFFSETS or {}) do
                 ways[(member.world.x + side[1]) .. "," .. (member.world.y + side[2])] = true
@@ -453,18 +511,20 @@ function M.place(snap, query, budget, accept)
                 local recovery    = require("brain.policies.recovery")
                 local blows       = combat.pressure(snap, snap, horizon)
                 local inflow      = escort.ready(escort.present(snap, query), horizon) + recovery.rates(snap).hp * horizon / 1000
-                if inflow >= snap.self.max_hp - snap.self.hp + blows then
-                    price = 0
-                else
-                    local natural = recovery.natural(snap)
-                    local healed  = escort.healing(snap, query)
-                    local own     = natural + healed > 0 and natural / (natural + healed) or 0
-                    local under   = math.max(0,
-                        require("brain.tasks.rest").asked(snap, query) - (snap.self.hp + inflow - blows))
-                    local short   = blows > 0 and math.min(1, under / blows) or 1
-                    price         = math.max(price * (1 - own * (1 - short)), fuel * each)
-                end
-                forgone = sided * each * step / 1000
+                -- The hp my crew's heals would bring back is priced as well, at what those heals cost (value.vigor),
+                -- however much room they have: counted free while they covered the blows and my bar, no tile was
+                -- worth the swings a step gave up in 171 of 183 decisions of a 검성 with two or three 흉노 beside it and
+                -- two 진선 healing it, 16 to 20 of the 24 tiles about it with fewer mobs coming, and it took 166 blows
+                -- and 3.6M in 120s where it stood (offline floor-entry scene, profile w4pp seed 6; user 11-30: kiting,
+                -- I am hardly struck, and the heals it takes are not free).
+                local natural     = recovery.natural(snap)
+                local healed      = escort.healing(snap, query)
+                local own         = natural + healed > 0 and natural / (natural + healed) or 0
+                local under       = math.max(0,
+                    require("brain.tasks.rest").asked(snap, query) - (snap.self.hp + inflow - blows))
+                local short       = blows > 0 and math.min(1, under / blows) or 1
+                price             = math.max(price * (1 - own * (1 - short)), fuel * each)
+                forgone           = sided * each * step / 1000
             end
             local goals = {}
             for _, tile in ipairs(tiles) do
@@ -526,8 +586,35 @@ function M.place(snap, query, budget, accept)
                     risk[index] = need * recovery.strain(view, query) * death
                 end
             end
-            local hold  = holding(snap, query, tiles, taken, horizon)
-            local reach = escort.reach()
+            -- An aura of mine reaches a striker from the tiles within its radius of it, so a tile outside is charged
+            -- what the aura adds to the hunt for the time I stand there and the steps back into it (aid.reaching).
+            -- Charged for the steps back alone, a quarter of a second a tile, three 진선 were within the three tiles of
+            -- their 검성 for 50 to 69% of the time their 파력무참 was on, as before, and of the 192s they were outside
+            -- they stepped for 76s and came nearer for 62s (online 20261130-020240).
+            local shed = nothing(#tiles)
+            for _, reach in ipairs(melee == false and require("brain.tasks.aid").reaching(snap, query) or {}) do
+                for index, tile in ipairs(tiles) do
+                    local out   = math.max(0, math.abs(tile.x - reach.world.x) - reach.radius, math.abs(tile.y - reach.world.y) - reach.radius)
+                    shed[index] = shed[index] + reach.rate * (out > 0 and horizon + out * step or 0) / 1000
+                end
+            end
+            local hold        = holding(snap, query, tiles, taken, horizon)
+            -- One that follows a striker keeps nearer it than the crew's reach by what the striker walks in a mob's
+            -- act, so the striker's next walk off the mobs is still in its sight (user 12-01: kiting never takes the
+            -- striker out of its healers' reach, and the healers follow it): held to the reach alone, two 진선 stood
+            -- at (25,18) and (26,19) for a minute while their 검성 kited inside their sight, and at its edge the 검성
+            -- had no tile left to step to and was shut in (offline floor-entry scene, profile w4pp seeds 7 and 8).
+            -- Under a mob myself the reach is the crew's own: the step off my mob comes before the following, and held
+            -- nearer, a 진선 with its bar emptied four tiles from its 검황 had no tile to step to off the 흉노 beside it
+            -- (unit: a poet with its bar emptied steps off).
+            local lead, under = 0, false
+            for _, mob in ipairs(melee == false and snap.world.mobs or {}) do
+                if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 then
+                    lead  = math.max(lead, math.floor(mob.speed / step))
+                    under = under or math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1
+                end
+            end
+            local reach = math.max(1, escort.reach() - (under and 0 or lead))
             local kept  = far == nil or far[1] <= reach
             local order = function(index)
                 return far == nil or far[index] <= reach
@@ -578,7 +665,7 @@ function M.place(snap, query, budget, accept)
                     steps = steps ~= false and (walled(snap, query, tiles[index]) == false or query.detour(snap.world.map, member.world, snap.world, tiles[index]) ~= math.huge) and
                         steps
                 end
-                local eased  = risk[1] - risk[index] + hold[1] - hold[index]
+                local eased  = risk[1] - risk[index] + hold[1] - hold[index] + shed[1] - shed[index]
                 local spared = struck[1] - struck[index] - lost[index] + trap[1] - trap[index] + eased
                 local closer = fought == nil and costs[1] - costs[index] or 0
                 local gain   = fought == nil and costs[1] + struck[1] - costs[index] - struck[index] + eased or spared

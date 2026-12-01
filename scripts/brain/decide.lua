@@ -24,6 +24,9 @@ local tree     = require("brain.tree")
 local main     = require("brain.trees.main")
 local gap      = require("brain.trees.gap")
 local gather   = require("brain.tasks.gather")
+local kite     = require("brain.tasks.kite")
+
+local reflex = tree.act("DEFEND", tree.fought(kite.quick), "reflex")
 
 for _, entry in ipairs({
     { value, "baseline" }, { ground, "ranked" }, { ground, "party" }, { party, "plan" }, { party, "offer" },
@@ -77,7 +80,7 @@ local function decision(snap, facts, found, revisit)
     local lag      = lags[snap.self.name or ""]
     local lead     = lag ~= nil and lag.total / lag.count or 0
     if cooldown > lead then
-        snap.gap            = { span = cooldown, casting = casting }
+        snap.gap            = { span = cooldown, casting = casting, task = name, oid = result.oid }
         local spare, walked = tree.run(gap, snap, facts)
         snap.gap            = nil
         if spare.cooling ~= true then
@@ -132,6 +135,33 @@ local function decision(snap, facts, found, revisit)
                 tostring(snap.self.hp), tostring(snap.self.max_hp), tostring(snap.self.mp), tostring(snap.self.max_mp),
                 tostring(snap.self.exp), seen, close, far, tostring(snap.self.level), partner, tostring(result.text)))
     end
+    -- A blow walked up to is a walk first, and the walk is the clock's as any other near the mobs: walked as the
+    -- blow's own approach, a 검성 two tiles from a pack went two tiles into it and stood beside three 흉노 as it
+    -- arrived (offline floor-entry scene, profile w4pp seed 1416, 50.9-51.4s).
+    if result.kind == ACTION.ATTACK and result.maneuver ~= nil and (result.maneuver.steps or 0) > 0 then
+        for _, mob in ipairs(snap.world.mobs or {}) do
+            if mob.oid == result.oid and mob.x ~= nil and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) > 1 then
+                local clocked = require("brain.tasks.kite").toward(snap, facts, { map = snap.world.map, x = mob.x, y = mob.y }, true)
+                if clocked == false then
+                    result = { kind = ACTION.HOLD }
+                    table.insert(stages, "walk:clocked")
+                elseif clocked ~= nil then
+                    result = { kind = ACTION.MOVE, dest = clocked }
+                    table.insert(stages, "walk:clocked")
+                end
+                break
+            end
+        end
+    end
+    if result.kind == ACTION.MOVE then
+        local clocked = require("brain.tasks.kite").toward(snap, facts, result.dest)
+        if clocked == false then
+            result = { kind = ACTION.HOLD }
+            table.insert(stages, "walk:clocked")
+        elseif clocked ~= nil then
+            result.dest = clocked
+        end
+    end
     local leg = walk.leash(snap, facts, name, result)
     if leg ~= nil and leg <= 0 then
         result = { kind = ACTION.HOLD, leashed = true }
@@ -175,6 +205,7 @@ local hops = {}
 function M.forget()
     battle.forget()
     danger.forget()
+    kite.forget()
 end
 
 function M.choose(snap, facts, current, sink)
@@ -182,9 +213,13 @@ function M.choose(snap, facts, current, sink)
     if data.shadow then
         shadow.begin(snap)
     end
-    local found, path = tree.run(main, snap, facts)
-    local revisit     = snap.revisit
-    local owner       = snap.self.name or ""
+    local found, path = tree.run(reflex, snap, facts)
+    if found == nil then
+        found, path = tree.run(main, snap, facts)
+        kite.keep(snap, found ~= nil and found.name or nil)
+    end
+    local revisit = snap.revisit
+    local owner   = snap.self.name or ""
     if found == nil then
         return nil, revisit
     end
@@ -487,6 +522,14 @@ function M.lap(brain, bot, snap, decision, facts)
             brain:remember(bot, "search", nil)
         end
     end
+    if decision.barred == true and memory.sweep == nil then
+        memory.sweep = snap.now
+        brain:remember(bot, "sweep", memory.sweep)
+    end
+    if decision.onward ~= nil and (memory.sweep_goal == nil or memory.sweep_goal.map ~= decision.onward.map or memory.sweep_goal.x ~= decision.onward.x or memory.sweep_goal.y ~= decision.onward.y) then
+        memory.sweep_goal = decision.onward
+        brain:remember(bot, "sweep_goal", memory.sweep_goal)
+    end
     if decision.viewed ~= nil then
         local roam = { map = snap.world.map, keys = {} }
         if memory.roam ~= nil and memory.roam.map == snap.world.map then
@@ -556,6 +599,28 @@ function M.first(brain, bot, current, alarm)
     if rising ~= snap.record.memory.rising then
         brain:remember(bot, "rising", rising)
         snap.record.memory.rising = rising
+    end
+    local swept   = require("brain.policies.sweep").plan(snap, facts)
+    local filling = swept ~= nil and (snap.record.memory.sweep or (swept.stage ~= "gather" and snap.now or nil)) or nil
+    if filling ~= snap.record.memory.sweep then
+        brain:remember(bot, "sweep", filling)
+        snap.record.memory.sweep = filling
+    end
+    local begun = snap.record.memory.sweeping
+    local going = swept ~= nil and (begun ~= nil or #swept.caught > 0 or swept.more > 0) and swept.spell or nil
+    if going ~= begun then
+        brain:remember(bot, "sweeping", going)
+        snap.record.memory.sweeping = going
+    end
+    local off = snap.record.memory.sweep_off
+    if require("brain.policies.sweep").declined(snap) then
+        off = snap.world.map
+    elseif off ~= nil and off ~= snap.world.map then
+        off = nil
+    end
+    if off ~= snap.record.memory.sweep_off then
+        brain:remember(bot, "sweep_off", off)
+        snap.record.memory.sweep_off = off
     end
     -- Fallen, what I dealt the mobs is gone with me, as the server's mob forgets an attacker that is dead (ai
     -- forget_departed): kept past my fall, the mobs I had struck were taken for mine still, and a 검성 was raised

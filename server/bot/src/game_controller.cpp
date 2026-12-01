@@ -278,6 +278,7 @@ async::task<void> game_bot_controller::on_chat(game_bot& bot, const game_resp::c
 
 async::task<void> game_bot_controller::on_action(game_bot& bot, const game_resp::action& response)
 {
+    bot.sight.act(response.oid);
     co_return;
 }
 

@@ -76,7 +76,7 @@ def loot(drop, items):
     slots = 0.0
     for entry in drop.get('dsl', []):
         params = entry.get('Params') or []
-        if entry.get('Header') != 'item' or len(params) < 5 or params[0] not in items:
+        if entry.get('Header') != 'item' or len(params) < 5 or params[0] not in items or items[params[0]].get('type') == 'CASH':
             continue
         chance = (params[4] or 0) / 100
         count = params[1] or 1
@@ -88,7 +88,7 @@ def drops(drop, items):
     found = []
     for entry in drop.get('dsl', []):
         params = entry.get('Params') or []
-        if entry.get('Header') != 'item' or len(params) < 5 or params[0] not in items:
+        if entry.get('Header') != 'item' or len(params) < 5 or params[0] not in items or items[params[0]].get('type') == 'CASH':
             continue
         found.append({'name': items[params[0]]['name'], 'count': params[1] or 1,
                       'chance': round((params[4] or 0) / 100, 6),

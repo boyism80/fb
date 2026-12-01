@@ -8,6 +8,7 @@ local rest     = require("brain.tasks.rest")
 local restore  = require("brain.trees.restore")
 local gather   = require("brain.tasks.gather")
 local kite     = require("brain.tasks.kite")
+local sweeping = require("brain.tasks.sweep")
 local together = require("brain.trees.together")
 
 local choose, when, act, plain     = tree.select, tree.when, tree.act, tree.plain
@@ -145,9 +146,19 @@ local mustering = choose({
     act("AID", muster.heal, "muster_heal"),
 }, "muster")
 
+-- The one that plans an area cast for its crew goes by the plan before it strikes: the mobs to draw, the walk for
+-- more, the wait for its bar and its crew's aura, then its buff and the cast (tasks.sweep). The order is the plan's,
+-- so it is the tree's and no strike is weighed against it.
+local sweep = when(sweeping.planned, choose({
+    act("FIELD", occupied(tree.fought(sweeping.step)), "step"),
+    act("REST", hold, "await_plan"),
+}), "sweep")
+
 local on_ground = choose({
     when(floor.recharges, restore.guarded(act("REST", floor.recharge, "recharge"))),
     act("FIELD", occupied(tree.fought(floor.free_member)), "free_member"),
+    sweep,
+    act("FIELD", occupied(tree.fought(kite.await)), "await"),
     when(kite.armed, act("FIELD", occupied(tree.fought(kite.counter)), "counter")),
     act("FIELD", occupied(strike), "strike"),
     mustering,

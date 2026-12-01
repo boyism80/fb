@@ -181,7 +181,8 @@ local function sighted(snap)
     local found = {}
     for _, mob in ipairs(snap.world.mobs or {}) do
         if mob.x ~= nil then
-            table.insert(found, { name = mob.name, x = mob.x, y = mob.y, ratio = mob.ratio, attack = mob.attack })
+            table.insert(found,
+                { name = mob.name, x = mob.x, y = mob.y, ratio = mob.ratio, attack = mob.attack, since = mob.acted ~= nil and snap.now ~= nil and snap.now - mob.acted or nil })
         end
     end
     return found

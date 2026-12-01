@@ -694,6 +694,43 @@ local function debuffs(snap, query, slots, worth)
             end
         end
     end
+    -- A mob the plan of a crewmate's area cast waits to see cursed is worth what its curse adds to that cast
+    -- (policies.sweep), so it is cursed ahead of the others.
+    local posted = require("brain.policies.sweep").posted(snap)
+    local listed = {}
+    for _, list in ipairs(posted ~= nil and posted.curse ~= nil and { found, ahead } or {}) do
+        for _, entry in ipairs(list) do
+            local spell = magic.spells[entry.key]
+            local more  = spell ~= nil and spell.stats ~= nil and posted.curse[tostring(entry.oid)] or nil
+            if more ~= nil then
+                entry.value                 = math.max(entry.value, more * worth.value - (entry.cost or 0) * value.spend(snap, query, nil))
+                listed[tostring(entry.oid)] = true
+            end
+        end
+    end
+    -- A mob of that plan no fight of ours offers a curse for (one beside the caster that waits and strikes nothing) is
+    -- offered all the same: left to the fights, two 진선 had cursed 9 of 20 흉노 when the cast was due (offline staged
+    -- scene, profile w4pp seed 6).
+    for _, mob in ipairs(posted ~= nil and posted.curse ~= nil and snap.world.mobs or {}) do
+        local more = mob.oid ~= nil and mob.x ~= nil and listed[tostring(mob.oid)] == nil and posted.curse[tostring(mob.oid)] or nil
+        if more ~= nil then
+            local names = copy(applied(snap, mob.oid), mob.applied or {})
+            for name, slot in pairs(slots) do
+                local spell = magic.spells[name]
+                if spell ~= nil and spell.role == "DEBUFF" and spell.stats ~= nil and names[name] == nil and type(spell.mp or 0) == "number" and (spell.mp or 0) <= recovery.free(snap) then
+                    table.insert(ahead, {
+                        oid = mob.oid,
+                        slot = slot,
+                        key = name,
+                        debuff = name,
+                        cost = spell.mp or 0,
+                        ticks = 0,
+                        value = more * worth.value - (spell.mp or 0) * value.spend(snap, query, mob),
+                    })
+                end
+            end
+        end
+    end
     return found, ahead
 end
 
@@ -781,6 +818,62 @@ local function fought(snap, query, time, rate)
     return math.min(time, pool / math.max(rate, 1e-9))
 end
 
+-- An aura that raises the blows of those about me waits 120s for its next cast and is on for 45s, so it is cast as the
+-- fight starts and where it lasts. Before a striker of my crew stands beside a mob by the end of my cast, waiting for
+-- that beats casting: the seconds it is on ahead of the fight are lost and the wait puts the next cast off by no more.
+-- From there the fight is as long as the mobs in sight take one after another at the floor's pace (as 차폐 counts it,
+-- plan floor tempo), then the share of its time the crew fights on this floor (its kills with their walks over its
+-- kills without), and no longer than the walk of a striker that is leaving the floor takes to its exit. Taken to last
+-- the whole 45s wherever a mob the crew hunts was in sight, three 진선 cast 파력무참 3 times of 14 while their 검성
+-- walked to the next floor, 6 to 10s before its first kill and once with mobs about it for 24 of the 45s (online
+-- 20261129-185305, 123s, 309s and 737s; user 11-30: cast as the strikers close on the mobs and the fight is to last,
+-- not kept up as 무장 and 보호 are).
+local function clash(snap, query, time, team)
+    local plan       = party.plan(snap, query)
+    local hunted     = {}
+    local pace, duty = 0, 0
+    for _, floor in ipairs(plan ~= nil and plan.floors or {}) do
+        if floor.map == snap.world.map then
+            for _, name in ipairs(floor.targets or {}) do
+                hunted[name] = true
+            end
+            pace = floor.tempo or 0
+            duty = pace > 0 and math.min(1, (floor.kills or 0) / pace) or 0
+        end
+    end
+    local strikers = {}
+    for _, member in ipairs(team) do
+        if score.melee(member, query) and member.world.map == snap.world.map and member.world.x ~= nil then
+            table.insert(strikers, member)
+        end
+    end
+    local count, soonest = 0, math.huge
+    for _, mob in ipairs(snap.world.mobs or {}) do
+        if mob.x ~= nil and (hunted[mob.name] or combat.seeks(mob) or battle.attacking(snap, mob)) then
+            count = count + 1
+            for _, member in ipairs(strikers) do
+                soonest = math.min(soonest, math.max(0, math.abs(mob.x - member.world.x) + math.abs(mob.y - member.world.y) - 1) * data.walk)
+            end
+            if #strikers == 0 then
+                soonest = 0
+            end
+        end
+    end
+    local usual = time * duty
+    if count == 0 or soonest > combat.cast(snap) then
+        return 0, usual
+    end
+    local open = time
+    for _, member in ipairs(strikers) do
+        local going = member.going
+        if type(going) == "table" and going.map == snap.world.map and going.x ~= nil and query.warp ~= nil and query.warp(going.map, going.x, going.y) == true then
+            open = math.min(open, (math.abs(going.x - member.world.x) + math.abs(going.y - member.world.y)) * data.walk / 1000)
+        end
+    end
+    local held = pace > 0 and math.min(open, count / pace) or open
+    return held + (open - held) * duty, usual
+end
+
 local function knows(member, name)
     for _, learned in ipairs(member.spells or {}) do
         if learned.name == name then
@@ -866,36 +959,107 @@ function M.aura(snap, query, name, worth)
         boosted = boosted + row.dps * (row.dealt - 1)
     end
     local fight = fought(snap, query, time, boosted)
-    local gain  = -(spell.mp or 0) * mana - combat.cast(snap) / 1000 * worth.value
+    local span  = fight
+    -- Cast now, the next cast comes a delay later, and held for the fight after this one it is on for the share of
+    -- its time the crew fights here: the fight it is on for now is worth what it adds over that one, which the wait
+    -- puts off by this fight's share of the delay.
+    if derate == 0 and (spell.delay or 0) > 0 then
+        local usual
+        fight, usual = clash(snap, query, time, team)
+        span         = fight * (1 + usual / spell.delay) - usual
+    end
+    local gain = -(spell.mp or 0) * mana - combat.cast(snap) / 1000 * worth.value
     for _, row in ipairs(rows) do
         local blows = combat.pressure(snap, row.member, window)
         local hp    = math.max(row.member.self.hp or 0, 1)
         local risk  = blows > 0 and math.exp(-hp / (blows * row.taken)) - math.exp(-hp / blows) or 0
         local pain  = math.max(blows / window * 1000,
             row.member.self.name == front and plan ~= nil and plan.pain or 0)
-        gain        = gain + worth.value * fight * row.dps / math.max(total, 1e-9) * (row.dealt - 1) - pain * fight * (row.taken - 1) * value.vigor(row.member, query, worth, mana) -
+        gain        = gain + worth.value * span * row.dps / math.max(total, 1e-9) * (row.dealt - 1) - pain * fight * (row.taken - 1) * value.vigor(row.member, query, worth, mana) -
             risk * party.death(snap, query, row.member, worth)
     end
     return gain
 end
 
-local function auras(snap, query, slots, worth)
-    local found  = {}
-    local active = {}
+-- The strikers an aura of mine that is on raises the blows of, each with the tiles it reaches them from and what it
+-- adds to the hunt a second while it does: where I stand is weighed by it (spacing.place). With no such weight three
+-- 진선 stood within the three tiles of their 검성 for 61 to 73% of the time their 파력무참 was on and 51 to 62% of the
+-- time it was not (online 20261129-185305; user 11-30: under 파력무참 keep as close to the striker as can be).
+function M.reaching(snap, query)
+    local found = {}
+    local worth = nil
+    for _, name in ipairs(snap.buffs or {}) do
+        local spell = magic.spells[name]
+        local boost = spell ~= nil and spell.aura ~= nil and (magic.spells[spell.aura] or {}).boost or nil
+        if boost ~= nil and boost.damage_derate == nil then
+            worth       = worth or value.baseline(snap, query)
+            local total = score.capability(snap, query).dps.single
+            local rows  = {}
+            for _, member in ipairs(party.members(snap)) do
+                if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil then
+                    local dps = score.capability(member, query).dps.single
+                    total     = total + dps
+                    if score.melee(member, query) then
+                        local buffs = { table.unpack(member.buffs or {}) }
+                        table.insert(buffs, spell.aura)
+                        local with    = setmetatable({ buffs = buffs }, { __index = member })
+                        local without = {}
+                        for _, held in ipairs(member.buffs or {}) do
+                            if held ~= spell.aura then
+                                table.insert(without, held)
+                            end
+                        end
+                        local bare = score.capability(setmetatable({ buffs = without }, { __index = member }), query).dps.single
+                        table.insert(rows, { world = member.world, added = score.capability(with, query).dps.single - bare })
+                    end
+                end
+            end
+            for _, row in ipairs(rows) do
+                table.insert(found, { world = row.world, radius = spell.radius or 0, rate = worth.value * row.added / math.max(total, 1e-9) })
+            end
+        end
+    end
+    return found
+end
+
+local function auras(snap, query, slots, worth, shelter)
+    local found        = {}
+    local active       = {}
+    local plan, caster = require("brain.policies.sweep").posted(snap)
     for _, name in ipairs(snap.buffs or {}) do
         active[name] = true
     end
     for name, slot in pairs(slots) do
         local spell = magic.spells[name]
-        if spell ~= nil and spell.aura ~= nil and active[name] == nil and combat.ready(snap, name) and combat.can_cast(snap) and (spell.mp or 0) <= recovery.free(snap) then
-            table.insert(found, {
-                self = true,
-                slot = slot,
-                key = name,
-                buff = name,
-                cost = spell.mp or 0,
-                value = M.aura(snap, query, name, worth),
-            })
+        local guards = spell ~= nil and spell.aura ~= nil and ((magic.spells[spell.aura] or {}).boost or {}).damage_derate ~= nil
+        if spell ~= nil and spell.aura ~= nil and guards == shelter and active[name] == nil and combat.ready(snap, name) and combat.can_cast(snap) and (spell.mp or 0) <= recovery.free(snap) then
+            local counted = false
+            for _, wanted in ipairs(plan ~= nil and plan.buffs or {}) do
+                counted = counted or wanted == spell.aura
+            end
+            -- An aura a crewmate's plan for its area cast counts on is kept for that cast while the mobs still gather
+            -- (policies.sweep), and laid once they have: from within its reach of the caster, so the one of us whose
+            -- turn it is walks there first (user 11-30: the caster makes the plan and the others move by it).
+            if counted == false or (plan.stage ~= "gather" and plan.stage ~= "curse") then
+                local entry = {
+                    self = true,
+                    slot = slot,
+                    key = name,
+                    buff = name,
+                    cost = spell.mp or 0,
+                    value = M.aura(snap, query, name, worth),
+                }
+                if counted and covers(spell, snap.world, caster) == false and #emitting(snap, name) == 0 then
+                    local reach = spell.radius or 0
+                    local x     = caster.world.x + math.max(-reach, math.min(reach, snap.world.x - caster.world.x))
+                    local y     = caster.world.y + math.max(-reach, math.min(reach, snap.world.y - caster.world.y))
+                    local moved = setmetatable({ world = setmetatable({ x = x, y = y }, { __index = snap.world }) }, { __index = snap })
+                    entry.walk  = { x = x, y = y }
+                    entry.reach = 0
+                    entry.value = M.aura(moved, query, name, worth)
+                end
+                table.insert(found, entry)
+            end
         end
     end
     return found
@@ -1031,7 +1195,8 @@ local function listed(snap, query)
         end
         for group, candidates in pairs({ heal = healed,
             debuff = debuffed, curse = curse, ward = grouped and wards(snap, query, slots, worth) or {},
-            aura = auras(snap, query, slots, worth),
+            aura = auras(snap, query, slots, worth, false),
+            shelter = auras(snap, query, slots, worth, true),
             taunt = grouped and taunts(snap, query, slots, worth) or {},
             transfer = grouped and transfers(snap, query, slots, worth) or {} }) do
             for _, candidate in ipairs(candidates) do
@@ -1058,7 +1223,7 @@ local function action_of(snap, found)
     if found.walk ~= nil then
         return {
             kind = ACTION.MOVE,
-            dest = { map = snap.world.map, x = found.walk.x, y = found.walk.y, range = arrival() },
+            dest = { map = snap.world.map, x = found.walk.x, y = found.walk.y, range = found.reach or arrival() },
         }
     end
     if found.self then

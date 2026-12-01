@@ -128,12 +128,13 @@ public:
 
         struct entry
         {
-            uint32_t        oid;
-            point<uint16_t> position;
-            uint16_t        look;
-            uint8_t         color;
-            std::string     name;
-            uint8_t         percent = 100;
+            uint32_t                                             oid;
+            point<uint16_t>                                      position;
+            uint16_t                                             look;
+            uint8_t                                              color;
+            std::string                                          name;
+            uint8_t                                              percent = 100;
+            std::optional<std::chrono::steady_clock::time_point> acted;
         };
 
     private:
@@ -144,6 +145,7 @@ public:
         // clang-format off
         void show(uint32_t oid, const point<uint16_t>& position, uint16_t look, uint8_t color, std::string_view name = {});
         void move(uint32_t oid, const point<uint16_t>& position);
+        void act(uint32_t oid);
         void hurt(uint32_t oid, uint8_t percent);
         void hide(uint32_t oid);
         void die(uint32_t oid);

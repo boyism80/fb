@@ -23,6 +23,7 @@ end
 return when(function(snap)
     return snap.self.ghost
 end, choose({
+    act("REVIVE", raise.withdraw, "withdraw"),
     act("REVIVE", raise.self_cast, "raise_self"),
     act("REVIVE", raise.wait, "await_raise"),
     act("REVIVE", oath, "oath"),

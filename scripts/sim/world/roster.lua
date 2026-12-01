@@ -300,6 +300,14 @@ return {
                 },
             },
             {
+                name = "stage wp99",
+                ground = {},
+                members = {
+                    { class = "WARRIOR", profile = "warrior99" },
+                    { class = "POET", profile = "poet99" },
+                },
+            },
+            {
                 name = "profile 63+65 form",
                 prepared = true,
                 drops = true,

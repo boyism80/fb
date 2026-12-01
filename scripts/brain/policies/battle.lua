@@ -715,20 +715,25 @@ local function candidates(snap, facts, mob, state, reachable)
     -- not drunk for: its damage grows with the mana held, and the refill after it (a dose for 공력증강, then 공력증강,
     -- restore.refuel) is what its mana costs, the price a point of mana already carries (value.spend).
     for _, choice in ipairs(options.offense) do
-        local spell = magic.spells[choice.name]
-        local area  = spell ~= nil and spell.role == "AREA"
-        local boxed = area and spell.box ~= nil
-        local close = area and spell.type == "NORMAL" and spell.sight ~= true and boxed == false
-        local out   = boxed and (mob.x == nil or math.abs(mob.x - snap.world.x) > spell.box.x or math.abs(mob.y - snap.world.y) > spell.box.y)
-        local drain = spell ~= nil and spell.drain == true
-        local dose  = nil
+        local spell   = magic.spells[choice.name]
+        local area    = spell ~= nil and spell.role == "AREA"
+        local boxed   = area and spell.box ~= nil
+        local close   = area and spell.type == "NORMAL" and spell.sight ~= true and boxed == false
+        local out     = boxed and (mob.x == nil or math.abs(mob.x - snap.world.x) > spell.box.x or math.abs(mob.y - snap.world.y) > spell.box.y)
+        local drain   = spell ~= nil and spell.drain == true
+        local dose    = nil
+        -- A cast of my hp on every mob in its reach that comes back once in minutes belongs to its plan alone
+        -- (policies.sweep; user 11-30: the fight does not cast it): weighed among a fight's strikes, a 검성 cast
+        -- 포효검황 at 73% of its hp on ten 흉노 with no 진백호령 and no curse waited for (online 20261130-124316, 74.1s).
+        local planned = area and spell.hp_spend ~= nil and type(spell.delay) == "number" and spell.delay > 0
         if drain == false and choice.mp + reserve > mp then
             for _, entry in ipairs(doses) do
                 dose = dose or (mp + math.min(entry.amount, (snap.self.max_mp or 0) - mp) >= choice.mp + reserve and entry or nil)
             end
         end
         local usable = drain and mp > 0 or drain == false and (choice.mp + reserve <= mp or dose ~= nil)
-        if choice.damage > 0 and known[choice.name] ~= nil and usable and (choice.hp >= 0 or snap.self.hp + choice.hp > burst) and ((close or choice.front) == false or adjacent) and out ~= true then
+        if choice.damage > 0 and known[choice.name] ~= nil and usable and planned == false and (choice.hp >= 0 or snap.self.hp + choice.hp > burst) and ((close or choice.front) == false or adjacent) and
+            out ~= true then
             local extra = {}
             if area then
                 for _, other in ipairs(combat.caught(snap, mob, spell)) do
@@ -1823,6 +1828,10 @@ function evaluate(snap, facts, mob, reachable)
     -- then a swing is worth more than it by that much, and a strike that spends hp pays what it takes from the cast
     -- (put_off). A strike with no such cooldown is not held, its hp being fuel that deals the same whenever it is
     -- spent (delay; user 11-19), nor is a cast that would not beat a swing from the fuller bar either.
+    -- The swing that waits for it is worth the cast it waits for: with the held cast weighed down to the swing instead,
+    -- a 검성 at 95% of its bar with seven 흉노평민 three to five tiles off weighed its 혈겁만파 at 6,973,972 where cast
+    -- at once it was worth 25,409,654 and from the full bar 0.3s on 26,288,272, and cast 백호참 at 7,738,015 over the
+    -- swing's 7,718,951 (brain unit test, the 검성 its 진선 are filling).
     local holds     = nil
     local holding   = function()
         if holds == nil then
@@ -1834,6 +1843,7 @@ function evaluate(snap, facts, mob, reachable)
                         loss, value.strike(snap, facts, baseline))
                     if gain > 0 and later > melee.value then
                         holds.gains[entry] = gain
+                        holds.worth        = math.max(holds.worth or -math.huge, measure(entry)[1] + gain)
                         if holds.gain == nil or gain > holds.gain then
                             holds.gain, holds.slope = gain, slope
                         end
@@ -1927,6 +1937,7 @@ function evaluate(snap, facts, mob, reachable)
         local left
         if entry == melee then
             entry.value, entry.survives, left, entry.plan = table.unpack(swung, 1, 4)
+            entry.value                                   = math.max(entry.value, holding().worth or -math.huge)
         else
             entry.value, entry.survives, left, entry.plan = table.unpack(measure(entry), 1, 4)
         end
@@ -1977,7 +1988,6 @@ function evaluate(snap, facts, mob, reachable)
             if fresh[melee] == nil then
                 weigh(melee)
             end
-            entry.value = math.min(entry.value, melee.value - held.gains[entry])
         elseif held ~= nil and held.gain ~= nil then
             entry.value = entry.value - put_off(snap, facts, held, -entry.hp, baseline.value)
         end
@@ -2629,10 +2639,27 @@ function M.step(brain, bot, oid, action)
     if waits > 0 and action.guard ~= nil and brain:active(bot) then
         brain:face(bot, action.guard.x, action.guard.y)
     end
-    while waits > 0 and brain:watch(bot, oid, coming.speed) do
-        waits = waits - 1
+    -- The wait for a mob I stepped off is one step of it at a time, and I decide anew after each: the mob I wait for
+    -- is one of those that come, and the others get beside me on their way while I watch it alone. Waited out to its
+    -- last step, a 검성 that had stepped three tiles off stood up to 2.25s for the 흉노 it had fought and was struck
+    -- by those that came first before it did anything (online 20261130-144809, seen by the user; a step of one tile
+    -- waits one step, so it never showed there).
+    -- The watch is no longer than leaves me a step off a mob that came beside me as it began: another mob gets beside
+    -- me while I watch this one, and its clock runs from then.
+    local watch = coming ~= nil and coming.speed or 0
+    for _, mob in ipairs(coming ~= nil and snap.world.mobs or {}) do
+        if mob.x ~= nil and combat.hits(mob) and (mob.speed or 0) > 0 then
+            watch = math.min(watch, mob.speed)
+        end
     end
-    if action.counter == true then
+    if coming ~= nil then
+        watch = math.max(1, watch - (snap.pace.step or data.walk) - ((snap.pace or {}).turn or 0))
+    end
+    local waited = waits > 0
+    if waits > 0 then
+        brain:watch(bot, oid, watch)
+    end
+    if action.counter == true or waited then
         local at     = bot:position()
         local beside = false
         for _, mob in ipairs(brain:mobs(bot)) do

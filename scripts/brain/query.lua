@@ -72,6 +72,9 @@ function M.bind(brain, bot, snap)
         floor = function(map, x, y)
             return terrain.floor(brain, map, x, y)
         end,
+        crosses = function(map, x, y, dx, dy)
+            return terrain.crosses(brain, map, x, y, dx, dy)
+        end,
         ally = function(name)
             return brain:ally(bot, name)
         end,

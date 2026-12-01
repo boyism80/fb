@@ -58,7 +58,7 @@ end
 -- corpus 20261127-061145-sim, with that tile offered; user 11-29: strikers are free of the crew's reach and the others
 -- follow).
 function M.leash(snap, facts, name, action)
-    if action.kind ~= ACTION.MOVE or action.dest == nil or action.dest.x == nil or action.dest.map ~= snap.world.map or action.dest.traffic ~= nil or action.dest.engaged == true or name == "ESCAPE" or party.vanguard_name(snap, facts) ~= snap.self.name or ground.floor_at(snap.world.map) == nil then
+    if action.kind ~= ACTION.MOVE or action.dest == nil or action.dest.x == nil or action.dest.map ~= snap.world.map or action.dest.traffic ~= nil or action.dest.engaged == true or name == "ESCAPE" or name == "REVIVE" or party.vanguard_name(snap, facts) ~= snap.self.name or ground.floor_at(snap.world.map) == nil then
         return nil
     end
     local here  = { x = snap.world.x, y = snap.world.y }

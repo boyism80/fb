@@ -599,6 +599,38 @@ function M.risen(snap)
     return snap.self.ghost == false and snap.record.memory.rising == true
 end
 
+-- My crew holds out where none of its strikers on my floor strikes: each fallen or raised and not yet steady again
+-- (rising), the whole crew where it has no striker. An aura that halves the blows we take halves the blows the mobs
+-- about me take as well, so it is for then alone: weighed in every fight, three 진선 cast 신령지익 4 times of 6 with
+-- their 검성 at its full hp or walking on, and the mobs within three tiles of them took half its blows for 45s each
+-- time (online 20261129-185305, 123s, 201s, 312s and 483s; user 11-30: only where we are struck and strike little,
+-- as after a raise).
+function M.holding(snap, query)
+    local score    = require("brain.policies.score")
+    local team     = { snap }
+    local strikers = {}
+    for _, member in ipairs(party.members(snap)) do
+        if member.world.map == snap.world.map then
+            table.insert(team, member)
+        end
+    end
+    for _, member in ipairs(team) do
+        if score.melee(member, query) then
+            table.insert(strikers, member)
+        end
+    end
+    for _, member in ipairs(#strikers > 0 and strikers or team) do
+        local rising = member.rising
+        if member == snap then
+            rising = snap.record.memory.rising
+        end
+        if member.self.ghost == false and rising ~= true then
+            return false
+        end
+    end
+    return true
+end
+
 -- Every 도사 of my crew that raises lies fallen on my floor and one of them raises itself: until one stands no heal
 -- comes, so I strike nothing and keep off the mobs (user 11-26: with the 도사 fallen the striker only keeps away, not
 -- one blow taken if it can, no kiting, until a 도사 has raised itself; user 11-27: nothing new where there is no way
@@ -656,6 +688,71 @@ function M.wait(snap, query)
         end
     end
     return nil
+end
+
+-- With all my crew fallen the mobs have no one to come for and walk at random (the server's ai takes its attackers, then
+-- the nearest character it sees, never a ghost), and the one of us that stands up among them is the nearest to all of
+-- them. So fallen with my own 부활 I walk once, from the tile I fell on, to the tile in sight of a fallen crewmate that
+-- is farthest from the mobs, and raise myself there: the mobs then come to me off its corpse, as they do for a 도사
+-- that lived. Raised where I fell, a 도사 of 99 among 23 일본밀정 raised itself three times in 51s and died again twice
+-- while its 전사 lay 78s (online 20261129-135715, 14:02:20-14:03:24); staged offline with both fallen the 전사 was
+-- raised in none of three seeds, and in two of three, with no death again, once the 도사 walked 9 to 15 steps first;
+-- on 흉노족5 with all three fallen the 검성 died again after its raise in one of two seeds and in none (staged scenes
+-- stage wp99 and profile w4pp; user 11-30: walk to a safe place as a ghost, raise there, draw the mobs, then raise the
+-- striker; the farthest tile, chosen once). Chosen anew on arrival, the mobs had walked on and the 도사 crossed the floor
+-- 26 to 29 times in two minutes.
+function M.withdraw(snap, query)
+    local learned, spell = known(snap)
+    local death          = snap.record.death
+    if learned == nil or snap.self.ghost == false or (snap.self.mp or 0) < (spell.mp or 0) or snap.world.x == nil or query.steps == nil or
+        death == nil or death.x ~= snap.world.x or death.y ~= snap.world.y then
+        return nil
+    end
+    local corpse = nil
+    for _, member in ipairs(party.members(snap)) do
+        if member.world.map == snap.world.map and member.world.x ~= nil then
+            if member.self.ghost == false then
+                return nil
+            end
+            corpse = corpse or member.world
+        end
+    end
+    if corpse == nil then
+        return nil
+    end
+    local function clear(x, y)
+        local least = math.huge
+        for _, mob in ipairs(snap.world.mobs or {}) do
+            if mob.x ~= nil and combat.hits(mob) then
+                least = math.min(least, math.abs(mob.x - x) + math.abs(mob.y - y))
+            end
+        end
+        return least
+    end
+    local taken = {}
+    for _, tile in ipairs(snap.world.occupied or {}) do
+        taken[tile.x .. "," .. tile.y] = true
+    end
+    local here        = clear(snap.world.x, snap.world.y)
+    local goals, gaps = {}, {}
+    for dx = -data.sight.x, data.sight.x do
+        for dy = -data.sight.y, data.sight.y do
+            local x, y = corpse.x + dx, corpse.y + dy
+            if x >= 0 and y >= 0 and taken[x .. "," .. y] == nil and (query.floor == nil or query.floor(snap.world.map, x, y)) and
+                (query.warp == nil or query.warp(snap.world.map, x, y) ~= true) and clear(x, y) > here then
+                table.insert(goals, { x = x, y = y, range = 0 })
+                table.insert(gaps, clear(x, y))
+            end
+        end
+    end
+    local steps            = #goals > 0 and query.steps(snap.world.map, snap.world.x, snap.world.y, goals) or {}
+    local best, near, most = nil, nil, nil
+    for index, goal in ipairs(goals) do
+        if type(steps[index]) == "number" and (most == nil or gaps[index] > most or (gaps[index] == most and steps[index] < near)) then
+            best, near, most = goal, steps[index], gaps[index]
+        end
+    end
+    return best ~= nil and { kind = ACTION.MOVE, dest = { map = snap.world.map, x = best.x, y = best.y, range = 0 } } or nil
 end
 
 -- A poet fallen itself raises itself on its corpse when that beats the shrine (the server lets a ghost cast 부활 on

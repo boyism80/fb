@@ -3,6 +3,7 @@ local magic    = require("brain.data.spells")
 local combat   = require("brain.policies.combat")
 local party    = require("brain.policies.party")
 local recovery = require("brain.policies.recovery")
+local sweep    = require("brain.policies.sweep")
 local value    = require("brain.policies.value")
 
 local M = {}
@@ -53,6 +54,14 @@ function M.alone(snap)
         end
     end
     return true
+end
+
+-- 차폐 is for one that stays where it stands, and a crewmate that gathers mobs for its area cast is followed (user
+-- 11-30: the healers go with it, healing and cursing on the move). Cast as the crew stepped onto the floor, two 진선
+-- were rooted from 1.2s and 3.7s, each told the other it could not move, both waited beside one another, and their
+-- 검성 walked seven tiles off with no tile left in their sight (offline floor-entry scene, profile w4pp seed 6).
+function M.staying(snap)
+    return sweep.posted(snap) == nil
 end
 
 -- 차폐 shuts the mobs out of my tile and the four beside it for its 21s, shuts in those already on them, and roots me
