@@ -93,7 +93,10 @@ local function decision(snap, facts, found, revisit)
             revisit = math.min(revisit or result.pause, result.pause)
         end
         table.insert(stages, table.concat(walked, ">") .. (spare.via ~= nil and ">" .. spare.via or ""))
-    elseif casting then
+    elseif casting and result.roll == nil then
+        -- A guard (금강불체, cast on a roll) spares every blow a step off would, so it is not put off for one: put off
+        -- for a step first, a 진선 under two 흉노 chose its guard four times in 3s, stepped each time with the mobs after
+        -- it, never cast it and died from 75% of its bar (online 20261202-145519, 195.9-201.3s).
         local step = gather.step_first(snap, facts)
         if step ~= nil then
             result, name, task = step, "FIELD", module("FIELD")
@@ -172,6 +175,15 @@ local function decision(snap, facts, found, revisit)
             dest[key] = entry
         end
         dest.steps  = (dest.steps or 0) > 0 and math.min(dest.steps, leg) or leg
+        result.dest = dest
+    end
+    local cadence = walk.cadence(snap, facts, name, result)
+    if cadence ~= nil then
+        local dest = {}
+        for key, entry in pairs(result.dest) do
+            dest[key] = entry
+        end
+        dest.steps  = (dest.steps or 0) > 0 and math.min(dest.steps, cadence) or cadence
         result.dest = dest
     end
     if result.kind == ACTION.MOVE and result.dest ~= nil then
@@ -522,9 +534,13 @@ function M.lap(brain, bot, snap, decision, facts)
             brain:remember(bot, "search", nil)
         end
     end
-    if decision.barred == true and memory.sweep == nil then
-        memory.sweep = snap.now
-        brain:remember(bot, "sweep", memory.sweep)
+    if decision.abandon == true then
+        memory.sweep_off = snap.world.map
+        memory.sweeping  = nil
+        memory.sweep     = nil
+        brain:remember(bot, "sweep_off", memory.sweep_off)
+        brain:remember(bot, "sweeping", nil)
+        brain:remember(bot, "sweep", nil)
     end
     if decision.onward ~= nil and (memory.sweep_goal == nil or memory.sweep_goal.map ~= decision.onward.map or memory.sweep_goal.x ~= decision.onward.x or memory.sweep_goal.y ~= decision.onward.y) then
         memory.sweep_goal = decision.onward
@@ -582,6 +598,36 @@ function M.lap(brain, bot, snap, decision, facts)
     end
 end
 
+-- What a plan of an area cast keeps between decisions: the cast it began with, when its pack first held enough, and
+-- the floor it was dropped on (policies.sweep).
+function M.sweeping(brain, bot, snap, facts)
+    local sweep   = require("brain.policies.sweep")
+    local swept   = sweep.plan(snap, facts)
+    local filling = swept ~= nil and swept.stage ~= "gather" and (snap.record.memory.sweep_owed == swept.owed and snap.record.memory.sweep or snap.now) or nil
+    local owed    = filling ~= nil and swept.owed or nil
+    if owed ~= snap.record.memory.sweep_owed then
+        brain:remember(bot, "sweep_owed", owed)
+        snap.record.memory.sweep_owed = owed
+    end
+    if filling ~= snap.record.memory.sweep then
+        brain:remember(bot, "sweep", filling)
+        snap.record.memory.sweep = filling
+    end
+    local going = swept ~= nil and swept.spell or nil
+    if going ~= snap.record.memory.sweeping then
+        brain:remember(bot, "sweeping", going)
+        snap.record.memory.sweeping = going
+    end
+    local off = snap.record.memory.sweep_off
+    if off ~= nil and off ~= snap.world.map then
+        off = nil
+    end
+    if off ~= snap.record.memory.sweep_off then
+        brain:remember(bot, "sweep_off", off)
+        snap.record.memory.sweep_off = off
+    end
+end
+
 function M.first(brain, bot, current, alarm)
     local owner = bot:name()
     local snap  = profile.measure(owner, "snapshot", snapshot.take, brain, bot)
@@ -600,28 +646,7 @@ function M.first(brain, bot, current, alarm)
         brain:remember(bot, "rising", rising)
         snap.record.memory.rising = rising
     end
-    local swept   = require("brain.policies.sweep").plan(snap, facts)
-    local filling = swept ~= nil and (snap.record.memory.sweep or (swept.stage ~= "gather" and snap.now or nil)) or nil
-    if filling ~= snap.record.memory.sweep then
-        brain:remember(bot, "sweep", filling)
-        snap.record.memory.sweep = filling
-    end
-    local begun = snap.record.memory.sweeping
-    local going = swept ~= nil and (begun ~= nil or #swept.caught > 0 or swept.more > 0) and swept.spell or nil
-    if going ~= begun then
-        brain:remember(bot, "sweeping", going)
-        snap.record.memory.sweeping = going
-    end
-    local off = snap.record.memory.sweep_off
-    if require("brain.policies.sweep").declined(snap) then
-        off = snap.world.map
-    elseif off ~= nil and off ~= snap.world.map then
-        off = nil
-    end
-    if off ~= snap.record.memory.sweep_off then
-        brain:remember(bot, "sweep_off", off)
-        snap.record.memory.sweep_off = off
-    end
+    M.sweeping(brain, bot, snap, facts)
     -- Fallen, what I dealt the mobs is gone with me, as the server's mob forgets an attacker that is dead (ai
     -- forget_departed): kept past my fall, the mobs I had struck were taken for mine still, and a 검성 was raised
     -- beside 14 흉노 its two 진선 took for theirs after their own falls and raises, and struck down 0.6s and 0.8s after
@@ -685,6 +710,7 @@ function M.first(brain, bot, current, alarm)
     M.lap(brain, bot, snap, decision, facts)
     local posted = party.profile(snap, facts, decision)
     brain:post(bot, posted)
+    party.posted[snap.self.name or ""] = posted
     traffic.present(snap, facts, decision, posted)
     -- A ground is claimed from when it is chosen, not from when the walk to it starts: claimed then, three crews that
     -- chose within seconds of each other all saw 흑해골굴 free and went there together (online 170334, 174502). On a

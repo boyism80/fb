@@ -738,6 +738,36 @@ local function haven(snap, facts, most, lead, goal)
     return best, home, math.min(mine(snap.world.x, snap.world.y), (#SIDES + 1) * #list), mine(snap.world.x, snap.world.y), fled(snap.world.x, snap.world.y)
 end
 
+-- Whether no walk of the mobs about me, played out, shuts me in from where I stand, my walk in each of their acts
+-- no longer than the quickest of them lets me: by the slowest, a mob that all but never acts gave a walk of
+-- 400,000 tiles to search (brain unit test, area cast plan).
+function M.calm(snap, facts)
+    local quick = math.huge
+    for _, entry in ipairs(threats(snap, facts)) do
+        quick = math.min(quick, entry.mob.speed)
+    end
+    if quick == math.huge or snap.world.x == nil then
+        return true
+    end
+    local _, _, _, _, stay = haven(snap, facts, math.max(1, math.floor(quick / (snap.pace.step or data.walk))), 0)
+    return stay == nil or stay == 0
+end
+
+-- The ground that is mine where I stand (haven), my walk in each act of the mobs that come for me no longer than the
+-- quickest of them lets me, against what each takes of it: the tile it stands on and the four beside it.
+function M.ground(snap, facts)
+    local list  = threats(snap, facts)
+    local quick = math.huge
+    for _, entry in ipairs(list) do
+        quick = math.min(quick, entry.mob.speed)
+    end
+    if quick == math.huge or snap.world.x == nil then
+        return math.huge, 0, #SIDES + 1
+    end
+    local _, _, _, mine = haven(snap, facts, math.max(1, math.floor(quick / (snap.pace.step or data.walk))), 0)
+    return mine, (#SIDES + 1) * #list, #SIDES + 1
+end
+
 -- The answer to the mobs' clocks, before anything else a striker does. With a mob beside me: the strike and the walk
 -- off in one where that leaves me unstruck and somewhere I can leave again; else the walk alone where it spares me
 -- blows; else the strike where I stand. With none beside me but one a step from it, I leave a tile I could not get
@@ -779,6 +809,8 @@ local function answer(snap, facts, quick)
     if snap.self.ghost or snap.world.x == nil or score.melee(snap, facts) == false then
         return nil
     end
+    -- A plan of an area cast leads my walks to its aura once its pack holds enough (tasks.sweep), the clocks first.
+    local goal   = quick ~= true and require("brain.tasks.sweep").goal(snap, facts) or nil
     local now    = snap.now or 0
     local list   = threats(snap, facts)
     local slow   = 0
@@ -822,7 +854,7 @@ local function answer(snap, facts, quick)
         end
         local off, here, ground, whole, stay = nil, nil, nil, nil, nil
         if near or astray then
-            off, here, ground, whole, stay = haven(snap, facts, reach, 0)
+            off, here, ground, whole, stay = haven(snap, facts, reach, 0, goal)
         end
         -- More ground is walked to whatever the walk costs, as a walk is ranked: waiting for a walk no mob could
         -- strike, a 검성 by its 진선 with 148 tiles its own a step off stood until three 흉노 took its other three
@@ -879,7 +911,7 @@ local function answer(snap, facts, quick)
     -- A step's time is kept to spare past the strike: its wait is told in holds of the decide loop and runs over,
     -- and a strike the clock left room for to the millisecond was made 334ms after it was chosen, the walk off it
     -- 19ms late (offline floor-entry scene, profile w4pp seed 6, 53.0-53.6s).
-    local after = strike ~= nil and haven(snap, facts, reach, spent + turn + step) or nil
+    local after = strike ~= nil and haven(snap, facts, reach, spent + turn + step, goal) or nil
     if after ~= nil and after.blows == 0 and after.safe then
         local action = {}
         for key, entry in pairs(strike) do
@@ -902,7 +934,7 @@ local function answer(snap, facts, quick)
         }
         return action
     end
-    local off = haven(snap, facts, reach, turn)
+    local off = haven(snap, facts, reach, turn, goal)
     if off ~= nil and (off.blows < beside or (off.blows == beside and off.safe)) then
         return walk(off)
     end
@@ -1033,6 +1065,9 @@ function M.keep(snap, task)
 end
 
 function M.quick(snap, facts)
+    if snap.record.memory.sweeping ~= nil then
+        return nil
+    end
     local last = fulls[snap.self.name or ""]
     if last == nil or last.fighting ~= true or last.map ~= snap.world.map or snap.self.ghost or snap.world.x == nil or score.melee(snap, facts) == false then
         return nil

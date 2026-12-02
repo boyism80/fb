@@ -620,9 +620,14 @@ local function close_in(snap, facts)
     return lead ~= nil and to_vanguard(snap, facts, lead, escort.reach() - data.adjacent) or nil
 end
 
--- A striker walks back to its crew, or stands waiting for it, only to free a healer the mobs hold where it stands
--- (party.held) or strike where it heals (combat.pressure): the healers walk after the strikers, the vanguard's walk
--- keeps them within reach (decide.decision), and the striker goes on after the vanguard. Walked back whenever the crew
+-- A striker walks back to its crew only for a healer that cannot walk out of where it stands (party.shut), and only
+-- once it has no mob left to strike where it is (hunt on_ground), so that it does not go on to the next floor unaware
+-- of it: with mobs about it strikes them first and those about the healer after, and there is nothing to walk back
+-- for (user 12-03). The healers walk after the strikers, the vanguard's walk keeps them within reach
+-- (decide.decision), and the striker goes on after the vanguard. Fetched before its fight for any healer under blows, a 검성 with four 진선, one or another of them struck nearly all the
+-- time, spent 14% of its time on the walks to the rally and the crew's centre, at 19% of its bar for 15 tiles and at
+-- its full bar with four 흉노 beside it 16s before it died, and struck 0-7 times a minute against 18-55 with two 진선
+-- (online 20261202-153951, 200-259s, against 20261202-141139). Walked back whenever the crew
 -- was apart, a 검황 and a 귀검 among five 진선 took the walk to the crew's centre, beside it or to the rally 25 times
 -- of those the trace keeps in ten minutes, 4 of them with a poet under blows (online 20261122-061613; user 11-22: the
 -- walk back is there to kill the mobs that hold a healer, and with none holding one there is none). Told by its task
@@ -630,22 +635,30 @@ end
 -- DOOMED in seeds 0 and 1, 61 kills down to 19 over three seeds (offline profile wppp, run 20261122-072527).
 local fetches = setmetatable({}, { __mode = "k" })
 
-function M.fetching(snap, facts)
+function M.frees(snap, facts)
     if fetches[snap] == nil then
-        local found = score.healer(snap, facts)
-        for _, member in ipairs(found == false and party.members(snap) or {}) do
-            found = found or (member.self.ghost == false and (party.held(member) or combat.pressure(snap, member, 1000) > 0) and score.healer(member, facts))
+        local found = false
+        for _, member in ipairs(party.members(snap)) do
+            found = found or (member.self.ghost == false and party.shut(member) and score.healer(member, facts))
         end
         fetches[snap] = found
     end
     return fetches[snap]
 end
 
+function M.trails(snap, facts)
+    return score.healer(snap, facts)
+end
+
+function M.fetching(snap, facts)
+    return M.trails(snap, facts) or M.frees(snap, facts)
+end
+
 -- A crewmate on another floor is past the vanguard's reach (decide.decision holds it on my floor alone), so a striker
 -- still waits for it where it stands, walking back to it no more than to one on its own floor: going on, a rogue a
 -- floor ahead of its resting poet walked off where it was to be met (brain unit test: leader waits on the next floor).
 function M.waits(snap, facts)
-    if M.fetching(snap, facts) then
+    if M.trails(snap, facts) then
         return true
     end
     for _, member in ipairs(party.members(snap)) do

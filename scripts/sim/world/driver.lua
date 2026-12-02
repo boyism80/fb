@@ -1323,6 +1323,7 @@ end
 function Actor:attack(action)
     local maneuver = action.maneuver or {}
     local event    = nil
+    local cast_mp  = nil
     local x, y     = self.me.x, self.me.y
     local aimed    = nil
     for _, mob in ipairs(self:visible()) do
@@ -1347,6 +1348,7 @@ function Actor:attack(action)
         event = self:consume(maneuver.item, 1) and "DONE" or "REFUSED"
     elseif maneuver.kind == MANEUVER.CAST then
         local mp         = self.me.mp
+        cast_mp          = mp
         local seen       = { hp = self.me.hp, mp = self.me.mp }
         local aimed      = self:sighted(action.oid)
         local struck     = aimed ~= nil and { ratio = aimed.hp / aimed.max_hp } or nil
@@ -1364,6 +1366,13 @@ function Actor:attack(action)
         event = self:engage(action.oid, maneuver.steps, maneuver.leeway, maneuver.via, action.guard)
     end
     self:fight(action.oid, action, event)
+    if maneuver.kind == MANEUVER.CAST then
+        self.memory.mended = battle.mended(self.memory.mended, action, event, cast_mp, action.oid, self.clock, self.base.self.name)
+        local posted       = self.session.profiles[self]
+        if posted ~= nil then
+            posted.mended = self.memory.mended
+        end
+    end
     local visible = {}
     for _, mob in ipairs(self:visible()) do
         visible[tostring(mob.oid)] = mob
@@ -2148,8 +2157,13 @@ function Actor:think()
         self.memory.solo   = solo
         self.memory.swept  = swept
     end
-    local audited           = self.options.audit ~= nil and ((self.decisions or 0) + 1) % self.options.audit == 0 and detached(snap) or nil
-    local pristine          = audited ~= nil and detached(snap) or nil
+    local audited  = self.options.audit ~= nil and ((self.decisions or 0) + 1) % self.options.audit == 0 and detached(snap) or nil
+    local pristine = audited ~= nil and detached(snap) or nil
+    decide.sweeping({
+        remember = function(_, _, key, value)
+            self.memory[key] = value
+        end,
+    }, nil, snap, bound)
     local plans             = moments.plans(self, bound)
     local decision, revisit = decide.choose(snap, bound, nil, nil)
     moments.keep(self, snap, bound, decision, plans)

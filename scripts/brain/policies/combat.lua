@@ -6,6 +6,8 @@ local magic   = require("brain.data.spells")
 
 local M = {}
 
+M.landed = 5000
+
 local OFFENSE = { ATTACK = true, AREA = true }
 
 local function truncate(value)

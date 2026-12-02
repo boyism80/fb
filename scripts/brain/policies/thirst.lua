@@ -187,9 +187,17 @@ end
 -- full bar, so poets cast 백호의희원 from a tenth of the bar and less (offline wrpp seed 0, run 20261118-152205; online
 -- 20261118-145646). What they were set against, a 검황 striking half as often for heals it saw far off (offline 113058),
 -- was its strike staking a death the blows put on it whether or not it struck (battle delay).
+-- Whatever a charge is cast for, it stakes the death the blows after it bring me before a guard takes (recovery.cornered): left out of a
+-- refill, a 진선 under its guard with sixteen 흉노 about it charged from 1% of its bar with 0.6s of the guard left,
+-- tried its guard twice as it ran out and died (online 20261202-145519, 308.3-315.6s).
+local function staked(snap, query)
+    return recovery.cornered(snap, query) * party.death(snap, query, snap, value.baseline(snap, query))
+end
+
 function M.charge(snap, query)
     if quenched[snap] == nil then
-        quenched[snap] = quench(snap, query, true) or false
+        local worth    = quench(snap, query, true)
+        quenched[snap] = worth ~= nil and worth - staked(snap, query) or false
     end
     return quenched[snap] or nil
 end
@@ -238,7 +246,7 @@ function M.refill(snap, query)
     if skills == nil and plain == nil then
         return nil
     end
-    return (skills or 0) + (plain or 0)
+    return (skills or 0) + (plain or 0) - staked(snap, query)
 end
 
 local priced = setmetatable({}, { __mode = "k" })
@@ -248,6 +256,9 @@ local priced = setmetatable({}, { __mode = "k" })
 -- the charge fills, is none it brings: counted in, a 99 poet at 96% of its bar and 44% of its hp charged for 300 mana
 -- down to 100 hp with seventeen mobs on the floor, ate a 웅담 and healed itself for 300 (online 20261122-215424,
 -- 21:57:03).
+-- The charge also stakes the death a blow after it could bring me (recovery.exposure), as a pour does: priced without
+-- it, a 진선 under its guard with four 흉노 beside it charged from 90% of its bar as the guard ran out, twice, and died
+-- (online 20261202-142509, 463.7-470.7s).
 function M.price(snap, query)
     if priced[snap] ~= nil then
         return priced[snap]
@@ -269,7 +280,8 @@ function M.price(snap, query)
         end
     end
     local gain   = (snap.self.max_mp or 0) - (snap.self.mp or 0) - (each < math.huge and toll * each or 0)
-    local cost   = combat.cast(snap) / 1000 * worth.value / charge.chance + (toll <= 0 and 0 or regen > 0 and toll / regen * worth.value or math.huge)
+    local cost   = combat.cast(snap) / 1000 * worth.value / charge.chance + (toll <= 0 and 0 or regen > 0 and toll / regen * worth.value or math.huge) +
+        recovery.exposure(snap, query) * party.death(snap, query, snap, worth)
     priced[snap] = gain > 0 and cost / gain or math.huge
     return priced[snap]
 end

@@ -275,6 +275,27 @@ local function unclad(snap)
     return false
 end
 
+-- The profile I posted last, posted again as soon as a heal of mine lands (battle.mended): posted only with my next
+-- decision, held behind the cast's cooldown, the heal reached my crew 0.3s late, and a 진선 decided its
+-- 백호의희원'첨 0.2s after the other's 백호의희원 on the same 검성 at the hp from before either, twice in a run
+-- (online 20261202-083935, 45.9s and 236.1s).
+M.posted = {}
+
+-- When my hp last changed as I saw it: a heal that lands after it is not in the hp I post yet, however late I post.
+-- Read against the time I posted, a 검성 posted its hp from before a 백호의희원'첨 0.6s after the heal had filled it,
+-- and both 진선 cast theirs into it again (online 20261202-131013, 82.7-83.3s).
+local changed = {}
+
+local function steady_since(snap)
+    local name = snap.self.name or ""
+    local last = changed[name]
+    if last == nil or last.hp ~= snap.self.hp then
+        last          = { hp = snap.self.hp, at = snap.now or 0 }
+        changed[name] = last
+    end
+    return last.at
+end
+
 function M.profile(snap, query, decision)
     local grouped = #(snap.group or {}) > 0
     local base    = score.recovered(snap, query)
@@ -310,6 +331,9 @@ function M.profile(snap, query, decision)
         fleeing   = grouped and snap.record.memory.fleeing or nil,
         rising    = grouped and snap.record.memory.rising or nil,
         sweep     = grouped and require("brain.policies.sweep").plan(snap, query) or nil,
+        sweep_off = grouped and snap.record.memory.sweep_off or nil,
+        mended    = grouped and snap.record.memory.mended or nil,
+        hp_at     = grouped and steady_since(snap) or nil,
         joined    = grouped and snap.record.memory.joined or nil,
         leashed   = grouped and decision ~= nil and decision.leashed == true or nil,
         gathering = grouped and decision ~= nil and decision.gathering == true or nil,
@@ -1074,6 +1098,10 @@ local rallies = setmetatable({}, { __mode = "k" })
 
 function M.held(member)
     return member.pinned == true or member.task == "DEFEND" or member.walled == true
+end
+
+function M.shut(member)
+    return member.pinned == true or member.walled == true
 end
 
 local function walk_cost(member, query, target, worth, loss, companions)

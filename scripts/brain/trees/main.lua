@@ -10,6 +10,7 @@ local support  = require("brain.trees.support")
 local survive  = require("brain.trees.survive")
 local gather   = require("brain.tasks.gather")
 local kite     = require("brain.tasks.kite")
+local sweeping = require("brain.tasks.sweep")
 local together = require("brain.trees.together")
 local traffic  = require("brain.policies.traffic")
 
@@ -37,13 +38,24 @@ return choose({
     when(gather.grouped, survive.evade),
     -- A crewmate to be raised comes before the fight I am in, unless a crewmate's life hangs on my heal now: I strike
     -- the mobs beside its corpse that none of us has struck, so each is on the one that struck it (floor.claim), and
-    -- with none left to strike I step off the corpse so the mobs on me leave it (raise.make_room).
+    -- with none left to strike I step off the corpse so the mobs on me leave it (raise.make_room). A life hangs on my
+    -- heal wherever the heal spares a death (aid.save), not only within the next blows: held to those, a 진선 struck
+    -- the mobs about its fallen crewmate's corpse and stepped about it for 15s, its mana down to 2%, while its 검성
+    -- went from 66% of its bar to none (online 20261201-160315, 16:09:12-16:09:44).
     when(gather.grouped, when(function(snap, facts)
-        return require("brain.tasks.aid").urgent(snap, facts) == nil
+        return require("brain.tasks.aid").save(snap, facts) == nil
     end, choose({ hunt.claim, support.make_room }))),
     -- A striker answers the clocks of the mobs beside it before the rest of its fight (tasks.kite; user 12-01: kiting,
     -- it is not struck, never shut in and never out of its healers' reach), after what its life, its raise and its
     -- crew's flight ask of it above. On a tile a crewmate lands on it makes way first, as ever.
+    -- The one that plans an area cast goes by its plan before the rest of its fight, after what its life, its raise
+    -- and its crew's flight ask of it above (tasks.sweep): left below the fight, the way out of a wall struck with
+    -- 백호참 in the plan's hp (online 20261130-145608). It draws mobs only once its upkeep is done, as it is ready before
+    -- it draws one (user 12-01).
+    when(sweeping.planned, choose({
+        tree.act("FIELD", tree.fought(sweeping.step), "sweep"),
+        when(sweeping.gathering, choose({ chores.upkeep, tree.act("FIELD", tree.fought(sweeping.gather), "gather") })),
+    }), "sweep"),
     when(function(snap, facts)
         return gather.clear_way(snap, facts) == nil
     end, when(kite.pressed, tree.act("DEFEND", tree.fought(kite.answer), "evade"), "pressed")),

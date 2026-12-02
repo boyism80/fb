@@ -80,6 +80,36 @@ function M.leash(snap, facts, name, action)
     return leg ~= math.huge and leg or nil
 end
 
+-- A walk of one who holds a heal it can cast while a crewmate or itself lacks hp goes no farther than to where its
+-- next cast is ready, and the walk after it is decided there: a cast is made between two steps of a walk, and a walk
+-- taken whole holds every heal till its end. Taken whole, two 진선 walking after their 검성 cast nothing for 2s and
+-- more 26 and 25 times in nine minutes, 131s and 118s of it, while their 검성 fell twice (online 20261201-133714;
+-- user 12-01: a poet casts without rest, whatever it casts). Cut for any spell at hand, a 검성's every walk to its
+-- crew was two steps, as 백열장 is always at hand (brain unit test, vanguard walks). A walk off a hunting floor, or
+-- to another map, is the crew's travel, left whole: cut, a pair crossing its hub to a door took another way in
+-- (brain unit test, hub jump).
+function M.cadence(snap, facts, name, action)
+    if action.kind ~= ACTION.MOVE or action.dest == nil or action.dest.map ~= snap.world.map or action.dest.traffic ~= nil or action.dest.engaged == true or action.dest.placed == true or
+        name == "ESCAPE" or ground.floor_at(snap.world.map) == nil then
+        return nil
+    end
+    local short = (snap.self.hp or 0) < (snap.self.max_hp or 0)
+    for _, member in ipairs(party.members(snap)) do
+        short = short or (member.self.ghost == false and member.world.map == snap.world.map and (member.self.hp or 0) < (member.self.max_hp or 0))
+    end
+    local castable = false
+    for _, learned in ipairs(short and snap.spells or {}) do
+        local spell = require("brain.data.spells").spells[learned.name]
+        castable    = castable or
+        (spell ~= nil and spell.role == "HEAL" and type(spell.mp or 0) == "number" and (spell.mp or 0) <= (snap.self.mp or 0) and combat.ready(snap, learned.name))
+    end
+    if castable == false then
+        return nil
+    end
+    local wait = combat.cooldown(snap)
+    return math.max(1, math.ceil((wait > 0 and wait or combat.cast(snap)) / (snap.pace.step or data.walk)))
+end
+
 -- A walk takes a way round what stands in it only while that way is no longer than the crew's reach, the gap
 -- at which it still counts as together, and than the steps I have already stood blocked: past that the walker
 -- goes up to what blocks it and tells me, a mob is fought and a crewmate steps aside (together.make_way). Left

@@ -71,7 +71,7 @@ end
 local function free_member(snap, facts)
     for _, member in ipairs(party.members(snap)) do
         local world = member.world
-        if (member.pinned or member.walled) and member.self.ghost == false and world.map == snap.world.map and world.x ~= nil then
+        if party.shut(member) and member.self.ghost == false and world.map == snap.world.map and world.x ~= nil then
             local found = battle.target(snap, facts, function(mob)
                 return math.abs(mob.x - world.x) + math.abs(mob.y - world.y) <= 1 and combat.hits(mob) and field.castable(snap, facts, mob)
             end)

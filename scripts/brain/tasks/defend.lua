@@ -17,12 +17,30 @@ local function attacker(snap, query)
     end)
 end
 
+-- A mob beside me that aims at me is about to strike, struck yet or not, and where my guard (금강불체) can be cast it is
+-- my fight already: a guard run out lets the next blows land before one of them has struck me. Taken for a fight only
+-- once struck, two 진선 under three and four 흉노 healed their 검성 for the second after their guard ran out and died
+-- within two seconds, at 38% and 52% of their bars (online 20261202-073451, 485.7-488.0s; user 12-02: a guard run out
+-- is cast again at once).
+local function beset(snap, query)
+    if require("brain.tasks.guard").cast(snap, query) == nil then
+        return nil
+    end
+    return battle.target(snap, query, function(mob)
+        return battle.attacking(snap, mob)
+    end)
+end
+
+local function fought(snap, query)
+    return attacker(snap, query) or beset(snap, query)
+end
+
 function M.wanted(snap, query)
     return snap.self.ghost == false and attacker(snap, query) ~= nil
 end
 
 function M.propose(snap, query)
-    return battle.propose(attacker(snap, query))
+    return battle.propose(fought(snap, query))
 end
 
 local function barring(snap, query)
@@ -91,7 +109,7 @@ local function backed(snap, query)
 end
 
 function M.value(snap, query)
-    local found = attacker(snap, query)
+    local found = fought(snap, query)
     local worth = value.baseline(snap, query)
     local fight = combat.outcome(snap, query, found.mob)
     if passing(snap, query, found.mob, fight) then
@@ -126,11 +144,11 @@ function M.value(snap, query)
 end
 
 function M.attacked(snap, query)
-    return snap.self.ghost == false and attacker(snap, query) ~= nil
+    return snap.self.ghost == false and fought(snap, query) ~= nil
 end
 
 function M.holds_ground(snap, query)
-    local found = attacker(snap, query)
+    local found = fought(snap, query)
     return passing(snap, query, found.mob, combat.outcome(snap, query, found.mob)) == false
 end
 
@@ -150,9 +168,12 @@ function M.strike_back(snap, query)
         return battle.attacking(snap, mob) and battle.struck(snap, mob) and (beside or escort.tethered(snap, query, mob.x, mob.y, function()
             return field.walking(snap, query, mob)
         end))
-    end)
-    local afar  = found ~= nil and found.distance > 1 and found.choice.approach ~= true and found.choice.value < 0
-    local gate  = afar and barring(snap, query) or nil
+    end) or beset(snap, query)
+    if found == nil then
+        return nil
+    end
+    local afar = found ~= nil and found.distance > 1 and found.choice.approach ~= true and found.choice.value < 0
+    local gate = afar and barring(snap, query) or nil
     if gate ~= nil and aid.net(snap, query, gate) >= 0 then
         local left  = (found.mob.hp or 0) * (found.mob.ratio or 1)
         local dealt = found.choice.damage or 0

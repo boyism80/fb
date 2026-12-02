@@ -55,14 +55,23 @@ function M.worth(snap, query, action)
             blows         = blows + high * (open - arrival.at) / mob.speed
         end
     end
-    blows = math.min(snap.self.hp, blows)
     if peril <= 0 and blows <= 0 then
         return -math.huge
     end
     local worth  = value.baseline(snap, query)
     local mana   = value.spend(snap, query, nil)
     local chance = combat.rolled(snap, learned.name, data.chance or 1)
-    return chance * (peril * party.death(snap, query, snap, worth) + blows * value.vigor(snap, query, worth, mana)) - (data.mp or 0) * mana
+    -- Put off a cast, the blows of the mobs beside me take a cast's worth of my hp, and every try after it may fail
+    -- until they have taken the rest: that is the share of my death a try now keeps off when it lands. Weighed by the
+    -- blows of two volleys alone, a 진선 at 38% under four 흉노 that dealt 138,607 a cast saw no death in its guard,
+    -- cursed a mob instead and died within seconds of its guard running out, twice in a run (online 20261202-073451,
+    -- 405.8-408.8s and 485.7-487.5s; brain unit probe, profile poet4; user 12-02: a guard run out is cast again at once).
+    local burst  = require("brain.policies.battle").burst(snap)
+    local later  = 0
+    if burst > 0 then
+        later = math.min(1, (1 - chance) ^ (math.max(0, snap.self.hp - burst) / burst))
+    end
+    return chance * (math.max(peril, later) * party.death(snap, query, snap, worth) + blows * value.vigor(snap, query, worth, mana)) - (data.mp or 0) * mana
 end
 
 -- A 공력증강 is cast under a 금강불체 when the guard is worth the death and the blows it keeps off at the hp the charge

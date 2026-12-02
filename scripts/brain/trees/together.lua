@@ -40,7 +40,7 @@ M.regroup = choose({
 -- Under blows only a walk to the crew comes before the fight: a rally that kept me on my own spot made the
 -- vanguard stand and take blows without striking back for 45s (offline stage supply seed 2, 165-210s).
 M.rejoin = choose({
-    when(gather.fetching, choose({
+    when(gather.trails, choose({
         tree.only(rally, gather.moves),
         act("FIELD", gather.to_center, "to_center"),
     })),
@@ -50,7 +50,7 @@ M.rejoin = choose({
 M.keep = when(gather.apart, when(gather.on_ground, choose({
     act("FIELD", gather.close_in, "close_in"),
     act("FIELD", gather.cross_after, "cross_after"),
-    when(gather.fetching, M.regroup),
+    when(gather.trails, M.regroup),
     front_rally,
     when(gather.waits, tree.only(rally, gather.holds)),
     act("FIELD", gather.along, "along"),

@@ -101,14 +101,33 @@ function M.free(snap)
     return left
 end
 
+-- A heal that holds a delay of its own (백호의희원) is cast once a delay, and a crewmate that strikes with its hp turns
+-- it into damage (aid withheld), so it is not mine to mend myself with while one stands with me: picked as the heal
+-- that covers my deficit, two 진선 at full mana cast it on themselves between fights five times in a run while their
+-- 검성 fought on (online 20261202-050404).
+local function stoking(snap)
+    for _, member in ipairs(require("brain.policies.party").members(snap)) do
+        if member.world.map == snap.world.map then
+            for _, choice in ipairs(fight.options(member, NEUTRAL).strike) do
+                if (choice.hp or 0) > 0 and (choice.damage or 0) > 0 then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
 function M.mending(snap, deficit)
     local slots = {}
     for _, learned in ipairs(snap.spells or {}) do
         slots[learned.name] = learned.slot
     end
-    local found = nil
+    local found  = nil
+    local stoked = stoking(snap)
     for _, choice in ipairs(fight.options(snap, NEUTRAL).heal) do
-        if choice.hp > 0 and slots[choice.name] ~= nil and choice.mp <= M.spendable(snap) and fight.ready(snap, choice.name) then
+        if choice.hp > 0 and slots[choice.name] ~= nil and choice.mp <= M.spendable(snap) and fight.ready(snap, choice.name) and
+            ((choice.delay or 0) <= 0 or stoked == false) then
             local enough = choice.hp >= deficit
             local better = found == nil or (enough and (found.hp < deficit or choice.mp < found.mp)) or (enough == false and found.hp < deficit and choice.hp > found.hp)
             if better then
@@ -218,13 +237,18 @@ end
 -- all of them were dry or charging, and one charged to 100 hp beside the 흉노 on it (online 20261121-035602 and
 -- 045404; user 11-21). A heal on its delay is not one it can cast now: counted, two poets' 백호의희원 on their delays
 -- covered a third at 84,784 hp for 2,217,000 (offline profile wppp seed 0, 245.9s, run 20261122-072527).
-local function handy(crew)
+local function pace(member, choice)
+    return choice.hp * 1000 / math.max(fight.cast(member), (choice.delay or 0) * 1000)
+end
+
+local function handy(crew, steady)
     local hp   = 0
     local rate = 0
     for _, member in ipairs(crew ~= nil and crew.members or {}) do
         local best = nil
         for _, choice in ipairs(fight.options(member, NEUTRAL).heal) do
-            if choice.others and choice.hp > 0 and choice.mp <= (member.self.mp or 0) and fight.ready(member, choice.name) and (best == nil or choice.hp > best.hp) then
+            if choice.others and choice.hp > 0 and choice.mp <= (member.self.mp or 0) and fight.ready(member, choice.name) and
+                (best == nil or (steady and pace(member, choice) > pace(member, best)) or (steady ~= true and choice.hp > best.hp)) then
                 best = choice
             end
         end
@@ -271,6 +295,10 @@ local function coming(snap, query)
     return found
 end
 
+-- The crew's heal that covers me before the blows land is the one each crewmate keeps up, its best heal by pace: a heal
+-- held on a long delay of its own (백호의희원) goes to the striker that turns it into damage, not to me. Counted at its
+-- whole amount, a 진선 at 4% of its bar beside a 흉노 had its death covered by its crewmate's 백호의희원 and its
+-- 금강불체 priced at nothing, offered 433 times under 50% hp and cast 32 (online 20261202-020914).
 local function windowed(snap, query, hp)
     local window    = mending(snap)
     local attackers = {}
@@ -284,7 +312,7 @@ local function windowed(snap, query, hp)
         return 0, hp
     end
     local crew = require("brain.policies.escort").present(snap, query)
-    return burst, hp + handy(crew) * shared(snap, crew, burst)
+    return burst, hp + handy(crew, true) * shared(snap, crew, burst)
 end
 
 function M.peril(snap, query, hp)
@@ -315,6 +343,8 @@ local function unguarded(snap)
     end
     return setmetatable({ buff_left = left }, { __index = snap })
 end
+
+M.unguarded = unguarded
 
 -- The moments a 공력증강 cast now meets: the window before my next heal lands and each mob that comes for me before my
 -- hp is back, each with the blows of a cast of the mobs come by then and the hp held then. Under 금강불체 no blow lands
@@ -366,10 +396,38 @@ local function moments(snap, query)
 end
 
 -- The share of my death a 공력증강 cast now brings: the most any of those moments leaves short of two volleys.
+-- A moment is a death as well where the blows outlast the hp it holds before a guard (금강불체) tried each cast takes:
+-- every try failing until a cast's blows have taken the rest. With no guard to try, the fight, a heal or a flight is
+-- weighed as before. Weighed by two volleys
+-- alone, a 진선 left at 286,000 by a charge under four 흉노 that dealt 138,607 a cast was exposed to nothing, charged
+-- twice so as its guard ran out and died (online 20261202-142509, 463.7-470.7s).
+local function odds(snap)
+    for _, learned in ipairs(snap.spells or {}) do
+        local data = magic.spells[learned.name]
+        if data ~= nil and data.role == "BUFF" and data.trigger == "EMERGENCY" and data.self ~= false then
+            return fight.rolled(snap, learned.name, data.chance or 1)
+        end
+    end
+    return 0
+end
+
 function M.exposure(snap, query)
     local worst = 0
+    local odd   = odds(snap)
     for _, moment in ipairs(moments(snap, query)) do
         worst = math.max(worst, math.min(1, (2 * moment.burst - moment.held) / moment.burst))
+        if odd > 0 then
+            worst = math.max(worst, math.min(1, (1 - odd) ^ (math.max(0, moment.held - moment.burst) / moment.burst)))
+        end
+    end
+    return worst
+end
+
+function M.cornered(snap, query)
+    local worst = 0
+    local odd   = odds(snap)
+    for _, moment in ipairs(odd > 0 and moments(snap, query) or {}) do
+        worst = math.max(worst, math.min(1, (1 - odd) ^ (math.max(0, moment.held - moment.burst) / moment.burst)))
     end
     return worst
 end

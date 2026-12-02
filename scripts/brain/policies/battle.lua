@@ -684,6 +684,10 @@ local function candidates(snap, facts, mob, state, reachable)
     -- A spell the server still delays (its time left comes on the buff packet, buff_left) cannot be cast; offered, it
     -- would be refused with a message and nothing done.
     local add       = function(entry)
+        local spell_ = magic.spells[entry.key or ""]
+        if snap.record.memory.sweeping ~= nil and spell_ ~= nil and (spell_.hp_cost ~= nil or spell_.hp_spend ~= nil) then
+            return
+        end
         local aimed   = entry.aimed == true or (entry.maneuver.kind == MANEUVER.CAST and entry.maneuver.self ~= true)
         local limit   = entry.kind == "HEAL" and spendable or free
         local delayed = combat.ready(snap, entry.key) == false
@@ -2515,6 +2519,26 @@ local function standing(blocked, visible, map)
     return kept, count
 end
 
+-- A heal lands at once, and the crewmate it mends posts its hp only at its next decision, so each heal I land is kept
+-- with the time it landed for my crew to add to the hp that crewmate last posted (aid standing). Read from the posted hp
+-- alone, two 진선 cast 백호의희원, 백호의희원'첨 and 백호의희원 within 0.7s into a 검성 its first heal had already filled,
+-- and its 백호의희원 waited out its delay when the 검성 fell to 7% twenty seconds later (online 20261202-024135, 87.6-108s).
+function M.mended(list, action, event, mp, oid, now, by)
+    local spell = magic.spells[action.key or ""]
+    if action.maneuver.kind ~= MANEUVER.CAST or event ~= "DONE" or spell == nil or spell.role ~= "HEAL" then
+        return list
+    end
+    local hp   = type(spell.hp) == "function" and spell.hp({ mp = mp or 0, crew = 1 }) or (spell.hp or 0)
+    local kept = {}
+    for _, entry in ipairs(list or {}) do
+        if now - entry.at < combat.landed then
+            table.insert(kept, entry)
+        end
+    end
+    table.insert(kept, { at = now, oid = spell.group and 0 or oid, hp = hp, by = by })
+    return kept
+end
+
 function M.settle(memory, blocked, oid, map, action, event, now, visible, moved, spot)
     if action.moves and event.type == "DONE" and moved == false then
         event = { type = "REFUSED" }
@@ -2696,6 +2720,16 @@ function M.step(brain, bot, oid, action)
     end
     trace.engage(brain, bot, oid, action, event.type)
     ledger.engage(brain, bot, action, event, seen, struck, target)
+    local landed = brain:recall(bot, "mended")
+    local mended = M.mended(landed, action, event.type, seen.mp, oid, seen.now or 0, bot:name())
+    if mended ~= landed then
+        brain:remember(bot, "mended", mended)
+        local posted = party.posted[bot:name()]
+        if posted ~= nil then
+            posted.mended = mended
+            brain:post(bot, posted)
+        end
+    end
     local memory, blocked = M.settle(brain:recall(bot, "battle"), brain:recall(bot, "unreachable"), oid, seen.map,
         action, event, brain:observe(bot).now, visible, before[1] ~= after[1] or before[2] ~= after[2],
         { x = after[1], y = after[2] })

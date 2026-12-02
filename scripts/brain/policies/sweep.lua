@@ -13,15 +13,14 @@ local value  = require("brain.policies.value")
 
 local M = {}
 
--- The plan is off until it holds on the scenes the online floor gives it: a door mobs bar as I step in, a bar that
--- holds less than the cast and its buff take, and the cast still cooling (user 12-01). On, it took 12% to 19% of a
--- 검성's decisions in three of nine runs, and those three made 1.0 to 6.5 백호참 and 0.9 to 1.5 kills a minute against
--- 12.4 to 26.8 and 5.2 to 9.5 in the others; in the last of them the 검성 lay fallen 62% of its time on the floor and
--- planned 25% of it (online 20261130-104800 to 145608). The unit test turns it on to keep its rules checked.
-M.on = false
+-- The plan can be turned off for a run that weighs the fight without it. Its first form, a count of mobs and a share
+-- of the bar fixed, took 12% to 19% of a 검성's decisions in three of nine runs, and those three made 1.0 to 6.5
+-- 백호참 and 0.9 to 1.5 kills a minute against 12.4 to 26.8 and 5.2 to 9.5 in the others (online 20261130-104800 to
+-- 145608); planned by its worth, ready before it draws a mob and gathering what its ground holds, it cast on every
+-- floor-entry scene unshut (offline, profile w4pp, plan-only runs, seeds 6-15; user 12-01).
+M.on = true
 
-local plans    = setmetatable({}, { __mode = "k" })
-local declines = setmetatable({}, { __mode = "k" })
+local plans = setmetatable({}, { __mode = "k" })
 
 local function amount(found, me)
     if type(found) == "function" then
@@ -43,38 +42,61 @@ end
 -- crewmate on my floor that holds it or has it ready. My own counts while my bar can hold it with the cast and I have
 -- the mana or a dose to drink for it: counted by the mana of the moment, a 검성 that had spent 440 on its buffs and
 -- 400 on 백열장 dropped 진백호령 from its plan and cast 포효검황 without it, ending 6 of 19 흉노 (offline staged scene,
--- profile w4pp seed 6, 2.8s).
+-- profile w4pp seed 6, 2.8s). Every one the crew knows is laid with the cast, so the cast is short while any of them
+-- is cooling, and a plan begins only with each of them ready: one laid before the plan ends while the mobs gather and
+-- leaves the pack drawn with no cast for it (user 12-01). Laid once the plan has begun, it is the plan's own.
 local function raised(snap, spell)
     local names = {}
     local held  = {}
+    local short = false
+    local begun = snap.record.memory.sweeping ~= nil
     for _, name in ipairs(snap.buffs or {}) do
         held[name] = true
     end
     local me = { hp = snap.self.max_hp, mp = snap.self.mp or 0, max_mp = snap.self.max_mp or 0 }
     for _, learned in ipairs(snap.spells or {}) do
         local buff = magic.spells[learned.name]
-        if buff ~= nil and buff.role == "BUFF" and buff.self == true and buff.aura == nil and ((buff.boost or {}).skill_damage_rate or 0) > 0 and held[learned.name] == nil and
-            combat.ready(snap, learned.name) and (snap.self.max_mp or 0) >= amount(buff.mp, me) + amount(spell.mp, me) and
-            ((snap.self.mp or 0) >= amount(buff.mp, me) + amount(spell.mp, me) or #require("brain.policies.recovery").doses(snap, "mp") > 0) then
-            table.insert(names, learned.name)
+        if buff ~= nil and buff.role == "BUFF" and buff.self == true and buff.aura == nil and ((buff.boost or {}).skill_damage_rate or 0) > 0 then
+            if held[learned.name] then
+                short = short or begun == false
+            elseif combat.ready(snap, learned.name) and (snap.self.max_mp or 0) >= amount(buff.mp, me) + amount(spell.mp, me) and
+                ((snap.self.mp or 0) >= amount(buff.mp, me) + amount(spell.mp, me) or #require("brain.policies.recovery").doses(snap, "mp") > 0) then
+                table.insert(names, learned.name)
+            else
+                short = true
+            end
         end
     end
+    local auras = {}
+    local order = {}
     for _, member in ipairs(party.members(snap)) do
         local on = {}
         for _, name in ipairs(member.buffs or {}) do
             on[name] = true
         end
         for _, learned in ipairs(member.self.ghost == false and member.world.map == snap.world.map and member.spells or {}) do
-            local buff  = magic.spells[learned.name]
-            local aura  = buff ~= nil and buff.aura or nil
-            local boost = aura ~= nil and (magic.spells[aura] or {}).boost or {}
-            if aura ~= nil and (boost.skill_damage_rate or 0) > 0 and held[aura] == nil and (on[learned.name] ~= nil or ((member.buff_left or {})[learned.name] or 0) <= 0) then
-                held[aura] = true
-                table.insert(names, aura)
+            local buff = magic.spells[learned.name]
+            local aura = buff ~= nil and buff.aura or nil
+            if aura ~= nil and (((magic.spells[aura] or {}).boost or {}).skill_damage_rate or 0) > 0 then
+                local state = (held[aura] or on[learned.name]) and "laid" or ((member.buff_left or {})[learned.name] or 0) <= 0 and "ready" or "cooling"
+                if auras[aura] == nil then
+                    table.insert(order, aura)
+                end
+                if auras[aura] == nil or state == "ready" or (state == "laid" and auras[aura] == "cooling") then
+                    auras[aura] = state
+                end
             end
         end
     end
-    return names
+    for _, aura in ipairs(order) do
+        local state = auras[aura]
+        if state == "cooling" or (state == "laid" and begun == false) then
+            short = true
+        elseif held[aura] == nil then
+            table.insert(names, aura)
+        end
+    end
+    return names, short
 end
 
 local function listed(snap, query)
@@ -89,6 +111,20 @@ local function listed(snap, query)
         end
     end
     return found
+end
+
+local function lays(snap)
+    for _, member in ipairs(party.members(snap)) do
+        if member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil then
+            for _, learned in ipairs(member.spells or {}) do
+                local spell = magic.spells[learned.name]
+                if spell ~= nil and spell.aura ~= nil and (((magic.spells[spell.aura] or {}).boost or {}).skill_damage_rate or 0) > 0 then
+                    return member, spell
+                end
+            end
+        end
+    end
+    return nil, nil
 end
 
 -- What the cast is worth on a set of mobs is the time it takes off the crew's hunt: the share of each it deals, no
@@ -112,12 +148,32 @@ local function weigh(snap, query, cast)
     if kills <= 0 then
         return nil
     end
-    local buffs = { table.unpack(snap.buffs or {}) }
-    local added = raised(snap, cast.spell)
+    -- The buffs that raise the cast are laid with it, every one the crew knows (user 12-01: 진백호령 and 파력무참 go with
+    -- 포효검황 always), so a cast one of them is cooling for has no plan: planned on what was on, a 검성 drew 19 흉노
+    -- about 흉노족5 for 37s with 파력무참 cooling and none of them its cast could end, and was shut in among 25 when it
+    -- came back (online 20261201-101913).
+    local buffs        = { table.unpack(snap.buffs or {}) }
+    local added, short = raised(snap, cast.spell)
+    if short then
+        return nil
+    end
     for _, name in ipairs(added) do
         table.insert(buffs, name)
     end
-    local full    = setmetatable({ self = setmetatable({ hp = snap.self.max_hp }, { __index = snap.self }), buffs = buffs }, { __index = snap })
+    -- The cast deals its share of my hp (포효검황 1.1 of it), so it is weighed from my full bar and scaled to the hp I
+    -- cast at, which the plan picks below.
+    local top     = math.max(snap.self.max_hp or 0, 1)
+    local full    = setmetatable({ self = setmetatable({ hp = top }, { __index = snap.self }), buffs = buffs }, { __index = snap })
+    -- Cast where I stand now, the crewmate's aura counts only while it is on me, as it reaches no farther than its
+    -- tiles (spell 4018): counted wherever I stood, a 검성 shut in five tiles from its 진선 cast 포효검황 at five 흉노 with
+    -- no 파력무참 on it and ended three (online 20261201-095247, 65.4s).
+    local present = { table.unpack(snap.buffs or {}) }
+    for _, name in ipairs(added) do
+        if (magic.spells[name] or {}).role ~= "AURA" then
+            table.insert(present, name)
+        end
+    end
+    local here    = setmetatable({ buffs = present }, { __index = snap })
     -- The cast is physical, so a mob takes it by its defense, and one that bears my crew's curse takes far more of it:
     -- a 검성's 포효검황 from its full bar with 진백호령 and 파력무참 deals a 흉노 of 2,000,000 hp 1,628,019, and one
     -- under 혼마술 3,121,173 (server life::calculate_damage, defense -70 and -20). So each mob is weighed as it stands,
@@ -134,27 +190,34 @@ local function weigh(snap, query, cast)
         casters = casters + (able and 1 or 0)
     end
     local dealt = {}
-    local function struck(mob, cursed)
+    local function raw(mob, cursed, now)
         local applied = combat.marks(snap, mob.oid)
         local names   = {}
         for name in pairs(applied) do
             table.insert(names, name)
         end
         table.sort(names)
-        local key = mob.name .. "|" .. table.concat(names, ",") .. "|" .. tostring(cursed)
+        local key = mob.name .. "|" .. table.concat(names, ",") .. "|" .. tostring(cursed) .. "|" .. tostring(now == true)
         if dealt[key] == nil then
             dealt[key] = 0
             local weak = combat.debuffs(snap, setmetatable({ applied = applied, assist = cursed and assist or nil }, { __index = mob }))
-            for _, option in ipairs(combat.options(full, combat.exposed(mob, weak), 0).offense) do
+            for _, option in ipairs(combat.options(now == true and here or full, combat.exposed(mob, weak), 0).offense) do
                 if option.name == cast.name then
                     dealt[key] = option.damage
                 end
             end
         end
-        return math.min(dealt[key], (mob.hp or 0) * (mob.ratio or 1)) / math.max(mob.hp or 0, 1) / kills
+        return dealt[key]
     end
-    local function strikes(mob)
-        return struck(mob, false)
+    local aim = top
+    local function struck(mob, cursed, hp)
+        return math.min(raw(mob, cursed) * (hp or aim) / top, (mob.hp or 0) * (mob.ratio or 1)) / math.max(mob.hp or 0, 1) / kills
+    end
+    local function lethal(mob, cursed, now)
+        return (now == true and raw(mob, cursed, true) or raw(mob, cursed) * aim / top) >= (mob.hp or 0) * (mob.ratio or 1)
+    end
+    local function strikes(mob, hp)
+        return struck(mob, false, hp)
     end
     -- The mobs in my sight that come for me are in my reach by their own walk, each at its time, so the cast waits
     -- for as many of them as pays: every mob is worth the time the cast takes off it, the wait is the time the last
@@ -163,18 +226,29 @@ local function weigh(snap, query, cast)
     -- at a time, a pack that is far off would be left for its first mob's walk, so the whole line is weighed. With
     -- every mob of the floor priced at one walk alike, a 검성 on 흉노족4 planned 62s of gathering for 31 mobs (brain
     -- unit probe).
+    -- A mob of the floor that does not come for me yet comes once I strike it from afar (tasks.sweep tag), a cast's
+    -- time later, so it is weighed as one that comes, drawn: drawn or not, its walk is weighed against what it adds
+    -- (user 12-01: no fixed count of mobs).
+    local battle  = require("brain.policies.battle")
+    local dealtby = snap.record.memory.dealt or {}
+    local draws   = false
+    for _, learned in ipairs(snap.spells or {}) do
+        local spell = magic.spells[learned.name]
+        draws       = draws or (spell ~= nil and spell.role == "ATTACK" and spell.type == "TARGET" and type(spell.damage) == "number")
+    end
     local rows              = {}
     local outer, goals      = {}, {}
     local seen, each, known = 0, 0, 0
     for _, mob in ipairs(snap.world.mobs or {}) do
-        if mob.x ~= nil and (hunted[mob.name] or combat.seeks(mob)) and strikes(mob) > 0 then
-            seen  = seen + (hunted[mob.name] and 1 or 0)
-            each  = each + strikes(mob)
-            known = known + 1
+        if mob.x ~= nil and (hunted[mob.name] or combat.seeks(mob)) and strikes(mob, top) > 0 then
+            local drawn = dealtby[tostring(mob.oid)] == nil and battle.aim(snap, mob, snap) ~= "ME"
+            seen        = seen + (hunted[mob.name] and 1 or 0)
+            each        = each + strikes(mob, top)
+            known       = known + 1
             if inside(cast.spell, snap.world, mob) then
-                table.insert(rows, { mob = mob, at = 0 })
-            elseif combat.seeks(mob) and (mob.speed or 0) > 0 then
-                table.insert(outer, mob)
+                table.insert(rows, { mob = mob, at = 0, drawn = draws and drawn })
+            elseif (mob.speed or 0) > 0 and ((combat.seeks(mob) and drawn == false) or (draws and hunted[mob.name] and drawn)) then
+                table.insert(outer, { mob = mob, drawn = drawn })
                 table.insert(goals, { x = mob.x, y = mob.y, range = 1 })
             end
         end
@@ -183,15 +257,16 @@ local function weigh(snap, query, cast)
     -- tiles between, a 검성 waited 17s on one or two 흉노 three quarters of a second off that the 14 about it kept
     -- out (online 20261130-081231, 08:13:49-08:14:06).
     local walks = #goals > 0 and query.steps ~= nil and query.steps(snap.world.map, snap.world.x, snap.world.y, goals, nil, true) or {}
-    for index, mob in ipairs(outer) do
+    local window = combat.cast(snap)
+    for index, entry in ipairs(outer) do
+        local mob = entry.mob
         if walks[index] ~= false then
             local gap   = math.max(0, math.abs(mob.x - snap.world.x) - (cast.spell.sight == true and data.sight.x or cast.spell.box.x)) +
                 math.max(0, math.abs(mob.y - snap.world.y) - (cast.spell.sight == true and data.sight.y or cast.spell.box.y))
             local round = type(walks[index]) == "number" and math.max(0, walks[index] + 1 - math.abs(mob.x - snap.world.x) - math.abs(mob.y - snap.world.y)) or 0
-            table.insert(rows, { mob = mob, at = (gap + round) * mob.speed })
+            table.insert(rows, { mob = mob, at = (gap + round) * mob.speed + (entry.drawn and window or 0), drawn = entry.drawn })
         end
     end
-    local window = combat.cast(snap)
     -- The cast comes back a delay after it is made, so every second it is put off puts the next one off as well:
     -- that share of what it is worth is lost with the wait. Left out, a 검성 with 20 흉노 about it waited 0.75s for
     -- each one more that walked into its sight, one every few seconds, and had not cast 40s on (offline staged scene,
@@ -203,23 +278,87 @@ local function weigh(snap, query, cast)
     table.sort(rows, function(left, right)
         return left.at < right.at or (left.at == right.at and left.mob.oid < right.mob.oid)
     end)
-    local caught, coming = {}, {}
-    local saved, sum     = 0, 0
-    local taken, most    = 0, 0
-    for index, row in ipairs(rows) do
-        sum = sum + strikes(row.mob)
-        if row.at <= 0 then
-            saved = saved + strikes(row.mob)
-        end
-        if sum * kept(row.at / 1000) - row.at / 1000 > most or row.at <= 0 then
-            taken, most = index, sum * kept(row.at / 1000) - row.at / 1000
+    -- The pack is no bigger than the ground about me holds: each mob that comes for me takes the tile it stands on and
+    -- the four beside it, and on ground of my own that holds them all I am not shut in (kite.ground). A mob that would
+    -- need more is not waited for (user 12-01: gathering is what shuts me in, so it stops by what is about me, not by a
+    -- count of mobs).
+    local ground, need, per = require("brain.tasks.kite").ground(snap, query)
+    -- A wait is worth taking only while my crew holds its own: where the blows on all of us outrun the heals, each
+    -- second of it costs hp the cast does not give back, so the pack is the one in my reach now and no curse is
+    -- waited for. Waiting on 16 curses with 27 흉노 about the crew, four to six of them on the 검성, the 진선 laying
+    -- them fell from its full bar in nine seconds, then its 검성, with 14 of them its cast would have ended at once
+    -- (online 20261201-232734, 59-96s).
+    local regen             = party.regained(snap, query)
+    local strain            = combat.pressure(snap, snap, 1000)
+    for _, member in ipairs(party.members(snap)) do
+        if member.self.ghost == false and member.world.map == snap.world.map then
+            strain = strain + combat.pressure(snap, member, 1000)
         end
     end
-    local wait = 0
+    local losing = strain > regen
+    local function line(hp, cursed)
+        local sum, taken, most = 0, 0, 0
+        for index, row in ipairs(rows) do
+            if row.at > 0 and (losing or ground < per * index) then
+                break
+            end
+            sum = sum + struck(row.mob, cursed, hp)
+            if sum * kept(row.at / 1000) - row.at / 1000 > most or row.at <= 0 then
+                taken, most = index, sum * kept(row.at / 1000) - row.at / 1000
+            end
+        end
+        return taken, most
+    end
+    -- The hp I cast at is the one worth its wait: each mob is ended from the hp at which its share of the cast reaches
+    -- its life, and the hp above mine comes at the rate my crew and I heal it, the cast put off meanwhile (user 12-01:
+    -- no fixed share of the bar). A pack of cursed 흉노평민 is cast at less than one with a 흉노무사 in it, and a crew
+    -- slow to heal waits less. The hp comes at what the heals leave over the blows I take meanwhile: waited for at the
+    -- heals' rate alone, a 검성 kiting 10 to 20 흉노 at 86% to 98% of its bar held its 포효검황 for its full bar 24s, was
+    -- shut in and fell (online 20261201-222427, 153-184s).
+    local net   = regen - combat.pressure(snap, snap, 1000)
+    local hp    = math.min(snap.self.hp or 0, top)
+    -- The cast leaves me the bar less its spend, under the blows of the mobs about me: the death that risks is part of
+    -- what the cast costs at that hp (aid.risk, party.death), so it is not cast from a thin bar into a pack.
+    local rate  = value.baseline(snap, query).value
+    local dying = rate > 0 and party.death(snap, query, snap, value.baseline(snap, query)) / rate or 0
+    local aid   = require("brain.tasks.aid")
+    local function exposed(level)
+        local spend = amount(cast.spell.hp_spend, { hp = level, mp = snap.self.mp or 0, max_mp = snap.self.max_mp or 0 })
+        return math.max(0, aid.risk(snap, snap, level - spend) - aid.risk(snap, snap, level)) * dying
+    end
+    local levels = { hp, top }
+    for _, row in ipairs(rows) do
+        for _, cursed in ipairs({ false, casters > 0 }) do
+            local per = raw(row.mob, cursed) / top
+            if per > 0 then
+                table.insert(levels, math.ceil((row.mob.hp or 0) * (row.mob.ratio or 1) / per))
+            end
+        end
+    end
+    local score = -math.huge
+    for _, level in ipairs(levels) do
+        if level >= hp and level <= top and (level == hp or net > 0) then
+            local heal       = level > hp and (level - hp) / net or 0
+            local _, reached = line(level, casters > 0)
+            local found      = reached * kept(heal) - heal - exposed(level)
+            if found > score or (found == score and level < aim) then
+                aim, score = level, found
+            end
+        end
+    end
+    local taken, most    = line(aim, false)
+    local caught, coming = {}, {}
+    local drawing        = {}
+    local saved          = 0
+    local wait           = 0
     for index = 1, taken do
         local row = rows[index]
         wait      = math.max(wait, row.at)
+        saved     = saved + (row.at <= 0 and strikes(row.mob) or 0)
         table.insert(row.at <= 0 and caught or coming, row.mob.oid)
+        if row.drawn then
+            drawing[tostring(row.mob.oid)] = true
+        end
     end
     -- The curse is laid a mob a cast, by each of my crew that knows it, so the mobs the cast is for are cursed in the
     -- time that takes, and it waits for them while what they add is worth that wait and what the blows take of it
@@ -237,7 +376,7 @@ local function weigh(snap, query, cast)
         end
     end
     local laying = owed > 0 and math.ceil(owed / casters) * window or 0
-    if curse ~= nil and added_by * kept(laying / 1000) - most * (1 - kept(laying / 1000)) - laying / 1000 <= 0 then
+    if curse ~= nil and (losing or added_by * kept(laying / 1000) - most * (1 - kept(laying / 1000)) - laying / 1000 <= 0) then
         curse = nil
     end
     -- The mobs of the floor I do not see come into my sight as I walk on, at my own pace: a mob I have struck keeps me
@@ -249,11 +388,13 @@ local function weigh(snap, query, cast)
     local shift  = 2 * data.sight.x + 1
     local found  = math.min(math.max(0, total - seen), density * shift * (2 * data.sight.y + 1))
     local roam   = shift * (snap.pace.step or data.walk) / 1000
-    -- The walk for more is for one no mob strikes: with mobs beside me they bar my steps, and what I hold is cast
-    -- where I stand (user 11-30: barred while gathering, I cast or wait there, and clear no way). Walked for with 19
-    -- 흉노 about it, a 검성's every step was barred, its plan gave way to the fight at each, and it never cast
-    -- (offline staged scene, profile w4pp seed 6, 3.2-14.8s).
-    if (most + found * each) * kept(roam) - roam > most then
+    -- The walk for more is for one no mob comes for: a pack walked with shuts me in, so with one on me I draw and wait
+    -- for what I see and cast where I am (user 11-30: barred while gathering, I cast or wait there; user 12-01:
+    -- gathering is what shuts me in). Walked for while its ground held the pack, a 검성 led 10 to 12 흉노 about
+    -- 흉노족5 for 53s, then 23 of them to its south wall, was shut in there and fell, and its two 진선 after it
+    -- (online 20261201-153838, 38-145s): its ground is counted once for each crewmate that sees a tile, so it holds a
+    -- pack on paper long after it would on the floor.
+    if (most + found * each) * kept(roam) - roam > most and need == 0 then
         -- There is a walk to take only while the floor has a place I have not looked at (floor.spawn_area): asked by
         -- the mobs it should hold alone, the walk would go on for those ended or gone elsewhere.
         local step = require("brain.tasks.floor").spawn_area(snap, query)
@@ -261,28 +402,68 @@ local function weigh(snap, query, cast)
             search = { count = found, time = roam * 1000 }
         end
     end
+    -- What the pack holds is told by the mobs of it the cast ends at that hp, each as my crew can curse it, and what is
+    -- in the reach now by the mobs it ends as they stand. Beside me, the cast frees me where it ends every mob there.
+    local pack  = 0
+    local now   = 0
+    local freed = nil
+    for index, row in ipairs(rows) do
+        if index <= taken and lethal(row.mob, casters > 0) then
+            pack = pack + 1
+        end
+        if row.at <= 0 and lethal(row.mob, false, true) then
+            now = now + 1
+        end
+        if math.abs(row.mob.x - snap.world.x) + math.abs(row.mob.y - snap.world.y) == 1 and combat.hits(row.mob) then
+            freed = freed ~= false and lethal(row.mob, false, true)
+        end
+    end
+    -- The cast is paid for with the hp it spends, back at the rate it is healed, and with the mana of it and of my
+    -- buffs laid with it, at what a point of mana makes on this floor: a plan is made only where the cast is worth
+    -- more than that (user 12-01: no fixed count of mobs).
+    local mana = cast.mp
+    for _, name in ipairs(added) do
+        local buff = magic.spells[name]
+        mana       = mana + ((buff or {}).role == "BUFF" and amount(buff.mp, snap.self) or 0)
+    end
+    local spent = amount(cast.spell.hp_spend, { hp = aim, mp = snap.self.mp or 0, max_mp = snap.self.max_mp or 0 })
+    local cost  = (regen > 0 and spent / regen or math.huge) + (rate > 0 and value.spend(snap, query) * mana / rate or 0) + exposed(aim)
     return {
-        spell  = cast.name,
-        slot   = cast.slot,
-        mp     = cast.mp,
-        caught = caught,
-        coming = coming,
-        more   = #coming,
-        search = search,
-        buffs  = added,
-        curse  = curse,
-        laying = curse ~= nil and math.ceil((#caught + #coming) / casters) * window or 0,
-        saved  = saved,
-        later  = (search ~= nil and (most + found * each) * kept(roam) - roam or most) + (curse ~= nil and added_by * kept(laying / 1000) - laying / 1000 or 0),
-        usual  = math.min(total, density * shift * (2 * data.sight.y + 1)) / kills,
-        whole  = total / kills,
-        wait   = wait,
+        lethal     = pack,
+        lethal_now = now,
+        freed      = freed == true,
+        aim        = aim,
+        drawing    = drawing,
+        gathered   = #coming == 0,
+        cost       = cost,
+        spell      = cast.name,
+        slot       = cast.slot,
+        mp         = cast.mp,
+        caught     = caught,
+        coming     = coming,
+        more       = #coming,
+        search     = search,
+        buffs      = added,
+        curse      = curse,
+        owed       = curse ~= nil and owed or 0,
+        laying     = curse ~= nil and math.ceil(owed / casters) * window or 0,
+        saved      = saved,
+        later      = (search ~= nil and (most + found * each) * kept(roam) - roam or most) + (curse ~= nil and added_by * kept(laying / 1000) - laying / 1000 or 0),
+        usual      = math.min(total, density * shift * (2 * data.sight.y + 1)) / kills,
+        whole      = total / kills,
+        wait       = wait,
     }
 end
 
--- The plan of the one that fronts its crew on a floor it hunts, with its crew about it: the cast worth most once the
--- mobs it can still draw are in its reach. Its stage is what is still to come before the cast: the mobs (gather),
--- then my bar and the buffs (fill), then nothing (cast).
+-- The plan of the one that fronts its crew on a floor it hunts, with its crew about it, from the moment it steps on
+-- the floor (user 12-01: the plan is made at once), wherever the cast is worth more than it costs. Its stage is what
+-- is still to come before the cast: the mobs worth their wait drawn and come (gather), my crew's curses on them
+-- (curse), the aura it is cast in (join), then the cast itself, made once my hp is at the hp it is worth waiting for
+-- (user 12-01: under 진백호령 and 파력무참, every mob cursed; the share of the bar and the count of mobs are the
+-- plan's own, by their worth). The curses and the aura are waited for no longer than the ones still owed take from
+-- when the pack was last gathered or a curse last landed or fell due, and a plan that is not ready by then is dropped
+-- for the floor: timed from when the pack was first gathered, a 검성 cast at eleven 흉노 with the one that walked in
+-- last uncursed (online 20261201-100126, 42.0s).
 function M.plan(snap, query)
     if M.on == false then
         return nil
@@ -295,84 +476,114 @@ function M.plan(snap, query)
     for _, floor in ipairs(held ~= nil and held.floors or {}) do
         here = here or floor.map == snap.world.map
     end
-    -- A plan given up on a floor as too small is taken again there once the mobs it can gather are worth more than
-    -- the floor shows me at any time, the very measure it was given up by: given up for the whole floor, a 검성 barred
-    -- by the first 흉노 at the door dropped its plan a second after it began and its fight cast 포효검황 with no
-    -- 진백호령 (online 20261130-124316, 59-74s), and kept for a barred gathering whatever its size, it cast 포효검황
-    -- at two 흉노 2.6s after stepping on the floor, the other seven 14 to 21 tiles off (online 20261130-143821, 23.3s).
-    local given = snap.record.memory.sweep_off == snap.world.map
-    if snap.self.ghost == false and snap.world.x ~= nil and here and snap.record.memory.rising ~= true and (#(snap.party or {}) == 0 or party.fronts(snap, query)) then
-        local rate = value.baseline(snap, query).value
+    local off = snap.record.memory.sweep_off == snap.world.map
+    if here and off == false and require("brain.trees.hunt").done(snap, query) then
+        here = false
+    end
+    if snap.self.ghost == false and snap.world.x ~= nil and here and off == false and snap.record.memory.rising ~= true and (#(snap.party or {}) == 0 or party.fronts(snap, query)) then
+        local begun = snap.record.memory.sweeping
         for _, cast in ipairs(listed(snap, query)) do
-            local found = weigh(snap, query, cast)
-            -- The plan stands from the first mob I see on a floor that holds more than it shows me at any time, so
-            -- that mob is drawn and not fought (user 11-30: the plan runs from the moment I step on the floor). Begun
-            -- only once the mobs in my sight were worth that much, a 검성 fought its first two to six 흉노 with
-            -- 쇄혼비무 from 34% of its hp for 13s, began with seven at 28% and fled at 7% five seconds on (online
-            -- 20261130-102719, 70.9-88.4s). Once begun it holds until its cast is made (tasks.sweep), with the cast
-            -- it began with.
-            local begun = snap.record.memory.sweeping
-            local taken = begun == cast.name or (begun == nil and found ~= nil and found.whole > found.usual and (given == false or found.saved > found.usual))
-            if found ~= nil and (#found.caught > 0 or found.more > 0 or found.search ~= nil) and taken and (best == nil or found.later > best.later) then
-                best = found
-            end
-        end
-        if best ~= nil then
-            -- The bar is waited for while the heals bring more than the blows take, no longer than they would take to
-            -- fill all of it, and a crewmate's aura for as long as its walk to me and a cast take, both from when the
-            -- gathering ended: past that I cast with what I have, so nothing is waited for without end.
-            local escort = require("brain.policies.escort")
-            local window = combat.cast(snap)
-            local since  = snap.record.memory.sweep or snap.now or 0
-            local net    = escort.healing(snap, query) - combat.pressure(snap, snap, window) / window * 1000
-            local mended = (snap.self.hp or 0) < (snap.self.max_hp or 0) and net > 0 and (snap.now or 0) - since <= (snap.self.max_hp or 0) / net * 1000
-            local due    = false
-            for _, member in ipairs(party.members(snap)) do
-                for _, learned in ipairs(member.self.ghost == false and member.world.map == snap.world.map and member.world.x ~= nil and member.spells or {}) do
-                    local buff = magic.spells[learned.name]
-                    if buff ~= nil and buff.aura ~= nil then
-                        for _, name in ipairs(best.buffs) do
-                            local out = math.max(0, math.abs(member.world.x - snap.world.x) - (buff.radius or 0), math.abs(member.world.y - snap.world.y) - (buff.radius or 0))
-                            due       = due or (name == buff.aura and (snap.now or 0) - since <= out * (snap.pace.step or data.walk) + 2 * window)
-                        end
-                    end
+            if begun == nil or begun == cast.name then
+                local found = weigh(snap, query, cast)
+                if found ~= nil and found.later > found.cost and (best == nil or found.later - found.cost > best.later - best.cost) then
+                    best = found
                 end
             end
-            -- My own buff for the cast lasts seconds, so once it is on there is nothing left to wait for: waiting
-            -- for one more 흉노, a 검성 cast 혈겁만파 8.3s into the 10s of its 진백호령 (offline staged scene, 25.4-33.7s).
-            local primed = false
-            for _, name in ipairs(snap.buffs or {}) do
-                local buff = magic.spells[name]
-                primed     = primed or
-                    (buff ~= nil and buff.role == "BUFF" and buff.self == true and buff.aura == nil and (buff.delay or 0) > 0 and ((buff.boost or {}).skill_damage_rate or 0) > 0)
-            end
-            -- The curses are waited for no longer than laying one on every mob of the cast takes, and come before
-            -- the aura, which is on for 45s from when it is laid: laid as the gathering ended, a 진선's 파력무참 ran
-            -- while the curses were still being laid (offline staged scene, 5.8s).
-            local cursing = best.curse ~= nil and (snap.now or 0) - since <= best.laying + 2 * window
-            best.stage    = primed and "cast" or
-                (snap.record.memory.sweep == nil and (best.more > 0 or best.search ~= nil) and "gather" or (cursing and "curse" or ((mended or due) and "fill" or "cast")))
-            best.worth    = best.later * rate
-            best.at       = snap.now
-            best.due      = (snap.now or 0) + best.wait
-            best.spot     = { map = snap.world.map, x = snap.world.x, y = snap.world.y }
-            -- A pack gathered to the end that is worth no more than the floor shows me at any time is not cast at:
-            -- the cast comes once in minutes and is kept for the next floor, and I fight these as ever (user 11-30:
-            -- three mobs are too little to cast it for). Cast at whatever had gathered, a 검성 that had ended 23 흉노
-            -- with 포효검황 waited on its 혈겁만파 for the mobs that walked in one by one and struck nothing for 90s
-            -- (offline staged scene, profile w4pp seed 6, 16-107s).
-            if best.stage ~= "gather" and primed == false and best.saved <= best.usual then
-                declines[snap] = true
-                best           = nil
+        end
+        -- A plan begins ready: at the hp it is cast at, so the fight goes on as ever until then (user 12-01: ready
+        -- before it draws a mob). Begun at 23% of its bar in the middle of a fight, a 검성 held its 백호참 for the
+        -- cast and swung for 29s with up to 15 흉노 about it until the plan lapsed, then struck from 98% with them
+        -- all on it and fell 19s on (online 20261201-133714, 13:40:47-13:41:35).
+        if best ~= nil and begun == nil and (snap.self.hp or 0) < best.aim then
+            best = nil
+        end
+    end
+    if best ~= nil then
+        local now    = snap.now or 0
+        local window = combat.cast(snap)
+        local since  = snap.record.memory.sweep
+        local waited = since ~= nil and now - since or 0
+        local on     = {}
+        for _, name in ipairs(snap.buffs or {}) do
+            on[name] = true
+        end
+        -- The aura is told by the crewmate that lays it, on me or not: told by the buffs still to come, it went from
+        -- the plan once it was on, and a 검성 cast 포효검황 with no crewmate to keep it on (online 20261201-102123).
+        local member, spell = lays(snap)
+        local aura          = spell ~= nil and spell.aura or nil
+        best.aura           = aura
+        best.poet           = member ~= nil and { name = member.self.name, x = member.world.x, y = member.world.y, radius = spell.radius or 0 } or nil
+        local steps         = best.poet ~= nil and
+        math.max(0, math.abs(best.poet.x - snap.world.x) - best.poet.radius) + math.max(0, math.abs(best.poet.y - snap.world.y) - best.poet.radius) or 0
+        local slow          = 0
+        for _, mob in ipairs(snap.world.mobs or {}) do
+            if mob.x ~= nil and combat.hits(mob) then
+                slow = math.max(slow, mob.speed or 0)
             end
         end
+        local bound = best.laying + steps * (snap.pace.step or data.walk) + 2 * window
+        -- The stages go one way: once the pack is gathered, a mob that comes after is not waited for. Judged anew at
+        -- each look, the line of mobs worth their wait came and went with the kite's room as they walked, and a 검성
+        -- went from gathering to cursing and back four times in six seconds (offline floor-entry scene, profile
+        -- w4pp, plan-only run, lane 3, 0-6.1s).
+        if since == nil and (best.gathered == false or best.search ~= nil) then
+            best.stage = "gather"
+        elseif best.curse ~= nil and waited <= best.laying + 2 * window then
+            best.stage = "curse"
+        elseif aura ~= nil and on[aura] == nil and best.poet ~= nil and waited <= bound then
+            best.stage = "join"
+        else
+            best.stage = "cast"
+        end
+        -- The aura is laid anew only once it has lapsed (spell 4018: none is laid on one that holds it), so the cast is
+        -- made while what is left of it outlasts the cast's way to the server, and waits out the lapse otherwise: cast
+        -- with 565ms of it left, a 검성's 포효검황 ended five of eight 흉노, and with 1.6s or more every one of them
+        -- (online 20261201-132800 and 102308).
+        local holds = aura == nil or best.poet == nil or (on[aura] ~= nil and ((snap.buff_left or {})[aura] or 0) > combat.cooldown(snap) +
+            math.max((snap.pace or {}).turn or 0, (snap.pace or {}).latency or 0))
+        best.ready  = best.stage == "cast" and holds and (snap.self.hp or 0) >= best.aim
+        best.lapsed = best.stage == "cast" and best.ready == false and waited > bound + slow * (data.sight.x + data.sight.y)
+        best.worth  = best.later * value.baseline(snap, query).value
+        best.at     = now
+        best.spot   = { map = snap.world.map, x = snap.world.x, y = snap.world.y }
     end
     plans[snap] = best or false
     return best
 end
 
-function M.declined(snap)
-    return declines[snap] == true
+-- Whether a buff that raises an area cast is kept for it: the one that casts it makes its plan with every such buff
+-- ready (raised), so a buff laid in the fight as the cast comes back leaves the cast without a plan for the buff's
+-- delay. It is kept while the cast comes back before the buff would, ready or not, for one that can make the plan:
+-- one whose bar holds the cast and its own buffs, on a floor its crew hunts that it has not given the plan up on. Laid by their 진선 in
+-- the fight, 파력무참 was cooling as 포효검황 came back, and a 검성 cast it at 10s and next at 298s of six minutes
+-- (offline floor-entry scene, profile w4pp, full fight, lane 1); kept forever, it would be lost to a crew whose
+-- caster cannot plan.
+function M.keeps(snap, query, caster, delay)
+    if M.on == false or caster == nil or caster.ghost or caster.off == caster.map then
+        return false
+    end
+    local hunted = false
+    for _, floor in ipairs((party.plan(snap, query) or {}).floors or {}) do
+        hunted = hunted or floor.map == caster.map
+    end
+    if hunted == false then
+        return false
+    end
+    local own = 0
+    for _, learned in ipairs(caster.spells or {}) do
+        local buff = magic.spells[learned.name]
+        if buff ~= nil and buff.role == "BUFF" and buff.self == true and buff.aura == nil and ((buff.boost or {}).skill_damage_rate or 0) > 0 then
+            own = own + amount(buff.mp, caster)
+        end
+    end
+    for _, learned in ipairs(caster.spells or {}) do
+        local cast = magic.spells[learned.name]
+        if cast ~= nil and cast.role == "AREA" and cast.hp_spend ~= nil and type(cast.delay) == "number" and cast.delay > 0 and (caster.max_mp or 0) >= amount(cast.mp, caster) + own and
+            ((caster.left or {})[learned.name] or 0) < delay * 1000 then
+            return true
+        end
+    end
+    return false
 end
 
 -- The plan a crewmate posted for my floor, the caster's world with it.

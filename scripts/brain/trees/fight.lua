@@ -5,7 +5,6 @@ local support  = require("brain.trees.support")
 local survive  = require("brain.trees.survive")
 local gather   = require("brain.tasks.gather")
 local kite     = require("brain.tasks.kite")
-local sweeping = require("brain.tasks.sweep")
 local together = require("brain.trees.together")
 local rest     = require("brain.tasks.rest")
 local traffic  = require("brain.policies.traffic")
@@ -20,27 +19,18 @@ local function hold()
     return { kind = ACTION.HOLD }
 end
 
+local survival = pick({ survive.flee, survive.guard, survive.cover }, tree.compared, "survive")
+
 return when(defend.attacked, when(defend.holds_ground, choose({
     when(gather.grouped, choose({
-        tree.only(support.urgent, sweeping.spares),
-        when(steady, when(gather.parted, when(gather.on_ground, when(gather.can_move, together.rejoin)))),
+        support.urgent,
+        -- The walk back to my crew goes among the mobs on me, so what keeps me alive under them comes first: walked
+        -- first, a 진선 at 38% with four 흉노 beside it walked toward its 검성 19 tiles off instead of guarding and died
+        -- 4s later (online 20261202-110745, 199.3-203.3s).
+        when(steady, when(gather.parted, when(gather.on_ground, when(gather.can_move, choose({ survival, together.rejoin }))))),
     })),
-    -- Under blows the one that plans an area cast answers them by its plan, with no strike of its hp among the
-    -- answers: its life, its bar and its crew are weighed against the plan as against any fight. With none of them
-    -- to take it waits rather than fight on: let through to the fight while a step of the plan a mob had barred kept
-    -- the plan's task off, a 검성 that had drawn 16 흉노 cast 포효검황 from the fight at once, with no 진백호령, 파력무참
-    -- or curse laid, and ended two of them (online 20261130-081231, 08:13:48).
-    when(sweeping.planned, choose({
-        pick({
-            pick({ survive.flee, survive.guard, survive.cover }, tree.compared, "survive"),
-            pick({ restore.recover, restore.thirst, restore.refill }, tree.compared, "mend"),
-            tree.only(support.care, sweeping.spares),
-            act("FIELD", tree.fought(sweeping.step), "sweep", sweeping.worth),
-        }, tree.compared, "sweep"),
-        act("REST", hold, "await_plan"),
-    }), "sweep"),
     pick({
-        pick({ survive.flee, survive.guard, survive.cover }, tree.compared, "survive"),
+        survival,
         pick({ restore.recover, restore.thirst, restore.refill }, tree.compared, "mend"),
         support.care,
         pick({

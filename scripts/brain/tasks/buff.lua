@@ -54,23 +54,29 @@ function M.best(snap, query)
     local best    = nil
     local weighed = {}
     -- A buff of mine that raises a cast and waits on a delay is kept for my area cast only where laying it now would
-    -- leave it waiting as that cast comes: while my plan has mobs for the cast (tasks.sweep lays it then), and while
-    -- the cast comes back sooner than the buff would (user 11-30: kept for the area cast alone it is lost to every
-    -- other fight; 진백호령 waits 60s and 포효검황 180s, so it is free for two thirds of that).
-    local planned = require("brain.policies.sweep").plan(snap, query)
-    for _, name in ipairs(planned ~= nil and (#planned.caught > 0 or planned.more > 0) and planned.buffs or {}) do
+    -- leave it waiting as that cast comes: while I have a plan for the cast (tasks.sweep lays it then), and while the
+    -- cast comes back sooner than the buff would (policies.sweep keeps; user 11-30: kept for the area cast alone it is
+    -- lost to every other fight; 진백호령 waits 60s and 포효검황 180s, so it is free for two thirds of that). Laid by
+    -- my upkeep as a plan began with no mob in it yet, it would leave that plan short of it for the delay (user 12-01).
+    local sweep   = require("brain.policies.sweep")
+    local planned = sweep.plan(snap, query)
+    for _, name in ipairs(planned ~= nil and planned.buffs or {}) do
         active[name] = true
     end
+    local me = {
+        spells = snap.spells,
+        left = snap.buff_left,
+        max_mp = snap.self.max_mp,
+        mp = snap.self.mp,
+        hp = snap.self.hp,
+        ghost = snap.self.ghost,
+        off = snap.record.memory.sweep_off,
+        map = snap.world.map
+    }
     for name in pairs(learned) do
         local data = magic.spells[name]
-        if data ~= nil and data.role == "BUFF" and data.self == true and type(data.delay) == "number" and ((data.boost or {}).skill_damage_rate or 0) > 0 then
-            for other in pairs(learned) do
-                local cast = magic.spells[other]
-                local left = (snap.buff_left or {})[other] or 0
-                if cast ~= nil and cast.role == "AREA" and cast.hp_spend ~= nil and left > 0 and left < data.delay * 1000 then
-                    active[name] = true
-                end
-            end
+        if data ~= nil and data.role == "BUFF" and data.self == true and type(data.delay) == "number" and ((data.boost or {}).skill_damage_rate or 0) > 0 and sweep.keeps(snap, query, me, data.delay) then
+            active[name] = true
         end
     end
     for name, slot in pairs(learned) do
