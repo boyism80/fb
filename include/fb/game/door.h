@@ -34,11 +34,9 @@ public:
     const fb::model::point16_t         pivot;
     const uint16_t                     width;
 
-    // clang-format off
     door(std::weak_ptr<fb::game::map> map, const fb::model::door& model, const fb::model::point16_t& pivot, bool opened);
     door(const door&) = delete;
     ~door();
-    // clang-format on
 
     const fb::model::door& model() const;
     bool                   toggle();

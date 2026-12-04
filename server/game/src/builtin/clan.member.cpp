@@ -10,7 +10,8 @@ using namespace fb::game;
 IMPLEMENT_LUA_EXTENSION(clan_member, "fb.game.clan.member")
 {"name",                builtin::clan_member::builtin_name},
 {"role",                builtin::clan_member::builtin_role},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::clan_member::builtin_name(lua_State* L)
 {

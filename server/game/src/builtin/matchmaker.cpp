@@ -24,7 +24,8 @@ IMPLEMENT_LUA_EXTENSION(matchmaker, "fb.game.matchmaker")
 {"dequeue",            builtin::matchmaker::builtin_dequeue},
 {"confirm",            builtin::matchmaker::builtin_confirm},
 {"decline",            builtin::matchmaker::builtin_decline},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::matchmaker::builtin_mu(lua_State* L)
 {

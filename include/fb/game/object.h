@@ -99,20 +99,16 @@ public:
     fb::game::buffs   buffs;
 
 protected:
-    // clang-format off
     object(fb::game::server& server, const fb::model::object& model, const initial_params& c);
     object(const object& right);
-    // clang-format on
 
 public:
     virtual ~object();
 
 private:
-    // clang-format off
-    void                             update_sector();
-    async::task<bool>                place(map_ptr map, std::optional<fb::model::point16_t> position, map_options options);
-    async::task<void>                invoke_map_character_hook(const fb::model::map& map_model, std::string_view hook);
-    // clang-format on
+    void              update_sector();
+    async::task<bool> place(map_ptr map, std::optional<fb::model::point16_t> position, map_options options);
+    async::task<void> invoke_map_character_hook(const fb::model::map& map_model, std::string_view hook);
 
 protected:
     virtual void on_direction_changed();
@@ -122,7 +118,6 @@ protected:
 public:
     virtual void on_init();
 
-    // clang-format off
     [[nodiscard]] virtual async::task<void>                 destroy(DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT);
     virtual size_t                                          send(const fb::stream& stream, bool encrypt = true, bool wrap = true);
     virtual size_t                                          send(const fb::protocol::header& response, bool encrypt = true, bool wrap = true);
@@ -187,8 +182,7 @@ public:
     void                                                    sound(SOUND sound, uint8_t volume = 100);
     void                                                    effect(uint8_t value);
     virtual appearance_ptr                                  appearance() const = 0;
-    virtual bool                                            portrait() const = 0;
-    // clang-format on
+    virtual bool                                            portrait() const   = 0;
 
     bool operator== (const object& right) const;
     bool operator!= (const object& right) const;
@@ -196,7 +190,6 @@ public:
 
 struct object::listener_t
 {
-    // clang-format off
     virtual void on_chat(fb::game::object& me, std::string_view message, CHAT_TYPE chat_type = CHAT_TYPE::NORMAL) = 0;
     virtual void on_direction(fb::game::object& me)                                                               = 0;
     virtual void on_show(fb::game::object& me)                                                                    = 0;
@@ -215,7 +208,6 @@ struct object::listener_t
     virtual void on_effect(fb::game::object& ch, uint8_t value)                                                   = 0;
     virtual void on_map_leave(fb::game::object& me, const fb::game::map& map)                                     = 0;
     virtual void on_map_enter(fb::game::object& me, const fb::game::map& map)                                     = 0;
-    // clang-format on
 };
 
 struct object::initial_params
@@ -261,23 +253,19 @@ private:
     uint32_t allocate_seq();
 
 public:
-    // clang-format off
-    iterator                begin() const;
-    iterator                end() const;
-    uint32_t                size() const;
+    iterator                 begin() const;
+    iterator                 end() const;
+    uint32_t                 size() const;
     fb::actor::local<object> at(uint32_t i);
-    void                    push(object& obj);
-    object&                 pop(uint32_t fd);
-    object&                 pop(object& obj);
-    object*                 try_pop(uint32_t fd);
-    object*                 try_pop(object& obj);
-    // clang-format on
+    void                     push(object& obj);
+    object&                  pop(uint32_t fd);
+    object&                  pop(object& obj);
+    object*                  try_pop(uint32_t fd);
+    object*                  try_pop(object& obj);
 
-    // clang-format off
-    void foreach (OBJECT_TYPE type, const handle_predicate_type& fn);
+    void foreach(OBJECT_TYPE type, const handle_predicate_type& fn);
     bool contains(const std::shared_ptr<object>& obj) const;
     bool contains(uint32_t fd) const;
-    // clang-format on
 
     fb::actor::local<object> operator[] (uint32_t fd);
 };

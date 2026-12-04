@@ -17,7 +17,8 @@ IMPLEMENT_LUA_EXTENSION(item, "fb.game.item")
 {"count",               builtin::item::builtin_count},
 {"uid",                 builtin::item::builtin_uid},
 {"durability",          builtin::item::builtin_durability},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::item::builtin_model(lua_State* L)
 {

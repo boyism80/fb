@@ -22,7 +22,6 @@ private:
     character* owner_character() const;
 
 public:
-    // clang-format off
     void                                                  owner(std::weak_ptr<character> owner);
     bool                                                  contains(uint32_t mob_id) const;
     bool                                                  unlock(uint32_t mob_id);
@@ -35,7 +34,6 @@ public:
     async::task<uint32_t>                                 unlock_all();
     uint8_t                                               unlocked_count(uint8_t group_id) const;
     std::vector<uint8_t>                                  bitmask(uint8_t group_id) const;
-    // clang-format on
 };
 
 } // namespace fb::game

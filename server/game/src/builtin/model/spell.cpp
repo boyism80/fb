@@ -9,7 +9,8 @@ IMPLEMENT_LUA_EXTENSION(fb::model::spell, "fb.model.spell")
 {"type",                builtin::model::spell::builtin_type},
 {"name",                builtin::model::spell::builtin_name},
 {"message",             builtin::model::spell::builtin_message},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::model::spell::builtin_type(lua_State* L)
 {

@@ -39,7 +39,8 @@ IMPLEMENT_LUA_EXTENSION(clan, "fb.game.clan")
 {"declare_enemy",       builtin::clan::builtin_declare_enemy},
 {"end_enemy",           builtin::clan::builtin_end_enemy},
 {"money",               builtin::clan::builtin_money},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::clan::builtin_id(lua_State* L)
 {

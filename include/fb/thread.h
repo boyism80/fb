@@ -95,42 +95,38 @@ public:
     thread& operator= (const thread&) = delete;
 
 private:
-    void on_thread(uint8_t index);
-    void on_idle();
-    void run(const std::function<void()>& fn);
-    void assert_exec() const;
-    bool try_push(std::function<void()>& fn);
-    void push(std::function<void()> fn);
-    // clang-format off
+    void                                 on_thread(uint8_t index);
+    void                                 on_idle();
+    void                                 run(const std::function<void()>& fn);
+    void                                 assert_exec() const;
+    bool                                 try_push(std::function<void()>& fn);
+    void                                 push(std::function<void()> fn);
     template <typename T> async::task<T> dispatch_with_retry(handle_func_type<T>&& fn, size_t max_retries, async::propagation::token context = {});
     template <typename T> void           enqueue_with_retry(handle_func_type<T>&& fn, size_t max_retries, handle_error_type error, std::function<void()> on_complete, async::propagation::token context = {});
-    // clang-format on
 
 public:
-    // clang-format off
-    static handle_error_type            on_error(handle_error_type handler);
-    std::thread::id                     id() const;
-    uint8_t                             index() const;
-    void                                join();
-    void                                exit();
-    std::shared_ptr<fb::timer>          settimer(fb::timer::handle_callback_type&& fn, const fb::model::timespan& duration, fb::timer::repeat_type repeat = fb::timer::repeat_type::repeat);
-    [[nodiscard]] thread_switch_awaiter sleep(const fb::model::timespan& duration);
-    void                                term(std::chrono::milliseconds value);
-    [[nodiscard]] bool                  post(std::function<void()> fn);
-    [[nodiscard]] bool                  resume(std::coroutine_handle<> handle);
-    [[nodiscard]] static fb::thread*    current();
-    [[nodiscard]] uint64_t              turn() const;
-    void                                enqueue(handle_func_type<void>&& fn, handle_error_type&& error, std::function<void()>&& callback, async::propagation::token context = {});
-    [[nodiscard]] async::task<void>     dispatch(handle_func_type<void>&& fn, async::propagation::token context = {});
-    [[nodiscard]] thread_switch_awaiter switching();
-    size_t                              queue_size() const;
-    std::string                         to_string() const;
-    template <typename T>        void                      data(std::unique_ptr<T> value);
-    template <typename T>        T*                        data() const;
-    template <typename T = void> [[nodiscard]] builder<T>  new_builder();
-    template <typename T>        void                      enqueue(handle_func_type<T>&& fn, handle_error_type&& error, std::function<void(T&&)>&& callback, async::propagation::token context = {});
-    template <typename T>        async::task<T>            dispatch(handle_func_type<T>&& fn, async::propagation::token context = {});
-    // clang-format on
+    static handle_error_type                              on_error(handle_error_type handler);
+    std::thread::id                                       id() const;
+    uint8_t                                               index() const;
+    void                                                  join();
+    void                                                  exit();
+    std::shared_ptr<fb::timer>                            settimer(fb::timer::handle_callback_type&& fn, const fb::model::timespan& duration, fb::timer::repeat_type repeat = fb::timer::repeat_type::repeat);
+    [[nodiscard]] thread_switch_awaiter                   sleep(const fb::model::timespan& duration);
+    void                                                  term(std::chrono::milliseconds value);
+    [[nodiscard]] bool                                    post(std::function<void()> fn);
+    [[nodiscard]] bool                                    resume(std::coroutine_handle<> handle);
+    [[nodiscard]] static fb::thread*                      current();
+    [[nodiscard]] uint64_t                                turn() const;
+    void                                                  enqueue(handle_func_type<void>&& fn, handle_error_type&& error, std::function<void()>&& callback, async::propagation::token context = {});
+    [[nodiscard]] async::task<void>                       dispatch(handle_func_type<void>&& fn, async::propagation::token context = {});
+    [[nodiscard]] thread_switch_awaiter                   switching();
+    size_t                                                queue_size() const;
+    std::string                                           to_string() const;
+    template <typename T> void                            data(std::unique_ptr<T> value);
+    template <typename T> T*                              data() const;
+    template <typename T = void> [[nodiscard]] builder<T> new_builder();
+    template <typename T> void                            enqueue(handle_func_type<T>&& fn, handle_error_type&& error, std::function<void(T&&)>&& callback, async::propagation::token context = {});
+    template <typename T> async::task<T>                  dispatch(handle_func_type<T>&& fn, async::propagation::token context = {});
 };
 
 template <typename T>

@@ -7,7 +7,8 @@ using namespace fb::game;
 // clang-format off
 IMPLEMENT_LUA_EXTENSION(fb::model::equipment, "fb.model.equipment")
 {"dress",               builtin::model::equipment::builtin_dress},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::model::equipment::builtin_dress(lua_State* L)
 {

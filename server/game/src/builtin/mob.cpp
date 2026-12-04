@@ -24,7 +24,8 @@ IMPLEMENT_LUA_EXTENSION(mob, "fb.game.mob")
 {"body",                builtin::mob::builtin_body},
 {"parts_mode",          builtin::mob::builtin_parts_mode},
 {"hide",                builtin::mob::builtin_hide},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::mob::builtin_target(lua_State* L)
 {

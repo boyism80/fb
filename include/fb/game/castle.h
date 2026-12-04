@@ -64,14 +64,11 @@ private:
     std::optional<uint32_t>             _siege_winner;
 
 public:
-    // clang-format off
     castle(server& server, fb::model::enum_value::DIVINE_BEAST divine_beast, const std::optional<uint32_t>& owner_clan_id);
     castle(const castle&) = delete;
     castle(castle&&);
     ~castle() = default;
-    // clang-format on
 
-    // clang-format off
     uint32_t                            id() const;
     fb::model::enum_value::DIVINE_BEAST divine_beast() const;
     const std::optional<uint32_t>&      owner_clan_id() const;
@@ -85,7 +82,6 @@ public:
     void                                phase(siege_phase value);
     const std::optional<uint32_t>&      siege_winner() const;
     void                                siege_winner(const std::optional<uint32_t>& value);
-    // clang-format on
 };
 
 class castle::container : public lazy_container<castle>
@@ -101,14 +97,12 @@ protected:
     async::task<entity_ptr> fetch(uint32_t id) override;
 
 public:
-    // clang-format off
-    async::task<void> load_all();
-    async::task<void> refresh();
-    async::task<void> on_updated(const fb::protocol::internal::response::UpdatedCastle& resp);
+    async::task<void>                       load_all();
+    async::task<void>                       refresh();
+    async::task<void>                       on_updated(const fb::protocol::internal::response::UpdatedCastle& resp);
     async::task<castle::siege_start_result> start_siege(fb::model::enum_value::DIVINE_BEAST divine_beast, uint64_t siege_key);
-    async::task<bool> finish_siege(fb::model::enum_value::DIVINE_BEAST divine_beast);
-    async::task<castle::siege_end_result> end_siege(fb::model::enum_value::DIVINE_BEAST divine_beast, const std::optional<uint32_t>& winner_clan_id);
-    // clang-format on
+    async::task<bool>                       finish_siege(fb::model::enum_value::DIVINE_BEAST divine_beast);
+    async::task<castle::siege_end_result>   end_siege(fb::model::enum_value::DIVINE_BEAST divine_beast, const std::optional<uint32_t>& winner_clan_id);
 };
 
 } // namespace fb::game

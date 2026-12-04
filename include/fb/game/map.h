@@ -92,53 +92,49 @@ public:
     virtual ~map();
 
 private:
-    // clang-format off
     void load_tiles(const void* data, size_t size, const std::vector<fb::model::point16_t>& blocks);
     void update_door();
-    // clang-format on
 
 protected:
     void copy_tiles(const fb::game::map& source);
 
 public:
-    // clang-format off
-    const fb::model::map&               model() const;
-    MAP_CONFIG_FLAG                     config_flag() const;
-    void                                config_flag(MAP_CONFIG_FLAG value);
-    bool                                pk_enabled() const;
-    uint64_t                            index(const fb::model::point16_t& p) const;
-    fb::model::point16_t                point(uint64_t i) const;
-    bool                                blocked(uint16_t x, uint16_t y) const;
-    bool                                block(uint16_t x, uint16_t y, bool option);
-    uint16_t                            width() const;
-    uint16_t                            height() const;
-    fb::model::size16_t                 size() const;
-    bool                                loaded() const;
-    bool                                in_ground(const fb::model::point16_t position) const;
-    bool                                movable(const fb::model::point16_t& position, const std::function<bool(const object&)>& predicate) const;
-    bool                                movable(const object& object, const fb::model::point16_t position) const;
-    bool                                movable(const object& object, const fb::model::point16_t& from, DIRECTION direction) const;
-    std::optional<fb::model::point16_t> step(const fb::model::point16_t& from, DIRECTION direction) const;
-    const fb::model::warp*              warpable(const fb::model::point16_t& position) const;
-    bool                                is_active() const;
+    const fb::model::map&                 model() const;
+    MAP_CONFIG_FLAG                       config_flag() const;
+    void                                  config_flag(MAP_CONFIG_FLAG value);
+    bool                                  pk_enabled() const;
+    uint64_t                              index(const fb::model::point16_t& p) const;
+    fb::model::point16_t                  point(uint64_t i) const;
+    bool                                  blocked(uint16_t x, uint16_t y) const;
+    bool                                  block(uint16_t x, uint16_t y, bool option);
+    uint16_t                              width() const;
+    uint16_t                              height() const;
+    fb::model::size16_t                   size() const;
+    bool                                  loaded() const;
+    bool                                  in_ground(const fb::model::point16_t position) const;
+    bool                                  movable(const fb::model::point16_t& position, const std::function<bool(const object&)>& predicate) const;
+    bool                                  movable(const object& object, const fb::model::point16_t position) const;
+    bool                                  movable(const object& object, const fb::model::point16_t& from, DIRECTION direction) const;
+    std::optional<fb::model::point16_t>   step(const fb::model::point16_t& from, DIRECTION direction) const;
+    const fb::model::warp*                warpable(const fb::model::point16_t& position) const;
+    bool                                  is_active() const;
     std::vector<fb::actor::local<object>> nears(const fb::model::point16_t& pivot, OBJECT_TYPE type = OBJECT_TYPE::OBJECT) const;
-    std::vector<object_ptr>             belows(const fb::model::point16_t& pivot, OBJECT_TYPE type = OBJECT_TYPE::OBJECT) const;
-    void                                bulk_update(const std::vector<uint32_t>& oids);
-    void                                rezen_force() const;
-    fb::thread*                         thread() const override;
-    virtual bool                        is_instance() const;
-    virtual std::shared_ptr<map>        source() const;
-    virtual uint32_t                    slot() const;
-    virtual bool                        closing() const;
-    virtual void                        on_character_enter();
-    virtual void                        on_character_leave();
-    virtual bool                        begin_destroy();
-    uint32_t                            character_count() const;
-    bool                                spawnable_summon() const;
-    void                                on_summon_enter();
-    void                                on_summon_leave();
-    async::task<bool>                   kick(character& ch) const;
-    // clang-format on
+    std::vector<object_ptr>               belows(const fb::model::point16_t& pivot, OBJECT_TYPE type = OBJECT_TYPE::OBJECT) const;
+    void                                  bulk_update(const std::vector<uint32_t>& oids);
+    void                                  rezen_force() const;
+    fb::thread*                           thread() const override;
+    virtual bool                          is_instance() const;
+    virtual std::shared_ptr<map>          source() const;
+    virtual uint32_t                      slot() const;
+    virtual bool                          closing() const;
+    virtual void                          on_character_enter();
+    virtual void                          on_character_leave();
+    virtual bool                          begin_destroy();
+    uint32_t                              character_count() const;
+    bool                                  spawnable_summon() const;
+    void                                  on_summon_enter();
+    void                                  on_summon_leave();
+    async::task<bool>                     kick(character& ch) const;
 
     tile* operator() (uint16_t x, uint16_t y) const;
 };
@@ -186,13 +182,10 @@ public:
     fb::game::server& server;
     const uint32_t    host;
 
-    // clang-format off
     container(fb::game::server& server, uint32_t host);
     ~container();
-    // clang-format on
 
 private:
-    // clang-format off
     static bool                    load_data(uint32_t id, std::vector<char>& buffer);
     static bool                    load_block(uint32_t id, std::vector<fb::model::point16_t>& buffer);
     void                           spawn_npcs(const std::shared_ptr<fb::game::map>& map);
@@ -208,10 +201,8 @@ private:
     void                           unregister_group_instance(const std::shared_ptr<fb::game::map>& map);
     std::shared_ptr<fb::game::map> choice_by_capacity(const std::shared_ptr<fb::game::map>& source);
     std::shared_ptr<fb::game::map> choice_by_group(character& ch, const std::shared_ptr<fb::game::map>& source);
-    // clang-format on
 
 public:
-    // clang-format off
     bool                              contains(uint32_t id) const;
     std::shared_ptr<fb::game::map>    find(uint32_t id) const;
     std::shared_ptr<fb::game::map>    find(const std::shared_ptr<fb::game::map>& source, uint32_t slot) const;
@@ -235,7 +226,6 @@ public:
     void                              erase_map_cache(uint32_t map_id, const fb::model::point16_t& point);
     std::optional<fb::stream>         map_update_stream(character& ch, const fb::game::map& map, const fb::model::point16_t& position, const fb::model::size8_t& size, uint16_t crc);
     void                              update_map_cache(uint32_t map_id, const fb::model::area<uint16_t>& area);
-    // clang-format on
 };
 
 } // namespace fb::game

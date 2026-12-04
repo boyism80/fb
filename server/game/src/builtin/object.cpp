@@ -51,7 +51,8 @@ IMPLEMENT_LUA_EXTENSION(object, "fb.game.object")
 {"hidden",              builtin::object::builtin_hidden},
 {"script",              builtin::object::builtin_script},
 {"appearance",          builtin::object::builtin_appearance},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::object::builtin_model(lua_State* L)
 {

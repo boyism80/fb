@@ -47,14 +47,11 @@ private:
     uint64_t                 _revision = 0;
 
 public:
-    // clang-format off
     group(server& server, uint64_t id, std::string_view master, const std::vector<std::string>& members, uint64_t revision);
     group(const group&) = delete;
     group(group&& g);
     ~group() = default;
-    // clang-format on
 
-    // clang-format off
     bool                       enter(character& ch);
     void                       detach(const character_ref& ch);
     void                       add_member(std::string_view name);
@@ -67,7 +64,6 @@ public:
     uint64_t                   revision() const;
     std::vector<character_ref> reload(const group& fresh);
     character_vector           nears(const fb::game::map& map, const fb::model::point16_t& position) const;
-    // clang-format on
 
     template <typename F>
     apply_result apply(uint64_t revision, F&& change)
@@ -82,20 +78,17 @@ public:
     explicit container(server& server);
 
 private:
-    async::task<void> reload(uint64_t id);
-    // clang-format off
+    async::task<void>                                         reload(uint64_t id);
     async::task<void>                                         remove_member(uint64_t group_id, std::string name, std::string message, std::string others_message, std::string log_name, uint64_t revision);
     async::task<bool>                                         enter_member(character& ch, uint64_t group_id);
     async::task<void>                                         drop_stale_membership(character& ch, uint64_t group_id);
     async::task<void>                                         send_portraits(std::vector<std::string> names, std::string master, std::vector<fb::actor::ref<character>> online, std::vector<fb::actor::ref<character>> recipients);
     static fb::protocol::game::response::group_portrait_entry portrait_entry(const character& ch, bool leader);
-    // clang-format on
 
 protected:
     async::task<entity_ptr> fetch(uint64_t id) override;
 
 public:
-    // clang-format off
     async::task<void> create(character& me, std::string_view target_name);
     async::task<void> destroy(character& me);
     async::task<bool> handle_action(character& actor, std::string_view target_name);
@@ -114,7 +107,6 @@ public:
     void              update_portraits(character& ch);
     void              clear_portraits(character& ch);
     void              update_hp(character& source, bool include_max = false);
-    // clang-format on
 };
 
 } // namespace fb::game

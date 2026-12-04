@@ -23,10 +23,8 @@ public:
     async::task<bool> handle(fb::socket<character>& session, game_reqs::chat<V>& request) override;
 
 private:
-    // clang-format off
     async::task<bool> try_command(fb::actor::self<character> ch, std::weak_ptr<character> weak, game_reqs::chat<V>& request);
     void              handle_normal_chat(fb::actor::self<character> ch, game_reqs::chat<V>& request, const std::shared_ptr<fb::game::map>& map);
-    // clang-format on
 };
 
 } // namespace fb::game::handler::protocol

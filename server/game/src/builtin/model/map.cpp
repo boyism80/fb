@@ -22,7 +22,8 @@ IMPLEMENT_LUA_EXTENSION(fb::model::map, "fb.model.map")
 {"instance",            builtin::model::map::builtin_instance},
 {"instance_rule",       builtin::model::map::builtin_instance_rule},
 {"instance_capacity",   builtin::model::map::builtin_instance_capacity},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::model::map::builtin_id(lua_State* L)
 {

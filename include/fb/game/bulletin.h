@@ -25,12 +25,10 @@ public:
     bulletin(character& owner);
     ~bulletin() = default;
 
-    // clang-format off
     void show();
     void show(const fb::model::bulletin& model, const std::list<article>& articles, BULLETIN_BUTTON_ENABLE flag);
     void show(const article& article, BULLETIN_BUTTON_ENABLE flag);
     void message(std::string_view message, bool success, BULLETIN_MESSAGE_TYPE action);
-    // clang-format on
 };
 
 struct bulletin::article

@@ -86,7 +86,6 @@ enum class trade::state : uint8_t
 
 struct trade::listener_t
 {
-    // clang-format off
     virtual void on_trade_begin(character& me, character& you)                                                                 = 0;
     virtual void on_trade_bundle(character& me)                                                                                = 0;
     virtual void on_trade_item(character& me, character& you, uint8_t index, const fb::game::item& item)                       = 0;
@@ -95,7 +94,6 @@ struct trade::listener_t
     virtual void on_trade_lock(character& me, character& you)                                                                  = 0;
     virtual void on_trade_failed(character& me, character& you, const std::string& me_message, const std::string& you_message) = 0;
     virtual void on_trade_success(character& me, character& you)                                                               = 0;
-    // clang-format on
 };
 
 } // namespace fb::game

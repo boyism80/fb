@@ -179,7 +179,6 @@ public:
         [[nodiscard]] async::task<std::optional<bool>> transfer_money(uint32_t clan_id, int64_t clan_delta, int64_t money_delta);
 
     public:
-        // clang-format off
         const std::optional<uint32_t>&                 id() const;
         void                                           id(std::optional<uint32_t> value);
         void                                           reset();
@@ -191,7 +190,6 @@ public:
         void                                           complete_money(uint64_t request_id, bool applied);
         [[nodiscard]] async::task<bool>                map(std::shared_ptr<fb::game::map> map, std::optional<fb::model::point16_t> position, map_options options, uint32_t clan_id, uint64_t money, uint64_t clan_money);
         async::task<void>                              settle_fee(uint64_t request_id);
-        // clang-format on
     };
 
     class marriage
@@ -212,7 +210,6 @@ public:
         async::task<std::array<std::shared_ptr<fb::async_shared_mutex>, 2>> lock(character& spouse);
 
     public:
-        // clang-format off
         const std::optional<uint32_t>&                        spouse_id() const;
         const std::string&                                    spouse_name() const;
         uint32_t                                              divorce_count() const;
@@ -220,7 +217,6 @@ public:
         [[nodiscard]] async::task<std::optional<std::string>> marry(std::shared_ptr<character> target);
         [[nodiscard]] async::task<std::optional<std::string>> divorce();
         void                                                  restore(const fb::protocol::internal::Marriage& row);
-        // clang-format on
     };
 
     class friends
@@ -234,7 +230,6 @@ public:
     public:
         explicit friends(character& owner);
 
-        // clang-format off
         const std::vector<friend_entry>& entries() const;
         void                             load(std::vector<friend_entry> value, uint64_t revision);
         uint64_t                         next_revision();
@@ -244,7 +239,6 @@ public:
         bool                             has_mutual() const;
         [[nodiscard]] async::task<bool>  broadcast(std::string_view message, MESSAGE_TYPE type, bool mutual_only = true);
         void                             sync(uint8_t enabled);
-        // clang-format on
     };
 
     class group
@@ -256,13 +250,11 @@ public:
     public:
         explicit group(character& owner);
 
-        // clang-format off
         const std::optional<uint64_t>&  id() const;
         bool                            enter(fb::game::group& group);
         [[nodiscard]] async::task<void> leave(std::string message);
         void                            detach();
         void                            refresh_portrait();
-        // clang-format on
     };
 
     class evaluation
@@ -275,28 +267,22 @@ public:
         std::map<uint32_t, fb::model::datetime> _targets;
 
     public:
-        // clang-format off
         evaluation(character& owner, const fb::model::datetime& now, uint16_t score, uint32_t playtime, const std::map<uint32_t, fb::model::datetime>& targets);
-        // clang-format on
 
     private:
-        // clang-format off
         static bool               cooling_down(const fb::model::datetime& evaluated_at, const fb::model::datetime& now);
         std::chrono::milliseconds earned(const fb::model::datetime& now) const;
         void                      assign(uint16_t value);
         void                      spend(uint32_t target, const fb::model::datetime& now);
         void                      refund(uint32_t target, const std::optional<fb::model::datetime>& previous);
-        // clang-format on
 
     public:
-        // clang-format off
         uint16_t                        score() const;
         void                            score(uint16_t value);
         void                            accumulate(const fb::model::datetime& now);
         void                            shift(const fb::model::timespan& delta);
         [[nodiscard]] async::task<void> evaluate(std::string target_name, bool raise);
         void                            to_protocol(fb::protocol::internal::Character& dto) const;
-        // clang-format on
     };
 
     class home
@@ -319,7 +305,6 @@ public:
         void disconnect();
 
     public:
-        // clang-format off
         const std::optional<spot>&      pinned() const;
         bool                            pin();
         void                            unpin();
@@ -327,7 +312,6 @@ public:
         bool                            savable() const;
         void                            to_protocol(fb::protocol::internal::Character& dto) const;
         [[nodiscard]] async::task<bool> recall();
-        // clang-format on
     };
 
     class companions
@@ -378,11 +362,9 @@ public:
         void assign(OPTION key, bool value, bool notify);
 
     public:
-        // clang-format off
         bool                            enabled(OPTION key) const;
         void                            load(const fb::protocol::internal::Option& row);
         [[nodiscard]] async::task<bool> change(std::vector<std::pair<OPTION, bool>> changes);
-        // clang-format on
     };
 
     class dialog
@@ -402,54 +384,50 @@ public:
         std::vector<std::string> _choices;
 
     public:
-        // clang-format off
         void    open(fb::lua::context* context, fb::game::dialog::reply reply, uint16_t limit = 0xFF);
         void    open(fb::lua::context* context, fb::game::dialog::reply reply, std::vector<std::string> choices);
         pending take(fb::game::dialog::reply reply);
         void    cancel(std::string_view reason);
         bool    opened() const;
-        // clang-format on
     };
 
 private:
-    // clang-format off
     const fb::model::datetime                        _created_date;
     const fb::model::datetime                        _updated_date;
     const std::string                                _name;
     uint32_t                                         _world = 0;
     ROLE                                             _role;
     std::optional<uint32_t>                          _birthday;
-    uint16_t                                         _hair = 0;
-    uint8_t                                          _face = 0;
-    uint8_t                                          _color = 0;
-    std::optional<uint8_t>                           _armor_color = 0;
-    std::optional<uint8_t>                           _weapon_color = std::nullopt;
-    std::optional<uint8_t>                           _shield_color = std::nullopt;
-    uint64_t                                         _experience = 0;
-    NATION                                           _nation = NATION::GOGURYEO;
-    DIVINE_BEAST                                     _divine_beast = DIVINE_BEAST::AZURE_DRAGON;
-    int16_t                                          _reputation = 0;
-    GENDER                                           _gender = GENDER::MALE;
-    STATE                                            _state = STATE::NORMAL;
-    uint16_t                                         _ridable_id = 1;
-    uint8_t                                          _level = 1;
-    CLASS                                            _class = CLASS::NONE;
-    uint8_t                                          _promotion = 0;
-    uint64_t                                         _money = 0;
-    std::optional<character_appearance<>>            _mimicry = std::nullopt;
-    std::string                                      _title = "";
-    uint16_t                                         _weapon_damage = 0;
-    bool                                             _detect = false;
-    bool                                             _super_hide = false;
-    std::atomic<LOGIN_STATE>                         _login_state = LOGIN_STATE::LOADING; // raced by login and on_disconnected
+    uint16_t                                         _hair             = 0;
+    uint8_t                                          _face             = 0;
+    uint8_t                                          _color            = 0;
+    std::optional<uint8_t>                           _armor_color      = 0;
+    std::optional<uint8_t>                           _weapon_color     = std::nullopt;
+    std::optional<uint8_t>                           _shield_color     = std::nullopt;
+    uint64_t                                         _experience       = 0;
+    NATION                                           _nation           = NATION::GOGURYEO;
+    DIVINE_BEAST                                     _divine_beast     = DIVINE_BEAST::AZURE_DRAGON;
+    int16_t                                          _reputation       = 0;
+    GENDER                                           _gender           = GENDER::MALE;
+    STATE                                            _state            = STATE::NORMAL;
+    uint16_t                                         _ridable_id       = 1;
+    uint8_t                                          _level            = 1;
+    CLASS                                            _class            = CLASS::NONE;
+    uint8_t                                          _promotion        = 0;
+    uint64_t                                         _money            = 0;
+    std::optional<character_appearance<>>            _mimicry          = std::nullopt;
+    std::string                                      _title            = "";
+    uint16_t                                         _weapon_damage    = 0;
+    bool                                             _detect           = false;
+    bool                                             _super_hide       = false;
+    std::atomic<LOGIN_STATE>                         _login_state      = LOGIN_STATE::LOADING; // raced by login and on_disconnected
     mutable std::optional<fb::model::datetime>       _first_login_date = std::nullopt;
     fb::model::datetime                              _last_afk_time;
     mutable std::optional<fb::model::point<int32_t>> _camera_pivot = std::nullopt;
     std::weak_ptr<fb::socket<character>>             _socket;
     ping_state_t                                     _ping_state;
-    std::optional<std::pair<uint32_t, uint16_t>>     _world_map = std::nullopt;
+    std::optional<std::pair<uint32_t, uint16_t>>     _world_map      = std::nullopt;
     bool                                             _settling_death = false;
-    // clang-format on
 
 public:
     const uint32_t                                id;
@@ -484,7 +462,6 @@ public:
     ~character();
 
 private:
-    // clang-format off
     bool                            begin_transfer();
     void                            cancel_transfer(std::string_view message);
     bool                            hand_off();
@@ -506,7 +483,6 @@ private:
     void                            enqueue_death_warp();
     [[nodiscard]] async::task<void> ride(mob& horse, uint16_t ridable_id = 1);
     void                            restrict_super_hide();
-    // clang-format on
 
 protected:
     void on_direction_changed() override final;

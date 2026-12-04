@@ -14,7 +14,8 @@ IMPLEMENT_LUA_EXTENSION(fb::model::object, "fb.model.object")
 {"look",                builtin::model::object::builtin_look},
 {"color",               builtin::model::object::builtin_color},
 {"appearance",          builtin::model::object::builtin_appearance},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::model::object::builtin_id(lua_State* L)
 {

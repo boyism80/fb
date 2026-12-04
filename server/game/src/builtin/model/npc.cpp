@@ -14,7 +14,8 @@ IMPLEMENT_LUA_EXTENSION(fb::model::npc, "fb.model.npc")
 {"buy",                 builtin::model::npc::builtin_buy},
 {"buy_price",           builtin::model::npc::builtin_buy_price},
 {"interaction",         builtin::model::npc::builtin_interaction},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::model::npc::builtin_sell(lua_State* L)
 {

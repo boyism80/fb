@@ -103,7 +103,6 @@ private:
     bool          warm(const fb::game::item& item) const;
 
 public:
-    // clang-format off
     void                                            owner(character_ptr owner);
     character_ptr                                   owner() const;
     [[nodiscard]] async::task<uint8_t>              add(item_ptr item);
@@ -168,7 +167,6 @@ public:
     void                                            release(uint64_t escrow_id);
     void                                            take(uint64_t escrow_id);
     void                                            drop_escrow_items();
-    // clang-format on
 };
 
 } // namespace fb::game

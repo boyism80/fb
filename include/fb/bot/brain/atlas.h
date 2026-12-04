@@ -155,12 +155,10 @@ private:
     const std::vector<bool>&          lanes(uint16_t map) const;
 
 public:
-    static const atlas& get();
-    static uint64_t     gate(uint16_t map, const position& at);
-    static position     forward(const position& from, DIRECTION direction);
-    static position     landing(uint16_t map);
-
-    // clang-format off
+    static const atlas&                                     get();
+    static uint64_t                                         gate(uint16_t map, const position& at);
+    static position                                         forward(const position& from, DIRECTION direction);
+    static position                                         landing(uint16_t map);
     const grid*                                             find_grid(uint16_t map) const;
     const std::vector<warp>&                                warps(uint16_t map) const;
     bool                                                    warp_at(uint16_t map, const position& at) const;
@@ -176,7 +174,6 @@ public:
     leap_options                                            leaps(uint16_t from, const position& at, const std::unordered_set<uint16_t>& targets, const std::optional<position>& goal, uint8_t level, const std::unordered_set<uint64_t>& closed, const std::unordered_set<uint32_t>& perilous, const std::unordered_set<uint16_t>& shunned, const std::vector<teleport>& teleports) const;
     std::optional<std::vector<DIRECTION>>                   path(uint16_t map, const position& from, const position& to, uint16_t range, const blocked_func& blocked) const;
     std::optional<std::vector<std::vector<position>>>       untangle(uint16_t map, const std::vector<mover>& movers, const std::unordered_set<uint32_t>& blocked, uint32_t limit) const;
-    // clang-format on
 };
 
 } // namespace fb::bot

@@ -47,14 +47,11 @@ private:
     uint64_t                     _revision = 0;
 
 public:
-    // clang-format off
     clan(server& server, uint32_t id, std::string_view name, const std::optional<std::string>& title, const member_map& members, uint64_t revision, const std::optional<uint32_t>& allied_clan_id = std::nullopt, const std::unordered_set<uint32_t>& enemy_clan_ids = {}, uint64_t money = 0);
     clan(const clan&) = delete;
     clan(clan&&);
     ~clan() = default;
-    // clang-format on
 
-    // clang-format off
     void                                update(std::string_view name, const std::optional<std::string>& title, const member_map& members, uint64_t revision);
     void                                reload(const clan& fresh);
     uint32_t                            id() const;
@@ -83,7 +80,6 @@ public:
     uint64_t                            money() const;
     void                                money(uint64_t value);
     uint64_t                            revision() const;
-    // clang-format on
 
     template <typename F>
     apply_result apply(uint64_t revision, F&& change)
@@ -104,7 +100,6 @@ protected:
     async::task<entity_ptr> fetch(uint32_t id) override;
 
 public:
-    // clang-format off
     async::task<void>                on_updated(const fb::protocol::internal::response::UpdatedClan& resp);
     async::task<bool>                attach(character& ch);
     async::task<void>                create(character& me, std::string_view name);
@@ -136,7 +131,6 @@ public:
     async::task<std::optional<bool>> send_money(uint32_t world, uint32_t clan_id, int64_t delta, uint64_t request_id);
     async::task<std::optional<bool>> abort_money(uint32_t world, uint32_t clan_id, uint64_t request_id);
     async::task<void>                on_set_money(uint32_t clan_id, uint64_t money, uint64_t revision);
-    // clang-format on
 };
 
 } // namespace fb::game

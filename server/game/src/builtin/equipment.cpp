@@ -3,4 +3,5 @@
 
 // clang-format off
 IMPLEMENT_LUA_EXTENSION(fb::game::equipment, "fb.game.equipment")
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on

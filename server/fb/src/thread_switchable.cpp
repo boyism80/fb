@@ -8,9 +8,8 @@
 #include <thread>
 #include <typeinfo>
 
-// clang-format off
 IMPLEMENT_LUA_EXTENSION(fb::thread_switchable, "fb.thread.switchable")
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
 
 fb::thread_switchable::thread_switchable(uint32_t id) :
     fb::lua::luable(id)

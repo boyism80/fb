@@ -52,23 +52,20 @@ public:
     listener_impl& operator= (listener_impl&&)      = delete;
 
 private:
-    // clang-format off
     static bool client_version_is(fb::game::object& o, fb::protocol::CLIENT_VERSION ver);
     static bool client_match(fb::game::object& o, fb::protocol::CLIENT_VERSION ver, fb::protocol::CLIENT_UI_MODE ui_mode);
     template <fb::protocol::CLIENT_VERSION Ver>
-    void        send_appearance_pivot(fb::game::object& obj, const fb::game::character_appearance<>& app, fb::protocol::CLIENT_UI_MODE ui_mode);
-    void        send_object_update_pivot(fb::game::object& me);
-    void        send_update_appearance(fb::game::object& obj, const fb::model::appearance& appearance);
-    void        send_update_appearance(fb::game::object& obj, fb::game::character& to, const fb::model::appearance& appearance);
-    void        send_update_appearance(fb::game::object& obj, const fb::game::character_appearance<>& appearance);
-    void        send_update_appearance(fb::game::object& obj, fb::game::character& to, const fb::game::character_appearance<>& appearance);
-    void        send_non_character_external(fb::game::object& me);
-    void        send_non_character_external(const std::vector<fb::game::object*>& objects, fb::game::character& you);
-    void        send_equipment_on(character& me, const item& item, EQUIPMENT_PARTS parts);
-    // clang-format on
+    void send_appearance_pivot(fb::game::object& obj, const fb::game::character_appearance<>& app, fb::protocol::CLIENT_UI_MODE ui_mode);
+    void send_object_update_pivot(fb::game::object& me);
+    void send_update_appearance(fb::game::object& obj, const fb::model::appearance& appearance);
+    void send_update_appearance(fb::game::object& obj, fb::game::character& to, const fb::model::appearance& appearance);
+    void send_update_appearance(fb::game::object& obj, const fb::game::character_appearance<>& appearance);
+    void send_update_appearance(fb::game::object& obj, fb::game::character& to, const fb::game::character_appearance<>& appearance);
+    void send_non_character_external(fb::game::object& me);
+    void send_non_character_external(const std::vector<fb::game::object*>& objects, fb::game::character& you);
+    void send_equipment_on(character& me, const item& item, EQUIPMENT_PARTS parts);
 
 public:
-    // clang-format off
     void                            on_create(fb::game::object& me) override final;
     void                            on_destroy(fb::game::object& me) override final;
     void                            on_chat(fb::game::object& me, std::string_view message, CHAT_TYPE chat_type = CHAT_TYPE::NORMAL) override final;
@@ -169,7 +166,6 @@ public:
     void                            on_collection_flag(character& ch, uint8_t group_id, uint8_t slot, bool onoff) override final;
     void                            on_collection_dialog(character& ch, uint8_t group_id) override final;
     void                            on_spell_delay(life& me, const spell& spell, uint32_t delay) override final;
-    // clang-format on
 };
 
 } // namespace fb::game

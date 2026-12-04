@@ -94,18 +94,17 @@ struct game_bot
     static int builtin_bulletin_delete_mail(lua_State* L);
 
 private:
-    // clang-format off
-    static void                   lua_arg_error(lua_State* L, int index, const char* expected);
+    static void                    lua_arg_error(lua_State* L, int index, const char* expected);
     template <typename T> static T require_integer(lua_State* L, fb::lua::context* lua, int index);
-    static std::string            require_string(lua_State* L, fb::lua::context* lua, int index);
-    static const char*            unified_response_opcode_error(uint8_t opcode);
-    static void                   push_point(fb::lua::context* lua, const fb::model::point<uint16_t>& point);
-    static void                   push_spawned_monster(fb::lua::context* lua, const fb::bot::spawned_monster_info& info);
-    static const fb::model::item* find_item_by_name(std::string_view name);
-    static void                   push_dialog(fb::lua::context* lua, const fb::bot::integration::dialog_bot& resp);
-    static void                   push_dialog_ext(fb::lua::context* lua, const fb::bot::integration::dialog_ext_bot& resp);
+    static std::string             require_string(lua_State* L, fb::lua::context* lua, int index);
+    static const char*             unified_response_opcode_error(uint8_t opcode);
+    static void                    push_point(fb::lua::context* lua, const fb::model::point<uint16_t>& point);
+    static void                    push_spawned_monster(fb::lua::context* lua, const fb::bot::spawned_monster_info& info);
+    static const fb::model::item*  find_item_by_name(std::string_view name);
+    static void                    push_dialog(fb::lua::context* lua, const fb::bot::integration::dialog_bot& resp);
+    static void                    push_dialog_ext(fb::lua::context* lua, const fb::bot::integration::dialog_ext_bot& resp);
+
     template <typename ResponseType, void (*PushFn)(fb::lua::context*, const ResponseType&)> static int bot_request_dialog_impl(lua_State* L);
-    // clang-format on
 };
 
 } // namespace fb::bot::builtin

@@ -23,19 +23,15 @@ private:
     uint16_t _soliloquy_time;
 
 public:
-    // clang-format off
     npc(fb::game::server& server, const fb::model::npc& model);
     npc(const npc& right);
     ~npc();
-    // clang-format on
 
-    // clang-format off
     const fb::model::npc& model() const override;
     void                  soliloquy();
     void                  assert_thread() const override final;
     appearance_ptr        appearance() const override;
     bool                  portrait() const override;
-    // clang-format on
 };
 
 } // namespace fb::game

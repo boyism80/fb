@@ -15,7 +15,8 @@ IMPLEMENT_LUA_EXTENSION(door, "fb.game.door")
 {"lock",                builtin::door::builtin_lock},
 {"locked",              builtin::door::builtin_locked},
 {"opened",              builtin::door::builtin_opened},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::door::builtin_toggle(lua_State* L)
 {

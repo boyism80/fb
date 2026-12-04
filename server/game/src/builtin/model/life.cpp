@@ -7,7 +7,8 @@ using namespace fb::game;
 IMPLEMENT_LUA_EXTENSION(fb::model::life, "fb.model.life")
 {"hp",                  builtin::model::life::builtin_hp},
 {"mp",                  builtin::model::life::builtin_mp},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::model::life::builtin_hp(lua_State* L)
 {

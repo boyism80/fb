@@ -20,7 +20,8 @@ IMPLEMENT_LUA_EXTENSION(fb::model::item, "fb.model.item")
 {"rename_price",        builtin::model::item::builtin_rename_price},
 {"storage_fee",         builtin::model::item::builtin_storage_fee},
 {"trade",               builtin::model::item::builtin_trade},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::model::item::builtin_make(lua_State* L)
 {

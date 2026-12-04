@@ -53,13 +53,11 @@ private:
 public:
     explicit system_storage(fb::game::server& server);
 
-    // clang-format off
     async::task<create_result> create(uint32_t world, std::string_view user_name, std::string_view external_ref, std::string_view title, std::string_view message, const std::vector<fb::model::dsl>& attachments, const std::optional<std::string>& expire_date = std::nullopt);
-    async::task<void> sync(character& ch);
-    async::task<void> distribute();
-    void              join(uint32_t user);
-    void              on_write(const fb::protocol::internal::SystemStorageBox& dto);
-    // clang-format on
+    async::task<void>          sync(character& ch);
+    async::task<void>          distribute();
+    void                       join(uint32_t user);
+    void                       on_write(const fb::protocol::internal::SystemStorageBox& dto);
 };
 
 } // namespace fb::game::service

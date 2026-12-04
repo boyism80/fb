@@ -47,7 +47,8 @@ IMPLEMENT_LUA_EXTENSION(map, "fb.game.map")
 {"spawn_mob",           builtin::map::builtin_spawn_mob},
 {"spawnable_summon",    builtin::map::builtin_spawnable_summon},
 {"mkitem",              builtin::map::builtin_mkitem},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::map::builtin_spawnable_summon(lua_State* L)
 {

@@ -34,7 +34,6 @@ public:
     mail_box(character& owner);
     ~mail_box() = default;
 
-    // clang-format off
     void                              show(const std::vector<summary>& summaries, MAIL_BUTTON_ENABLE flag);
     void                              show(const mail& mail, MAIL_BUTTON_ENABLE flag);
     void                              message(std::string_view message, bool success, BULLETIN_MESSAGE_TYPE action);
@@ -47,7 +46,6 @@ public:
     async::task<std::vector<summary>> list(uint16_t offset, uint16_t count) const;
     async::task<mail>                 read(uint16_t id);
     async::task<void>                 remove(uint16_t id);
-    // clang-format on
 };
 
 struct mail_box::summary

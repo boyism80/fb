@@ -53,13 +53,10 @@ public:
     const std::optional<fb::model::datetime> expire_time = std::nullopt;
     listener_t&                              listener;
 
-    // clang-format off
     item(fb::game::server& server, const fb::model::item& model, const initial_params& params = initial_params{.count = 1});
     item(const item& right);
     virtual ~item();
-    // clang-format on
 
-    // clang-format off
     const fb::model::item&                  model() const override;
     std::shared_ptr<fb::game::character>    owner() const;
     uint16_t                                fill(uint16_t count);
@@ -91,7 +88,6 @@ public:
     bool                                    expired() const;
     void                                    container(fb::game::items* container);
     virtual fb::protocol::internal::Item    to_protocol(EQUIPMENT_PARTS parts = EQUIPMENT_PARTS::UNKNOWN) const;
-    // clang-format on
 };
 
 } // namespace fb::game

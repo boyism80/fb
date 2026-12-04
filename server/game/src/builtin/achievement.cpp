@@ -10,7 +10,8 @@ IMPLEMENT_LUA_EXTENSION(achievement, "fb.game.achievement")
 {"text",                builtin::achievement::builtin_text},
 {"icon",                builtin::achievement::builtin_icon},
 {"color",               builtin::achievement::builtin_color},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::achievement::builtin_id(lua_State* L)
 {

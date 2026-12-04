@@ -14,7 +14,8 @@ using namespace fb::game;
 IMPLEMENT_LUA_EXTENSION(buff, "fb.game.buff")
 {"model",              builtin::buff::builtin_model},
 {"time",               builtin::buff::builtin_time},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::buff::builtin_model(lua_State* L)
 {

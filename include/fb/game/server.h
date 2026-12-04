@@ -47,7 +47,6 @@
 #include <unordered_set>
 #include <utility>
 
-// clang-format off
 REGISTER_RESPONSE(fb::protocol::internal::request::Shutdown, fb::protocol::internal::response::Shutdown)
 REGISTER_RESPONSE(fb::protocol::internal::request::Heartbeat, fb::protocol::internal::response::Heartbeat)
 REGISTER_RESPONSE(fb::protocol::internal::request::WriteArticle, fb::protocol::internal::response::WriteArticle)
@@ -118,7 +117,6 @@ REGISTER_RESPONSE(fb::protocol::matchmaking::request::Dequeue, fb::protocol::mat
 REGISTER_RESPONSE(fb::protocol::matchmaking::request::Confirm, fb::protocol::matchmaking::response::Confirm)
 REGISTER_RESPONSE(fb::protocol::matchmaking::request::Decline, fb::protocol::matchmaking::response::Decline)
 REGISTER_RESPONSE(fb::protocol::matchmaking::request::Status, fb::protocol::matchmaking::response::Status)
-// clang-format on
 
 namespace fb::game {
 
@@ -203,7 +201,6 @@ public:
     ~server();
 
 private:
-    // clang-format off
     internal::SavePayload save_payload(const character& ch) const;
     async::task<void>     init_lua();
     static void           bind_script_error(fb::lua::context& ctx, int argc);
@@ -213,10 +210,8 @@ private:
     void                  init_amqp_handlers();
     async::task<void>     init_map_scripts();
     async::task<void>     init_script();
-    // clang-format on
 
 protected:
-    // clang-format off
     uint8_t           id() const override final;
     internal::Service service() const override final;
     bool              assert_tps(const fb::socket<character>& socket) const override final;
@@ -227,10 +222,8 @@ protected:
     async::task<void> on_exit() override final;
     async::task<bool> on_connected(fb::socket<character>& ch) override final;
     async::task<bool> on_disconnected(fb::socket<character>& ch) override final;
-    // clang-format on
 
 public:
-    // clang-format off
     template <typename T, typename... Args> std::shared_ptr<T> make(Args&&... args)
     {
         auto ptr = std::make_shared<T>(*this, std::forward<Args>(args)...);
@@ -247,7 +240,7 @@ public:
         if constexpr (std::is_same_v<T, object>)
         {
             auto shared_ptr = obj.template shared_from_this_as<object>();
-            std::ignore     = co_await shared_ptr->map(nullptr, std::nullopt, { .destroy_type = destroy_type });
+            std::ignore     = co_await shared_ptr->map(nullptr, std::nullopt, {.destroy_type = destroy_type});
         }
 
         co_return;
@@ -263,21 +256,18 @@ public:
     uint8_t                           brightness() const;
     async::task<internal_resp::Ban>   ban(std::string_view actor, std::string_view name, std::string_view reason, const std::optional<uint32_t>& days);
     async::task<internal_resp::Unban> unban(std::string_view actor, std::string_view name);
-    // clang-format on
 
-    // clang-format off
-    fb::model::datetime                                  time() const;
-    async::task<void>                                    update_status();
-    double                                               exp_multiplier() const;
-    void                                                 exp_multiplier(double value);
-    double                                               drop_rate_multiplier() const;
-    void                                                 drop_rate_multiplier(double value);
-    double                                               rezen_multiplier() const;
-    uint32_t                                             drop_count_multiplier() const;
-    bool                                                 exp_limited() const;
-    const fb::model::mob*                                collection_mob(uint32_t mob_id) const;
-    const fb::model::mob*                                collection_mob(const fb::meta_dat_collection_item& item) const;
-    // clang-format on
+    fb::model::datetime   time() const;
+    async::task<void>     update_status();
+    double                exp_multiplier() const;
+    void                  exp_multiplier(double value);
+    double                drop_rate_multiplier() const;
+    void                  drop_rate_multiplier(double value);
+    double                rezen_multiplier() const;
+    uint32_t              drop_count_multiplier() const;
+    bool                  exp_limited() const;
+    const fb::model::mob* collection_mob(uint32_t mob_id) const;
+    const fb::model::mob* collection_mob(const fb::meta_dat_collection_item& item) const;
 };
 
 } // namespace fb::game

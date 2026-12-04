@@ -62,10 +62,8 @@ protected:
     stat(life& owner);
 
 public:
-    // clang-format off
     stat(const stat& other);
     stat(stat&& other);
-    // clang-format on
     virtual ~stat() = default;
 
     stat& operator= (const stat& other) = delete;
@@ -75,16 +73,15 @@ private:
     static uint64_t percent_pool(int64_t base, int64_t buff, float percent);
 
 public:
-    // clang-format off
-    virtual uint64_t base_hp() const = 0;
-    virtual uint64_t base_mp() const = 0;
-    virtual uint8_t  base_str() const = 0;
-    virtual uint8_t  base_dex() const = 0;
-    virtual uint8_t  base_int() const = 0;
+    virtual uint64_t base_hp() const     = 0;
+    virtual uint64_t base_mp() const     = 0;
+    virtual uint8_t  base_str() const    = 0;
+    virtual uint8_t  base_dex() const    = 0;
+    virtual uint8_t  base_int() const    = 0;
     virtual int32_t  base_phydef() const = 0;
     virtual int32_t  base_magdef() const = 0;
-    virtual uint8_t  base_dam() const = 0;
-    virtual uint8_t  base_hit() const = 0;
+    virtual uint8_t  base_dam() const    = 0;
+    virtual uint8_t  base_hit() const    = 0;
     virtual uint8_t  base_speed() const;
     virtual uint64_t base_regenerative() const = 0;
     virtual float    base_resist(RESIST type) const;
@@ -136,7 +133,6 @@ public:
     virtual int8_t   hit() const;
     virtual uint8_t  speed() const;
     virtual uint64_t regenerative() const;
-    // clang-format on
 };
 
 class character_stat : public stat
@@ -165,48 +161,44 @@ public:
     ~character_stat() = default;
 
 private:
-    // clang-format off
-    uint8_t          speed_cap() const;
-    void             update_speed();
-    void             use(int64_t base_hp, int64_t base_mp, int64_t hp, int64_t mp, float hp_percentage, float mp_percentage);
-    // clang-format on
+    uint8_t speed_cap() const;
+    void    update_speed();
+    void    use(int64_t base_hp, int64_t base_mp, int64_t hp, int64_t mp, float hp_percentage, float mp_percentage);
 
 public:
-    // clang-format off
-    void             base_hp(uint64_t value, bool notify = true);
-    void             base_mp(uint64_t value, bool notify = true);
-    void             base_str(uint8_t value, bool notify = true);
-    void             base_dex(uint8_t value, bool notify = true);
-    void             base_int(uint8_t value, bool notify = true);
-    void             base_phydef(int32_t value, bool notify = true);
-    void             base_magdef(int32_t value, bool notify = true);
-    void             base_dam(uint8_t value, bool notify = true);
-    void             base_hit(uint8_t value, bool notify = true);
-    void             base_speed(uint8_t value, bool notify = true);
-    void             base_regenerative(uint64_t value, bool notify = true);
-    uint64_t         base_hp() const;
-    uint64_t         base_mp() const;
-    uint8_t          base_str() const;
-    uint8_t          base_dex() const;
-    uint8_t          base_int() const;
-    int32_t          base_phydef() const;
-    int32_t          base_magdef() const;
-    uint8_t          base_dam() const;
-    uint8_t          base_hit() const;
-    uint8_t          base_speed() const override;
-    uint8_t          speed() const override;
-    void             buff_speed(int32_t value) override;
-    uint64_t         base_regenerative() const;
-    void             equipment_on(const fb::model::equipment& model);
-    void             equipment_off(const fb::model::equipment& model);
-    void             use(const fb::model::consume& model);
-    void             use(const fb::model::pack& model);
-    void             recover(const fb::model::datetime& now);
-    bool             natural_recovery() const;
-    void             natural_recovery(bool enabled);
-    void             shift_recovery(const fb::model::timespan& delta);
-    uint64_t         damage(uint64_t value, std::shared_ptr<fb::game::object> from = nullptr, bool critical = false, float rate = 1.0f, bool physical = true, bool fixed = false, bool notify = true) override final;
-    // clang-format on
+    void     base_hp(uint64_t value, bool notify = true);
+    void     base_mp(uint64_t value, bool notify = true);
+    void     base_str(uint8_t value, bool notify = true);
+    void     base_dex(uint8_t value, bool notify = true);
+    void     base_int(uint8_t value, bool notify = true);
+    void     base_phydef(int32_t value, bool notify = true);
+    void     base_magdef(int32_t value, bool notify = true);
+    void     base_dam(uint8_t value, bool notify = true);
+    void     base_hit(uint8_t value, bool notify = true);
+    void     base_speed(uint8_t value, bool notify = true);
+    void     base_regenerative(uint64_t value, bool notify = true);
+    uint64_t base_hp() const;
+    uint64_t base_mp() const;
+    uint8_t  base_str() const;
+    uint8_t  base_dex() const;
+    uint8_t  base_int() const;
+    int32_t  base_phydef() const;
+    int32_t  base_magdef() const;
+    uint8_t  base_dam() const;
+    uint8_t  base_hit() const;
+    uint8_t  base_speed() const override;
+    uint8_t  speed() const override;
+    void     buff_speed(int32_t value) override;
+    uint64_t base_regenerative() const;
+    void     equipment_on(const fb::model::equipment& model);
+    void     equipment_off(const fb::model::equipment& model);
+    void     use(const fb::model::consume& model);
+    void     use(const fb::model::pack& model);
+    void     recover(const fb::model::datetime& now);
+    bool     natural_recovery() const;
+    void     natural_recovery(bool enabled);
+    void     shift_recovery(const fb::model::timespan& delta);
+    uint64_t damage(uint64_t value, std::shared_ptr<fb::game::object> from = nullptr, bool critical = false, float rate = 1.0f, bool physical = true, bool fixed = false, bool notify = true) override final;
 };
 
 class mob_stat : public stat
@@ -214,16 +206,13 @@ class mob_stat : public stat
 public:
     mob& owner;
 
-    // clang-format off
     mob_stat(mob& owner);
     mob_stat(const mob_stat& other);
     mob_stat(mob_stat&& other);
-    // clang-format on
     ~mob_stat() = default;
 
     using fb::game::stat::hp;
 
-    // clang-format off
     uint64_t base_hp() const override final;
     uint64_t base_mp() const override final;
     uint8_t  base_str() const override final;
@@ -237,7 +226,6 @@ public:
     float    base_resist(RESIST type) const override final;
     uint64_t hp() const override final;
     uint64_t maxhp() const override final;
-    // clang-format on
 };
 
 } // namespace fb::game

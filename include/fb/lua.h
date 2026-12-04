@@ -530,9 +530,8 @@ public:
     private:
         explicit co_builder(context& lua);
 
-        // clang-format off
+    private:
         static async::task<std::optional<int>> run_pipeline(context* lua_ptr, std::weak_ptr<char> lease, std::function<async::task<void>()> yield_fn, std::function<async::task<int>()> resume_fn);
-        // clang-format on
 
     public:
         int run();
@@ -700,7 +699,6 @@ private:
     static std::string script_disk_path(std::string_view relative);
 
 public:
-    // clang-format off
     context::guard      open();
     context::guard      open(std::string_view path, std::string_view func);
     async::task<void>   dump(std::string_view path);
@@ -708,7 +706,6 @@ public:
     async::task<void>   patch_scripts(const std::vector<script_file>& files);
     base_type::iterator begin();
     base_type::iterator end();
-    // clang-format on
 };
 
 class thread : public context

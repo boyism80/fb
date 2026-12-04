@@ -35,11 +35,9 @@ public:
     uint32_t                           id;
     std::weak_ptr<fb::game::character> owner;
 
-    // clang-format off
     quest(uint32_t id, std::weak_ptr<fb::game::character> owner);
     quest(uint32_t id, std::weak_ptr<fb::game::character> owner, uint32_t step, uint32_t progress, bool completed, std::string param);
     ~quest() = default;
-    // clang-format on
 
     uint32_t    step() const;
     bool        step(uint32_t step);

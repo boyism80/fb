@@ -32,7 +32,6 @@ public:
     login& operator= (login&&)      = delete;
 
 private:
-    // clang-format off
     uint32_t              world(const game_reqs::login<V>& request) const;
     void                  init_items(const std::vector<internal::Item>& response, character& ch);
     void                  init_achievements(const std::vector<internal::Achievement>& response, character& ch);
@@ -40,7 +39,6 @@ private:
     async::task<bool>     load(const game_reqs::login<V>& request, const internal_resp::Init& resp, ch_ptr_t ch, std::shared_ptr<fb::game::map> target_map, fb::model::point16_t where);
     std::string           elapsed_message(std::string_view dt);
     async::task<bool>     assert_login(const game_reqs::login<V>& request);
-    // clang-format on
 
 public:
     async::task<bool> handle(fb::socket<character>& session, game_reqs::login<V>& request) override;

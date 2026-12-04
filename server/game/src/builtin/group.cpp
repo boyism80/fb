@@ -20,7 +20,8 @@ IMPLEMENT_LUA_EXTENSION(group, "fb.game.group")
 {"nears",               builtin::group::builtin_nears},
 {"message",             builtin::group::builtin_message},
 {"toggle",              builtin::group::builtin_toggle},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::group::builtin_master(lua_State* L)
 {

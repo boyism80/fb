@@ -19,7 +19,8 @@ IMPLEMENT_LUA_EXTENSION(quest, "fb.game.quest")
 {"complete",            builtin::quest::builtin_complete},
 {"completed",           builtin::quest::builtin_completed},
 {"resume",              builtin::quest::builtin_resume},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::quest::builtin_step(lua_State* L)
 {

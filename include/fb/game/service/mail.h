@@ -30,11 +30,9 @@ public:
 
     void on_error(uint32_t error) const;
 
-    // clang-format off
     static mail_box::summary to_summary(const fb::protocol::internal::MailSummary& mail);
     static mail_box::summary to_summary(const fb::protocol::internal::Mail& mail);
     static mail_box::mail    to_mail(const fb::protocol::internal::Mail& mail);
-    // clang-format on
 };
 
 } // namespace fb::game::service

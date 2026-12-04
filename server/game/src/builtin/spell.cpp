@@ -13,7 +13,8 @@ using namespace fb::game;
 IMPLEMENT_LUA_EXTENSION(spell, "fb.game.spell")
 {"model",              builtin::spell::builtin_model},
 {"delay",              builtin::spell::builtin_delay},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::spell::builtin_model(lua_State* L)
 {

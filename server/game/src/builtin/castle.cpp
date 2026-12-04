@@ -24,7 +24,8 @@ IMPLEMENT_LUA_EXTENSION(castle, "fb.game.castle")
 {"start_siege",         builtin::castle::builtin_start_siege},
 {"finish_siege",        builtin::castle::builtin_finish_siege},
 {"end_siege",           builtin::castle::builtin_end_siege},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::castle::builtin_divine_beast(lua_State* L)
 {

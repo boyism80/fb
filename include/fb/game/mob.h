@@ -46,12 +46,9 @@ private:
     std::optional<fb::model::datetime> _respawn_time;
 
 public:
-    // clang-format off
     rezen(fb::game::server& server, const table_ptr& table, uint32_t parent, uint32_t index, const std::shared_ptr<fb::game::map>& map);
     ~rezen() = default;
-    // clang-format on
 
-    // clang-format off
     const fb::model::mob_spawn&     model() const;
     const table_ptr&                table() const;
     void                            table(const table_ptr& value);
@@ -62,7 +59,6 @@ public:
     [[nodiscard]] async::task<void> spawn(std::thread::id thread_id);
     void                            force_spawn(std::thread::id thread_id);
     [[nodiscard]] async::task<void> despawn_all();
-    // clang-format on
 };
 
 class mob : public life
@@ -117,13 +113,10 @@ public:
     mob::listener_t&                listener;
     fb::game::mob_stat              stat;
 
-    // clang-format off
     mob(fb::game::server& server, const fb::model::mob& model, const initial_params& params);
     ~mob();
-    // clang-format on
 
 private:
-    // clang-format off
     void                            detach_owner();
     async::task<void>               drop_items();
     [[nodiscard]] async::task<void> AI(const fb::model::datetime& now);
@@ -137,61 +130,56 @@ private:
     void                            unlink_part(mob& part);
     [[nodiscard]] async::task<void> drop_model_items(const fb::model::mob& model, const fb::model::point16_t& position, std::vector<uint32_t>& oids);
     [[nodiscard]] async::task<void> drop_held_items(std::vector<uint32_t>& oids);
-    // clang-format on
 
 public:
     const fb::model::mob& model() const override;
     spawn_type            type() const;
 
-    // clang-format off
     bool                            targetable(const fb::game::life& target) const;
     bool                            near_target(const std::shared_ptr<fb::game::life>& target, DIRECTION& out) const;
     [[nodiscard]] async::task<bool> move_step(const fb::model::point16_t& position);
-    // clang-format on
 
-    // clang-format off
-    [[nodiscard]] async::task<void> action(fb::model::datetime now);
-    async::task<void>               attack(DURATION duration = DURATION::ATTACK, std::shared_ptr<fb::game::life> victim = nullptr) override final;
-    const fb::model::datetime&      action_time() const;
-    void                            action_time(const fb::model::datetime& dt);
-    std::shared_ptr<fb::game::life> target() const;
-    void                            target(std::shared_ptr<fb::game::life> value);
-    void                            provoke(std::shared_ptr<fb::game::life> target);
-    std::shared_ptr<fb::game::life> oblivion() const;
-    void                            oblivion(std::shared_ptr<fb::game::life> value);
-    virtual bool                    available() const;
-    uint64_t                        normal_attack_damage(MOB_SIZE size) const override final;
-    void                            kill(DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT) override final;
-    async::task<void>               damage_to(const damage_list& targets) override final;
-    async::task<void>               damage_to(const damage_list& targets, const damage_opts& opts) override final;
-    [[nodiscard]] async::task<void> die();
-    async::task<void>               destroy(DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT) override final;
-    void                            assert_thread() const override final;
-    [[nodiscard]] async::task<bool> move(DIRECTION direction) override final;
-    const item_vector_t&            items() const;
-    bool                            push_item(std::shared_ptr<fb::game::item> item);
-    fb::game::rezen*                spawn_rezen() const;
-    bool                            hidden() const override final;
-    bool                            hidden(const fb::game::object& target) const override final;
-    void                            hidden(bool enabled);
-    appearance_ptr                                    appearance() const override;
-    bool                                              portrait() const override;
-    const std::string&                                name() const override;
-    void                                              custom_name(std::string_view value);
-    const std::optional<character_appearance<>>&      mimicry() const;
-    void                                              mimicry(std::optional<character_appearance<>> value);
-    void                                              override_vitals(uint64_t hp, uint64_t mp);
-    std::optional<uint64_t>                           override_hp() const;
-    std::optional<uint64_t>                           override_mp() const;
-    bool                                              add_part(const std::shared_ptr<mob>& part);
-    parts_vector_t                                    parts() const;
-    std::shared_ptr<mob>                              body() const;
-    bool                                              has_parts() const;
-    bool                                              sums_parts_hp() const;
-    void                                              parts_mode(MOB_PARTS_MODE mode);
-    MOB_PARTS_MODE                                    parts_mode() const;
-    uint64_t                                          total_exp() const;
-    // clang-format on
+    [[nodiscard]] async::task<void>              action(fb::model::datetime now);
+    async::task<void>                            attack(DURATION duration = DURATION::ATTACK, std::shared_ptr<fb::game::life> victim = nullptr) override final;
+    const fb::model::datetime&                   action_time() const;
+    void                                         action_time(const fb::model::datetime& dt);
+    std::shared_ptr<fb::game::life>              target() const;
+    void                                         target(std::shared_ptr<fb::game::life> value);
+    void                                         provoke(std::shared_ptr<fb::game::life> target);
+    std::shared_ptr<fb::game::life>              oblivion() const;
+    void                                         oblivion(std::shared_ptr<fb::game::life> value);
+    virtual bool                                 available() const;
+    uint64_t                                     normal_attack_damage(MOB_SIZE size) const override final;
+    void                                         kill(DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT) override final;
+    async::task<void>                            damage_to(const damage_list& targets) override final;
+    async::task<void>                            damage_to(const damage_list& targets, const damage_opts& opts) override final;
+    [[nodiscard]] async::task<void>              die();
+    async::task<void>                            destroy(DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT) override final;
+    void                                         assert_thread() const override final;
+    [[nodiscard]] async::task<bool>              move(DIRECTION direction) override final;
+    const item_vector_t&                         items() const;
+    bool                                         push_item(std::shared_ptr<fb::game::item> item);
+    fb::game::rezen*                             spawn_rezen() const;
+    bool                                         hidden() const override final;
+    bool                                         hidden(const fb::game::object& target) const override final;
+    void                                         hidden(bool enabled);
+    appearance_ptr                               appearance() const override;
+    bool                                         portrait() const override;
+    const std::string&                           name() const override;
+    void                                         custom_name(std::string_view value);
+    const std::optional<character_appearance<>>& mimicry() const;
+    void                                         mimicry(std::optional<character_appearance<>> value);
+    void                                         override_vitals(uint64_t hp, uint64_t mp);
+    std::optional<uint64_t>                      override_hp() const;
+    std::optional<uint64_t>                      override_mp() const;
+    bool                                         add_part(const std::shared_ptr<mob>& part);
+    parts_vector_t                               parts() const;
+    std::shared_ptr<mob>                         body() const;
+    bool                                         has_parts() const;
+    bool                                         sums_parts_hp() const;
+    void                                         parts_mode(MOB_PARTS_MODE mode);
+    MOB_PARTS_MODE                               parts_mode() const;
+    uint64_t                                     total_exp() const;
 };
 
 struct mob::listener_t : public virtual fb::game::life::listener_t

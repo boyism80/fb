@@ -37,21 +37,17 @@ private:
     std::unordered_set<uint32_t>       _joined;
     fb::async_generator<void>          _sending;
 
-    // clang-format off
     static fb::game::system_mail from_system_mail_dto(const fb::protocol::internal::SystemMail& dto);
     static bool                  expired(const fb::game::system_mail& mail, const fb::model::datetime& now);
     static void                  prune_expired_mails(std::vector<fb::game::system_mail>& mails, const fb::model::datetime& now);
     fb::async_generator<void>    send_coroutine();
-    // clang-format on
 
 public:
     explicit system_mail(fb::game::server& server);
 
-    // clang-format off
     async::task<std::optional<bool>> create(uint32_t world, uint32_t sender, std::string_view title, std::string_view contents, const std::optional<std::string>& expire_date);
     async::task<void>                send();
     void                             join(uint32_t user);
-    // clang-format on
 };
 
 } // namespace fb::game::service

@@ -35,11 +35,9 @@ public:
     const uint16_t                       pursuit;
     const uint32_t                       oid;
 
-    // clang-format off
     dialog_buy(const fb::model::object& obj, const fb::game::dialog::buy_entries& entries, std::string_view message, uint32_t oid = 0xFFFFFFFD, uint16_t pursuit = 0xFFFF);
     dialog_buy(const fb::game::object& object, const fb::game::dialog::buy_entries& entries, std::string_view message, uint32_t oid = 0xFFFFFFFD, uint16_t pursuit = 0xFFFF);
     dialog_buy(appearance_ptr&& appearance, const fb::game::dialog::buy_entries& entries, std::string_view message, uint32_t oid = 0xFFFFFFFD, uint16_t pursuit = 0xFFFF);
-    // clang-format on
 
     void serialize(fb::stream_writer<big_endian>& writer) const;
 };

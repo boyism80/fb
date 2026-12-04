@@ -78,7 +78,8 @@ IMPLEMENT_LUA_EXTENSION(fb::game::life, "fb.game.life")
 {"speed",                builtin::life::builtin_speed},
 {"normal_attack_damage", builtin::life::builtin_normal_attack_damage},
 {"update",               builtin::life::builtin_update},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::life::builtin_message(lua_State* L)
 {

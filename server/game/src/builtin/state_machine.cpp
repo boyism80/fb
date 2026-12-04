@@ -20,7 +20,8 @@ IMPLEMENT_LUA_EXTENSION(state_machine, "fb.game.state_machine")
 {"after",  builtin::state_machine::builtin_after},
 {"cancel", builtin::state_machine::builtin_cancel},
 {"call",   builtin::state_machine::builtin_call},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::state_machine::builtin_name(lua_State* L)
 {

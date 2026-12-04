@@ -30,7 +30,8 @@ using table = fb::model::table;
 
 // clang-format off
 IMPLEMENT_LUA_EXTENSION(fb::game::server, "")
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::server::builtin_log(lua_State* L)
 {

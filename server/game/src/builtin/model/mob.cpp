@@ -15,7 +15,8 @@ IMPLEMENT_LUA_EXTENSION(fb::model::mob, "fb.model.mob")
 {"damage",              builtin::model::mob::builtin_damage},
 {"drop",                builtin::model::mob::builtin_drop},
 {"exp",                 builtin::model::mob::builtin_exp},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::model::mob::builtin_speed(lua_State* L)
 {

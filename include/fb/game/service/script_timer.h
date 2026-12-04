@@ -73,12 +73,10 @@ private:
 public:
     explicit script_timer(fb::game::server& server);
 
-    // clang-format off
     async::task<std::optional<uint64_t>> start(fb::game::map& map, std::string name, uint32_t interval_ms, std::string path, std::string func, bool repeat);
     bool                                 cancel(uint32_t map_id, std::string_view name);
     bool                                 cancel(uint32_t map_id, uint64_t id);
     void                                 cancel_all(uint32_t map_id);
-    // clang-format on
 
 private:
     void erase_unlocked(uint64_t id);

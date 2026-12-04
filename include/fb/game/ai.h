@@ -38,17 +38,14 @@ private:
 
 public:
     virtual ~ai() = default;
-    // clang-format off
     [[nodiscard]] virtual async::task<bool> execute(mob& mob_obj, const datetime& now);
     virtual MOB_ATTACK_TYPE                 get_type() const = 0;
     virtual void                            on_damage(mob& mob_obj, std::shared_ptr<life> attacker, uint64_t amount, const datetime& now);
     void                                    provoke(mob& mob_obj, std::shared_ptr<life> target, const datetime& now);
     static std::unique_ptr<ai>              create(MOB_ATTACK_TYPE attack_type);
     static std::unique_ptr<ai>              create_clone();
-    // clang-format on
 
 protected:
-    // clang-format off
     virtual std::shared_ptr<life>   find_target(mob& mob_obj, const datetime& now);
     virtual std::shared_ptr<life>   find_adjacent_target(mob& mob_obj, const datetime& now);
     std::shared_ptr<life>           select_target(mob& mob_obj, const datetime& now);
@@ -63,7 +60,6 @@ protected:
     [[nodiscard]] async::task<bool> attack_adjacent(mob& mob_obj, std::shared_ptr<life> target);
     [[nodiscard]] async::task<void> chase(mob& mob_obj, std::shared_ptr<life> target, const datetime& now);
     [[nodiscard]] async::task<void> run_from_target(mob& mob_obj, std::shared_ptr<life> target);
-    // clang-format on
 };
 
 } // namespace fb::game

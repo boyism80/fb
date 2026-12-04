@@ -30,7 +30,8 @@ IMPLEMENT_LUA_EXTENSION(match::team, "fb.game.match.team")
 {"id",            builtin::match_team::builtin_id},
 {"leader",        builtin::match_team::builtin_leader},
 {"members",       builtin::match_team::builtin_members},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::match::builtin_id(lua_State* L)
 {

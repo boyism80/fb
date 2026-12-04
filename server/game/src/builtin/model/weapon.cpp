@@ -10,7 +10,8 @@ IMPLEMENT_LUA_EXTENSION(fb::model::weapon, "fb.model.weapon")
 {"damage_large",        builtin::model::weapon::builtin_damage_large},
 {"sound",               builtin::model::weapon::builtin_sound},
 {"type",                builtin::model::weapon::builtin_type},
-END_LUA_EXTENSION; // clang-format on
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::model::weapon::builtin_damage_small(lua_State* L)
 {
