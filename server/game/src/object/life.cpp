@@ -470,11 +470,7 @@ void life::action(ACTION action, DURATION duration, uint8_t sound)
 
 bool life::calculate_critical(life& you) const
 {
-#if defined DEBUG || defined _DEBUG
-    return true;
-#else
     return random(0, 99) < 20;
-#endif
 }
 
 bool life::calculate_miss(life& you) const

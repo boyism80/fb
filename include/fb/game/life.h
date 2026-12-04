@@ -64,28 +64,22 @@ public:
     crowd_control    cc = crowd_control(*this);
 
 protected:
-    // clang-format off
     life(fb::game::server& server, const fb::model::life& model, fb::game::stat& stat, const initial_params& params);
     virtual ~life();
-    // clang-format on
 
-    // clang-format off
     damage_settle             damage_targets(const damage_list& targets, const damage_opts& opts, std::shared_ptr<life> attacker);
-    virtual void              hit(uint64_t value, const std::shared_ptr<life>& attacker, const damage_opts& opts, damage_settle& settle);
     async::task<void>         settle_deaths(mob_vector dead);
     virtual async::task<void> reward_kill(uint32_t id, const mob_vector& mobs);
     async::task<void>         invoke_on_mob_damaged(const damage_list& targets);
     async::task<void>         invoke_on_buff_damaged(const damage_list& targets);
     async::task<void>         settle_character_deaths(const character_vector& dead, std::shared_ptr<life> killer);
     virtual void              on_swing(uint32_t attack_count);
-    // clang-format on
 
 public:
-    const fb::model::life& model() const override;
-    virtual void           on_init() override;
-
-    // clang-format off
+    const fb::model::life&    model() const override;
+    virtual void              on_init() override;
     virtual async::task<void> attack(DURATION duration = DURATION::ATTACK, std::shared_ptr<life> victim = nullptr);
+    virtual void              hit(uint64_t value, const std::shared_ptr<life>& attacker, const damage_opts& opts, damage_settle& settle);
     virtual uint64_t          exp() const;
     virtual void              update(UPDATE_STATE_LEVEL value = UPDATE_STATE_LEVEL::EXP_MONEY | UPDATE_STATE_LEVEL::CROWD_CONTROL);
     void                      update_hp(uint64_t diff, bool critical, bool notify = true);
@@ -122,17 +116,14 @@ public:
     void                      delirious(bool value);
     bool                      delirious() const;
     virtual void              chat(std::string_view message, CHAT_TYPE chat_type = CHAT_TYPE::NORMAL, bool decorate = true) override;
-    // clang-format on
 };
 
 struct life::listener_t : public virtual fb::game::object::listener_t, public virtual fb::game::spells::listener_t
 {
-    // clang-format off
     virtual void on_action(life& me, ACTION action, DURATION duration, uint8_t sound) = 0;
     virtual void on_attack(life& me, DURATION duration = DURATION::ATTACK)            = 0;
     virtual void on_dead(life& me, std::shared_ptr<fb::game::object> you)             = 0;
     virtual void on_update_hp(life& me, uint64_t diff, bool critical)                 = 0;
-    // clang-format on
 };
 
 /**
