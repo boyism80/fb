@@ -1,5 +1,6 @@
 #include <fb/bot/builtin/model.h>
 #include <fb/bot/builtin/protocol.h>
+#include <fb/bot/crew/legs.h>
 #include <fb/bot/integration/lua_integration_protocol.h>
 #include <fb/bot/integration/protocol_lua.generated.h>
 #include <fb/bot/integration/protocol_registry.h>
@@ -67,6 +68,9 @@ void register_modules(lua_State* L)
     lua_pushcfunction(L, builtin::model::builtin_open);
     lua_setfield(L, -2, "integration.model");
 
+    lua_pushcfunction(L, fb::bot::crew::engine::builtin_open);
+    lua_setfield(L, -2, "crew.engine");
+
     lua_pop(L, 2);
 }
 
@@ -75,6 +79,7 @@ void register_modules(fb::lua::root& root)
     root.preload("integration.response", builtin::protocol::builtin_open_response);
     root.preload("integration.protocol", builtin::protocol::builtin_open);
     root.preload("integration.model", builtin::model::builtin_open);
+    root.preload("crew.engine", fb::bot::crew::engine::builtin_open);
 }
 
 const protocol_entry* to_response_token(lua_State* L, int index)

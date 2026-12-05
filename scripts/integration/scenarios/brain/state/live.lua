@@ -1,5 +1,5 @@
 local json   = require("sim.world.json")
-local spells = require("brain.data.spells")
+local spells = require("crew.data.spells")
 
 local M = {}
 
@@ -300,6 +300,11 @@ function M.close(unit, minds, passed)
     local t   = (unit.watched or 0) // 1000
     unit.done = true
     tell(unit, t, passed and "done" or "fail", passed and "관찰 끝 · 통과" or "관찰 끝 · 실패", nil)
+    for index, member in ipairs(unit.members) do
+        local counts = member.counts or {}
+        log("debug", string.format("[crew:live] member=%d seconds=%d kills=%d exp=%.0f from=%.0f deaths=%d escapes=%d healed=%.0f strikes=%d", index, t, counts.kills or 0,
+            member.exp or 0, member.exp0 or 0, member.deaths or 0, member.escapes or 0, member.heal or 0, counts.strikes or 0))
+    end
     post(unit, unit.posted or 0)
 end
 

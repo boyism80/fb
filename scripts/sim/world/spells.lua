@@ -1,6 +1,6 @@
 local M = {}
 
-local magic = require("brain.data.spells")
+local magic = require("crew.data.spells")
 
 local TABLE = "../game/json/spell.json"
 

@@ -116,22 +116,12 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
         return result;
     };
 
-    auto waiting = clock::now();
-    auto sent    = [&waiting]() {
-        waiting = clock::now();
-    };
-    auto answered = [this, &bot, &waiting]() {
-        this->wait(bot->id, std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - waiting));
-    };
-
     while (true)
     {
         auto map  = bot->map();
         auto here = bot->position();
         if (this->active(bot->id) == false)
             co_return event{"INTERRUPTED", map, here};
-        else if (this->stalled(bot->id))
-            co_return event{"STALLED", map, here};
 
         auto level = bot->level();
         auto plan  = co_await this->offload<std::optional<atlas::plan>>([&atlas, map, here, &destination, level, &detour]() {
@@ -150,7 +140,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
         if (final && distance <= range)
             co_return event{"ARRIVED", map, here};
 
-        if (checked.has_value() && checked != map && detour.jumps.empty() == false)
+        if (checked.has_value() && checked != map)
             co_return event{"HOPPED", map, here};
         auto first = checked.has_value() == false;
         checked    = map;
@@ -165,7 +155,6 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
                 auto  landed = std::pair<uint8_t, std::shared_ptr<fb::protocol::header>>{};
                 if (usable)
                 {
-                    sent();
                     this->jumping(bot->id, jump.spell.empty() ? jump.item : jump.spell);
                     try
                     {
@@ -202,11 +191,8 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
                     }
                 }
 
-                if (usable)
-                    answered();
                 if (landed.first != 0)
                 {
-                    this->progress(bot->id);
                     co_return event{"JUMPED", bot->map(), bot->position(), jump.spell.empty() ? jump.item : jump.spell};
                 }
 
@@ -323,7 +309,6 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             auto started       = clock::now();
             auto interruptible = bot->interruptible();
             bot->interruptible(false);
-            sent();
             try
             {
                 step = co_await bot->first_of({CONFIRM, POSITION, MAP, WORLDS}, *bot->make<game_reqs::move>(directions->at(index), 0, from), STEP_TIMEOUT);
@@ -343,7 +328,6 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
                                                                                  : "INTERRUPTED";
             }
             bot->interruptible(interruptible);
-            answered();
 
             if (failure == "TIMEOUT" && hop == false)
             {
@@ -360,7 +344,6 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             {
                 bot->set_position(next);
                 this->measure(bot->id, "step", std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started));
-                this->progress(bot->id);
                 auto waited = std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started);
                 if (waited < destination.pace)
                 {
@@ -403,7 +386,6 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
 
                 corrected.clear();
                 this->measure(bot->id, "hop", std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started));
-                this->progress(bot->id);
                 replan = true;
             }
         }

@@ -1,0 +1,86 @@
+local bench   = require("test.bench")
+local hunting = require("crew.data.hunting")
+local peril   = require("crew.peril")
+local yield   = require("crew.yield")
+
+local function crew(hp, swing)
+    return yield.crew({ { max_hp = hp, max_mp = 0, phydef = 0, spells = {}, swing = swing, int = 0 } })
+end
+
+local function kind(better)
+    local found = nil
+    for id, mob in pairs(hunting.mobs) do
+        if mob.attack == "AGGRESSIVE" and (mob.hp or 0) > 0 and (mob.damage or 0) > 0 and (mob.speed or 0) > 0 and (found == nil or better(mob, hunting.mobs[found])) then
+            found = id
+        end
+    end
+    return found
+end
+
+local weak = kind(function(a, b)
+    return a.damage * a.hp < b.damage * b.hp or (a.damage * a.hp == b.damage * b.hp and a.id < b.id)
+end)
+local hard = kind(function(a, b)
+    return a.damage > b.damage or (a.damage == b.damage and a.id < b.id)
+end)
+
+return {
+    { "a mob is beaten when it dies before its blows wear the striker down, and never when two blows kill a member", function()
+        local mob = { hp = 100, damage = 10, speed = 1000, attack = "AGGRESSIVE", defense = 0 }
+        bench.equal(yield.beats(crew(1000, 50), mob), true, "dies in two swings")
+        bench.equal(yield.beats(crew(1000, 0), mob), false, "nothing to strike with")
+        bench.equal(yield.beats(crew(15, 50), mob), false, "two blows kill")
+        bench.equal(yield.beats(crew(1000, 50), { hp = 100000000, damage = 400, speed = 1000, attack = "AGGRESSIVE", defense = 0 }), false, "outlasts the striker")
+        local healed = yield.crew({ { max_hp = 1000, max_mp = 0, phydef = 0, spells = {}, swing = 50, int = 0 } })
+        bench.equal(healed.mend, 0, "no recovery")
+        bench.equal(yield.beats(healed, mob), true, "one fight asks for no recovery")
+        bench.equal(yield.beats(crew(1000, 50), { hp = 100, damage = 0, speed = 1000, attack = "NONE", defense = 0 }), true, "one that does not hit")
+    end },
+    { "a kind in sight that comes at me and that I cannot beat is kept off; one I beat or one that does not come is not", function()
+        local strong, feeble = crew(10 ^ 13, 10 ^ 13), crew(10, 1)
+        local sights         = { { id = weak }, { id = hard }, { id = hard }, { id = 0 } }
+        bench.equal(#peril.threats(strong, sights, 250), 0, "all beaten")
+        local kept = peril.threats(feeble, { { id = hard }, { id = hard }, { id = 0 } }, 250)
+        bench.equal(#kept, 1, "each kind once")
+        bench.equal(kept[1], hard, "the kind that kills in two blows")
+        local slow = { hp = 100000000, damage = 1, speed = 5000, attack = "AGGRESSIVE", defense = 0 }
+        bench.equal(peril.deadly(crew(1000, 1), slow, 250), false, "one that neither catches me nor kills soon is passed, beaten or not")
+        slow.speed = 200
+        bench.equal(peril.deadly(crew(1000, 1), slow, 250), true, "one that catches me and is not beaten")
+        local calm = nil
+        for id, mob in pairs(hunting.mobs) do
+            if mob.attack == "RETALIATE" and (calm == nil or id < calm) then
+                calm = id
+            end
+        end
+        bench.equal(#peril.threats(feeble, { { id = calm } }, 250), 0, "a kind that only strikes back")
+    end },
+    { "the perilous kinds are those that chase or kill at a blow and that no crew asked beats", function()
+        local feeble, strong = crew(10, 1), crew(10 ^ 13, 10 ^ 13)
+        local step           = 250
+        local list           = peril.perilous({ feeble }, step)
+        local listed         = {}
+        for _, id in ipairs(list) do
+            listed[id] = true
+        end
+        bench.equal(listed[hard], true, "the hardest kind kills at a blow")
+        bench.equal(#peril.perilous({ strong }, step), 0, "none for a crew that beats all")
+        bench.equal(#peril.perilous({ strong, feeble }, step), #list, "a kind perilous to one member is perilous")
+    end },
+    { "a map is shunned while the kind seen there is fresh and unbeaten, or where I fled", function()
+        local feeble, strong = crew(10, 1), crew(10 ^ 13, 10 ^ 13)
+        local rezen          = hunting.mobs[hard].rezen or 0
+        local perils         = { ["5"] = { mob = hard, at = 1000 } }
+        local function native()
+            return false
+        end
+        local fresh = peril.shunned(feeble, 250, perils, {}, 1000 + rezen - 1, native)
+        bench.equal(#fresh, rezen > 0 and 1 or 0, "fresh")
+        bench.equal(#peril.shunned(feeble, 250, perils, {}, 1000 + rezen + 1, native), 0, "its time is over and it does not live there")
+        bench.equal(#peril.shunned(feeble, 250, perils, {}, 1000 + rezen + 1, function()
+            return true
+        end), 1, "it lives there")
+        bench.equal(#peril.shunned(strong, 250, perils, {}, 1000, native), 0, "beaten")
+        bench.equal(peril.shunned(strong, 250, {}, { ["9"] = true, ["8"] = false }, 0, native)[1], 9, "the map I fled")
+    end },
+}

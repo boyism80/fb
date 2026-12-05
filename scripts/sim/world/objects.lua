@@ -1,6 +1,6 @@
 local M = {}
 
-local combat = require("brain.data.combat")
+local combat = require("crew.data.combat")
 
 local SCREEN = { width = 2 * combat.sight.x + 1, height = 2 * combat.sight.y + 1 }
 

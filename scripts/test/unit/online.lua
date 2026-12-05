@@ -1,0 +1,462 @@
+local bench    = require("test.bench")
+local grids    = require("sim.grid")
+local profiles = require("sim.profiles")
+
+local function world(mobs, timers, crewing)
+    timers      = timers or { names = {}, left = {} }
+    local grid  = grids.load(1494)
+    local clock = 1000000
+    local sent  = { steps = 0, casts = {}, aimed = {}, swings = 0, posts = 0, sleeps = 0 }
+    local seats = {}
+    local function seat(name, profile, x, y)
+        local base  = profiles[profile]
+        local known = {}
+        for slot, spell in ipairs(base.spells) do
+            known[slot] = { slot = slot, name = spell }
+        end
+        seats[name] = { name = name, x = x, y = y, hp = base.hp, max_hp = base.hp, mp = base.mp, max_mp = base.mp, spells = known, oid = 100 + #known + x }
+    end
+    seat("lead", "warrior4", 9, 20)
+    seat("mend", "poet4", 9, 23)
+    seat("more", "poet4", 11, 23)
+    local group = "group\n  * lead\n    mend\n    more"
+    local brain = {}
+    grid.warped = string.rep("\0", grid.width * grid.height)
+    function brain:grid()
+        return grid
+    end
+    function brain:observe(bot)
+        local own = seats[bot.name_]
+        return {
+            now = clock,
+            hp = own.hp,
+            max_hp = own.max_hp,
+            mp = own.mp,
+            max_mp = own.max_mp,
+            ghost = false,
+            phydef = 0,
+            buffs = timers.names,
+            buff_left = timers.left,
+            spells = own.spells,
+            group = group
+        }
+    end
+    function brain:roster(bot)
+        local found = {}
+        for name, own in pairs(seats) do
+            if name ~= bot.name_ then
+                table.insert(found,
+                    {
+                        name = name,
+                        map = own.map or 1494,
+                        profile = {
+                            self = { hp = own.hp, max_hp = own.max_hp, mp = own.mp, max_mp = own.max_mp, ghost = own.dead == true },
+                            spells = own.spells,
+                            buffs = timers.names,
+                            buff_left = timers.left,
+                            world = { map = 1494, x = own.x, y = own.y },
+                            now = clock
+                        }
+                    })
+            end
+        end
+        return found
+    end
+    function brain:ally(_, name)
+        local own = seats[name]
+        return { oid = own.oid, x = own.x, y = own.y, percent = (own.shown or own.hp) * 100 // own.max_hp }
+    end
+    function brain:prey()
+        return mobs
+    end
+    function brain:recall()
+        return crewing
+    end
+    function brain:occupied()
+        return {}
+    end
+    function brain:inventory()
+        return {}
+    end
+    function brain:items()
+        return {}
+    end
+    function brain:death()
+        return nil
+    end
+    function brain:active()
+        return sent.sleeps < 40
+    end
+    function brain:step(bot, direction)
+        local own    = seats[bot.name_]
+        own.x, own.y = own.x + ({ [0] = 0, 1, 0, -1 })[direction], own.y + ({ [0] = -1, 0, 1, 0 })[direction]
+        sent.steps   = sent.steps + 1
+    end
+    function brain:face()
+    end
+    function brain:swing()
+        sent.swings = sent.swings + 1
+    end
+    function brain:use()
+    end
+    function brain:cast(bot, slot, oid)
+        local spell       = seats[bot.name_].spells[slot].name
+        sent.casts[spell] = (sent.casts[spell] or 0) + 1
+        sent.aimed[spell] = oid
+    end
+    function brain:post()
+        sent.posts = sent.posts + 1
+    end
+    local function bot(name)
+        local it = { name_ = name }
+        function it:name()
+            return name
+        end
+        function it:map()
+            return 1494
+        end
+        function it:position()
+            return { seats[name].x, seats[name].y }
+        end
+        function it:oid()
+            return seats[name].oid
+        end
+        function it:item_count()
+            return 0
+        end
+        function it:sleep(ms)
+            assert(ms > 0, "sleep must be positive")
+            clock       = clock + ms
+            sent.sleeps = sent.sleeps + 1
+        end
+        return it
+    end
+    return brain, bot, sent, seats
+end
+
+local function storied(crossed, floors)
+    local online                  = require("crew.online")
+    local brain, bot, sent, seats = world({})
+    local grid                    = brain:grid()
+    local door                    = 28 * grid.width + 4
+    grid.warps                    = { { x = 4, y = 28, dest = 7 } }
+    grid.warped                   = string.rep(string.char(0), door) .. string.char(1) .. string.rep(string.char(0), grid.width * grid.height - door - 1)
+    seats.lead.x, seats.lead.y    = 5, 28
+    seats.mend.x, seats.mend.y    = 7, 28
+    seats.more.x, seats.more.y    = 8, 28
+    local kept, maps              = {}, {}
+    local roster                  = brain.roster
+    function brain:roster(who)
+        local found = roster(self, who)
+        for _, entry in ipairs(found) do
+            entry.map          = maps[entry.name] or 1494
+            entry.profile.task = "CREW"
+        end
+        return found
+    end
+    local ally = brain.ally
+    function brain:ally(who, name)
+        return maps[name] == nil and ally(self, who, name) or nil
+    end
+    function brain:recall(who, key)
+        return (kept[who.name_] or {})[key]
+    end
+    function brain:remember(who, key, value)
+        kept[who.name_]      = kept[who.name_] or {}
+        kept[who.name_][key] = value
+    end
+    function brain:step(who, direction)
+        local own  = seats[who.name_]
+        local x, y = own.x + ({ [0] = 0, 1, 0, -1 })[direction], own.y + ({ [0] = -1, 0, 1, 0 })[direction]
+        if y * grid.width + x == door then
+            maps[who.name_] = 7
+        else
+            own.x, own.y = x, y
+        end
+        sent.steps = sent.steps + 1
+    end
+    local function member(name)
+        local it = bot(name)
+        function it:map()
+            return maps[name] or 1494
+        end
+        online.floors[name]                                            = { [1494] = true, [7] = true }
+        online.plans[name]                                             = { name = "ground", floors = floors or { 1494, 7 } }
+        online.carried[name], online.scouts[name], online.lapped[name] = nil, nil, nil
+        return it
+    end
+    online.fields[1494], online.links[1494] = nil, nil
+    for _, name in ipairs(crossed or {}) do
+        maps[name] = 7
+    end
+    return online, brain, member, kept, maps
+end
+
+log = log or function()
+end
+clock = clock or function()
+    return 0
+end
+
+return {
+    { "ready only on a floor the old brain hunts", function()
+        local online           = require("crew.online")
+        local brain, bot, _, _ = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
+        local lead             = bot("lead")
+        online.floors.lead     = nil
+        assert(online.ready(brain, lead) == false)
+        online.floors.lead = { [1] = true }
+        assert(online.ready(brain, lead) == false, "ready on another floor")
+        online.floors.lead = { [1494] = true }
+        assert(online.ready(brain, lead) == true)
+        local none, other  = world({})
+        online.floors.lead = { [1494] = true }
+        assert(online.ready(none, other("lead")) == true, "not ready on a hunted floor without mobs")
+    end },
+    { "the floor goes back to the old brain when the striker is dead and none can raise it", function()
+        local online            = require("crew.online")
+        local brain, bot, _, at = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
+        local mend              = bot("mend")
+        online.floors.mend      = { [1494] = true }
+        assert(online.ready(brain, mend) == true)
+        at.lead.hp             = 0
+        at.lead.dead           = true
+        at.mend.mp, at.more.mp = 0, 0
+        mend:sleep(1000)
+        local ready, held = online.ready(brain, mend)
+        bench.equal(ready, false, "ready")
+        bench.equal(held, false, "held")
+        bench.equal(online.floors.mend, nil, "floors")
+    end },
+    { "healers that can raise a fallen striker keep the floor and raise it", function()
+        local online               = require("crew.online")
+        local brain, bot, sent, at = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
+        local mend                 = bot("mend")
+        online.floors.mend         = { [1494] = true }
+        at.lead.hp                 = 0
+        at.lead.dead               = true
+        bench.equal(online.ready(brain, mend), true, "ready")
+        online.run(brain, mend)
+        bench.equal(sent.aimed["부활"], at.lead.oid, "raise target")
+    end },
+    { "with a way out the healers of a dead striker keep the floor and walk to the exit", function()
+        local online               = require("crew.online")
+        local brain, bot, sent, at = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
+        local mend                 = bot("mend")
+        local grid                 = brain:grid()
+        grid.warps                 = { { x = 9, y = 26, dest = 1 } }
+        online.fields[1494]        = nil
+        online.floors.mend         = { [1494] = true }
+        at.lead.hp                 = 0
+        at.lead.dead               = true
+        at.lead.map                = 1
+        local ready                = online.ready(brain, mend)
+        grid.warps                 = {}
+        bench.equal(ready, true, "ready")
+        online.run(brain, mend)
+        online.fields[1494] = nil
+        assert(sent.steps > 0 and at.mend.y > 23, string.format("steps %d y %d", sent.steps, at.mend.y))
+    end },
+    { "a dead healer warped off the floor does not break the crew, a living one off the floor does", function()
+        local online              = require("crew.online")
+        local brain, bot, _, at   = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
+        local mend                = bot("mend")
+        online.floors.mend        = { [1494] = true }
+        at.more.dead, at.more.map = true, 1
+        mend:sleep(1000)
+        bench.equal(online.ready(brain, mend), true, "ready with a dead mate away")
+        at.more.dead = false
+        mend:sleep(1000)
+        bench.equal(online.ready(brain, mend), true, "ready while the mate that stood beside me a moment ago is away")
+        online.beside.mend = nil
+        bench.equal(online.ready(brain, mend), false, "ready with a living mate away")
+    end },
+    { "a crew that ended its lap does not take the next floor on its way out", function()
+        local online       = require("crew.online")
+        local brain, bot   = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
+        local mend         = bot("mend")
+        online.floors.mend = { [1494] = true }
+        bench.equal(online.ready(brain, mend), true, "ready on a floor of the lap")
+        online.lapped.mend = { name = "ground", maps = { 1494 } }
+        bench.equal(online.ready(brain, mend), false, "ready after the lap ended")
+        online.lapped.mend = nil
+    end },
+    { "yield: a drink that ran out on a floor with no door and a member off the floor", function()
+        local online = require("crew.online")
+        local crew   = bench.crew()
+        local lead   = bench.join(crew, "lead", "warrior4", 10, 10)
+        bench.join(crew, "mend", "poet4", 10, 13)
+        bench.ready(crew)
+        bench.equal(online.yield(crew, lead), nil, "nothing to yield for")
+        lead.short = true
+        bench.equal(online.yield(crew, lead), "SUPPLY", "drink ran out")
+        lead.short  = false
+        crew.absent = 1
+        bench.equal(online.yield(crew, lead), "APART", "member off the floor")
+        crew.absent = 0
+        bench.equal(online.yield(crew, lead), nil, "everyone back")
+    end },
+    { "lead walks to the mob and the healer wards it", function()
+        local online               = require("crew.online")
+        local brain, bot, sent, at = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
+        local done, why            = online.run(brain, bot("lead"))
+        assert(done == true and why == "INTERRUPTED", tostring(why))
+        assert(sent.steps > 0 and at.lead.y < 20, "lead did not approach")
+        sent.sleeps = 0
+        online.run(brain, bot("mend"))
+        assert((sent.casts["보호"] or 0) + (sent.casts["무장"] or 0) > 0, "healer cast no ward")
+    end },
+    { "a healer heals its partner that cannot stand two blows", function()
+        local online               = require("crew.online")
+        local timers               = { names = { "보호", "무장" }, left = { ["보호"] = 60000, ["무장"] = 60000 } }
+        local brain, bot, sent, at = world({ { oid = 1, id = 1143, x = 9, y = 19, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } }, timers)
+        at.mend.hp                 = 1000
+        online.run(brain, bot("more"))
+        bench.equal(sent.aimed["봉황의기원"], at.mend.oid, "heal target")
+    end },
+    { "hp a partner spent on itself is read from what it posts, not from its stale bar", function()
+        local online               = require("crew.online")
+        local timers               = { names = { "보호", "무장" }, left = { ["보호"] = 60000, ["무장"] = 60000 } }
+        local brain, bot, sent, at = world({ { oid = 1, id = 1143, x = 9, y = 19, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } }, timers)
+        at.mend.shown              = at.mend.max_hp
+        at.mend.hp                 = 1000
+        online.run(brain, bot("more"))
+        bench.equal(sent.aimed["봉황의기원"], at.mend.oid, "heal target")
+    end },
+    { "a crew that owns its map roams it with no mob in sight", function()
+        local online               = require("crew.online")
+        local brain, bot, sent, at = world({}, nil, "always")
+        local lead                 = bot("lead")
+        online.floors.lead         = nil
+        assert(online.ready(brain, lead) == true, "not ready")
+        assert(sent.posts > 0, "did not announce itself")
+        local x, y = at.lead.x, at.lead.y
+        online.run(brain, lead)
+        assert(sent.steps > 0 and (at.lead.x ~= x or at.lead.y ~= y), "lead did not roam")
+    end },
+    { "a healer with nothing to do rests until something changes", function()
+        local online               = require("crew.online")
+        local timers               = { names = { "보호", "무장" }, left = { ["보호"] = 60000, ["무장"] = 60000 } }
+        local brain, bot, sent, at = world({}, timers, "always")
+        local mend                 = bot("mend")
+        assert(online.ready(brain, mend) == true, "not ready")
+        local done, why = online.run(brain, mend)
+        assert(done == true and why == "REST", tostring(why))
+        bench.equal(sent.sleeps, 0, "sleeps")
+        bench.equal(online.ready(brain, mend), false, "ready with nothing changed")
+        bench.equal(online.pause("mend"), 0, "pause")
+        at.lead.y = at.lead.y - 1
+        bench.equal(online.ready(brain, mend), true, "ready after the lead moved")
+        bench.equal(online.pause("mend"), online.wait, "pause after the change")
+    end },
+    { "a big heal still cooling is not cast again", function()
+        local online               = require("crew.online")
+        local timers               = { names = { "보호", "무장", "백호의희원" }, left = { ["보호"] = 60000, ["무장"] = 60000, ["백호의희원"] = 30000 } }
+        local brain, bot, sent, at = world({ { oid = 1, id = 1143, x = 9, y = 19, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } }, timers)
+        at.lead.hp                 = at.lead.max_hp // 10
+        online.run(brain, bot("mend"))
+        assert((sent.casts["백호의희원"] or 0) == 0, "cast the cooling big heal")
+        assert((sent.casts["봉황의기원"] or 0) > 0, "did not heal the lead")
+    end },
+    { "with a floor onward and nothing in sight the striker steps through the door and records the floor it left", function()
+        local online, brain, member, kept, maps = storied()
+        local lead                              = member("lead")
+        assert(online.ready(brain, lead) == true, "not ready")
+        local _, why = online.run(brain, lead)
+        bench.equal(why, "MOVED", "leave")
+        bench.equal(maps.lead, 7, "map")
+        bench.equal(kept.lead.leg.map, 7, "leg map")
+        assert(kept.lead.leg.left[1494] ~= nil, "floor left not recorded")
+        online.fields[1494], online.plans.lead, online.floors.lead = nil, nil, nil
+    end },
+    { "a healer does not step through before its striker", function()
+        local online, brain, member, _, maps = storied()
+        local mend                           = member("mend")
+        assert(online.ready(brain, mend) == true, "not ready")
+        online.run(brain, mend)
+        bench.equal(maps.mend, nil, "map")
+        online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
+    end },
+    { "a healer whose striker is on the next floor stays in the crew and goes after it", function()
+        local online, brain, member, kept, maps = storied({ "lead" })
+        local mend                              = member("mend")
+        assert(online.ready(brain, mend) == true, "not ready")
+        local _, why = online.run(brain, mend)
+        bench.equal(why, "MOVED", "leave")
+        bench.equal(maps.mend, 7, "map")
+        bench.equal(kept.mend.leg.map, 7, "leg map")
+        online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
+    end },
+    { "at the gate the striker steps into the first floor once the crew is gathered, with no leg noted", function()
+        local online, brain, member, kept, maps = storied(nil, { 7 })
+        local lead                              = member("lead")
+        online.floors.lead, online.gates.lead   = { [7] = true }, 1494
+        assert(online.ready(brain, lead) == true, "not ready")
+        local _, why = online.run(brain, lead)
+        bench.equal(why, "MOVED", "leave")
+        bench.equal(maps.lead, 7, "map")
+        bench.equal((kept.lead or {}).leg, nil, "no leg")
+        bench.equal(online.gates.lead, 1494, "gate kept for those still outside")
+        online.fields[1494], online.plans.lead, online.floors.lead, online.gates.lead = nil, nil, nil, nil
+    end },
+    { "at the gate a healer does not go in before its striker", function()
+        local online, brain, member, _, maps  = storied(nil, { 7 })
+        local mend                            = member("mend")
+        online.floors.mend, online.gates.mend = { [7] = true }, 1494
+        assert(online.ready(brain, mend) == true, "not ready")
+        online.run(brain, mend)
+        bench.equal(maps.mend, nil, "map")
+        online.fields[1494], online.plans.mend, online.floors.mend, online.gates.mend = nil, nil, nil, nil
+    end },
+    { "at the gate a healer follows its striker in once it is on the first floor", function()
+        local online, brain, member, _, maps  = storied({ "lead" }, { 7 })
+        local mend                            = member("mend")
+        online.floors.mend, online.gates.mend = { [7] = true }, 1494
+        assert(online.ready(brain, mend) == true, "not ready")
+        local _, why = online.run(brain, mend)
+        bench.equal(why, "MOVED", "leave")
+        bench.equal(maps.mend, 7, "map")
+        online.fields[1494], online.plans.mend, online.floors.mend, online.gates.mend = nil, nil, nil, nil
+    end },
+    { "a striker that went in first keeps its crew while the others are still at the gate", function()
+        local online, brain, member = storied({ "lead" }, { 7 })
+        local lead                  = member("lead")
+        online.floors.lead          = { [7] = true }
+        online.fields[7]            = nil
+        bench.equal(online.ready(brain, lead), false, "without the gate the crew is apart")
+        online.floors.lead, online.gates.lead = { [7] = true }, 1494
+        bench.equal(online.ready(brain, lead), true, "with the gate")
+        online.fields[1494], online.fields[7], online.plans.lead, online.floors.lead, online.gates.lead = nil, nil, nil, nil, nil
+    end },
+    { "a map that is not the gate is not taken outside the ground", function()
+        local online, brain, member = storied(nil, { 7 })
+        local lead                  = member("lead")
+        online.floors.lead          = { [7] = true }
+        bench.equal(online.ready(brain, lead), false, "ready")
+        bench.equal(online.gate(brain, lead, nil), 1494, "gate by its door")
+        bench.equal(online.gate(brain, lead, { 3 }), nil, "heading elsewhere")
+        online.fields[1494], online.plans.lead, online.floors.lead = nil, nil, nil
+    end },
+    { "a member whose drink ran out walks out with the crew and tells the old brain it is servicing", function()
+        local online, brain, member, kept, maps = storied(nil, { 1494 })
+        local lead                              = member("lead")
+        local stock                             = 1
+        function lead:item_count(item)
+            return item == "동동주" and stock or 0
+        end
+        local observe = brain.observe
+        function brain:observe(who)
+            local seen = observe(self, who)
+            seen.money = 1000
+            return seen
+        end
+        assert(online.ready(brain, lead) == true, "not ready")
+        stock        = 0
+        local _, why = online.run(brain, lead)
+        bench.equal(why, "MOVED", "leave")
+        bench.equal(maps.lead, 7, "map")
+        bench.equal(kept.lead.servicing.leave, true, "servicing")
+        bench.equal(kept.lead.leg, nil, "no leg")
+        online.fields[1494], online.plans.lead, online.floors.lead, online.carried.lead = nil, nil, nil, nil
+    end },
+}

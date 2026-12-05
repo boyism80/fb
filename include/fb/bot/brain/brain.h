@@ -54,26 +54,6 @@ public:
         TASK     = 0,
         CONTINUE = 1,
         HOLD     = 2,
-        MOVE     = 3,
-        ATTACK   = 4,
-        TALK     = 5,
-        READ     = 6,
-        USE      = 7,
-        PICK     = 8,
-        EQUIP    = 9,
-        WAIT     = 10,
-        FORGET   = 11,
-        CAST     = 12,
-        SAY      = 13,
-        INVITE   = 14,
-        LEAVE    = 15,
-    };
-
-    enum class MANEUVER : uint8_t
-    {
-        SWING = 0,
-        CAST  = 1,
-        USE   = 2,
     };
 
     enum class ROLE : uint8_t
@@ -100,9 +80,7 @@ public:
         uint8_t                   step = 0;
         std::string               reason;
         ACTION                    kind = ACTION::TASK;
-        fb::lua::value            action;
         std::chrono::milliseconds revisit{0};
-        std::string               awaits;
     };
 
     struct transition
@@ -179,32 +157,6 @@ public:
         fb::lua::value profile;
     };
 
-    struct planned
-    {
-        std::string    key;
-        uint64_t       version = 0;
-        fb::lua::value value;
-    };
-
-    struct planning
-    {
-        std::string    key;
-        fb::lua::value request;
-    };
-
-    struct maneuver
-    {
-        MANEUVER                       kind = MANEUVER::SWING;
-        uint8_t                        slot = 0;
-        bool                           self = false;
-        int32_t                        cost = -1;
-        std::string                    item;
-        std::chrono::milliseconds      pace  = std::chrono::milliseconds{0};
-        uint16_t                       steps = 0;
-        std::optional<uint16_t>        leeway;
-        std::optional<atlas::position> via;
-    };
-
     struct answer
     {
         uint16_t    index = 0;
@@ -270,7 +222,6 @@ public:
         std::string                                     jumped;
         std::mt19937                                    random;
         std::string                                     performing;
-        ACTION                                          acting = ACTION::TASK;
         std::vector<std::pair<std::string, uint32_t>>   missed;
         bool                                            interrupted = false;
         bool                                            alarming    = false;
@@ -278,8 +229,6 @@ public:
         struct concern                                  concern;
         std::unordered_set<uint32_t>                    noticed;
         std::unordered_map<std::string, record>         records;
-        std::chrono::milliseconds                       waited{0};
-        std::chrono::milliseconds                       budget{0};
         std::vector<std::string>                        activities;
         std::optional<clock::time_point>                casted;
         std::optional<clock::time_point>                swung;
@@ -287,56 +236,73 @@ public:
     };
 
 private:
-    std::unordered_map<fb::thread*, std::unique_ptr<fb::lua::root>>                                    _scripts;
-    mutable std::mutex                                                                                 _mutex;
-    std::unordered_map<uint32_t, mind>                                                                 _minds;
-    std::unordered_map<std::string, mind>                                                              _archive;
-    uint64_t                                                                                           _sessions = 0;
-    const bool                                                                                         _recording;
-    std::unordered_map<uint64_t, std::shared_ptr<async::task_completion_source<bool>>>                 _loops;
-    boost::asio::thread_pool                                                                           _workers{std::max(1u, std::thread::hardware_concurrency())};
-    mutable std::mutex                                                                                 _plan_mutex;
-    std::unordered_map<std::string, planning>                                                          _requests;
-    std::deque<std::string>                                                                            _queued;
-    bool                                                                                               _planning = false;
-    std::string                                                                                        _computing;
-    uint64_t                                                                                           _versions = 0;
-    std::unordered_map<std::string, planned>                                                           _plans;
-    std::unordered_map<std::string, std::vector<std::shared_ptr<async::task_completion_source<bool>>>> _awaiting;
-    std::unique_ptr<fb::thread>                                                                        _planner;
-    std::unique_ptr<fb::lua::root>                                                                     _planner_lua;
-    inline static std::mutex                                                                           _ledger_mutex;
-    inline static std::unordered_map<std::string, std::string>                                         _ledger;
-    inline static std::unordered_map<std::string, std::pair<uint16_t, double>>                         _occupancy;
-    inline static std::unordered_map<uint16_t, std::unordered_map<std::string, double>>                _occupants;
-    inline static std::unordered_map<uint32_t, std::unordered_map<uint16_t, double>>                   _foreign_occupants;
-    inline static std::unordered_map<std::string, listing>                                             _roster;
-    inline static std::unordered_map<std::string, direction>                                           _directions;
-    inline static std::unordered_map<std::string, presence>                                            _presences;
-    inline static std::function<void(const Json::Value&)>                                              _publish;
+    std::unordered_map<fb::thread*, std::unique_ptr<fb::lua::root>>                     _scripts;
+    mutable std::mutex                                                                  _mutex;
+    std::unordered_map<uint32_t, mind>                                                  _minds;
+    std::unordered_map<std::string, mind>                                               _archive;
+    uint64_t                                                                            _sessions = 0;
+    const bool                                                                          _recording;
+    std::unordered_map<uint64_t, std::shared_ptr<async::task_completion_source<bool>>>  _loops;
+    boost::asio::thread_pool                                                            _workers{std::max(1u, std::thread::hardware_concurrency())};
+    inline static std::mutex                                                            _ledger_mutex;
+    inline static std::unordered_map<std::string, std::pair<uint16_t, double>>          _occupancy;
+    inline static std::unordered_map<uint16_t, std::unordered_map<std::string, double>> _occupants;
+    inline static std::unordered_map<uint32_t, std::unordered_map<uint16_t, double>>    _foreign_occupants;
+    inline static std::unordered_map<std::string, listing>                              _roster;
+    inline static std::unordered_map<std::string, direction>                            _directions;
+    inline static std::unordered_map<std::string, presence>                             _presences;
+    inline static std::function<void(const Json::Value&)>                               _publish;
 
 public:
     explicit brain(bool recording = true);
-    ~brain();
 
-    // clang-format off
-    void               attach(game_bot& bot, const profile& profile);
-    void               persona(uint32_t bot, const std::unordered_map<std::string, double>& values);
-    void               detach(game_bot& bot);
-    void               transfer(game_bot& from, game_bot& to);
-    async::task<void>  stop(game_bot& bot);
-    bool               active(uint32_t bot) const;
-    void               release();
-    async::task<event> walk(std::shared_ptr<game_bot> bot, const destination& destination, const detour& detour);
-    async::task<event> engage(std::shared_ptr<game_bot> bot, uint32_t oid, const maneuver& maneuver);
-    async::task<bool>  synced(std::shared_ptr<game_bot> bot);
-    async::task<event> talk(std::shared_ptr<game_bot> bot, std::shared_ptr<fb::protocol::header> opening, std::vector<answer> answers);
-    void               act(uint32_t bot, std::string_view activity);
-    void               casting(uint32_t bot);
-    void               swinging(uint32_t bot);
-    void               close(game_bot& bot);
-    bool               talking(const game_bot& bot) const;
-    // clang-format on
+    void                                                 attach(game_bot& bot, const profile& profile);
+    void                                                 detach(game_bot& bot);
+    void                                                 transfer(game_bot& from, game_bot& to);
+    async::task<void>                                    stop(game_bot& bot);
+    bool                                                 active(uint32_t bot) const;
+    void                                                 release();
+    async::task<event>                                   walk(std::shared_ptr<game_bot> bot, const destination& destination, const detour& detour);
+    async::task<bool>                                    synced(std::shared_ptr<game_bot> bot);
+    async::task<event>                                   talk(std::shared_ptr<game_bot> bot, std::shared_ptr<fb::protocol::header> opening, std::vector<answer> answers);
+    void                                                 act(uint32_t bot, std::string_view activity);
+    void                                                 casting(uint32_t bot);
+    void                                                 swinging(uint32_t bot);
+    void                                                 close(game_bot& bot);
+    bool                                                 talking(const game_bot& bot) const;
+    void                                                 die(const game_bot& bot);
+    void                                                 bury(game_bot& bot, const std::string& task);
+    void                                                 tally(uint32_t bot, bool succeeded);
+    void                                                 notice(game_bot& bot, std::string_view kind, uint32_t oid);
+    void                                                 watch(uint32_t bot, const concern& value);
+    void                                                 jumping(uint32_t bot, const std::string& means);
+    static void                                          occupy(const std::string& name, uint16_t map, double rate);
+    static void                                          vacate(const std::string& name);
+    static std::unordered_map<uint16_t, double>          demands(const std::unordered_set<std::string>& except);
+    static std::unordered_map<uint16_t, double>          occupied();
+    static void                                          occupied_elsewhere(uint32_t source, std::unordered_map<uint16_t, double> maps);
+    static void                                          post(const std::string& name, uint16_t map, fb::lua::value profile);
+    static std::vector<std::pair<std::string, listing>>  roster(const std::string& except);
+    static std::vector<std::pair<std::string, listing>>  roster(const std::vector<std::string>& names);
+    static void                                          direct(const std::string& name, std::optional<direction> moves, bool told = false);
+    static std::optional<direction>                      directed(const std::string& name);
+    static void                                          present(const std::string& name, std::optional<presence> at, bool told = false);
+    static std::vector<std::pair<std::string, presence>> presences(const std::string& except);
+    static void                                          publish(std::function<void(const Json::Value&)> send);
+    static void                                          hear(const Json::Value& message);
+    void                                                 measure(uint32_t bot, const std::string& action, std::chrono::milliseconds elapsed);
+    void                                                 remember(uint32_t bot, const std::string& key, const std::optional<fb::lua::value>& value);
+    std::optional<fb::lua::value>                        recall(uint32_t bot, const std::string& key) const;
+    static snapshot                                      observe(const game_bot& bot);
+    static const char*                                   name(STATE value);
+    static const char*                                   name(ROLE value);
+    static const char*                                   name(ACTION value);
+    static void                                          bind(lua_State* L);
+    static double                                        seconds(time_point value);
+    static std::string                                   module(std::string_view task);
+    static std::optional<STATE>                          parse(std::string_view value);
+    static std::optional<game_bot::sight::entry>         npc(const game_bot& bot, std::string_view name);
+
     template <typename Fn>
     auto read(uint32_t bot, Fn&& fn) const -> std::optional<std::invoke_result_t<Fn, const mind&>>
     {
@@ -347,6 +313,7 @@ public:
 
         return fn(found->second);
     }
+
     template <typename T>
     async::task<T> offload(std::function<T()> fn)
     {
@@ -363,51 +330,6 @@ public:
         });
         co_return co_await promise->task();
     }
-    void                                                 die(const game_bot& bot);
-    void                                                 bury(game_bot& bot, const std::string& task);
-    void                                                 tally(uint32_t bot, bool succeeded);
-    void                                                 expect(uint32_t bot, std::chrono::milliseconds duration);
-    bool                                                 stalled(uint32_t bot) const;
-    void                                                 progress(uint32_t bot);
-    void                                                 wait(uint32_t bot, std::chrono::milliseconds duration);
-    void                                                 notice(game_bot& bot, std::string_view kind, uint32_t oid);
-    void                                                 watch(uint32_t bot, const concern& value);
-    void                                                 jumping(uint32_t bot, const std::string& means);
-    std::optional<std::string>                           pick(uint32_t bot, const std::vector<std::pair<std::string, double>>& weights);
-    static void                                          reserve(const std::string& name, const std::string& value);
-    static void                                          release(const std::string& name);
-    static void                                          occupy(const std::string& name, uint16_t map, double rate);
-    static void                                          vacate(const std::string& name);
-    static double                                        demand(uint16_t map, const std::unordered_set<std::string>& except);
-    static std::unordered_map<uint16_t, double>          demands(const std::unordered_set<std::string>& except);
-    static std::unordered_map<uint16_t, double>          occupied();
-    static void                                          occupied_elsewhere(uint32_t source, std::unordered_map<uint16_t, double> maps);
-    static void                                          post(const std::string& name, uint16_t map, fb::lua::value profile);
-    static std::vector<std::pair<std::string, listing>>  roster(const std::string& except);
-    static void                                          direct(const std::string& name, std::optional<direction> moves, bool told = false);
-    static std::optional<direction>                      directed(const std::string& name);
-    static void                                          present(const std::string& name, std::optional<presence> at, bool told = false);
-    static std::vector<std::pair<std::string, presence>> presences(const std::string& except);
-    static void                                          publish(std::function<void(const Json::Value&)> send);
-    static void                                          hear(const Json::Value& message);
-    static std::unordered_map<std::string, uint32_t>     reservations(const std::string& except);
-    void                                                 plan(game_bot& bot, const std::string& key, fb::lua::value request);
-    std::optional<planned>                               plan_of(const std::string& name, uint64_t known) const;
-    async::task<bool>                                    await_plan(std::shared_ptr<game_bot> bot, std::string key);
-    async::task<bool>                                    await_change(std::shared_ptr<game_bot> bot, std::string key);
-    void                                                 measure(uint32_t bot, const std::string& action, std::chrono::milliseconds elapsed);
-    void                                                 remember(uint32_t bot, const std::string& key, const std::optional<fb::lua::value>& value);
-    std::optional<fb::lua::value>                        recall(uint32_t bot, const std::string& key) const;
-    static snapshot                                      observe(const game_bot& bot);
-    static const char*                                   name(STATE value);
-    static const char*                                   name(ROLE value);
-    static const char*                                   name(ACTION value);
-    static const char*                                   name(MANEUVER value);
-    static void                                          bind(lua_State* L);
-    static double                                        seconds(time_point value);
-    static std::string                                   module(std::string_view task);
-    static std::optional<STATE>                          parse(std::string_view value);
-    static std::optional<game_bot::sight::entry>         npc(const game_bot& bot, std::string_view name);
 
 private:
     void                                 start(const std::shared_ptr<game_bot>& bot, uint64_t session);
@@ -417,7 +339,6 @@ private:
     async::task<outcome>                 perform(std::shared_ptr<game_bot> bot, const decision& decision);
     void                                 settle(const game_bot& bot, const std::string& task, const outcome& result, std::chrono::milliseconds elapsed);
     async::task<void>                    alarm(std::shared_ptr<game_bot> bot, std::string task, std::string kind);
-    async::task<void>                    plan_queued(fb::async_executor& executor);
     fb::lua::root&                       scripts(game_bot& bot);
     static void                          prepare(fb::lua::root& lua);
     bool                                 update(uint32_t bot, uint64_t session, const std::optional<decision>& next);

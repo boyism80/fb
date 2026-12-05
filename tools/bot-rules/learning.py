@@ -6,7 +6,7 @@ from lua import lua_key, lua_value
 
 ROOT = Path(__file__).resolve().parents[2]
 SPELLS = ROOT / 'server' / 'bot' / 'config' / 'load-spells.json'
-BRAIN = ROOT / 'scripts' / 'brain' / 'data' / 'learning.lua'
+BRAIN = ROOT / 'scripts' / 'crew' / 'data' / 'learning.lua'
 
 
 def main():

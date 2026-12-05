@@ -1,0 +1,108 @@
+local magic = require("crew.data.spells")
+
+local M = {}
+
+M.posted = {}
+
+local NONE = {}
+
+function M.prowess(seen)
+    local result = { phydef = seen.phydef or 0, hit = seen.hit or 0, dam = seen.dam or 0 }
+    local told   = {}
+    local held   = {}
+    for _, name in ipairs(seen.prowess_buffs or seen.buffs or NONE) do
+        told[name] = true
+    end
+    for _, name in ipairs(seen.buffs or NONE) do
+        held[name] = true
+    end
+    local function shift(name, sign)
+        local stats   = (magic.spells[name] or NONE).stats or NONE
+        result.phydef = result.phydef + sign * (stats.buff_phydef or 0)
+        result.hit    = result.hit + sign * (stats.buff_hit or 0)
+        result.dam    = result.dam + sign * (stats.buff_dam or 0)
+    end
+    for name in pairs(held) do
+        if told[name] == nil then
+            shift(name, 1)
+        end
+    end
+    for name in pairs(told) do
+        if held[name] == nil then
+            shift(name, -1)
+        end
+    end
+    return result
+end
+
+function M.worn(seen)
+    local mine = {}
+    for _, learned in ipairs(seen.spells or NONE) do
+        local data         = magic.spells[learned.name]
+        mine[learned.name] = data == nil or data.role == "BUFF"
+    end
+    local result = {}
+    local listed = {}
+    for _, name in ipairs(seen.buffs or NONE) do
+        if mine[name] ~= false then
+            table.insert(result, name)
+            listed[name] = true
+        end
+    end
+    for name, left in pairs(seen.buff_left or NONE) do
+        local data  = magic.spells[name]
+        local delay = mine[name] ~= nil and data ~= nil and data.delay ~= nil
+        if left > 0 and listed[name] == nil and mine[name] ~= false and delay == false then
+            table.insert(result, name)
+        end
+    end
+    table.sort(result)
+    return result
+end
+
+function M.build(seen, name, int, place, gear, grouped, memory)
+    local stats = M.prowess(seen)
+    return {
+        self      = {
+            name     = name,
+            level    = seen.level,
+            class    = seen.class,
+            int      = int,
+            ghost    = seen.ghost,
+            hp       = seen.hp,
+            max_hp   = seen.max_hp,
+            mp       = seen.mp,
+            max_mp   = seen.max_mp,
+            money    = seen.money,
+            phydef   = stats.phydef,
+            dam      = stats.dam,
+            hit      = stats.hit,
+            grouping = seen.grouping,
+        },
+        spells    = seen.spells,
+        buffs     = M.worn(seen),
+        buff_left = grouped and seen.buff_left or nil,
+        gear      = gear,
+        bag       = { used = seen.bag, capacity = seen.capacity },
+        world     = place,
+        now       = seen.now,
+        grouped   = grouped,
+        servicing = memory.servicing,
+        wares     = memory.wares,
+        haul      = memory.haul,
+        course    = memory.course,
+        balk      = memory.balk,
+        looted    = memory.looted or 0,
+    }
+end
+
+function M.share(brain, bot, key, value)
+    brain:remember(bot, key, value)
+    local last = M.posted[bot:name()]
+    if last ~= nil then
+        last[key] = value
+        brain:post(bot, last)
+    end
+end
+
+return M

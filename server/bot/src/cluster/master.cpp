@@ -767,7 +767,7 @@ Json::Value master::start(const Json::Value& body)
 
     auto asked     = body["kind"].asString();
     auto run       = run_state{};
-    run.kind       = asked == "sim" ? "integration" : asked;
+    run.kind       = asked;
     run.id         = std::format("{}-{}", master::now("{:%Y%m%d-%H%M%S}"), asked);
     run.directory  = std::filesystem::absolute(std::filesystem::path{"logs/runs"} / run.id).generic_string();
     run.params     = body["params"];
@@ -777,30 +777,6 @@ Json::Value master::start(const Json::Value& body)
     run.target     = body["target"].asString();
 
     auto names = body["suites"];
-    if (asked == "sim")
-    {
-        auto seats = uint32_t{0};
-        for (auto& [_, agent] : this->_agents)
-        {
-            if (agent.link != nullptr)
-                seats += agent.seats;
-        }
-
-        auto lanes = run.params["sim"].get("lanes", seats).asUInt();
-        names      = Json::Value{Json::arrayValue};
-        for (auto lane = uint32_t{1}; lane <= lanes; lane++)
-        {
-            auto name  = std::format(LANE_SUITE, lane);
-            auto known = std::any_of(this->_catalog.begin(), this->_catalog.end(), [&name](const auto& suite) {
-                return suite.name == name;
-            });
-            if (known)
-                names.append(name);
-        }
-        run.params["sim"]["lanes"] = names.size();
-        names.append(REPORT_SUITE);
-    }
-
     if (run.kind == "integration")
     {
         run.retry = body.get("retry", 1).asUInt();
@@ -876,14 +852,7 @@ void master::stop()
     if (this->_run.has_value() == false || this->_run->state != "running")
         return;
 
-    auto& run  = this->_run.value();
-    auto  halt = std::filesystem::path{run.directory} / "stop";
-    if (run.params.isMember("sim") && std::filesystem::exists(halt) == false)
-    {
-        std::ofstream{halt};
-        return;
-    }
-
+    auto& run = this->_run.value();
     run.state = "stopping";
     for (auto& suite : run.suites)
     {

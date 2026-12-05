@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / 'server' / 'game' / 'scripts'
 ITEM_JSON = ROOT / 'server' / 'game' / 'json' / 'item.json'
 OUTPUT = ROOT / 'server' / 'bot' / 'config' / 'load-items.json'
-BRAIN = ROOT / 'scripts' / 'brain' / 'data' / 'items.lua'
+BRAIN = ROOT / 'scripts' / 'crew' / 'data' / 'items.lua'
 RECOVERY = ('hp', 'mp', 'hp_ratio', 'mp_ratio', 'hp_full', 'mp_full')
 
 ACTIVATED = re.compile(r"^(\s*)on_activated\s*=\s*function\(.*?\)\n(.*?)^\1end,?\s*$", re.M | re.S)

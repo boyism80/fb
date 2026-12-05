@@ -1,0 +1,113 @@
+local combat = require("crew.data.combat")
+local magic  = require("crew.data.spells")
+local growth = require("crew.data.growth")
+
+local M = {}
+
+local NONE = {}
+
+function M.warding(name)
+    local spell = magic.spells[name]
+    local boost = spell ~= nil and spell.boost or NONE
+    return spell ~= nil and spell.role == "BUFF" and spell.self == false and spell.others == true and spell.delay == nil and
+        ((boost.damage_derate or 0) > 0 or (boost.buff_phydef or 0) > 0)
+end
+
+function M.wards(members)
+    local found = {}
+    for _, member in ipairs(members) do
+        if member.self.ghost ~= true then
+            for _, learned in ipairs(member.spells or NONE) do
+                if M.warding(learned.name) then
+                    found[learned.name] = true
+                end
+            end
+        end
+    end
+    return found
+end
+
+function M.defence(member, wards)
+    local phydef = member.self.phydef or 0
+    for _, name in ipairs(member.buffs or NONE) do
+        local spell = magic.spells[name]
+        local stats = spell ~= nil and spell.delay == nil and spell.stats or NONE
+        phydef      = phydef - (stats.buff_phydef or 0)
+    end
+    for name in pairs(wards) do
+        phydef = phydef + ((magic.spells[name].stats or NONE).buff_phydef or 0)
+    end
+    return phydef
+end
+
+function M.accuracy(hit)
+    local rate = combat.hit.min + math.floor((hit - combat.hit.floor) * (combat.hit.max - combat.hit.min) / (combat.hit.front - combat.hit.floor))
+    if hit >= combat.hit.front then
+        rate = combat.hit.max
+    elseif hit <= combat.hit.floor then
+        rate = combat.hit.min
+    end
+    return rate / 100.0
+end
+
+function M.swing(member, weapon)
+    local active = {}
+    for _, name in ipairs(member.buffs or NONE) do
+        active[name] = true
+    end
+    local echoes = {}
+    for _, name in ipairs(magic.echoes or NONE) do
+        echoes[name] = true
+    end
+    local rate, hit, dam, enchant, echo = 0, 0, 0, 0, 1
+    for _, learned in ipairs(member.spells or NONE) do
+        local spell = magic.spells[learned.name]
+        local boost = spell ~= nil and spell.boost or NONE
+        local stats = active[learned.name] and NONE or boost
+        if spell ~= nil and spell.role == "BUFF" and spell.self ~= false then
+            rate = math.max(rate, (boost.damage_rate or 0) / 1000)
+            hit  = hit + (stats.buff_hit or 0)
+            dam  = dam + (stats.buff_dam or 0)
+            echo = echo + (echoes[learned.name] and 1 or 0)
+        elseif spell ~= nil and spell.role == "ENCHANT" then
+            enchant = math.max(enchant, spell.damage or 0)
+        end
+    end
+    for name in pairs(active) do
+        local spell = magic.spells[name]
+        if spell ~= nil and spell.role == "AURA" then
+            rate = rate + ((spell.boost or NONE).damage_rate or 0) / 1000
+        end
+    end
+    local range = weapon ~= nil and weapon.small or combat.bare
+    local base  = (math.max(1, range.min) + math.max(range.min, range.max)) / 2.0 + (weapon ~= nil and weapon.small ~= nil and enchant or 0)
+    local crit  = 1.0 + combat.critical.chance * (combat.critical.factor - 1)
+    return M.accuracy((member.self.hit or 0) + hit) * base * (1.0 + rate + ((member.self.dam or 0) + dam) * combat.dam) * crit * echo
+end
+
+function M.cap(member)
+    local levels = growth[member.self.class]
+    local now    = levels ~= nil and levels[member.self.level] or nil
+    if now == nil or levels[member.self.level + 1] == nil then
+        return math.huge
+    end
+    return ((levels[member.self.level + 1].exp - now.exp) / 100.0 * combat.exp_limit + 1) // 1
+end
+
+function M.of(member, wards, weapon, armed)
+    local known = {}
+    for _, learned in ipairs(member.spells or NONE) do
+        known[learned.name] = learned.slot
+    end
+    return {
+        max_hp = member.self.max_hp or 0,
+        max_mp = member.self.max_mp or 0,
+        phydef = M.defence(member, wards),
+        spells = known,
+        swing  = armed and M.swing(member, weapon) or 0,
+        cap    = M.cap(member),
+        int    = member.self.int or 0,
+    }
+end
+
+return M

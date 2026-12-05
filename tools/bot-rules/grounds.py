@@ -9,7 +9,7 @@ from lua import lua_value
 ROOT = Path(__file__).resolve().parents[2]
 JSON = ROOT / 'server' / 'game' / 'json'
 MAPS = ROOT / 'server' / 'game' / 'maps'
-OUTPUT = ROOT / 'scripts' / 'brain' / 'data' / 'hunting.lua'
+OUTPUT = ROOT / 'scripts' / 'crew' / 'data' / 'hunting.lua'
 HITTING = {'AGGRESSIVE', 'RETALIATE', 'STATIONARY'}
 SERIES = re.compile(r'^(.*?)(\d+)(\D*)$')
 HUNTING_GROUND = 0x10

@@ -1,0 +1,158 @@
+local bench   = require("test.bench")
+local tactics = require("crew.tactics")
+
+local function trio()
+    local crew = bench.crew()
+    local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+    local mend = bench.join(crew, "mend", "poet4", 10, 13)
+    local more = bench.join(crew, "more", "poet4", 12, 13)
+    return crew, lead, mend, more
+end
+
+return {
+    { "a tile no walk joins to a living member is out of the fight", function()
+        local walls = {}
+        for _, at in ipairs({ { 15, 14 }, { 16, 14 }, { 17, 14 }, { 15, 15 }, { 17, 15 }, { 15, 16 }, { 16, 16 }, { 17, 16 } }) do
+            walls[#walls + 1] = at
+        end
+        local crew = bench.crew(21, 21, walls)
+        local lead = bench.join(crew, "lead", "warrior4", 14, 15)
+        bench.equal(tactics.reached(crew, 16, 15), false, "walled in")
+        bench.equal(tactics.reached(crew, 12, 15), true, "open ground")
+        lead.dead = true
+        bench.equal(tactics.reached(crew, 16, 15), true, "nobody left to compare with")
+    end },
+    { "roles come from spells: the striker leads and the healers tend", function()
+        local crew = trio()
+        bench.ready(crew)
+        bench.equal(crew.lead, "lead", "lead")
+        bench.equal(#crew.healers, 2, "healers")
+        bench.equal(crew.orders.lead.hands, "strike", "lead hands")
+        bench.equal(crew.orders.mend.legs, "follow", "healer legs")
+        bench.equal(crew.orders.mend.steady.spell, "봉황의기원", "steady heal")
+        bench.equal(crew.orders.mend.burst.spell, "백호의희원", "big heal")
+        bench.equal(crew.orders.mend.guard.spell, "금강불체", "guard")
+    end },
+    { "of an old strike and the one that replaces it the new one is used", function()
+        local crew, lead = trio()
+        lead.spells["건곤대나이"] = true
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.strike.spell, "백호참", "strike")
+    end },
+    { "armor soaks more as phydef falls", function()
+        assert(tactics.soak(100000, -80) < tactics.soak(100000, -70), "lower phydef must soak more")
+        assert(tactics.soak(100000, 0) > tactics.soak(100000, -70), "no armor must hurt more")
+    end },
+    { "wards on a member lower the blow it expects", function()
+        local crew, lead = trio()
+        bench.mob(crew, 1, 3, 3)
+        bench.ready(crew)
+        local bare = crew.orders.lead.blow
+        lead.buffs["보호"] = crew.now + 100000
+        lead.buffs["무장"] = crew.now + 100000
+        tactics.review(crew)
+        assert(crew.orders.lead.blow < bare * 0.6, string.format("blow %d of %d", crew.orders.lead.blow, bare))
+    end },
+    { "under a healer's aura a blow counts double", function()
+        local crew, lead, mend = trio()
+        mend.spells["파력무참"] = true
+        bench.mob(crew, 1, 11, 10)
+        bench.ready(crew)
+        local bare = crew.orders.lead.blow
+        mend.buffs["파력무참"] = crew.now + 45000
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.blow, 2 * bare, "blow")
+        bench.equal(crew.orders.lead.strike.floor, 8 * bare, "strike floor")
+    end },
+    { "a pressed member near death is the first to heal", function()
+        local crew, lead, mend, more = trio()
+        more.hp = 30000
+        bench.mob(crew, 1, 12, 14)
+        bench.ready(crew)
+        bench.equal(more.pressed, 1, "pressed")
+        assert(more.peril < lead.peril and more.peril < mend.peril, "peril order")
+    end },
+    { "with no one pressed the lead is healed before a healer", function()
+        local crew, lead, mend = trio()
+        bench.ready(crew)
+        assert(lead.peril < mend.peril, "lead first")
+    end },
+    { "a healer nothing hits comes after a lead in danger and before a lead that is not, only under two blows", function()
+        local crew, lead, mend = trio()
+        bench.ready(crew)
+        mend.hp = crew.orders.mend.reserve
+        bench.ready(crew)
+        assert(mend.peril < lead.peril, "healer under two blows after a safe lead")
+        mend.hp = crew.orders.mend.reserve + 1
+        bench.ready(crew)
+        assert(lead.peril < mend.peril, "healer over two blows before the lead")
+    end },
+    { "mana is poured only when the lead cannot pay for its strike", function()
+        local crew, lead = trio()
+        bench.ready(crew)
+        bench.equal(crew.pourer, nil, "pourer with mana")
+        lead.mp = 0
+        tactics.review(crew)
+        assert(crew.pourer == "mend" or crew.pourer == "more", "no pourer")
+    end },
+    { "a healer with a mob beside it and no guard does not pour", function()
+        local crew, lead, mend, more = trio()
+        lead.mp = 0
+        bench.mob(crew, 1, 10, 14)
+        bench.mob(crew, 2, 12, 14)
+        bench.ready(crew)
+        bench.equal(crew.pourer, nil, "pourer")
+        assert(mend.pressed == 1 and more.pressed == 1, "pressed")
+    end },
+    { "the big heal goes to one healer at a time", function()
+        local crew = trio()
+        bench.ready(crew)
+        bench.equal(crew.burst, "mend", "first turn")
+        crew.members.mend.ready["백호의희원"] = crew.now + 5000
+        tactics.review(crew)
+        bench.equal(crew.burst, "more", "next turn")
+    end },
+    { "a fallen striker is raised by the nearest healer with the mana, and nobody retreats", function()
+        local crew, lead = trio()
+        lead.dead        = true
+        bench.ready(crew)
+        bench.equal(crew.rising.lead, "mend", "raiser")
+        bench.equal(crew.raises.mend, "lead", "raises")
+        bench.equal(crew.orders.mend.retreat, false, "retreat")
+    end },
+    { "a fallen healer with its own raise and the mana raises itself", function()
+        local crew, _, mend = trio()
+        mend.dead           = true
+        bench.ready(crew)
+        bench.equal(crew.rising.mend, "mend", "raiser")
+    end },
+    { "a fallen member that left the floor is not raised and breaks the crew", function()
+        local crew, lead = trio()
+        lead.dead, lead.away = true, true
+        bench.ready(crew)
+        bench.equal(crew.rising.lead, nil, "raiser")
+        bench.equal(crew.orders.mend.retreat, true, "retreat")
+    end },
+    { "sustain counts the faces the crew's heals can cover", function()
+        local crew = trio()
+        bench.mob(crew, 1, 3, 3)
+        bench.ready(crew)
+        assert(crew.orders.lead.sustain >= 1, "sustain " .. tostring(crew.orders.lead.sustain))
+        crew.members.mend.dead = true
+        crew.members.more.dead = true
+        tactics.review(crew)
+        bench.equal(crew.orders.lead.sustain, -1, "sustain without healers")
+    end },
+    { "a sweep counts the mobs on its tiles for every tile and facing", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        bench.mob(crew, 1, 11, 10)
+        bench.mob(crew, 2, 12, 9)
+        bench.mob(crew, 3, 12, 11)
+        bench.mob(crew, 4, 10, 9)
+        bench.ready(crew)
+        local angle = tactics.angles(crew, crew.orders.lead.sweeps[2])[lead.y * crew.field.width + lead.x]
+        bench.equal(angle.hits, 3, "hits")
+        bench.equal(angle.face, 2, "face")
+    end },
+}

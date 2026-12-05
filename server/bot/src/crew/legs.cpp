@@ -1,0 +1,240 @@
+#include <algorithm>
+#include <cmath>
+#include <fb/bot/crew/activity.h>
+#include <fb/bot/crew/legs.h>
+#include <limits>
+#include <vector>
+
+using namespace fb::bot::crew;
+
+int legs::builtin_holds(lua_State* L)
+{
+    auto view   = static_cast<danger*>(lua_touserdata(L, 1));
+    auto ground = static_cast<terrain*>(lua_touserdata(L, 2));
+    auto x      = static_cast<int>(lua_tointeger(L, 5));
+    auto y      = static_cast<int>(lua_tointeger(L, 6));
+    auto from   = lua_tonumber(L, 7);
+    auto pace   = lua_tonumber(L, 8);
+    auto margin = lua_tonumber(L, 9);
+    auto depth  = static_cast<int>(lua_tointeger(L, 10));
+    auto whole  = view->whole && lua_isinteger(L, 8) != 0 && lua_isinteger(L, 9) != 0;
+    auto vacant = [L](int key) {
+        lua_rawgeti(L, 3, key);
+        auto free = lua_isnil(L, -1) || lua_rawequal(L, -1, 4) != 0;
+        lua_pop(L, 1);
+        return free;
+    };
+
+    auto here  = view->at(x, y);
+    auto leave = -std::numeric_limits<double>::infinity();
+    auto sides = ground->sides[static_cast<size_t>(y) * ground->width + x];
+    for (auto direction = 0; direction < 4; direction++)
+    {
+        auto tx = x + legs::DX[direction];
+        auto ty = y + legs::DY[direction];
+        if ((sides & legs::SIDES[direction]) != 0 && vacant(ty * ground->width + tx))
+            leave = std::max(leave, view->at(tx, ty) - pace);
+    }
+
+    auto limit = (here < leave ? here : leave) - margin;
+    auto fine  = false;
+    if (limit >= from)
+    {
+        auto side                                               = (depth + 1) * 2 + 1;
+        auto seen                                               = std::vector<uint8_t>(static_cast<size_t>(side) * side, 0);
+        auto xs                                                 = std::vector<int>{x};
+        auto ys                                                 = std::vector<int>{y};
+        auto levels                                             = std::vector<int>{0};
+        auto head                                               = size_t{0};
+        seen[static_cast<size_t>(depth + 1) * side + depth + 1] = 1;
+        while (head < xs.size() && fine == false)
+        {
+            auto cx    = xs[head];
+            auto cy    = ys[head];
+            auto level = levels[head];
+            auto due   = limit + (level + 2) * pace + margin;
+            auto open  = ground->sides[static_cast<size_t>(cy) * ground->width + cx];
+            head++;
+            for (auto direction = 0; direction < 4 && fine == false; direction++)
+            {
+                auto tx   = cx + legs::DX[direction];
+                auto ty   = cy + legs::DY[direction];
+                auto cell = static_cast<size_t>(ty - y + depth + 1) * side + (tx - x + depth + 1);
+                if ((open & legs::SIDES[direction]) == 0 || seen[cell] != 0 || vacant(ty * ground->width + tx) == false)
+                    continue;
+
+                seen[cell] = 1;
+                if (view->at(tx, ty) < due - (level == 0 ? pace : 0))
+                    continue;
+
+                if (level + 1 == depth)
+                {
+                    fine = true;
+                }
+                else
+                {
+                    xs.push_back(tx);
+                    ys.push_back(ty);
+                    levels.push_back(level + 1);
+                }
+            }
+        }
+    }
+
+    lua_pushboolean(L, fine);
+    if (whole && std::isfinite(limit))
+        lua_pushinteger(L, static_cast<lua_Integer>(limit));
+    else
+        lua_pushnumber(L, limit);
+
+    return 2;
+}
+
+int legs::builtin_plan(lua_State* L)
+{
+    auto view    = static_cast<danger*>(lua_touserdata(L, 1));
+    auto ground  = static_cast<terrain*>(lua_touserdata(L, 2));
+    auto x       = static_cast<int>(lua_tointeger(L, 4));
+    auto y       = static_cast<int>(lua_tointeger(L, 5));
+    auto now     = lua_tonumber(L, 6);
+    auto pace    = lua_tonumber(L, 7);
+    auto slack   = lua_tonumber(L, 8);
+    auto limit   = static_cast<int>(lua_tointeger(L, 9));
+    auto brave   = lua_tonumber(L, 10);
+    auto exposed = lua_tonumber(L, 11);
+    auto most    = static_cast<int>(std::floor(brave / exposed));
+    auto cap     = pace * limit;
+    auto fine    = cap * ground->most;
+    auto whole   = lua_isinteger(L, 7) != 0;
+    auto side    = limit * 2 + 1;
+    auto origin  = limit * side + limit;
+    auto cost    = std::vector<int>(static_cast<size_t>(side) * side, -1);
+    auto levels  = std::vector<int>(static_cast<size_t>(side) * side, 0);
+    auto first   = std::vector<int>(static_cast<size_t>(side) * side, 0);
+    auto buckets = std::vector<std::vector<int>>(static_cast<size_t>(std::max(most, 0)) + 1);
+    auto best    = -1;
+    auto top     = 0.0;
+
+    cost[origin] = 0;
+    buckets[0].push_back(origin);
+    for (auto blows = 0; blows <= most; blows++)
+    {
+        for (auto head = size_t{0}; head < buckets[blows].size(); head++)
+        {
+            auto cell  = buckets[blows][head];
+            auto level = levels[cell];
+            if (cost[cell] != blows || level >= limit)
+                continue;
+
+            auto cx    = x + cell % side - limit;
+            auto cy    = y + cell / side - limit;
+            auto key   = static_cast<size_t>(cy) * ground->width + cx;
+            auto spare = view->at(cx, cy) - (now + level * pace);
+            auto faces = std::min(static_cast<int>(ground->faces[key]), view->count);
+            auto rest  = spare < cap ? faces * (cap - (spare > 0 ? spare : 0)) / view->period : 0;
+
+            lua_pushvalue(L, 12);
+            lua_pushinteger(L, cx);
+            lua_pushinteger(L, cy);
+            if (whole)
+                lua_pushinteger(L, static_cast<lua_Integer>(fine));
+            else
+                lua_pushnumber(L, fine);
+
+            lua_call(L, 3, 1);
+            auto worth = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+
+            auto score = (spare > cap ? cap : spare) * ground->space[key] - (blows + rest) * fine * exposed - level + worth;
+            if (best < 0 || score > top)
+            {
+                best = cell;
+                top  = score;
+            }
+
+            auto arrive = now + level * pace;
+            auto leave  = arrive + pace + slack;
+            auto open   = ground->sides[key];
+            for (auto direction = 0; direction < 4; direction++)
+            {
+                if ((open & legs::SIDES[direction]) == 0)
+                    continue;
+
+                auto tx = cx + legs::DX[direction];
+                auto ty = cy + legs::DY[direction];
+                lua_rawgeti(L, 3, ty * ground->width + tx);
+                auto taken = lua_isnil(L, -1) == false;
+                lua_pop(L, 1);
+                if (taken)
+                    continue;
+
+                auto to    = cell + legs::DY[direction] * side + legs::DX[direction];
+                auto total = blows + (view->at(tx, ty) < leave ? view->blows(tx, ty, arrive, leave) : 0);
+                if (total > most || (cost[to] >= 0 && total >= cost[to]))
+                    continue;
+
+                cost[to]   = total;
+                levels[to] = level + 1;
+                first[to]  = cell == origin ? direction + 1 : first[cell];
+                buckets[total].push_back(to);
+            }
+        }
+    }
+
+    if (best < 0 || first[best] == 0)
+        lua_pushnil(L);
+    else
+        lua_pushinteger(L, first[best]);
+
+    if (best < 0)
+        lua_pushnil(L);
+    else
+        lua_pushinteger(L, cost[best]);
+
+    return 2;
+}
+
+int engine::builtin_open(lua_State* L)
+{
+    luaL_newmetatable(L, terrain::METATABLE);
+    lua_pushcfunction(L, danger::builtin_terrain_gc);
+    lua_setfield(L, -2, "__gc");
+    lua_pop(L, 1);
+
+    luaL_newmetatable(L, danger::METATABLE);
+    lua_pushcfunction(L, danger::builtin_view_gc);
+    lua_setfield(L, -2, "__gc");
+    lua_pop(L, 1);
+
+    luaL_newmetatable(L, activity::METATABLE);
+    lua_pushcfunction(L, activity::builtin_activity_gc);
+    lua_setfield(L, -2, "__gc");
+    lua_pop(L, 1);
+
+    lua_newtable(L);
+    lua_pushcfunction(L, danger::builtin_terrain);
+    lua_setfield(L, -2, "terrain");
+    lua_pushcfunction(L, danger::builtin_view);
+    lua_setfield(L, -2, "view");
+    lua_pushcfunction(L, danger::builtin_at);
+    lua_setfield(L, -2, "at");
+    lua_pushcfunction(L, danger::builtin_blows);
+    lua_setfield(L, -2, "blows");
+    lua_pushcfunction(L, danger::builtin_threat);
+    lua_setfield(L, -2, "threat");
+    lua_pushcfunction(L, legs::builtin_holds);
+    lua_setfield(L, -2, "holds");
+    lua_pushcfunction(L, legs::builtin_plan);
+    lua_setfield(L, -2, "plan");
+    lua_pushcfunction(L, activity::builtin_activity);
+    lua_setfield(L, -2, "activity");
+    lua_pushcfunction(L, activity::builtin_fact);
+    lua_setfield(L, -2, "fact");
+    lua_pushcfunction(L, activity::builtin_read);
+    lua_setfield(L, -2, "read");
+    lua_pushcfunction(L, activity::builtin_node);
+    lua_setfield(L, -2, "node");
+    lua_pushcfunction(L, activity::builtin_settle);
+    lua_setfield(L, -2, "settle");
+    return 1;
+}

@@ -1,0 +1,609 @@
+local bench = require("test.bench")
+local trip  = require("crew.trip")
+
+log = log or function()
+end
+
+local together = true
+trip.waits.gathered = function()
+    return together
+end
+trip.click = function(oid)
+    return oid
+end
+
+local function town(walks)
+    local sent  = { said = {}, walked = {}, slept = 0 }
+    local bag   = {}
+    local at    = { map = 1, x = 5, y = 5 }
+    local brain = {}
+    function brain:active()
+        return true
+    end
+    function brain:observe()
+        return { spells = {}, max_mp = 1000, money = 500, now = 0, ghost = sent.ghost }
+    end
+    function brain:npc(_, name)
+        return { oid = 77, name = name }
+    end
+    function brain:talk(_, opening, answers)
+        sent.talked = { opening = opening, answers = answers }
+        if sent.deaf ~= true then
+            sent.ghost = false
+        end
+        return "DONE"
+    end
+    function brain:recall()
+        return { at = 7 }
+    end
+    function brain:prey()
+        return {}
+    end
+    function brain:remember()
+    end
+    function brain:inventory()
+        local found = {}
+        for name, count in pairs(bag) do
+            if count > 0 then
+                found[#found + 1] = { name = name, count = count }
+            end
+        end
+        return found
+    end
+    function brain:worn()
+        return sent.worn or {}
+    end
+    function brain:item(name)
+        return (sent.stats or {})[name]
+    end
+    function brain:leaps()
+        return sent.leaps
+    end
+    function brain:route(_, _, detour)
+        sent.shunned = #detour.shunned
+        return sent.cut ~= true and {} or nil
+    end
+    function brain:mobs()
+        return sent.mobs or {}
+    end
+    function brain:directed(name)
+        return (sent.plans or {})[name]
+    end
+    function brain:direct(name, plan)
+        sent.plans       = sent.plans or {}
+        sent.plans[name] = plan
+    end
+    function brain:roster()
+        return sent.roster or {}
+    end
+    function brain:presences()
+        return sent.presences or {}
+    end
+    function brain:ally(_, name)
+        return (sent.allies or {})[name]
+    end
+    function brain:occupied()
+        return sent.occupied or {}
+    end
+    function brain:untangle(_, _, movers, fixed)
+        sent.asked = { movers = movers, fixed = fixed }
+        return sent.paths
+    end
+    function brain:npcs(_, names)
+        local found = {}
+        for _, name in ipairs(names) do
+            if name == "대방성주모" or name == "옥이" or name == "좌성황" then
+                found[#found + 1] = { name = name, map = name == "옥이" and sent.apart or 2, x = 30, y = 30 }
+            end
+        end
+        return found
+    end
+    function brain:walk(_, destination, detour)
+        sent.walked[#sent.walked + 1]   = destination
+        sent.detours                    = sent.detours or {}
+        sent.detours[#sent.detours + 1] = { leap = detour.leap, side = detour.side }
+        local event                     = table.remove(walks, 1)
+        if event.to ~= nil then
+            at.map = event.to
+        end
+        if event.type == "ARRIVED" then
+            at.map     = destination.map or destination.maps[1]
+            at.x, at.y = destination.x or 5, destination.y or 5
+        end
+        return event
+    end
+    local bot = {}
+    function bot:name()
+        return "buyer"
+    end
+    function bot:map()
+        return at.map
+    end
+    function bot:position()
+        return { at.x, at.y }
+    end
+    function bot:item_count(name)
+        return bag[name] or 0
+    end
+    function bot:chat(text)
+        sent.said[#sent.said + 1] = text
+        local name, count         = text:match("^(%S+) (%d+)개 줘$")
+        local sold                = text:match("^(%S+) 다 판다$")
+        if sold ~= nil and sent.refuse ~= true then
+            bag[sold] = 0
+        elseif name ~= nil and sent.refuse ~= true then
+            bag[name] = (bag[name] or 0) + tonumber(count)
+        end
+    end
+    function bot:sleep()
+        sent.slept = sent.slept + 1
+    end
+    return brain, bot, sent, bag
+end
+
+return {
+    { "arrival ends a walk and a hop goes on", function()
+        local detour = trip.detour()
+        bench.equal(trip.react(detour, { type = "ARRIVED" }, true), "arrived", "arrived")
+        bench.equal(trip.react(detour, { type = "HOPPED" }, false), "on", "hopped")
+    end },
+    { "an occupied tile is walked around once, waited for once, and then ends the walk", function()
+        local detour = trip.detour()
+        local event  = { type = "OCCUPIED", map = 1, x = 4, y = 4 }
+        bench.equal(trip.react(detour, event, false), "on", "first")
+        bench.equal(#detour.avoid, 1, "avoided")
+        bench.equal(trip.react(detour, event, false), "wait", "second")
+        bench.equal(#detour.avoid, 0, "cleared")
+        bench.equal(trip.react(detour, event, false), "on", "third")
+        bench.equal(trip.react(detour, event, false), "stop", "fourth")
+    end },
+    { "a tile a mob stood on is given up only while that mob still stands there", function()
+        local detour  = trip.detour()
+        detour.avoid  = { { map = 1, x = 4, y = 4, oid = 7 }, { map = 1, x = 5, y = 4, oid = 8 }, { map = 1, x = 6, y = 4 } }
+        detour.closed = { { map = 1, x = 9, y = 9, oid = 7 } }
+        trip.vacate(detour, { { oid = 7, x = 4, y = 4 }, { oid = 8, x = 5, y = 5 } })
+        bench.equal(#detour.avoid, 2, "the mob that stayed and the tile of no mob")
+        bench.equal(detour.avoid[1].oid, 7, "stayed")
+        bench.equal(#detour.closed, 0, "the gate it left")
+    end },
+    { "an occupant with a way round is walked around, one with none is waited for as long as the detour costs", function()
+        local brain, bot = town({})
+        local routes     = {}
+        local watched    = nil
+        function brain:route(_, _, detour)
+            return table.remove(routes, 1)
+        end
+        function brain:watch(_, oid, wait)
+            watched = { oid = oid, wait = wait }
+            return true
+        end
+        function brain:warp_at()
+            return false
+        end
+        local event  = { type = "OCCUPIED", detail = "CHARACTER", oid = 3, map = 1, x = 4, y = 4, gx = 4, gy = 9 }
+        local detour = trip.detour()
+        routes       = { {} }
+        bench.equal(trip.blocked(brain, bot, { maps = { 2 } }, detour, event), false, "a way round")
+        bench.equal(watched, nil, "not waited for")
+        routes = { nil, { cost = 10 }, { cost = 14 } }
+        bench.equal(trip.blocked(brain, bot, { maps = { 2 } }, detour, event), true, "moved while waited for")
+        bench.equal(watched.oid, 3, "watched")
+        bench.equal(watched.wait, 4 * trip.pace, "the detour's cost")
+    end },
+    { "a character on the warp my walk heads for closes that warp when another leads there, and is waited for when none is left", function()
+        local brain, bot = town({})
+        local routes     = { {} }
+        local watched    = nil
+        function brain:route()
+            return table.remove(routes, 1)
+        end
+        function brain:watch(_, oid, wait)
+            watched = { oid = oid, wait = wait }
+            return true
+        end
+        function brain:warp_at(map, x, y)
+            return map == 1 and x == 4 and y == 9
+        end
+        local event  = { type = "OCCUPIED", detail = "CHARACTER", oid = 3, map = 1, x = 4, y = 9, gx = 4, gy = 9 }
+        local detour = trip.detour()
+        bench.equal(trip.blocked(brain, bot, { maps = { 2 } }, detour, event), true, "turned")
+        bench.equal(#detour.closed, 1, "closed")
+        bench.equal(detour.closed[1].by, 3, "by the character")
+        routes = { { cost = 6 } }
+        bench.equal(trip.outwait(brain, bot, { maps = { 2 } }, detour), true, "it stepped off")
+        bench.equal(watched.oid, 3, "watched")
+        bench.equal(watched.wait, 6 * trip.pace, "as long as the walk through it")
+        bench.equal(#detour.closed, 0, "reopened")
+    end },
+    { "a walk stopped at a crewmate with no way round ends for the plan that moves them both", function()
+        local brain, bot, sent = town({ { type = "OCCUPIED", detail = "CHARACTER", oid = 3, map = 1, x = 5, y = 6, gx = 5, gy = 9 } })
+        sent.cut               = true
+        sent.roster            = { { name = "mate", profile = { self = { ghost = false }, world = { map = 1, x = 5, y = 6 } } } }
+        sent.paths             = { { { x = 5, y = 5 }, { x = 5, y = 5 }, { x = 5, y = 6 } }, { { x = 5, y = 6 }, { x = 6, y = 6 }, { x = 6, y = 6 } } }
+        function brain:warp_at()
+            return false
+        end
+        function brain:watch()
+            error("waited instead of planning")
+        end
+        local arrived, event = trip.go(brain, bot, { maps = { 2 } })
+        bench.equal(arrived, false, "not arrived")
+        bench.equal(event.type, "UNTANGLED", "ended for the plan")
+        bench.equal(trip.yielded[event.type], true, "a walk that yields is no failure")
+        bench.equal(#sent.plans[bot:name()].steps, 3, "my part")
+        bench.equal(sent.plans.mate.steps[2].x, 6, "the crewmate steps aside")
+        bench.equal(sent.plans.mate.id, sent.plans[bot:name()].id, "one plan")
+    end },
+    { "a step of a plan is a walk order to that tile and asks for no plan of its own", function()
+        local brain, bot, sent = town({ { type = "OCCUPIED", detail = "CHARACTER", oid = 3, map = 1, x = 5, y = 6, gx = 5, gy = 6 }, { type = "UNSAFE" } })
+        sent.cut               = true
+        sent.roster            = { { name = "mate", profile = { self = { ghost = false }, world = { map = 1, x = 5, y = 6 } } } }
+        sent.paths             = { { { x = 5, y = 5 }, { x = 5, y = 6 } }, { { x = 5, y = 6 }, { x = 6, y = 6 } } }
+        function brain:warp_at()
+            return false
+        end
+        function brain:watch()
+            return false
+        end
+        bench.equal(trip.issue(brain, bot, { issue = "traffic", dest = { map = 1, x = 5, y = 6, traffic = "me@1" } }), true, "issued")
+        local done, why = trip.run(brain, bot)
+        bench.equal(done, false, "the step failed")
+        bench.equal(sent.plans, nil, "no plan made over a plan")
+        bench.equal(trip.named.traffic, "TRAFFIC", "its failure is kept under the old task name")
+    end },
+    { "the shop trip waits while a plan moves me", function()
+        local brain, bot, sent = town({})
+        sent.plans             = { [bot:name()] = { map = bot:map(), steps = {} } }
+        function brain:recall()
+            return { at = 1 }
+        end
+        bench.equal(trip.due(brain, bot), false, "not due")
+    end },
+    { "a walk takes the danger lists of its order, else the ones asked of the bot, and a sale walk adds the hunting floors", function()
+        bench.equal(trip.wary(nil, nil), nil, "none")
+        local found = { threats = { 3 }, perilous = { 4 }, shunned = { 77777 } }
+        bench.equal(trip.wary(found, nil), found, "as given")
+        local sale = trip.wary(found, true)
+        bench.equal(sale.threats[1], 3, "threats kept")
+        bench.equal(sale.shunned[#sale.shunned], 77777, "the shunned map kept")
+        bench.equal(#sale.shunned > 1, true, "the hunting floors added")
+        bench.equal(#trip.wary(nil, true).shunned, #sale.shunned - 1, "the floors alone")
+        local brain, bot, sent = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        sent.ghost             = true
+        trip.dangers           = function()
+            return { shunned = { 1, 2, 3 } }
+        end
+        local walk             = brain.walk
+        local given            = nil
+        function brain:walk(owner, destination, detour)
+            given = #detour.shunned
+            return walk(self, owner, destination, detour)
+        end
+        trip.issue(brain, bot, { task = "REVIVE", issue = "revive" })
+        trip.run(brain, bot)
+        trip.dangers = nil
+        bench.equal(given, 3, "the walker is given them")
+    end },
+    { "a warp that refuses is closed and a map that bounces is shunned", function()
+        local detour = trip.detour()
+        bench.equal(trip.react(detour, { type = "DENIED", map = 1, x = 2, y = 2 }, false), "on", "denied")
+        bench.equal(#detour.closed, 1, "closed")
+        bench.equal(trip.react(detour, { type = "BOUNCED", dest = 9, map = 1, x = 2, y = 2 }, false), "on", "bounced")
+        bench.equal(detour.shunned[1], 9, "shunned")
+        bench.equal(trip.react(detour, { type = "BOUNCED", dest = 9, map = 1, x = 2, y = 2 }, false), "stop", "bounced again")
+        bench.equal(trip.react(detour, { type = "NO_ROUTE", map = 1, x = 2, y = 2 }, false), "stop", "no route")
+    end },
+    { "a leap that fails is not tried again until the next map", function()
+        local detour = trip.detour()
+        bench.equal(trip.react(detour, { type = "LEAP_FAILED", detail = "비영사천문" }, false), "on", "failed")
+        bench.equal(detour.spent["비영사천문"], true, "spent")
+        bench.equal(trip.react(detour, { type = "HOPPED" }, false), "on", "hopped")
+        bench.equal(detour.spent["비영사천문"], nil, "fresh on the next map")
+    end },
+    { "the jumps are the travel spells known and paid for and the scrolls held, never a ghost's", function()
+        local known = { ["비영사천문"] = 1, ["성황령"] = 2 }
+        local jumps = trip.jumps(known, 30, 0, { ["노란비서"] = 3 }, 1, 250)
+        bench.equal(#jumps, 2, "count")
+        bench.equal(jumps[1].spell, "비영사천문", "spell")
+        bench.equal(jumps[1].cost, 18, "cost in steps")
+        bench.equal(jumps[2].item, "노란비서", "scroll")
+        bench.equal(#trip.jumps(known, 0, 100, {}, 1, 250), 0, "no mana and no drink")
+        local fueled = trip.jumps(known, 0, 100, { ["동동주"] = 1 }, 1, 250)
+        bench.equal(fueled[1].fuel, "동동주", "a drink makes up the mana")
+    end },
+    { "a jump is taken only when it is shorter than the walk, the shortest first, and never one already spent", function()
+        local jumps = { { spell = "비영사천문" }, { item = "노란비서" } }
+        local found = { walk = 40, options = { { index = 1, cost = 30, side = 2 }, { index = 2, cost = 22 } } }
+        bench.equal(trip.leap(jumps, found, {}).index, 2, "shortest")
+        bench.equal(trip.leap(jumps, found, { ["노란비서"] = true }).index, 1, "next")
+        found.walk = 20
+        bench.equal(trip.leap(jumps, found, {}), nil, "the walk is shorter")
+        found.walk = nil
+        bench.equal(trip.leap(jumps, found, {}).index, 2, "no way on foot")
+    end },
+    { "a walk toward the first floor is taken as far as the entrance, and not again from where it stopped", function()
+        local brain, bot = town({ { type = "NO_ROUTE", map = 1, x = 5, y = 5 } })
+        bench.equal(trip.walks(brain, bot, { maps = { 7 } }, { 2 }, 7), true, "toward the first floor")
+        bench.equal(trip.walks(brain, bot, { maps = { 3 } }, { 2 }, 7), false, "elsewhere")
+        bench.equal(trip.walks(brain, bot, { maps = { 7, 3 } }, { 2 }, 7), false, "one of several")
+        bench.equal(trip.walks(brain, bot, { map = 1, x = 2, y = 2 }, { 2 }, 7), false, "a tile")
+        bench.equal(trip.walks(brain, bot, { maps = { 7 } }, { 1 }, 7), false, "already at the entrance")
+        bench.equal(trip.walks(brain, bot, { maps = { 7 } }, {}, 7), false, "no entrance known")
+        bench.equal(trip.gate(brain, bot, 7, { 2 }), false, "stopped")
+        bench.equal(trip.walks(brain, bot, { maps = { 7 } }, { 2 }, 7), false, "balked")
+        trip.balked.buyer = nil
+    end },
+    { "a walk to the entrance jumps where the jump is shorter", function()
+        local brain, bot, sent, bag = town({ { type = "JUMPED", map = 1, x = 9, y = 9 }, { type = "HOPPED", to = 2 } })
+        bag["노란비서"] = 1
+        sent.leaps = { walk = 90, options = { { index = 1, cost = 30, side = 1 } } }
+        local arrived = trip.gate(brain, bot, 7, { 2 })
+        bench.equal(arrived, true, "arrived")
+        bench.equal(#sent.walked, 2, "walks")
+        bench.equal(sent.walked[1].maps[1], 7, "walked toward the first floor")
+        bench.equal(bot:map(), 2, "stopped on the entrance")
+        bench.equal(sent.detours[1].leap, 1, "leap chosen")
+    end },
+    { "a shop on another map is walked to by map, one on this map by tile, one in sight is spoken to", function()
+        local spots      = { { map = 2, x = 30, y = 30 }, { map = 3, x = 1, y = 1 } }
+        local spot, dest = trip.shop(spots, 1, 5, 5)
+        bench.equal(spot, nil, "spot")
+        bench.equal(#dest.maps, 2, "maps")
+        spot, dest = trip.shop(spots, 2, 5, 5)
+        bench.equal(dest.x, 30, "tile")
+        spot, dest = trip.shop(spots, 2, 28, 28)
+        bench.equal(spot.x, 30, "in sight")
+        bench.equal(dest, nil, "no walk")
+        bench.equal(trip.shop({}, 1, 5, 5), nil, "no shop")
+    end },
+    { "the trip walks to the shop's map, then to the shop, and buys what is ordered", function()
+        local brain, bot, sent, bag = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        local done, why             = trip.run(brain, bot)
+        bench.equal(done, true, "done")
+        bench.equal(why, "DONE", "why")
+        bench.equal(bag["동동주"], 1, "drinks")
+        bench.equal(#sent.walked, 2, "walks")
+        bench.equal(bag["노란비서"], 200, "scrolls")
+        bench.equal(sent.said[1], "노란비서 200개 줘", "said first")
+        bench.equal(sent.said[2], "동동주 1개 줘", "said next")
+    end },
+    { "a trip that cannot reach the shop is not tried again in the same servicing", function()
+        local brain, bot = town({ { type = "NO_ROUTE", map = 1, x = 5, y = 5 }, { type = "NO_ROUTE", map = 1, x = 5, y = 5 } })
+        local done, why  = trip.run(brain, bot)
+        bench.equal(done, false, "done")
+        bench.equal(why, "NO_ROUTE", "why")
+        bench.equal(trip.due(brain, bot), false, "due")
+        trip.given.buyer = nil
+        bench.equal(trip.due(brain, bot), true, "due in another servicing")
+    end },
+    { "a purchase that changes nothing is given up for this servicing", function()
+        local brain, bot, sent = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        sent.refuse            = true
+        local done, why        = trip.run(brain, bot)
+        bench.equal(done, false, "done")
+        bench.equal(why, "UNCHANGED", "why")
+        trip.given.buyer = nil
+    end },
+    { "goods are sold before the orders are bought", function()
+        local brain, bot, sent, bag = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        bag["호박"] = 3
+        bench.equal(trip.due(brain, bot), true, "due")
+        local done = trip.run(brain, bot)
+        bench.equal(done, true, "done")
+        bench.equal(sent.said[1], "호박 다 판다", "said first")
+        bench.equal(bag["호박"], 0, "sold")
+        bench.equal(bag["노란비서"], 200, "scrolls")
+    end },
+    { "a buyer beyond a hunting field is left alone and the orders are still bought", function()
+        local brain, bot, sent, bag = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        bag["호박"] = 3
+        sent.cut = true
+        sent.apart = 3
+        trip.towns.buyer = nil
+        local done = trip.run(brain, bot)
+        bench.equal(done, true, "done")
+        bench.equal(sent.shunned > 0, true, "asked with the hunting floors shut")
+        bench.equal(bag["호박"], 3, "kept")
+        bench.equal(bag["노란비서"], 200, "scrolls")
+        bench.equal(trip.due(brain, bot), false, "nothing left to do")
+        trip.towns.buyer = nil
+    end },
+    { "a sale that changes nothing is given up and the orders are still bought", function()
+        local brain, bot, sent, bag = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        bag["호박"] = 3
+        sent.refuse = true
+        local done, why = trip.run(brain, bot)
+        bench.equal(done, false, "done")
+        bench.equal(why, "UNCHANGED", "why")
+        bench.equal(sent.said[1], "호박 다 판다", "said first")
+        bench.equal(#sent.said, 3, "the orders are still asked for")
+        bench.equal(trip.due(brain, bot), false, "given up for this servicing")
+        trip.given.buyer = nil
+    end },
+    { "at the entrance the walk is done and the wait holds until the crew is gathered", function()
+        local brain, bot = town({ { type = "HOPPED", to = 2 } })
+        together         = false
+        bench.equal(trip.gate(brain, bot, 7, { 2 }), true, "arrived")
+        bench.equal(trip.await(brain, bot, "gathered", "enter"), true, "held")
+        bench.equal(trip.await(brain, bot, "gathered", "enter"), true, "still held")
+        together = true
+        bench.equal(trip.await(brain, bot, "gathered", "enter"), false, "released")
+        bench.equal(trip.await(brain, bot, "gathered", "enter"), false, "nothing left to wait for")
+    end },
+    { "a ghost knows only the jump of the fallen", function()
+        local known = { ["비영사천문"] = 1, ["성황령"] = 2 }
+        local jumps = trip.jumps(known, 30, 0, { ["노란비서"] = 3 }, 1, 250, true)
+        bench.equal(#jumps, 1, "count")
+        bench.equal(jumps[1].spell, "성황령", "spell")
+    end },
+    { "a crossing is a ticket bought at the seller, a walk to the sailor and the boarding talk; in the cabin only the landing talk", function()
+        local route = { ticket = "ticket", seller = "seller", sailor = "sailor", boatman = "boatman", board_menu = { "a", "b" }, cabin = { map = 7 }, land = { map = 8 } }
+        local batch = trip.voyage(route, 1, false)
+        bench.equal(#batch, 4, "four orders without a ticket")
+        bench.equal(batch[1].npcs[1], "seller", "to the seller")
+        bench.equal(batch[2].kind, "say", "the ticket is asked for")
+        bench.equal(batch[2].needs[1], 1, "at the seller")
+        bench.equal(batch[3].npcs[1], "sailor", "to the sailor")
+        bench.equal(batch[3].needs[1], 2, "once the ticket is bought")
+        bench.equal(batch[4].expect.map, 7, "boarding ends in the cabin")
+        bench.equal(batch[4].needs[1], 3, "at the sailor")
+        batch = trip.voyage(route, 1, true)
+        bench.equal(#batch, 2, "two orders with a ticket")
+        bench.equal(batch[1].needs, nil, "the walk needs nothing")
+        bench.equal(batch[2].needs[1], 1, "the talk needs the walk")
+        batch = trip.voyage(route, 7, true)
+        bench.equal(#batch, 1, "one order in the cabin")
+        bench.equal(batch[1].npcs[1], "boatman", "the boatman")
+        bench.equal(batch[1].expect.map, 8, "landing ends ashore")
+    end },
+    { "a crossing whose ticket is refused never walks to the sailor, and its failure is kept under the old task name", function()
+        local brain, bot, sent = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        sent.refuse            = true
+        local route            = { ticket = "ticket", seller = "대방성주모", sailor = "좌성황", boatman = "boatman", board_menu = {}, cabin = { map = 7 }, land = { map = 8 } }
+        bench.equal(trip.issue(brain, bot, { task = "BOARD", issue = "ferry", route = route }), true, "issued")
+        local done, why = trip.run(brain, bot)
+        bench.equal(done, false, "failed")
+        bench.equal(why, "UNCHANGED", "no ticket came")
+        bench.equal(sent.talked, nil, "the sailor is not spoken to")
+        bench.equal(trip.named.ferry, "BOARD", "the old task name")
+    end },
+    { "a ghost sent to the shrine walks there and takes the oath", function()
+        local brain, bot, sent = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        sent.ghost             = true
+        bench.equal(trip.issue(brain, bot, { task = "REVIVE", issue = "revive" }), true, "issued")
+        local done, why = trip.run(brain, bot)
+        bench.equal(done, true, "done")
+        bench.equal(why, "DONE", "why")
+        bench.equal(#sent.walked, 2, "walks")
+        bench.equal(sent.talked.opening, 77, "spoke to the shrine")
+        bench.equal(#sent.talked.answers, 4, "answers")
+        bench.equal(sent.ghost, false, "risen")
+    end },
+    { "a walk to the shrine that is stopped is taken up again, and dropped when the decision changes", function()
+        local brain, bot, sent = town({ { type = "INTERRUPTED" }, { type = "ARRIVED" }, { type = "ARRIVED" } })
+        sent.ghost             = true
+        trip.issue(brain, bot, { issue = "revive" })
+        local done, why = trip.run(brain, bot)
+        bench.equal(done, false, "stopped")
+        bench.equal(why, "INTERRUPTED", "why")
+        trip.issue(brain, bot, { issue = "revive" })
+        bench.equal(#require("crew.orders").view(trip.queues.buyer), 2, "not issued twice")
+        bench.equal(trip.issue(brain, bot, { task = "REVIVE" }), false, "another way up was chosen")
+        bench.equal(require("crew.orders").idle(trip.queues.buyer), true, "dropped")
+        trip.issue(brain, bot, { issue = "revive" })
+        bench.equal(trip.run(brain, bot), true, "risen")
+        bench.equal(sent.ghost, false, "ghost")
+    end },
+    { "an oath that changes nothing fails", function()
+        local brain, bot, sent = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        sent.ghost, sent.deaf  = true, true
+        trip.issue(brain, bot, { issue = "revive" })
+        local done, why = trip.run(brain, bot)
+        bench.equal(done, false, "done")
+        bench.equal(why, "UNCHANGED", "why")
+    end },
+    { "a walk to the entrance that fails leaves no wait behind", function()
+        local brain, bot = town({ { type = "NO_ROUTE", map = 1, x = 5, y = 5 } })
+        together         = false
+        bench.equal(trip.gate(brain, bot, 7, { 2 }), false, "stopped")
+        together = true
+        bench.equal(trip.await(brain, bot, "gathered", "enter"), false, "no wait")
+        trip.balked.buyer = nil
+    end },
+    { "a crew member ready to muster walks to the gate instead of an errand the gate does for it", function()
+        bench.equal(trip.musters("hunt/ready/muster", "BUFF", 1, nil, nil), "walk", "buff")
+        bench.equal(trip.musters("hunt/ready/muster", "REST", 1, nil, nil), "walk", "rest")
+        bench.equal(trip.musters("hunt/ready/muster", "OUTFIT", 1, nil, nil), "walk", "outfit")
+        bench.equal(trip.musters("hunt/ready/muster", "BUFF", 2, 2, nil), "gate", "on the gate")
+    end },
+    { "what a death left off the hunting floors is walked to and picked up, and the death is forgotten", function()
+        local brain, bot, sent = town({ { type = "ARRIVED" } })
+        local lying            = { { oid = 1, x = 0, y = 0 }, { oid = 2, x = 0, y = 0 }, { oid = 3, x = 4, y = 4 } }
+        local taken, buried    = 0, nil
+        function brain:items()
+            return lying
+        end
+        function brain:loot()
+            taken = taken + 1
+            return true
+        end
+        function brain:bury(_, task)
+            buried = task
+        end
+        function bot:position()
+            return { 0, 0 }
+        end
+        bench.equal(trip.issue(brain, bot, { issue = "reclaim", fallen = { map = 9, x = 3, y = 4 } }), true, "issued")
+        local done = trip.run(brain, bot)
+        bench.equal(done, true, "done")
+        bench.equal(sent.walked[1].map, 9, "map")
+        bench.equal(sent.walked[1].x, 3, "x")
+        bench.equal(sent.walked[1].range, 0, "onto the tile")
+        bench.equal(taken, 2, "picks what lies under it")
+        bench.equal(buried, "RECOVER", "forgotten")
+    end },
+    { "a walk to the fallen things that fails leaves a failed order for the decision to give them up on", function()
+        local brain, bot = town({ { type = "UNSAFE" } })
+        trip.issue(brain, bot, { issue = "reclaim", fallen = { map = 9, x = 3, y = 4 } })
+        local done = trip.run(brain, bot)
+        bench.equal(done, false, "not done")
+        bench.equal(trip.failed("buyer", "reclaim"), true, "failed")
+        bench.equal(trip.failed("buyer", "reclaim"), false, "told once")
+    end },
+    { "a member headed back alone for what it dropped on a floor musters with its crew instead", function()
+        bench.equal(trip.musters("hunt/ready/muster", "RECOVER", 1, nil, nil), "walk", "recover")
+    end },
+    { "an invite is done once the name is in my group and fails when it is not", function()
+        local brain, bot = town({})
+        local group      = ""
+        function brain:observe()
+            return { now = 0, group = group }
+        end
+        trip.issue(brain, bot, { issue = "crew", name = "mate" })
+        local done, why = trip.run(brain, bot)
+        bench.equal(done, false, "not joined")
+        bench.equal(why, "UNANSWERED", "why")
+        group = "buyer mate"
+        trip.issue(brain, bot, { issue = "crew", name = "mate" })
+        bench.equal(trip.run(brain, bot), true, "joined")
+        bench.equal(trip.named.crew, "GROUP", "kept under the old task")
+    end },
+    { "a parting is done once no name of the crew is left in my group, and remembers whom it left", function()
+        local brain, bot = town({})
+        local group      = "buyer mate"
+        local kept       = nil
+        function brain:observe()
+            return { now = 40, group = group }
+        end
+        function brain:remember(_, key, value)
+            kept = { key = key, value = value }
+        end
+        trip.issue(brain, bot, { issue = "part", names = { "mate" }, waited = 9 })
+        local done, why = trip.run(brain, bot)
+        bench.equal(done, false, "still grouped")
+        bench.equal(why, "REFUSED", "why")
+        bench.equal(kept, nil, "nothing remembered")
+        group = ""
+        trip.issue(brain, bot, { issue = "part", names = { "mate" }, waited = 9 })
+        bench.equal(trip.run(brain, bot), true, "parted")
+        bench.equal(kept.key, "left", "key")
+        bench.equal(kept.value.names[1], "mate", "names")
+        bench.equal(kept.value.waited, 9, "waited")
+        bench.equal(kept.value.at, 40, "at")
+    end },
+    { "a fallen member its crew gave up on goes to the shrine whatever the old decision was", function()
+        bench.equal(trip.shrines("revive/shrine", 7, 7, nil), true, "given up here")
+        bench.equal(trip.shrines("revive/shrine", 7, 7, "revive"), false, "already going")
+        bench.equal(trip.shrines("revive/shrine", nil, 7, nil), false, "the crew said nothing")
+        bench.equal(trip.shrines("revive/shrine", 7, 8, nil), false, "another map")
+        bench.equal(trip.shrines("revive/await", 7, 7, nil), false, "a raiser")
+    end },
+    { "the old decision stands off the muster, for any other task and on a map the walk failed from", function()
+        bench.equal(trip.musters("hunt/ready/service", "BUFF", 1, nil, nil), nil, "servicing")
+        bench.equal(trip.musters("choose", "REST", 1, nil, nil), nil, "no ground")
+        bench.equal(trip.musters("hunt/ready/muster", "FIELD", 1, nil, nil), nil, "field")
+        bench.equal(trip.musters("hunt/ready/muster", "DEFEND", 1, nil, nil), nil, "defend")
+        bench.equal(trip.musters("hunt/ready/muster", "BUFF", 1, nil, 1), nil, "balked")
+        bench.equal(trip.musters("hunt/ready/muster", "BUFF", 3, nil, 1), "walk", "another map")
+    end },
+}

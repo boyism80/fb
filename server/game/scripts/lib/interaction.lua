@@ -86,11 +86,7 @@ function M.is_miss(me, you, facing)
 end
 
 function M.is_critical(me, you)
-    if debug() then
-        return true
-    else
-        return math.random() > 0.8
-    end
+    return math.random() > 0.8
 end
 
 function M.damage(me, you, rate, sound)

@@ -8,7 +8,7 @@ from lua import lua_key, lua_value
 ROOT = Path(__file__).resolve().parents[2]
 JSON = ROOT / 'server' / 'game' / 'json'
 SPELLS = ROOT / 'server' / 'bot' / 'config' / 'load-spells.json'
-GROWTH = ROOT / 'scripts' / 'brain' / 'data' / 'growth.lua'
+GROWTH = ROOT / 'scripts' / 'crew' / 'data' / 'growth.lua'
 OUTPUT = ROOT / 'scripts' / 'integration' / 'scenarios' / 'brain' / 'state' / 'profiles.lua'
 CLASSES = {'WARRIOR': '전사', 'ROGUE': '도적', 'MAGE': '주술사', 'POET': '도사'}
 STAGES = (('MAGE', 6), ('POET', 18), ('ROGUE', 50), ('WARRIOR', 63), ('WARRIOR', 10), ('ROGUE', 20), ('MAGE', 35),

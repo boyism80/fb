@@ -1,0 +1,98 @@
+local function poet(name, x, y, mana)
+    return { profile = "poet4", name = name, x = x, y = y, mana = mana, stock = { ["동동주"] = 50 } }
+end
+
+return {
+    {
+        label = "nook",
+        map = 644,
+        span = 30,
+        seed = 1,
+        seeds = 4,
+        stagger = true,
+        crew = { { profile = "warrior4", x = 24, y = 5 }, poet("poet4", 25, 16), poet("poet4b", 26, 15) },
+        mobs = { { 1098, 25, 4 } },
+        expect = {
+            { "kills", ">=", 1 },
+            { "warrior4.dead", "==", 0 },
+            { "poet4.dead", "==", 0 },
+            { "poet4b.dead", "==", 0 },
+        },
+    },
+    {
+        label = "top",
+        map = 653,
+        span = 60,
+        seed = 1,
+        seeds = 8,
+        stagger = true,
+        crew = { { profile = "warrior4", x = 7, y = 12 }, poet("poet4", 9, 12), poet("poet4b", 9, 9) },
+        mobs = {},
+        scatter = { { 1098, 3 }, { 1099, 3 }, { 1101, 3 }, { 1102, 1 } },
+        expect = {
+            { "kills", ">=", 5 },
+            { "warrior4.dead", "==", 0 },
+            { "poet4.dead", "==", 0 },
+            { "poet4b.dead", "==", 0 },
+        },
+    },
+    {
+        label = "behind",
+        map = 653,
+        span = 60,
+        seed = 1,
+        seeds = 4,
+        stagger = true,
+        crew = { { profile = "warrior4", x = 8, y = 13 }, poet("poet4", 9, 12), poet("poet4b", 8, 14) },
+        mobs = { { 1098, 10, 5 }, { 1099, 13, 7 } },
+        expect = {
+            { "kills", ">=", 2 },
+            { "warrior4.dead", "==", 0 },
+            { "poet4.dead", "==", 0 },
+            { "poet4b.dead", "==", 0 },
+        },
+    },
+    {
+        label = "pack",
+        map = 653,
+        span = 60,
+        seed = 1,
+        seeds = 4,
+        stagger = true,
+        crew = { { profile = "warrior4", x = 13, y = 11 }, poet("poet4", 15, 10, 0.45), poet("poet4b", 14, 12, 0.5) },
+        mobs = { { 1101, 12, 7 }, { 1102, 13, 6 }, { 1101, 13, 7 }, { 1101, 14, 7 }, { 1102, 16, 9 } },
+        expect = {
+            { "kills", ">=", 2 },
+            { "warrior4.dead", "==", 0 },
+            { "poet4.dead", "==", 0 },
+            { "poet4b.dead", "==", 0 },
+        },
+    },
+    {
+        label = "lone",
+        map = 653,
+        span = 60,
+        seed = 1,
+        seeds = 4,
+        stagger = true,
+        crew = { { profile = "warrior4", x = 16, y = 12 }, poet("poet4", 14, 12), poet("poet4b", 15, 11) },
+        mobs = { { 1098, 13, 7 } },
+        expect = {
+            { "kills", ">=", 1 },
+            { "warrior4.dead", "==", 0 },
+        },
+    },
+    {
+        label = "abreast",
+        map = 644,
+        span = 10,
+        seed = 1,
+        seeds = 2,
+        stagger = true,
+        crew = { { profile = "warrior4", x = 27, y = 15 }, poet("poet4", 26, 15), poet("poet4b", 26, 14) },
+        mobs = {},
+        expect = {
+            { "warrior4.steps", ">=", 10 },
+        },
+    },
+}

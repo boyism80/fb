@@ -24,25 +24,13 @@ namespace game_resp = fb::protocol::game::response;
 using namespace std::chrono_literals;
 
 constexpr auto RETRY_FLOOR     = 100ms;
-constexpr auto STALL_FACTOR    = 2;
 constexpr auto ALERT_MODULE    = "brain.policies.alert";
 constexpr auto DECIDE_MODULE   = "brain.decide";
-constexpr auto SKILLS_MODULE   = "brain.skills";
-constexpr auto PLANNER_MODULE  = "brain.planner";
 constexpr auto OBSERVE_TIMEOUT = 5s;
 
 brain::brain(bool recording) :
     _recording(recording)
 { }
-
-brain::~brain()
-{
-    if (this->_planner == nullptr)
-        return;
-
-    this->_planner->exit();
-    this->_planner->join();
-}
 
 void brain::attach(game_bot& bot, const profile& profile)
 {
@@ -181,40 +169,8 @@ void brain::detach(game_bot& bot)
         }
     }
     brain::vacate(bot.name());
-    auto waiting = std::vector<std::shared_ptr<async::task_completion_source<bool>>>{};
-    {
-        auto lock = std::lock_guard(this->_plan_mutex);
-        this->_plans.erase(bot.name());
-        this->_requests.erase(bot.name());
-        auto found = this->_awaiting.find(bot.name());
-        if (found != this->_awaiting.end())
-        {
-            waiting = std::move(found->second);
-            this->_awaiting.erase(found);
-        }
-    }
-
-    for (auto& waiter : waiting)
-    {
-        auto failure = std::exception_ptr{};
-        std::ignore  = waiter->try_set_value(false, failure);
-    }
-
     if (bot.attached().get() == this)
         bot.attached(nullptr);
-}
-
-void brain::persona(uint32_t bot, const std::unordered_map<std::string, double>& values)
-{
-    auto lock  = std::lock_guard(this->_mutex);
-    auto found = this->_minds.find(bot);
-    if (found == this->_minds.end())
-        return;
-
-    for (auto& [key, value] : values)
-    {
-        found->second.traits.persona.insert_or_assign(key, value);
-    }
 }
 
 void brain::release()
@@ -272,20 +228,6 @@ const char* brain::name(ROLE value)
     return "";
 }
 
-const char* brain::name(MANEUVER value)
-{
-    switch (value)
-    {
-    case MANEUVER::SWING:
-        return "SWING";
-    case MANEUVER::CAST:
-        return "CAST";
-    case MANEUVER::USE:
-        return "USE";
-    }
-    return "";
-}
-
 const char* brain::name(ACTION value)
 {
     switch (value)
@@ -296,32 +238,6 @@ const char* brain::name(ACTION value)
         return "CONTINUE";
     case ACTION::HOLD:
         return "HOLD";
-    case ACTION::MOVE:
-        return "MOVE";
-    case ACTION::ATTACK:
-        return "ATTACK";
-    case ACTION::TALK:
-        return "TALK";
-    case ACTION::READ:
-        return "READ";
-    case ACTION::USE:
-        return "USE";
-    case ACTION::PICK:
-        return "PICK";
-    case ACTION::EQUIP:
-        return "EQUIP";
-    case ACTION::WAIT:
-        return "WAIT";
-    case ACTION::FORGET:
-        return "FORGET";
-    case ACTION::CAST:
-        return "CAST";
-    case ACTION::SAY:
-        return "SAY";
-    case ACTION::INVITE:
-        return "INVITE";
-    case ACTION::LEAVE:
-        return "LEAVE";
     }
     return "";
 }
@@ -329,38 +245,12 @@ const char* brain::name(ACTION value)
 void brain::bind(lua_State* L)
 {
     lua_newtable(L);
-    for (auto value : {ACTION::TASK,
-                       ACTION::CONTINUE,
-                       ACTION::HOLD,
-                       ACTION::MOVE,
-                       ACTION::ATTACK,
-                       ACTION::TALK,
-                       ACTION::READ,
-                       ACTION::USE,
-                       ACTION::PICK,
-                       ACTION::EQUIP,
-                       ACTION::WAIT,
-                       ACTION::FORGET,
-                       ACTION::CAST,
-                       ACTION::SAY,
-                       ACTION::INVITE,
-                       ACTION::LEAVE})
+    for (auto value : {ACTION::TASK, ACTION::CONTINUE, ACTION::HOLD})
     {
         lua_pushinteger(L, static_cast<lua_Integer>(value));
         lua_setfield(L, -2, brain::name(value));
     }
     lua_setglobal(L, "ACTION");
-
-    lua_newtable(L);
-    for (auto value : {MANEUVER::SWING, MANEUVER::CAST, MANEUVER::USE})
-    {
-        lua_pushinteger(L, static_cast<lua_Integer>(value));
-        lua_setfield(L, -2, brain::name(value));
-    }
-    lua_setglobal(L, "MANEUVER");
-
-    lua_pushcfunction(L, builtin::brain::builtin_tree);
-    lua_setglobal(L, "run_tree");
 }
 
 fb::lua::root& brain::scripts(game_bot& bot)
@@ -519,7 +409,6 @@ async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
                 if (found != this->_minds.end())
                 {
                     found->second.performing = next->task;
-                    found->second.acting     = next->kind;
                     missed                   = std::exchange(found->second.missed, {});
                 }
             }
@@ -541,7 +430,6 @@ async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
                     interrupted               = found->second.interrupted;
                     found->second.interrupted = false;
                     found->second.performing.clear();
-                    found->second.acting = ACTION::TASK;
                 }
             }
 
@@ -561,9 +449,7 @@ async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
                 counted = found->second.casted;
         }
 
-        if (progressed == false && next.has_value() && next->awaits.empty() == false)
-            std::ignore = co_await this->await_change(bot, next->awaits);
-        else if (progressed == false)
+        if (progressed == false)
             std::ignore = co_await bot->changed(next.has_value() ? next->revisit : std::chrono::milliseconds{0});
     }
 
@@ -637,39 +523,6 @@ void brain::die(const game_bot& bot)
     auto found = this->_minds.find(bot.id);
     if (found != this->_minds.end())
         found->second.died = bot.last_death();
-}
-
-std::optional<std::string> brain::pick(uint32_t bot, const std::vector<std::pair<std::string, double>>& weights)
-{
-    auto values = std::vector<double>{};
-    for (auto& [_, weight] : weights)
-    {
-        values.push_back(std::max(0.0, weight));
-    }
-    if (std::none_of(values.begin(), values.end(), [](auto value) {
-            return value > 0.0;
-        }))
-        return std::nullopt;
-
-    auto lock  = std::lock_guard(this->_mutex);
-    auto found = this->_minds.find(bot);
-    if (found == this->_minds.end())
-        return std::nullopt;
-
-    auto index = std::discrete_distribution<size_t>(values.begin(), values.end())(found->second.random);
-    return weights.at(index).first;
-}
-
-void brain::reserve(const std::string& name, const std::string& value)
-{
-    auto lock = std::lock_guard(_ledger_mutex);
-    _ledger.insert_or_assign(name, value);
-}
-
-void brain::release(const std::string& name)
-{
-    auto lock = std::lock_guard(_ledger_mutex);
-    _ledger.erase(name);
 }
 
 void brain::evict(const std::string& name)
@@ -883,27 +736,17 @@ std::vector<std::pair<std::string, brain::listing>> brain::roster(const std::str
     return result;
 }
 
-double brain::demand(uint16_t map, const std::unordered_set<std::string>& except)
+std::vector<std::pair<std::string, brain::listing>> brain::roster(const std::vector<std::string>& names)
 {
-    auto lock  = std::lock_guard(_ledger_mutex);
-    auto total = 0.0;
-    auto found = _occupants.find(map);
-    if (found != _occupants.end())
+    auto lock   = std::lock_guard(_ledger_mutex);
+    auto result = std::vector<std::pair<std::string, listing>>{};
+    for (auto& name : names)
     {
-        for (auto& [name, rate] : found->second)
-        {
-            if (except.contains(name) == false)
-                total += rate;
-        }
+        auto found = _roster.find(name);
+        if (found != _roster.end())
+            result.emplace_back(name, found->second);
     }
-
-    for (auto& [source, maps] : _foreign_occupants)
-    {
-        auto foreign = maps.find(map);
-        if (foreign != maps.end())
-            total += foreign->second;
-    }
-    return total;
+    return result;
 }
 
 std::unordered_map<uint16_t, double> brain::demands(const std::unordered_set<std::string>& except)
@@ -954,18 +797,6 @@ void brain::occupied_elsewhere(uint32_t source, std::unordered_map<uint16_t, dou
         _foreign_occupants.erase(source);
     else
         _foreign_occupants.insert_or_assign(source, std::move(maps));
-}
-
-std::unordered_map<std::string, uint32_t> brain::reservations(const std::string& except)
-{
-    auto lock   = std::lock_guard(_ledger_mutex);
-    auto result = std::unordered_map<std::string, uint32_t>{};
-    for (auto& [name, value] : _ledger)
-    {
-        if (name != except)
-            result[value]++;
-    }
-    return result;
 }
 
 void brain::jumping(uint32_t bot, const std::string& means)
@@ -1027,8 +858,7 @@ void brain::notice(game_bot& bot, std::string_view kind, uint32_t oid)
         if (kind == "hit" && bot.hp() > mind.concern.hp)
             return;
 
-        if (kind == "dialog" && mind.acting != ACTION::MOVE && mind.acting != ACTION::ATTACK && mind.acting != ACTION::PICK && mind.acting != ACTION::CAST &&
-            mind.acting != ACTION::WAIT)
+        if (kind == "dialog")
             return;
 
         if (kind == "sight")
@@ -1116,196 +946,6 @@ async::task<void> brain::alarm(std::shared_ptr<game_bot> bot, std::string task, 
     {
         this->notice(*bot, event, oid);
     }
-}
-
-void brain::plan(game_bot& bot, const std::string& key, fb::lua::value request)
-{
-    auto name  = bot.name();
-    auto start = false;
-    {
-        auto lock    = std::lock_guard(this->_plan_mutex);
-        auto planned = this->_plans.find(name);
-        auto pending = this->_requests.find(name);
-        if ((planned != this->_plans.end() && planned->second.key == key) || (pending != this->_requests.end() && pending->second.key == key))
-            return;
-
-        if (pending == this->_requests.end())
-            this->_queued.push_back(name);
-
-        this->_requests.insert_or_assign(name, planning{key, std::move(request)});
-        start           = this->_planning == false;
-        this->_planning = true;
-        if (this->_planner == nullptr)
-            this->_planner = std::make_unique<fb::thread>(std::numeric_limits<uint8_t>::max());
-    }
-
-    if (start)
-    {
-        auto& executor = bot.controller.container;
-        auto  builder  = this->_planner->new_builder<void>();
-        builder.func   = [this, &executor](auto&) -> async::task<void> {
-            co_await this->plan_queued(executor);
-        };
-        builder.enqueue();
-    }
-}
-
-async::task<void> brain::plan_queued(fb::async_executor& executor)
-{
-    if (this->_planner_lua == nullptr)
-    {
-        this->_planner_lua = std::make_unique<fb::lua::root>(executor, *this->_planner);
-        brain::prepare(*this->_planner_lua);
-    }
-
-    while (true)
-    {
-        auto name = std::string{};
-        auto job  = std::optional<planning>{};
-        {
-            auto lock = std::lock_guard(this->_plan_mutex);
-            if (this->_queued.empty())
-            {
-                this->_planning = false;
-                co_return;
-            }
-
-            name = std::move(this->_queued.front());
-            this->_queued.pop_front();
-            auto found = this->_requests.find(name);
-            if (found != this->_requests.end())
-            {
-                job = std::move(found->second);
-                this->_requests.erase(found);
-                this->_computing = name;
-            }
-        }
-
-        if (job.has_value() == false)
-            continue;
-
-        auto result  = std::optional<fb::lua::value>{};
-        auto started = clock::now();
-        auto raw     = this->_planner_lua->pop();
-        if (raw != nullptr)
-        {
-            auto ctx = fb::lua::context::guard{raw};
-            auto L   = static_cast<lua_State*>(*ctx);
-            lua_getglobal(L, "require");
-            lua_pushstring(L, PLANNER_MODULE);
-            if (lua_pcall(L, 1, 1, 0) == LUA_OK)
-            {
-                lua_getfield(L, -1, "run");
-                ctx->pushuserdata(*this, true);
-                job->request.push(*ctx);
-                try
-                {
-                    auto base = lua_gettop(L) - 3;
-                    if (co_await ctx->call(2) && lua_gettop(L) > base && lua_istable(L, base + 1))
-                        result = fb::lua::value::copy_data(L, base + 1);
-                }
-                catch (const std::exception& e)
-                {
-                    fb::logger::fatal("brain: plan for {} failed: {}", name, e.what());
-                }
-            }
-            else
-            {
-                fb::logger::fatal("brain: cannot load {}: {}", PLANNER_MODULE, lua_tostring(L, -1));
-            }
-        }
-
-        auto waiting = std::vector<std::shared_ptr<async::task_completion_source<bool>>>{};
-        auto queued  = size_t{0};
-        {
-            auto lock = std::lock_guard(this->_plan_mutex);
-            this->_computing.clear();
-            if (result.has_value())
-                this->_plans.insert_or_assign(name, planned{job->key, ++this->_versions, std::move(result.value())});
-
-            auto found = this->_awaiting.find(name);
-            if (found != this->_awaiting.end())
-            {
-                waiting = std::move(found->second);
-                this->_awaiting.erase(found);
-            }
-            queued = this->_queued.size();
-        }
-
-        fb::logger::debug("brain: planned bot={} took={}ms queued={} made={}",
-                          name,
-                          std::chrono::duration_cast<std::chrono::milliseconds>(clock::now() - started).count(),
-                          queued,
-                          result.has_value());
-
-        for (auto& waiter : waiting)
-        {
-            auto failure = std::exception_ptr{};
-            std::ignore  = waiter->try_set_value(result.has_value(), failure);
-        }
-    }
-}
-
-std::optional<brain::planned> brain::plan_of(const std::string& name, uint64_t known) const
-{
-    auto lock  = std::lock_guard(this->_plan_mutex);
-    auto found = this->_plans.find(name);
-    if (found == this->_plans.end())
-        return std::nullopt;
-
-    if (found->second.version == known)
-        return planned{found->second.key, found->second.version, fb::lua::value{}};
-    else
-        return found->second;
-}
-
-async::task<bool> brain::await_plan(std::shared_ptr<game_bot> bot, std::string key)
-{
-    auto name    = bot->name();
-    auto ready   = false;
-    auto waiting = true;
-    while (waiting)
-    {
-        auto waiter = std::make_shared<async::task_completion_source<bool>>();
-        auto coming = false;
-        {
-            auto lock  = std::lock_guard(this->_plan_mutex);
-            auto found = this->_plans.find(name);
-            ready      = found != this->_plans.end() && found->second.key == key;
-            coming     = this->_requests.contains(name) || this->_computing == name;
-            if (ready == false && coming)
-                this->_awaiting[name].push_back(waiter);
-        }
-
-        if (ready || coming == false)
-        {
-            waiting = false;
-        }
-        else
-        {
-            waiting = co_await waiter->task();
-        }
-    }
-    co_return ready;
-}
-
-async::task<bool> brain::await_change(std::shared_ptr<game_bot> bot, std::string key)
-{
-    auto name   = bot->name();
-    auto change = std::make_shared<async::task_completion_source<bool>>();
-    auto ready  = false;
-    {
-        auto lock  = std::lock_guard(this->_plan_mutex);
-        auto found = this->_plans.find(name);
-        ready      = found != this->_plans.end() && found->second.key == key;
-        if (ready == false && (this->_requests.contains(name) || this->_computing == name))
-            this->_awaiting[name].push_back(change);
-    }
-
-    if (ready)
-        co_return true;
-
-    co_return co_await bot->changed(change);
 }
 
 void brain::tally(uint32_t bot, bool succeeded)
@@ -1422,11 +1062,6 @@ async::task<std::optional<brain::decision>> brain::think(std::shared_ptr<game_bo
             next.revisit = std::chrono::milliseconds(static_cast<int64_t>(std::ceil(lua_tonumber(L, -1))));
             lua_pop(L, 1);
 
-            lua_getfield(L, -1, "awaits");
-            next.awaits = lua_type(L, -1) == LUA_TSTRING ? std::string(lua_tostring(L, -1)) : std::string{};
-            lua_pop(L, 1);
-            next.action = fb::lua::value::copy_data(L, -1);
-
             if (state.has_value())
             {
                 next.state = state.value();
@@ -1478,64 +1113,15 @@ void brain::settle(const game_bot& bot, const std::string& task, const outcome& 
     entry.level    = bot.level();
 }
 
-void brain::expect(uint32_t bot, std::chrono::milliseconds duration)
-{
-    auto lock  = std::lock_guard(this->_mutex);
-    auto found = this->_minds.find(bot);
-    if (found == this->_minds.end())
-        return;
-
-    found->second.budget = duration;
-    found->second.waited = std::chrono::milliseconds{0};
-}
-
-void brain::wait(uint32_t bot, std::chrono::milliseconds duration)
-{
-    auto lock  = std::lock_guard(this->_mutex);
-    auto found = this->_minds.find(bot);
-    if (found != this->_minds.end())
-        found->second.waited += duration;
-}
-
-void brain::progress(uint32_t bot)
-{
-    auto lock  = std::lock_guard(this->_mutex);
-    auto found = this->_minds.find(bot);
-    if (found != this->_minds.end())
-        found->second.waited = std::chrono::milliseconds{0};
-}
-
-bool brain::stalled(uint32_t bot) const
-{
-    auto lock  = std::lock_guard(this->_mutex);
-    auto found = this->_minds.find(bot);
-    if (found == this->_minds.end() || found->second.budget <= std::chrono::milliseconds{0})
-        return false;
-
-    auto  budget = found->second.budget;
-    auto& paces  = found->second.paces;
-    auto  hop    = paces.find("hop");
-    if (hop != paces.end() && hop->second.count > 0)
-        budget = std::max(budget, hop->second.total / hop->second.count);
-    return found->second.waited > budget * STALL_FACTOR;
-}
-
 async::task<brain::outcome> brain::perform(std::shared_ptr<game_bot> bot, const decision& decision)
 {
     auto* raw = this->scripts(*bot).pop();
     if (raw == nullptr)
         co_return outcome{false, "NO_CONTEXT"};
 
-    {
-        auto lock  = std::lock_guard(this->_mutex);
-        auto found = this->_minds.find(bot->id);
-        if (found != this->_minds.end())
-            found->second.budget = std::chrono::milliseconds{0};
-    }
-
     auto ctx    = fb::lua::context::guard{raw};
     auto L      = static_cast<lua_State*>(*ctx);
-    auto module = decision.kind == ACTION::TASK ? brain::module(decision.task) : std::string{SKILLS_MODULE};
+    auto module = brain::module(decision.task);
     lua_getglobal(L, "require");
     lua_pushstring(L, module.c_str());
     if (lua_pcall(L, 1, 1, 0) != LUA_OK)
@@ -1547,10 +1133,7 @@ async::task<brain::outcome> brain::perform(std::shared_ptr<game_bot> bot, const 
     lua_getfield(L, -1, "run");
     ctx->pushobject(this->shared_from_this_as<brain>());
     ctx->pushobject(bot);
-    if (decision.kind == ACTION::TASK)
-        lua_pushinteger(L, decision.step);
-    else
-        decision.action.push(*ctx);
+    lua_pushinteger(L, decision.step);
 
     auto result = outcome{};
     try

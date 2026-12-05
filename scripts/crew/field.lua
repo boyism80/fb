@@ -1,0 +1,313 @@
+local M = {}
+
+M.DX    = { 0, 1, 0, -1 }
+M.DY    = { -1, 0, 1, 0 }
+M.BACK  = { 3, 4, 1, 2 }
+M.NAMES = { "TOP", "RIGHT", "BOTTOM", "LEFT" }
+
+M.SCREEN = { width = 17, height = 15 }
+M.RADIUS = 9
+
+local LEAVE = { 0x02, 0x08, 0x01, 0x04 }
+local ENTER = { 0x01, 0x04, 0x02, 0x08 }
+
+local DX, DY = M.DX, M.DY
+
+function M.joins(field, x, y, direction)
+    local tx, ty = x + DX[direction], y + DY[direction]
+    if tx < 0 or ty < 0 or tx >= field.width or ty >= field.height then
+        return nil
+    end
+    local from, to = y * field.width + x, ty * field.width + tx
+    if (field.wall[from] & LEAVE[direction]) ~= 0 or (field.wall[to] & ENTER[direction]) ~= 0 then
+        return nil
+    end
+    return tx, ty, to
+end
+
+function M.walk(field, x, y, direction)
+    local tx, ty, to = M.joins(field, x, y, direction)
+    if tx == nil or field.open[to] ~= true then
+        return nil
+    end
+    return tx, ty, to
+end
+
+function M.new(grid)
+    local field = { width = grid.width, height = grid.height, open = {}, wall = {}, room = {}, faces = {}, exits = grid.exits or {} }
+    for i = 1, grid.width * grid.height do
+        field.open[i - 1] = grid.blocked:byte(i) == 0
+        field.wall[i - 1] = grid.collisions:byte(i)
+    end
+    for key = 0, grid.width * grid.height - 1 do
+        local count = 0
+        if field.open[key] then
+            local x, y = key % grid.width, key // grid.width
+            for direction = 1, 4 do
+                if M.walk(field, x, y, direction) ~= nil then
+                    count = count + 1
+                end
+            end
+        end
+        field.room[key] = count
+        local faces     = 0
+        if field.open[key] then
+            local x, y = key % grid.width, key // grid.width
+            for direction = 1, 4 do
+                local tx, ty = x + M.DX[direction], y + M.DY[direction]
+                if tx >= 0 and ty >= 0 and tx < grid.width and ty < grid.height and field.open[ty * grid.width + tx] then
+                    faces = faces + 1
+                end
+            end
+        end
+        field.faces[key] = faces
+    end
+    field.space = {}
+    field.most  = 0
+    for key = 0, grid.width * grid.height - 1 do
+        if field.open[key] then
+            local seen, queue, depth = { [key] = true }, { key }, { 0 }
+            local head               = 1
+            while head <= #queue do
+                local at, level = queue[head], depth[head]
+                head            = head + 1
+                if level < M.RADIUS then
+                    for direction = 1, 4 do
+                        local _, _, to = M.walk(field, at % grid.width, at // grid.width, direction)
+                        if to ~= nil and seen[to] == nil then
+                            seen[to]                             = true
+                            queue[#queue + 1], depth[#depth + 1] = to, level + 1
+                        end
+                    end
+                end
+            end
+            field.space[key] = #queue
+            if #queue > field.most then
+                field.most = #queue
+            end
+        else
+            field.space[key] = 0
+        end
+    end
+    field.shut = {}
+    local wide = grid.width + 1
+    for index = 0, wide * (grid.height + 1) - 1 do
+        field.shut[index] = 0
+    end
+    for y = 0, grid.height - 1 do
+        for x = 0, grid.width - 1 do
+            local key                          = y * grid.width + x
+            local shut                         = (field.open[key] and field.wall[key] == 0) and 0 or 1
+            field.shut[(y + 1) * wide + x + 1] = shut + field.shut[y * wide + x + 1] + field.shut[(y + 1) * wide + x] - field.shut[y * wide + x]
+        end
+    end
+    field.sides = {}
+    for key = 0, grid.width * grid.height - 1 do
+        local ways = 0
+        for direction = 1, 4 do
+            if M.walk(field, key % grid.width, key // grid.width, direction) ~= nil then
+                ways = ways | (1 << direction)
+            end
+        end
+        field.sides[key] = ways
+    end
+    field.clear      = {}
+    local rim, reach = {}, 0
+    for key = 0, grid.width * grid.height - 1 do
+        local x, y = key % grid.width, key // grid.width
+        local full = (y > 0 and 2 or 0) | (x < grid.width - 1 and 4 or 0) | (y < grid.height - 1 and 8 or 0) | (x > 0 and 16 or 0)
+        if field.sides[key] ~= full then
+            field.clear[key] = 0
+            reach            = reach + 1
+            rim[reach]       = key
+        end
+    end
+    local head = 1
+    while head <= reach do
+        local key   = rim[head]
+        head        = head + 1
+        local x, y  = key % grid.width, key // grid.width
+        local level = field.clear[key] + 1
+        for direction = 1, 4 do
+            local tx, ty = x + DX[direction], y + DY[direction]
+            local to     = ty * grid.width + tx
+            if tx >= 0 and ty >= 0 and tx < grid.width and ty < grid.height and field.clear[to] == nil then
+                field.clear[to] = level
+                reach           = reach + 1
+                rim[reach]      = to
+            end
+        end
+    end
+    field.land  = {}
+    local lands = 0
+    for key = 0, grid.width * grid.height - 1 do
+        if field.open[key] and field.land[key] == nil then
+            lands             = lands + 1
+            field.land[key]   = lands
+            local queue, head = { key }, 1
+            while queue[head] ~= nil do
+                local at = queue[head]
+                head     = head + 1
+                for direction = 1, 4 do
+                    local _, _, to = M.walk(field, at % grid.width, at // grid.width, direction)
+                    if to ~= nil and field.land[to] == nil then
+                        field.land[to]    = lands
+                        queue[#queue + 1] = to
+                    end
+                end
+            end
+        end
+    end
+    return field
+end
+
+local function axis(position, size, screen)
+    local half = screen // 2
+    if position <= half then
+        return 0, screen
+    elseif position >= size - half then
+        local low = size - screen - 1
+        return low < 0 and 0 or low, size - 1
+    end
+    return position - half - 1, position + half + 1
+end
+
+function M.sees(field, fx, fy, tx, ty)
+    local x0, x1 = axis(fx, field.width, M.SCREEN.width)
+    local y0, y1 = axis(fy, field.height, M.SCREEN.height)
+    return tx >= x0 and tx <= x1 and ty >= y0 and ty <= y1
+end
+
+function M.posts(field)
+    if field.posts == nil then
+        local posts = {}
+        for top = 0, field.height - 1, M.SCREEN.height do
+            for left = 0, field.width - 1, M.SCREEN.width do
+                local best, space = nil, 0
+                for y = top, math.min(top + M.SCREEN.height, field.height) - 1 do
+                    for x = left, math.min(left + M.SCREEN.width, field.width) - 1 do
+                        local key = y * field.width + x
+                        if (field.space[key] or 0) > space then
+                            best, space = key, field.space[key]
+                        end
+                    end
+                end
+                if best ~= nil then
+                    posts[#posts + 1] = { index = #posts + 1, x = best % field.width, y = best // field.width }
+                end
+            end
+        end
+        field.posts = posts
+    end
+    return field.posts
+end
+
+function M.flow(field, x, y, reach, till)
+    local goal        = y * field.width + x
+    local steps       = { [goal] = 0 }
+    local queue, head = { goal }, 1
+    local tail        = 1
+    local ways        = field.sides
+    local width       = field.width
+    local limit       = reach or math.huge
+    while head <= tail do
+        local at    = queue[head]
+        head        = head + 1
+        local level = steps[at]
+        if till ~= nil and steps[till] ~= nil and level > steps[till] then
+            break
+        end
+        if level < limit then
+            local open = ways[at]
+            if open & 2 ~= 0 and steps[at - width] == nil then
+                steps[at - width] = level + 1
+                tail              = tail + 1
+                queue[tail]       = at - width
+            end
+            if open & 4 ~= 0 and steps[at + 1] == nil then
+                steps[at + 1] = level + 1
+                tail          = tail + 1
+                queue[tail]   = at + 1
+            end
+            if open & 8 ~= 0 and steps[at + width] == nil then
+                steps[at + width] = level + 1
+                tail              = tail + 1
+                queue[tail]       = at + width
+            end
+            if open & 16 ~= 0 and steps[at - 1] == nil then
+                steps[at - 1] = level + 1
+                tail          = tail + 1
+                queue[tail]   = at - 1
+            end
+        end
+    end
+    return steps
+end
+
+local function paths(field, wanted)
+    local steps, doors = {}, {}
+    local queue, head  = {}, 1
+    for _, exit in ipairs(field.exits) do
+        if wanted(exit) then
+            for direction = 1, 4 do
+                local x, y = exit.x - DX[direction], exit.y - DY[direction]
+                local key  = y * field.width + x
+                if x >= 0 and y >= 0 and x < field.width and y < field.height and field.open[key] == true and
+                    (field.wall[key] & LEAVE[direction]) == 0 and doors[key] == nil then
+                    doors[key], steps[key] = direction, 0
+                    queue[#queue + 1]      = key
+                end
+            end
+        end
+    end
+    while queue[head] ~= nil do
+        local at = queue[head]
+        head     = head + 1
+        for direction = 1, 4 do
+            local _, _, to = M.walk(field, at % field.width, at // field.width, direction)
+            if to ~= nil and steps[to] == nil then
+                steps[to]         = steps[at] + 1
+                queue[#queue + 1] = to
+            end
+        end
+    end
+    return { steps = steps, doors = doors, any = #queue > 0 }
+end
+
+function M.leave(field)
+    if field.way == nil then
+        local safe = false
+        for _, exit in ipairs(field.exits) do
+            safe = safe or exit.safe == true
+        end
+        field.way = paths(field, function(exit)
+            return exit.safe == true or safe == false
+        end)
+    end
+    return field.way.any and field.way or nil
+end
+
+function M.onto(field, dest)
+    field.ways = field.ways or {}
+    local way  = field.ways[dest]
+    if way == nil then
+        way = paths(field, function(exit)
+            return exit.dest == dest
+        end)
+        field.ways[dest] = way
+    end
+    return way.any and way or nil
+end
+
+function M.toward(fx, fy, tx, ty)
+    if tx > fx then
+        return 2
+    elseif tx < fx then
+        return 4
+    elseif ty > fy then
+        return 3
+    end
+    return 1
+end
+
+return M

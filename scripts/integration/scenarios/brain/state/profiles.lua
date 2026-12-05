@@ -1,4 +1,4 @@
-local teleport = require("brain.data.teleport")
+local teleport = require("crew.data.teleport")
 
 local profiles = {
     { name = "mage6", class = "주술사", level = 6, hp = 288, mp = 192, str = 6, int = 6, dex = 6, spells = { "누리의기원", "화염주" }, gear = { WEAPON = "작은물병", ARMOR = "연두색비늘남자갑주", HELMET = "금장남자투구" } },

@@ -7,7 +7,7 @@ from lua import lua_key, lua_value
 ROOT = Path(__file__).resolve().parents[2]
 ABILITY_JSON = ROOT / 'server' / 'game' / 'json' / 'ability.json'
 LOGIN_CONFIG = ROOT / 'server' / 'login' / 'config' / 'config.dev.json'
-BRAIN = ROOT / 'scripts' / 'brain' / 'data' / 'growth.lua'
+BRAIN = ROOT / 'scripts' / 'crew' / 'data' / 'growth.lua'
 STAT_BASE = 3
 LEVEL_RANDOM = 4.5
 FIELDS = (('hp', 'hp'), ('mp', 'mp'), ('str', 'strength'), ('int', 'intelligence'), ('dex', 'dexterity'))

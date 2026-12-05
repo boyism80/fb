@@ -1,854 +1,422 @@
-local data     = require("brain.data.combat")
-local alert    = require("brain.policies.alert")
-local battle   = require("brain.policies.battle")
-local combat   = require("brain.policies.combat")
-local danger   = require("brain.policies.danger")
-local defend   = require("brain.tasks.defend")
-local escort   = require("brain.policies.escort")
-local raise    = require("brain.policies.raise")
-local facing   = require("brain.policies.facing")
-local failure  = require("brain.policies.failure")
-local ground   = require("brain.policies.ground")
-local party    = require("brain.policies.party")
-local planner  = require("brain.planner")
-local states   = require("brain.data.states")
-local profile  = require("brain.profile")
-local query    = require("brain.query")
-local shadow   = require("brain.shadow")
-local snapshot = require("brain.snapshot")
-local trace    = require("brain.trace")
-local traffic  = require("brain.policies.traffic")
-local value    = require("brain.policies.value")
-local walk     = require("brain.policies.walk")
-local tree     = require("brain.tree")
-local main     = require("brain.trees.main")
-local gap      = require("brain.trees.gap")
-local gather   = require("brain.tasks.gather")
-local kite     = require("brain.tasks.kite")
-
-local reflex = tree.act("DEFEND", tree.fought(kite.quick), "reflex")
-
-for _, entry in ipairs({
-    { value, "baseline" }, { ground, "ranked" }, { ground, "party" }, { party, "plan" }, { party, "offer" },
-    { battle, "choose" }, { battle, "target" },
-}) do
-    entry[1][entry[2]] = profile.part(entry[2], entry[1][entry[2]])
-end
+local online   = require("crew.online")
+local activity = require("crew.activity")
+local errand   = require("crew.errand")
+local trip     = require("crew.trip")
+local haul     = require("crew.haul")
+local post     = require("crew.post")
+local body     = require("crew.body")
+local chooser  = require("crew.ground")
+local yield    = require("crew.yield")
+local peril    = require("crew.peril")
+local combat   = require("crew.data.combat")
+local hunting  = require("crew.data.hunting")
 
 local M = {}
 
-M.offers = {}
+local wary    = {}
+local reaches = {}
+local sought  = {}
 
-local picks  = {}
-local claims = {}
-local paths  = {}
-local lags   = {}
-
-local ERRANDS = { SUPPLY = true, SELL = true, OUTFIT = true, LEARN = true }
-
-local function module(name)
-    return require("brain.tasks." .. string.lower(name))
+local function weapon(brain, gear)
+    for _, slot in ipairs(gear or {}) do
+        if slot.type == "WEAPON" and slot.names[1] ~= nil then
+            return brain:item(slot.names[1])
+        end
+    end
+    return nil
 end
 
-local function describe(action)
-    if action == nil then
-        return "-"
+local function bodies(brain, team)
+    local wards = body.wards(team)
+    local found = {}
+    for index, member in ipairs(team) do
+        found[index] = body.of(member, wards, weapon(brain, member.gear), member.gear ~= nil)
     end
-    local dest = action.dest
-    return tostring(action.key or action.item or action.text or action.buff or (dest ~= nil and (dest.map or (dest.maps ~= nil and dest.maps[1]))) or action.kind)
+    return found
 end
 
-local function decision(snap, facts, found, revisit)
-    local state, name, task = found.state, found.name, found.task
-    local result            = found.action or (task.propose ~= nil and profile.measure(snap.self.name, "propose:" .. name, task.propose, snap, facts)) or { kind = ACTION.TASK }
-    local stages            = {}
-    local stopped, wait     = walk.stopped(snap, facts, name, result)
-    if stopped ~= nil then
-        revisit = wait or revisit
-        result  = { kind = ACTION.HOLD }
-        table.insert(stages, "walk:" .. stopped)
-    end
-    -- A cast or swing still cooling is held only as long as the cooldown outlasts the time from the end of a hold to
-    -- the decision made after it (lags: the wake, the wait for the thread and the decision itself): that decision
-    -- starts that much before the cooldown ends, and its cast waits out what is left where it is sent (battle.cool,
-    -- battle.step). Decided only once the cooldown was over, every cast went out a decision late: a poet under a 333ms
-    -- cooldown healed every 433 to 492ms and a warrior under a 500ms backswing swung every 631 to 780ms (online
-    -- 20261122-194438 and 162623, medians). Led by the decision's own time alone, the wake still came late and the
-    -- poet cast every 404ms (online 20261122-205258).
-    local casting  = combat.casting(result)
-    local cooldown = casting and combat.cooldown(snap) or (combat.swinging(snap, result) and combat.backswing(snap)) or 0
-    local lag      = lags[snap.self.name or ""]
-    local lead     = lag ~= nil and lag.total / lag.count or 0
-    if cooldown > lead then
-        snap.gap            = { span = cooldown, casting = casting, task = name, oid = result.oid }
-        local spare, walked = tree.run(gap, snap, facts)
-        snap.gap            = nil
-        if spare.cooling ~= true then
-            result, name, task = spare.action, spare.name, module(spare.name)
-        else
-            if data.shadow then
-                shadow.hold(snap, facts, name, result, casting)
-            end
-            result  = { kind = ACTION.HOLD, pause = cooldown - lead }
-            revisit = math.min(revisit or result.pause, result.pause)
-        end
-        table.insert(stages, table.concat(walked, ">") .. (spare.via ~= nil and ">" .. spare.via or ""))
-    elseif casting and result.roll == nil then
-        -- A guard (금강불체, cast on a roll) spares every blow a step off would, so it is not put off for one: put off
-        -- for a step first, a 진선 under two 흉노 chose its guard four times in 3s, stepped each time with the mobs after
-        -- it, never cast it and died from 75% of its bar (online 20261202-145519, 195.9-201.3s).
-        local step = gather.step_first(snap, facts)
-        if step ~= nil then
-            result, name, task = step, "FIELD", module("FIELD")
-            table.insert(stages, "walk:step_first")
-        end
-    end
-    if data.journal then
-        local spell = nil
-        for _, learned in ipairs(snap.spells or {}) do
-            local slot = result.slot or (result.maneuver ~= nil and result.maneuver.slot) or nil
-            if slot ~= nil and learned.slot == slot then
-                spell = learned.name
-            end
-        end
-        local seen, close, far = 0, 0, 0
-        for _, mob in ipairs(snap.world.mobs or {}) do
-            if mob.x ~= nil then
-                seen = seen + 1
-                if math.abs(mob.x - snap.world.x) > data.sight.x or math.abs(mob.y - snap.world.y) > data.sight.y then
-                    far = far + 1
-                end
-                if math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) == 1 then
-                    close = close + 1
-                end
-            end
-        end
-        local partner = "-"
-        for _, member in ipairs(party.members(snap)) do
-            local ally = facts.ally(member.self.name)
-            partner = string.format("%s:%s:%s:%s", tostring(member.world.map),
-                member.world.x ~= nil and math.abs(member.world.x - snap.world.x) + math.abs(member.world.y - snap.world.y) or "?",
-                ally ~= nil and tostring(ally.percent) or "unseen", tostring(member.self.hp))
-        end
-        log("debug",
-            string.format(
-                "[brain:act] bot=%s class=%s t=%s map=%s task=%s kind=%s key=%s item=%s spell=%s mob=%s hp=%s/%s mp=%s/%s exp=%s seen=%d close=%d far=%d lv=%s partner=%s text=%s",
-                snap.self.name or "", tostring(snap.self.class), tostring(snap.now), tostring(snap.world.map), name,
-                tostring(result.kind), tostring(result.key), tostring(result.item), tostring(spell), tostring(result.mob),
-                tostring(snap.self.hp), tostring(snap.self.max_hp), tostring(snap.self.mp), tostring(snap.self.max_mp),
-                tostring(snap.self.exp), seen, close, far, tostring(snap.self.level), partner, tostring(result.text)))
-    end
-    -- A blow walked up to is a walk first, and the walk is the clock's as any other near the mobs: walked as the
-    -- blow's own approach, a 검성 two tiles from a pack went two tiles into it and stood beside three 흉노 as it
-    -- arrived (offline floor-entry scene, profile w4pp seed 1416, 50.9-51.4s).
-    if result.kind == ACTION.ATTACK and result.maneuver ~= nil and (result.maneuver.steps or 0) > 0 then
-        for _, mob in ipairs(snap.world.mobs or {}) do
-            if mob.oid == result.oid and mob.x ~= nil and math.abs(mob.x - snap.world.x) + math.abs(mob.y - snap.world.y) > 1 then
-                local clocked = require("brain.tasks.kite").toward(snap, facts, { map = snap.world.map, x = mob.x, y = mob.y }, true)
-                if clocked == false then
-                    result = { kind = ACTION.HOLD }
-                    table.insert(stages, "walk:clocked")
-                elseif clocked ~= nil then
-                    result = { kind = ACTION.MOVE, dest = clocked }
-                    table.insert(stages, "walk:clocked")
-                end
-                break
-            end
-        end
-    end
-    if result.kind == ACTION.MOVE then
-        local clocked = require("brain.tasks.kite").toward(snap, facts, result.dest)
-        if clocked == false then
-            result = { kind = ACTION.HOLD }
-            table.insert(stages, "walk:clocked")
-        elseif clocked ~= nil then
-            result.dest = clocked
-        end
-    end
-    local leg = walk.leash(snap, facts, name, result)
-    if leg ~= nil and leg <= 0 then
-        result = { kind = ACTION.HOLD, leashed = true }
-        table.insert(stages, "walk:leashed")
-    elseif leg ~= nil then
-        local dest = {}
-        for key, entry in pairs(result.dest) do
-            dest[key] = entry
-        end
-        dest.steps  = (dest.steps or 0) > 0 and math.min(dest.steps, leg) or leg
-        result.dest = dest
-    end
-    local cadence = walk.cadence(snap, facts, name, result)
-    if cadence ~= nil then
-        local dest = {}
-        for key, entry in pairs(result.dest) do
-            dest[key] = entry
-        end
-        dest.steps  = (dest.steps or 0) > 0 and math.min(dest.steps, cadence) or cadence
-        result.dest = dest
-    end
-    if result.kind == ACTION.MOVE and result.dest ~= nil then
-        local dest = {}
-        for key, entry in pairs(result.dest) do
-            dest[key] = entry
-        end
-        dest.leeway = walk.leeway(snap, dest)
-        result.dest = dest
-    end
-    if data.shadow and result.kind ~= ACTION.HOLD then
-        shadow.acted(snap, facts, name, result)
-    end
-    result.rivals  = nil
-    result.scale   = nil
-    result.cooling = cooldown
-    result.state   = state
-    result.task    = name
-    result.step    = task.step ~= nil and task.step(snap) or 0
-    result.reason  = name
-    if result.revisit ~= nil and revisit ~= nil then
-        result.revisit = math.min(result.revisit, revisit)
-    elseif result.revisit == nil then
-        result.revisit = revisit
-    end
-    return result, table.concat(stages, ">")
-end
-
-local hops = {}
-
-function M.forget()
-    battle.forget()
-    danger.forget()
-    kite.forget()
-end
-
-function M.choose(snap, facts, current, sink)
-    battle.focus(snap)
-    if data.shadow then
-        shadow.begin(snap)
-    end
-    local found, path = tree.run(reflex, snap, facts)
+local function reach(brain, bot, member)
+    local world = member.world
+    local key   = string.format("%s|%s|%s", tostring(world.map), tostring(brain:region(world.map, world.x, world.y)), tostring(member.self.level))
+    local found = reaches[key]
     if found == nil then
-        found, path = tree.run(main, snap, facts)
-        kite.keep(snap, found ~= nil and found.name or nil)
+        found = brain:reach(bot, { perilous = {}, shunned = {} }, { map = world.map, x = world.x, y = world.y, level = member.self.level })
+        reaches[key] = found
     end
-    local revisit = snap.revisit
-    local owner   = snap.self.name or ""
-    if found == nil then
-        return nil, revisit
-    end
-    local result  = nil
-    local staged  = ""
-    local awaited = planner.stale(snap)
-    if current == nil or (found.name ~= current and states.required[current] == nil) then
-        result, staged = decision(snap, facts, found, revisit)
-        -- A plan made for another state holds what goes where the plan says (planner), not what I do under blows on a
-        -- floor of the hunt without leaving it: held there too, a 검황 shut in by four 흉노 stood on the plan its
-        -- crew's deaths kept outdating, 22s without a blow back, and died (online 20261120-214242, 21:53:33-55; the
-        -- plan of its seven took 7.5s and 8.9s to make).
-        if awaited ~= nil and states.planned[found.name] then
-            local dest  = result.dest
-            local stays = found.name == "FIELD" and result.kind ~= ACTION.TASK and (dest == nil or (dest.maps == nil and (dest.map == nil or dest.map == snap.world.map))) and
-                gather.on_ground(snap, facts) and defend.attacked(snap, facts)
-            if stays == false then
-                result = {
-                    state = found.state,
-                    task = found.name,
-                    step = 0,
-                    reason = "plan",
-                    kind = ACTION.HOLD,
-                    awaits = awaited
-                }
-                staged = "wait:plan"
-            end
-        end
-    end
-    local walked = table.concat(path, ">") .. (found.via ~= nil and ">" .. found.via or "") .. (staged ~= "" and ">" .. staged or "")
-    local names  = {}
-    for name in string.gmatch(walked, "[^>]+") do
-        if name ~= names[#names] then
-            table.insert(names, name)
-        end
-    end
-    local route = table.concat(names, ">")
-    if sink ~= nil and sink.alarm ~= nil then
-        trace.alarm(sink.brain, sink.bot, snap, sink.alarm, current, result ~= nil and result.task or found.name, route)
-    end
-    if sink ~= nil and found.name == "FIELD" and #(snap.party or {}) > 0 then
-        local action = result or found.action or {}
-        local dest   = action.dest or {}
-        local seen   = string.format("%s kind=%s dest=%s:%s,%s maps=%s", route, tostring(action.kind),
-            tostring(dest.map), tostring(dest.x), tostring(dest.y), table.concat(dest.maps or {}, ","))
-        if paths[owner] ~= seen then
-            paths[owner] = seen
-            log("debug", string.format("[brain:path] bot=%s at %s:%s,%s %s", owner, tostring(snap.world.map),
-                tostring(snap.world.x), tostring(snap.world.y), seen))
-        end
-    end
-    -- The cooldown gap can turn the found task into the current one (a hit while drinking finds DEFEND, whose
-    -- swing waits, and the gap drinks again): that is the task already running, so it is not interrupted.
-    if result == nil or (current ~= nil and result.task == current) then
-        return nil, revisit
-    end
-    if result.kind == ACTION.HOLD or result.kind == ACTION.ATTACK then
-        result.guard = facing.guard(snap)
-    end
-    local picked = result.task .. ":" .. tostring(result.buff or result.text or "")
-    if sink ~= nil and picks[owner] ~= picked then
-        picks[owner] = picked
-        trace.decide(sink.brain, sink.bot, snap, result, route, current)
-    end
-    if data.journal or data.trace then
-        M.offers[owner] = { {
-            task = result.task,
-            value = found.worth or 0,
-            action = describe(result),
-            path = route
-        } }
-    end
-    return result, revisit
+    return found or {}
 end
 
-function M.mark(snap, decision)
-    local marks = snap.record.memory.marks
-    if marks == nil and (decision == nil or decision.debuff == nil) then
-        return false
-    end
-    local alive = {}
-    for _, mob in ipairs(snap.world.mobs or {}) do
-        alive[tostring(mob.oid)] = true
-    end
-    local kept    = {}
-    local changed = false
-    for key, names in pairs(marks or {}) do
-        if alive[key] then
-            kept[key] = names
-        else
-            changed = true
+local function bundle(name)
+    for _, found in ipairs(hunting.bundles) do
+        if found.name == name then
+            return found
         end
     end
-    if decision ~= nil and decision.debuff ~= nil and decision.oid ~= nil then
-        local key   = tostring(decision.oid)
-        local names = {}
-        for name, at in pairs(kept[key] or {}) do
-            names[name] = at
-        end
-        names[decision.debuff] = snap.now
-        kept[key]              = names
-        changed                = true
-    end
-    if changed == false then
-        return false
-    end
-    snap.record.memory.marks = next(kept) ~= nil and kept or nil
-    return true, snap.record.memory.marks
+    return nil
 end
 
-function M.errand(snap, decision)
-    local errand = snap.record.memory.errand
-    if decision ~= nil and decision.awaits ~= nil then
-        return false
-    end
-    local going = decision ~= nil and ERRANDS[decision.task] and (decision.kind == ACTION.MOVE or decision.kind == ACTION.SAY or decision.kind == ACTION.TALK)
-    if going and errand ~= nil and errand.name == decision.task then
-        return false
-    end
-    local found = going and { name = decision.task, at = snap.now } or nil
-    if found == nil and errand == nil then
-        return false
-    end
-    snap.record.memory.errand = found
-    return true, found
-end
-
-function M.fleeing(snap, decision)
-    if decision == nil or decision.fleeing == nil then
-        return nil
-    end
-    snap.record.memory.fleeing = decision.fleeing
-    return decision.fleeing
-end
-
-function M.warded(snap, decision)
-    if decision == nil or decision.ward == nil then
-        return nil
-    end
-    local warded = snap.record.memory.warded or {}
-    warded[decision.ward] = snap.now
-    snap.record.memory.warded = warded
-    return warded
-end
-
-function M.entered(snap, facts)
-    local roster = ground.roster_of(snap.world.map)
-    local entry  = snap.record.memory.entry
-    if snap.self.ghost or (roster == nil and entry == nil) or (entry ~= nil and entry.roster == roster) then
-        return false, entry
-    end
-    if roster == nil then
-        return true, nil
-    end
-    if entry ~= nil then
-        return true, { roster = roster, ready = entry.ready, at = entry.at, map = entry.map }
-    end
-    local rest  = require("brain.tasks.rest")
-    local ready = rest.low(snap, facts) == false and (snap.self.mp or 0) >= rest.mana_need(snap, facts)
-    return true, { roster = roster, ready = ready, at = snap.now, map = snap.world.map }
-end
-
-function M.flee(snap, decision)
-    if decision == nil or decision.task ~= "ESCAPE" or snap.self.ghost or (danger.floor(snap.world.map) == false and decision.hemmed ~= true) then
-        return nil
-    end
-    for _, member in ipairs(decision.hemmed and {} or party.members(snap)) do
-        if member.world.map ~= snap.world.map then
-            return nil
-        end
-    end
-    local fled   = snap.record.memory.fled or {}
-    local mine   = danger.power(snap)
-    local roster = ground.roster_of(snap.world.map)
-    local marked = false
-    if decision.proven ~= false and danger.fled(snap, snap.world.map) == false then
-        fled[tostring(snap.world.map)] = { power = mine, at = snap.now, ends = snap.now + (decision.revive or 0) }
-        marked = true
-    end
-    if roster ~= nil then
-        local prior   = fled["r:" .. roster]
-        local strikes = type(prior) == "table" and prior.power == mine and prior.strikes or 0
-        local entry   = snap.record.memory.entry
-        if type(entry) == "table" and entry.roster == roster and entry.ready then
-            strikes = strikes + 1
-        end
-        fled["r:" .. roster] = { power = mine, at = snap.now, strikes = strikes, map = snap.world.map }
-        marked = true
-    end
-    if marked == false then
-        return nil
-    end
-    snap.record.memory.fled = fled
-    local plan              = snap.record.memory.commit or snap.record.memory.solo
-    local released          = false
-    local bundle            = roster ~= nil and ground.named(plan) or nil
-    for _, floor in ipairs(bundle ~= nil and bundle.floors or {}) do
-        released = released or floor.map == snap.world.map
-    end
-    return fled, released
-end
-
-function M.commit(snap, facts)
-    local memory = snap.record.memory
-    local alone = #(snap.group or {}) == 0
-    if alone == false and party.known(snap) == false then
-        return false, memory.commit, memory.swept, memory.solo
-    end
-    local pinned = party.pin(snap)
+local function pick(brain, bot, team, pinned)
+    local crew = chooser.crew(bodies(brain, team))
     if pinned ~= nil then
-        local swept = memory.swept
-        if swept == nil or swept.name ~= pinned then
-            swept = { name = pinned, floors = {} }
+        local found = bundle(pinned)
+        local depth = found ~= nil and chooser.depth(found, crew) or 0
+        return found ~= nil and { name = found.name, bundle = found, depth = depth > 0 and depth or #found.floors, rate = 0 } or nil
+    end
+    local sets, names = {}, {}
+    for index, member in ipairs(team) do
+        sets[index]  = reach(brain, bot, member)
+        names[index] = member.self.name
+    end
+    local reached = setmetatable({}, {
+        __index = function(_, map)
+            for _, set in ipairs(sets) do
+                if set[map] ~= true then
+                    return false
+                end
+            end
+            return true
         end
-        return pinned ~= memory.commit or pinned ~= memory.solo or swept ~= memory.swept, pinned, swept, pinned
+    })
+    local taken = {}
+    for map, rate in pairs(brain:demands(bot, names) or {}) do
+        if rate > 0 then
+            taken[map] = rate
+        end
     end
-    local plan = party.plan(snap, facts)
-    if planner.stale(snap) ~= nil then
-        return false, memory.commit, memory.swept, memory.solo
-    end
-    local chosen = plan ~= nil and plan.name or nil
-    local name   = nil
-    local solo   = nil
-    if alone then
-        solo = chosen
-    else
-        name = snap.leader == snap.self.name and chosen or memory.commit
-    end
-    local swept = memory.swept
-    if plan ~= nil and (swept == nil or swept.name ~= plan.name) then
-        swept = { name = plan.name, floors = {} }
-    end
-    return name ~= memory.commit or swept ~= memory.swept or solo ~= memory.solo, name, swept, solo
+    return chooser.choose(crew, reached, taken)
 end
 
-function M.sweep(snap, decision)
-    local swept = snap.record.memory.swept
-    if swept == nil or decision == nil or decision.kind ~= ACTION.ATTACK or swept.floors[tostring(snap.world.map)] ~= nil or decision.occupy == nil or decision.occupy.map ~= snap.world.map then
+local function course(brain, found, team)
+    local ordered = {}
+    for index = 1, found.depth do
+        ordered[index] = found.bundle.floors[index].map
+    end
+    return { name = found.name, floors = online.through(brain, ordered), team = team }
+end
+
+local function crewmates(brain, bot, listed, owner)
+    local found, others = {}, 0
+    for _, name in ipairs(listed) do
+        others = name ~= owner and others + 1 or others
+    end
+    for _, entry in ipairs(others > 0 and brain:roster(bot, listed) or {}) do
+        if entry.name ~= owner and type(entry.profile) == "table" and entry.profile.self ~= nil then
+            found[#found + 1] = entry.profile
+        end
+    end
+    return found, others
+end
+
+trip.dangers = function(brain, bot)
+    local owner = bot:name()
+    local mine  = post.posted[owner]
+    if mine == nil or mine.self.ghost == true then
         return nil
     end
-    local copy = { name = swept.name, floors = {} }
-    for key, value in pairs(swept.floors) do
-        copy.floors[key] = value
+    local seen = brain:observe(bot)
+    local team = { mine }
+    for _, member in ipairs((crewmates(brain, bot, online.names(seen.group), owner))) do
+        if member.self.ghost ~= true then
+            team[#team + 1] = member
+        end
     end
-    copy.floors[tostring(snap.world.map)] = true
-    return copy
+    local built            = bodies(brain, team)
+    local here, alone, key = {}, {}, {}
+    for index, member in ipairs(team) do
+        local world  = member.world
+        local beside = index == 1 or
+            (world.map == mine.world.map and world.x ~= nil and math.abs(world.x - mine.world.x) <= combat.sight.x and math.abs(world.y - mine.world.y) <= combat.sight.y)
+        if beside then
+            here[#here + 1] = built[index]
+        end
+        if index > 1 then
+            alone[#alone + 1] = yield.crew({ built[index] })
+        end
+        key[#key + 1] = string.format("%s:%.0f:%.0f:%.0f:%.0f:%s", member.self.name or "", built[index].max_hp, built[index].max_mp, built[index].phydef, built[index].swing,
+            tostring(beside))
+    end
+    local step   = (seen.pace or {}).step or combat.walk
+    local sign   = table.concat(key, "|") .. "|" .. step
+    local beside = yield.crew(here)
+    if wary[owner] == nil or wary[owner].sign ~= sign then
+        table.insert(alone, 1, beside)
+        wary[owner] = { sign = sign, perilous = peril.perilous(alone, step) }
+    end
+    return { threats = peril.threats(beside, brain:mobs(bot) or {}, step), perilous = wary[owner].perilous, shunned = {} }
 end
 
-function M.lap(brain, bot, snap, decision, facts)
-    local memory = snap.record.memory
-    if decision == nil then
-        return
-    end
-    if memory.servicing == nil and memory.serviced == nil then
-        memory.servicing = { at = snap.now }
-        brain:remember(bot, "servicing", memory.servicing)
-        return
-    end
-    if decision.lap_done ~= nil then
-        local dry = {}
-        for map, at in pairs(memory.dry or {}) do
-            dry[map] = at
-        end
-        for _, map in ipairs(decision.lap_done.maps) do
-            dry[tostring(map)] = snap.now
-        end
-        memory.dry       = dry
-        memory.servicing = { at = snap.now, leave = true, lapped = true, group = { table.unpack(snap.group or {}) } }
-        local pinned     = party.pin(snap)
-        memory.ground    = pinned or memory.ground
-        memory.commit    = pinned
-        memory.solo      = pinned
-        memory.swept     = pinned ~= nil and { name = pinned, floors = {} } or nil
-        memory.leg       = nil
-        memory.aim       = nil
-        memory.search    = nil
-        memory.roam      = nil
-        brain:remember(bot, "roam", nil)
-        brain:remember(bot, "dry", dry)
-        brain:remember(bot, "servicing", memory.servicing)
-        if pinned ~= nil then
-            brain:remember(bot, "ground", pinned)
-        end
-        brain:remember(bot, "commit", memory.commit)
-        brain:remember(bot, "solo", memory.solo)
-        brain:remember(bot, "swept", memory.swept)
-        brain:remember(bot, "leg", nil)
-        brain:remember(bot, "aim", nil)
-        brain:remember(bot, "search", nil)
-        return
-    end
-    if decision.searching then
-        if memory.search == nil or memory.search.map ~= snap.world.map then
-            memory.search = { map = snap.world.map, from = snap.now }
-            brain:remember(bot, "search", memory.search)
-        end
-    elseif decision.kind == ACTION.ATTACK then
-        if memory.search ~= nil then
-            memory.search = nil
-            brain:remember(bot, "search", nil)
-        end
-    end
-    if decision.abandon == true then
-        memory.sweep_off = snap.world.map
-        memory.sweeping  = nil
-        memory.sweep     = nil
-        brain:remember(bot, "sweep_off", memory.sweep_off)
-        brain:remember(bot, "sweeping", nil)
-        brain:remember(bot, "sweep", nil)
-    end
-    if decision.onward ~= nil and (memory.sweep_goal == nil or memory.sweep_goal.map ~= decision.onward.map or memory.sweep_goal.x ~= decision.onward.x or memory.sweep_goal.y ~= decision.onward.y) then
-        memory.sweep_goal = decision.onward
-        brain:remember(bot, "sweep_goal", memory.sweep_goal)
-    end
-    if decision.viewed ~= nil then
-        local roam = { map = snap.world.map, keys = {} }
-        if memory.roam ~= nil and memory.roam.map == snap.world.map then
-            for key in pairs(memory.roam.keys) do
-                roam.keys[key] = true
-            end
-        end
-        for _, key in ipairs(decision.viewed) do
-            roam.keys[key] = true
-        end
-        memory.roam = roam
-        brain:remember(bot, "roam", roam)
-    end
-    -- Deciding to service is shared by the whole group: whoever starts it (the bundle ended, or a member
-    -- leaves the ground mid-hunt for supplies), everyone leaves the ground, services on its own and meets
-    -- at the entrance again. Before, only the leader's servicing reached the others, and a member leaving
-    -- for supplies started none, so the rest kept hunting alone on the floor (WA+PO 세작, 656s).
-    local members = party.members(snap)
-    if #members > 0 and memory.servicing == nil and party.errands[decision.task] and decision.kind == ACTION.MOVE and ground.floor_at(snap.world.map) ~= nil then
-        memory.servicing = { at = snap.now, leave = true }
-        brain:remember(bot, "servicing", memory.servicing)
-    end
-    local newest = nil
-    for _, member in ipairs(members) do
-        local started = member.servicing
-        if started ~= nil and started.at ~= memory.serviced and (newest == nil or started.at > newest.at) and (memory.servicing == nil or started.at > memory.servicing.at) then
-            newest = started
-        end
-    end
-    if newest ~= nil then
-        memory.servicing = newest
-        memory.serviced  = newest.at
-        brain:remember(bot, "servicing", memory.servicing)
-        brain:remember(bot, "serviced", memory.serviced)
-    end
-    -- Servicing is over once I hunt again, or once I came back into the ground after it began: only the one in
-    -- front takes a hunting spot, so a poet that followed its warrior back in kept its servicing and walked
-    -- out again every time it entered (offline WA+PO, 482-911s).
-    if memory.servicing ~= nil and decision.task == "FIELD" and (decision.occupy ~= nil or party.returned(snap, facts)) then
-        local crew_busy = false
-        for _, member in ipairs(party.members(snap)) do
-            crew_busy = crew_busy or (member.errand ~= nil and member.self.ghost == false)
-        end
-        if crew_busy == false and require("brain.tasks.supply").ordered(snap, facts) == false then
-            memory.serviced  = memory.servicing.at
-            memory.servicing = nil
-            brain:remember(bot, "serviced", memory.serviced)
-            brain:remember(bot, "servicing", nil)
-        end
-    end
+local function task(state, reason)
+    return { state = state, task = "TRIP", step = 1, reason = reason, kind = ACTION.TASK, revisit = 0 }
 end
 
--- What a plan of an area cast keeps between decisions: the cast it began with, when its pack first held enough, and
--- the floor it was dropped on (policies.sweep).
-function M.sweeping(brain, bot, snap, facts)
-    local sweep   = require("brain.policies.sweep")
-    local swept   = sweep.plan(snap, facts)
-    local filling = swept ~= nil and swept.stage ~= "gather" and (snap.record.memory.sweep_owed == swept.owed and snap.record.memory.sweep or snap.now) or nil
-    local owed    = filling ~= nil and swept.owed or nil
-    if owed ~= snap.record.memory.sweep_owed then
-        brain:remember(bot, "sweep_owed", owed)
-        snap.record.memory.sweep_owed = owed
-    end
-    if filling ~= snap.record.memory.sweep then
-        brain:remember(bot, "sweep", filling)
-        snap.record.memory.sweep = filling
-    end
-    local going = swept ~= nil and swept.spell or nil
-    if going ~= snap.record.memory.sweeping then
-        brain:remember(bot, "sweeping", going)
-        snap.record.memory.sweeping = going
-    end
-    local off = snap.record.memory.sweep_off
-    if off ~= nil and off ~= snap.world.map then
-        off = nil
-    end
-    if off ~= snap.record.memory.sweep_off then
-        brain:remember(bot, "sweep_off", off)
-        snap.record.memory.sweep_off = off
-    end
+local function crewing()
+    return { state = "HUNT", task = "CREW", step = 1, reason = "crew", kind = ACTION.TASK, revisit = 0 }
 end
 
-function M.first(brain, bot, current, alarm)
+local function hold(reason, revisit)
+    return { state = "PREPARE", reason = reason, kind = ACTION.HOLD, revisit = revisit or online.wait * 4 }
+end
+
+local function partner(brain, bot, seen, mine, mates, listed, leads)
     local owner = bot:name()
-    local snap  = profile.measure(owner, "snapshot", snapshot.take, brain, bot)
-    local facts = query.bind(brain, bot, snap)
-    battle.focus(snap)
-    local apart = #(snap.party or {}) > 0 and escort.complete(snap, facts) == false
-    if apart and snap.record.memory.apart == nil then
-        brain:remember(bot, "apart", snap.now)
-        snap.record.memory.apart = snap.now
-    elseif apart == false and snap.record.memory.apart ~= nil then
-        brain:remember(bot, "apart", nil)
-        snap.record.memory.apart = nil
+    if seen.class == "NONE" or seen.grouping ~= true or (#mates > 0 and (leads == false or #listed >= combat.party.size)) then
+        return nil
     end
-    local rising = raise.rising(snap, facts)
-    if rising ~= snap.record.memory.rising then
-        brain:remember(bot, "rising", rising)
-        snap.record.memory.rising = rising
-    end
-    M.sweeping(brain, bot, snap, facts)
-    -- Fallen, what I dealt the mobs is gone with me, as the server's mob forgets an attacker that is dead (ai
-    -- forget_departed): kept past my fall, the mobs I had struck were taken for mine still, and a 검성 was raised
-    -- beside 14 흉노 its two 진선 took for theirs after their own falls and raises, and struck down 0.6s and 0.8s after
-    -- (online 20261128-221522, 22:25:20.6-21.2 and 22:27:57.5-58.3).
-    if snap.self.ghost and snap.record.memory.dealt ~= nil then
-        brain:remember(bot, "dealt", nil)
-        snap.record.memory.dealt = nil
-    end
-    local threat = snap.self.ghost == false and profile.measure(owner, "fatal", danger.fatal, snap, facts) or nil
-    if threat ~= nil then
-        log("debug", string.format("[brain:decide] peril %s attack=%s at map=%d %d,%d", tostring(threat.name),
-            tostring(threat.attack), snap.world.map, threat.x or -1, threat.y or -1))
-        local perils = snap.record.memory.perils or {}
-        perils[tostring(snap.world.map)] = { mob = threat.id, stats = threat, at = snap.now }
-        brain:remember(bot, "perils", perils)
-        snap.record.memory.perils = perils
-    end
-    local spot = snap.record.memory.spot
-    if spot == nil or spot.map ~= snap.world.map or spot.x ~= snap.world.x or spot.y ~= snap.world.y then
-        spot = { map = snap.world.map, x = snap.world.x, y = snap.world.y, at = snap.now }
-        brain:remember(bot, "spot", spot)
-        snap.record.memory.spot = spot
-    end
-    profile.measure(owner, "alert", alert.watch, brain, bot, snap, facts)
-    local pinned = party.pin(snap)
-    if pinned ~= nil and snap.record.memory.ground ~= pinned then
-        brain:remember(bot, "ground", pinned)
-        snap.record.memory.ground = pinned
-    end
-    local changed, commit, swept, solo = M.commit(snap, facts)
-    if changed then
-        brain:remember(bot, "commit", commit)
-        brain:remember(bot, "swept", swept)
-        brain:remember(bot, "solo", solo)
-        snap.record.memory.commit = commit
-        snap.record.memory.swept  = swept
-        snap.record.memory.solo   = solo
-    end
-    local decision, revisit = M.choose(snap, facts, current, { brain = brain, bot = bot, alarm = alarm })
-    if data.journal then
-        local before = hops[owner]
-        if before ~= nil and before.map ~= snap.world.map then
-            log("debug",
-                string.format("[brain:hop] bot=%s t=%s gap=%.0f from=%s:%s,%s to=%s:%s,%s task=%s kind=%s dest=%s", owner,
-                    tostring(snap.now), snap.now - before.t,
-                    tostring(before.map), tostring(before.x), tostring(before.y), tostring(snap.world.map),
-                    tostring(snap.world.x), tostring(snap.world.y),
-                    tostring(before.task), tostring(before.kind), tostring(before.dest)))
-        end
-        local dest = decision ~= nil and decision.dest or nil
-        hops[owner] = {
-            map = snap.world.map,
-            x = snap.world.x,
-            y = snap.world.y,
-            t = snap.now,
-            task = decision ~= nil and decision.task or nil,
-            kind = decision ~= nil and decision.kind or nil,
-            dest = dest ~= nil and (dest.map or (dest.maps ~= nil and dest.maps[1])) or nil
-        }
-    end
-    M.lap(brain, bot, snap, decision, facts)
-    local posted = party.profile(snap, facts, decision)
-    brain:post(bot, posted)
-    party.posted[snap.self.name or ""] = posted
-    traffic.present(snap, facts, decision, posted)
-    -- A ground is claimed from when it is chosen, not from when the walk to it starts: claimed then, three crews that
-    -- chose within seconds of each other all saw 흑해골굴 free and went there together (online 170334, 174502). On a
-    -- floor of the ground the floor hunted is claimed instead (hunt occupied).
-    local chosen = snap.self.ghost == false and party.plan(snap, facts) or nil
-    local first  = chosen ~= nil and chosen.floors ~= nil and chosen.floors[1] or nil
-    local inside = false
-    for _, floor in ipairs(chosen ~= nil and chosen.floors or {}) do
-        inside = inside or floor.map == snap.world.map
-    end
-    if first ~= nil and (first.kills or 0) > 0 and inside == false then
-        brain:occupy(bot, first.map, first.kills / (#(snap.party or {}) + 1))
-        if claims[snap.self.name] ~= first.map then
-            claims[snap.self.name] = first.map
-            log("debug", string.format("[brain:claim] bot=%s map=%d rate=%.3f", snap.self.name, first.map,
-                first.kills / (#(snap.party or {}) + 1)))
+    local parted = brain:recall(bot, "left")
+    local recent = {}
+    if type(parted) == "table" and seen.now - (parted.at or 0) < (parted.waited or 0) * 1000 then
+        for _, name in ipairs(parted.names or {}) do
+            recent[name] = true
         end
     end
-    local moved, entry = M.entered(snap, facts)
-    if moved then
-        snap.record.memory.entry = entry
-        brain:remember(bot, "entry", entry)
-        if entry ~= nil and party.entering(snap, facts, entry.map or snap.world.map) then
-            snap.record.memory.joined      = entry.at
-            snap.record.memory.joined_crew = { table.unpack(snap.group or {}) }
-            brain:remember(bot, "joined", entry.at)
-            brain:remember(bot, "joined_crew", snap.record.memory.joined_crew)
+    local allowed = brain:recall(bot, "crew")
+    local nearby  = {}
+    for _, entry in ipairs(brain:roster(bot)) do
+        local profile = entry.profile
+        if entry.name ~= owner and type(profile) == "table" and recent[entry.name] == nil and profile.grouped == false and (allowed == nil or allowed[entry.name]) and
+            profile.self ~= nil and profile.self.grouping == true and profile.self.ghost ~= true and profile.world ~= nil then
+            nearby[#nearby + 1] = entry
         end
     end
-    local fled, released = M.flee(snap, decision)
-    if fled ~= nil then
-        brain:remember(bot, "fled", fled)
-    end
-    local pinned = party.pin(snap)
-    if released and pinned == nil then
-        for _, name in ipairs({ "commit", "solo", "aim" }) do
-            snap.record.memory[name] = nil
-            brain:remember(bot, name, nil)
+    table.sort(nearby, function(left, right)
+        local a = math.abs(left.profile.self.level - seen.level)
+        local b = math.abs(right.profile.self.level - seen.level)
+        return a < b or (a == b and left.name < right.name)
+    end)
+    local key = { tostring(mine.world.map), tostring(#mates) }
+    for rank, entry in ipairs(nearby) do
+        if rank <= combat.party.scan then
+            key[#key + 1] = entry.name .. ":" .. tostring(entry.profile.world.map)
         end
-    elseif released then
-        snap.record.memory.ground = pinned
-        snap.record.memory.commit = pinned
-        snap.record.memory.solo   = pinned
-        snap.record.memory.aim    = nil
-        brain:remember(bot, "ground", pinned)
-        brain:remember(bot, "commit", pinned)
-        brain:remember(bot, "solo", pinned)
-        brain:remember(bot, "aim", nil)
     end
-    local swept = M.sweep(snap, decision)
-    if swept ~= nil then
-        brain:remember(bot, "swept", swept)
+    local sign = table.concat(key, "|")
+    local kept = sought[owner]
+    if kept ~= nil and kept.sign == sign then
+        return kept.name
     end
-    local warded = M.warded(snap, decision)
-    if warded ~= nil then
-        brain:remember(bot, "warded", warded)
+    local team = { mine }
+    for _, member in ipairs(mates) do
+        team[#team + 1] = member
     end
-    local fleeing = M.fleeing(snap, decision)
-    if fleeing ~= nil then
-        brain:remember(bot, "fleeing", fleeing)
+    local pinned  = brain:recall(bot, "ground")
+    local current = #mates > 0 and pick(brain, bot, team, pinned) or nil
+    local best    = nil
+    local weighed = {}
+    for rank, entry in ipairs(nearby) do
+        if rank > combat.party.scan then
+            break
+        end
+        local members         = { table.unpack(team) }
+        members[#members + 1] = entry.profile
+        local found           = pick(brain, bot, members, pinned)
+        local gain            = found ~= nil and (pinned ~= nil and 1 or found.rate - (current ~= nil and current.rate or 0)) or 0
+        weighed[#weighed + 1] = string.format("%s:%s:gain=%.0f", entry.name, found ~= nil and found.name or "noplan", gain)
+        if gain > 0 and (best == nil or gain > best.gain) then
+            best = { name = entry.name, gain = gain }
+        end
     end
-    local changed, errand = M.errand(snap, decision)
-    if changed then
-        brain:remember(bot, "errand", errand)
-    end
-    local remarked, marks = M.mark(snap, decision)
-    if remarked then
-        brain:remember(bot, "marks", marks)
-    end
-    if decision ~= nil and decision.looted ~= nil then
-        snap.record.memory.looted = decision.looted
-        brain:remember(bot, "looted", decision.looted)
-    end
-    if decision ~= nil and decision.kind == ACTION.HOLD and decision.guard ~= nil then
-        brain:face(bot, decision.guard.x, decision.guard.y)
-    end
-    if decision ~= nil and decision.shop ~= nil then
-        snap.record.memory.shop = decision.shop
-        brain:remember(bot, "shop", decision.shop)
-    end
-    if decision ~= nil and decision.leg ~= nil then
-        snap.record.memory.leg = decision.leg
-        brain:remember(bot, "leg", decision.leg)
-    end
-    if decision ~= nil and decision.aim ~= nil and decision.aim ~= snap.record.memory.aim then
-        snap.record.memory.aim = decision.aim
-        brain:remember(bot, "aim", decision.aim)
-    end
-    return decision, revisit
+    sought[owner] = { sign = sign, name = best ~= nil and best.name or nil }
+    log("debug",
+        string.format("[brain:offer] bot=%s map=%s nearby=%d pick=%s weighed=%s", owner, tostring(mine.world.map), #nearby, tostring(best ~= nil and best.name),
+            table.concat(weighed, ",")))
+    return best ~= nil and best.name or nil
 end
-
-local paused = {}
 
 function M.decide(brain, bot)
     local owner = bot:name()
-    local held  = paused[owner]
-    local due   = nil
-    if held ~= nil then
-        local left = (held.ends - clock()) // 1000
-        if left > 0 and bot:hp() >= held.hp and bot:map() == held.map then
-            held.decision.revisit = left
-            return held.decision
+    haul.read(brain, bot)
+    local unplanned   = online.plans[owner] == nil and brain:recall(bot, "ground") ~= nil
+    local ready, held = false, false
+    if unplanned == false then
+        ready, held = online.ready(brain, bot)
+    end
+    if ready then
+        return crewing()
+    end
+    if held then
+        return hold("crew", online.pause(owner))
+    end
+    local seen          = brain:observe(bot)
+    local here          = bot:map()
+    local spot          = bot:position()
+    local listed        = online.names(seen.group)
+    local lead          = online.head(seen.group)
+    local mates, others = crewmates(brain, bot, listed, owner)
+    local mine          = post.build(seen, owner, bot:int(), { map = here, x = spot[1], y = spot[2] }, brain:worn(bot), others > 0, {
+        servicing = brain:recall(bot, "servicing"),
+        wares     = brain:recall(bot, "wares"),
+        haul      = brain:recall(bot, "haul"),
+        course    = brain:recall(bot, "course"),
+        balk      = brain:recall(bot, "balk"),
+        looted    = brain:recall(bot, "looted"),
+    })
+    brain:post(bot, mine)
+    post.posted[owner] = mine
+    local death = brain:death(bot)
+    if death ~= nil and (death.left <= 0 or trip.failed(owner, "reclaim")) then
+        brain:bury(bot, "RECOVER")
+        death = nil
+    end
+    local fallen = seen.ghost ~= true and death ~= nil and trip.floors[death.map] ~= true and death or nil
+    local wear   = seen.ghost ~= true and errand.lost(brain:worn(bot), brain:inventory(bot), brain:recall(bot, "refused") or {}, bot:level(), function(name)
+        return brain:item(name)
+    end) or nil
+    local lapped = online.lapped[owner]
+    if lapped ~= nil then
+        online.lapped[owner], online.plans[owner], online.chosen[owner] = nil, nil, nil
+        brain:remember(bot, "leg", nil)
+        brain:remember(bot, "servicing", { at = seen.now, leave = true, lapped = true })
+        if brain:recall(bot, "course") ~= nil then
+            haul.share(brain, bot, "course", nil)
         end
-        due           = left <= 0 and held.ends or nil
-        paused[owner] = nil
+        log("debug", string.format("[brain:lap] bot=%s ground=%s", owner, tostring(lapped.name)))
     end
-    profile.start(owner)
-    local began             = clock()
-    local decision, revisit = M.first(brain, bot, nil)
-    -- A lag counts no longer than the hold it followed, and an action decided while cooling without a hold counts
-    -- the time of its own decision: the holds alone are measured after, so one decision slower than its cooldown
-    -- would lead every later one past its hold and never be measured again.
-    local lagged            = nil
-    if due ~= nil then
-        lagged = math.min((clock() - due) / 1000, held.decision.pause)
-    elseif decision ~= nil and decision.pause == nil and (decision.cooling or 0) > 0 then
-        lagged = (clock() - began) / 1000
+    if brain:recall(bot, "servicing") == nil and brain:recall(bot, "supplied") == nil and seen.ghost ~= true then
+        brain:remember(bot, "servicing", { at = seen.now })
     end
-    if lagged ~= nil then
-        local lag   = lags[owner] or { count = 0, total = 0 }
-        lag.count   = lag.count + 1
-        lag.total   = lag.total + lagged
-        lags[owner] = lag
+    if trip.lacking(brain, bot) then
+        brain:remember(bot, "servicing", { at = seen.now, leave = true })
     end
-    profile.finish(brain, bot, owner)
-    if decision ~= nil and decision.pause ~= nil then
-        -- The hold runs from the look its cooldown was read in (began), not from the end of the decision that chose
-        -- it: run from there, every cast went out later by that decision's time, a poet's every 365ms under a 333ms
-        -- cooldown (online 20261122-213551, median). A hold that has run out by now is none, and I decide again.
-        local ends = began + decision.pause * 1000
-        local left = (ends - clock()) // 1000
-        if left <= 0 then
-            return M.decide(brain, bot)
+    local due, idle = trip.due(brain, bot)
+    if due then
+        return task("PREPARE", "trip")
+    end
+    local hauling = haul.step(brain, bot)
+    if hauling ~= nil then
+        return hauling
+    end
+    local servicing = brain:recall(bot, "servicing")
+    if idle and brain:recall(bot, "supplied") ~= servicing.at then
+        brain:remember(bot, "supplied", servicing.at)
+    end
+    local plan = online.plans[owner]
+    if others == 0 then
+        online.plans[owner], online.chosen[owner] = nil, nil
+        plan = nil
+    elseif lead == owner then
+        local kept = brain:recall(bot, "course")
+        if plan == nil and kept ~= nil then
+            plan = { name = kept.name, floors = kept.floors, team = others + 1 }
         end
-        paused[owner]    = { ends = ends, hp = bot:hp(), map = bot:map(), decision = decision }
-        decision.revisit = math.min(decision.revisit, left)
+        if plan == nil and #mates >= others and seen.ghost ~= true then
+            local team = { mine }
+            for _, member in ipairs(mates) do
+                team[#team + 1] = member
+            end
+            local found = pick(brain, bot, team, brain:recall(bot, "ground"))
+            plan = found ~= nil and course(brain, found, others + 1) or nil
+            log("debug",
+                string.format("[crew:ground] bot=%s team=%d ground=%s depth=%s rate=%.0f", owner, others + 1, tostring(found ~= nil and found.name),
+                    tostring(found ~= nil and found.depth), found ~= nil and found.rate or 0))
+            if plan == nil then
+                local names = {}
+                for _, member in ipairs(mates) do
+                    names[#names + 1] = member.self.name
+                end
+                if trip.issue(brain, bot, { issue = "part", names = names, waited = 0 }) then
+                    return task("PREPARE", "part")
+                end
+            end
+        end
+        online.plans[owner] = plan
+    else
+        local posted = nil
+        for _, member in ipairs(mates) do
+            if member.self.name == lead and type(member.course) == "table" then
+                posted = member.course
+            end
+        end
+        plan = posted ~= nil and { name = posted.name, floors = posted.floors, team = others + 1 } or nil
+        online.plans[owner] = plan
     end
-    return decision or { state = "PREPARE", reason = "idle", kind = ACTION.HOLD, revisit = revisit }
+    online.stale[owner] = nil
+    online.settle(brain, bot)
+    plan         = online.plans[owner]
+    local chosen = plan ~= nil and online.chosen[owner] or nil
+    local inside = chosen ~= nil and chosen[here] == true
+    local gate   = plan ~= nil and inside == false and others > 0 and online.gate(brain, bot, { plan.floors[1] }) or nil
+    local node   = activity.outside(owner, {
+        dead     = seen.ghost == true,
+        dropped  = fallen ~= nil,
+        bare     = wear ~= nil,
+        ground   = plan ~= nil,
+        crew     = others == 0 and "seeking",
+        short    = servicing ~= nil and brain:recall(bot, "supplied") ~= servicing.at,
+        place    = inside and "floor" or (gate ~= nil and "gate" or "outside"),
+        gathered = gate ~= nil and online.gathered(brain, bot),
+        onward   = gate ~= nil,
+    }, "decide")
+    if seen.ghost == true then
+        online.floors[owner], online.gates[owner] = nil, nil
+        if trip.issue(brain, bot, { issue = "revive" }) then
+            return task("DEAD", "revive")
+        end
+        return hold("dead")
+    end
+    if seen.dialog ~= true and #brain:prey(bot) == 0 then
+        if node == "recover/reclaim" and trip.issue(brain, bot, { issue = "reclaim", fallen = fallen }) then
+            return task("PREPARE", "reclaim")
+        elseif node == "recover/equip" and trip.issue(brain, bot, { issue = "equip", wear = wear }) then
+            return task("PREPARE", "equip")
+        end
+    end
+    if others == 0 then
+        online.floors[owner], online.gates[owner] = nil, nil
+        local name = partner(brain, bot, seen, mine, mates, listed, true)
+        if name ~= nil and trip.issue(brain, bot, { issue = "crew", name = name }) then
+            return task("PREPARE", "crew")
+        end
+        trip.issue(brain, bot, nil)
+        return hold("idle")
+    end
+    if plan == nil then
+        online.floors[owner], online.gates[owner] = nil, nil
+        trip.issue(brain, bot, nil)
+        return hold("plan")
+    end
+    brain:occupy(bot, plan.floors[1], 1 / (others + 1))
+    if inside then
+        online.floors[owner], online.gates[owner] = chosen, nil
+        if servicing ~= nil then
+            brain:remember(bot, "servicing", nil)
+        end
+        trip.issue(brain, bot, nil)
+        if online.ready(brain, bot) then
+            return crewing()
+        end
+        return hold("floor", online.pause(owner))
+    end
+    online.floors[owner] = chosen
+    if gate ~= nil then
+        local fresh         = online.gates[owner] == nil
+        online.gates[owner] = here
+        if fresh and online.ready(brain, bot) then
+            return crewing()
+        end
+        if trip.await(brain, bot, "gathered", "enter") then
+            return hold("gate")
+        end
+        return hold("gate", online.pause(owner))
+    end
+    online.gates[owner] = nil
+    if lead == owner then
+        local name = partner(brain, bot, seen, mine, mates, listed, true)
+        if name ~= nil and trip.issue(brain, bot, { issue = "crew", name = name }) then
+            return task("PREPARE", "crew")
+        end
+    end
+    if trip.failed(owner, "muster") then
+        return hold("balked")
+    end
+    local gates, first = online.entrances(brain, bot)
+    local short        = {}
+    for _, map in ipairs(gates) do
+        short[map] = true
+    end
+    if first ~= nil and trip.issue(brain, bot, { issue = "muster", first = first, short = short }) then
+        return task("TRAVEL", "muster")
+    end
+    return hold("idle")
 end
 
 return M

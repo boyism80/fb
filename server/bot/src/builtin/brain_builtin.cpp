@@ -34,18 +34,6 @@ namespace game_resp = fb::protocol::game::response;
 
 constexpr auto LOOT_TIMEOUT = 3s;
 
-constexpr auto TREE_ROOT    = 1;
-constexpr auto TREE_SNAP    = 2;
-constexpr auto TREE_FACTS   = 3;
-constexpr auto TREE_FRAMES  = 4;
-constexpr auto TREE_PATH    = 5;
-constexpr auto TREE_FRAME   = 6;
-constexpr auto TREE_NODE    = 7;
-constexpr auto TREE_WHEN    = lua_KContext{1};
-constexpr auto TREE_ACT     = lua_KContext{2};
-constexpr auto TREE_RUN     = lua_KContext{3};
-constexpr auto TREE_MEASURE = lua_KContext{4};
-
 // clang-format off
 IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"state",    builtin::brain::builtin_state},
@@ -53,14 +41,11 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"progress", builtin::brain::builtin_progress},
     {"npc",      builtin::brain::builtin_npc},
     {"ally",     builtin::brain::builtin_ally},
-    {"persona",  builtin::brain::builtin_persona},
     {"active",   builtin::brain::builtin_active},
     {"observe",  builtin::brain::builtin_observe},
     {"route",    builtin::brain::builtin_route},
     {"reach",    builtin::brain::builtin_reach},
-    {"distances", builtin::brain::builtin_distances},
     {"warp_at",  builtin::brain::builtin_warp_at},
-    {"lane",     builtin::brain::builtin_lane},
     {"untangle", builtin::brain::builtin_untangle},
     {"direct",   builtin::brain::builtin_direct},
     {"directed", builtin::brain::builtin_directed},
@@ -77,238 +62,27 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"inventory", builtin::brain::builtin_inventory},
     {"loot",     builtin::brain::builtin_loot},
     {"watch",    builtin::brain::builtin_watch},
-    {"pick",     builtin::brain::builtin_pick},
     {"items",    builtin::brain::builtin_items},
-    {"concern",  builtin::brain::builtin_concern},
     {"activities", builtin::brain::builtin_activities},
-    {"failure",  builtin::brain::builtin_failure},
-    {"expect",   builtin::brain::builtin_expect},
-    {"trace",    builtin::brain::builtin_trace},
     {"grid",     builtin::brain::builtin_grid},
     {"steps",    builtin::brain::builtin_steps},
     {"worn",     builtin::brain::builtin_worn},
     {"item",     builtin::brain::builtin_item},
-    {"reserve",  builtin::brain::builtin_reserve},
-    {"release",  builtin::brain::builtin_release},
-    {"reservations", builtin::brain::builtin_reservations},
     {"occupy",       builtin::brain::builtin_occupy},
-    {"demand",       builtin::brain::builtin_demand},
     {"demands",      builtin::brain::builtin_demands},
-    {"plan",         builtin::brain::builtin_plan},
-    {"planned",      builtin::brain::builtin_planned},
-    {"await_plan",   builtin::brain::builtin_await_plan},
     {"post",         builtin::brain::builtin_post},
     {"roster",       builtin::brain::builtin_roster},
     {"recall",   builtin::brain::builtin_recall},
     {"mobs",     builtin::brain::builtin_mobs},
+    {"prey",     builtin::brain::builtin_prey},
     {"occupied", builtin::brain::builtin_occupied},
-    {"native",     builtin::brain::builtin_native},
     {"cast",       builtin::brain::builtin_cast},
     {"face",       builtin::brain::builtin_face},
-    {"aside",      builtin::brain::builtin_aside},
-    {"habitats",   builtin::brain::builtin_habitats},
-    {"spawns",   builtin::brain::builtin_spawns},
-    {"engage",   builtin::brain::builtin_engage},
-    {"stat",     builtin::brain::builtin_stat},
-END_LUA_EXTENSION; // clang-format on
-
-int builtin::brain::builtin_stat(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    bot->controller.container.stats.add(lua->tostring(3), lua_tonumber(L, 4), false);
-    return 0;
-}
-
-int builtin::brain::builtin_tree(lua_State* L)
-{
-    lua_settop(L, TREE_FACTS);
-    lua_newtable(L);
-    lua_newtable(L);
-    builtin::brain::tree_push(L, TREE_ROOT);
-    return builtin::brain::tree_walk(L);
-}
-
-void builtin::brain::tree_push(lua_State* L, int node)
-{
-    node = lua_absindex(L, node);
-    lua_createtable(L, 0, 2);
-    lua_pushvalue(L, node);
-    lua_setfield(L, -2, "node");
-    lua_pushinteger(L, 1);
-    lua_setfield(L, -2, "next");
-    lua_rawseti(L, TREE_FRAMES, static_cast<lua_Integer>(lua_rawlen(L, TREE_FRAMES)) + 1);
-    if (lua_getfield(L, node, "name") == LUA_TSTRING)
-        lua_rawseti(L, TREE_PATH, static_cast<lua_Integer>(lua_rawlen(L, TREE_PATH)) + 1);
-    else
-        lua_pop(L, 1);
-}
-
-void builtin::brain::tree_pop(lua_State* L)
-{
-    auto depth = static_cast<lua_Integer>(lua_rawlen(L, TREE_FRAMES));
-    lua_rawgeti(L, TREE_FRAMES, depth);
-    lua_getfield(L, -1, "node");
-    auto named = lua_getfield(L, -1, "name") == LUA_TSTRING;
-    lua_pop(L, 3);
-    lua_pushnil(L);
-    lua_rawseti(L, TREE_FRAMES, depth);
-    if (named)
-    {
-        lua_pushnil(L);
-        lua_rawseti(L, TREE_PATH, static_cast<lua_Integer>(lua_rawlen(L, TREE_PATH)));
-    }
-}
-
-int builtin::brain::tree_walk(lua_State* L)
-{
-    while (true)
-    {
-        lua_settop(L, TREE_PATH);
-        auto depth = static_cast<lua_Integer>(lua_rawlen(L, TREE_FRAMES));
-        if (depth == 0)
-        {
-            lua_pushnil(L);
-            lua_pushvalue(L, TREE_PATH);
-            return 2;
-        }
-
-        lua_rawgeti(L, TREE_FRAMES, depth);
-        lua_getfield(L, TREE_FRAME, "node");
-        lua_getfield(L, TREE_NODE, "kind");
-        auto kind = std::string_view(lua_tostring(L, -1));
-        lua_pop(L, 1);
-        lua_getfield(L, TREE_FRAME, "next");
-        auto next = lua_tointeger(L, -1);
-        lua_pop(L, 1);
-
-        if (kind == "select")
-        {
-            lua_getfield(L, TREE_NODE, "children");
-            if (lua_rawgeti(L, -1, next) == LUA_TNIL)
-            {
-                builtin::brain::tree_pop(L);
-            }
-            else
-            {
-                lua_pushinteger(L, next + 1);
-                lua_setfield(L, TREE_FRAME, "next");
-                builtin::brain::tree_push(L, -1);
-            }
-        }
-        else if (kind == "when" && next > 1)
-        {
-            builtin::brain::tree_pop(L);
-        }
-        else if (kind == "when")
-        {
-            lua_pushinteger(L, next + 1);
-            lua_setfield(L, TREE_FRAME, "next");
-            lua_getfield(L, TREE_NODE, "test");
-            lua_pushvalue(L, TREE_SNAP);
-            lua_pushvalue(L, TREE_FACTS);
-            lua_callk(L, 2, 1, TREE_WHEN, builtin::brain::tree_resume);
-            return builtin::brain::tree_resume(L, LUA_OK, TREE_WHEN);
-        }
-        else if (kind == "act")
-        {
-            lua_getfield(L, TREE_NODE, "run");
-            lua_pushvalue(L, TREE_SNAP);
-            lua_pushvalue(L, TREE_FACTS);
-            lua_callk(L, 2, 1, TREE_ACT, builtin::brain::tree_resume);
-            return builtin::brain::tree_resume(L, LUA_OK, TREE_ACT);
-        }
-        else if (kind == "pick")
-        {
-            lua_getfield(L, TREE_NODE, "children");
-            if (lua_rawgeti(L, -1, next) == LUA_TNIL)
-            {
-                if (lua_getfield(L, TREE_FRAME, "best") != LUA_TNIL)
-                {
-                    lua_pushvalue(L, TREE_PATH);
-                    return 2;
-                }
-                builtin::brain::tree_pop(L);
-            }
-            else
-            {
-                lua_pushinteger(L, next + 1);
-                lua_setfield(L, TREE_FRAME, "next");
-                lua_getfield(L, -1, "run");
-                lua_pushvalue(L, TREE_SNAP);
-                lua_pushvalue(L, TREE_FACTS);
-                lua_callk(L, 2, 1, TREE_RUN, builtin::brain::tree_resume);
-                return builtin::brain::tree_resume(L, LUA_OK, TREE_RUN);
-            }
-        }
-        else
-        {
-            return luaL_error(L, "unknown tree node kind: %s", kind.data());
-        }
-    }
-}
-
-int builtin::brain::tree_resume(lua_State* L, int status, lua_KContext phase)
-{
-    if (phase == TREE_WHEN)
-    {
-        if (lua_toboolean(L, -1))
-        {
-            lua_getfield(L, TREE_NODE, "child");
-            builtin::brain::tree_push(L, -1);
-        }
-        else
-        {
-            builtin::brain::tree_pop(L);
-        }
-    }
-    else if (phase == TREE_ACT)
-    {
-        if (lua_isnil(L, -1) == false)
-        {
-            lua_pushvalue(L, TREE_PATH);
-            return 2;
-        }
-        builtin::brain::tree_pop(L);
-    }
-    else if (phase == TREE_RUN)
-    {
-        if (lua_isnil(L, -1) == false)
-        {
-            auto result = lua_gettop(L);
-            lua_pushvalue(L, result);
-            lua_setfield(L, TREE_FRAME, "held");
-            lua_getfield(L, TREE_NODE, "measure");
-            lua_pushvalue(L, TREE_SNAP);
-            lua_pushvalue(L, TREE_FACTS);
-            lua_pushvalue(L, result);
-            lua_callk(L, 3, 1, TREE_MEASURE, builtin::brain::tree_resume);
-            return builtin::brain::tree_resume(L, LUA_OK, TREE_MEASURE);
-        }
-    }
-    else if (phase == TREE_MEASURE)
-    {
-        if (lua_isnumber(L, -1))
-        {
-            auto worth = lua_tonumber(L, -1);
-            lua_getfield(L, TREE_FRAME, "most");
-            if (lua_isnil(L, -1) || worth > lua_tonumber(L, -1))
-            {
-                lua_pushnumber(L, worth);
-                lua_setfield(L, TREE_FRAME, "most");
-                lua_getfield(L, TREE_FRAME, "held");
-                lua_setfield(L, TREE_FRAME, "best");
-            }
-        }
-    }
-    return builtin::brain::tree_walk(L);
-}
+    {"step",       builtin::brain::builtin_step},
+    {"swing",      builtin::brain::builtin_swing},
+    {"use",        builtin::brain::builtin_use},
+END_LUA_EXTENSION;
+// clang-format on
 
 int builtin::brain::builtin_clock(lua_State* L)
 {
@@ -506,33 +280,6 @@ int builtin::brain::builtin_ally(lua_State* L)
         return 1;
     }
     lua->pushnil();
-    return 1;
-}
-
-int builtin::brain::builtin_persona(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto brain = lua->touserdata<fb::bot::brain>(1);
-    if (brain == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    auto found = brain->read(bot->id, [](const fb::bot::brain::mind& mind) {
-        return mind.traits.persona;
-    });
-    lua->new_table();
-    for (auto& [key, value] : found.value_or(std::unordered_map<std::string, double>{}))
-    {
-        lua->pushstring(key);
-        lua_pushnumber(L, value);
-        lua->settable(-3);
-    }
     return 1;
 }
 
@@ -997,72 +744,6 @@ int builtin::brain::builtin_reach(lua_State* L)
         }
         *result = co_await brain->offload<std::unordered_set<uint16_t>>([map, here, rank, detour]() {
             return atlas::get().reach(map, here, rank, detour.closed, detour.perilous, detour.shunned);
-        });
-    };
-    builder.resume = [push]() -> async::task<int> {
-        co_return push();
-    };
-    return builder.run();
-}
-
-int builtin::brain::builtin_distances(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto brain = lua->touserdata<fb::bot::brain>(1);
-    if (brain == nullptr)
-        return 0;
-
-    auto bot    = lua->tolocal<fb::bot::game_bot>(2);
-    auto detour = builtin::brain::read_detour(L, 3);
-    auto origin = std::optional<std::pair<uint16_t, atlas::position>>{};
-    auto level  = std::optional<uint8_t>{};
-    if (lua_istable(L, 4))
-    {
-        lua_getfield(L, 4, "map");
-        lua_getfield(L, 4, "x");
-        lua_getfield(L, 4, "y");
-        origin = std::pair{static_cast<uint16_t>(lua_tointeger(L, -3)), atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)))};
-        lua_pop(L, 3);
-        if (lua_getfield(L, 4, "level"); lua_isinteger(L, -1))
-            level = static_cast<uint8_t>(lua_tointeger(L, -1));
-        lua_pop(L, 1);
-    }
-    if (bot == nullptr && (origin.has_value() == false || level.has_value() == false))
-        return 0;
-
-    auto teleports = std::vector<atlas::teleport>{};
-    for (auto& jump : detour.jumps)
-    {
-        teleports.push_back(jump.teleport);
-    }
-
-    auto result = std::make_shared<std::unordered_map<uint16_t, uint32_t>>();
-    auto push   = [lua, result]() -> int {
-        lua->new_table();
-        for (auto& [map, cost] : *result)
-        {
-            lua->pushinteger(map);
-            lua->pushinteger(cost);
-            lua->settable(-3);
-        }
-        return 1;
-    };
-    if (bot == nullptr)
-    {
-        *result = atlas::get().distances(origin->first, origin->second, level.value(), detour.closed, detour.perilous, detour.shunned, teleports);
-        return push();
-    }
-
-    auto builder  = lua->new_co_builder();
-    builder.yield = [brain, bot = bot.shared(), detour, origin, level, teleports, result]() -> async::task<void> {
-        auto map  = origin.has_value() ? origin->first : bot->map();
-        auto here = origin.has_value() ? origin->second : atlas::position(bot->position());
-        auto rank = level.has_value() ? level.value() : bot->level();
-        *result   = co_await brain->offload<std::unordered_map<uint16_t, uint32_t>>([map, here, rank, detour, teleports]() {
-            return atlas::get().distances(map, here, rank, detour.closed, detour.perilous, detour.shunned, teleports);
         });
     };
     builder.resume = [push]() -> async::task<int> {
@@ -1573,7 +1254,6 @@ int builtin::brain::builtin_watch(lua_State* L)
         }
         catch (const std::exception&)
         { }
-        brain->progress(bot->id);
     };
     builder.resume = [lua, changed]() -> async::task<int> {
         lua->pushboolean(*changed);
@@ -1609,188 +1289,6 @@ int builtin::brain::builtin_activities(lua_State* L)
     return 1;
 }
 
-int builtin::brain::builtin_failure(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto brain = lua->touserdata<fb::bot::brain>(1);
-    if (brain == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    auto task  = std::string(lua_tostring(L, 3));
-    auto found = brain->read(bot->id, [&task](const fb::bot::brain::mind& mind) {
-        auto record = mind.records.find(task);
-        return record != mind.records.end() ? std::make_optional(record->second) : std::nullopt;
-    });
-    if (found.has_value() == false || found->has_value() == false)
-    {
-        lua->pushnil();
-        return 1;
-    }
-
-    auto& entry = found->value();
-    lua->new_table();
-    lua->pushstring("failures");
-    lua->pushinteger(entry.failures);
-    lua->settable(-3);
-    lua->pushstring("reason");
-    lua->pushstring(entry.reason);
-    lua->settable(-3);
-    lua->pushstring("age");
-    lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(fb::bot::brain::clock::now() - entry.at).count());
-    lua->settable(-3);
-    lua->pushstring("duration");
-    lua->pushinteger(entry.duration.count());
-    lua->settable(-3);
-    lua->pushstring("map");
-    lua->pushinteger(entry.map);
-    lua->settable(-3);
-    lua->pushstring("level");
-    lua->pushinteger(entry.level);
-    lua->settable(-3);
-    return 1;
-}
-
-std::string builtin::brain::text(std::string_view value)
-{
-    auto index = size_t(0);
-    while (index < value.size())
-    {
-        auto lead   = static_cast<unsigned char>(value[index]);
-        auto length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2
-                                    : (lead >> 4) == 0xE   ? 3
-                                    : (lead >> 3) == 0x1E  ? 4
-                                                           : 0;
-        if (length == 0 || index + length > value.size())
-            return fb::utf8(value);
-
-        for (auto next = index + 1; next < index + length; next++)
-        {
-            if ((static_cast<unsigned char>(value[next]) >> 6) != 0x2)
-                return fb::utf8(value);
-        }
-
-        index += length;
-    }
-
-    return std::string(value);
-}
-
-Json::Value builtin::brain::traced(lua_State* L, int index, int depth)
-{
-    index = lua_absindex(L, index);
-    if (depth > 12)
-        return Json::Value();
-    switch (lua_type(L, index))
-    {
-    case LUA_TBOOLEAN:
-        return Json::Value(lua_toboolean(L, index) != 0);
-    case LUA_TNUMBER:
-        if (lua_isinteger(L, index))
-            return Json::Value(static_cast<Json::Int64>(lua_tointeger(L, index)));
-        return Json::Value(lua_tonumber(L, index));
-    case LUA_TSTRING:
-    {
-        auto size  = size_t(0);
-        auto value = lua_tolstring(L, index, &size);
-        return Json::Value(builtin::brain::text(std::string_view(value, size)));
-    }
-    case LUA_TTABLE:
-    {
-        auto length = lua_rawlen(L, index);
-        auto count  = size_t(0);
-        lua_pushnil(L);
-        while (lua_next(L, index) != 0)
-        {
-            count++;
-            lua_pop(L, 1);
-        }
-        if (length > 0 && length == count)
-        {
-            auto result = Json::Value(Json::arrayValue);
-            for (auto position = lua_Integer(1); position <= static_cast<lua_Integer>(length); position++)
-            {
-                lua_rawgeti(L, index, position);
-                result.append(builtin::brain::traced(L, -1, depth + 1));
-                lua_pop(L, 1);
-            }
-            return result;
-        }
-        auto result = Json::Value(Json::objectValue);
-        lua_pushnil(L);
-        while (lua_next(L, index) != 0)
-        {
-            lua_pushvalue(L, -2);
-            auto key = std::string(lua_tostring(L, -1));
-            lua_pop(L, 1);
-            result[builtin::brain::text(key)] = builtin::brain::traced(L, -1, depth + 1);
-            lua_pop(L, 1);
-        }
-        return result;
-    }
-    default:
-        return Json::Value();
-    }
-}
-
-int builtin::brain::builtin_trace(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto brain = lua->touserdata<fb::bot::brain>(1);
-    if (brain == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr || lua_istable(L, 3) == false)
-        return 0;
-
-    auto entry   = builtin::brain::traced(L, 3, 0);
-    entry["bot"] = builtin::brain::text(bot->name());
-    entry["t"]   = std::format("{:%Y-%m-%dT%H:%M:%S}", std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now()));
-
-    auto writer           = Json::StreamWriterBuilder();
-    writer["indentation"] = "";
-    writer["emitUTF8"]    = true;
-    auto        line      = Json::writeString(writer, entry);
-    static auto mutex     = std::mutex();
-    static auto file      = std::ofstream();
-    auto        guard     = std::lock_guard(mutex);
-    if (file.is_open() == false)
-    {
-        std::filesystem::create_directories("logs/brain");
-        file.open(std::format("logs/brain/{}.jsonl", std::chrono::system_clock::now().time_since_epoch().count()), std::ios::app | std::ios::binary);
-    }
-    file << line << std::endl;
-    return 0;
-}
-
-int builtin::brain::builtin_expect(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto brain = lua->touserdata<fb::bot::brain>(1);
-    if (brain == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    brain->expect(bot->id, std::chrono::milliseconds(lua_tointeger(L, 3)));
-    return 0;
-}
-
 int builtin::brain::builtin_warp_at(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -1800,18 +1298,6 @@ int builtin::brain::builtin_warp_at(lua_State* L)
     auto map = static_cast<uint16_t>(lua_tointeger(L, 2));
     auto at  = atlas::position(static_cast<uint16_t>(lua_tointeger(L, 3)), static_cast<uint16_t>(lua_tointeger(L, 4)));
     lua_pushboolean(L, atlas::get().warp_at(map, at));
-    return 1;
-}
-
-int builtin::brain::builtin_lane(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto map = static_cast<uint16_t>(lua_tointeger(L, 2));
-    auto at  = atlas::position(static_cast<uint16_t>(lua_tointeger(L, 3)), static_cast<uint16_t>(lua_tointeger(L, 4)));
-    lua_pushboolean(L, atlas::get().lane(map, at));
     return 1;
 }
 
@@ -1960,59 +1446,6 @@ int builtin::brain::builtin_item(lua_State* L)
     return 1;
 }
 
-int builtin::brain::builtin_concern(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto brain = lua->touserdata<fb::bot::brain>(1);
-    if (brain == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    auto value = fb::bot::brain::concern{};
-    if (lua_istable(L, 3))
-    {
-        lua_getfield(L, 3, "attacks");
-        if (lua_istable(L, -1))
-        {
-            lua_pushnil(L);
-            while (lua_next(L, -2) != 0)
-            {
-                if (lua_type(L, -2) == LUA_TSTRING && lua_toboolean(L, -1))
-                    value.attacks.insert(lua_tostring(L, -2));
-                lua_pop(L, 1);
-            }
-        }
-        lua_pop(L, 1);
-
-        lua_getfield(L, 3, "crew");
-        if (lua_istable(L, -1))
-        {
-            lua_pushnil(L);
-            while (lua_next(L, -2) != 0)
-            {
-                if (lua_type(L, -2) == LUA_TSTRING && lua_isnumber(L, -1))
-                    value.crew.insert_or_assign(lua->tostring(-2), static_cast<uint8_t>(std::clamp<lua_Integer>(lua_tointeger(L, -1), 0, 100)));
-                else if (lua_type(L, -2) == LUA_TSTRING && lua_toboolean(L, -1))
-                    value.crew.insert_or_assign(lua->tostring(-2), uint8_t{100});
-                lua_pop(L, 1);
-            }
-        }
-        lua_pop(L, 1);
-
-        lua_getfield(L, 3, "hp");
-        value.hp = static_cast<uint32_t>(lua_tointeger(L, -1));
-        lua_pop(L, 1);
-    }
-    brain->watch(bot->id, value);
-    return 0;
-}
-
 int builtin::brain::builtin_items(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -2058,89 +1491,6 @@ int builtin::brain::builtin_items(lua_State* L)
     return 1;
 }
 
-int builtin::brain::builtin_pick(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto brain = lua->touserdata<fb::bot::brain>(1);
-    if (brain == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    auto weights = std::vector<std::pair<std::string, double>>{};
-    if (lua_istable(L, 3))
-    {
-        lua_pushnil(L);
-        while (lua_next(L, 3) != 0)
-        {
-            if (lua_type(L, -2) == LUA_TSTRING && lua_type(L, -1) == LUA_TNUMBER)
-                weights.emplace_back(lua_tostring(L, -2), lua_tonumber(L, -1));
-            lua_pop(L, 1);
-        }
-    }
-    std::sort(weights.begin(), weights.end());
-
-    auto picked = brain->pick(bot->id, weights);
-    if (picked.has_value())
-        lua_pushstring(L, picked->c_str());
-    else
-        lua->pushnil();
-    return 1;
-}
-
-int builtin::brain::builtin_reserve(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    fb::bot::brain::reserve(bot->name(), lua_tostring(L, 3));
-    return 0;
-}
-
-int builtin::brain::builtin_release(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    fb::bot::brain::release(bot->name());
-    return 0;
-}
-
-int builtin::brain::builtin_reservations(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    lua->new_table();
-    for (auto& [value, count] : fb::bot::brain::reservations(bot->name()))
-    {
-        lua_pushstring(L, value.c_str());
-        lua->pushinteger(count);
-        lua->settable(-3);
-    }
-    return 1;
-}
-
 int builtin::brain::builtin_occupy(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -2179,9 +1529,21 @@ int builtin::brain::builtin_roster(lua_State* L)
     if (bot == nullptr)
         return 0;
 
+    auto listed = lua_istable(L, 3);
+    auto names  = std::vector<std::string>{};
+    if (listed)
+    {
+        for (auto i = lua_Integer{1}; lua_rawgeti(L, 3, i) == LUA_TSTRING; i++)
+        {
+            names.push_back(lua->tostring(-1));
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+    }
+
     lua->new_table();
     auto index = lua_Integer{1};
-    for (auto& [name, entry] : fb::bot::brain::roster(bot->name()))
+    for (auto& [name, entry] : listed ? fb::bot::brain::roster(names) : fb::bot::brain::roster(bot->name()))
     {
         lua->new_table();
         lua->pushstring("name");
@@ -2445,28 +1807,6 @@ int builtin::brain::builtin_presences(lua_State* L)
     return 1;
 }
 
-int builtin::brain::builtin_demand(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto bot    = lua->tolocal<fb::bot::game_bot>(2);
-    auto except = std::unordered_set<std::string>{};
-    if (bot != nullptr)
-        except.insert(bot->name());
-
-    lua_pushnil(L);
-    while (lua_next(L, 4) != 0)
-    {
-        except.insert(lua->tostring(-1));
-        lua_pop(L, 1);
-    }
-
-    lua_pushnumber(L, fb::bot::brain::demand(static_cast<uint16_t>(lua_tointeger(L, 3)), except));
-    return 1;
-}
-
 int builtin::brain::builtin_demands(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -2494,87 +1834,6 @@ int builtin::brain::builtin_demands(lua_State* L)
     }
 
     return 1;
-}
-
-int builtin::brain::builtin_plan(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto brain = lua->touserdata<fb::bot::brain>(1);
-    if (brain == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr || lua_isstring(L, 3) == false)
-        return 0;
-
-    brain->plan(*bot, lua_tostring(L, 3), fb::lua::value::copy_data(L, 4));
-    return 0;
-}
-
-int builtin::brain::builtin_planned(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto brain = lua->touserdata<fb::bot::brain>(1);
-    if (brain == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    auto known = lua_isinteger(L, 3) ? static_cast<uint64_t>(lua_tointeger(L, 3)) : uint64_t{0};
-    auto found = brain->plan_of(bot->name(), known);
-    if (found.has_value() == false)
-        return 0;
-
-    lua->new_table();
-    lua->pushstring("key");
-    lua_pushlstring(L, found->key.data(), found->key.size());
-    lua->settable(-3);
-    lua->pushstring("version");
-    lua->pushinteger(static_cast<lua_Integer>(found->version));
-    lua->settable(-3);
-    if (found->version != known)
-    {
-        lua->pushstring("value");
-        found->value.push(*lua);
-        lua->settable(-3);
-    }
-    return 1;
-}
-
-int builtin::brain::builtin_await_plan(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto brain = lua->touserdata<fb::bot::brain>(1);
-    if (brain == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr || lua_isstring(L, 3) == false)
-        return 0;
-
-    auto key      = std::string(lua_tostring(L, 3));
-    auto shared   = bot->shared_from_this_as<fb::bot::game_bot>();
-    auto result   = std::make_shared<bool>(false);
-    auto builder  = lua->new_co_builder();
-    builder.yield = [brain, shared, key, result]() -> async::task<void> {
-        *result = co_await brain->await_plan(shared, key);
-    };
-    builder.resume = [lua, result]() -> async::task<int> {
-        lua->pushboolean(*result);
-        co_return 1;
-    };
-    return builder.run();
 }
 
 int builtin::brain::builtin_recall(lua_State* L)
@@ -2727,6 +1986,64 @@ int builtin::brain::builtin_mobs(lua_State* L)
     return 1;
 }
 
+int builtin::brain::builtin_prey(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot == nullptr)
+        return 0;
+
+    thread_local auto known = std::unordered_map<uint64_t, const fb::model::mob*>{};
+    auto&             atlas = atlas::get();
+    auto              mobs  = fb::model::table::mob;
+    auto              map   = bot->map();
+    auto              index = lua_Integer{1};
+    lua_newtable(L);
+    for (auto& [oid, entry] : bot->sight.entries())
+    {
+        if (entry.look >= game_bot::sight::ITEM_LOOK || entry.name.empty() == false)
+            continue;
+
+        auto key   = (static_cast<uint64_t>(map) << 32) | (static_cast<uint64_t>(entry.look) << 8) | entry.color;
+        auto found = known.find(key);
+        if (found == known.end())
+        {
+            auto id = atlas.mob(map, entry.look, entry.color);
+            found   = known.emplace(key, id.has_value() ? mobs->find(id.value()) : nullptr).first;
+        }
+
+        auto model = found->second;
+        if (model == nullptr)
+            continue;
+
+        lua_createtable(L, 0, 9);
+        lua_pushinteger(L, oid);
+        lua_setfield(L, -2, "oid");
+        lua_pushinteger(L, entry.position.x);
+        lua_setfield(L, -2, "x");
+        lua_pushinteger(L, entry.position.y);
+        lua_setfield(L, -2, "y");
+        lua_pushnumber(L, entry.percent / 100.0);
+        lua_setfield(L, -2, "ratio");
+        if (entry.acted.has_value())
+        {
+            lua_pushinteger(L, std::chrono::duration_cast<std::chrono::milliseconds>(entry.acted.value().time_since_epoch()).count());
+            lua_setfield(L, -2, "acted");
+        }
+        lua_pushinteger(L, model->hp);
+        lua_setfield(L, -2, "hp");
+        lua_pushinteger(L, model->damage.max);
+        lua_setfield(L, -2, "damage");
+        lua_pushinteger(L, std::chrono::duration_cast<std::chrono::milliseconds>(static_cast<std::chrono::microseconds>(model->speed)).count());
+        lua_setfield(L, -2, "speed");
+        lua_rawseti(L, -2, index++);
+    }
+    return 1;
+}
+
 int builtin::brain::builtin_occupied(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -2806,59 +2123,6 @@ void builtin::brain::push_mob(lua_State* L, const fb::model::mob& model)
     lua->pushstring("speed");
     lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(static_cast<std::chrono::microseconds>(model.speed)).count());
     lua->settable(-3);
-}
-
-int builtin::brain::builtin_native(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto  map    = static_cast<uint16_t>(lua_tointeger(L, 3));
-    auto  mob    = static_cast<uint32_t>(lua_tointeger(L, 4));
-    auto& spawns = atlas::get().spawns(map);
-    lua->pushboolean(std::any_of(spawns.begin(), spawns.end(), [mob](const atlas::spawn& spawn) {
-        return spawn.mob == mob;
-    }));
-    return 1;
-}
-
-int builtin::brain::builtin_habitats(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto names = std::unordered_set<std::string>{};
-    if (lua_istable(L, 3))
-    {
-        for (auto i = lua_Integer{1}; lua_rawgeti(L, 3, i) == LUA_TSTRING; i++)
-        {
-            names.insert(lua->tostring(-1));
-            lua_pop(L, 1);
-        }
-        lua_pop(L, 1);
-    }
-
-    auto maps  = fb::model::table::map;
-    auto index = lua_Integer{1};
-    lua->new_table();
-    for (auto map : atlas::get().habitats(names))
-    {
-        auto model = maps->find(map);
-        if (model == nullptr)
-            continue;
-
-        lua->new_table();
-        lua->pushstring("id");
-        lua->pushinteger(map);
-        lua->settable(-3);
-        lua->pushstring("name");
-        lua->pushstring(model->name);
-        lua->settable(-3);
-        lua_rawseti(L, -2, index++);
-    }
-    return 1;
 }
 
 int builtin::brain::builtin_grid(lua_State* L)
@@ -3121,153 +2385,6 @@ int builtin::brain::builtin_steps(lua_State* L)
     return traced ? 2 : 1;
 }
 
-int builtin::brain::builtin_spawns(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr && lua_isinteger(L, 4) == false)
-        return 0;
-
-    auto names = std::unordered_set<std::string>{};
-    if (lua_istable(L, 3))
-    {
-        for (auto i = lua_Integer{1}; lua_rawgeti(L, 3, i) == LUA_TSTRING; i++)
-        {
-            names.insert(lua->tostring(-1));
-            lua_pop(L, 1);
-        }
-        lua_pop(L, 1);
-    }
-
-    auto mobs  = fb::model::table::mob;
-    auto index = lua_Integer{1};
-    lua->new_table();
-    auto map = lua_isinteger(L, 4) ? static_cast<uint16_t>(lua_tointeger(L, 4)) : bot->map();
-    for (auto& spawn : atlas::get().spawns(map))
-    {
-        auto model = mobs->find(spawn.mob);
-        if (model == nullptr || (names.empty() == false && names.contains(model->name) == false))
-            continue;
-
-        lua->new_table();
-        lua->pushstring("name");
-        lua->pushstring(model->name);
-        lua->settable(-3);
-        lua->pushstring("x");
-        lua->pushinteger((spawn.begin.x + spawn.end.x) / 2);
-        lua->settable(-3);
-        lua->pushstring("y");
-        lua->pushinteger((spawn.begin.y + spawn.end.y) / 2);
-        lua->settable(-3);
-        lua->pushstring("left");
-        lua->pushinteger(spawn.begin.x);
-        lua->settable(-3);
-        lua->pushstring("top");
-        lua->pushinteger(spawn.begin.y);
-        lua->settable(-3);
-        lua->pushstring("right");
-        lua->pushinteger(spawn.end.x);
-        lua->settable(-3);
-        lua->pushstring("bottom");
-        lua->pushinteger(spawn.end.y);
-        lua->settable(-3);
-        lua->pushstring("count");
-        lua->pushinteger(spawn.count);
-        lua->settable(-3);
-        lua_rawseti(L, -2, index++);
-    }
-    return 1;
-}
-
-int builtin::brain::builtin_engage(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto brain = lua->touserdata<fb::bot::brain>(1);
-    if (brain == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    auto oid      = static_cast<uint32_t>(lua_tointeger(L, 3));
-    auto maneuver = fb::bot::brain::maneuver{};
-    if (lua_istable(L, 4))
-    {
-        lua_getfield(L, 4, "kind");
-        maneuver.kind = static_cast<fb::bot::brain::MANEUVER>(lua_tointeger(L, -1));
-        lua_getfield(L, 4, "slot");
-        maneuver.slot = static_cast<uint8_t>(lua_tointeger(L, -1));
-        lua_getfield(L, 4, "self");
-        maneuver.self = lua_toboolean(L, -1);
-        lua_getfield(L, 4, "item");
-        if (lua_type(L, -1) == LUA_TSTRING)
-            maneuver.item = lua->tostring(-1);
-        lua_getfield(L, 4, "cost");
-        if (lua_isnumber(L, -1))
-            maneuver.cost = static_cast<int32_t>(lua_tointeger(L, -1));
-        lua_getfield(L, 4, "pace");
-        maneuver.pace = std::chrono::milliseconds{lua_tointeger(L, -1)};
-        lua_getfield(L, 4, "steps");
-        maneuver.steps = static_cast<uint16_t>(lua_tointeger(L, -1));
-        lua_getfield(L, 4, "leeway");
-        if (lua_isnumber(L, -1))
-            maneuver.leeway = static_cast<uint16_t>(std::min<lua_Integer>(lua_tointeger(L, -1), UINT16_MAX));
-
-        lua_getfield(L, 4, "via");
-        if (lua_istable(L, -1))
-        {
-            lua_getfield(L, -1, "x");
-            lua_getfield(L, -2, "y");
-            if (lua_isinteger(L, -2) && lua_isinteger(L, -1))
-                maneuver.via = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
-
-            lua_pop(L, 2);
-        }
-
-        lua_pop(L, 9);
-    }
-    auto result = std::make_shared<fb::bot::brain::event>();
-
-    auto builder  = lua->new_co_builder();
-    builder.yield = [brain, bot = bot.shared(), oid, maneuver, result]() -> async::task<void> {
-        brain->act(bot->id, "attack");
-        *result = co_await brain->engage(bot, oid, maneuver);
-    };
-    builder.resume = [lua, result]() -> async::task<int> {
-        lua->new_table();
-        lua->pushstring("type");
-        lua->pushstring(result->type);
-        lua->settable(-3);
-        lua->pushstring("map");
-        lua->pushinteger(result->map);
-        lua->settable(-3);
-        lua->pushstring("x");
-        lua->pushinteger(result->at.x);
-        lua->settable(-3);
-        lua->pushstring("y");
-        lua->pushinteger(result->at.y);
-        lua->settable(-3);
-        lua->pushstring("count");
-        lua->pushinteger(result->count);
-        lua->settable(-3);
-        lua->pushstring("gx");
-        lua->pushinteger(result->goal.x);
-        lua->settable(-3);
-        lua->pushstring("gy");
-        lua->pushinteger(result->goal.y);
-        lua->settable(-3);
-        co_return 1;
-    };
-    return builder.run();
-}
-
 int builtin::brain::builtin_cast(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -3293,7 +2410,6 @@ int builtin::brain::builtin_cast(lua_State* L)
         bot->send(*bot->make<game_reqs::spell_cast>(static_cast<fb::model::enum_value::SPELL_TYPE>(learned->type), slot, std::string{}, target, at));
         brain->act(bot->id, "cast");
         brain->casting(bot->id);
-        brain->progress(bot->id);
     }
 
     lua->pushboolean(cast);
@@ -3327,10 +2443,14 @@ int builtin::brain::builtin_face(lua_State* L)
     return 1;
 }
 
-int builtin::brain::builtin_aside(lua_State* L)
+int builtin::brain::builtin_step(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
+        return 0;
+
+    auto brain = lua->touserdata<fb::bot::brain>(1);
+    if (brain == nullptr)
         return 0;
 
     auto bot = lua->tolocal<fb::bot::game_bot>(2);
@@ -3338,64 +2458,76 @@ int builtin::brain::builtin_aside(lua_State* L)
         return 0;
 
     using DIRECTION = fb::model::enum_value::DIRECTION;
-    auto& atlas     = atlas::get();
-    auto  map       = bot->map();
-    auto  here      = bot->position();
-    auto  grid      = atlas.find_grid(map);
-    auto  beside    = [&atlas, map](const atlas::position& at) {
-        return std::any_of(atlas.warps(map).begin(), atlas.warps(map).end(), [&at](const atlas::warp& warp) {
-            return std::max(std::abs(warp.before.x - at.x), std::abs(warp.before.y - at.y)) <= 1;
-        });
-    };
-    if (grid == nullptr || beside(here) == false)
+    auto direction  = static_cast<DIRECTION>(lua_tointeger(L, 3));
+    auto from       = bot->position();
+    auto next       = from;
+    switch (direction)
     {
-        lua->pushnil();
-        return 1;
+    case DIRECTION::TOP:
+        next.y--;
+        break;
+    case DIRECTION::BOTTOM:
+        next.y++;
+        break;
+    case DIRECTION::LEFT:
+        next.x--;
+        break;
+    case DIRECTION::RIGHT:
+        next.x++;
+        break;
     }
 
-    auto occupied = std::unordered_set<uint64_t>{};
-    auto crowded  = false;
-    for (auto& [_, entry] : bot->sight.entries())
+    bot->send(*bot->make<game_reqs::move>(direction, 0, from));
+    bot->set_direction(direction);
+    bot->set_position(next);
+    brain->act(bot->id, "walk");
+    lua->pushboolean(true);
+    return 1;
+}
+
+int builtin::brain::builtin_swing(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto brain = lua->touserdata<fb::bot::brain>(1);
+    if (brain == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot == nullptr)
+        return 0;
+
+    bot->send(*bot->make<game_reqs::attack>());
+    brain->act(bot->id, "attack");
+    brain->swinging(bot->id);
+    lua->pushboolean(true);
+    return 1;
+}
+
+int builtin::brain::builtin_use(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto brain = lua->touserdata<fb::bot::brain>(1);
+    if (brain == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot == nullptr)
+        return 0;
+
+    auto slot = bot->get_item_slot_by_name(lua->tostring(3));
+    auto used = bot->has_item(slot);
+    if (used)
     {
-        if (entry.look >= game_bot::sight::ITEM_LOOK)
-            continue;
-        occupied.insert(atlas::gate(map, entry.position));
-        crowded = crowded || std::max(std::abs(entry.position.x - here.x), std::abs(entry.position.y - here.y)) <= 1;
-    }
-    if (crowded == false)
-    {
-        lua->pushnil();
-        return 1;
+        bot->send(*bot->make<game_reqs::item_active>(slot));
+        brain->act(bot->id, "potion");
     }
 
-    auto seen  = std::unordered_set<uint64_t>{atlas::gate(map, here)};
-    auto queue = std::deque<atlas::position>{here};
-    while (queue.empty() == false)
-    {
-        auto at = queue.front();
-        queue.pop_front();
-        auto key = atlas::gate(map, at);
-        if (at != here && beside(at) == false && occupied.contains(key) == false)
-        {
-            lua->new_table();
-            lua->pushstring("x");
-            lua->pushinteger(at.x);
-            lua->settable(-3);
-            lua->pushstring("y");
-            lua->pushinteger(at.y);
-            lua->settable(-3);
-            return 1;
-        }
-
-        for (auto direction : {DIRECTION::TOP, DIRECTION::RIGHT, DIRECTION::BOTTOM, DIRECTION::LEFT})
-        {
-            if (grid->passable(at, direction) == false)
-                continue;
-            auto next = atlas::forward(at, direction);
-            if (seen.insert(atlas::gate(map, next)).second && grid->movable(next))
-                queue.push_back(next);
-        }
-    }
-    lua->pushnil();
+    lua->pushboolean(used);
     return 1;
 }

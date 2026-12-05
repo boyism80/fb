@@ -1096,6 +1096,25 @@ M.functions = {
         end,
     },
 
+    ['죽이기'] = {
+        ['privilege'] = ROLE.ADMIN,
+        ['usage'] = '<이름> - 접속 중인 캐릭터를 사망 처리',
+        ['command'] = function(me, args)
+            local name = table.unpack(args)
+            if not name then
+                me:message("사용법: /죽이기 <이름>")
+                return true
+            end
+            local you = name2ch(name)
+            if you == nil then
+                me:message(string.format("%s : 접속중이 아닙니다.", name))
+                return true
+            end
+            you:damage(you:hp())
+            return true
+        end,
+    },
+
     ['현재마력'] = {
         ['privilege'] = ROLE.ADMIN,
         ['usage'] = '<마력값> - 현재 마력 설정',

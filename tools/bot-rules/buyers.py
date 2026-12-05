@@ -6,7 +6,7 @@ from lua import lua_key, lua_value
 
 ROOT = Path(__file__).resolve().parents[2]
 JSON = ROOT / 'server' / 'game' / 'json'
-BRAIN = ROOT / 'scripts' / 'brain' / 'data' / 'buyers.lua'
+BRAIN = ROOT / 'scripts' / 'crew' / 'data' / 'buyers.lua'
 
 
 def main():

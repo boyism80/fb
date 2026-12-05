@@ -7,8 +7,8 @@ from lua import lua_key, lua_value
 ROOT = Path(__file__).resolve().parents[2]
 JSON = ROOT / 'server' / 'game' / 'json'
 ITEMS = ROOT / 'server' / 'bot' / 'config' / 'load-items.json'
-BRAIN = ROOT / 'scripts' / 'brain' / 'data' / 'shops.lua'
-OUTFITS = ROOT / 'scripts' / 'brain' / 'data' / 'outfits.lua'
+BRAIN = ROOT / 'scripts' / 'crew' / 'data' / 'shops.lua'
+OUTFITS = ROOT / 'scripts' / 'crew' / 'data' / 'outfits.lua'
 WEARABLE = ('WEAPON', 'ARMOR', 'SHIELD', 'HELMET', 'RING', 'AUXILIARY')
 RECOVERY = ('hp', 'mp', 'hp_ratio', 'mp_ratio', 'hp_full', 'mp_full')
 TRAVEL = ('노란비서',)
