@@ -15,6 +15,9 @@ template <fb::protocol::CLIENT_VERSION V>
 async::task<bool> direction<V>::handle(fb::socket<character>& session, game_reqs::direction<V>& request)
 {
     auto ch = session.self();
+    if (ch->watching.lock() != nullptr)
+        co_return true;
+
     if (ch->direction(request.value) == false)
         co_return false;
 

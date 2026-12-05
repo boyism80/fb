@@ -96,6 +96,12 @@ async::task<bool> fb::game::server::on_disconnected(fb::socket<character>& socke
         if (ch.trade != nullptr)
             std::ignore = ch.trade->cancel(ch);
 
+        if (ch.spectate != nullptr)
+            co_await ch.spectate->clear();
+
+        if (auto watching = ch.watching.lock(); watching != nullptr)
+            co_await watching->leave(character::container::address(ch.shared_from_this_as<character>()));
+
         // A script waiting on a dialog keeps the character alive, so it must not outlive the session.
         ch.dialog.cancel("disconnected");
 

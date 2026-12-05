@@ -146,6 +146,7 @@ IMPLEMENT_LUA_EXTENSION(character, "fb.game.character")
 {"birthday",                     builtin::character::builtin_birthday},
 {"active",                       builtin::character::builtin_active},
 {"super_hide",                   builtin::character::builtin_super_hide},
+{"spectate",                     builtin::character::builtin_spectate},
 {"trading",                      builtin::character::builtin_trading},
 {"natural_recovery",             builtin::character::builtin_natural_recovery},
 {"divine_beast",                 builtin::character::builtin_divine_beast},
@@ -5754,6 +5755,62 @@ int builtin::character::builtin_active(lua_State* L)
 
     builder.resume = []() -> async::task<int> {
         co_return 0;
+    };
+
+    return builder.run();
+}
+
+int builtin::character::builtin_spectate(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto argc = lua->argc();
+    auto ch   = lua->toref<fb::game::character>(1);
+    if (ch.expired())
+        return 0;
+
+    if (argc < 2 || lua->is_nil(2))
+    {
+        auto result   = std::make_shared<bool>(false);
+        auto builder  = lua->new_co_builder(ch);
+        builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+            auto watching = ch.watching.lock();
+            if (watching == nullptr)
+            {
+                *result = false;
+                co_return;
+            }
+
+            co_await watching->leave(fb::game::character::container::address(ch.shared_from_this_as<fb::game::character>()));
+            *result = true;
+        };
+
+        builder.resume = [=]() -> async::task<int> {
+            lua->pushboolean(*result);
+            co_return 1;
+        };
+
+        return builder.run();
+    }
+
+    auto target = lua->toref<fb::game::character>(2);
+    if (target.expired())
+        return 0;
+
+    auto result   = std::make_shared<bool>(false);
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        if (auto watching = ch.watching.lock(); watching != nullptr)
+            co_await watching->leave(fb::game::character::container::address(ch.shared_from_this_as<fb::game::character>()));
+
+        *result = co_await spectate::join(fb::game::character::container::address(ch.shared_from_this_as<fb::game::character>()), target);
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        lua->pushboolean(*result);
+        co_return 1;
     };
 
     return builder.run();

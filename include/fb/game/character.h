@@ -15,6 +15,7 @@
 #include <fb/game/quest.h>
 #include <fb/game/stat.h>
 #include <fb/game/storage.h>
+#include <fb/game/spectate.h>
 #include <fb/game/trade.h>
 #include <fb/game/unsettled.h>
 #include <fb/model/datetime.h>
@@ -434,6 +435,8 @@ public:
     const fb::protocol::CLIENT_VERSION            client_version;
     const fb::protocol::CLIENT_UI_MODE            ui_mode;
     std::shared_ptr<fb::game::trade>              trade;
+    std::shared_ptr<fb::game::spectate>           spectate;
+    std::weak_ptr<fb::game::spectate>             watching;
     fb::game::items                               items;
     fb::game::quests                              quests;
     fb::game::character_collections               collections;

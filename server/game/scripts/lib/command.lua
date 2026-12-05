@@ -85,6 +85,46 @@ M.functions = {
         end,
     },
 
+    ['관전'] = {
+        ['privilege'] = ROLE.ADMIN,
+        ['usage'] = '<이름> - 대상 캐릭터 관전',
+        ['command'] = function(me, args)
+            local name = table.unpack(args)
+            if not name then
+                me:message("사용법: /관전 <이름>")
+                return true
+            end
+
+            local you = name2ch(name)
+            if you == nil then
+                me:message(string.format("%s : 접속중이 아닙니다.", name))
+                return true
+            end
+
+            if me:spectate(you) ~= true then
+                me:message("관전에 실패했습니다.")
+                return true
+            end
+
+            me:message(string.format("%s 관전을 시작합니다.", name))
+            return true
+        end,
+    },
+
+    ['관전해제'] = {
+        ['privilege'] = ROLE.ADMIN,
+        ['usage'] = '- 관전 종료',
+        ['command'] = function(me, args)
+            if me:spectate() ~= true then
+                me:message("관전 중이 아닙니다.")
+                return true
+            end
+
+            me:message("관전을 종료했습니다.")
+            return true
+        end,
+    },
+
     ['권한변경'] = {
         ['privilege'] = ROLE.ADMIN,
         ['usage'] = '<유저이름> <직책> - 권한 변경',

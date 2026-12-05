@@ -25,6 +25,12 @@ async::task<bool> move<V>::handle(fb::socket<character>& session, DIRECTION dire
     if (map == nullptr)
         co_return true;
 
+    if (ch->watching.lock() != nullptr)
+    {
+        ch->update_position();
+        co_return true;
+    }
+
     if (ch->paralysis() || ch->cover())
     {
         ch->update_position();

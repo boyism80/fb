@@ -169,6 +169,9 @@ OBJECT_TYPE character::what() const
 
 void character::on_direction_changed()
 {
+    if (this->spectate != nullptr)
+        this->spectate->sync_direction();
+
     auto lua = this->server.lua.open("scripts/interaction.lua", "on_direction");
     if (lua)
     {
@@ -276,6 +279,9 @@ async::task<bool> character::map(std::shared_ptr<fb::game::map> map, std::option
 
         if (old_map != map)
             this->camera_pivot();
+
+        if (this->spectate != nullptr)
+            co_await this->spectate->sync();
     }
 
     if (old_map != map)
@@ -441,6 +447,12 @@ character::transfer(fb::game::map& map, const fb::model::point16_t& position, st
                 pinned = this->home.pin();
 
             this->dialog.cancel("transfer");
+            if (this->spectate != nullptr)
+                co_await this->spectate->clear();
+
+            if (auto watching = this->watching.lock(); watching != nullptr)
+                co_await watching->leave(character::container::address(this->shared_from_this_as<character>()));
+
             std::ignore = co_await this->map(nullptr);
             if (co_await this->server.save(*this) == false)
                 throw std::runtime_error(_TEXT(MESSAGE_NOT_READY_GAME_SERVER));
@@ -1451,6 +1463,9 @@ void character::assert_state(const std::vector<STATE>& values) const
 
 async::task<bool> character::move(DIRECTION direction)
 {
+    if (this->watching.lock() != nullptr)
+        co_return false;
+
     if (co_await object::move(direction) == false)
         co_return false;
 
@@ -1475,6 +1490,9 @@ async::task<bool> character::move(DIRECTION direction)
             std::ignore = co_await fb::lua::call(std::move(map_lua), this->weak_from_this_as<character>(), 1);
         }
     }
+
+    if (this->spectate != nullptr)
+        co_await this->spectate->sync();
 
     co_return true;
 }
