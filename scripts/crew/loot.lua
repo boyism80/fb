@@ -50,6 +50,32 @@ function M.price(names)
     return total
 end
 
+function M.corpse(death, seen)
+    if death == nil then
+        return nil
+    end
+    local best, far = nil, nil
+    for _, item in ipairs(seen) do
+        local away = math.abs(item.x - death.x) + math.abs(item.y - death.y)
+        local mine = false
+        for _, name in ipairs(item.names) do
+            mine = mine or (death.items or {})[name] ~= nil
+        end
+        if mine and (far == nil or away < far) then
+            best, far = item, away
+        end
+    end
+    if best == nil then
+        return death
+    end
+    local found = {}
+    for key, value in pairs(death) do
+        found[key] = value
+    end
+    found.x, found.y = best.x, best.y
+    return found
+end
+
 function M.piles(seen, keep, room, barred, fallen)
     local found, tiles = {}, {}
     for _, item in ipairs(seen) do
@@ -70,43 +96,143 @@ function M.piles(seen, keep, room, barred, fallen)
     return found
 end
 
-local function yields(crew, me, pile)
-    local mine = me.looted or 0
-    me.spotted = me.spotted or {}
-    for name, other in pairs(crew.members) do
-        if name ~= me.name and other.dead ~= true and other.elsewhere == nil and other.away ~= true and (other.looted or 0) < mine and other.roomy ~= false and
-            math.abs(other.x - pile.x) <= combat.sight.x and math.abs(other.y - pile.y) <= combat.sight.y then
-            me.spotted[pile.oid] = me.spotted[pile.oid] or crew.now
-            local patience       = ((math.abs(other.x - pile.x) + math.abs(other.y - pile.y)) * crew.pace + crew.swing) * (1 + mine - (other.looted or 0))
-            if crew.now - me.spotted[pile.oid] < patience then
-                return me.spotted[pile.oid] + patience
-            end
+function M.remember(memory, found, x, y, now)
+    local seen = {}
+    for _, pile in ipairs(found) do
+        seen[pile.oid] = true
+    end
+    for oid, pile in pairs(memory) do
+        local inside = math.abs(pile.x - x) < combat.sight.x and math.abs(pile.y - y) < combat.sight.y
+        if seen[oid] == nil and (inside or now - (pile.since or now) >= combat.ground) then
+            memory[oid] = nil
+        end
+    end
+    for _, pile in ipairs(found) do
+        local old        = memory[pile.oid]
+        pile.since       = old ~= nil and old.since or pile.since or now
+        memory[pile.oid] = pile
+    end
+    local list = {}
+    for _, pile in pairs(memory) do
+        list[#list + 1] = pile
+    end
+    table.sort(list, function(a, b)
+        return a.oid < b.oid
+    end)
+    return list
+end
+
+local function sighted(lead, me, pile)
+    return pile.own == true or lead == nil or lead == me or lead.dead == true or
+        (math.abs(lead.x - pile.x) <= combat.sight.x and math.abs(lead.y - pile.y) <= combat.sight.y)
+end
+
+local function others(crew, me, pile)
+    for _, other in pairs(crew.members) do
+        local corpse = other.corpse
+        if other ~= me and other.dead ~= true and corpse ~= nil and corpse.x == pile.x and corpse.y == pile.y then
+            return true
+        end
+    end
+    return false
+end
+
+local function before(a, b)
+    if a.steps ~= b.steps then
+        return a.steps < b.steps
+    end
+    if a.looted ~= b.looted then
+        return a.looted < b.looted
+    end
+    return a.name < b.name
+end
+
+function M.value(crew, pile)
+    local age = crew.now - (pile.since or crew.now)
+    return pile.price * combat.ground / math.max(combat.ground - age, crew.pace)
+end
+
+local function rival(crew, me, pile, mine)
+    for _, other in pairs(crew.members) do
+        local theirs = other.fetching
+        if other ~= me and other.dead ~= true and other.elsewhere == nil and other.away ~= true and other.roomy ~= false and theirs ~= nil and theirs.oid == pile.oid and
+            (mine == nil or before({ steps = theirs.steps, looted = other.looted or 0, name = other.name }, mine)) then
+            return true
+        end
+    end
+    return false
+end
+
+local function listed(piles, oid)
+    for _, pile in ipairs(piles or {}) do
+        if pile.oid == oid then
+            return true
+        end
+    end
+    return false
+end
+
+function M.under(crew, me)
+    local barred = me.barred or {}
+    for _, pile in ipairs(me.piles or {}) do
+        if pile.x == me.x and pile.y == me.y and barred[pile.oid] == nil and others(crew, me, pile) == false then
+            return pile
         end
     end
     return nil
 end
 
-function M.pick(crew, me)
-    local fought      = next(crew.mobs) ~= nil
-    local width       = crew.field.width
-    local best, least = nil, nil
-    local wake        = nil
-    local barred      = me.barred or {}
+function M.claim(crew, me, steps)
+    local barred = me.barred or {}
+    local held   = me.fetching
+    local own    = nil
+    local kept   = nil
     for _, pile in ipairs(me.piles or {}) do
-        local apart  = math.abs(pile.x - me.x) + math.abs(pile.y - me.y)
-        local holder = crew.taken[pile.y * width + pile.x]
-        if barred[pile.oid] == nil and (holder == nil or holder == me) and (fought == false or apart == 0 or pile.own == true) then
-            local mine  = pile.own == true
-            local opens = mine == false and yields(crew, me, pile) or nil
-            if opens ~= nil then
-                wake = math.min(wake or opens, opens)
-            elseif best == nil or (mine and best.own ~= true) or
-                (mine == (best.own == true) and (apart < least or (apart == least and (pile.price > best.price or (pile.price == best.price and pile.oid < best.oid))))) then
-                best, least = pile, apart
-            end
+        if barred[pile.oid] == nil and pile.own == true then
+            own = pile
+        end
+        if held ~= nil and pile.oid == held.oid and barred[pile.oid] == nil and others(crew, me, pile) == false then
+            kept = pile
         end
     end
-    return best, wake
+    if kept ~= nil and (kept.own == true or (own == nil and me.roomy ~= false and rival(crew, me, kept, { steps = held.steps, looted = me.looted or 0, name = me.name }) == false)) then
+        return kept
+    end
+    me.fetching                   = nil
+    local lead                    = crew.lead ~= nil and crew.members[crew.lead] or nil
+    local width                   = crew.field.width
+    local best, rank, near, worth = nil, nil, nil, nil
+    for _, pile in ipairs(me.piles or {}) do
+        local holder = crew.taken[pile.y * width + pile.x]
+        local cost   = nil
+        if barred[pile.oid] == nil and crew.field.open[pile.y * width + pile.x] == true and (holder == nil or holder == me) and sighted(lead, me, pile) and others(crew, me, pile) == false then
+            cost = steps(me, pile) or (pile.own == true and math.abs(pile.x - me.x) + math.abs(pile.y - me.y) or nil)
+        end
+        if cost ~= nil and pile.own ~= true then
+            local mine = { steps = cost, looted = me.looted or 0, name = me.name }
+            if rival(crew, me, pile, nil) then
+                cost = nil
+            end
+            for _, other in pairs(crew.members) do
+                if cost ~= nil and other ~= me and other.dead ~= true and other.elsewhere == nil and other.away ~= true and other.roomy ~= false and (other.fetching == nil or listed(other.piles, other.fetching.oid) == false) and
+                    listed(other.piles, pile.oid) and (holder == nil or holder == other) and (other.barred == nil or other.barred[pile.oid] == nil) and sighted(lead, other, pile) then
+                    local walk = steps(other, pile)
+                    if walk ~= nil and before({ steps = walk, looted = other.looted or 0, name = other.name }, mine) then
+                        cost = nil
+                    end
+                end
+            end
+        end
+        local tier  = cost ~= nil and (pile.own == true and 1 or cost == 0 and 2 or 3) or nil
+        local value = cost ~= nil and M.value(crew, pile) or nil
+        if tier ~= nil and (best == nil or tier < rank or (tier == rank and (cost < near or (cost == near and (value > worth or (value == worth and pile.oid < best.oid)))))) then
+            best, rank, near, worth = pile, tier, cost, value
+        end
+    end
+    if best ~= nil then
+        me.fetching = { oid = best.oid, steps = near }
+    end
+    return best
 end
 
 return M

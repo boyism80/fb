@@ -151,6 +151,8 @@ local function storied(crossed, floors)
         for _, entry in ipairs(found) do
             entry.map          = maps[entry.name] or 1494
             entry.profile.task = "CREW"
+            entry.profile.urge = true
+            entry.profile.go   = true
         end
         return found
     end
@@ -189,7 +191,7 @@ local function storied(crossed, floors)
     for _, name in ipairs(crossed or {}) do
         maps[name] = 7
     end
-    return online, brain, member, kept, maps
+    return online, brain, member, kept, maps, seats
 end
 
 log = log or function()
@@ -399,6 +401,26 @@ return {
         bench.equal(online.gates.lead, 1494, "gate kept for those still outside")
         online.fields[1494], online.plans.lead, online.floors.lead, online.gates.lead = nil, nil, nil, nil
     end },
+    { "a member that waits outside the crew posts that it lives again, so a crewmate that saw its ghost does not hold the gate for it", function()
+        local online, brain, member, _, _, seats = storied(nil, { 7 })
+        seats.lead.dead                          = true
+        local mend                               = member("mend")
+        online.floors.mend, online.gates.mend    = { [7] = true }, 1494
+        local post                               = require("crew.post")
+        post.posted.mend                         = { self = { hp = 0, ghost = true }, world = { map = 140, x = 1, y = 1 }, now = 0 }
+        local sent                               = nil
+        function brain:post(_, entry)
+            sent = entry
+        end
+        bench.equal(online.ready(brain, mend), false, "the striker still reads as a ghost")
+        bench.equal(sent ~= nil and sent.self.ghost, false, "alive")
+        bench.equal(sent ~= nil and sent.world.map, 1494, "where it stands")
+        sent = nil
+        online.ready(brain, mend)
+        bench.equal(sent, nil, "posted once")
+        post.posted.mend = nil
+        online.fields[1494], online.plans.mend, online.floors.mend, online.gates.mend = nil, nil, nil, nil
+    end },
     { "at the gate a healer does not go in before its striker", function()
         local online, brain, member, _, maps  = storied(nil, { 7 })
         local mend                            = member("mend")
@@ -427,6 +449,26 @@ return {
         online.floors.lead, online.gates.lead = { [7] = true }, 1494
         bench.equal(online.ready(brain, lead), true, "with the gate")
         online.fields[1494], online.fields[7], online.plans.lead, online.floors.lead, online.gates.lead = nil, nil, nil, nil, nil
+    end },
+    { "at the gate the crew is gathered only when every member stands by the door to the first floor", function()
+        local online, brain, member, _, maps, seats = storied(nil, { 7 })
+        local lead                                  = member("lead")
+        member("mend")
+        member("more")
+        local door = online.door(brain, lead, 5, 28)
+        bench.equal(door.x * 100 + door.y, 428, "door")
+        bench.equal(door.range, 6, "reach of two steps a member")
+        bench.equal(online.gathered(brain, lead), true, "all by the door")
+        seats.mend.x = 30
+        bench.equal(online.gathered(brain, lead), false, "a member on the gate far from the door")
+        seats.mend.x = 7
+        seats.lead.x = 30
+        bench.equal(online.gathered(brain, lead), false, "me far from the door")
+        seats.lead.x = 5
+        maps.more    = 7
+        bench.equal(online.gathered(brain, lead), true, "a member already on the first floor")
+        online.fields[1494], online.plans.lead, online.plans.mend, online.plans.more = nil, nil, nil, nil
+        online.floors.lead, online.floors.mend, online.floors.more                   = nil, nil, nil
     end },
     { "a map that is not the gate is not taken outside the ground", function()
         local online, brain, member = storied(nil, { 7 })

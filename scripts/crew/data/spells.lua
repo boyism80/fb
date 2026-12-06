@@ -94,7 +94,7 @@ return {
             hp = function(me) return me.hp // 2 end,
             damage = function(me) return me.hp + math.min(20000, me.mp) end
         },
-        ["무장"] = { role = "BUFF", type = "TARGET", mp = 30, self = false, others = true, buff_time = 180, boost = { buff_phydef = 10 }, stats = { buff_phydef = -10 } },
+        ["무장"] = { role = "BUFF", type = "TARGET", mp = 30, self = true, others = true, buff_time = 180, boost = { buff_phydef = 10 }, stats = { buff_phydef = -10 } },
         ["바다의기원"] = { role = "HEAL", type = "NORMAL", mp = 50, hp = 100, self = true, group = false },
         ["바다의빛"] = { role = "INSPECT", type = "TARGET", mp = 30 },
         ["반탄공"] = { role = "BUFF", type = "NORMAL", mp = 0, self = true, others = false, buff_time = 30, delay = 61 },
@@ -195,7 +195,7 @@ return {
                 return math.max(0, math.floor(delay))
             end
         },
-        ["보호"] = { role = "BUFF", type = "TARGET", mp = 30, self = false, others = true, buff_time = 180, boost = { damage_derate = 1000 }, stats = { damage_derate = 1000 } },
+        ["보호"] = { role = "BUFF", type = "TARGET", mp = 30, self = true, others = true, buff_time = 180, boost = { damage_derate = 1000 }, stats = { damage_derate = 1000 } },
         ["봉황의기원"] = { role = "HEAL", type = "TARGET", mp = 10000, hp = 30000, self = false, group = false },
         ["부활"] = { role = "REVIVE", type = "TARGET", mp = 300 },
         ["분신"] = { role = "BUFF", type = "NORMAL", mp = 0, self = true, others = false, buff_time = 625, boost = { damage_rate = 1000 }, stats = { damage_rate = 1000 } },

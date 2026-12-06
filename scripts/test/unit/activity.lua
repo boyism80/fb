@@ -49,6 +49,8 @@ return {
         engine.settle(activity, note)
         engine.fact(activity, "place", "gate")
         engine.settle(activity, note)
+        engine.fact(activity, "door", true)
+        engine.settle(activity, note)
         engine.fact(activity, "gathered", true)
         engine.settle(activity, note)
         engine.fact(activity, "place", "floor")
@@ -58,7 +60,7 @@ return {
         engine.fact(activity, "leaving", true)
         engine.settle(activity, note)
         bench.equal(table.concat(walked, " "),
-            "hunt/ready/crew hunt/ready/service hunt/ready/muster hunt/field/march hunt/field/fight hunt/field/march hunt/field/leave", "walk")
+            "hunt/ready/crew hunt/ready/service hunt/ready/muster hunt/ready/wait hunt/field/march hunt/field/fight hunt/field/march hunt/field/leave", "walk")
     end },
     { "a mob that shows up on the way to the next floor turns the march into a fight and back", function()
         local activity = hunting("floor")
@@ -129,7 +131,7 @@ return {
             engine.fact(activity, "ground", to == "choose")
         end)
         bench.equal(stable, false, "stable")
-        bench.equal(rounds, 18, "rounds")
+        bench.equal(rounds, 19, "rounds")
     end },
     { "a branch none of whose children holds is reported as not a leaf", function()
         local activity = hunting("floor")

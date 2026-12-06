@@ -1,7 +1,7 @@
 local M = {}
 
 function M.new(field)
-    return { field = field, now = 0, members = {}, mobs = {}, dealt = {}, taken = {}, orders = {}, rev = 0, margin = 0, pace = 250, horizon = 16, brave = 8, beat = 1000 / 3, swing = 500, sweep = { most = 0.8, least = 0.4 }, catch = 10 }
+    return { field = field, now = 0, members = {}, mobs = {}, dealt = {}, taken = {}, orders = {}, rev = 0, margin = 0, pace = 250, horizon = 16, brave = 8, beat = 1000 / 3, swing = 500, sweep = { most = 0.8, least = 0.4 }, catch = 10, exp = 1, dropped = 0 }
 end
 
 function M.member(crew, name)

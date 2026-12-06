@@ -126,10 +126,25 @@ int legs::builtin_plan(lua_State* L)
             if (cost[cell] != blows || level >= limit)
                 continue;
 
-            auto cx    = x + cell % side - limit;
-            auto cy    = y + cell / side - limit;
-            auto key   = static_cast<size_t>(cy) * ground->width + cx;
-            auto spare = view->at(cx, cy) - (now + level * pace);
+            auto cx     = x + cell % side - limit;
+            auto cy     = y + cell / side - limit;
+            auto key    = static_cast<size_t>(cy) * ground->width + cx;
+            auto sealed = now + level * pace;
+            for (auto direction = 0; direction < 4; direction++)
+            {
+                if ((ground->sides[key] & legs::SIDES[direction]) == 0)
+                    continue;
+
+                auto nx = cx + legs::DX[direction];
+                auto ny = cy + legs::DY[direction];
+                lua_rawgeti(L, 3, ny * ground->width + nx);
+                auto vacant = lua_isnil(L, -1) || (nx == x && ny == y);
+                lua_pop(L, 1);
+                if (vacant)
+                    sealed = std::max(sealed, view->at(nx, ny));
+            }
+
+            auto spare = std::min(view->at(cx, cy), sealed) - (now + level * pace);
             auto faces = std::min(static_cast<int>(ground->faces[key]), view->count);
             auto rest  = spare < cap ? faces * (cap - (spare > 0 ? spare : 0)) / view->period : 0;
 
@@ -191,7 +206,13 @@ int legs::builtin_plan(lua_State* L)
     else
         lua_pushinteger(L, cost[best]);
 
-    return 2;
+    if (best < 0)
+        return 2;
+
+    lua_pushinteger(L, x + best % side - limit);
+    lua_pushinteger(L, y + best / side - limit);
+    lua_pushnumber(L, top);
+    return 5;
 }
 
 int engine::builtin_open(lua_State* L)

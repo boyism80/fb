@@ -26,6 +26,7 @@ M.tree = {
             when = { { place = "outside" }, { place = "gate", gathered = false } },
             { name = "crew", when = { crew = "seeking" } },
             { name = "service", when = { short = true } },
+            { name = "wait", when = { door = true } },
             { name = "muster" },
         },
         {
@@ -59,6 +60,7 @@ function M.floor(name, crew, me, swept)
         activity     = engine.activity(M.tree)
         M.kept[name] = activity
     end
+    local foes    = crew.advance ~= true and next(crew.prey or crew.mobs) ~= nil
     local set     = engine.fact
     local rising  = (crew.rising or {})[name]
     local changed = set(activity, "dead", me.dead == true)
@@ -71,7 +73,8 @@ function M.floor(name, crew, me, swept)
     changed       = set(activity, "short", me.short == true) or changed
     changed       = set(activity, "place", crew.gate == true and "gate" or "floor") or changed
     changed       = set(activity, "gathered", (crew.absent or 0) == 0) or changed
-    changed       = set(activity, "foes", next(crew.mobs) ~= nil) or changed
+    changed       = set(activity, "door", crew.gate == true) or changed
+    changed       = set(activity, "foes", foes) or changed
     changed       = set(activity, "swept", swept) or changed
     changed       = set(activity, "onward", crew.onward ~= nil) or changed
     changed       = set(activity, "leaving", crew.leaving ~= nil) or changed
@@ -87,7 +90,7 @@ function M.outside(name, facts, context)
         M.kept[name] = activity
     end
     local changed = false
-    for _, fact in ipairs({ "dead", "raiser", "revives", "dropped", "bare", "ground", "crew", "short", "place", "gathered", "foes", "swept", "onward", "leaving" }) do
+    for _, fact in ipairs({ "dead", "raiser", "revives", "dropped", "bare", "ground", "crew", "short", "place", "gathered", "door", "foes", "swept", "onward", "leaving" }) do
         changed = engine.fact(activity, fact, facts[fact] or false) or changed
     end
     if changed then

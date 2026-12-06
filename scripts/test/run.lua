@@ -145,6 +145,8 @@ function sweep(file, scene)
         for _, name in ipairs(names) do
             local bot = report.bots[name]
             add(name .. ".hit", bot.attacked)
+            add(name .. ".swings", bot.swings)
+            add(name .. ".steps", bot.steps)
             add(name .. ".dead", bot.dead and 1 or 0)
             add(name .. ".alive_s", (bot.died or scene.span * 1000) / 1000)
             add(name .. ".falls", bot.falls)

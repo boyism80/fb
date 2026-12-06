@@ -529,7 +529,7 @@ local acts = {}
 function acts.walk(brain, bot, order)
     if order.spot ~= nil then
         local spot           = order.spot
-        local arrived, event = M.go(brain, bot, { map = spot.map, x = spot.x, y = spot.y, range = 0, traffic = order.plan }, wary(brain, bot, order))
+        local arrived, event = M.go(brain, bot, { map = spot.map, x = spot.x, y = spot.y, range = spot.range or 0, traffic = order.plan }, wary(brain, bot, order))
         order.event          = event
         if arrived then
             return "done"
@@ -789,6 +789,9 @@ function issuers.ferry(_, bot, decision)
 end
 
 function issuers.muster(_, _, decision)
+    if decision.spot ~= nil then
+        return { { kind = "walk", spot = decision.spot, source = "muster" } }
+    end
     return { { kind = "walk", maps = { decision.first }, short = decision.short, source = "muster" } }
 end
 

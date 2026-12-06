@@ -25,6 +25,14 @@ return {
             return name == "동동주" and 1 or 0
         end, 20), nil, "one drink is carried at a time")
     end },
+    { "the mana a drink gives is the best carried one, else the one the purse buys", function()
+        bench.equal(errand.sip(1000, 0, function(name)
+            return (name == "홍주" or name == "동동주") and 1 or 0
+        end, 20), 300, "the best carried")
+        bench.equal(errand.sip(1000, 3000 * 20, none, 20), 300, "the dearest the purse fills the bag with")
+        bench.equal(errand.sip(1000, 500 * 20 - 1, none, 20), 30, "the cheapest")
+        bench.equal(errand.sip(1000, 9, none, 20), 0, "none")
+    end },
     { "whoever knows the return spell buys no scroll and whoever has no mana no drink", function()
         bench.equal(#errand.orders({ ["귀환"] = true }, 0, none, 100000, 20), 0, "orders")
     end },

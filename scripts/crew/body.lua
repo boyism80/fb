@@ -9,7 +9,7 @@ local NONE = {}
 function M.warding(name)
     local spell = magic.spells[name]
     local boost = spell ~= nil and spell.boost or NONE
-    return spell ~= nil and spell.role == "BUFF" and spell.self == false and spell.others == true and spell.delay == nil and
+    return spell ~= nil and spell.role == "BUFF" and spell.type == "TARGET" and spell.others == true and spell.delay == nil and
         ((boost.damage_derate or 0) > 0 or (boost.buff_phydef or 0) > 0)
 end
 
@@ -107,6 +107,7 @@ function M.of(member, wards, weapon, armed)
         swing  = armed and M.swing(member, weapon) or 0,
         cap    = M.cap(member),
         int    = member.self.int or 0,
+        sip    = member.self.sip or 0,
     }
 end
 

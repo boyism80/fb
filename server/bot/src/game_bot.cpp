@@ -405,6 +405,9 @@ uint32_t game_bot::hp() const
 
 void game_bot::set_hp(uint32_t value)
 {
+    if (value == 0 || (this->_hp == 0 && value > 0))
+        fb::logger::debug("[crew:hp0] bot={} from={} to={} state={} at={},{}", this->name(), this->_hp, value, static_cast<int>(this->_state), this->position().x, this->position().y);
+
     if (value == 0 && this->_hp > 0 && this->_state != STATE::GHOST)
     {
         auto record = death_record{this->map(), this->position(), std::chrono::steady_clock::now(), {}, this->money()};
@@ -525,11 +528,15 @@ STATE game_bot::state() const
 
 void game_bot::set_state(STATE value)
 {
-    auto died    = value == STATE::GHOST && this->_state != STATE::GHOST && this->_dying.has_value();
+    auto died = value == STATE::GHOST && this->_state != STATE::GHOST && this->_dying.has_value();
+    if (value != this->_state && (value == STATE::GHOST || this->_state == STATE::GHOST))
+        fb::logger::debug("[crew:ghost] bot={} from={} to={} hp={} dying={} at={},{}", this->name(), static_cast<int>(this->_state), static_cast<int>(value), this->_hp, this->_dying.has_value(), this->position().x, this->position().y);
+
     this->_state = value;
     if (died)
     {
-        this->_last_death = std::move(this->_dying);
+        this->_last_death     = std::move(this->_dying);
+        this->_last_death->at = this->position();
         this->_dying.reset();
         auto attached = this->attached();
         if (attached != nullptr)

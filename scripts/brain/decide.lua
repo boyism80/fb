@@ -250,6 +250,10 @@ function M.decide(brain, bot)
         balk      = brain:recall(bot, "balk"),
         looted    = brain:recall(bot, "looted"),
     })
+    mine.self.swing     = body.swing(mine, weapon(brain, mine.gear))
+    mine.self.sip       = errand.sip(seen.max_mp or 0, seen.money or 0, function(name)
+        return bot:item_count(name) or 0
+    end, seen.capacity or 0)
     brain:post(bot, mine)
     post.posted[owner] = mine
     local death = brain:death(bot)
@@ -335,6 +339,7 @@ function M.decide(brain, bot)
     local chosen = plan ~= nil and online.chosen[owner] or nil
     local inside = chosen ~= nil and chosen[here] == true
     local gate   = plan ~= nil and inside == false and others > 0 and online.gate(brain, bot, { plan.floors[1] }) or nil
+    local spot   = gate ~= nil and online.door(brain, bot, bot:position()[1], bot:position()[2]) or nil
     local node   = activity.outside(owner, {
         dead     = seen.ghost == true,
         dropped  = fallen ~= nil,
@@ -344,6 +349,7 @@ function M.decide(brain, bot)
         short    = servicing ~= nil and brain:recall(bot, "supplied") ~= servicing.at,
         place    = inside and "floor" or (gate ~= nil and "gate" or "outside"),
         gathered = gate ~= nil and online.gathered(brain, bot),
+        door     = spot ~= nil and spot.gap <= spot.range,
         onward   = gate ~= nil,
     }, "decide")
     if seen.ghost == true then
@@ -390,13 +396,23 @@ function M.decide(brain, bot)
     if gate ~= nil then
         local fresh         = online.gates[owner] == nil
         online.gates[owner] = here
-        if fresh and online.ready(brain, bot) then
+        if node == "hunt/ready/muster" and spot ~= nil then
+            if trip.failed(owner, "muster") then
+                return hold("balked")
+            elseif trip.issue(brain, bot, { issue = "muster", spot = spot }) then
+                return task("TRAVEL", "muster")
+            end
+            return hold("idle")
+        elseif node == "hunt/ready/wait" then
+            if trip.await(brain, bot, "gathered", "enter") then
+                return hold("gate")
+            end
+            return hold("gate", online.pause(owner))
+        elseif fresh and online.ready(brain, bot) then
             return crewing()
+        else
+            return hold("gate", online.pause(owner))
         end
-        if trip.await(brain, bot, "gathered", "enter") then
-            return hold("gate")
-        end
-        return hold("gate", online.pause(owner))
     end
     online.gates[owner] = nil
     if lead == owner then

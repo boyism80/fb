@@ -1,6 +1,7 @@
 local engine   = require("sim.world.engine")
 local casting  = require("sim.world.spells")
 local grids    = require("sim.grid")
+local body     = require("crew.body")
 local profiles = require("sim.profiles")
 local hunting  = require("crew.data.hunting")
 local items    = require("crew.data.items")
@@ -19,6 +20,15 @@ local clock = hrtime or os.clock
 local Stage = {}
 Stage.__index = Stage
 
+local function occupy(crew)
+    state.occupy(crew)
+    local width = crew.field.width
+    for _, body in ipairs(crew.standing or {}) do
+        local key       = body.y * width + body.x
+        crew.taken[key] = crew.taken[key] or body
+    end
+end
+
 function M.shut(grid, exits)
     if exits == nil then
         return grid
@@ -32,9 +42,9 @@ function M.shut(grid, exits)
 end
 
 function M.new(scene)
-    local grid                             = assert(grids.load(scene.map), "map not found")
-    local world                            = engine.new({ map = scene.map, grid = grid, seed = scene.seed or 1 })
-    local stage                            = setmetatable({
+    local grid          = assert(grids.load(scene.map), "map not found")
+    local world         = engine.new({ map = scene.map, grid = grid, seed = scene.seed or 1 })
+    local stage         = setmetatable({
         scene = scene,
         world = world,
         crew = state.new(field.new(M.shut(grid, scene.exits))),
@@ -50,9 +60,16 @@ function M.new(scene)
         },
         latency = scene.latency or 0,
     }, Stage)
-    stage.crew.margin                      = scene.margin or (2 * stage.latency + TICK)
-    stage.crew.onward                      = scene.onward ~= nil and { map = scene.onward } or nil
-    stage.crew.last                        = scene.last == true
+    stage.crew.margin   = scene.margin or (2 * stage.latency + TICK)
+    stage.crew.onward   = scene.onward ~= nil and { map = scene.onward } or nil
+    stage.crew.last     = scene.last == true
+    stage.crew.gate     = scene.gate == true or nil
+    stage.crew.standing = {}
+    for _, at in ipairs(scene.npcs or {}) do
+        local body = { x = at[1], y = at[2], oid = - #stage.crew.standing - 1, facade = {}, is = function() return false end }
+        world.map:enter(body)
+        table.insert(stage.crew.standing, body)
+    end
     stage.crew.entered, stage.crew.scouted = 0, {}
     stage.crew.route                       = function(map)
         return map
@@ -159,12 +176,14 @@ function Stage:join(entry)
             max_hp = profile.hp,
             mp = profile.mp,
             max_mp = profile.mp,
-            phydef = profile.phydef or 0
+            phydef = profile.phydef or 0,
+            hit = profile.hit
         },
         gear = {}
     }
     local life     = engine.character(self.world, snap, {})
     life.abilities = { str = profile.str, int = profile.int, dex = profile.dex }
+    life.arm       = engine.arm(self.world, profile.weapon)
     if entry.mana ~= nil then
         life.mp = life.max_mp * entry.mana // 1
     end
@@ -176,14 +195,24 @@ function Stage:join(entry)
     for _, spell in ipairs(profile.spells) do
         member.spells[spell] = true
     end
-    member.stock    = entry.stock or {}
-    member.phydef   = profile.phydef or 0
+    member.stock   = entry.stock or {}
+    member.dry     = next(member.stock) == nil
+    member.scrolls = entry.scrolls or { ["노란비서"] = 200 }
+    member.phydef  = profile.phydef or 0
+    if profile.weapon ~= nil then
+        local learned = {}
+        for _, spell in ipairs(profile.spells) do
+            table.insert(learned, { name = spell })
+        end
+        member.swing = body.swing({ spells = learned, self = { hit = profile.hit or 0 } }, profile.weapon)
+    end
     self.bots[name] = {
         name = name,
         life = life,
         member = member,
         attacked = 0,
         steps = 0,
+        back = 0,
         rejected = 0,
         casts = {},
         swings = 0,
@@ -264,6 +293,7 @@ function Stage:picture()
             end
         end
         picture.mobs[oid] = shown and {
+            id = mob.data.id,
             x = mob.x,
             y = mob.y,
             acted = mob.acted,
@@ -336,7 +366,7 @@ function Stage:observe()
         if mob.cursed ~= seen.cursed then
             changed = true
         end
-        mob.x, mob.y, mob.hp, mob.max_hp, mob.aims, mob.damage, mob.cursed = seen.x, seen.y, seen.hp, seen.max_hp, seen.aims, seen.damage, seen.cursed
+        mob.x, mob.y, mob.hp, mob.max_hp, mob.aims, mob.damage, mob.cursed, mob.id = seen.x, seen.y, seen.hp, seen.max_hp, seen.aims, seen.damage, seen.cursed, seen.id
     end
     for oid, mob in pairs(crew.mobs) do
         if picture.mobs[oid] == nil and (self:watched(mob.x, mob.y) or tactics.sought(crew, oid) == false) then
@@ -363,32 +393,63 @@ function Stage:observe()
     crew.now = world.now
     if changed then
         crew.rev = crew.rev + 1
-        state.occupy(crew)
+        occupy(crew)
     end
 end
 
 function Stage:send(bot, action)
+    if action.recall == true then
+        local crew, me                          = self.crew, bot.member
+        bot.left, bot.out, me.out, me.elsewhere = crew.now, crew.now, true, 0
+        crew.rev                                = crew.rev + 1
+        self.world:remove(bot.life)
+        occupy(crew)
+        self:note("out", bot.name, (action.spell or action.item) .. " " .. tostring(crew.leaving))
+        return
+    end
     action.bot = bot
     action.due = self.world.now + self.latency
     table.insert(self.queue, action)
+end
+
+function Stage:stride(bot, direction)
+    local crew, me = self.crew, bot.member
+    local tx, ty   = field.walk(crew.field, me.x, me.y, direction)
+    if tx == nil then
+        return
+    end
+    local key = ty * crew.field.width + tx
+    if crew.taken[key] ~= nil then
+        self:note("BADSTEP", bot.name, string.format("from %d,%d dir %d taken by %s", me.x, me.y, direction, tostring(crew.taken[key].oid or crew.taken[key].name)))
+    end
+    me.x, me.y, me.heading, me.facing = tx, ty, direction, direction
+    crew.rev                          = crew.rev + 1
+    occupy(crew)
+    bot.legs_free = crew.now + crew.pace
+    self:send(bot, { kind = "step", direction = direction })
 end
 
 function Stage:apply(action)
     local world, bot = self.world, action.bot
     local life       = bot.life
     local DIRECTION  = world.enums.DIRECTION
-    if life.dead and action.kind ~= "cast" then
+    if life.dead and action.kind ~= "cast" and action.kind ~= "step" then
         return
     end
     if action.kind == "step" then
         if world:move(life, DIRECTION[field.NAMES[action.direction]]) then
             bot.steps = bot.steps + 1
-            self:note("step", bot.name, life.x .. "," .. life.y)
+            local key = life.x .. "," .. life.y
+            if bot.before == key then
+                bot.back = bot.back + 1
+            end
+            bot.before, bot.last = bot.last, key
+            self:note("step", bot.name, key)
         else
             bot.rejected               = bot.rejected + 1
             bot.member.x, bot.member.y = life.x, life.y
             self.crew.rev              = self.crew.rev + 1
-            state.occupy(self.crew)
+            occupy(self.crew)
             local tx, ty = life.x + field.DX[action.direction], life.y + field.DY[action.direction]
             local who    = "none"
             for oid, mob in pairs(world.mobs) do
@@ -430,7 +491,8 @@ function Stage:apply(action)
     elseif action.kind == "drink" then
         local left = bot.member.stock[action.item] or 0
         if left > 0 then
-            bot.member.stock[action.item] = left - 1
+            bot.member.stock[action.item] = left > 1 and left - 1 or nil
+            bot.member.dry                = next(bot.member.stock) == nil
             life.mp                       = math.min(life.max_mp, life.mp + (items[action.item].mp or 0))
         end
     end
@@ -457,6 +519,13 @@ function Stage:pulse(bot)
         return
     end
     if me.dead then
+        if now >= bot.legs_free then
+            local direction = self:timed("legs", legs.run, crew, me, order)
+            bot.legs_free   = now + crew.pace
+            if direction ~= nil then
+                self:stride(bot, direction)
+            end
+        end
         if now >= bot.hands_free then
             local action   = self:timed("hands", hands.run, crew, me, order)
             bot.hands_free = now + crew.beat
@@ -466,7 +535,7 @@ function Stage:pulse(bot)
         end
         return
     end
-    if now >= bot.legs_free and (crew.rev ~= bot.legs_rev or now >= bot.legs_wake) then
+    if (now >= bot.legs_free and (crew.rev ~= bot.legs_rev or now >= bot.legs_wake)) or (me.boxed == true and legs.boxed(crew, me, order) == false) then
         local direction, wake = self:timed("legs", legs.run, crew, me, order)
         bot.legs_rev          = crew.rev
         bot.legs_wake         = wake or math.huge
@@ -476,41 +545,32 @@ function Stage:pulse(bot)
             bot.left, bot.crossed, me.elsewhere = now, now, crew.bound.map
             crew.rev                            = crew.rev + 1
             self.world:remove(bot.life)
-            state.occupy(crew)
+            occupy(crew)
             self:note("crossed", bot.name, me.x .. "," .. me.y)
         elseif direction ~= nil and legs.exits(crew, me, order, direction) and crew.leaving ~= nil then
             bot.left, bot.out, me.out, me.elsewhere = now, now, true, 0
             crew.rev                                = crew.rev + 1
             self.world:remove(bot.life)
-            state.occupy(crew)
+            occupy(crew)
             self:note("out", bot.name, crew.leaving)
         elseif direction ~= nil and legs.exits(crew, me, order, direction) then
             bot.left, me.dead, me.away = now, true, true
             crew.rev                   = crew.rev + 1
             self.world:remove(bot.life)
-            state.occupy(crew)
+            occupy(crew)
             self:note("left", bot.name, me.x .. "," .. me.y)
         elseif direction ~= nil then
-            local tx, ty = field.walk(crew.field, me.x, me.y, direction)
-            if tx ~= nil then
-                local key = ty * crew.field.width + tx
-                if crew.taken[key] ~= nil then
-                    self:note("BADSTEP", bot.name, string.format("from %d,%d dir %d taken by %s", me.x, me.y, direction, tostring(crew.taken[key].oid or crew.taken[key].name)))
-                end
-                me.x, me.y, me.heading, me.facing = tx, ty, direction, direction
-                crew.rev                          = crew.rev + 1
-                state.occupy(crew)
-                bot.legs_free = now + crew.pace
-                self:send(bot, { kind = "step", direction = direction })
-            end
+            self:stride(bot, direction)
         end
     end
     if now >= bot.hands_free and (crew.rev ~= bot.hands_rev or now >= (bot.hands_wake or math.huge)) then
         local action, wake = self:timed("hands", hands.run, crew, me, order)
         bot.hands_rev      = crew.rev
-        bot.hands_wake     = wake
+        bot.hands_wake     = math.min(wake or math.huge, (me.swung or 0) > now and me.swung or math.huge, (me.casting or 0) > now and me.casting or math.huge)
         if action ~= nil then
-            bot.hands_free = now + (action.kind == "swing" and crew.swing or crew.beat)
+            me.swung       = action.kind == "swing" and now + crew.swing or me.swung
+            me.casting     = action.kind ~= "swing" and action.kind ~= "turn" and now + crew.beat or me.casting
+            bot.hands_free = math.min(math.max(me.casting or 0, now + crew.beat), me.swung ~= nil and math.max(me.swung, now) or math.huge)
             bot.hands_wake = bot.hands_free
             if action.face ~= nil then
                 me.facing = action.face
@@ -538,7 +598,7 @@ function Stage:run()
     crew.beat         = self.scene.beat or 1000 / 3
     crew.swing        = self.scene.swing or 500
     self:observe()
-    state.occupy(crew)
+    occupy(crew)
     local plan = -1
     while world.now < span do
         world:advance(TICK)
@@ -570,6 +630,9 @@ function Stage:run()
         if plan ~= crew.rev then
             self:timed("tactics", tactics.review, crew)
             plan = crew.rev
+            for _, member in pairs(crew.members) do
+                member.told = crew.leaving ~= nil and { why = crew.leaving, at = (member.told or {}).at or crew.now } or nil
+            end
         end
         for _, name in ipairs(self.order) do
             self:pulse(self.bots[name])
@@ -646,6 +709,7 @@ function Stage:report()
             hp = life.hp,
             mp = life.mp,
             steps = bot.steps,
+            back = bot.back,
             rejected = bot.rejected,
             casts = bot.casts,
             swings = bot.swings,

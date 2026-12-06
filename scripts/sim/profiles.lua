@@ -32,4 +32,48 @@ return {
         dex = 52,
         spells = { "헬파이어", "삼매진화", "지폭지술", "공력증강", "마비", "저주", "보호", "무장" }
     },
+    warrior35 = {
+        class = "WARRIOR",
+        level = 35,
+        hp = 2483,
+        mp = 588,
+        str = 35,
+        int = 15,
+        dex = 20,
+        weapon = { small = { min = 55, max = 90 }, large = { min = 55, max = 90 } },
+        spells = { "이중공격", "삼중공격", "신의축복", "측면공격", "후면공격", "백열장" }
+    },
+    warrior63 = {
+        class = "WARRIOR",
+        level = 63,
+        hp = 4569,
+        mp = 994,
+        str = 63,
+        int = 25,
+        dex = 34,
+        weapon = { small = { min = 80, max = 100 }, large = { min = 80, max = 100 } },
+        spells = { "이중공격", "삼중공격", "사중공격", "신의축복", "측면공격", "후면공격", "백열장", "건곤대나이" }
+    },
+    poet63 = {
+        class = "POET",
+        level = 63,
+        hp = 3119,
+        mp = 2154,
+        str = 27,
+        int = 63,
+        dex = 27,
+        weapon = { small = { min = 80, max = 100 }, large = { min = 80, max = 100 } },
+        spells = { "화염주", "백열장", "공력증강", "천공의기원", "구름의기원", "천공의희원", "구름의희원", "태양의기원", "혼마술", "차폐", "무장", "보호" }
+    },
+    poet35 = {
+        class = "POET",
+        level = 35,
+        hp = 1733,
+        mp = 1188,
+        str = 17,
+        weapon = { small = { min = 50, max = 85 }, large = { min = 50, max = 85 } },
+        int = 35,
+        dex = 17,
+        spells = { "화염주", "공력증강", "천공의기원", "구름의기원", "천공의희원", "무장", "보호" }
+    },
 }

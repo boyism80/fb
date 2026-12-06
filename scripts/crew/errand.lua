@@ -43,6 +43,17 @@ function M.drink(max_mp, money, owned, slots)
     return ample or cheap
 end
 
+function M.sip(max_mp, money, owned, slots)
+    local most = 0
+    for name in pairs(supplies) do
+        if owned(name) > 0 then
+            most = math.max(most, sip(name, max_mp))
+        end
+    end
+    local drink = most == 0 and M.drink(max_mp, money, owned, slots) or nil
+    return drink ~= nil and sip(drink, max_mp) or most
+end
+
 function M.orders(known, max_mp, owned, money, slots)
     local found = {}
     local function order(name)

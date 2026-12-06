@@ -13,6 +13,10 @@ function M.view(crew, name)
     return { native = native, count = count, period = period, width = map.width, crew = crew }
 end
 
+function M.holds(crew, view, me, x, y, from)
+    return engine.holds(view.native, crew.field.terrain, crew.taken, me, x, y, from, crew.pace, crew.margin, math.min(crew.horizon, 2 * math.ceil(view.period / crew.pace)))
+end
+
 function M.at(view, x, y)
     return at(view.native, x, y)
 end

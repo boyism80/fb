@@ -1,15 +1,13 @@
 local combat  = require("crew.data.combat")
 local hunting = require("crew.data.hunting")
-local items   = require("crew.data.items")
 local magic   = require("crew.data.spells")
 local state   = require("crew.state")
 local tactics = require("crew.tactics")
 
 local M = {}
 
-local HITS  = { AGGRESSIVE = true, RETALIATE = true, STATIONARY = true }
-local DRINK = "동동주"
-local VIEW  = (2 * combat.sight.x + 1) * (2 * combat.sight.y + 1)
+local HITS = { AGGRESSIVE = true, RETALIATE = true, STATIONARY = true }
+local VIEW = (2 * combat.sight.x + 1) * (2 * combat.sight.y + 1)
 
 local function value(field, me)
     if type(field) == "function" then
@@ -55,7 +53,7 @@ local function body(member, beat)
     local found = {
         member = member,
         full = full,
-        sip = member.sip or (items[DRINK] or {}).mp or 0,
+        sip = member.sip or 0,
         casts = {},
         curse = 0,
         swing = member.swing or 0,
@@ -79,7 +77,7 @@ local function body(member, beat)
         local spell = entry.spell
         if spell.role == "HEAL" and type(spell.hp) == "number" then
             local spent = value(spell.mp, full)
-            local pace  = math.max(0, spell.hp - spent * toll) / (beat + spent * slow)
+            local pace  = math.max(0, spell.hp - spent * toll) / (beat + (spent > 0 and spent * slow or 0))
             if spell.type == "TARGET" then
                 found.mend = math.max(found.mend, pace)
             end
@@ -90,7 +88,7 @@ local function body(member, beat)
             found.curse = math.max(found.curse, spell.stats.buff_phydef)
         elseif spell.damage ~= nil and (spell.role == "STRIKE" or spell.role == "ATTACK" or spell.role == "AREA") then
             local spent  = spell.drain == true and member.max_mp or value(spell.mp, full)
-            local wait   = spent * slow
+            local wait   = spent > 0 and spent * slow or 0
             local charge = spent * toll
             local reach  = 1
             if spell.sight == true then

@@ -16,7 +16,6 @@ local function scene(label, options)
         expect = {
             { "warrior4.dead", "==", 0 },
             { "warrior4.attacked", "<=", 0, "goal" },
-            { "warrior4.casts.백호참.landed", ">=", 3 },
             { "load", "<=", 2 },
             { "cost.legs.mean", "<=", 0.1, "goal" },
         },

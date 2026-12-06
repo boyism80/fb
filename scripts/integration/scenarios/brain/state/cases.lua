@@ -164,6 +164,7 @@ local FEMALE_ARMOR   = {
     ["귀검의영혼"] = "귀검의심장",
     ["현인의영혼"] = "현인의심장",
     ["진인의영혼"] = "진인의심장",
+    ["파란색장삼"] = "파란색여자통옷",
 }
 
 local function fitted(bot, name)
@@ -675,7 +676,7 @@ function M.gathering(ctx, names, floor, ground, watch, town)
     return passed
 end
 
-function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares)
+function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares, kits)
     local bundle = bundle_named(ground_name)
     if bundle == nil then
         log("fatal", string.format("[brain:forced] unknown ground %s", tostring(ground_name)))
@@ -701,6 +702,9 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares
         option.set_option(ctx:bot(slot), "GROUP", true, "그룹허가")
         for _, ware in ipairs(wares ~= nil and wares[index] or {}) do
             ctx:bot(slot):create_item(ware, 1)
+        end
+        for _, kit in ipairs(kits ~= nil and kits[index] or {}) do
+            ctx:bot(slot):create_item(kit, 1)
         end
     end
     local function sold()

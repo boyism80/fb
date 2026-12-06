@@ -61,16 +61,16 @@ return {
     scene("widowed", 2, 60, 8, { fall = { poet4 = 0, poet4b = 0 }, scatter = { { 1144, 8 } }, exits = { { 2, 1 }, { 4, 28 } } }, {
         { "warrior4.casts.백호참.landed", "==", 0 },
         { "warrior4.dead", "==", 0 },
-        { "warrior4.left", "==", 1 },
+        { "warrior4.out", "==", 1 },
     }),
     scene("widowed36", 2, 60, 8, { fall = { poet4 = 10000, poet4b = 10000 }, exits = { { 2, 1 }, { 4, 28 } } }, {
-        { "warrior4.left", "==", 1, "goal" },
+        { "warrior4.out", "==", 1, "goal" },
     }),
     scene("orphaned", 2, 60, 8, { fall = { warrior4 = 10000 }, exits = { { 2, 1 }, { 4, 28 } } }, {
         { "poet4.dead", "==", 0 },
         { "poet4b.dead", "==", 0 },
-        { "poet4.left", "==", 1, "goal" },
-        { "poet4b.left", "==", 1, "goal" },
+        { "poet4.out", "==", 1, "goal" },
+        { "poet4b.out", "==", 1, "goal" },
     }),
     scene("felled8", 2, 60, 4, { drop = { warrior4 = 10000 }, scatter = { { 1144, 8 } }, exits = { { 2, 1 }, { 4, 28 } } }, {
         { "warrior4.dead", "==", 0 },
@@ -120,7 +120,7 @@ return {
     scene("orphaned8", 2, 60, 8, { fall = { warrior4 = 10000 }, scatter = { { 1144, 8 } }, exits = { { 2, 1 }, { 4, 28 } } }, {
         { "poet4.dead", "==", 0 },
         { "poet4b.dead", "==", 0 },
-        { "poet4.left", "==", 1 },
-        { "poet4b.left", "==", 1 },
+        { "poet4.out", "==", 1 },
+        { "poet4b.out", "==", 1 },
     }),
 }

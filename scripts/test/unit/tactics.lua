@@ -10,6 +10,25 @@ local function trio()
 end
 
 return {
+    { "a member boxed by walls on two sides is struck by the two mobs beside it, not by the ones still coming", function()
+        local function boxed(walls, coming)
+            local crew = bench.crew(21, 21, walls)
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+            bench.mob(crew, 1, 9, 10)
+            bench.mob(crew, 2, 10, 11)
+            for index = 1, coming do
+                bench.mob(crew, 10 + index, 5 + index, 13)
+            end
+            bench.ready(crew)
+            local order = crew.orders.lead
+            local hits  = crew.pace * crew.horizon // 750
+            return tactics.lasts(crew, lead, order, math.floor(order.blow * hits * 3), 1)
+        end
+        local shut = { { 10, 9 }, { 11, 10 } }
+        assert(boxed(shut, 0) < math.huge, "the two beside alone bring it down within the window")
+        bench.equal(boxed(shut, 10), boxed(shut, 0), "ten more coming add nothing while both open sides are held")
+        assert(boxed({}, 10) < boxed({}, 0), "on open ground the coming mobs take the free sides")
+    end },
     { "a tile no walk joins to a living member is out of the fight", function()
         local walls = {}
         for _, at in ipairs({ { 15, 14 }, { 16, 14 }, { 17, 14 }, { 15, 15 }, { 17, 15 }, { 15, 16 }, { 16, 16 }, { 17, 16 } }) do
@@ -88,12 +107,25 @@ return {
         assert(lead.peril < mend.peril, "healer over two blows before the lead")
     end },
     { "mana is poured only when the lead cannot pay for its strike", function()
-        local crew, lead = trio()
+        local crew, lead, mend, more = trio()
+        mend.stock["동동주"] = 1
+        more.stock["동동주"] = 1
         bench.ready(crew)
         bench.equal(crew.pourer, nil, "pourer with mana")
         lead.mp = 0
         tactics.review(crew)
         assert(crew.pourer == "mend" or crew.pourer == "more", "no pourer")
+    end },
+    { "a healer with no drink to start its charge again does not pour", function()
+        local crew, lead = trio()
+        lead.mp = 0
+        bench.ready(crew)
+        bench.equal(crew.pourer, nil, "pourer without drinks")
+        local stocked, striker, _, more = trio()
+        striker.mp = 0
+        more.stock["홍주"] = 1
+        bench.ready(stocked)
+        bench.equal(stocked.pourer, "more", "the healer with a drink pours")
     end },
     { "a healer with a mob beside it and no guard does not pour", function()
         local crew, lead, mend, more = trio()
@@ -133,6 +165,18 @@ return {
         bench.equal(crew.rising.lead, nil, "raiser")
         bench.equal(crew.orders.mend.retreat, true, "retreat")
     end },
+    { "a member that must retreat goes back by its return means and walks out only with none", function()
+        local crew, lead = trio()
+        lead.dead, lead.away = true, true
+        crew.members.mend.scrolls = { ["노란비서"] = 1 }
+        bench.ready(crew)
+        bench.equal(crew.orders.mend.recall ~= nil and crew.orders.mend.recall.item, "노란비서", "scroll")
+        bench.equal(crew.orders.mend.modes[1] ~= "retreat", true, "no walk")
+        crew.members.mend.scrolls = {}
+        bench.ready(crew)
+        bench.equal(crew.orders.mend.recall, nil, "nothing to go back by")
+        bench.equal(crew.orders.mend.modes[1], "retreat", "walks")
+    end },
     { "sustain counts the faces the crew's heals can cover", function()
         local crew = trio()
         bench.mob(crew, 1, 3, 3)
@@ -154,5 +198,27 @@ return {
         local angle = tactics.angles(crew, crew.orders.lead.sweeps[2])[lead.y * crew.field.width + lead.x]
         bench.equal(angle.hits, 3, "hits")
         bench.equal(angle.face, 2, "face")
+    end },
+    { "a member leaving the ground goes back by the return spell when it has the mana, else by a return scroll, else walks", function()
+        local crew, lead = trio()
+        lead.spells["귀환"] = true
+        lead.mp = 30
+        lead.scrolls = { ["노란비서"] = 3 }
+        bench.equal(tactics.recall(lead).spell, "귀환", "spell")
+        lead.mp = 29
+        bench.equal(tactics.recall(lead).item, "노란비서", "scroll")
+        lead.scrolls = {}
+        bench.equal(tactics.recall(lead), nil, "walk")
+    end },
+    { "a member goes back to town only once every member beside it has posted that it leaves too", function()
+        local crew, lead, mend, more = trio()
+        crew.entered = crew.now - 1000
+        bench.equal(tactics.agreed(crew, lead), false, "none")
+        mend.told = { why = "lap", at = crew.now }
+        bench.equal(tactics.agreed(crew, lead), false, "one")
+        more.out = true
+        bench.equal(tactics.agreed(crew, lead), true, "rest out")
+        mend.told = { why = "lap", at = crew.now - 2000 }
+        bench.equal(tactics.agreed(crew, lead), false, "old post")
     end },
 }

@@ -299,6 +299,38 @@ function M.onto(field, dest)
     return way.any and way or nil
 end
 
+function M.roomy(field, reach)
+    field.rooms = field.rooms or {}
+    local tag   = reach.x .. ":" .. reach.y
+    local room  = field.rooms[tag]
+    if room == nil then
+        local width, height = field.width, field.height
+        local sums          = {}
+        for y = 0, height - 1 do
+            local row = 0
+            for x = 0, width - 1 do
+                local key = y * width + x
+                row       = row + (field.open[key] == true and 1 or 0)
+                sums[key] = row + (y > 0 and sums[key - width] or 0)
+            end
+        end
+        local function upto(x, y)
+            return (x < 0 or y < 0) and 0 or sums[math.min(y, height - 1) * width + math.min(x, width - 1)]
+        end
+        room = {}
+        for key, open in pairs(field.open) do
+            if open == true then
+                local x, y         = key % width, key // width
+                local left, top    = x - reach.x - 1, y - reach.y - 1
+                local right, under = x + reach.x, y + reach.y
+                room[key]          = upto(right, under) - upto(left, under) - upto(right, top) + upto(left, top)
+            end
+        end
+        field.rooms[tag] = room
+    end
+    return room
+end
+
 function M.toward(fx, fy, tx, ty)
     if tx > fx then
         return 2

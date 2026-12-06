@@ -3,6 +3,7 @@ local balance = require("crew.data.balance")
 return {
     swing         = 1000 / balance.swing_rate,
     walk          = 250,
+    ground        = 180000,
     stride        = 50,
     penalty       = { exp = 0.05, durability = 0.01, revive_hp = 50 },
     candidates    = 1000,
@@ -15,6 +16,7 @@ return {
     debuffs       = { { "혼마술", "저주", "귀염추혼소" } },
     dam           = 0.25,
     critical      = { chance = 0.2, factor = 2 },
+    behind        = 2,
     bare          = { min = 1, max = 5 },
     hit           = { min = 10, max = 100, front = 12, floor = -5 },
     reach         = 1,

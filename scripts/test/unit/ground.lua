@@ -2,6 +2,7 @@ local bench    = require("test.bench")
 local ground   = require("crew.ground")
 local hunting  = require("crew.data.hunting")
 local profiles = require("sim.profiles")
+local supplies = require("crew.data.items")
 
 local clock = hrtime or os.clock
 
@@ -14,7 +15,7 @@ local function member(profile, part, less)
     for _, spell in ipairs(less or {}) do
         spells[spell] = nil
     end
-    return { max_hp = base.hp * (part or 1) // 1, max_mp = base.mp, phydef = base.phydef or 0, spells = spells }
+    return { max_hp = base.hp * (part or 1) // 1, max_mp = base.mp, phydef = base.phydef or 0, spells = spells, sip = supplies["동동주"].mp }
 end
 
 local function trio(part)

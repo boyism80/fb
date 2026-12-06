@@ -374,6 +374,9 @@ int builtin::brain::builtin_observe(lua_State* L)
     lua->pushstring("phydef");
     lua->pushinteger(bot->prowess().phydef);
     lua->settable(-3);
+    lua->pushstring("facing");
+    lua->pushinteger(static_cast<int>(bot->direction()));
+    lua->settable(-3);
     lua->pushstring("dam");
     lua->pushinteger(bot->prowess().dam);
     lua->settable(-3);
@@ -2019,9 +2022,11 @@ int builtin::brain::builtin_prey(lua_State* L)
         if (model == nullptr)
             continue;
 
-        lua_createtable(L, 0, 9);
+        lua_createtable(L, 0, 10);
         lua_pushinteger(L, oid);
         lua_setfield(L, -2, "oid");
+        lua_pushinteger(L, model->id);
+        lua_setfield(L, -2, "id");
         lua_pushinteger(L, entry.position.x);
         lua_setfield(L, -2, "x");
         lua_pushinteger(L, entry.position.y);
