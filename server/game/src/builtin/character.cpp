@@ -3820,7 +3820,7 @@ int builtin::character::builtin_spawn_mob(lua_State* L)
             coords->second = ch.y();
         }
 
-        auto kind = owned ? std::optional{character::companions::type::SUMMON} : std::nullopt;
+        auto kind = owned ? std::optional{fb::game::character::companions::type::SUMMON} : std::nullopt;
         *mob_ptr  = co_await ch.companions.spawn(*model, fb::model::point16_t(coords->first, coords->second), kind, notify);
         co_return;
     };
@@ -3892,7 +3892,7 @@ int builtin::character::builtin_spawn_clone(lua_State* L)
         if (ch.map() == nullptr)
             co_return;
 
-        *mob_ptr = co_await ch.companions.spawn(*model, fb::model::point16_t(coords->first, coords->second), character::companions::type::CLONE, notify);
+        *mob_ptr = co_await ch.companions.spawn(*model, fb::model::point16_t(coords->first, coords->second), fb::game::character::companions::type::CLONE, notify);
         co_return;
     };
 
@@ -3920,7 +3920,7 @@ int builtin::character::builtin_clear_clones(lua_State* L)
 
     auto builder  = lua->new_co_builder(ch);
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
-        co_await ch.companions.clear(character::companions::type::CLONE);
+        co_await ch.companions.clear(fb::game::character::companions::type::CLONE);
         co_return;
     };
 
@@ -3944,7 +3944,7 @@ int builtin::character::builtin_spawned_mobs(lua_State* L)
     auto buffer   = std::make_shared<std::vector<std::shared_ptr<fb::game::mob>>>();
     auto builder  = lua->new_co_builder(ch);
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
-        auto& summoned = ch.companions.get(character::companions::type::SUMMON);
+        auto& summoned = ch.companions.get(fb::game::character::companions::type::SUMMON);
         buffer->reserve(summoned.size());
         for (const auto& mob : summoned)
         {

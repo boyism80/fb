@@ -1461,6 +1461,24 @@ void character::assert_state(const std::vector<STATE>& values) const
     }
 }
 
+bool character::position(uint16_t x, uint16_t y, bool refresh)
+{
+    auto before = this->_position;
+    if (object::position(x, y, refresh) == false)
+        return false;
+
+    if (this->spectate != nullptr && this->_position != before)
+    {
+        auto session = this->spectate;
+        character::container::address(this->shared_from_this_as<character>()).post([session](character& ch) -> async::task<void> {
+            if (ch.spectate.get() == session.get())
+                co_await session->sync();
+        });
+    }
+
+    return true;
+}
+
 async::task<bool> character::move(DIRECTION direction)
 {
     if (this->watching.lock() != nullptr)
@@ -1490,9 +1508,6 @@ async::task<bool> character::move(DIRECTION direction)
             std::ignore = co_await fb::lua::call(std::move(map_lua), this->weak_from_this_as<character>(), 1);
         }
     }
-
-    if (this->spectate != nullptr)
-        co_await this->spectate->sync();
 
     co_return true;
 }

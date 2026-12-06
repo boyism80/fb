@@ -91,6 +91,7 @@ class character : public life
 
 public:
     using object::map;
+    using object::position;
 
     class container;
 
@@ -513,6 +514,7 @@ public:
     void                                         update_map(const fb::game::map& map) override final;
     void                                         update_bgm(uint16_t bgm, uint8_t volume) override final;
     void                                         update_position() override final;
+    bool                                         position(uint16_t x, uint16_t y, bool refresh = false) override final;
     [[nodiscard]] async::task<bool>              move(DIRECTION direction) override final;
     fb::model::point16_t                         viewport() const;
     fb::model::point16_t                         viewport(const fb::model::point16_t& position) const;
