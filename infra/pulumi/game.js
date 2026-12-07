@@ -171,7 +171,7 @@ module.exports = function () {
                                             },
                                             initialDelaySeconds: 10,
                                             periodSeconds: 5,
-                                            failureThreshold: 60
+                                            failureThreshold: 180
                                         },
                                         readinessProbe: {
                                             tcpSocket: {
@@ -207,7 +207,7 @@ module.exports = function () {
                             },
                         },
                     },
-                }, { dependsOn: dependsOn })
+                }, { dependsOn: dependsOn, customTimeouts: { create: "30m", update: "30m" } })
 
                 resources.push(configMap)
                 resources.push(statefulSet)

@@ -32,7 +32,7 @@ spec:
               port: game-0
             initialDelaySeconds: 10
             periodSeconds: 5
-            failureThreshold: 60
+            failureThreshold: 180
           readinessProbe:
             tcpSocket:
               port: game-0
@@ -86,7 +86,7 @@ spec:
               port: game-200
             initialDelaySeconds: 10
             periodSeconds: 5
-            failureThreshold: 60
+            failureThreshold: 180
           readinessProbe:
             tcpSocket:
               port: game-200
@@ -140,7 +140,7 @@ spec:
               port: game-201
             initialDelaySeconds: 10
             periodSeconds: 5
-            failureThreshold: 60
+            failureThreshold: 180
           readinessProbe:
             tcpSocket:
               port: game-201
@@ -194,7 +194,7 @@ spec:
               port: game-202
             initialDelaySeconds: 10
             periodSeconds: 5
-            failureThreshold: 60
+            failureThreshold: 180
           readinessProbe:
             tcpSocket:
               port: game-202
