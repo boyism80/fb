@@ -13,6 +13,7 @@ local items    = require("crew.data.items")
 local teleport = require("crew.data.teleport")
 local state    = require("crew.state")
 local tactics  = require("crew.tactics")
+local traffic  = require("crew.traffic")
 local activity = require("crew.activity")
 
 local M = {}
@@ -21,6 +22,7 @@ M.lag      = 100
 M.tick     = 20
 M.wait     = state.new().pace
 M.fields   = {}
+M.jammed   = {}
 M.arenas   = {}
 M.floors   = {}
 M.chosen   = {}
@@ -38,6 +40,7 @@ M.kept     = {}
 M.gates    = {}
 M.cursed   = {}
 M.hexes    = {}
+M.marks    = {}
 M.stuck    = {}
 M.memory   = {}
 M.cooling  = {}
@@ -75,7 +78,7 @@ local function ground(brain, map, rooted)
         for _, warp in ipairs(rooted and {} or grid.warps or {}) do
             table.insert(exits, { x = warp.x, y = warp.y, safe = hunted[warp.dest] ~= true and grounds[warp.dest] ~= true, dest = warp.dest })
         end
-        found       = field.new({ width = grid.width, height = grid.height, blocked = table.concat(shut), collisions = grid.collisions, exits = exits })
+        found       = field.new({ width = grid.width, height = grid.height, blocked = table.concat(shut), collisions = grid.collisions, exits = exits, hunting = grid.hunting })
         fields[map] = found
     end
     return found
@@ -194,13 +197,16 @@ local function mate(crew, entry, now, map)
     member.max_hp, member.max_mp = own.max_hp or 0, own.max_mp or 0
     member.hp, member.mp         = own.hp or 0, own.mp or 0
     member.phydef                = own.phydef or 0
-    member.swing                 = own.swing or member.swing
-    member.dead                  = own.ghost == true
-    member.stock                 = member.stock or {}
-    local world                  = profile.world or {}
-    member.x, member.y           = world.x or member.x, world.y or member.y
-    member.claim                 = world.x ~= nil and { x = world.x, y = world.y, at = profile.now } or nil
-    member.spells                = {}
+    if member.swing == nil and own.swing ~= nil then
+        crew.assigned = false
+    end
+    member.swing       = own.swing or member.swing
+    member.dead        = own.ghost == true
+    member.stock       = member.stock or {}
+    local world        = profile.world or {}
+    member.x, member.y = world.x or member.x, world.y or member.y
+    member.claim       = world.x ~= nil and { x = world.x, y = world.y, at = profile.now } or nil
+    member.spells      = {}
     for _, learned in ipairs(profile.spells or {}) do
         member.spells[learned.name] = learned.slot
     end
@@ -538,9 +544,14 @@ local function muster(brain, bot, crew, me, seen, map, now)
             end
             for key, spells in pairs(type(profile.hexes) == "table" and profile.hexes or {}) do
                 local oid = tonumber(key)
-                for _, ends in pairs(type(spells) == "table" and spells or {}) do
-                    if oid ~= nil and ends > (M.cursed[oid] or 0) then
+                for spell, ends in pairs(oid ~= nil and type(spells) == "table" and spells or {}) do
+                    local known = magic.spells[spell]
+                    if known ~= nil and known.stats ~= nil and ends > (M.cursed[oid] or 0) then
                         M.cursed[oid] = ends
+                    end
+                    M.marks[oid] = M.marks[oid] or {}
+                    if ends > (M.marks[oid][spell] or 0) then
+                        M.marks[oid][spell] = ends
                     end
                 end
             end
@@ -613,8 +624,12 @@ function M.look(brain, bot, crew)
     me.mp, me.max_mp = seen.mp, seen.max_mp
     me.dead          = seen.ghost == true
     me.phydef        = seen.phydef or 0
-    me.swing         = ((require("crew.post").posted[me.name] or {}).self or {}).swing or me.swing
-    me.oid           = bot:oid()
+    local swing      = ((require("crew.post").posted[me.name] or {}).self or {}).swing
+    if me.swing == nil and swing ~= nil then
+        crew.assigned = false
+    end
+    me.swing = swing or me.swing
+    me.oid   = bot:oid()
     if now - (crew.mustered or 0) >= crew.pace * 2 then
         crew.mustered = now
         muster(brain, bot, crew, me, seen, map, now)
@@ -664,7 +679,10 @@ function M.look(brain, bot, crew)
         mob.max_hp   = sight.hp or 0
         mob.hp       = math.floor(mob.max_hp * (sight.ratio or 1))
         mob.damage   = sight.damage or 0
+        mob.defense  = sight.defense or 0
+        mob.ward     = sight.ward or 0
         mob.cursed   = (M.cursed[oid] or 0) > now
+        mob.marks    = M.marks[oid] or {}
         found[oid]   = crew.mobs[oid] ~= nil or nil
     end
     for oid, mob in pairs(crew.mobs) do
@@ -677,6 +695,7 @@ function M.look(brain, bot, crew)
                 crew.mobs[oid]  = nil
                 crew.dealt[oid] = nil
                 M.cursed[oid]   = nil
+                M.marks[oid]    = nil
                 if M.hexes[me.name] ~= nil then
                     M.hexes[me.name][tostring(oid)] = nil
                 end
@@ -937,14 +956,17 @@ function M.gate(brain, bot, heading)
     return plan ~= nil and lap.gate(plan, map, links(brain)(map), heading) and map or nil
 end
 
-local function declare(brain, bot, me, now)
+local function declare(brain, bot, crew, me, now)
     local last = require("crew.post").posted[me.name]
-    if last == nil or M.owns(brain, bot) or (last.self.ghost == true) == me.dead then
+    local urge = crew.lead == me.name and crew.urge == true
+    local go   = crew.go == true
+    if last == nil or M.owns(brain, bot) or ((last.self.ghost == true) == me.dead and last.urge == urge and last.go == go) then
         return
     end
     local here                    = bot:position()
     last.self.hp, last.self.ghost = me.dead and 0 or me.hp, me.dead
     last.world                    = { map = bot:map(), x = here[1], y = here[2] }
+    last.urge, last.go            = urge, go
     last.now                      = now
     brain:post(bot, last)
 end
@@ -960,7 +982,8 @@ function M.yield(crew, me)
     if M.crewed(crew) == false then
         return (order.retreat ~= true or field.leave(crew.field) == nil) and "ALONE" or nil
     end
-    if (crew.absent or 0) > 0 or crew.called == true or (crew.gate == true and crew.advance ~= true) then
+    local fighting = crew.prey ~= nil and next(crew.prey) ~= nil
+    if (crew.absent or 0) > 0 or crew.called == true or (crew.gate == true and crew.advance ~= true and fighting == false) then
         return "APART"
     end
     if me.short == true and field.leave(crew.field) == nil then
@@ -1007,7 +1030,7 @@ function M.ready(brain, bot)
             return false, true
         end
     elseif why ~= nil then
-        declare(brain, bot, me, crew.now)
+        declare(brain, bot, crew, me, crew.now)
         M.floors[name] = nil
         local count = 0
         for _ in pairs(crew.members) do
@@ -1109,14 +1132,29 @@ local function act(brain, bot, crew, me, action)
                 local key   = tostring(prey.oid)
                 brain:cast(bot, slot, prey.oid, prey.x, prey.y)
                 if spell.role == "DEBUFF" then
-                    M.cursed[prey.oid]      = ends
-                    mine[key]               = mine[key] or {}
-                    mine[key][action.spell] = ends
-                    M.hexes[me.name]        = mine
+                    if spell.stats ~= nil then
+                        M.cursed[prey.oid] = ends
+                    end
+                    M.marks[prey.oid]               = M.marks[prey.oid] or {}
+                    M.marks[prey.oid][action.spell] = ends
+                    mine[key]                       = mine[key] or {}
+                    mine[key][action.spell]         = ends
+                    M.hexes[me.name]                = mine
                 end
             end
         else
+            local spell = magic.spells[action.spell]
+            local prey  = action.oid ~= nil and crew.mobs[action.oid] or nil
             brain:cast(bot, slot)
+            if prey ~= nil and spell ~= nil and spell.mark ~= nil then
+                local mine                      = M.hexes[me.name] or {}
+                local key                       = tostring(prey.oid)
+                M.marks[prey.oid]               = M.marks[prey.oid] or {}
+                M.marks[prey.oid][action.spell] = crew.now + spell.mark.time * 1000
+                mine[key]                       = mine[key] or {}
+                mine[key][action.spell]         = M.marks[prey.oid][action.spell]
+                M.hexes[me.name]                = mine
+            end
         end
     end
 end
@@ -1269,7 +1307,7 @@ function M.run(brain, bot)
             tasked = doing
         end
         activity.floor(name, crew, me, still and (crew.onward ~= nil or tactics.swept(crew)))
-        declare(brain, bot, me, now)
+        declare(brain, bot, crew, me, now)
         local lead = crew.lead ~= nil and crew.members[crew.lead] or nil
         if last == nil or me.hp ~= last.hp or me.mp ~= last.mp or me.dead ~= last.dead then
             local adjacent = 0
@@ -1317,10 +1355,113 @@ function M.run(brain, bot)
             end
             return leave(why)
         end
-        local order = crew.orders[name]
+        local order  = crew.orders[name]
+        local follow = nil
+        local moves  = brain:directed(name)
+        if type(moves) == "table" then
+            local rooted = false
+            for spell, till in pairs(me.buffs or {}) do
+                local found = magic.spells[spell]
+                rooted      = rooted or (found ~= nil and found.trigger == "COVER" and till > now)
+            end
+            if moves.map ~= map or me.peril == 0 then
+                traffic.drop(brain, name, moves, moves.map ~= map and "map" or "peril")
+            else
+                follow = traffic.follow(moves, name, me.x, me.y, {
+                    rooted   = rooted,
+                    warp     = function(x, y)
+                        return brain:warp_at(map, x, y) == true
+                    end,
+                    directed = function(other)
+                        return brain:directed(other)
+                    end,
+                    where    = function(other)
+                        local member = crew.members[other]
+                        if member ~= nil and member.elsewhere == nil then
+                            return member
+                        end
+                        return brain:ally(bot, other)
+                    end,
+                    fallen   = function(other)
+                        local member = crew.members[other]
+                        return member ~= nil and member.dead == true
+                    end,
+                })
+                if follow.moved == true then
+                    brain:direct(name, moves)
+                end
+                if follow.kind == "cancel" then
+                    traffic.drop(brain, name, moves, follow.why)
+                    follow = nil
+                elseif follow.kind == "done" then
+                    log("debug", string.format("[crew:traffic] bot=%s ends %s in %.0fms", name, tostring(moves.id), now - (moves.made or now)))
+                    brain:direct(name, nil)
+                    follow = nil
+                end
+            end
+        elseif name == crew.lead then
+            local jam = traffic.jam(crew)
+            if jam ~= nil then
+                local ours = {}
+                for _, mover in ipairs(jam.movers) do
+                    ours[mover.y * crew.field.width + mover.x] = true
+                end
+                for _, tile in ipairs(brain:occupied(bot) or {}) do
+                    if tile.x ~= nil and ours[tile.y * crew.field.width + tile.x] == nil then
+                        jam.fixed[#jam.fixed + 1] = { x = tile.x, y = tile.y }
+                    end
+                end
+                local spots = {}
+                for _, tile in ipairs(jam.movers) do
+                    spots[#spots + 1] = string.format("%d,%d", tile.x, tile.y)
+                end
+                for _, tile in ipairs(jam.fixed) do
+                    spots[#spots + 1] = string.format("%d,%d", tile.x, tile.y)
+                end
+                local key = table.concat(spots, " ")
+                if M.jammed[name] ~= key then
+                    M.jammed[name] = key
+                    traffic.plan(brain, bot, map, jam.names, jam.movers, jam.fixed, jam.event)
+                end
+            end
+        end
+        me.planned = follow ~= nil
         if now >= legs_free or (me.boxed == true and legs.boxed(crew, me, order) == false) then
-            local direction, wake, pile = legs.run(crew, me, order)
-            legs_free                   = math.min(now + crew.pace, wake or math.huge)
+            local direction, wake, pile = nil, nil, nil
+            if follow ~= nil then
+                direction = follow.kind == "step" and field.toward(me.x, me.y, follow.x, follow.y) or nil
+                wake      = now + crew.pace
+            else
+                direction, wake, pile = legs.run(crew, me, order)
+            end
+            pcall(function()
+                M.probed = M.probed or {}
+                if direction == nil and next(crew.mobs) == nil and name ~= crew.lead and now - (M.probed[name] or 0) >= 2000 then
+                    M.probed[name] = now
+                    local lead     = crew.members[crew.lead]
+                    local sides    = {}
+                    for side = 1, 4 do
+                        local sx, sy, skey = field.walk(crew.field, me.x, me.y, side)
+                        local holder       = sx ~= nil and crew.taken[skey] or nil
+                        sides[#sides + 1]  = string.format("%d:%s", side, sx == nil and "#" or holder == nil and "." or
+                            (crew.members[holder.name or ""] == holder and ("m:" .. holder.name)) or (holder.oid ~= nil and ("o:" .. tostring(holder.oid))) or
+                            string.format("x:%.0f,%.0f", holder.x or -1, holder.y or -1))
+                    end
+                    local near = {}
+                    for _, other in ipairs(brain:occupied(bot) or {}) do
+                        if math.abs(other.x - me.x) + math.abs(other.y - me.y) <= 3 then
+                            near[#near + 1] = string.format("%.0f,%.0f", other.x, other.y)
+                        end
+                    end
+                    log("debug",
+                        string.format(
+                            "[crew:probe] bot=%s at=%.0f,%.0f lead=%.0f,%.0f modes=%s wake=%.0f held=%.0f boxed=%s advance=%s settled=%s bound=%s sees=%s sides=%s occupied=%s",
+                            name, me.x, me.y, lead.x, lead.y, table.concat(order.modes or {}, "+"), (wake or math.huge) == math.huge and -1 or wake - now,
+                            (me.held or 0) - now, tostring(me.boxed), tostring(crew.advance), tostring(crew.settled ~= nil), tostring(crew.bound ~= nil and crew.bound.map),
+                            tostring(field.sees(crew.field, lead.x, lead.y, me.x, me.y)), table.concat(sides, " "), table.concat(near, " ")))
+                end
+            end)
+            legs_free = math.min(now + crew.pace, wake or math.huge)
             if pile ~= nil then
                 act(brain, bot, crew, me, { kind = "pick", pile = pile })
                 tally.pick = (tally.pick or 0) + 1
@@ -1422,7 +1563,8 @@ function M.run(brain, bot)
             if action ~= nil then
                 me.swung   = action.kind == "swing" and now + crew.swing or me.swung
                 me.casting = action.kind ~= "swing" and action.kind ~= "turn" and now + crew.beat or me.casting
-                hands_free = math.min(math.max(me.casting or 0, now + crew.beat), me.swung ~= nil and math.max(me.swung, now) or math.huge)
+                hands_free = math.min(action.kind == "swing" and math.max(me.casting or 0, now) or math.max(me.casting or 0, now + crew.beat),
+                    order.hands == "strike" and math.max(me.swung or now, now) or math.huge)
                 if action.recall == true then
                     parting = { leaving = crew.leaving, at = now }
                     log("debug", string.format("[crew] bot=%s recall=%s map=%.0f why=%s at=%.0f,%.0f", name, action.spell or action.item, map, tostring(crew.leaving), me.x, me.y))
@@ -1462,9 +1604,9 @@ function M.run(brain, bot)
                     string.format("observe:%.2f muster:%.2f ally:%.2f mobs:%.2f taken:%.2f", crew.parts.observe / math.max(now - began, 1),
                         crew.parts.muster / math.max(now - began, 1),
                         crew.parts.ally / math.max(now - began, 1), crew.parts.mobs / math.max(now - began, 1), crew.parts.taken / math.max(now - began, 1)),
-                    string.format("goal:%s burst:%s pourer:%s felled:%d econ:%s corner:%s chase:%s lying:%s",
+                    string.format("goal:%s burst:%s felled:%d econ:%s corner:%s chase:%s lying:%s",
                         crew.goal ~= nil and string.format("%d,%d", crew.goal.x, crew.goal.y) or "-",
-                        tostring(crew.burst == name), tostring(crew.pourer == name), M.felled[name] or 0, economy(crew), tostring(me.cornered),
+                        tostring(crew.burst == name), M.felled[name] or 0, economy(crew), tostring(me.cornered),
                         me.chase ~= nil and string.format("%d,%d", me.chase.x, me.chase.y) or "-", (function()
                             local count, oldest = 0, 0
                             for _, since in pairs(M.sighted[name] or {}) do

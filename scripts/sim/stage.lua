@@ -6,6 +6,7 @@ local profiles = require("sim.profiles")
 local hunting  = require("crew.data.hunting")
 local items    = require("crew.data.items")
 local combat   = require("crew.data.combat")
+local magic    = require("crew.data.spells")
 local field    = require("crew.field")
 local state    = require("crew.state")
 local legs     = require("crew.legs")
@@ -271,6 +272,17 @@ function Stage:cursed(mob)
     return false
 end
 
+function Stage:marks(mob)
+    local marks = {}
+    for name, spell in pairs(magic.spells) do
+        local buff = spell.mark ~= nil and mob.buffs[spell.mark.buff] or nil
+        if buff ~= nil then
+            marks[name] = buff.expires
+        end
+    end
+    return marks
+end
+
 function Stage:watched(x, y)
     if self.scene.sight ~= true then
         return true
@@ -302,6 +314,9 @@ function Stage:picture()
             speed = mob.data.speed or 1000,
             max_hp = mob.max_hp,
             damage = mob.data.damage,
+            defense = mob.data.defense or 0,
+            ward = mob.data.ward or 0,
+            marks = self:marks(mob),
             cursed = self:cursed(mob)
         } or nil
     end
@@ -367,6 +382,7 @@ function Stage:observe()
             changed = true
         end
         mob.x, mob.y, mob.hp, mob.max_hp, mob.aims, mob.damage, mob.cursed, mob.id = seen.x, seen.y, seen.hp, seen.max_hp, seen.aims, seen.damage, seen.cursed, seen.id
+        mob.defense, mob.ward, mob.marks                                           = seen.defense, seen.ward, seen.marks
     end
     for oid, mob in pairs(crew.mobs) do
         if picture.mobs[oid] == nil and (self:watched(mob.x, mob.y) or tactics.sought(crew, oid) == false) then
@@ -570,7 +586,8 @@ function Stage:pulse(bot)
         if action ~= nil then
             me.swung       = action.kind == "swing" and now + crew.swing or me.swung
             me.casting     = action.kind ~= "swing" and action.kind ~= "turn" and now + crew.beat or me.casting
-            bot.hands_free = math.min(math.max(me.casting or 0, now + crew.beat), me.swung ~= nil and math.max(me.swung, now) or math.huge)
+            bot.hands_free = math.min(action.kind == "swing" and math.max(me.casting or 0, now) or math.max(me.casting or 0, now + crew.beat),
+                order.hands == "strike" and math.max(me.swung or now, now) or math.huge)
             bot.hands_wake = bot.hands_free
             if action.face ~= nil then
                 me.facing = action.face

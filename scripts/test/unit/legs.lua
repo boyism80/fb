@@ -511,6 +511,49 @@ return {
         bench.ready(crew)
         bench.equal(crew.advance, false, "one beside a member is fought first")
     end },
+    { "on a gate that is no hunting ground a mob beside a member is no prey and the crew keeps the gate, while on a hunting gate it is fought there", function()
+        local online       = require("crew.online")
+        local crew, lead   = onward()
+        crew.gate          = true
+        crew.field.hunting = false
+        bench.mob(crew, 1, 12, 11, { hp = 100, max_hp = 100, damage = 10 })
+        bench.ready(crew)
+        bench.equal(next(crew.prey), nil, "no prey")
+        bench.equal(crew.advance, true, "walks on")
+        bench.equal(online.yield(crew, lead), nil, "keeps the gate")
+        crew.field.hunting = true
+        bench.ready(crew)
+        bench.equal(crew.prey[1], true, "beside a member on a hunting gate")
+        bench.equal(crew.advance, false, "fought first")
+        bench.equal(online.yield(crew, lead), nil, "keeps the gate to fight it")
+    end },
+    { "on a gate that is no hunting ground a mob that bars the only way is cleared when the striker kills it within the window it stands, and waited out otherwise", function()
+        local online = require("crew.online")
+        local walls  = {}
+        for x = 0, 20 do
+            walls[#walls + 1] = { x, 9 }
+            walls[#walls + 1] = { x, 11 }
+        end
+        local crew = bench.crew(21, 21, walls, { { 0, 10, false, 7 } })
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10, { swing = 1000 })
+        bench.join(crew, "mend", "poet4", 12, 10)
+        crew.onward, crew.gate, crew.field.hunting = { map = 7 }, true, false
+        crew.route                                 = function(map)
+            return map
+        end
+        local mob                                  = bench.mob(crew, 1, 9, 10, { hp = 100, max_hp = 100, damage = 10 })
+        bench.ready(crew)
+        bench.equal(crew.prey[1], true, "an easy blocker is prey")
+        bench.equal(crew.advance, false, "cleared before walking on")
+        bench.equal(online.yield(crew, lead), nil, "keeps the gate to clear it")
+        mob.hp, mob.max_hp = 2000000000, 2000000000
+        bench.ready(crew)
+        bench.equal(next(crew.prey), nil, "a hard blocker is not")
+        bench.equal(crew.advance, true, "waited out")
+        mob.hp, mob.max_hp, mob.x, mob.y = 100, 100, 8, 10
+        bench.ready(crew)
+        bench.equal(next(crew.prey), nil, "not beside the striker yet")
+    end },
     { "at the gate with no mob in sight a member is ready only with the health the first floor's mobs ask of a landing alone", function()
         local crew = bench.crew(21, 21, nil, { { 0, 10, false, 139 } })
         local lead = bench.join(crew, "lead", "warrior4", 1, 10)
@@ -886,5 +929,27 @@ return {
         bench.equal(legs.boxed(crew, lead, crew.orders.lead), true, "mobs and a wall")
         crew.orders.lead.pile = { oid = 7, x = 10, y = 10, oids = { 7 }, price = 100 }
         bench.equal(legs.boxed(crew, lead, crew.orders.lead), false, "pile underfoot")
+    end },
+    { "a crew with no melee striker keeps off the mobs: its lead casts from a tile in sight and steps off a mob beside it", function()
+        local crew = bench.crew(30, 21)
+        local lead = bench.join(crew, "lead", "mage99", 10, 10, { swing = 1 })
+        bench.join(crew, "mend", "mage99", 8, 10, { swing = 1 })
+        bench.mob(crew, 1, 14, 10, { damage = 100 })
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.legs, "range", "range legs")
+        bench.equal(crew.pocket, nil, "no pocket")
+        bench.equal(legs.run(crew, lead, crew.orders.lead), nil, "holds where it sees the mob")
+        crew.mobs[1].x = 11
+        bench.ready(crew)
+        local direction = legs.run(crew, lead, crew.orders.lead)
+        assert(direction ~= nil, "stays beside the mob")
+        local x, y = after(lead, direction)
+        assert(math.abs(x - 11) + math.abs(y - 10) > 1, "steps beside the mob")
+        crew = bench.crew(30, 21)
+        lead = bench.join(crew, "lead", "warrior63", 10, 10)
+        bench.join(crew, "mend", "poet63", 8, 10)
+        bench.mob(crew, 1, 14, 10, { damage = 100 })
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.legs, "engage", "a warrior still closes in")
     end },
 }

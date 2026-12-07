@@ -1,4 +1,5 @@
 local combat = require("crew.data.combat")
+local field  = require("crew.field")
 local magic  = require("crew.data.spells")
 
 local M = {}
@@ -209,11 +210,16 @@ function M.untangle(brain, bot, destination, event, since)
             return false
         end
     end
-    local paths = brain:untangle(bot, map, found.movers, M.shut(brain:mobs(bot), brain:occupied(bot), found), M.LIMIT)
+    return M.plan(brain, bot, map, found.names, found.movers, M.shut(brain:mobs(bot), brain:occupied(bot), found), event)
+end
+
+function M.plan(brain, bot, map, names, movers, fixed, event)
+    local name  = bot:name()
+    local paths = brain:untangle(bot, map, movers, fixed, M.LIMIT)
     if paths == nil then
         return false
     end
-    local through = M.through(paths, found.movers, event)
+    local through = M.through(paths, movers, event)
     local walked  = {}
     for index, path in ipairs(paths) do
         walked[index] = { table.unpack(path, 1, through) }
@@ -228,12 +234,159 @@ function M.untangle(brain, bot, destination, event, since)
     local id    = name .. "@" .. tostring(now)
     local parts = {}
     for index, steps in ipairs(walked) do
-        brain:direct(found.names[index], { id = id, map = map, steps = steps, done = 1, made = now, members = found.names })
+        brain:direct(names[index], { id = id, map = map, steps = steps, done = 1, made = now, members = names })
         local last = steps[#steps]
-        table.insert(parts, string.format("%s %.0f,%.0f>%.0f,%.0f/%d", found.names[index], found.movers[index].x, found.movers[index].y, last.x, last.y, #steps))
+        table.insert(parts, string.format("%s %.0f,%.0f>%.0f,%.0f/%d", names[index], movers[index].x, movers[index].y, last.x, last.y, #steps))
     end
     log("debug", string.format("[crew:traffic] bot=%s plans %s at map=%.0f: %s", name, id, map, table.concat(parts, "; ")))
     return true
+end
+
+local function same(step, x, y)
+    return step ~= nil and step.x == x and step.y == y
+end
+
+function M.drop(brain, name, plan, why)
+    log("debug", string.format("[crew:traffic] bot=%s drops %s done=%s/%d why=%s", name, tostring(plan.id), tostring(plan.done), #(plan.steps or {}), why))
+    for _, member in ipairs(plan.members or {}) do
+        local other = brain:directed(member)
+        if type(other) == "table" and other.id == plan.id then
+            brain:direct(member, nil)
+        end
+    end
+end
+
+function M.follow(plan, name, x, y, query)
+    local steps = plan.steps
+    local done  = plan.done or 1
+    local last  = #steps
+    if last > 1 and query.warp(steps[last].x, steps[last].y) then
+        last = last - 1
+    end
+    local moved = false
+    while done < last and same(steps[done + 1], x, y) do
+        done  = done + 1
+        moved = true
+    end
+    if same(steps[done], x, y) == false then
+        return { kind = "cancel", why = "off" }
+    end
+    plan.done      = done
+    local finished = done >= last
+    if finished == false and query.rooted then
+        return { kind = "cancel", why = "rooted" }
+    end
+    local aside = finished and last == #steps
+    for _, other in ipairs(plan.members or {}) do
+        local theirs = other ~= name and query.directed(other) or nil
+        if type(theirs) == "table" and theirs.id == plan.id then
+            local walked = theirs.steps or {}
+            local at     = theirs.done or 1
+            local seen   = query.where(other)
+            if at < #walked and query.fallen(other) then
+                return { kind = "cancel", why = "fallen" }
+            elseif seen ~= nil then
+                if at < #walked and same(walked[at], seen.x, seen.y) == false and same(walked[at + 1], seen.x, seen.y) then
+                    at = at + 1
+                end
+                if (aside or at < done) and at < #walked and same(walked[at], seen.x, seen.y) then
+                    return { kind = "wait", moved = moved, why = other }
+                end
+            end
+        end
+    end
+    if finished then
+        return { kind = "done", moved = moved }
+    end
+    local target = steps[done + 1]
+    for _, other in ipairs(plan.members or {}) do
+        local theirs = other ~= name and query.directed(other) or nil
+        local seen   = type(theirs) == "table" and theirs.id == plan.id and query.where(other) or nil
+        if seen ~= nil and same(target, seen.x, seen.y) then
+            return { kind = "wait", moved = moved, why = other }
+        end
+    end
+    return { kind = "step", x = target.x, y = target.y, moved = moved }
+end
+
+function M.jam(crew)
+    local lead = crew.lead ~= nil and crew.members[crew.lead] or nil
+    if crew.pocket == nil or lead == nil then
+        return nil
+    end
+    local map   = crew.field
+    local width = map.width
+    local mobs  = {}
+    local near  = {}
+    for _, mob in pairs(crew.mobs) do
+        mobs[mob.y * width + mob.x] = true
+        for direction = 1, #field.DX do
+            local tx, _, key = field.walk(map, mob.x, mob.y, direction)
+            if tx ~= nil then
+                near[key] = true
+            end
+        end
+    end
+    local ours, names, movers = {}, { lead.name }, { { x = lead.x, y = lead.y, range = 0, priority = 3 } }
+    for name, member in pairs(crew.members) do
+        if member.dead ~= true and member.elsewhere == nil then
+            ours[member.y * width + member.x] = name
+        end
+    end
+    local blocking = false
+    for key in pairs(crew.pocket) do
+        for direction = 1, #field.DX do
+            local tx, _, to = field.walk(map, key % width, key // width, direction)
+            if tx ~= nil and crew.pocket[to] == nil and ours[to] ~= nil then
+                blocking = true
+            end
+        end
+    end
+    if blocking == false then
+        return nil
+    end
+    local start        = lead.y * width + lead.x
+    local seen         = { [start] = true }
+    local queue, depth = { start }, { 0 }
+    local head, goal   = 1, nil
+    while head <= #queue and goal == nil do
+        local key, level = queue[head], depth[head]
+        head             = head + 1
+        for direction = 1, #field.DX do
+            local tx, ty, to = field.walk(map, key % width, key // width, direction)
+            if tx ~= nil and seen[to] == nil and mobs[to] == nil and level < crew.horizon then
+                seen[to] = true
+                if near[to] and crew.taken[to] == nil or near[to] and ours[to] ~= nil then
+                    goal = { x = tx, y = ty }
+                    break
+                end
+                queue[#queue + 1], depth[#depth + 1] = to, level + 1
+            end
+        end
+    end
+    if goal == nil then
+        return nil
+    end
+    movers[1].gx, movers[1].gy = goal.x, goal.y
+    local listed               = {}
+    for name in pairs(crew.members) do
+        listed[#listed + 1] = name
+    end
+    table.sort(listed)
+    for _, name in ipairs(listed) do
+        local member = crew.members[name]
+        if name ~= lead.name and member.dead ~= true and member.elsewhere == nil then
+            names[#names + 1]   = name
+            movers[#movers + 1] = { x = member.x, y = member.y, range = 0, priority = 0 }
+        end
+    end
+    local fixed = {}
+    for key, holder in pairs(crew.taken) do
+        if ours[key] == nil then
+            fixed[#fixed + 1] = { x = key % width, y = key // width }
+        end
+    end
+    return { names = names, movers = movers, fixed = fixed, event = goal }
 end
 
 return M

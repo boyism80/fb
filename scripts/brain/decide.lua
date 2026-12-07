@@ -2,6 +2,7 @@ local online   = require("crew.online")
 local activity = require("crew.activity")
 local errand   = require("crew.errand")
 local trip     = require("crew.trip")
+local traffic  = require("crew.traffic")
 local haul     = require("crew.haul")
 local post     = require("crew.post")
 local body     = require("crew.body")
@@ -254,8 +255,48 @@ function M.decide(brain, bot)
     mine.self.sip       = errand.sip(seen.max_mp or 0, seen.money or 0, function(name)
         return bot:item_count(name) or 0
     end, seen.capacity or 0)
+    local prior         = post.posted[owner] or {}
+    mine.urge, mine.go  = prior.urge, prior.go
     brain:post(bot, mine)
     post.posted[owner] = mine
+    local moves = brain:directed(owner)
+    if type(moves) == "table" and seen.ghost ~= true then
+        local failed = trip.failed(owner, "traffic")
+        if moves.map ~= here or failed then
+            traffic.drop(brain, owner, moves, failed and "step" or "map")
+        else
+            local follow = traffic.follow(moves, owner, spot[1], spot[2], {
+                rooted   = traffic.rooted(mine),
+                warp     = function(x, y)
+                    return brain:warp_at(here, x, y) == true
+                end,
+                directed = function(other)
+                    return brain:directed(other)
+                end,
+                where    = function(other)
+                    return brain:ally(bot, other)
+                end,
+                fallen   = function(other)
+                    local ally = brain:ally(bot, other)
+                    return ally ~= nil and ally.percent == 0
+                end,
+            })
+            if follow.moved == true then
+                brain:direct(owner, moves)
+            end
+            if follow.kind == "cancel" then
+                traffic.drop(brain, owner, moves, follow.why)
+            elseif follow.kind == "done" then
+                log("debug", string.format("[crew:traffic] bot=%s ends %s in %.0fms", owner, tostring(moves.id), seen.now - (moves.made or seen.now)))
+                brain:direct(owner, nil)
+            elseif follow.kind == "step" and trip.issue(brain, bot, { issue = "traffic", dest = { x = follow.x, y = follow.y, traffic = moves.id } }) then
+                return task("TRAVEL", "traffic")
+            elseif follow.kind == "wait" then
+                trip.issue(brain, bot, nil)
+                return hold("traffic", online.wait)
+            end
+        end
+    end
     local death = brain:death(bot)
     if death ~= nil and (death.left <= 0 or trip.failed(owner, "reclaim")) then
         brain:bury(bot, "RECOVER")

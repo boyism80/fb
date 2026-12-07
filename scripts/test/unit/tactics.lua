@@ -1,5 +1,7 @@
-local bench   = require("test.bench")
-local tactics = require("crew.tactics")
+local bench    = require("test.bench")
+local tactics  = require("crew.tactics")
+local hands    = require("crew.hands")
+local supplies = require("crew.data.items")
 
 local function trio()
     local crew = bench.crew()
@@ -7,6 +9,16 @@ local function trio()
     local mend = bench.join(crew, "mend", "poet4", 10, 13)
     local more = bench.join(crew, "more", "poet4", 12, 13)
     return crew, lead, mend, more
+end
+
+local function warded(crew)
+    for _, order in pairs(crew.orders) do
+        for _, boon in ipairs(order.boons or {}) do
+            for _, member in pairs(crew.members) do
+                member.buffs[boon.spell] = crew.now + 100000
+            end
+        end
+    end
 end
 
 return {
@@ -106,35 +118,60 @@ return {
         bench.ready(crew)
         assert(lead.peril < mend.peril, "healer over two blows before the lead")
     end },
-    { "mana is poured only when the lead cannot pay for its strike", function()
-        local crew, lead, mend, more = trio()
+    { "a parched healer pours what it has left into the lead, drinks up to its charge and charges", function()
+        local crew, lead, mend = trio()
         mend.stock["동동주"] = 1
-        more.stock["동동주"] = 1
         bench.ready(crew)
-        bench.equal(crew.pourer, nil, "pourer with mana")
         lead.mp = 0
+        mend.mp = supplies["동동주"].mp
+        warded(crew)
         tactics.review(crew)
-        assert(crew.pourer == "mend" or crew.pourer == "more", "no pourer")
+        local action = hands.tend(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.spell, "공력주입", "pours first")
+        bench.equal(action.target, "lead", "into the lead")
+        mend.mp, lead.mp = 0, lead.max_mp
+        tactics.review(crew)
+        action = hands.tend(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.item, "동동주", "drinks")
+        mend.mp = mend.mp + supplies["동동주"].mp
+        action = hands.tend(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.spell, "공력증강", "charges")
     end },
     { "a healer with no drink to start its charge again does not pour", function()
-        local crew, lead = trio()
-        lead.mp = 0
+        local crew, lead, mend = trio()
         bench.ready(crew)
-        bench.equal(crew.pourer, nil, "pourer without drinks")
-        local stocked, striker, _, more = trio()
-        striker.mp = 0
-        more.stock["홍주"] = 1
-        bench.ready(stocked)
-        bench.equal(stocked.pourer, "more", "the healer with a drink pours")
+        lead.mp = 0
+        mend.mp = crew.orders.mend.charge.mp
+        warded(crew)
+        tactics.review(crew)
+        local action = hands.tend(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.spell, "공력증강", "charges")
     end },
-    { "a healer with a mob beside it and no guard does not pour", function()
-        local crew, lead, mend, more = trio()
-        lead.mp = 0
-        bench.mob(crew, 1, 10, 14)
-        bench.mob(crew, 2, 12, 14)
+    { "a full healer does not charge and a thirsty one does", function()
+        local crew, _, mend = trio()
         bench.ready(crew)
-        bench.equal(crew.pourer, nil, "pourer")
-        assert(mend.pressed == 1 and more.pressed == 1, "pressed")
+        local charge = crew.orders.mend.charge
+        bench.equal(tactics.parched(mend, charge, tactics.urge(crew, mend, charge)), false, "full")
+        mend.mp = 0
+        bench.equal(tactics.parched(mend, charge, tactics.urge(crew, mend, charge)), true, "empty")
+        mend.hp = charge.floor + 1
+        bench.equal(tactics.parched(mend, charge, 1), true, "the charge leaves its floor, so an empty bar charges at any hp")
+        mend.mp = mend.max_mp - 1
+        mend.hp = mend.max_hp
+        bench.equal(tactics.parched(mend, charge, 1), false, "a bar short of one point is not worth the hp")
+    end },
+    { "a parched healer with mobs beside it guards before it pours or charges", function()
+        local crew, lead, mend = trio()
+        mend.stock["동동주"] = 1
+        bench.mob(crew, 1, 9, 13)
+        bench.mob(crew, 2, 11, 13)
+        bench.ready(crew)
+        lead.mp = 0
+        mend.mp = crew.orders.mend.guard.mp
+        warded(crew)
+        tactics.review(crew)
+        local action = hands.tend(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.spell, crew.orders.mend.guard.spell, "guards")
     end },
     { "the big heal goes to one healer at a time", function()
         local crew = trio()

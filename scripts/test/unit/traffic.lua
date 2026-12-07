@@ -81,4 +81,55 @@ return {
             return true
         end, swap), true, "a bot gone through a warp is in no bot's way")
     end },
+    { "a striker boxed in a dead end by its own healers plans to reach the nearest tile beside a mob with every crewmate free to move", function()
+        local crew = bench.crew(21, 21, { { 11, 10 }, { 10, 11 } })
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        bench.join(crew, "mend", "poet4", 10, 9)
+        bench.join(crew, "more", "poet4", 9, 10)
+        bench.mob(crew, 1, 10, 8)
+        bench.mob(crew, 2, 8, 10)
+        bench.ready(crew)
+        bench.equal(crew.lead, lead.name, "the striker leads")
+        bench.equal(crew.pocket ~= nil, true, "boxed")
+        local jam = traffic.jam(crew)
+        bench.equal(jam ~= nil, true, "a plan is asked for")
+        bench.equal(jam.names[1], "lead", "the striker first")
+        bench.equal(jam.movers[1].priority > jam.movers[2].priority, true, "the striker goes before its healers")
+        bench.equal(#jam.movers, 3, "both healers may move")
+        bench.equal(jam.movers[1].gx ~= nil and math.abs(jam.movers[1].gx - 10) + math.abs(jam.movers[1].gy - 10), 1, "its goal is a side of its own tile beside a mob")
+        bench.equal(#jam.fixed, 2, "the mobs are walls")
+    end },
+    { "no plan when nothing of ours closes the dead end", function()
+        local crew = bench.crew(21, 21, { { 11, 10 }, { 10, 11 }, { 10, 9 }, { 9, 10 } })
+        bench.join(crew, "lead", "warrior4", 10, 10)
+        bench.join(crew, "mend", "poet4", 15, 15)
+        bench.mob(crew, 1, 3, 3)
+        bench.ready(crew)
+        bench.equal(traffic.jam(crew), nil, "walled in, not jammed")
+    end },
+    { "a bot of a plan steps when its tile is free, waits for a bot still on it, and ends at its last step", function()
+        local plans = {
+            a = { id = "p", map = 1, done = 1, members = { "a", "b" }, steps = { { x = 1, y = 1 }, { x = 2, y = 1 } } },
+            b = { id = "p", map = 1, done = 1, members = { "a", "b" }, steps = { { x = 2, y = 1 }, { x = 2, y = 2 } } },
+        }
+        local at    = { a = { x = 1, y = 1 }, b = { x = 2, y = 1 } }
+        local query = {
+            warp     = function() return false end,
+            directed = function(name) return plans[name] end,
+            where    = function(name) return at[name] end,
+            fallen   = function() return false end,
+        }
+        bench.equal(traffic.follow(plans.a, "a", 1, 1, query).kind, "wait", "b still stands on my next tile")
+        local step = traffic.follow(plans.b, "b", 2, 1, query)
+        bench.equal(step.kind == "step" and step.x == 2 and step.y == 2, true, "b steps aside")
+        at.b = { x = 2, y = 2 }
+        plans.b.done = 2
+        local go = traffic.follow(plans.a, "a", 1, 1, query)
+        bench.equal(go.kind == "step" and go.x == 2 and go.y == 1, true, "then a steps")
+        bench.equal(traffic.follow(plans.a, "a", 2, 1, query).kind, "done", "a ends on its last tile")
+        bench.equal(traffic.follow(plans.a, "a", 5, 5, query).kind, "cancel", "a bot off its part calls the plan off")
+        query.rooted = true
+        plans.a.done = 1
+        bench.equal(traffic.follow(plans.a, "a", 1, 1, query).kind, "cancel", "under cover with a step left")
+    end },
 }

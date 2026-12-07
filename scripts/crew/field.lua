@@ -34,7 +34,7 @@ function M.walk(field, x, y, direction)
 end
 
 function M.new(grid)
-    local field = { width = grid.width, height = grid.height, open = {}, wall = {}, room = {}, faces = {}, exits = grid.exits or {} }
+    local field = { width = grid.width, height = grid.height, open = {}, wall = {}, room = {}, faces = {}, exits = grid.exits or {}, hunting = grid.hunting ~= false }
     for i = 1, grid.width * grid.height do
         field.open[i - 1] = grid.blocked:byte(i) == 0
         field.wall[i - 1] = grid.collisions:byte(i)

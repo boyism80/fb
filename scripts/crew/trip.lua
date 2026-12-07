@@ -7,6 +7,8 @@ local list     = require("crew.orders")
 local learning = require("crew.data.learning")
 local state    = require("crew.state")
 local teleport = require("crew.data.teleport")
+local field    = require("crew.field")
+local magic    = require("crew.data.spells")
 local traffic  = require("crew.traffic")
 
 local M = {}
@@ -253,8 +255,59 @@ local function patience(brain, bot, destination, detour, event)
     end
 end
 
+function M.vault(brain, bot, destination, detour, event)
+    local slot = nil
+    for _, learned in ipairs(brain:observe(bot).spells or {}) do
+        local spell = magic.spells[learned.name]
+        if spell ~= nil and spell.role == "AMBUSH" then
+            slot = learned.slot
+        end
+    end
+    if slot == nil then
+        return false
+    end
+    local here     = bot:position()
+    local tried    = string.format("%d:%d:%d:%d:%d", event.map, here[1], here[2], event.x, event.y)
+    detour.vaulted = detour.vaulted or {}
+    if detour.vaulted[tried] == true then
+        return false
+    end
+    local face = field.toward(here[1], here[2], event.x, event.y)
+    local grid = brain:grid(event.map)
+    local gx   = destination.map == event.map and destination.x or event.gx
+    local gy   = destination.map == event.map and destination.y or event.gy
+    if grid == nil or gx == nil or math.abs(event.x - here[1]) + math.abs(event.y - here[2]) ~= 1 then
+        return false
+    end
+    local taken = {}
+    for _, mob in ipairs(brain:mobs(bot)) do
+        taken[mob.x .. "," .. mob.y] = true
+    end
+    for _, tile in ipairs(brain:occupied(bot)) do
+        taken[tile.x .. "," .. tile.y] = true
+    end
+    for _, turn in ipairs({ 0, 3, 1 }) do
+        local side   = (face - 1 + turn) % #field.DX + 1
+        local tx, ty = event.x + field.DX[side], event.y + field.DY[side]
+        local index  = ty * grid.width + tx + 1
+        if tx >= 0 and ty >= 0 and tx < grid.width and ty < grid.height and grid.blocked:byte(index) == 0 and taken[tx .. "," .. ty] == nil then
+            if grid.warped:byte(index) ~= 0 or math.abs(gx - tx) + math.abs(gy - ty) >= math.abs(gx - here[1]) + math.abs(gy - here[2]) then
+                return false
+            end
+            detour.vaulted[tried] = true
+            brain:face(bot, event.x, event.y)
+            brain:cast(bot, slot)
+            log("debug", string.format("[crew:trip] bot=%s vaults %.0f at map=%.0f %.0f,%.0f to %.0f,%.0f", bot:name(), event.oid or 0, event.map, event.x, event.y, tx, ty))
+            return true
+        end
+    end
+    return false
+end
+
 function M.blocked(brain, bot, destination, detour, event, since)
-    if turned(brain, bot, destination, detour, event) then
+    if M.vault(brain, bot, destination, detour, event) then
+        return true
+    elseif turned(brain, bot, destination, detour, event) then
         log("debug", string.format("[crew:trip] bot=%s turns from warp %.0f,%.0f at map=%.0f", bot:name(), event.gx, event.gy, event.map))
         return true
     elseif round(brain, bot, destination, detour, event) then

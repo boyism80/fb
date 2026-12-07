@@ -615,8 +615,8 @@ function M.engage(crew, me, order)
                 local near   = ty * width + tx
                 if field.joins(crew.field, me.x, me.y, step) ~= nil then
                     text = text ..
-                    string.format(" %.0f:%.0f,%.0f/f%.0f/s%.0f/t%.0f%s", step, tx, ty, crew.field.faces[near] or -1, crew.field.space[near] or -1, danger.at(view, tx, ty) - now,
-                        crew.taken[near] ~= nil and "/taken" or "")
+                        string.format(" %.0f:%.0f,%.0f/f%.0f/s%.0f/t%.0f%s", step, tx, ty, crew.field.faces[near] or -1, crew.field.space[near] or -1, danger.at(view, tx, ty) - now,
+                            crew.taken[near] ~= nil and "/taken" or "")
                 end
             end
             log("debug", text)
@@ -745,7 +745,7 @@ end
 function M.follow(crew, me, order)
     local now   = crew.now
     local body  = crew.members[(crew.raises or {})[me.name]]
-    local lead  = body or crew.members[order.lead]
+    local lead  = body or order.anchor or crew.members[order.lead]
     local map   = crew.field
     local reach = order.reach
     if order.aura ~= nil and ((me.buffs[order.aura.spell] or 0) > now or (crew.firing == true and crew.auror == me.name)) then
@@ -815,6 +815,14 @@ function M.follow(crew, me, order)
         return nil, fine and limit or now + crew.pace
     end
     return direction, now + crew.pace
+end
+
+function M.range(crew, me, order)
+    local prey = M.quarry(crew, me)
+    if prey == nil then
+        return M.engage(crew, me, order)
+    end
+    return M.follow(crew, me, { anchor = prey, reach = order.reach, exposed = order.exposed, pile = order.pile })
 end
 
 function M.rise(crew, me)

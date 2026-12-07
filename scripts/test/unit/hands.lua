@@ -1,8 +1,9 @@
-local bench   = require("test.bench")
-local field   = require("crew.field")
-local hands   = require("crew.hands")
-local legs    = require("crew.legs")
-local tactics = require("crew.tactics")
+local bench    = require("test.bench")
+local field    = require("crew.field")
+local hands    = require("crew.hands")
+local legs     = require("crew.legs")
+local tactics  = require("crew.tactics")
+local supplies = require("crew.data.items")
 
 local function trio(change)
     local crew = bench.crew()
@@ -126,6 +127,19 @@ return {
         lead.swung = crew.now + crew.swing
         lead.ready["건곤대나이"] = crew.now + 10000
         bench.equal(hands.shoot(crew, lead, crew.orders.fighter, crew.mobs[1]), nil, "the strike pays more per mana: no attack")
+    end },
+    { "a drain that lands only on mobs within its limit is no draw and hits only those mobs", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "fighter", "rogue99", 10, 10)
+        bench.join(crew, "healer", "poet63", 10, 13)
+        bench.mob(crew, 1, 11, 10, { hp = 1000, max_hp = 17000, damage = 270, period = 1100 })
+        bench.mob(crew, 2, 12, 10, { hp = 2000, max_hp = 2000, damage = 270, period = 1100 })
+        bench.ready(crew)
+        local order = crew.orders.fighter
+        bench.equal(order.draw ~= nil and order.draw.spell == "흡성대법", false, "not the draw")
+        local drain = { spell = "흡성대법", shape = "one", mp = 60, damage = 3000, limit = 3000 }
+        bench.equal(hands.hits(crew, lead, drain, crew.mobs[1]), 0, "the mob over the limit takes nothing")
+        bench.equal(hands.hits(crew, lead, drain, crew.mobs[2]), 2000, "the mob within the limit takes its hp")
     end },
     { "a striker whose blows feed no strike trades them for the flanks while a healer covers it, and kites when it would die", function()
         local function pair(healer)
@@ -276,9 +290,6 @@ return {
         mend.mp = mend.max_mp
         action = hands.run(crew, mend, crew.orders.healer)
         bench.equal(action ~= nil and action.spell, "화염주", "attack once filled")
-        mend.mp, mend.hp = 200, crew.orders.healer.charge.cost
-        action = hands.run(crew, mend, crew.orders.healer)
-        bench.equal(action ~= nil and action.spell ~= "공력증강", true, "no charge that would leave it one blow from death")
     end },
     { "a healer whose heals feed the striker's strikes never attacks", function()
         local crew, lead, mend, more = trio()
@@ -439,8 +450,9 @@ return {
         warded(crew, more)
         mend.mp = 600000
         bench.ready(crew)
-        crew.burst   = "mend"
-        local action = hands.tend(crew, mend, crew.orders.mend)
+        crew.burst              = "mend"
+        crew.orders.mend.charge = nil
+        local action            = hands.tend(crew, mend, crew.orders.mend)
         bench.equal(action.spell, "백호의희원", "spell")
         bench.equal(action.target, "lead", "target")
     end },
@@ -590,8 +602,9 @@ return {
         warded(crew, more)
         mend.mp = mend.max_mp // 3
         bench.ready(crew)
-        crew.burst = "mend"
-        lead.hp    = lead.max_hp - mend.mp * 3 // 2
+        crew.burst              = "mend"
+        crew.orders.mend.charge = nil
+        lead.hp                 = lead.max_hp - mend.mp * 3 // 2
         bench.equal(hands.tend(crew, mend, crew.orders.mend).spell, "백호의희원", "none of it spills")
         lead.hp = lead.hp + 1
         local action = hands.tend(crew, mend, crew.orders.mend)
@@ -634,6 +647,7 @@ return {
     end },
     { "healers lay the aura in turn: one at a time, the next only once the first is off and cooling", function()
         local crew, lead, mend, more = trio()
+        lead.ready["포효검황"] = crew.now + 1000000
         mend.spells["파력무참"], more.spells["파력무참"] = true, true
         for _, member in ipairs({ lead, mend, more }) do
             warded(crew, member)
@@ -655,6 +669,7 @@ return {
     end },
     { "the aura waits for a mob beside the striker and for the striker to be within its reach", function()
         local crew, lead, mend, more = trio()
+        lead.ready["포효검황"] = crew.now + 1000000
         mend.spells["파력무참"] = true
         for _, member in ipairs({ lead, mend, more }) do
             warded(crew, member)
@@ -1043,14 +1058,120 @@ return {
         bench.ready(crew)
         bench.equal(hands.tend(crew, mend, crew.orders.mend).spell, "공력증강", "spell")
     end },
-    { "a healer out of mana charges however little hp it has", function()
+    { "a healer without the mana for a heal charges however little hp it has, since the charge leaves it its floor", function()
         local crew, lead, mend, more = trio()
         warded(crew, lead)
         warded(crew, mend)
         warded(crew, more)
-        mend.mp, mend.hp = 100, 300000
+        bench.ready(crew)
+        mend.mp, mend.hp = 100, crew.orders.mend.charge.floor + 1
         bench.ready(crew)
         bench.equal(hands.tend(crew, mend, crew.orders.mend).spell, "공력증강", "spell")
+    end },
+    { "a healer charges earlier the more hp it has to pay with, and earlier still once its ratio skill is about ready", function()
+        local crew, lead, mend, more = trio()
+        warded(crew, lead)
+        warded(crew, mend)
+        warded(crew, more)
+        bench.ready(crew)
+        local order  = crew.orders.mend
+        local charge = order.charge
+        local function bar(hp)
+            for name in pairs(mend.spells) do
+                mend.ready[name] = crew.now + 1000000
+            end
+            mend.hp = hp
+            for percent = 100, 0, -1 do
+                mend.mp = mend.max_mp * percent // 100
+                bench.ready(crew)
+                local action = hands.tend(crew, mend, order)
+                if action ~= nil and action.spell == charge.spell then
+                    return percent
+                end
+            end
+            return -1
+        end
+        local full, half = bar(mend.max_hp), bar(mend.max_hp * 70 // 100)
+        assert(full > half and half > 0, "full " .. full .. " half " .. half)
+        assert(full < 60, "a full bar left alone " .. full)
+        mend.ready  = {}
+        mend.hp     = mend.max_hp * 70 // 100
+        local ready = -1
+        for percent = 100, 0, -1 do
+            mend.mp = mend.max_mp * percent // 100
+            bench.ready(crew)
+            local action = hands.tend(crew, mend, order)
+            if ready < 0 and action ~= nil and action.spell == charge.spell then
+                ready = percent
+            end
+        end
+        assert(ready > half, "ratio skill ready " .. ready .. " alone " .. half)
+    end },
+    { "a healer one blow from death with a mob coming heals itself before a striker that has more time left", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend = bench.join(crew, "mend", "poet4", 10, 14)
+        warded(crew, lead)
+        warded(crew, mend)
+        for oid, at in ipairs({ { 9, 10 }, { 11, 10 }, { 10, 9 }, { 10, 11 } }) do
+            bench.mob(crew, oid, at[1], at[2], { aims = "lead", damage = 600000 })
+        end
+        bench.mob(crew, 5, 10, 16)
+        lead.hp = lead.max_hp // 2
+        mend.hp = 100
+        bench.ready(crew)
+        assert(lead.peril < crew.pace * crew.horizon, "the striker is in danger")
+        local action = hands.tend(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.target, "mend", "heals itself first")
+        crew.mobs[5] = nil
+        bench.ready(crew)
+        action = hands.tend(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.target, "lead", "the striker first with nothing coming")
+    end },
+    { "a healer tops itself up for a coming mob less the farther it is, and never to what a mob beside it takes", function()
+        local function owed(gap, hp)
+            local crew = bench.crew(21, 30)
+            bench.join(crew, "lead", "warrior4", 10, 4)
+            local mend = bench.join(crew, "mend", "poet4", 10, 10)
+            warded(crew, mend)
+            bench.mob(crew, 1, 10, 10 + gap, { damage = 600000, acted = crew.now })
+            mend.hp = hp or 100
+            bench.ready(crew)
+            return mend.owed ~= nil and mend.owed.short or 0, mend
+        end
+        local last = math.huge
+        local shorts = {}
+        for gap = 2, 8 do
+            local short = owed(gap)
+            shorts[#shorts + 1] = short
+            assert(short <= last, "no more for a farther mob: " .. table.concat(shorts, " "))
+            last = short
+        end
+        assert(shorts[1] > 0, "a mob two tiles off is owed for")
+        bench.equal(shorts[#shorts], 0, "a far mob is ignored")
+        local _, mend = owed(2)
+        local crew    = bench.crew(21, 30)
+        bench.join(crew, "lead", "warrior4", 10, 4)
+        local beside = bench.join(crew, "mend", "poet4", 10, 10)
+        warded(crew, beside)
+        bench.mob(crew, 1, 10, 11, { damage = 600000, acted = crew.now })
+        bench.ready(crew)
+        local _, lowest = tactics.lasts(crew, beside, crew.orders.mend, beside.max_hp, beside.facing)
+        assert(mend.owed.hp < beside.max_hp - lowest + 1, "less than a mob beside takes with no heals")
+        local enough = owed(2, mend.owed.hp)
+        bench.equal(enough, 0, "nothing owed once topped up")
+    end },
+    { "the mobs beside a striker are no threat to a healer standing off", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend = bench.join(crew, "mend", "poet4", 10, 14)
+        for oid, at in ipairs({ { 9, 10 }, { 11, 10 }, { 10, 9 }, { 10, 11 } }) do
+            bench.mob(crew, oid, at[1], at[2])
+        end
+        mend.hp = 100
+        bench.ready(crew)
+        bench.equal(tactics.lasts(crew, mend, crew.orders.mend, mend.hp, mend.facing, nil, true), math.huge, "no blow comes")
+        bench.equal(mend.owed, nil, "nothing owed")
     end },
     { "a healer out of mana beside a mob guards itself before it charges", function()
         local crew, lead, mend, more = trio()
@@ -1058,7 +1179,7 @@ return {
         warded(crew, mend)
         warded(crew, more)
         bench.ready(crew)
-        mend.mp, mend.hp = crew.orders.mend.guard.mp, 300000
+        mend.mp, mend.hp = crew.orders.mend.guard.mp, mend.max_hp
         bench.mob(crew, 1, mend.x + 1, mend.y)
         bench.ready(crew)
         bench.equal(hands.tend(crew, mend, crew.orders.mend).spell, crew.orders.mend.guard.spell, "guard first")
@@ -1072,7 +1193,7 @@ return {
         warded(crew, mend)
         warded(crew, more)
         bench.ready(crew)
-        mend.mp, mend.hp = crew.orders.mend.guard.mp - 1, 300000
+        mend.mp, mend.hp = crew.orders.mend.guard.mp - 1, mend.max_hp
         bench.mob(crew, 1, mend.x + 1, mend.y)
         bench.ready(crew)
         bench.equal(hands.tend(crew, mend, crew.orders.mend).spell, "공력증강", "spell")
@@ -1230,7 +1351,234 @@ return {
         mend.mp = (lead.max_hp - lead.hp) * 2 // 3
         more.mp = mend.mp
         bench.ready(crew)
+        crew.orders.mend.charge, crew.orders.more.charge = nil, nil
         bench.equal(hands.tend(crew, mend, crew.orders.mend).spell, "백호의희원'첨", "two are hurt")
         bench.equal(hands.tend(crew, more, crew.orders.more).spell ~= "백호의희원'첨", true, "one healer casts it")
+    end },
+    { "a rogue with a mob beside it and no cloak cloaks before it swings", function()
+        local crew  = bench.crew()
+        local rogue = bench.join(crew, "rogue", "rogue99", 10, 10, { swing = 500, mp = 0 })
+        bench.join(crew, "mend", "poet4", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 100 })
+        bench.ready(crew)
+        local action = hands.strike(crew, rogue, crew.orders.rogue)
+        bench.equal(action ~= nil and action.spell, "투명", "cloak first")
+    end },
+    { "a cloaked rogue whose swing is cooling vaults over the mob it faces", function()
+        local crew  = bench.crew()
+        local rogue = bench.join(crew, "rogue", "rogue99", 10, 10, { swing = 500, mp = 0 })
+        bench.join(crew, "mend", "poet4", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 100 })
+        rogue.buffs["투명"] = crew.now + 100000
+        rogue.swung = crew.now + 400
+        bench.ready(crew)
+        local action = hands.strike(crew, rogue, crew.orders.rogue)
+        bench.equal(action ~= nil and action.spell, "비영승보", "vault")
+    end },
+    { "a rogue strikes from full hp and cloaks while the heals have its spent hp to climb back", function()
+        local crew  = bench.crew()
+        local rogue = bench.join(crew, "rogue", "rogue63", 10, 10, { swing = 400, stock = { ["동동주"] = 50 } })
+        bench.join(crew, "mend", "poet63", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 100, hp = 200000, max_hp = 200000 })
+        bench.ready(crew)
+        local full = hands.strike(crew, rogue, crew.orders.rogue)
+        bench.equal(full ~= nil and full.spell, "필살검무", "full hp: strike")
+        rogue.hp = rogue.max_hp // 2
+        bench.ready(crew)
+        local low = hands.strike(crew, rogue, crew.orders.rogue)
+        bench.equal(low ~= nil and low.spell, "투명", "half hp: cloak")
+    end },
+    { "a warrior strikes whatever hp it has left over its heals", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "warrior63", 10, 10, { swing = 400 })
+        bench.join(crew, "mend", "poet63", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 100, hp = 200000, max_hp = 200000 })
+        lead.hp = lead.max_hp * 2 // 3
+        bench.ready(crew)
+        local action = hands.strike(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.kind, "cast", "strike")
+        bench.equal(action.spell, crew.orders.lead.strike.spell, "its strike")
+    end },
+    { "a rogue seizes the pile one step off instead of stepping onto it", function()
+        local crew  = bench.crew()
+        local rogue = bench.join(crew, "rogue", "rogue99", 10, 10)
+        bench.join(crew, "mend", "poet4", 10, 13)
+        rogue.piles = { { oid = 50, x = 11, y = 10, names = { "도토리" }, price = 100 } }
+        rogue.buffs["삼중공격"] = crew.now + 100000
+        rogue.buffs["분신"] = crew.now + 100000
+        bench.ready(crew)
+        local action = hands.run(crew, rogue, crew.orders.rogue)
+        bench.equal(action ~= nil and action.spell, "노획", "seize")
+        bench.equal(action.face, field.toward(10, 10, 11, 10), "faces the pile")
+        bench.ready(crew)
+        local again = hands.run(crew, rogue, crew.orders.rogue)
+        bench.equal(again ~= nil and again.spell == "노획", false, "a pile is seized once")
+    end },
+    { "a rogue whose strike is cooling strikes with a spare one", function()
+        local crew  = bench.crew()
+        local rogue = bench.join(crew, "rogue", "rogue4", 10, 10, { swing = 500 })
+        bench.join(crew, "mend", "poet4", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 100 })
+        rogue.ready["백호검무"] = crew.now + 10000
+        rogue.ready["분혼경천"] = crew.now + 10000
+        rogue.buffs["삼중공격"] = crew.now + 100000
+        rogue.buffs["분신"] = crew.now + 100000
+        bench.ready(crew)
+        local action = hands.strike(crew, rogue, crew.orders.rogue)
+        bench.equal(action ~= nil and action.spell, "무형검", "spare")
+    end },
+    { "a rogue strikes with the strike that deals the most through the mob's defense and its own mark, the cheaper one on a tie", function()
+        local function pick(change, cooling, marks)
+            local crew  = bench.crew()
+            local rogue = bench.join(crew, "rogue", "rogue4", 10, 10, { swing = 500 })
+            bench.join(crew, "mend", "poet4", 10, 13)
+            local mob = bench.mob(crew, 1, 10, 9, change)
+            mob.marks = marks
+            rogue.ready["분혼경천"] = crew.now + 10000
+            rogue.buffs["삼중공격"] = crew.now + 100000
+            rogue.buffs["분신"] = crew.now + 100000
+            for _, spell in ipairs(cooling or {}) do
+                rogue.ready[spell] = crew.now + 10000
+            end
+            bench.ready(crew)
+            if marks ~= nil then
+                for spell in pairs(marks) do
+                    marks[spell] = crew.now + 1000
+                end
+            end
+            local hp, mp = rogue.hp, rogue.mp
+            local action = hands.strike(crew, rogue, crew.orders.rogue)
+            return action ~= nil and action.spell, { hp = hp, mp = mp }
+        end
+        local _, rogue = pick({ damage = 100 })
+        local bare     = tactics.soak(rogue.hp + math.min(20000, rogue.mp), -60)
+        local marked   = tactics.soak(rogue.hp + math.min(20000, rogue.mp), -30)
+        assert(bare < marked, "the mark outweighs the bare strike")
+        bench.equal(pick({ damage = 100, hp = 20000000, max_hp = 20000000, defense = -90 }), "무형검", "a mob no strike kills takes the heaviest mark")
+        bench.equal(pick({ damage = 100, hp = 10, max_hp = 10, defense = -90 }), "백호검무", "a mob any strike kills takes the cheapest")
+        bench.equal(pick({ damage = 100, hp = bare + 1, max_hp = bare + 1, defense = -60 }, { "무형검" }), "이기어검", "a mob only the marked strike kills")
+        bench.equal(pick({ damage = 100, hp = bare + 1, max_hp = bare + 1, defense = -60 }, { "무형검" }, { ["무형검"] = 0 }), "백호검무",
+            "a crewmate's live mark lets the cheapest strike kill")
+    end },
+    { "nobody pours mana into a rogue whose strike drains it", function()
+        local crew = bench.crew()
+        bench.join(crew, "rogue", "rogue63", 10, 10, { mp = 0 })
+        local mend = bench.join(crew, "mend", "poet4", 10, 13, { stock = { ["동동주"] = 1 } })
+        bench.ready(crew)
+        bench.equal(hands.pour(crew, mend, crew.orders.mend), nil, "no pour")
+        bench.equal(crew.orders.rogue.strike.spell, "필살검무", "strike")
+    end },
+    { "a striker spends no hp on strikes when its healer's attack deals more per cast than a heal feeds the strike", function()
+        local crew = bench.crew(21, 21)
+        bench.join(crew, "rogue", "rogue63", 10, 10)
+        bench.join(crew, "mend", "mage99", 10, 13)
+        bench.ready(crew)
+        bench.equal(crew.lead, "rogue", "lead")
+        bench.equal(crew.orders.rogue.strike, nil, "no strike")
+        bench.equal(crew.orders.mend.role, "tend", "mage tends")
+        crew = bench.crew(21, 21)
+        bench.join(crew, "rogue", "rogue63", 10, 10)
+        bench.join(crew, "mend", "poet63", 10, 13)
+        bench.ready(crew)
+        bench.equal(crew.orders.rogue.strike.spell, "필살검무", "a poet feeds the strike")
+    end },
+    { "a rogue boxed in a dead end by its own healers vaults over one of them out of the pocket", function()
+        local crew  = bench.crew(21, 21, { { 11, 10 }, { 10, 11 } })
+        local rogue = bench.join(crew, "rogue", "rogue99", 10, 10, { swing = 500 })
+        bench.join(crew, "mend", "poet4", 10, 9)
+        bench.join(crew, "more", "poet4", 9, 10)
+        bench.mob(crew, 1, 10, 8, { damage = 100 })
+        bench.mob(crew, 2, 8, 10, { damage = 100 })
+        rogue.buffs["삼중공격"] = crew.now + 100000
+        rogue.buffs["분신"] = crew.now + 100000
+        bench.ready(crew)
+        bench.equal(crew.pocket ~= nil, true, "boxed")
+        local action = hands.run(crew, rogue, crew.orders.rogue)
+        bench.equal(action ~= nil and action.spell, "비영승보", "vault")
+        bench.equal(action.face == field.toward(10, 10, 10, 9) or action.face == field.toward(10, 10, 9, 10), true, "faces a healer")
+    end },
+    { "a rogue with its swing ready vaults first wherever it lands, cloaked or not, since the vault is one more blow on the cast clock", function()
+        local crew  = bench.crew()
+        local rogue = bench.join(crew, "rogue", "rogue99", 10, 10, { swing = 500, mp = 0 })
+        bench.join(crew, "mend", "poet4", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 100 })
+        rogue.buffs["투명"] = crew.now + 100000
+        bench.ready(crew)
+        bench.equal(hands.strike(crew, rogue, crew.orders.rogue).spell, "비영승보", "vault behind")
+        rogue.vaulted = nil
+        bench.mob(crew, 2, 10, 8, { damage = 100 })
+        bench.ready(crew)
+        bench.equal(hands.strike(crew, rogue, crew.orders.rogue).spell, "비영승보", "vault to the side")
+        rogue.vaulted = nil
+        rogue.buffs["투명"] = nil
+        rogue.ready["투명"] = crew.now + 100000
+        bench.equal(hands.strike(crew, rogue, crew.orders.rogue).spell, "비영승보", "vault with no cloak")
+        rogue.vaulted = nil
+        rogue.casting = crew.now + crew.beat
+        bench.equal(hands.strike(crew, rogue, crew.orders.rogue).kind, "swing", "the cast clock busy: swing")
+    end },
+    { "a mage paralyses the mob beside a crewmate that would die within the window", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage99", 10, 10, { hp = 300 })
+        local mend = bench.join(crew, "mend", "mage99", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 2000, period = 1000 })
+        bench.ready(crew)
+        local action = hands.stun(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.spell, "마비", "paralyse")
+        bench.equal(action.prey, 1, "the mob beside it")
+        crew.mobs[1].marks = { ["마비"] = crew.now + 20000 }
+        crew.mobs[1].stunning = nil
+        bench.equal(hands.stun(crew, mend, crew.orders.mend), nil, "not twice")
+    end },
+    { "a mage poisons a hunted mob in sight before it spends mana on damage", function()
+        local crew = bench.crew()
+        bench.join(crew, "lead", "mage99", 10, 10)
+        local mend = bench.join(crew, "mend", "mage99", 10, 13)
+        bench.mob(crew, 1, 10, 6, { damage = 10, hp = 50000, max_hp = 50000 })
+        bench.ready(crew)
+        local action = hands.conjure(crew, mend, crew.orders.mend, 0)
+        bench.equal(action ~= nil and action.spell, "중독", "poison first")
+        crew.mobs[1].marks = { ["중독"] = crew.now + 30000 }
+        local next = hands.conjure(crew, mend, crew.orders.mend, 0)
+        bench.equal(next ~= nil and next.spell ~= "중독", true, "then damage")
+    end },
+    { "a striking mage spends mana on the spell that deals most per mana, a burst over many mobs before a single one, and a healing mage keeps to single targets", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage99", 10, 10)
+        local mend = bench.join(crew, "mend", "mage99", 10, 13)
+        for oid, at in ipairs({ { 9, 10 }, { 11, 10 }, { 10, 11 }, { 10, 9 } }) do
+            bench.mob(crew, oid, at[1], at[2], { damage = 10, hp = 3000, max_hp = 3000 })
+            crew.mobs[oid].marks = { ["중독"] = crew.now + 30000 }
+        end
+        bench.ready(crew)
+        lead.ready["헬파이어"] = crew.now + 10000
+        local action = hands.conjure(crew, lead, crew.orders.lead, 0)
+        bench.equal(action ~= nil and action.spell, "극진화열참주'첨", "the cross around it hits four")
+        bench.equal(hands.conjure(crew, lead, crew.orders.lead, lead.mp), nil, "nothing while the mana is kept")
+        local single = hands.conjure(crew, mend, crew.orders.mend, 0)
+        bench.equal(single == nil or crew.orders.mend.nukes[1].shape == "one", true, "a healer keeps to single targets")
+    end },
+    { "a striking mage out of mana drinks up to its charge and then charges", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage99", 10, 10, { mp = 0, stock = { ["홍주"] = 50 } })
+        bench.join(crew, "mend", "mage99", 10, 13)
+        bench.mob(crew, 1, 10, 5, { damage = 10, hp = 50000, max_hp = 50000 })
+        bench.ready(crew)
+        local charge = crew.orders.lead.charge
+        bench.equal(charge ~= nil and charge.spell, "공력증강", "the striking mage holds its charge")
+        local drunk = 0
+        local action = hands.strike(crew, lead, crew.orders.lead)
+        while action ~= nil and action.kind == "drink" and drunk < 50 do
+            drunk = drunk + 1
+            lead.mp = lead.mp + supplies[action.item].mp
+            lead.stock[action.item] = lead.stock[action.item] - 1
+            action = hands.strike(crew, lead, crew.orders.lead)
+        end
+        bench.equal(drunk > 0, true, "drinks first")
+        bench.equal(action ~= nil and action.spell, "공력증강", "charges once the mana allows it")
+        bench.equal(lead.mp >= charge.mp and lead.mp < charge.mp + supplies["홍주"].mp, true, "drinks no more than the charge needs")
+        lead.mp = lead.max_mp
+        lead.bottled = nil
+        bench.equal(hands.strike(crew, lead, crew.orders.lead).spell ~= "공력증강", true, "a full bar fights")
     end },
 }

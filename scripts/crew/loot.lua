@@ -182,6 +182,23 @@ function M.under(crew, me)
     return nil
 end
 
+function M.beside(crew, me, pile)
+    local barred, seized, kept = me.barred or {}, me.seized or {}, {}
+    for _, other in ipairs(me.piles or {}) do
+        kept[other.oid] = seized[other.oid]
+    end
+    me.seized = kept
+    if pile ~= nil and math.abs(pile.x - me.x) + math.abs(pile.y - me.y) == 1 and kept[pile.oid] == nil then
+        return pile
+    end
+    for _, other in ipairs(me.piles or {}) do
+        if math.abs(other.x - me.x) + math.abs(other.y - me.y) == 1 and barred[other.oid] == nil and kept[other.oid] == nil and other.own ~= true and others(crew, me, other) == false then
+            return other
+        end
+    end
+    return nil
+end
+
 function M.claim(crew, me, steps)
     local barred = me.barred or {}
     local held   = me.fetching

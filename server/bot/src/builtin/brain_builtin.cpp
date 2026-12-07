@@ -2204,6 +2204,9 @@ int builtin::brain::builtin_grid(lua_State* L)
     lua->pushstring("option");
     lua->pushinteger(model != nullptr ? static_cast<lua_Integer>(model->option) : 0);
     lua->settable(-3);
+    lua->pushstring("hunting");
+    lua->pushboolean(model != nullptr && ENUM_IN(model->option, fb::model::enum_value::MAP_OPTION::HUNTING_GROUND));
+    lua->settable(-3);
     lua->pushstring("spawns");
     lua->new_table();
     auto index = lua_Integer{1};

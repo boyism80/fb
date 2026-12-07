@@ -75,6 +75,19 @@ local function world(mobs, timers, crewing)
     function brain:occupied()
         return {}
     end
+    local plans = {}
+    function brain:directed(name)
+        return plans[name]
+    end
+    function brain:direct(name, plan)
+        plans[name] = plan
+    end
+    function brain:untangle()
+        return nil
+    end
+    function brain:warp_at()
+        return false
+    end
     function brain:inventory()
         return {}
     end
