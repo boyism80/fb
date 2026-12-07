@@ -105,8 +105,21 @@ async::task<void> click<V>::handle_object_click(fb::actor::self<character> ch, g
         break;
 
     case OBJECT_TYPE::MOB:
-        ch->message(static_cast<mob&>(*you).name(), MESSAGE_TYPE::STATE);
+    {
+        auto& m = static_cast<mob&>(*you);
+        if (m.type() == mob::spawn_type::CLONE)
+        {
+            auto owner = m.owner.here();
+            if (owner != nullptr && owner->hidden(*ch) == false)
+            {
+                ch->browse_ch(*owner);
+                break;
+            }
+        }
+
+        ch->message(m.name(), MESSAGE_TYPE::STATE);
         break;
+    }
 
     case OBJECT_TYPE::NPC:
     {
