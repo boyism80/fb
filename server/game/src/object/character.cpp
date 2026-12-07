@@ -908,12 +908,12 @@ STATE character::state_to(const fb::game::object& to, STATE state) const
     if (this->watching.lock() != nullptr)
     {
         if (this == &ch)
-            return STATE::CLOACK;
+            return STATE::ADV_CLOACK;
 
         if (this->role() <= ch.role())
             return STATE::HALF_CLOACK;
 
-        return STATE::CLOACK;
+        return STATE::ADV_CLOACK;
     }
 
     if (state != STATE::CLOACK && state != STATE::ADV_CLOACK)
