@@ -202,7 +202,7 @@ function M.posts(field)
     return field.posts
 end
 
-function M.flow(field, x, y, reach, till)
+function M.flow(field, x, y, reach, till, shut)
     local goal        = y * field.width + x
     local steps       = { [goal] = 0 }
     local queue, head = { goal }, 1
@@ -219,22 +219,22 @@ function M.flow(field, x, y, reach, till)
         end
         if level < limit then
             local open = ways[at]
-            if open & 2 ~= 0 and steps[at - width] == nil then
+            if open & 2 ~= 0 and steps[at - width] == nil and (shut == nil or shut[at - width] == nil) then
                 steps[at - width] = level + 1
                 tail              = tail + 1
                 queue[tail]       = at - width
             end
-            if open & 4 ~= 0 and steps[at + 1] == nil then
+            if open & 4 ~= 0 and steps[at + 1] == nil and (shut == nil or shut[at + 1] == nil) then
                 steps[at + 1] = level + 1
                 tail          = tail + 1
                 queue[tail]   = at + 1
             end
-            if open & 8 ~= 0 and steps[at + width] == nil then
+            if open & 8 ~= 0 and steps[at + width] == nil and (shut == nil or shut[at + width] == nil) then
                 steps[at + width] = level + 1
                 tail              = tail + 1
                 queue[tail]       = at + width
             end
-            if open & 16 ~= 0 and steps[at - 1] == nil then
+            if open & 16 ~= 0 and steps[at - 1] == nil and (shut == nil or shut[at - 1] == nil) then
                 steps[at - 1] = level + 1
                 tail          = tail + 1
                 queue[tail]   = at - 1

@@ -49,7 +49,7 @@ return {
         ["금강불체"] = { role = "BUFF", type = "NORMAL", mp = 600, self = true, others = false, buff_time = 12, chance = 0.3, trigger = "EMERGENCY" },
         ["금강퇴"] = { role = "ATTACK", type = "NORMAL", mp = 0, damage = 120, front = true, hp_spend = 120 },
         ["금수"] = { role = "DISGUISE", type = "INPUT", mp = 30 },
-        ["노도성황"] = { role = "DEBUFF", type = "TARGET", mp = 30, buff_time = 30, delay = 255, paralysis = false, blind = false },
+        ["노도성황"] = { role = "DEBUFF", type = "TARGET", mp = 30, buff_time = 30, delay = 255, dot = 0.05, paralysis = false, blind = false },
         ["노획"] = { role = "LOOT", type = "NORMAL", mp = 30 },
         ["누리의기원"] = { role = "HEAL", type = "NORMAL", mp = 30, hp = 50, self = true, group = false },
         ["누리의빛"] = { role = "INSPECT", type = "NORMAL", mp = 30 },
@@ -295,7 +295,7 @@ return {
         ["자천무주'첨"] = { role = "AREA", type = "NORMAL", mp = 330, damage = 720 },
         ["저주"] = { role = "DEBUFF", type = "TARGET", mp = 30, buff_time = 185, stats = { buff_phydef = 30 }, paralysis = false, blind = false, resists = { "CURSE" } },
         ["절망"] = { role = "DEBUFF", type = "TARGET", mp = 80, buff_time = 10, paralysis = false, blind = true, resists = { "DESPAIR", "BLIND" } },
-        ["중독"] = { role = "DEBUFF", type = "TARGET", mp = 30, buff_time = 30, dot = 0.05, dot_floor = 100, paralysis = false, blind = false, resists = { "POISON" } },
+        ["중독"] = { role = "DEBUFF", type = "TARGET", mp = 30, buff_time = 30, dot = 0.05, dot_floor = 100, dot_cap = 14994, paralysis = false, blind = false, resists = { "POISON" } },
         ["지진"] = { role = "AREA", type = "TARGET", mp = 580, damage = 1500 },
         ["지폭지술"] = {
             role = "AREA",
@@ -358,6 +358,7 @@ return {
             type = "NORMAL",
             box = { x = 6, y = 5 },
             delay = 420,
+            hp_spend = function(me) return me.hp // 2 end,
             damage = function(me) return math.floor(me.hp * 0.75 + me.mp * 1.5) end,
             mp = function(me) return math.max(30, me.mp // 2) end
         },
@@ -425,6 +426,7 @@ return {
         ["환기"] = { role = "BUFF", type = "NORMAL", mp = 300, self = true, others = false, buff_time = 20, delay = 100 },
         ["환마술"] = { role = "BUFF", type = "NORMAL", mp = 300, self = true, others = false, buff_time = 300 },
         ["활력"] = { role = "CURE", type = "TARGET", mp = 30 },
+        ["현자의기원"] = { role = "HEAL", type = "TARGET", mp = 1000, hp = 5000, self = false, group = false },
         ["호체주술"] = { role = "BUFF", type = "NORMAL", mp = 160, self = true, others = false, buff_time = 60, delay = 195 },
         ["후면공격"] = { role = "BUFF", type = "NORMAL", mp = 90, self = true, others = false, buff_time = 625 },
         ["흡성대법"] = { role = "ATTACK", type = "TARGET", mp = 60, damage = 3000, limit = 3000 },

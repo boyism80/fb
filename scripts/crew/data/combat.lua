@@ -17,6 +17,7 @@ return {
     dam           = 0.25,
     critical      = { chance = 0.2, factor = 2 },
     behind        = 2,
+    duty          = 0.87,
     bare          = { min = 1, max = 5 },
     hit           = { min = 10, max = 100, front = 12, floor = -5 },
     reach         = 1,

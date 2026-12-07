@@ -501,7 +501,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
     crew.called  = nil
     crew.self    = me.name
     crew.chief   = head(seen.group)
-    crew.urged   = nil
+    crew.heard   = {}
     crew.ordered = nil
     local open   = M.plans[me.name]
     local lead   = open ~= nil and open.open == true and crew.chief or nil
@@ -522,10 +522,8 @@ local function muster(brain, bot, crew, me, seen, map, now)
             crew.members[entry.name].away      = nil
             crew.members[entry.name].elsewhere = nil
             crew.members[entry.name].out       = nil
-            if entry.name == crew.lead then
-                crew.signal = profile.firing == true
-                crew.urged  = profile.urge == true
-            end
+            crew.heard[entry.name]             = { urge = profile.urge == true, firing = profile.firing == true }
+            crew.members[entry.name].boxed     = profile.boxed == true
             if entry.name == crew.chief then
                 crew.ordered = profile.go == true
             end
@@ -835,6 +833,7 @@ local function announce(brain, bot, crew, me, seen, now)
         corpse = me.lost,
         fetching = me.fetching,
         want = me.want,
+        boxed = me.boxed == true,
         hexes = M.hexes[me.name],
         dealt = dealt,
         firing = crew.lead == me.name and crew.blast ~= nil and crew.blast.fire == true,

@@ -102,6 +102,7 @@ int legs::builtin_plan(lua_State* L)
     auto limit   = static_cast<int>(lua_tointeger(L, 9));
     auto brave   = lua_tonumber(L, 10);
     auto exposed = lua_tonumber(L, 11);
+    auto land    = lua_isfunction(L, 13) != 0;
     auto most    = static_cast<int>(std::floor(brave / exposed));
     auto cap     = pace * limit;
     auto fine    = cap * ground->most;
@@ -111,6 +112,7 @@ int legs::builtin_plan(lua_State* L)
     auto cost    = std::vector<int>(static_cast<size_t>(side) * side, -1);
     auto levels  = std::vector<int>(static_cast<size_t>(side) * side, 0);
     auto first   = std::vector<int>(static_cast<size_t>(side) * side, 0);
+    auto leaped  = std::vector<uint8_t>(static_cast<size_t>(side) * side, 0);
     auto buckets = std::vector<std::vector<int>>(static_cast<size_t>(std::max(most, 0)) + 1);
     auto best    = -1;
     auto top     = 0.0;
@@ -180,10 +182,28 @@ int legs::builtin_plan(lua_State* L)
                 lua_rawgeti(L, 3, ty * ground->width + tx);
                 auto taken = lua_isnil(L, -1) == false;
                 lua_pop(L, 1);
+                auto leap = false;
                 if (taken)
-                    continue;
+                {
+                    if (land == false)
+                        continue;
 
-                auto to    = cell + legs::DY[direction] * side + legs::DX[direction];
+                    lua_pushvalue(L, 13);
+                    lua_pushinteger(L, cx);
+                    lua_pushinteger(L, cy);
+                    lua_pushinteger(L, direction + 1);
+                    lua_call(L, 3, 2);
+                    auto found = lua_isnil(L, -2) == false;
+                    tx         = static_cast<int>(lua_tointeger(L, -2));
+                    ty         = static_cast<int>(lua_tointeger(L, -1));
+                    lua_pop(L, 2);
+                    if (found == false || std::abs(tx - x) > limit || std::abs(ty - y) > limit)
+                        continue;
+
+                    leap = true;
+                }
+
+                auto to    = (ty - y + limit) * side + (tx - x + limit);
                 auto total = blows + (view->at(tx, ty) < leave ? view->blows(tx, ty, arrive, leave) : 0);
                 if (total > most || (cost[to] >= 0 && total >= cost[to]))
                     continue;
@@ -191,6 +211,7 @@ int legs::builtin_plan(lua_State* L)
                 cost[to]   = total;
                 levels[to] = level + 1;
                 first[to]  = cell == origin ? direction + 1 : first[cell];
+                leaped[to] = cell == origin ? static_cast<uint8_t>(leap) : leaped[cell];
                 buckets[total].push_back(to);
             }
         }
@@ -212,7 +233,8 @@ int legs::builtin_plan(lua_State* L)
     lua_pushinteger(L, x + best % side - limit);
     lua_pushinteger(L, y + best / side - limit);
     lua_pushnumber(L, top);
-    return 5;
+    lua_pushboolean(L, leaped[best] != 0);
+    return 6;
 }
 
 int engine::builtin_open(lua_State* L)
