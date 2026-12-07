@@ -532,6 +532,7 @@ public:
     bool                                         hidden() const override final;
     bool                                         hidden(const fb::game::object& target) const override final;
     bool                                         hidden(ROLE role) const override final;
+    void                                         refresh_concealment();
     std::shared_ptr<fb::game::appearance>        appearance() const override;
     bool                                         portrait() const override;
     bool                                         is_first_login() const;

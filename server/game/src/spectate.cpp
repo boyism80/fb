@@ -95,6 +95,10 @@ async::task<bool> spectate::join(fb::actor::ref<character> spectator, fb::actor:
         if (ch.spectate.get() == session.get())
             co_await session->sync();
     });
+
+    std::ignore = co_await spectator.enter([](character& ch) {
+        ch.refresh_concealment();
+    });
     co_return true;
 }
 
@@ -107,6 +111,7 @@ async::task<void> spectate::leave(fb::actor::ref<character> spectator)
             return;
 
         ch.watching.reset();
+        ch.refresh_concealment();
     });
 
     auto owner_ref = character::container::address(this->_owner.shared_from_this_as<character>());
@@ -144,6 +149,7 @@ async::task<void> spectate::clear()
                 return;
 
             ch.watching.reset();
+            ch.refresh_concealment();
         });
     }
 }

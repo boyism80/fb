@@ -904,10 +904,21 @@ STATE character::state_to(const fb::game::object& to, STATE state) const
     if (to.is(OBJECT_TYPE::CHARACTER) == false)
         return state;
 
+    const auto& ch = static_cast<const fb::game::character&>(to);
+    if (this->watching.lock() != nullptr)
+    {
+        if (this == &ch)
+            return STATE::CLOACK;
+
+        if (this->role() <= ch.role())
+            return STATE::HALF_CLOACK;
+
+        return STATE::CLOACK;
+    }
+
     if (state != STATE::CLOACK && state != STATE::ADV_CLOACK)
         return state;
 
-    const auto& ch = static_cast<const fb::game::character&>(to);
     if (this == &ch)
         return STATE::HALF_CLOACK;
 
@@ -2365,6 +2376,9 @@ bool character::hidden() const
 
 bool character::hidden(const fb::game::object& target) const
 {
+    if (this->watching.lock() != nullptr && target.is(OBJECT_TYPE::CHARACTER) == false)
+        return true;
+
     if (target.is(OBJECT_TYPE::CHARACTER))
         return this->hidden(static_cast<const fb::game::character&>(target).role());
     else
@@ -2373,7 +2387,30 @@ bool character::hidden(const fb::game::object& target) const
 
 bool character::hidden(ROLE role) const
 {
-    return this->super_hide() && this->role() > role;
+    if (this->role() <= role)
+        return false;
+
+    return this->super_hide() || this->watching.lock() != nullptr;
+}
+
+void character::refresh_concealment()
+{
+    auto map = this->map();
+    if (map == nullptr)
+        return;
+
+    for (auto& obj : map->nears(this->position()))
+    {
+        if (this->hidden(*obj))
+        {
+            if (&*obj != this)
+                this->hide(*obj);
+
+            continue;
+        }
+
+        this->update_external(*obj);
+    }
 }
 
 void character::update_last_afk_time()
