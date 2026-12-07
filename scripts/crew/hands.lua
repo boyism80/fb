@@ -135,6 +135,38 @@ function M.facing(crew, me)
     return best
 end
 
+function M.lingers(crew, me, strike, prey)
+    local left = 0
+    for _, mob in pairs(crew.mobs) do
+        if tactics.hunted(crew, mob) then
+            left = left + mob.hp
+        end
+    end
+    return left > tactics.struck(crew, me, strike, prey)
+end
+
+function M.roomy(crew, me)
+    local map = crew.field
+    for dx = -1, 1 do
+        for dy = -1, 1 do
+            local x, y = me.x + dx, me.y + dy
+            if (dx ~= 0 or dy ~= 0) and x >= 0 and y >= 0 and x < map.width and y < map.height and map.open[y * map.width + x] == true then
+                local free = true
+                for _, mob in pairs(crew.mobs) do
+                    free = free and (mob.x ~= x or mob.y ~= y)
+                end
+                for _, member in pairs(crew.members) do
+                    free = free and (member.dead == true or member.x ~= x or member.y ~= y)
+                end
+                if free then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
 function M.pays(crew, me, order, strike, prey, wide, aim)
     local now    = crew.now
     local dealt  = tactics.struck(crew, me, strike, prey)
@@ -337,7 +369,12 @@ function M.strike(crew, me, order)
     elseif strike ~= nil and order.bereft ~= true and (me.ready[strike.spell] or 0) <= now and M.affords(crew, me, order, math.floor(me.hp * strike.cost), facing) and
         M.pays(crew, me, order, strike, best, wide, aim) then
         local surge = order.surge
-        if surge ~= nil and (crew.saving == nil or crew.saving > surge.delay) and (me.ready[surge.spell] or 0) <= now and (me.buffs[surge.spell] or 0) <= now and
+        local copy  = order.copy
+        if copy ~= nil and (me.ready[copy.spell] or 0) <= now and (me.buffs[copy.spell] or 0) <= now and me.mp >= copy.mp + strike.mp and M.lingers(crew, me, strike, best) and
+            M.roomy(crew, me) then
+            me.buffs[copy.spell] = now + crew.beat * 2
+            action, damage       = { kind = "cast", spell = copy.spell }, 0
+        elseif surge ~= nil and (crew.saving == nil or crew.saving > surge.delay) and (me.ready[surge.spell] or 0) <= now and (me.buffs[surge.spell] or 0) <= now and
             me.mp >= surge.mp + strike.mp then
             action, damage = { kind = "cast", spell = surge.spell }, 0
         elseif me.mp >= strike.mp then

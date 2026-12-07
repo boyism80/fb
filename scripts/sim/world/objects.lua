@@ -142,6 +142,13 @@ function Life:owner()
     return nil
 end
 
+function Life:original()
+    return nil
+end
+
+function Life:echo()
+end
+
 function Life:clan()
     return nil
 end

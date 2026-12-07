@@ -154,6 +154,7 @@ public:
     struct listing
     {
         uint16_t       map = 0;
+        uint32_t       oid = 0;
         fb::lua::value profile;
     };
 
@@ -281,7 +282,8 @@ public:
     static std::unordered_map<uint16_t, double>          demands(const std::unordered_set<std::string>& except);
     static std::unordered_map<uint16_t, double>          occupied();
     static void                                          occupied_elsewhere(uint32_t source, std::unordered_map<uint16_t, double> maps);
-    static void                                          post(const std::string& name, uint16_t map, fb::lua::value profile);
+    static void                                          post(const std::string& name, uint16_t map, uint32_t oid, fb::lua::value profile);
+    static std::optional<uint32_t>                       posted_oid(const std::string& name);
     static std::vector<std::pair<std::string, listing>>  roster(const std::string& except);
     static std::vector<std::pair<std::string, listing>>  roster(const std::vector<std::string>& names);
     static void                                          direct(const std::string& name, std::optional<direction> moves, bool told = false);

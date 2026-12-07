@@ -19,6 +19,7 @@ IMPLEMENT_LUA_EXTENSION(mob, "fb.game.mob")
 {"target",              builtin::mob::builtin_target},
 {"oblivion",            builtin::mob::builtin_oblivion},
 {"owner",               builtin::mob::builtin_owner},
+{"original",            builtin::mob::builtin_original},
 {"items",               builtin::mob::builtin_items},
 {"parts",               builtin::mob::builtin_parts},
 {"body",                builtin::mob::builtin_body},
@@ -154,6 +155,37 @@ int builtin::mob::builtin_owner(lua_State* L)
             lua->pushnil();
         else
             lua->pushobject(*owner_holder);
+
+        co_return 1;
+    };
+
+    return builder.run();
+}
+
+int builtin::mob::builtin_original(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto mob = lua->toref<fb::game::mob>(1);
+    if (mob.expired())
+        return 0;
+
+    auto original_holder = std::make_shared<std::shared_ptr<fb::game::character>>();
+    auto builder         = lua->new_co_builder(mob);
+    builder.yield        = [=](fb::game::mob& mob) -> async::task<void> {
+        if (mob.type() == fb::game::mob::spawn_type::CLONE)
+            *original_holder = mob.owner.here();
+
+        co_return;
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        if (*original_holder == nullptr)
+            lua->pushnil();
+        else
+            lua->pushobject(*original_holder);
 
         co_return 1;
     };

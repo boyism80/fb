@@ -558,10 +558,20 @@ void brain::vacate(const std::string& name)
     _presences.erase(name);
 }
 
-void brain::post(const std::string& name, uint16_t map, fb::lua::value profile)
+void brain::post(const std::string& name, uint16_t map, uint32_t oid, fb::lua::value profile)
 {
     auto lock = std::lock_guard(_ledger_mutex);
-    _roster.insert_or_assign(name, listing{map, std::move(profile)});
+    _roster.insert_or_assign(name, listing{map, oid, std::move(profile)});
+}
+
+std::optional<uint32_t> brain::posted_oid(const std::string& name)
+{
+    auto lock  = std::lock_guard(_ledger_mutex);
+    auto found = _roster.find(name);
+    if (found == _roster.end() || found->second.oid == 0)
+        return std::nullopt;
+
+    return found->second.oid;
 }
 
 void brain::direct(const std::string& name, std::optional<direction> moves, bool told)

@@ -121,6 +121,7 @@ IMPLEMENT_LUA_EXTENSION(character, "fb.game.character")
 {"spawn_clone",                  builtin::character::builtin_spawn_clone},
 {"spawned_mobs",                 builtin::character::builtin_spawned_mobs},
 {"clear_clones",                 builtin::character::builtin_clear_clones},
+{"echo",                         builtin::character::builtin_echo},
 {"base_hp",                      builtin::character::builtin_base_hp},
 {"base_mp",                      builtin::character::builtin_base_mp},
 {"base_str",                     builtin::character::builtin_base_str},
@@ -3921,6 +3922,33 @@ int builtin::character::builtin_clear_clones(lua_State* L)
     auto builder  = lua->new_co_builder(ch);
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
         co_await ch.companions.clear(fb::game::character::companions::type::CLONE);
+        co_return;
+    };
+
+    builder.resume = []() -> async::task<int> {
+        co_return 0;
+    };
+
+    return builder.run();
+}
+
+int builtin::character::builtin_echo(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto ch = lua->toref<fb::game::character>(1);
+    if (ch.expired())
+        return 0;
+
+    auto model = lua->touserdata<fb::model::spell>(2);
+    if (model == nullptr)
+        return 0;
+
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        ch.companions.echo(fb::game::character::companions::type::CLONE, *model);
         co_return;
     };
 

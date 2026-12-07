@@ -209,7 +209,8 @@ return {
             hp_spend = function(me) return me.hp // 2 end,
             physical = true
         },
-        ["분신"] = { role = "BUFF", type = "NORMAL", mp = 0, self = true, others = false, buff_time = 625, boost = { damage_rate = 1000 }, stats = { damage_rate = 1000 } },
+        ["지옥무영"] = { role = "COPY", type = "NORMAL", mp = 390, delay = 180, buff_time = 40, copies = 3 },
+        ["분신"] = { role = "BUFF", type = "NORMAL", mp = 0, self = true, others = false, buff_time = 625 },
         ["비영사천문"] = { role = "TRAVEL", type = "INPUT", mp = 30 },
         ["비영승보"] = { role = "AMBUSH", type = "NORMAL", mp = 0 },
         ["사자후도사"] = { role = "SHOUT", type = "INPUT", mp = 0 },

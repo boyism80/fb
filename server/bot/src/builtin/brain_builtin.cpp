@@ -259,9 +259,10 @@ int builtin::brain::builtin_ally(lua_State* L)
         return 0;
 
     auto name = lua->tostring(3);
+    auto oid  = fb::bot::brain::posted_oid(name);
     for (auto& [_, entry] : bot->sight.entries())
     {
-        if (entry.name != name)
+        if (entry.name != name || (oid.has_value() && entry.oid != oid.value()))
             continue;
 
         lua->new_table();
@@ -1518,7 +1519,7 @@ int builtin::brain::builtin_post(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    fb::bot::brain::post(bot->name(), bot->map(), fb::lua::value::copy_data(L, 3));
+    fb::bot::brain::post(bot->name(), bot->map(), bot->oid(), fb::lua::value::copy_data(L, 3));
     return 0;
 }
 

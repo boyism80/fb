@@ -1460,6 +1460,49 @@ return {
         bench.equal(pick({ damage = 100, hp = bare + 1, max_hp = bare + 1, defense = -60 }, { "무형검" }, { ["무형검"] = 0 }), "백호검무",
             "a crewmate's live mark lets the cheapest strike kill")
     end },
+    { "a rogue casts its copies right before a strike that leaves hunted hp standing, and strikes at once otherwise", function()
+        local function first(change, setup)
+            local crew  = bench.crew()
+            local rogue = bench.join(crew, "rogue", "rogue4", 10, 10, { swing = 500 })
+            bench.join(crew, "mend", "poet4", 10, 13)
+            rogue.spells["지옥무영"] = true
+            bench.mob(crew, 1, 10, 9, change)
+            rogue.ready["분혼경천"] = crew.now + 10000
+            rogue.ready["무형검"] = crew.now + 10000
+            rogue.ready["이기어검"] = crew.now + 10000
+            rogue.buffs["삼중공격"] = crew.now + 100000
+            rogue.buffs["분신"] = crew.now + 100000
+            if setup ~= nil then
+                setup(crew, rogue)
+            end
+            bench.ready(crew)
+            local action = hands.strike(crew, rogue, crew.orders.rogue)
+            return action ~= nil and action.spell or nil
+        end
+        bench.equal(first({ damage = 100, hp = 20000000, max_hp = 20000000 }), "지옥무영", "a mob one strike leaves standing")
+        bench.equal(first({ damage = 100, hp = 10, max_hp = 10 }), "백호검무", "a mob one strike kills")
+        bench.equal(first({ damage = 100, hp = 10, max_hp = 10 }, function(crew)
+            bench.mob(crew, 2, 14, 10, { damage = 100, hp = 20000000, max_hp = 20000000 })
+        end), "지옥무영", "a second hunted mob still to kill")
+        bench.equal(first({ damage = 100, hp = 20000000, max_hp = 20000000 }, function(crew, rogue)
+            rogue.buffs["지옥무영"] = crew.now + 30000
+        end), "백호검무", "copies already out")
+        bench.equal(first({ damage = 100, hp = 20000000, max_hp = 20000000 }, function(crew, rogue)
+            rogue.mp = 400
+        end), "백호검무", "no mana for the copies and the strike")
+        bench.equal(first({ damage = 100, hp = 20000000, max_hp = 20000000 }, function(crew, rogue)
+            rogue.ready["지옥무영"] = crew.now + 10000
+        end), "백호검무", "copies cooling")
+        bench.equal(first({ damage = 100, hp = 20000000, max_hp = 20000000 }, function(crew)
+            for dx = -1, 1 do
+                for dy = -1, 1 do
+                    if (dx ~= 0 or dy ~= -1) and (dx ~= 0 or dy ~= 0) then
+                        crew.field.open[(10 + dy) * crew.field.width + 10 + dx] = false
+                    end
+                end
+            end
+        end), "백호검무", "no free tile beside for a copy")
+    end },
     { "nobody pours mana into a rogue whose strike drains it", function()
         local crew = bench.crew()
         bench.join(crew, "rogue", "rogue63", 10, 10, { mp = 0 })

@@ -317,6 +317,8 @@ function M.attacker_blocks_pvp(me)
     return me ~= nil and me:is(OBJECT_TYPE.CHARACTER) and me:option(OPTION.PK_PROTECT)
 end
 
+M.ECHO_DELAY = 30
+
 function M.attack_source(me)
     if me ~= nil and me:is(OBJECT_TYPE.MOB) and me:owner() ~= nil then
         return me:owner()
@@ -365,7 +367,14 @@ function M.damageable_life(me, you, pk, blocks_pvp)
     end
 
     if you:is(OBJECT_TYPE.MOB) then
-        return true
+        local original = you:original()
+        if original == nil then
+            return true
+        elseif original == M.attack_source(me) then
+            return false
+        else
+            return M.harmable_character(me, original, pk, blocks_pvp)
+        end
     end
 
     return M.harmable_character(me, you, pk, blocks_pvp)
@@ -697,6 +706,7 @@ function M.attack_cast(me, you, spell, opts)
 
     local hp         = opts.hp or 0
     local mp         = opts.mp or 0
+    local delay      = opts.delay or 0
     local damage     = opts.damage or 0
     local message    = opts.message or ""
     local sound      = opts.sound
@@ -778,6 +788,14 @@ function M.attack_cast(me, you, spell, opts)
     me:update()
 
     me:chat(message, CHAT_TYPE.BLUE, false)
+    if me:is(OBJECT_TYPE.CHARACTER) then
+        if delay > 0 then
+            me:spell(spell):delay(delay)
+        end
+        if delay <= M.ECHO_DELAY then
+            me:echo(spell)
+        end
+    end
     return true
 end
 

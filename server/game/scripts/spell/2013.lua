@@ -13,13 +13,11 @@ return {
         end
     end,
 
-    on_buff = function(me, sp)
-        me:damage_rate(me:damage_rate() + 1000)
-    end,
+    -- on_buff = function(me, sp)
+    -- end,
 
-    on_unbuff = function(me, sp)
-        me:damage_rate(me:damage_rate() - 1000)
-    end,
+    -- on_unbuff = function(me, sp)
+    -- end,
 
     -- on_concast = function(me, sp)
     -- end

@@ -74,6 +74,8 @@ local function kit(member)
                     { spell = name, mp = number(spell.mp), floor = 0, cost = spell.hp_cost, rate = (spell.damage_hp or 0) / spell.hp_cost, damage = spell.damage, mark = spell.mark })
             elseif spell.role == "LOOT" then
                 found.seize = { spell = name, mp = number(spell.mp) }
+            elseif spell.role == "COPY" then
+                found.copy = { spell = name, mp = number(spell.mp) }
             elseif spell.role == "AMBUSH" then
                 found.ambush = { spell = name, mp = number(spell.mp) }
             elseif spell.role == "BUFF" and (magic.multipliers or {})[name] ~= nil then
@@ -726,6 +728,7 @@ function M.assign(crew)
                 cloak = own.cloak,
                 ambush = own.ambush,
                 spares = own.spares,
+                copy = own.copy,
                 seize = own.seize,
                 poison = own.poison,
                 stun = own.stun,

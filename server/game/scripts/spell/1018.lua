@@ -60,9 +60,7 @@ return {
             end
         end
 
-        if spell.attack_cast(me, front, sp, { hp = hp, mp = 0, damage = damage, message = message, sound = sound, effect = effect }) and me:is(OBJECT_TYPE.CHARACTER) then
-            me:spell(sp):delay(delay)
-        end
+        spell.attack_cast(me, front, sp, { hp = hp, mp = 0, damage = damage, message = message, sound = sound, effect = effect, delay = delay })
     end,
 
     -- on_buff = function(me, sp)

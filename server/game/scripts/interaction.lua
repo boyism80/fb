@@ -416,7 +416,7 @@ local function on_attack(me, additional_attack, victim)
 
     local weapon = nil
     local is_bow = false
-    if me:is(OBJECT_TYPE.CHARACTER) and not additional_attack then
+    if me:is(OBJECT_TYPE.CHARACTER) then
         weapon = me:weapon()
         if weapon ~= nil then
             local model = weapon:model()
@@ -428,7 +428,9 @@ local function on_attack(me, additional_attack, victim)
                     sound = SOUND.SWING
                 end
             end
-            me:sound(sound)
+            if not additional_attack then
+                me:sound(sound)
+            end
         end
     end
 

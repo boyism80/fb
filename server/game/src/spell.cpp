@@ -49,12 +49,6 @@ void spell::delay(uint16_t value)
         auto& owner = const_cast<life&>(this->owner);
         owner.listener.on_spell_delay(owner, *this, value);
     }
-
-    if (value > 0 && value <= 30 && this->owner.what() == OBJECT_TYPE::CHARACTER)
-    {
-        auto& ch = static_cast<character&>(const_cast<life&>(this->owner));
-        ch.companions.echo(character::companions::type::CLONE, this->model());
-    }
 }
 
 uint16_t spell::delay() const

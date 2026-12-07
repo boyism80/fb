@@ -74,6 +74,7 @@ struct character
     static int builtin_spawn_clone(lua_State* L);
     static int builtin_spawned_mobs(lua_State* L);
     static int builtin_clear_clones(lua_State* L);
+    static int builtin_echo(lua_State* L);
     static int builtin_base_hp(lua_State* L);
     static int builtin_base_mp(lua_State* L);
     static int builtin_base_str(lua_State* L);

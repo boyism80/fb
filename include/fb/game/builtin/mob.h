@@ -10,6 +10,7 @@ struct mob
     static int builtin_target(lua_State* L);
     static int builtin_oblivion(lua_State* L);
     static int builtin_owner(lua_State* L);
+    static int builtin_original(lua_State* L);
     static int builtin_items(lua_State* L);
     static int builtin_parts(lua_State* L);
     static int builtin_body(lua_State* L);
