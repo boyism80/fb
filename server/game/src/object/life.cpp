@@ -572,6 +572,16 @@ bool life::delirious() const
     return this->_delirious;
 }
 
+void life::confused(bool value)
+{
+    this->_confused = value;
+}
+
+bool life::confused() const
+{
+    return this->_confused;
+}
+
 void life::chat(std::string_view message, CHAT_TYPE chat_type, bool decorate)
 {
     if (this->_delirious)

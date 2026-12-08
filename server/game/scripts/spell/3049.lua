@@ -29,7 +29,7 @@ return {
     -- end,
 
     on_concast = function(me, caster, buff)
-        local damage = (me:maxhp() * 5) // 100
+        local damage = (me:maxhp() * 2) // 100
         if caster ~= nil then
             caster:damage_to(me, damage,
                 { critical = false, rate = caster:skill_damage_rate() / 1000.0, physical = false })

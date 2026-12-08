@@ -3948,7 +3948,7 @@ int builtin::character::builtin_echo(lua_State* L)
 
     auto builder  = lua->new_co_builder(ch);
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
-        ch.companions.echo(fb::game::character::companions::type::CLONE, *model);
+        ch.companions.echo(*model);
         co_return;
     };
 

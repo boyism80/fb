@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <limits>
 #include <memory>
+#include <vector>
 
 using namespace fb::game;
 
@@ -169,9 +170,39 @@ std::shared_ptr<life> ai::find_adjacent_target(mob& mob_obj, const datetime& now
     return this->strongest_attacker(mob_obj, true);
 }
 
+std::shared_ptr<life> ai::confused_target(mob& mob_obj) const
+{
+    if (mob_obj.confused() == false)
+        return nullptr;
+
+    auto candidates = std::vector<std::shared_ptr<life>>{};
+    for (const auto& obj : mob_obj.sight_in(OBJECT_TYPE::MOB))
+    {
+        auto potential = std::static_pointer_cast<life>(obj);
+        if (potential.get() == &mob_obj)
+            continue;
+        if (mob_obj.targetable(*potential) == false)
+            continue;
+
+        candidates.push_back(potential);
+    }
+    if (candidates.empty())
+        return nullptr;
+
+    return candidates.at(static_cast<size_t>(random(0, static_cast<int>(candidates.size()) - 1)));
+}
+
 std::shared_ptr<life> ai::select_target(mob& mob_obj, const datetime& now)
 {
     this->forget_departed(mob_obj);
+
+    if (mob_obj.confused())
+    {
+        auto confused = this->confused_target(mob_obj);
+        mob_obj.target(confused);
+        return confused;
+    }
+
     if (this->should_maintain_target(mob_obj, now))
         return mob_obj.target();
 

@@ -166,18 +166,12 @@ async::task<void> character::companions::clear()
     }
 }
 
-void character::companions::echo(type value, const fb::model::spell& model)
+void character::companions::echo(const fb::model::spell& model)
 {
-    if (value != type::CLONE)
-        throw std::invalid_argument("echo requires CLONE companions");
-
-    if (model.name == "지옥무영")
+    if (model.echo == false)
         return;
 
-    if (model.type == SPELL_TYPE::INPUT)
-        return;
-
-    for (auto& clone : this->at(value))
+    for (auto& clone : this->at(type::CLONE))
     {
         if (clone == nullptr || clone->alive() == false)
             continue;

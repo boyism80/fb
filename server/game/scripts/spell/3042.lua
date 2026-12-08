@@ -1,16 +1,12 @@
 -- spell: 성려멸주
--- 성려멸주 캐스팅
+local spell = require('lib.spell')
 
 return {
-    -- on_cast = function(me, you, sp)
-    -- end,
-
-    -- on_buff = function(me, sp)
-    -- end,
-
-    -- on_unbuff = function(me, sp)
-    -- end,
-
-    -- on_concast = function(me, sp)
-    -- end
+    on_cast = function(me, you, sp)
+        local damage = (me:maxmp() // 10) + (me:int() * 200)
+        local mp = me:maxmp() // 5
+        local sound = 700
+        local effect = 215
+        spell.damage(me, you, sp, { damage = damage, mp = mp, sound = sound, effect = effect })
+    end,
 }

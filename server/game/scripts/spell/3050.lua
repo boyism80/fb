@@ -1,16 +1,26 @@
 -- spell: 몬스터노도성황
--- 몬스터노도성황 지속 효과
+local spell = require('lib.spell')
 
 return {
-    -- on_cast = function(me, you, sp)
-    -- end,
+    on_cast = function(me, you, sp)
+        local mp = 0
+        local sound = 106
+        local effect = 96
+        local buff_time = 30
+        local target = spell.debuff_cast(me, you, sp, { mp = mp, sound = sound, effect = effect })
+        if target then
+            target:buff(sp, buff_time, me)
+        end
+    end,
 
-    -- on_buff = function(me, sp)
-    -- end,
-
-    -- on_unbuff = function(me, sp)
-    -- end,
-
-    -- on_concast = function(me, sp)
-    -- end
+    on_concast = function(me, caster, buff)
+        local damage = (me:maxhp() * 2) // 100
+        if caster ~= nil then
+            caster:damage_to(me, damage,
+                { critical = false, rate = caster:skill_damage_rate() / 1000.0, physical = false })
+        else
+            me:damage(damage)
+        end
+        me:effect(96)
+    end
 }

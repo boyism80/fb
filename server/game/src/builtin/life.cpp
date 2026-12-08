@@ -41,6 +41,7 @@ IMPLEMENT_LUA_EXTENSION(fb::game::life, "fb.game.life")
 {"invincible",           builtin::life::builtin_invincible},
 {"cover",                builtin::life::builtin_cover},
 {"delirious",            builtin::life::builtin_delirious},
+{"confused",             builtin::life::builtin_confused},
 {"base_hp",              builtin::life::builtin_base_hp},
 {"buff_hp",              builtin::life::builtin_buff_hp},
 {"buff_hp_percent",      builtin::life::builtin_buff_hp_percent},
@@ -1064,6 +1065,50 @@ int builtin::life::builtin_delirious(lua_State* L)
         auto builder  = lua->new_co_builder(obj);
         builder.yield = [=](fb::game::life& obj) -> async::task<void> {
             obj.delirious(value);
+            co_return;
+        };
+
+        builder.resume = []() -> async::task<int> {
+            co_return 0;
+        };
+
+        return builder.run();
+    }
+}
+
+int builtin::life::builtin_confused(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto argc = lua->argc();
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
+        return 0;
+
+    if (argc == 1)
+    {
+        auto confused_value = std::make_shared<bool>();
+        auto builder        = lua->new_co_builder(obj);
+        builder.yield       = [=](fb::game::life& obj) -> async::task<void> {
+            *confused_value = obj.confused();
+            co_return;
+        };
+
+        builder.resume = [=]() -> async::task<int> {
+            lua->pushboolean(*confused_value);
+            co_return 1;
+        };
+
+        return builder.run();
+    }
+    else
+    {
+        auto value    = lua->toboolean(2);
+        auto builder  = lua->new_co_builder(obj);
+        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+            obj.confused(value);
             co_return;
         };
 

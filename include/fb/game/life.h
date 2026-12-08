@@ -54,6 +54,7 @@ protected:
     bool               _invincible        = false;
     bool               _cover             = false;
     bool               _delirious         = false;
+    bool               _confused          = false;
     bool               _batch_mode        = false;
     UPDATE_STATE_LEVEL _pending_update    = UPDATE_STATE_LEVEL::MINIMUM;
 
@@ -115,6 +116,8 @@ public:
     bool                      cover() const;
     void                      delirious(bool value);
     bool                      delirious() const;
+    void                      confused(bool value);
+    bool                      confused() const;
     virtual void              chat(std::string_view message, CHAT_TYPE chat_type = CHAT_TYPE::NORMAL, bool decorate = true) override;
 };
 

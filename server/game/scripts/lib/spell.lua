@@ -217,6 +217,7 @@ end
 
 M.relative_buff_groups = {
     { '혼마술', '저주', '귀염추혼소' },
+    { '마비', '만파지독' },
     { '무장', '자동무장', '시약무장' },
     { '보호', '자동보호', '시약보호' },
     { '투명', '자동투명' },
@@ -317,7 +318,6 @@ function M.attacker_blocks_pvp(me)
     return me ~= nil and me:is(OBJECT_TYPE.CHARACTER) and me:option(OPTION.PK_PROTECT)
 end
 
-M.ECHO_DELAY = 30
 
 function M.attack_source(me)
     if me ~= nil and me:is(OBJECT_TYPE.MOB) and me:owner() ~= nil then
@@ -644,8 +644,20 @@ function M.area_debuff_cast(me, spell, opts)
     local pk = castle.map_pk_enabled(me)
     local blocks_pvp = M.attacker_blocks_pvp(me)
     local relative = M.relative_buff_name(spell:name())
+    local width = opts.width
+    local height = opts.height
+    local near_lives
+    if width ~= nil and height ~= nil then
+        near_lives = me:nears(OBJECT_TYPE.LIFE, width, height)
+    else
+        near_lives = me:nears(OBJECT_TYPE.LIFE)
+    end
+    local resists = opts.resist
+    if resists ~= nil and type(resists) ~= 'table' then
+        resists = { resists }
+    end
     local targets = {}
-    for _, you in pairs(me:nears(OBJECT_TYPE.LIFE)) do
+    for _, you in pairs(near_lives) do
         if you ~= me and M.damageable_life(me, you, pk, blocks_pvp)
             and not (you:is(OBJECT_TYPE.CHARACTER) and you:assert(STATE.GHOST))
             and not you:isbuff(table.unpack(relative)) then
@@ -664,6 +676,18 @@ function M.area_debuff_cast(me, spell, opts)
     end
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
 
+    local function resisted_extra(target)
+        if resists == nil then
+            return false
+        end
+        for _, resist_type in ipairs(resists) do
+            if M.resisted(target, resist_type) then
+                return true
+            end
+        end
+        return false
+    end
+
     local hits = {}
     local reflected_me = false
     local spell_name = spell:name()
@@ -676,6 +700,7 @@ function M.area_debuff_cast(me, spell, opts)
                 and not me:isbuff(table.unpack(relative))
                 and not M.curse_guarded(me, spell_name)
                 and not M.resisted(me, RESIST.SPELL)
+                and not resisted_extra(me)
                 and execute_mob_spell_hit(me, me, spell) then
                 table.insert(hits, me)
                 reflected_me = true
@@ -692,7 +717,9 @@ function M.area_debuff_cast(me, spell, opts)
             if you:is(OBJECT_TYPE.CHARACTER) and me:is(OBJECT_TYPE.CHARACTER) then
                 you:message(string.format('%s님이 %s 걸었습니다.', me:name(), name_with(spell:name())))
             end
-            if not M.resisted(you, RESIST.SPELL) and execute_mob_spell_hit(me, you, spell) then
+            if not M.resisted(you, RESIST.SPELL)
+                and not resisted_extra(you)
+                and execute_mob_spell_hit(me, you, spell) then
                 table.insert(hits, you)
             end
         end
@@ -792,9 +819,7 @@ function M.attack_cast(me, you, spell, opts)
         if delay > 0 then
             me:spell(spell):delay(delay)
         end
-        if delay <= M.ECHO_DELAY then
-            me:echo(spell)
-        end
+        me:echo(spell)
     end
     return true
 end

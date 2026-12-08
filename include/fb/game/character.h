@@ -345,7 +345,7 @@ public:
         bool                                                      detach(fb::game::mob& mob);
         [[nodiscard]] async::task<void>                           clear(type value, const fb::game::map* only_map = nullptr);
         [[nodiscard]] async::task<void>                           clear();
-        void                                                      echo(type value, const fb::model::spell& model);
+        void                                                      echo(const fb::model::spell& model);
         bool                                                      share_hit(life& hit_target, uint64_t value, const std::shared_ptr<life>& attacker, const damage_opts& opts, damage_settle& settle);
     };
 
