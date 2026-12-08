@@ -50,9 +50,50 @@ end
 
 M.holds = danger.holds
 
+local function followed(crew, me)
+    local map, blow = crew.field, (crew.orders[me.name] or {}).blow or 0
+    local healers   = nil
+    return function(x, y, fine)
+        if blow <= 0 then
+            return 0
+        end
+        if healers == nil then
+            healers    = {}
+            local shut = {}
+            for _, mob in pairs(crew.mobs) do
+                shut[mob.y * map.width + mob.x] = true
+            end
+            for _, name in ipairs(crew.healers or {}) do
+                local healer, plan = crew.members[name], crew.orders[name]
+                if healer ~= me and healer.dead ~= true and healer.elsewhere == nil and plan ~= nil and plan.steady ~= nil and M.pinned(crew, healer) == false then
+                    healers[#healers + 1] = {
+                        healer = healer,
+                        rate   = plan.steady.hp * tactics.share(crew, healer, plan) / crew.beat,
+                        steps  = field.flow(map, healer.x, healer.y, 2 * crew.horizon, nil, shut),
+                    }
+                end
+            end
+        end
+        local key, comfort, lost = y * map.width + x, math.min(combat.sight.x, combat.sight.y) - combat.adjacent, 0
+        for index = 1, #healers do
+            local entry          = healers[index]
+            local healer         = entry.healer
+            local x0, x1, y0, y1 = field.screen(map, healer.x, healer.y)
+            local edge           = math.min(x - x0, x1 - x, y - y0, y1 - y)
+            local loss           = edge < 0 and 1 or 1 - (math.min(edge, combat.adjacent) / combat.adjacent) ^ 2
+            if loss > 0 then
+                local steps = entry.steps[key] or 2 * crew.horizon + 1
+                lost        = lost + entry.rate * loss * math.max(steps - comfort, 0) * crew.pace
+            end
+        end
+        return fine * lost / blow
+    end
+end
+
 function M.plan(crew, view, me, worth, exposed, order)
     local ambush = order ~= nil and order.ambush or nil
     local land   = nil
+    local judge  = worth
     if ambush ~= nil and me.mp >= ambush.mp and (me.ready[ambush.spell] or 0) <= crew.now then
         local hands, width = require("crew.hands"), crew.field.width
         land               = function(x, y, face)
@@ -63,12 +104,19 @@ function M.plan(crew, view, me, worth, exposed, order)
             end
             return hands.landing(crew, me, over, face)
         end
+        local lost         = followed(crew, me)
+        judge              = function(x, y, fine, vaulted)
+            if vaulted then
+                return worth(x, y, fine) - lost(x, y, fine)
+            end
+            return worth(x, y, fine)
+        end
     end
     local blow                                = (crew.orders[me.name] or {}).blow or 0
     local bound                               = blow > 0 and math.max(0, math.ceil(me.hp / (blow * combat.behind * combat.critical.factor)) - 1) or nil
     local direction, blows, gx, gy, top, leap = engine.plan(view.native, crew.field.terrain, crew.taken, me.x, me.y, crew.now, crew.pace,
         math.floor(math.min(danger.margin(crew, me), crew.margin + crew.pace)), crew.horizon, crew.brave,
-        exposed, worth, land, bound)
+        exposed, judge, land, bound)
     me.leap                                   = nil
     if leap == true then
         me.leap = { x = me.x, y = me.y, face = direction, at = crew.now }
@@ -1038,6 +1086,32 @@ function M.boxed(crew, me, order)
     return true
 end
 
+function M.breakout(crew, me, order)
+    local ambush = order.ambush
+    if ambush == nil or me.mp < ambush.mp or (me.ready[ambush.spell] or 0) > crew.now then
+        me.breakout = nil
+        return huge
+    end
+    local map, goal = crew.field, me.breakout
+    if goal ~= nil and (goal.map ~= map or crew.taken[goal.y * map.width + goal.x] ~= nil) then
+        goal = nil
+    end
+    local covered = drawn(crew, me)
+    local worth   = covered
+    if goal ~= nil then
+        worth = function(x, y, weight)
+            return covered(x, y, weight) - weight * (abs(x - goal.x) + abs(y - goal.y)) / (map.width + map.height)
+        end
+    end
+    local _, _, gx, gy = M.plan(crew, danger.view(crew, me.name), me, worth, 1, order)
+    if me.leap == nil then
+        me.breakout = nil
+        return huge
+    end
+    me.breakout = goal or { map = map, x = gx, y = gy }
+    return crew.now + crew.pace
+end
+
 function M.run(crew, me, order)
     me.boxed = nil
     if me.stood == nil or me.stood.x ~= me.x or me.stood.y ~= me.y then
@@ -1056,8 +1130,9 @@ function M.run(crew, me, order)
         me.boxed   = true
         me.want    = nil
         me.engaged = beside(crew, me.x, me.y) ~= nil and crew.now or me.engaged
-        return nil, huge, nil
+        return nil, M.breakout(crew, me, order), nil
     end
+    me.breakout           = nil
     local shared          = crew.taken
     local view            = nil
     local direction, wake = nil, nil

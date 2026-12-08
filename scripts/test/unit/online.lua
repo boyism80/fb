@@ -34,6 +34,7 @@ local function world(mobs, timers, crewing)
             mp = own.mp,
             max_mp = own.max_mp,
             ghost = false,
+            facing = 0,
             phydef = 0,
             buffs = timers.names,
             buff_left = timers.left,

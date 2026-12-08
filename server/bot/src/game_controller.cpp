@@ -287,9 +287,9 @@ async::task<void> game_bot_controller::on_direction(game_bot& bot, const game_re
     // Update the bot's direction from the server response
     // Only update if the response is for this bot (matching oid)
     if (bot.oid() == response.oid)
-    {
         bot.set_direction(response.value);
-    }
+    else
+        bot.sight.face(response.oid, response.value);
 
     co_return;
 }
@@ -329,6 +329,7 @@ async::task<void> game_bot_controller::on_move(game_bot& bot, const game_resp::m
         }
 
         bot.sight.move(response.id, position);
+        bot.sight.face(response.id, response.direction);
     }
 
     co_return;
@@ -428,6 +429,7 @@ async::task<void> game_bot_controller::on_update(game_bot& bot, const game_resp:
             continue;
 
         bot.sight.show(object.oid, point<uint16_t>(object.x, object.y), object.look, object.color);
+        bot.sight.face(object.oid, static_cast<DIRECTION>(object.direction));
         if (object.look < game_bot::sight::ITEM_LOOK)
             bot.notice("sight", object.oid);
     }

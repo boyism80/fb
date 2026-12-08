@@ -14,10 +14,11 @@ constexpr size_t EVENT_CAPACITY = 512;
 
 void game_bot::sight::show(uint32_t oid, const point<uint16_t>& position, uint16_t look, uint8_t color, std::string_view name)
 {
-    auto found   = this->_entries.find(oid);
-    auto percent = found != this->_entries.end() ? found->second.percent : uint8_t{100};
-    auto acted   = found != this->_entries.end() ? found->second.acted : std::nullopt;
-    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::string(name), percent, acted});
+    auto found     = this->_entries.find(oid);
+    auto percent   = found != this->_entries.end() ? found->second.percent : uint8_t{100};
+    auto acted     = found != this->_entries.end() ? found->second.acted : std::nullopt;
+    auto direction = found != this->_entries.end() ? found->second.direction : std::nullopt;
+    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::string(name), percent, acted, direction});
     this->_dead.erase(oid);
 }
 
@@ -38,6 +39,15 @@ void game_bot::sight::act(uint32_t oid)
         return;
 
     found->second.acted = std::chrono::steady_clock::now();
+}
+
+void game_bot::sight::face(uint32_t oid, DIRECTION direction)
+{
+    auto found = this->_entries.find(oid);
+    if (found == this->_entries.end())
+        return;
+
+    found->second.direction = direction;
 }
 
 void game_bot::sight::hurt(uint32_t oid, uint8_t percent)

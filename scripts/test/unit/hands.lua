@@ -1752,6 +1752,34 @@ return {
         rogue.casting = crew.now + crew.beat
         bench.equal(hands.strike(crew, rogue, crew.orders.rogue).kind, "swing", "the cast clock busy: swing")
     end },
+    { "a rogue vaults over a mob that faces it, swings from behind a mob that faces away, and prefers the mob whose back it has", function()
+        local crew  = bench.crew()
+        local rogue = bench.join(crew, "rogue", "rogue99", 10, 10, { swing = 500, mp = 0 })
+        bench.join(crew, "mend", "poet4", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 100, face = field.toward(10, 9, 10, 10) })
+        rogue.buffs["투명"] = crew.now + 100000
+        bench.ready(crew)
+        local action = hands.strike(crew, rogue, crew.orders.rogue)
+        bench.equal(action.spell, "비영승보", "the mob faces me: vault to its back")
+        rogue.vaulted = nil
+        rogue.casting = crew.now + crew.beat
+        bench.equal(hands.strike(crew, rogue, crew.orders.rogue), nil, "the cast clock busy: the cloaked swing waits for the vault")
+        rogue.poised = crew.now - crew.swing * 8
+        bench.equal(hands.strike(crew, rogue, crew.orders.rogue).kind, "swing", "but no longer than the bare swings the doubled cloak is worth")
+        rogue.casting, rogue.poised = nil, nil
+        crew.mobs[1].face = field.toward(10, 10, 10, 9)
+        bench.equal(hands.strike(crew, rogue, crew.orders.rogue).kind, "swing", "already behind it: swing")
+        bench.mob(crew, 2, 11, 10, { damage = 100, hp = 1, face = field.toward(11, 10, 10, 10) })
+        bench.ready(crew)
+        action = hands.strike(crew, rogue, crew.orders.rogue)
+        bench.equal(action.spell, "비영승보", "another mob faces me: vault")
+        bench.equal(action.face, field.toward(10, 10, 11, 10), "over the one that faces me")
+        rogue.vaulted = nil
+        rogue.casting = crew.now + crew.beat
+        action        = hands.strike(crew, rogue, crew.orders.rogue)
+        bench.equal(action.kind, "swing", "the cast clock busy: swing")
+        bench.equal(action.oid, 1, "at the mob whose back I have, not the weakest")
+    end },
     { "a mage paralyses the mob beside a crewmate that would die within the window", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "mage99", 10, 10, { hp = 300 })

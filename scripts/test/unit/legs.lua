@@ -250,6 +250,93 @@ return {
         legs.plan(crew, view, rogue, worth, 1, { ambush = nil })
         bench.equal(rogue.leap, nil, "no vault without the spell")
     end },
+    { "a boxed rogue vaults toward open ground even when the first landings are boxed too, keeps that goal, and strikes first while a landing holds", function()
+        local walls = {}
+        for x = 8, 16 do
+            walls[#walls + 1] = { x, 9 }
+            walls[#walls + 1] = { x, 11 }
+        end
+        walls[#walls + 1] = { 7, 10 }
+        local crew        = bench.crew(24, 21, walls)
+        local rogue       = bench.join(crew, "rogue", "rogue99", 10, 10)
+        bench.join(crew, "mend", "poet4", 20, 10)
+        for oid, x in ipairs({ 9, 11, 13, 15 }) do
+            bench.mob(crew, oid, x, 10, { damage = 100 })
+        end
+        bench.ready(crew)
+        local order        = crew.orders.rogue
+        local direction, _ = legs.run(crew, rogue, order)
+        bench.equal(direction, nil, "no step")
+        bench.equal(rogue.boxed, true, "boxed")
+        bench.equal(rogue.leap ~= nil and rogue.leap.face, field.toward(10, 10, 11, 10), "vault toward open ground")
+        bench.equal(rogue.breakout ~= nil and (rogue.breakout.y ~= 10 or rogue.breakout.x > 16), true, "the goal is out of the corridor")
+        local hands = require("crew.hands")
+        rogue.ready[order.strike.spell] = crew.now + 100000
+        local action = hands.escape(crew, rogue, order)
+        bench.equal(action ~= nil and action.spell, "비영승보", "the hands vault")
+        local goal = rogue.breakout
+        rogue.x    = 12
+        bench.ready(crew)
+        legs.run(crew, rogue, order)
+        bench.equal(rogue.leap ~= nil and rogue.leap.face, field.toward(12, 10, 13, 10), "on toward open ground")
+        bench.equal(rogue.breakout.x == goal.x and rogue.breakout.y == goal.y, true, "the goal is kept")
+        rogue.x                                        = 10
+        crew.mobs[2].x, crew.mobs[3].x, crew.mobs[4].x = 11, 14, 15
+        rogue.breakout                                 = nil
+        rogue.ready[order.strike.spell]                = 0
+        for _, mob in pairs(crew.mobs) do
+            mob.acted = crew.now
+            mob.period = 5000
+        end
+        bench.ready(crew)
+        legs.run(crew, rogue, order)
+        bench.equal(rogue.leap ~= nil, true, "a vault is planned")
+        for _, mob in pairs(crew.mobs) do
+            mob.damage = 60000
+            mob.period = 1500
+        end
+        bench.ready(crew)
+        legs.run(crew, rogue, order)
+        local cost = math.floor(rogue.hp * (order.strike.cost or 0))
+        bench.equal(hands.affords(crew, rogue, order, cost), true, "the landing is the tile to step to")
+        local leap = rogue.leap
+        rogue.leap = nil
+        bench.equal(hands.affords(crew, rogue, order, cost), false, "no wall tile counts as a step")
+        rogue.leap = leap
+        bench.equal(hands.escape(crew, rogue, order), nil, "the strike comes first while its landing holds")
+        rogue.ready[order.strike.spell] = crew.now + 100000
+        action                          = hands.escape(crew, rogue, order)
+        bench.equal(action ~= nil and action.spell, "비영승보", "with no strike ready the vault comes at once")
+    end },
+    { "a boxed rogue vaults out toward the healers that can follow it rather than toward a wider room they cannot see", function()
+        local walls = {}
+        for x = 12, 28 do
+            walls[#walls + 1] = { x, 9 }
+            walls[#walls + 1] = { x, 11 }
+        end
+        for x = 0, 11 do
+            for y = 0, 20 do
+                if y < 8 or y > 12 then
+                    walls[#walls + 1] = { x, y }
+                end
+            end
+        end
+        local function vault(healers)
+            local crew  = bench.crew(41, 21, walls)
+            local rogue = bench.join(crew, "rogue", "rogue99", 20, 10)
+            for index = 1, healers do
+                bench.join(crew, "mend" .. index, "poet4", 10 - index, 10)
+            end
+            bench.mob(crew, 1, 19, 10, { damage = 2000 })
+            bench.mob(crew, 2, 21, 10, { damage = 2000 })
+            bench.ready(crew)
+            legs.run(crew, rogue, crew.orders.rogue)
+            return rogue.leap ~= nil and rogue.leap.face or nil, rogue.breakout
+        end
+        bench.equal(vault(0), field.toward(20, 10, 21, 10), "no healer: toward the wider room")
+        bench.equal(vault(1), field.toward(20, 10, 19, 10), "one healer: toward it")
+        bench.equal(vault(4), field.toward(20, 10, 19, 10), "four healers: toward them")
+    end },
     { "a striker that reaches fewer tiles ahead of the mobs than it walks over the window closes in to strike while a strike is ready, and backs off as usual while none is", function()
         local function moves(walls)
             local crew = bench.crew(21, 21, walls)

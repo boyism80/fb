@@ -317,6 +317,7 @@ function Stage:picture()
             x = mob.x,
             y = mob.y,
             acted = mob.acted,
+            face = mob.facing + 1,
             hp = mob.hp,
             aims = self.scene.blind ~= true and mob.locked ~= nil and mob.locked.label or nil,
             speed = mob.data.speed or 1000,
@@ -395,6 +396,7 @@ function Stage:observe()
         end
         mob.x, mob.y, mob.hp, mob.max_hp, mob.aims, mob.damage, mob.cursed, mob.id = seen.x, seen.y, seen.hp, seen.max_hp, seen.aims, seen.damage, seen.cursed, seen.id
         mob.defense, mob.ward, mob.marks                                           = seen.defense, seen.ward, seen.marks
+        mob.face                                                                   = seen.face
     end
     for oid, mob in pairs(crew.mobs) do
         if picture.mobs[oid] == nil and (self:watched(mob.x, mob.y) or tactics.sought(crew, oid) == false) then
@@ -512,6 +514,12 @@ function Stage:apply(action)
         end
         bot.casts[action.spell] = record
         bot.cast_at             = self.world.now
+        if life.x ~= bot.member.x or life.y ~= bot.member.y then
+            bot.member.x, bot.member.y = life.x, life.y
+            bot.member.facing          = life.facing + 1
+            self.crew.rev              = self.crew.rev + 1
+            occupy(self.crew)
+        end
         self:note("cast", bot.name, action.spell .. (action.target ~= nil and ("→" .. action.target) or "") .. (action.count ~= nil and (" x" .. action.count) or ""))
     elseif action.kind == "swing" then
         world:swing(life)

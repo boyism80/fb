@@ -116,6 +116,7 @@ int legs::builtin_plan(lua_State* L)
     auto levels  = std::vector<int>(static_cast<size_t>(side) * side, 0);
     auto first   = std::vector<int>(static_cast<size_t>(side) * side, 0);
     auto leaped  = std::vector<uint8_t>(static_cast<size_t>(side) * side, 0);
+    auto vaulted = std::vector<uint8_t>(static_cast<size_t>(side) * side, 0);
     auto buckets = std::vector<std::vector<int>>(static_cast<size_t>(std::max(most, 0)) + 1);
     auto best    = -1;
     auto top     = 0.0;
@@ -161,7 +162,8 @@ int legs::builtin_plan(lua_State* L)
             else
                 lua_pushnumber(L, fine);
 
-            lua_call(L, 3, 1);
+            lua_pushboolean(L, vaulted[cell]);
+            lua_call(L, 4, 1);
             auto worth = lua_tonumber(L, -1);
             lua_pop(L, 1);
 
@@ -200,21 +202,25 @@ int legs::builtin_plan(lua_State* L)
                     tx         = static_cast<int>(lua_tointeger(L, -2));
                     ty         = static_cast<int>(lua_tointeger(L, -1));
                     lua_pop(L, 2);
-                    if (found == false || std::abs(tx - x) > limit || std::abs(ty - y) > limit)
+                    if (found == false)
                         continue;
 
                     leap = true;
                 }
+
+                if (std::abs(tx - x) > limit || std::abs(ty - y) > limit)
+                    continue;
 
                 auto to    = (ty - y + limit) * side + (tx - x + limit);
                 auto total = blows + (view->at(tx, ty) < leave ? view->blows(tx, ty, arrive, leave) : 0);
                 if (total > most || (cost[to] >= 0 && total >= cost[to]))
                     continue;
 
-                cost[to]   = total;
-                levels[to] = level + 1;
-                first[to]  = cell == origin ? direction + 1 : first[cell];
-                leaped[to] = cell == origin ? static_cast<uint8_t>(leap) : leaped[cell];
+                cost[to]    = total;
+                levels[to]  = level + 1;
+                first[to]   = cell == origin ? direction + 1 : first[cell];
+                leaped[to]  = cell == origin ? static_cast<uint8_t>(leap) : leaped[cell];
+                vaulted[to] = static_cast<uint8_t>(leap || vaulted[cell] != 0);
                 buckets[total].push_back(to);
             }
         }

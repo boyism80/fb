@@ -20,12 +20,21 @@ function M.affords(crew, me, order, cost, face)
     if danger.at(view, me.x, me.y) < now + crew.pace + crew.margin then
         return false
     end
-    local width = crew.field.width
     for step = 1, #field.DX do
-        local x, y = me.x + field.DX[step], me.y + field.DY[step]
-        if field.joins(crew.field, me.x, me.y, step) ~= nil and crew.taken[y * width + x] == nil and danger.holds(crew, view, me, x, y, now + crew.pace) then
+        local x, y, key = field.walk(crew.field, me.x, me.y, step)
+        if x ~= nil and crew.taken[key] == nil and danger.holds(crew, view, me, x, y, now + crew.pace) then
             return true
         end
+    end
+    local leap = me.leap
+    if leap ~= nil and leap.x == me.x and leap.y == me.y then
+        local x, y = M.landing(crew, me, { x = me.x + field.DX[leap.face], y = me.y + field.DY[leap.face] }, leap.face)
+        if x == nil then
+            return false
+        end
+        local arrive = now + crew.beat
+        local worst  = (order.blow or 0) * combat.behind * combat.critical.factor
+        return danger.blows(view, x, y, arrive, arrive + crew.beat + crew.margin) * worst < me.hp - cost
     end
     return false
 end
@@ -226,6 +235,9 @@ function M.strike(crew, me, order)
         end
     end
     local cloak = order.cloak
+    if best == nil then
+        me.poised = nil
+    end
     if best == nil and next(crew.mobs) ~= nil and cloak ~= nil and (me.casting or 0) <= now and (me.buffs[cloak.spell] or 0) <= now and me.mp >= cloak.mp and
         (me.ready[cloak.spell] or 0) <= now then
         me.buffs[cloak.spell] = now + crew.beat * 2
@@ -239,7 +251,7 @@ function M.strike(crew, me, order)
             end
         end
     end
-    local wide, aim, most, bare = best, facing, nil, open
+    local wide, aim, most, bare, rear = best, facing, nil, open, false
     for _, mob in pairs(crew.mobs) do
         if abs(mob.x - me.x) + abs(mob.y - me.y) == 1 then
             local direction = field.toward(me.x, me.y, mob.x, mob.y)
@@ -259,9 +271,14 @@ function M.strike(crew, me, order)
                     end
                 end
             end
+            local behind = order.ambush ~= nil and mob.face == direction
             local better = most == nil
             if better == false and order.brawl == true and score ~= most then
                 better = score > most
+            elseif better == false and (exposure == 2) ~= (bare == 2) then
+                better = bare == 2
+            elseif better == false and behind ~= rear then
+                better = behind
             elseif better == false and exposure ~= bare then
                 better = exposure < bare
             elseif better == false and score ~= most then
@@ -270,12 +287,18 @@ function M.strike(crew, me, order)
                 better = mob.hp < wide.hp or (mob.hp == wide.hp and direction == me.facing)
             end
             if better then
-                wide, aim, most, bare = mob, direction, score, exposure
+                wide, aim, most, bare, rear = mob, direction, score, exposure, behind
             end
         end
     end
     if (me.casting or 0) > now then
         if best == nil or (me.swung or 0) > now then
+            return nil
+        end
+        local spot = cloak ~= nil and (me.buffs[cloak.spell] or 0) > now and rear == false and M.ambush(crew, me, order, wide) or nil
+        me.poised = spot ~= nil and (me.poised or now) or nil
+        if spot ~= nil and now - me.poised < crew.swing * cloak.rate * (spot.rate - 1) then
+            me.held = me.casting
             return nil
         end
         tactics.deal(crew, wide.oid, me, me.swing)
@@ -424,11 +447,12 @@ function M.strike(crew, me, order)
             return { kind = "cast", spell = cloak.spell }
         end
         damage = (me.swing or 0) * (cloaked and cloak.rate or 1)
-        local spot = ambush ~= nil and me.mp >= ambush.mp and (me.ready[ambush.spell] or 0) <= now and M.vault(crew, me, wide, aim) or nil
+        local spot, over, toward = M.ambush(crew, me, order, wide)
         if spot ~= nil then
-            me.vaulted = { x = me.x, y = me.y, over = wide.y * crew.field.width + wide.x }
-            tactics.deal(crew, wide.oid, me, damage * spot.rate)
-            return { kind = "cast", spell = ambush.spell, face = aim, oid = wide.oid }
+            me.poised  = nil
+            me.vaulted = { x = me.x, y = me.y, over = over.y * crew.field.width + over.x }
+            tactics.deal(crew, over.oid, me, damage * spot.rate)
+            return { kind = "cast", spell = ambush.spell, face = toward, oid = over.oid }
         end
     end
     if action.kind == "swing" and (me.swung or 0) > now then
@@ -436,6 +460,21 @@ function M.strike(crew, me, order)
     end
     tactics.deal(crew, action.oid or best.oid, me, damage)
     return action
+end
+
+function M.ambush(crew, me, order, wide)
+    local ambush             = order.ambush
+    local spot, over, toward = nil, nil, nil
+    local view               = nil
+    for _, mob in pairs(ambush ~= nil and me.mp >= ambush.mp and (me.ready[ambush.spell] or 0) <= math.max(crew.now, me.casting or 0) and crew.mobs or {}) do
+        local direction = abs(mob.x - me.x) + abs(mob.y - me.y) == 1 and field.toward(me.x, me.y, mob.x, mob.y) or nil
+        view            = view or (direction ~= nil and danger.view(crew, me.name) or nil)
+        local found     = direction ~= nil and mob.face ~= direction and M.vault(crew, me, mob, direction, view) or nil
+        if found ~= nil and (spot == nil or found.rate > spot.rate or (found.rate == spot.rate and (mob == wide or (over ~= wide and mob.oid < over.oid)))) then
+            spot, over, toward = found, mob, direction
+        end
+    end
+    return spot, over, toward
 end
 
 function M.landing(crew, from, over, face)
@@ -455,7 +494,7 @@ function M.landing(crew, from, over, face)
     return nil
 end
 
-function M.vault(crew, me, over, face)
+function M.vault(crew, me, over, face, view)
     local map, vaulted = crew.field, me.vaulted
     if me.planned == true or (vaulted ~= nil and vaulted.x == me.x and vaulted.y == me.y and vaulted.over == over.y * map.width + over.x) then
         return nil
@@ -464,11 +503,12 @@ function M.vault(crew, me, over, face)
     if tx == nil then
         return nil
     end
-    local view = danger.view(crew, me.name)
-    if danger.holds(crew, view, me, tx, ty, crew.now + crew.pace) == false then
+    view = view or danger.view(crew, me.name)
+    if danger.holds(crew, view, me, tx, ty, crew.now + crew.pace) == false and danger.at(view, tx, ty) < danger.at(view, me.x, me.y) then
         return nil
     end
-    return { x = tx, y = ty, rate = turn == 0 and magic.back_attack or 1 }
+    local back = over.face == nil and turn == 0 or over.face == field.toward(tx, ty, over.x, over.y)
+    return { x = tx, y = ty, rate = back and magic.back_attack or 1 }
 end
 
 function M.escape(crew, me, order)
@@ -481,20 +521,24 @@ function M.escape(crew, me, order)
     local pocket = crew.lead == me.name and crew.pocket or nil
     if leap ~= nil and leap.x == me.x and leap.y == me.y and leap.at + crew.pace >= crew.now then
         local over = { x = me.x + field.DX[leap.face], y = me.y + field.DY[leap.face] }
-        me.leap    = nil
+        local strike = order.strike
+        if me.boxed == true and strike ~= nil and (me.ready[strike.spell] or 0) <= crew.now and me.mp >= strike.mp and M.affords(crew, me, order, math.floor(me.hp * (strike.cost or 0))) then
+            return nil
+        end
+        me.leap = nil
         if crew.taken[over.y * map.width + over.x] ~= nil and M.landing(crew, me, over, leap.face) ~= nil then
             me.vaulted = { x = me.x, y = me.y, over = over.y * map.width + over.x }
             return { kind = "cast", spell = ambush.spell, face = leap.face }
         end
     end
-    if pocket == nil and (me.boxed ~= true or tactics.stands(crew, me, order, me.hp, nil, tactics.relief(crew, me))) then
+    if pocket == nil then
         return nil
     end
     for face = 1, #field.DX do
         local nx, ny = me.x + field.DX[face], me.y + field.DY[face]
         local inside = nx >= 0 and ny >= 0 and nx < map.width and ny < map.height
         local spot   = inside and crew.taken[ny * map.width + nx] ~= nil and M.vault(crew, me, { x = nx, y = ny }, face) or nil
-        if spot ~= nil and (pocket == nil or pocket[spot.y * map.width + spot.x] == nil) then
+        if spot ~= nil and pocket[spot.y * map.width + spot.x] == nil then
             me.vaulted = { x = me.x, y = me.y, over = ny * map.width + nx }
             return { kind = "cast", spell = ambush.spell, face = face }
         end

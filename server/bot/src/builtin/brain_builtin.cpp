@@ -2042,6 +2042,12 @@ int builtin::brain::builtin_prey(lua_State* L)
             lua_pushinteger(L, std::chrono::duration_cast<std::chrono::milliseconds>(entry.acted.value().time_since_epoch()).count());
             lua_setfield(L, -2, "acted");
         }
+        if (entry.direction.has_value())
+        {
+            lua_pushinteger(L, static_cast<int>(entry.direction.value()) + 1);
+            lua_setfield(L, -2, "face");
+        }
+
         lua_pushinteger(L, model->hp);
         lua_setfield(L, -2, "hp");
         lua_pushinteger(L, model->damage.max);

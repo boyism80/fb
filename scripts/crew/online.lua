@@ -607,6 +607,7 @@ function M.look(brain, bot, crew)
     crew.now   = now
     local me   = state.member(crew, bot:name())
     me.x, me.y = here[1], here[2]
+    me.facing  = seen.facing + 1
     pcall(function()
         local stride = (M.strides or {})[me.name]
         if stride ~= nil and stride.tx ~= nil and (me.x ~= stride.tx or me.y ~= stride.ty) then
@@ -674,6 +675,7 @@ function M.look(brain, bot, crew)
             mob.acted = sight.acted
         end
         mob.x, mob.y = sight.x, sight.y
+        mob.face     = sight.face
         mob.id       = sight.id
         mob.max_hp   = sight.hp or 0
         mob.hp       = math.floor(mob.max_hp * (sight.ratio or 1))
@@ -1602,8 +1604,9 @@ function M.run(brain, bot)
                 tally[label]    = (tally[label] or 0) + 1
                 fall[#fall + 1] = { at = now, text = string.format("t=%.0f act=%s", now - began, label) }
             else
-                hands_free = now + crew.pace
+                hands_free = me.held or now + crew.pace
             end
+            me.held = nil
         else
             still = false
         end

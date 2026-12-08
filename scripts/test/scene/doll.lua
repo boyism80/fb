@@ -26,6 +26,25 @@ end
 return {
     scene("duo", 60),
     {
+        label = "rogue",
+        map = 139,
+        span = 60,
+        stagger = true,
+        seed = 1,
+        seeds = 4,
+        crew = {
+            { profile = "rogue63", x = 3, y = 5, stock = { ["동동주"] = 200 } },
+            { profile = "poet63", x = 2, y = 5, stock = { ["동동주"] = 200 } },
+        },
+        scatter = { { 329, 30 }, { 330, 21 } },
+        expect = {
+            { "rogue63.dead", "==", 0, "goal" },
+            { "poet63.dead", "==", 0, "goal" },
+            { "rogue63.casts.비영승보.sent", ">=", 1, "goal" },
+            { "load", "<=", 2 },
+        },
+    },
+    {
         label = "door",
         map = 14,
         span = 20,
