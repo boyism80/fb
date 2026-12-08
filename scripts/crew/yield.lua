@@ -84,7 +84,7 @@ local function body(member, beat)
             found.self = math.max(found.self, pace)
         elseif spell.role == "HEAL" and type(spell.hp) == "function" and value(spell.delay, full) > 0 then
             found.burst = value(spell.hp, full) / value(spell.delay, full)
-        elseif spell.role == "DEBUFF" and spell.stats ~= nil and (spell.stats.buff_phydef or 0) > 0 then
+        elseif spell.role == "DEBUFF" and spell.type == "TARGET" and spell.stats ~= nil and (spell.stats.buff_phydef or 0) > 0 then
             found.curse = math.max(found.curse, spell.stats.buff_phydef)
         elseif spell.damage ~= nil and (spell.role == "STRIKE" or spell.role == "ATTACK" or spell.role == "AREA") then
             local spent  = spell.drain == true and member.max_mp or value(spell.mp, full)

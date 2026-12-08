@@ -354,6 +354,7 @@ return {
         local timers               = { names = { "보호", "무장" }, left = { ["보호"] = 60000, ["무장"] = 60000 } }
         local brain, bot, sent, at = world({}, timers, "always")
         local mend                 = bot("mend")
+        at.mend.y                  = at.lead.y + 2
         assert(online.ready(brain, mend) == true, "not ready")
         local done, why = online.run(brain, mend)
         assert(done == true and why == "REST", tostring(why))

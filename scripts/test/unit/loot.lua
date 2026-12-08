@@ -231,8 +231,9 @@ return {
     end },
     { "a healer that holds its place walks to a pile that holds as well when its price beats the time the walk costs the hunt", function()
         local crew, _, mend = trio()
+        mend.y              = 12
         bench.mob(crew, 7, 18, 3, { damage = 1 })
-        mend.piles = { pile(1, 11, 13, 200) }
+        mend.piles = { pile(1, 11, 12, 200) }
         bench.ready(crew)
         bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "no drop seen yet")
         earning(crew)
@@ -240,10 +241,10 @@ return {
         bench.equal(crew.toll, 0.2, "money and exp per ms")
         bench.equal(crew.orders.mend.pile ~= nil and crew.orders.mend.pile.oid or nil, 1, "ordered")
         bench.equal(legs.run(crew, mend, crew.orders.mend), 2, "a step for 200")
-        mend.piles = { pile(3, 11, 13, 40) }
+        mend.piles = { pile(3, 11, 12, 40) }
         bench.ready(crew)
         bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "not for 40")
-        mend.piles = { pile(4, 14, 13, 200) }
+        mend.piles = { pile(4, 14, 12, 200) }
         bench.ready(crew)
         bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "not four steps for 200")
     end },

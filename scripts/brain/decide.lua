@@ -280,6 +280,14 @@ function M.decide(brain, bot)
                     local ally = brain:ally(bot, other)
                     return ally ~= nil and ally.percent == 0
                 end,
+                mob      = function(x, y)
+                    for _, mob in ipairs(brain:mobs(bot) or {}) do
+                        if mob.x == x and mob.y == y then
+                            return true
+                        end
+                    end
+                    return false
+                end,
             })
             if follow.moved == true then
                 brain:direct(owner, moves)
@@ -437,14 +445,14 @@ function M.decide(brain, bot)
     if gate ~= nil then
         local fresh         = online.gates[owner] == nil
         online.gates[owner] = here
-        if node == "hunt/ready/muster" and spot ~= nil then
+        if (node == "hunt/ready/muster" or node == "hunt/ready/service") and spot ~= nil and spot.gap > spot.range then
             if trip.failed(owner, "muster") then
                 return hold("balked")
             elseif trip.issue(brain, bot, { issue = "muster", spot = spot }) then
                 return task("TRAVEL", "muster")
             end
             return hold("idle")
-        elseif node == "hunt/ready/wait" then
+        elseif node == "hunt/ready/wait" or node == "hunt/ready/service" then
             if trip.await(brain, bot, "gathered", "enter") then
                 return hold("gate")
             end

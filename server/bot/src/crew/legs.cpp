@@ -104,6 +104,9 @@ int legs::builtin_plan(lua_State* L)
     auto exposed = lua_tonumber(L, 11);
     auto land    = lua_isfunction(L, 13) != 0;
     auto most    = static_cast<int>(std::floor(brave / exposed));
+    if (lua_isinteger(L, 14) != 0)
+        most = std::min(most, static_cast<int>(lua_tointeger(L, 14)));
+
     auto cap     = pace * limit;
     auto fine    = cap * ground->most;
     auto whole   = lua_isinteger(L, 7) != 0;

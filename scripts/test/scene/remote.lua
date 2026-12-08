@@ -112,7 +112,7 @@ return {
         { "poet4.dead", "==", 0 },
     }),
     scene("lapped", 2, 180, 4, { scatter = { { 1144, 3 } }, exits = { { 2, 1 }, { 4, 28 } }, last = true }, {
-        { "kills", ">=", 3 },
+        { "spared", "==", 0 },
         { "warrior4.out", "==", 1 },
         { "poet4.out", "==", 1 },
         { "poet4b.out", "==", 1 },

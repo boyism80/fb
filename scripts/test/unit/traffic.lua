@@ -118,6 +118,7 @@ return {
             directed = function(name) return plans[name] end,
             where    = function(name) return at[name] end,
             fallen   = function() return false end,
+            mob      = function() return false end,
         }
         bench.equal(traffic.follow(plans.a, "a", 1, 1, query).kind, "wait", "b still stands on my next tile")
         local step = traffic.follow(plans.b, "b", 2, 1, query)
@@ -131,5 +132,31 @@ return {
         query.rooted = true
         plans.a.done = 1
         bench.equal(traffic.follow(plans.a, "a", 1, 1, query).kind, "cancel", "under cover with a step left")
+    end },
+    { "a mob that came onto my next tile after the plan calls the plan off, and one on a tile I already left does not", function()
+        local plans = {
+            a = { id = "p", map = 1, done = 1, members = { "a", "b" }, steps = { { x = 1, y = 1 }, { x = 2, y = 1 }, { x = 3, y = 1 } } },
+            b = { id = "p", map = 1, done = 1, members = { "a", "b" }, steps = { { x = 5, y = 5 }, { x = 5, y = 6 } } },
+        }
+        local at    = { a = { x = 1, y = 1 }, b = { x = 5, y = 5 } }
+        local mobs  = {}
+        local query = {
+            warp     = function() return false end,
+            directed = function(name) return plans[name] end,
+            where    = function(name) return at[name] end,
+            fallen   = function() return false end,
+            mob      = function(x, y) return mobs[x .. "," .. y] == true end,
+        }
+        local go    = traffic.follow(plans.a, "a", 1, 1, query)
+        bench.equal(go.kind == "step" and go.x == 2 and go.y == 1, true, "the way is free")
+        mobs["2,1"] = true
+        local stop = traffic.follow(plans.a, "a", 1, 1, query)
+        bench.equal(stop.kind == "cancel" and stop.why == "mob", true, "a mob on my next tile")
+        mobs = { ["1,1"] = true }
+        at.a = { x = 2, y = 1 }
+        at.b = { x = 5, y = 6 }
+        plans.b.done = 2
+        local on = traffic.follow(plans.a, "a", 2, 1, query)
+        bench.equal(on.kind == "step" and on.x == 3 and on.y == 1, true, "a mob behind me holds nothing")
     end },
 }

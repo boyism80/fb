@@ -276,6 +276,9 @@ function M.follow(plan, name, x, y, query)
     if finished == false and query.rooted then
         return { kind = "cancel", why = "rooted" }
     end
+    if finished == false and query.mob(steps[done + 1].x, steps[done + 1].y) then
+        return { kind = "cancel", why = "mob" }
+    end
     local aside = finished and last == #steps
     for _, other in ipairs(plan.members or {}) do
         local theirs = other ~= name and query.directed(other) or nil

@@ -53,6 +53,7 @@ function M.new(scene)
         order = {},
         queue = {},
         seen = {},
+        sighted = {},
         log = {},
         cost = {
             legs = { count = 0, total = 0, worst = 0 },
@@ -272,12 +273,19 @@ function Stage:cursed(mob)
     return false
 end
 
+local MARKED = {}
+for name, spell in pairs(magic.spells) do
+    if spell.mark ~= nil then
+        MARKED[name] = spell.mark.buff
+    end
+end
+
 function Stage:marks(mob)
     local marks = {}
-    for name, spell in pairs(magic.spells) do
-        local buff = spell.mark ~= nil and mob.buffs[spell.mark.buff] or nil
-        if buff ~= nil then
-            marks[name] = buff.expires
+    for name, buff in pairs(MARKED) do
+        local held = mob.buffs[buff]
+        if held ~= nil then
+            marks[name] = held.expires
         end
     end
     return marks
@@ -354,7 +362,10 @@ function Stage:observe()
         end
         picture = self.seen[1].picture
     end
-    local changed = false
+    local changed, hunting = false, false
+    for _, bot in pairs(self.bots) do
+        hunting = hunting or bot.out == nil
+    end
     for oid, seen in pairs(picture.mobs) do
         if tactics.reached(crew, seen.x, seen.y) == false then
             picture.mobs[oid] = nil
@@ -363,9 +374,10 @@ function Stage:observe()
     for oid, seen in pairs(picture.mobs) do
         local mob = crew.mobs[oid]
         if mob == nil then
-            mob            = { oid = oid, period = seen.speed, acted = seen.acted }
-            crew.mobs[oid] = mob
-            changed        = true
+            mob               = { oid = oid, period = seen.speed, acted = seen.acted }
+            crew.mobs[oid]    = mob
+            self.sighted[oid] = self.sighted[oid] or hunting
+            changed           = true
         end
         if mob.acted ~= seen.acted then
             local gap = seen.acted - mob.acted
@@ -698,9 +710,12 @@ function Stage:spread()
 end
 
 function Stage:report()
-    local report = { span = self.scene.span, kills = 0, mobs = 0, bots = {}, cost = {}, log = self.log }
-    for _ in pairs(self.world.mobs) do
+    local report = { span = self.scene.span, kills = 0, mobs = 0, spared = 0, bots = {}, cost = {}, log = self.log }
+    for oid in pairs(self.world.mobs) do
         report.mobs = report.mobs + 1
+        if self.sighted[oid] then
+            report.spared = report.spared + 1
+        end
     end
     for kind, cost in pairs(self.cost) do
         report.cost[kind] = { count = cost.count, mean = cost.count > 0 and cost.total / cost.count * 1000 or 0, worst = cost.worst * 1000 }

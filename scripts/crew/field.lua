@@ -26,15 +26,24 @@ function M.joins(field, x, y, direction)
 end
 
 function M.walk(field, x, y, direction)
-    local tx, ty, to = M.joins(field, x, y, direction)
-    if tx == nil or field.open[to] ~= true then
+    if x < 0 or y < 0 or x >= field.width or y >= field.height then
         return nil
     end
-    return tx, ty, to
+    local slot = (y * field.width + x) * 4 + direction
+    local to   = field.walks[slot]
+    if to == nil then
+        local tx, _, key  = M.joins(field, x, y, direction)
+        to                = tx ~= nil and field.open[key] == true and key or false
+        field.walks[slot] = to
+    end
+    if to == false then
+        return nil
+    end
+    return to % field.width, to // field.width, to
 end
 
 function M.new(grid)
-    local field = { width = grid.width, height = grid.height, open = {}, wall = {}, room = {}, faces = {}, exits = grid.exits or {}, hunting = grid.hunting ~= false }
+    local field = { width = grid.width, height = grid.height, open = {}, wall = {}, room = {}, faces = {}, walks = {}, exits = grid.exits or {}, hunting = grid.hunting ~= false }
     for i = 1, grid.width * grid.height do
         field.open[i - 1] = grid.blocked:byte(i) == 0
         field.wall[i - 1] = grid.collisions:byte(i)
@@ -172,9 +181,14 @@ local function axis(position, size, screen)
     return position - half - 1, position + half + 1
 end
 
+function M.screen(field, x, y)
+    local x0, x1 = axis(x, field.width, M.SCREEN.width)
+    local y0, y1 = axis(y, field.height, M.SCREEN.height)
+    return x0, x1, y0, y1
+end
+
 function M.sees(field, fx, fy, tx, ty)
-    local x0, x1 = axis(fx, field.width, M.SCREEN.width)
-    local y0, y1 = axis(fy, field.height, M.SCREEN.height)
+    local x0, x1, y0, y1 = M.screen(field, fx, fy)
     return tx >= x0 and tx <= x1 and ty >= y0 and ty <= y1
 end
 

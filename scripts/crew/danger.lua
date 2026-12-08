@@ -1,4 +1,5 @@
 local engine = require("crew.engine")
+local combat = require("crew.data.combat")
 
 local M = {}
 
@@ -13,8 +14,28 @@ function M.view(crew, name)
     return { native = native, count = count, period = period, width = map.width, crew = crew }
 end
 
+function M.margin(crew, me)
+    local order = crew.orders[me.name]
+    local blow  = order ~= nil and order.blow or 0
+    if blow <= 0 or (me.hp or 0) <= 0 then
+        return crew.margin
+    end
+    return crew.margin + crew.pace * blow * combat.behind * combat.critical.factor / me.hp
+end
+
 function M.holds(crew, view, me, x, y, from)
-    return engine.holds(view.native, crew.field.terrain, crew.taken, me, x, y, from, crew.pace, crew.margin, math.min(crew.horizon, 2 * math.ceil(view.period / crew.pace)))
+    local margin = M.margin(crew, me)
+    local order  = crew.orders[me.name]
+    local stood  = me.stood
+    local last   = math.max((me.swung or -math.huge) - crew.swing, (me.casting or -math.huge) - crew.beat)
+    local here   = me.x == x and me.y == y
+    local acted  = stood ~= nil and stood.x == x and stood.y == y and here and last >= stood.at
+    if margin > crew.margin and order ~= nil and order.role == "engage" and acted == false and (here or margin <= crew.margin + crew.pace) then
+        local act = math.max(from, math.min(me.swung or 0, me.casting or 0))
+        margin    = math.max(crew.margin, math.min(margin, M.at(view, x, y) - act - crew.margin))
+    end
+    return engine.holds(view.native, crew.field.terrain, crew.taken, me, x, y, from, crew.pace, math.floor(margin),
+        math.min(crew.horizon, 2 * math.ceil(view.period / crew.pace)))
 end
 
 function M.at(view, x, y)

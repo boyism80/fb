@@ -522,7 +522,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
             crew.members[entry.name].away      = nil
             crew.members[entry.name].elsewhere = nil
             crew.members[entry.name].out       = nil
-            crew.heard[entry.name]             = { urge = profile.urge == true, firing = profile.firing == true }
+            crew.heard[entry.name]             = { urge = profile.urge == true, firing = profile.firing == true, herding = profile.herding == true }
             crew.members[entry.name].boxed     = profile.boxed == true
             if entry.name == crew.chief then
                 crew.ordered = profile.go == true
@@ -620,6 +620,7 @@ function M.look(brain, bot, crew)
     end)
     me.hp, me.max_hp = seen.hp, seen.max_hp
     me.mp, me.max_mp = seen.mp, seen.max_mp
+    me.int           = seen.int or 0
     me.dead          = seen.ghost == true
     me.phydef        = seen.phydef or 0
     local swing      = ((require("crew.post").posted[me.name] or {}).self or {}).swing
@@ -836,7 +837,8 @@ local function announce(brain, bot, crew, me, seen, now)
         boxed = me.boxed == true,
         hexes = M.hexes[me.name],
         dealt = dealt,
-        firing = crew.lead == me.name and crew.blast ~= nil and crew.blast.fire == true,
+        firing = crew.blaster == me.name and crew.blast ~= nil and crew.blast.fire == true,
+        herding = crew.blaster == me.name and crew.blast ~= nil,
         urge = crew.lead == me.name and crew.urge == true,
         go = crew.go == true,
         leaving = parting(crew, me.name, now)
@@ -1145,6 +1147,22 @@ local function act(brain, bot, crew, me, action)
             local spell = magic.spells[action.spell]
             local prey  = action.oid ~= nil and crew.mobs[action.oid] or nil
             brain:cast(bot, slot)
+            local reach = spell ~= nil and spell.role == "DEBUFF" and (spell.sight == true and combat.sight or spell.box) or nil
+            for oid, mob in pairs(reach ~= nil and crew.mobs or {}) do
+                if math.abs(mob.x - me.x) <= reach.x and math.abs(mob.y - me.y) <= reach.y then
+                    local ends = crew.now + (spell.buff_time or 0) * 1000
+                    local mine = M.hexes[me.name] or {}
+                    local key  = tostring(oid)
+                    if spell.stats ~= nil then
+                        M.cursed[oid] = ends
+                    end
+                    M.marks[oid]               = M.marks[oid] or {}
+                    M.marks[oid][action.spell] = ends
+                    mine[key]                  = mine[key] or {}
+                    mine[key][action.spell]    = ends
+                    M.hexes[me.name]           = mine
+                end
+            end
             if prey ~= nil and spell ~= nil and spell.mark ~= nil then
                 local mine                      = M.hexes[me.name] or {}
                 local key                       = tostring(prey.oid)
@@ -1188,7 +1206,8 @@ local function publish(brain, bot, crew, me, seen, now)
     last.urge                  = crew.lead == me.name and crew.urge == true
     last.go                    = crew.go == true
     last.looted                = me.looted
-    last.firing                = crew.lead == me.name and crew.blast ~= nil and crew.blast.fire == true
+    last.firing                = crew.blaster == me.name and crew.blast ~= nil and crew.blast.fire == true
+    last.herding               = crew.blaster == me.name and crew.blast ~= nil
     last.leaving               = parting(crew, me.name, now)
     brain:post(bot, last)
 end
@@ -1384,6 +1403,14 @@ function M.run(brain, bot)
                     fallen   = function(other)
                         local member = crew.members[other]
                         return member ~= nil and member.dead == true
+                    end,
+                    mob      = function(x, y)
+                        for _, mob in pairs(crew.mobs) do
+                            if mob.x == x and mob.y == y then
+                                return true
+                            end
+                        end
+                        return false
                     end,
                 })
                 if follow.moved == true then

@@ -25,6 +25,7 @@ return {
         ["공력증강"] = { role = "CHARGE", type = "NORMAL", mp = 30, hp_cost = 0.4, hp_floor = 100, chance = 0.5, chance_int = 0.00196078431372549 },
         ["구름의기원"] = { role = "HEAL", type = "TARGET", mp = 120, hp = 500, self = false, group = false },
         ["구름의희원"] = { role = "HEAL", type = "TARGET", mp = 480, hp = 500, self = false, group = false },
+        ["귀염추혼소"] = { role = "DEBUFF", type = "NORMAL", mp = 600, buff_time = 425, delay = 30, sight = true, stats = { buff_phydef = 50 }, paralysis = false, blind = false },
         ["귀환"] = { role = "TRAVEL", type = "NORMAL", mp = 30 },
         ["극진뢰격참주"] = { role = "ATTACK", type = "TARGET", mp = 360, damage = 3580 },
         ["극진뢰격참주'첨"] = { role = "AREA", type = "NORMAL", mp = 470, damage = 3560 },
@@ -49,7 +50,7 @@ return {
         ["금강불체"] = { role = "BUFF", type = "NORMAL", mp = 600, self = true, others = false, buff_time = 12, chance = 0.3, trigger = "EMERGENCY" },
         ["금강퇴"] = { role = "ATTACK", type = "NORMAL", mp = 0, damage = 120, front = true, hp_spend = 120 },
         ["금수"] = { role = "DISGUISE", type = "INPUT", mp = 30 },
-        ["노도성황"] = { role = "DEBUFF", type = "TARGET", mp = 30, buff_time = 30, delay = 255, dot = 0.05, paralysis = false, blind = false },
+        ["노도성황"] = { role = "DEBUFF", type = "TARGET", mp = 30, buff_time = 30, delay = 255, dot = 0.02, paralysis = false, blind = false },
         ["노획"] = { role = "LOOT", type = "NORMAL", mp = 30 },
         ["누리의기원"] = { role = "HEAL", type = "NORMAL", mp = 30, hp = 50, self = true, group = false },
         ["누리의빛"] = { role = "INSPECT", type = "NORMAL", mp = 30 },
@@ -78,6 +79,7 @@ return {
         ["뢰격참주'첨"] = { role = "AREA", type = "NORMAL", mp = 330, damage = 720 },
         ["뢰진주"] = { role = "ATTACK", type = "TARGET", mp = 120, damage = 320 },
         ["뢰진주'첨"] = { role = "AREA", type = "NORMAL", mp = 180, damage = 300 },
+        ["만파지독"] = { role = "DEBUFF", type = "NORMAL", mp = 600, buff_time = 7, delay = 60, box = { x = 8, y = 7 }, paralysis = true, blind = false, resists = { "PARALYSIS" } },
         ["마비"] = { role = "DEBUFF", type = "TARGET", mp = 80, buff_time = 20, paralysis = true, blind = false, resists = { "PARALYSIS" } },
         ["망각"] = { role = "ESCAPE", type = "TARGET", mp = 60 },
         ["맹수"] = { role = "DISGUISE", type = "INPUT", mp = 30 },
@@ -235,6 +237,12 @@ return {
         ["삼성선풍각"] = { role = "AREA", type = "TARGET", mp = 780, damage = 796, delay = 3 },
         ["사성선풍각"] = { role = "AREA", type = "TARGET", mp = 1050, damage = 1064, delay = 2 },
         ["오성선풍각"] = { role = "AREA", type = "TARGET", mp = 1500, damage = 1380, delay = 1 },
+        ["성려멸주"] = {
+            role = "ATTACK",
+            type = "TARGET",
+            damage = function(me) return me.max_mp // 10 + (me.int or 0) * 200 end,
+            mp = function(me) return me.max_mp // 5 end
+        },
         ["성황령"] = { role = "TRAVEL", type = "INPUT", mp = 0 },
         ["소혼강신"] = { role = "SUMMON", type = "INPUT", mp = 30 },
         ["소환"] = { role = "CALL", type = "INPUT", mp = 30 },
@@ -333,6 +341,14 @@ return {
         },
         ["출두"] = { role = "GOTO", type = "INPUT", mp = 30 },
         ["측면공격"] = { role = "BUFF", type = "NORMAL", mp = 90, self = true, others = false, buff_time = 625 },
+        ["탈명사식'지"] = {
+            role = "ATTACK",
+            type = "TARGET",
+            damage_mp = 1.5,
+            delay = 120,
+            damage = function(me) return math.floor(me.mp * 1.5) end,
+            mp = function(me) return me.mp // 2 end
+        },
         ["태양의기원"] = { role = "HEAL", type = "TARGET", mp = 240, hp = 1000, self = false, group = false },
         ["태양의희원"] = { role = "HEAL", type = "TARGET", mp = 960, hp = 1000, self = false, group = false },
         ["퇴마주"] = { role = "CURE", type = "TARGET", mp = 30 },
@@ -404,7 +420,7 @@ return {
                 return (7) - (({ ["용랑제삼봉"] = 1, ["용랑제사봉"] = 1, ["용랑제오봉"] = 2, ["용랑제육봉"] = 2, ["용랑제칠봉"] = 3, ["용랑제팔봉"] = 3, ["용랑제구봉"] = 4 })[me.weapon] or 0)
             end
         },
-        ["혼돈"] = { role = "NONE", type = "TARGET", mp = 0 },
+        ["혼돈"] = { role = "DEBUFF", type = "TARGET", mp = 100, buff_time = 2, chance = 0.4, confuse = true, paralysis = false, blind = false },
         ["혼마술"] = { role = "DEBUFF", type = "TARGET", mp = 40, buff_time = 425, stats = { buff_phydef = 50 }, paralysis = false, blind = false },
         ["혈겁만파"] = {
             role = "AREA",

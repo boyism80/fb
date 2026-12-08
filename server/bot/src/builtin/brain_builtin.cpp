@@ -411,6 +411,9 @@ int builtin::brain::builtin_observe(lua_State* L)
     lua->pushstring("max_mp");
     lua->pushinteger(bot->base_mp());
     lua->settable(-3);
+    lua->pushstring("int");
+    lua->pushinteger(bot->intelligence());
+    lua->settable(-3);
     lua->pushstring("money");
     lua->pushinteger(bot->money());
     lua->settable(-3);
