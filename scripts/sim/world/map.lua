@@ -79,9 +79,12 @@ function Map:leave(object)
 end
 
 function Map:shift(object, x, y)
+    local placed = self.objects[object] ~= nil
     self:leave(object)
     object.x, object.y = x, y
-    self:enter(object)
+    if placed then
+        self:enter(object)
+    end
 end
 
 function Map:at(x, y, kind)
