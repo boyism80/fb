@@ -335,8 +335,9 @@ end
 function M.bear(crew, member, damage)
     local phydef = member.phydef or 0
     local derate = 1000
+    local ahead  = crew.now + crew.pace * crew.horizon
     for spell, boon in pairs(crew.boons) do
-        if (member.buffs[spell] or 0) > crew.now then
+        if (member.buffs[spell] or 0) > ahead then
             phydef = phydef + boon.phydef
             derate = derate + boon.derate
         end
@@ -443,6 +444,9 @@ function M.relief(crew, member)
                     at = math.huge
                 elseif charge ~= nil then
                     at = at + beat / charge.chance
+                    if healer.bottled == nil and healer.mp < plan.charge.mp then
+                        at = at + beat
+                    end
                 end
             end
             local hp = plan.steady.hp * M.share(crew, healer, plan)

@@ -60,6 +60,13 @@ return {
         local flows = tactics.relief(crew, lead)
         bench.equal(#flows, 2, "both healers")
         bench.equal(math.floor(flows[1].hp + 0.5), math.floor(full + 0.5), "a free healer gives its cut heal")
+        mend.mp, more.mp = plan.steady.mp, plan.steady.mp
+        local charged    = tactics.relief(crew, lead)
+        mend.mp, more.mp = plan.charge.mp - 1, plan.charge.mp - 1
+        local drunk      = tactics.relief(crew, lead)
+        bench.equal(math.floor(math.min(drunk[1].at, drunk[2].at) - math.min(charged[1].at, charged[2].at) + 0.5), math.floor(crew.beat + 0.5),
+            "one that must drink before the charge, a beat later still")
+        mend.mp, more.mp = mend.max_mp, more.max_mp
         bench.mob(crew, 1, 10, 12, { damage = 100 })
         bench.mob(crew, 2, 11, 13, { damage = 100 })
         bench.ready(crew)

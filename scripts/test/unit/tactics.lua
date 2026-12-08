@@ -22,6 +22,23 @@ local function warded(crew)
 end
 
 return {
+    { "a ward about to run out does not soften the blow a member counts on", function()
+        local crew, lead = trio()
+        bench.mob(crew, 1, 11, 10)
+        bench.ready(crew)
+        local bare = crew.orders.lead.blow
+        warded(crew)
+        bench.ready(crew)
+        local soft = crew.orders.lead.blow
+        assert(soft < bare, "the wards soften the blow")
+        for _, order in pairs(crew.orders) do
+            for _, boon in ipairs(order.boons or {}) do
+                lead.buffs[boon.spell] = crew.now + crew.pace * crew.horizon
+            end
+        end
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.blow, bare, "wards that end within the window")
+    end },
     { "a member boxed by walls on two sides is struck by the two mobs beside it, not by the ones still coming", function()
         local function boxed(walls, coming)
             local crew = bench.crew(21, 21, walls)
