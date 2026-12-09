@@ -42,13 +42,7 @@ const fb::model::spell& spell::model() const
 
 void spell::delay(uint16_t value)
 {
-    auto before = this->delay();
     this->_next = this->server.now() + std::chrono::seconds(value);
-    if (value > 0 || before > 0)
-    {
-        auto& owner = const_cast<life&>(this->owner);
-        owner.listener.on_spell_delay(owner, *this, value);
-    }
 }
 
 uint16_t spell::delay() const
@@ -232,14 +226,11 @@ bool spells::remove(uint8_t index)
     if (owner == nullptr)
         return false;
 
-    auto removed = this->at(index);
     auto success = super::remove(index);
 
     if (success)
     {
         owner->listener.on_spell_remove(*owner, index);
-        if (removed != nullptr && removed->delay() > 0)
-            owner->listener.on_spell_delay(*owner, *removed, 0);
 
         // Log spell remove event (only for characters)
         if (owner->is(OBJECT_TYPE::CHARACTER))
@@ -370,8 +361,7 @@ bool buffs::renew(uint32_t id, uint32_t seconds)
 
 bool buffs::contains(uint32_t id) const
 {
-    auto buff = this->find(id);
-    return buff != nullptr && buff->remaining() > 0ms;
+    return this->find(id) != nullptr;
 }
 
 bool buffs::contains(const fb::model::spell& model) const
@@ -407,14 +397,8 @@ bool buffs::push_back(const std::shared_ptr<buff>& buff)
 
 async::task<std::shared_ptr<buff>> buffs::push_back(const fb::model::spell& model, uint32_t seconds, const std::shared_ptr<fb::game::object>& caster)
 {
-    // An expired buff the timer has not removed yet still holds its on_buff effects,
-    // so it is renewed instead of being replaced.
-    auto existing = this->find(model.id);
-    if (existing != nullptr)
-    {
-        this->renew(model.id, seconds);
-        co_return existing;
-    }
+    if (this->contains(model.id))
+        co_return nullptr;
 
     auto& server  = this->_owner.server;
     auto  created = server.make<buff>(model, this->_owner.weak_from_this_as<fb::game::object>(), caster, seconds);
@@ -437,10 +421,11 @@ async::task<std::shared_ptr<buff>> buffs::push_back(const fb::model::spell& mode
 async::task<bool> buffs::remove(uint32_t id)
 {
     auto buff = this->find(id);
-    if (buff == nullptr)
+    if (buff == nullptr || buff->_leaving)
         co_return false;
 
-    auto& model = buff->model();
+    buff->_leaving = true;
+    auto& model    = buff->model();
 
     // Notify client before the script runs. on_unbuff may warp the owner
     // (e.g. spell 72), which changes the active thread and would make
@@ -453,19 +438,29 @@ async::task<bool> buffs::remove(uint32_t id)
         ch.message(std::format(_TEXT(MESSAGE_SPELL_UNBUFF), model.name));
     }
 
-    this->erase(id);
-
-    auto path = std::format("scripts/spell/{}.lua", model.id);
-    auto func = "on_unbuff";
-    auto lua  = this->_owner.server.lua.open(path, func);
+    auto path  = std::format("scripts/spell/{}.lua", model.id);
+    auto func  = "on_unbuff";
+    auto lua   = this->_owner.server.lua.open(path, func);
+    auto error = std::exception_ptr{};
     if (lua)
     {
         lua->pushobject(this->_owner);
         lua->pushobject(model);
-        std::ignore = co_await fb::lua::call(std::move(lua), this->_owner.weak_from_this_as<fb::game::object>(), 2);
+        try
+        {
+            std::ignore = co_await fb::lua::call(std::move(lua), this->_owner.weak_from_this_as<fb::game::object>(), 2);
+        }
+        catch (...)
+        {
+            error = std::current_exception();
+        }
     }
 
+    this->erase(id);
     co_await this->_owner.server.destroy(*buff);
+    if (error)
+        std::rethrow_exception(error);
+
     co_return true;
 }
 

@@ -1530,11 +1530,11 @@ local CASES = {
             if caster:has_buff("기문방술") ~= true then
                 return false
             end
-            if caster:state() == "CLOACK" then
+            if caster:state() == "HALF_CLOACK" then
                 return true
             end
             local shown = caster:request(resp.show, nil, function(pkt)
-                return pkt.oid == caster:oid() and pkt.state == "CLOACK"
+                return pkt.oid == caster:oid() and pkt.state == "HALF_CLOACK"
             end, 3000)
             return shown ~= false and shown ~= nil
         end,

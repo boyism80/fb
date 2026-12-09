@@ -74,9 +74,8 @@ public:
 
 struct spells::listener_t
 {
-    virtual void on_spell_update(life& me, uint8_t index)                     = 0;
-    virtual void on_spell_remove(life& me, uint8_t index)                     = 0;
-    virtual void on_spell_delay(life& me, const spell& spell, uint32_t delay) = 0;
+    virtual void on_spell_update(life& me, uint8_t index) = 0;
+    virtual void on_spell_remove(life& me, uint8_t index) = 0;
 };
 
 class buff : public ::fb::lua::luable
@@ -89,6 +88,7 @@ public:
 private:
     fb::model::timespan _duration;
     uint32_t            _model_id = 0;
+    bool                _leaving  = false;
 
 public:
     const fb::game::server&               server;

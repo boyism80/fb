@@ -64,7 +64,7 @@ local CASES = {
             local mp = caster:mp()
             local pos = caster:position()
             state.expected_hp = hp - math.floor(hp / 2)
-            state.expected_mp = mp - 180
+            state.expected_mp = mp
             state.expected_position = { pos[1], pos[2] + 5 }
         end,
         condition = function(packet, caster, _, state)
@@ -91,7 +91,7 @@ local CASES = {
             local hp = caster:hp()
             local mp = caster:mp()
             state.expected_hp = hp - math.floor(hp * 2 / 3)
-            state.expected_mp = mp - 140
+            state.expected_mp = mp - 350
         end,
         condition = function(packet, _, _, state)
             if packet.ch_hp ~= state.expected_hp then return nil end
@@ -115,7 +115,7 @@ local CASES = {
             local mp = caster:mp()
             local pos = caster:position()
             state.expected_hp = hp - math.floor(hp * 2 / 3)
-            state.expected_mp = mp - 140
+            state.expected_mp = mp - 350
             state.expected_position = { pos[1], pos[2] + 3 }
         end,
         condition = function(packet, caster, _, state)

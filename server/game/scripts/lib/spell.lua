@@ -581,7 +581,7 @@ function M.debuff_cast(me, you, spell, opts)
     end
 
     if M.curse_guarded(target, spell:name()) then
-        me:message('저주로 부터 보호되어 있습니다.')
+        me:message('저주로부터 보호되어 있습니다.')
         return nil
     end
 
@@ -590,12 +590,6 @@ function M.debuff_cast(me, you, spell, opts)
         me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
     end
 
-    if effect ~= nil then
-        target:effect(effect)
-    end
-    if sound ~= nil then
-        target:sound(sound)
-    end
     if not reflected and me ~= target and target:is(OBJECT_TYPE.CHARACTER) then
         if me:is(OBJECT_TYPE.CHARACTER) then
             target:message(string.format('%s님이 %s 걸었습니다.', me:name(), name_with(spell:name())))
@@ -621,6 +615,12 @@ function M.debuff_cast(me, you, spell, opts)
 
     if not execute_mob_spell_hit(me, target, spell) then
         return nil
+    end
+    if effect ~= nil then
+        target:effect(effect)
+    end
+    if sound ~= nil then
+        target:sound(sound)
     end
     return target
 end
@@ -693,33 +693,30 @@ function M.area_debuff_cast(me, spell, opts)
     local spell_name = spell:name()
     for _, you in ipairs(targets) do
         if M.try_spell_reflect(me, you) then
-            if opts.effect ~= nil then
-                me:effect(opts.effect)
-            end
             if not reflected_me
                 and not me:isbuff(table.unpack(relative))
                 and not M.curse_guarded(me, spell_name)
                 and not M.resisted(me, RESIST.SPELL)
                 and not resisted_extra(me)
                 and execute_mob_spell_hit(me, me, spell) then
+                if opts.effect ~= nil then
+                    me:effect(opts.effect)
+                end
                 table.insert(hits, me)
                 reflected_me = true
             end
         elseif M.curse_guarded(you, spell_name) then
-            if opts.effect ~= nil then
-                you:effect(opts.effect)
-            end
-            me:message('저주로 부터 보호되어 있습니다.')
+            me:message('저주로부터 보호되어 있습니다.')
         else
-            if opts.effect ~= nil then
-                you:effect(opts.effect)
-            end
             if you:is(OBJECT_TYPE.CHARACTER) and me:is(OBJECT_TYPE.CHARACTER) then
                 you:message(string.format('%s님이 %s 걸었습니다.', me:name(), name_with(spell:name())))
             end
             if not M.resisted(you, RESIST.SPELL)
                 and not resisted_extra(you)
                 and execute_mob_spell_hit(me, you, spell) then
+                if opts.effect ~= nil then
+                    you:effect(opts.effect)
+                end
                 table.insert(hits, you)
             end
         end
@@ -892,6 +889,7 @@ function M.damage(me, you, spell, opts)
         return false
     end
     me:mp_down(mp)
+    me:message(string.format("%s 외웠습니다.", name_with(spell:name())))
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
 
     local hit = false
@@ -928,6 +926,7 @@ function M.damage_near(me, spell, opts)
         return false
     end
     me:mp_down(mp)
+    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
     me:sound(sound)
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
     local skill_rate = me:skill_damage_rate() / 1000.0
@@ -975,6 +974,7 @@ function M.damage_near_target(me, you, spell, opts)
         return false
     end
     me:mp_down(mp)
+    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
     me:sound(sound)
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
     local skill_rate = me:skill_damage_rate() / 1000.0
@@ -1022,6 +1022,7 @@ function M.damage_area(me, you, spell, opts)
         return false
     end
     me:mp_down(mp, false)
+    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
 
     if type(you) == 'userdata' then
         you = { you }

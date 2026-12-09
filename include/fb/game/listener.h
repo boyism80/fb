@@ -165,7 +165,6 @@ public:
     void                            on_collection_list(character& ch) override final;
     void                            on_collection_flag(character& ch, uint8_t group_id, uint8_t slot, bool onoff) override final;
     void                            on_collection_dialog(character& ch, uint8_t group_id) override final;
-    void                            on_spell_delay(life& me, const spell& spell, uint32_t delay) override final;
 };
 
 } // namespace fb::game

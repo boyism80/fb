@@ -34,7 +34,7 @@ local CASES = {
             local hp = caster:hp()
             local mp = caster:mp()
             state.expected_hp = hp - (hp - 10)
-            state.expected_mp = mp - 10
+            state.expected_mp = mp - 350
         end,
         condition = function(packet, _, _, state)
             if packet.ch_hp ~= state.expected_hp then return nil end

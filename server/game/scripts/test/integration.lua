@@ -447,6 +447,48 @@ return {
         report(me, ok, step)
     end,
 
+    verify_debuff_resist = function(me, step, oid, value)
+        local mob = find_mob(me, oid)
+        local sp  = name2spell('마비')
+        if mob == nil or sp == nil then
+            return report(me, false, step, 'mob or spell not found')
+        end
+
+        mob:buff_resist(RESIST.SPELL, tonumber(value) or 0.0)
+        me:mp(me:maxmp())
+        local target = spell.debuff_cast(me, mob, sp, { mp = 1, sound = 70, effect = 1 })
+        local resisted = (tonumber(value) or 0) >= 1.0
+        if (target == nil) ~= resisted then
+            return report(me, false, step, resisted and 'not resisted' or 'resisted unexpectedly')
+        end
+
+        report(me, true, step)
+    end,
+
+    verify_buff_refused = function(me, step)
+        local x, y   = me:position()
+        local target = me:spawn_mob('다람쥐', x, y, false)
+        if target == nil then
+            return report(me, false, step, 'spawn failed')
+        end
+
+        local first  = target:buff('마비', 20, me)
+        local second = target:buff('마비', 5, me)
+        local left   = 0
+        for _, buff in pairs(target:buffs()) do
+            if buff:model():name() == '마비' then
+                left = buff:time()
+            end
+        end
+        target:destroy()
+
+        if first ~= nil and second == nil and left > 5 then
+            report(me, true, step)
+        else
+            report(me, false, step, string.format('first=%s second=%s left=%s', tostring(first ~= nil), tostring(second ~= nil), tostring(left)))
+        end
+    end,
+
     verify_clamp = function(me, step)
         local x, y   = me:position()
         local target = me:spawn_mob('다람쥐', x, y, false)
@@ -1608,6 +1650,8 @@ return {
     concast_after_death = function(me, step, order)
         me:unbuff('노도성황')
         me:unbuff('운기')
+        local base = me:base_hp()
+        me:base_hp(1000)
         if order == 'kill_first' then
             me:buff('노도성황', 30)
             me:buff('운기', 11)
@@ -1624,6 +1668,7 @@ return {
         me:unbuff('노도성황')
         me:unbuff('운기')
         me:state(STATE.NORMAL)
+        me:base_hp(base)
         me:hp(me:maxhp())
         me:mp(me:maxmp())
         report(me, ghost, step, string.format('mp=%d', mp))

@@ -37,5 +37,13 @@ test_suite {
             end
             return true
         end,
+        function(ctx)
+            local bot      = ctx:bot(0)
+            local ok, text = script_step.run_script(bot, "test/integration", "verify_buff_refused", "buff_refused")
+            if ok ~= true then
+                return fail(string.format("a buff laid twice was not refused (%s)", tostring(text)))
+            end
+            return true
+        end,
     },
 }

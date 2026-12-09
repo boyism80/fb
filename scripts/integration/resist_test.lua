@@ -196,5 +196,37 @@ test_suite {
             progress(bot, "SCENARIO G PASSED")
             return true
         end,
+
+        function(ctx)
+            local bot  = ctx:bot(0)
+            local mind = brain.new()
+            progress(bot, "SCENARIO H: a resisted debuff shows no effect")
+
+            for _, case in ipairs({ { value = "1.0", shown = false }, { value = "0.0", shown = true } }) do
+                local mob = spawn_target(ctx, bot)
+                if mob == nil then return false end
+
+                if run(bot, "verify_debuff_resist", "debuff_" .. case.value, mob.oid, case.value) == false then
+                    progress(bot, "FAILED: debuff resist " .. case.value)
+                    return false
+                end
+                bot:sleep(500)
+
+                local shown = nil
+                for _, sight in ipairs(mind:prey(bot)) do
+                    if sight.oid == mob.oid then
+                        shown = (sight.effects or {})[1] ~= nil
+                    end
+                end
+                if shown ~= case.shown then
+                    progress(bot, string.format("FAILED: effect shown=%s at resist %s", tostring(shown), case.value))
+                    return false
+                end
+                run(bot, "cleanup", "mid_H_" .. case.value)
+            end
+
+            progress(bot, "SCENARIO H PASSED")
+            return true
+        end,
     },
 }
