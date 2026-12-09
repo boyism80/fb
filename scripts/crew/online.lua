@@ -38,12 +38,14 @@ M.lapped   = {}
 M.passes   = {}
 M.kept     = {}
 M.gates    = {}
-M.cursed   = {}
-M.hexes    = {}
-M.marks    = {}
+M.hexed    = {}
 M.stuck    = {}
 M.memory   = {}
 M.cooling  = {}
+M.delays   = {}
+M.cadence  = {}
+M.weapons  = {}
+M.last     = {}
 M.hauls    = {}
 M.stale    = {}
 M.unraised = {}
@@ -144,30 +146,26 @@ end
 
 local function wear(member, now, buffs, left, base)
     member.buffs = {}
-    local timed  = {}
     for _, name in ipairs(buffs or {}) do
-        timed[name] = (left or {})[name] or 3600000
-    end
-    for name, ms in pairs(left or {}) do
-        timed[name] = ms
-    end
-    local worn = {}
-    for _, name in ipairs(buffs or {}) do
-        worn[name] = true
-    end
-    for name, ms in pairs(timed) do
+        local ends  = base + ((left or {})[name] or 3600000)
         local spell = magic.spells[name]
-        if member.spells[name] ~= nil and spell ~= nil and spell.delay ~= nil then
-            if worn[name] and spell.buff_time ~= nil then
-                member.buffs[name] = base + ms
-                member.ready[name] = base + ms + (spell.delay - spell.buff_time) * 1000
-            else
-                member.ready[name] = math.max(member.ready[name] or 0, base + ms)
-            end
-        elseif base + ms > now then
-            member.buffs[name] = base + ms
+        if member.spells[name] ~= nil and spell ~= nil and type(spell.delay) == "number" and spell.buff_time ~= nil then
+            member.buffs[name] = ends
+            member.ready[name] = ends + (spell.delay - spell.buff_time) * 1000
+        elseif ends > now then
+            member.buffs[name] = ends
         end
     end
+end
+
+local function waits(me, now)
+    local result = {}
+    for spell, at in pairs(me.ready) do
+        if at > now then
+            result[spell] = at - now
+        end
+    end
+    return result
 end
 
 local function drift(member, ally, now, patience, me)
@@ -190,6 +188,34 @@ local function drift(member, ally, now, patience, me)
     end
 end
 
+local function record(oid)
+    local kept   = M.hexed[oid] or { casts = {}, marks = {}, since = {}, by = {} }
+    M.hexed[oid] = kept
+    return kept
+end
+
+local function hexes(crew, me)
+    local posted = {}
+    for oid in pairs(crew.mobs) do
+        local kept = M.hexed[oid] or { casts = {}, marks = {}, since = {}, by = {} }
+        local mine = nil
+        for name, cast in pairs(kept.casts) do
+            if cast.by == me.name then
+                mine       = mine or {}
+                mine[name] = { at = cast.at }
+            end
+        end
+        for name, ends in pairs(kept.marks) do
+            if kept.by[name] == me.name then
+                mine       = mine or {}
+                mine[name] = { at = kept.since[name], ends = ends }
+            end
+        end
+        posted[tostring(oid)] = mine
+    end
+    return posted
+end
+
 local function mate(crew, entry, now, map)
     local profile                = entry.profile
     local member                 = state.member(crew, entry.name)
@@ -197,9 +223,10 @@ local function mate(crew, entry, now, map)
     member.max_hp, member.max_mp = own.max_hp or 0, own.max_mp or 0
     member.hp, member.mp         = own.hp or 0, own.mp or 0
     member.phydef                = own.phydef or 0
-    if member.swing == nil and own.swing ~= nil then
+    if (member.swing == nil and own.swing ~= nil) or member.armor ~= own.armor then
         crew.assigned = false
     end
+    member.armor       = own.armor
     member.swing       = own.swing or member.swing
     member.dead        = own.ghost == true
     member.stock       = member.stock or {}
@@ -220,6 +247,9 @@ local function mate(crew, entry, now, map)
     member.fetching = type(profile.fetching) == "table" and profile.fetching or nil
     member.want     = type(profile.want) == "number" and profile.want or nil
     wear(member, now, profile.buffs, profile.buff_left, profile.now or now)
+    for spell, left in pairs(type(profile.waits) == "table" and profile.waits or {}) do
+        member.ready[spell] = (profile.now or now) + left
+    end
 end
 
 local function links(brain)
@@ -459,7 +489,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
     me.piles = loot.remember(memory.piles, found, me.x, me.y, now)
     me.lost = nil
     if death ~= nil and me.dead == false and (death.left or 0) > 0 then
-        me.lost = { map = death.map, x = death.x, y = death.y }
+        me.lost = { map = death.map, x = death.x, y = death.y, fell = death.fell }
     end
     me.corpse = me.lost ~= nil and me.lost.map == map and me.lost or nil
     if fallen ~= nil and me.corpse ~= nil then
@@ -542,31 +572,34 @@ local function muster(brain, bot, crew, me, seen, map, now)
             end
             for key, spells in pairs(type(profile.hexes) == "table" and profile.hexes or {}) do
                 local oid = tonumber(key)
-                for spell, ends in pairs(oid ~= nil and type(spells) == "table" and spells or {}) do
-                    local known = magic.spells[spell]
-                    if known ~= nil and known.stats ~= nil and ends > (M.cursed[oid] or 0) then
-                        M.cursed[oid] = ends
-                    end
-                    M.marks[oid] = M.marks[oid] or {}
-                    if ends > (M.marks[oid][spell] or 0) then
-                        M.marks[oid][spell] = ends
+                local mob = oid ~= nil and crew.mobs[oid] or nil
+                for name, hex in pairs(mob ~= nil and type(spells) == "table" and spells or {}) do
+                    local kept = record(oid)
+                    if type(hex) == "table" and type(hex.at) == "number" and hex.ends == nil then
+                        if hex.at + crew.beat * 2 > now and (kept.since[name] or 0) < hex.at and (kept.casts[name] == nil or kept.casts[name].at < hex.at) then
+                            kept.casts[name] = { by = entry.name, at = hex.at }
+                        end
+                    elseif type(hex) == "table" and type(hex.at) == "number" and type(hex.ends) == "number" and hex.ends > (kept.marks[name] or 0) then
+                        kept.marks[name], kept.since[name], kept.by[name] = hex.ends, hex.at, entry.name
                     end
                 end
             end
             present[entry.name] = true
             beside[entry.name]  = now
         elseif entry.name ~= me.name and inside[entry.map] == true and type(profile) == "table" and type(profile.self) == "table" and
-            profile.self.ghost ~= true and (profile.task == "CREW" or entry.map == crew.beyond) then
+            profile.self.ghost ~= true and (profile.task == nil or profile.task == "CREW" or entry.map == crew.beyond) then
             changed = changed or crew.members[entry.name] == nil
             mate(crew, entry, now, map)
             crew.members[entry.name].claim     = nil
             crew.members[entry.name].elsewhere = entry.map
             present[entry.name]                = true
             beside[entry.name]                 = now
-        elseif entry.name ~= me.name and type(profile) == "table" and type(profile.self) == "table" and profile.self.ghost == true then
+        elseif entry.name ~= me.name and type(profile) == "table" and type(profile.self) == "table" and
+            (profile.self.ghost == true or (type(profile.corpse) == "table" and profile.corpse.map == map)) then
             changed = changed or crew.members[entry.name] == nil
             mate(crew, entry, now, map)
             crew.members[entry.name].claim = nil
+            crew.members[entry.name].dead  = true
             crew.members[entry.name].away  = true
             present[entry.name]            = true
         end
@@ -611,9 +644,30 @@ function M.look(brain, bot, crew)
     pcall(function()
         local stride = (M.strides or {})[me.name]
         if stride ~= nil and stride.tx ~= nil and (me.x ~= stride.tx or me.y ~= stride.ty) then
+            local holder = "none"
+            for _, mob in ipairs(brain:mobs(bot) or {}) do
+                if mob.x == stride.tx and mob.y == stride.ty then
+                    holder = "mob"
+                end
+            end
+            for name, member in pairs(crew.members) do
+                if name ~= me.name and member.x == stride.tx and member.y == stride.ty then
+                    holder = "mate"
+                end
+            end
+            if holder == "none" then
+                for _, other in ipairs(brain:occupied(bot) or {}) do
+                    if other.x == stride.tx and other.y == stride.ty then
+                        holder = "body"
+                    end
+                end
+            end
+            local was = crew.taken[stride.ty * crew.field.width + stride.tx]
             log("debug",
-                string.format("[crew:moveback] bot=%s from=%.0f,%.0f to=%.0f,%.0f now=%.0f,%.0f after=%.0f hp=%.0f ghost=%s", me.name, stride.fx, stride.fy, stride.tx, stride.ty,
-                    me.x, me.y, seen.now - stride.at, seen.hp, tostring(seen.ghost)))
+                string.format("[crew:moveback] bot=%s from=%.0f,%.0f to=%.0f,%.0f now=%.0f,%.0f after=%.0f hp=%.0f ghost=%s holder=%s was=%s buffs=%s", me.name, stride.fx, stride
+                    .fy,
+                    stride.tx, stride.ty, me.x, me.y, seen.now - stride.at, seen.hp, tostring(seen.ghost), holder,
+                    was == nil and "free" or tostring(was.name or (was.oid ~= nil and "mob") or "body"), table.concat(seen.buffs or {}, ",")))
             M.strides[me.name] = nil
         elseif stride ~= nil and seen.now - stride.at > 1000 then
             M.strides[me.name] = nil
@@ -624,17 +678,32 @@ function M.look(brain, bot, crew)
     me.int           = seen.int or 0
     me.dead          = seen.ghost == true
     me.phydef        = seen.phydef or 0
-    local swing      = ((require("crew.post").posted[me.name] or {}).self or {}).swing
-    if me.swing == nil and swing ~= nil then
+    local told       = (require("crew.post").posted[me.name] or {}).self or {}
+    local swing      = told.swing
+    if (me.swing == nil and swing ~= nil) or me.armor ~= told.armor then
         crew.assigned = false
     end
+    me.armor = told.armor
     me.swing = swing or me.swing
     me.oid   = bot:oid()
     if now - (crew.mustered or 0) >= crew.pace * 2 then
         crew.mustered = now
         muster(brain, bot, crew, me, seen, map, now)
+        M.weapons[me.name] = nil
+        for _, slot in ipairs(brain:worn(bot)) do
+            if slot.type == "WEAPON" then
+                M.weapons[me.name] = slot.names[1]
+            end
+        end
     end
+    me.weapon = M.weapons[me.name]
     wear(me, now, seen.buffs, seen.buff_left, now)
+    for spell, ago in pairs(seen.cast_ago or {}) do
+        local delay = (M.delays[me.name] or {})[spell]
+        if delay ~= nil and now - ago + delay * 1000 > (me.ready[spell] or 0) then
+            me.ready[spell] = now - ago + delay * 1000
+        end
+    end
     local cooling      = M.cooling[me.name] or {}
     M.cooling[me.name] = cooling
     for spell, at in pairs(cooling) do
@@ -663,28 +732,58 @@ function M.look(brain, bot, crew)
         local oid   = sight.oid
         local mob   = crew.mobs[oid]
         local speed = sight.speed or 1000
+        local kind  = sight.id or oid
         if mob == nil then
-            mob = { oid = oid, period = speed, acted = sight.acted or (now - speed) }
+            mob = { oid = oid, period = M.cadence[kind] or speed, acted = sight.acted or (now - speed) }
         end
         crew.mobs[oid] = tactics.reached(crew, sight.x, sight.y) and mob or nil
         if sight.acted ~= nil and sight.acted ~= mob.acted then
             local gap = sight.acted - mob.acted
-            if gap > 0 and gap < 2 * speed then
-                mob.period = gap
+            if gap >= speed and gap < (M.cadence[kind] or 2 * speed) then
+                M.cadence[kind] = gap
             end
             mob.acted = sight.acted
         end
-        mob.x, mob.y = sight.x, sight.y
-        mob.face     = sight.face
-        mob.id       = sight.id
-        mob.max_hp   = sight.hp or 0
-        mob.hp       = math.floor(mob.max_hp * (sight.ratio or 1))
-        mob.damage   = sight.damage or 0
-        mob.defense  = sight.defense or 0
-        mob.ward     = sight.ward or 0
-        mob.cursed   = (M.cursed[oid] or 0) > now
-        mob.marks    = M.marks[oid] or {}
-        found[oid]   = crew.mobs[oid] ~= nil or nil
+        mob.period    = M.cadence[kind] or speed
+        mob.x, mob.y  = sight.x, sight.y
+        mob.face      = sight.face
+        mob.id        = sight.id
+        mob.max_hp    = sight.hp or 0
+        mob.hp        = math.floor(mob.max_hp * (sight.ratio or 1))
+        mob.damage    = sight.damage or 0
+        mob.defense   = sight.defense or 0
+        mob.ward      = sight.ward or 0
+        mob.resists   = sight.resists
+        local kept    = record(oid)
+        local refused = seen.refused_ago ~= nil and now - seen.refused_ago or nil
+        local last    = M.last[me.name]
+        mob.cursed    = false
+        for name, cast in pairs(kept.casts) do
+            local spell = magic.spells[name] or {}
+            local shown = (sight.effects or {})[spell.effect or -1]
+            if shown ~= nil and shown >= cast.at then
+                kept.marks[name], kept.since[name], kept.by[name] = shown + (spell.buff_time or 0) * 1000, shown, cast.by
+                kept.casts[name]                                  = nil
+                me.hexed                                          = me.hexed or cast.by == me.name
+            elseif cast.by == me.name and refused ~= nil and last ~= nil and last.spell == name and refused >= last.at and cast.at <= last.at then
+                kept.casts[name] = nil
+                me.hexed         = true
+            elseif now >= cast.at + crew.beat * 2 then
+                kept.casts[name] = nil
+                me.hexed         = me.hexed or cast.by == me.name
+            end
+        end
+        for name, ends in pairs(kept.marks) do
+            local spell = magic.spells[name] or {}
+            if ends <= now then
+                kept.marks[name], kept.since[name], kept.by[name] = nil, nil, nil
+            elseif spell.stats ~= nil then
+                mob.cursed = true
+            end
+        end
+        mob.marks  = kept.marks
+        mob.casts  = kept.casts
+        found[oid] = crew.mobs[oid] ~= nil or nil
     end
     for oid, mob in pairs(crew.mobs) do
         if found[oid] == nil then
@@ -695,11 +794,7 @@ function M.look(brain, bot, crew)
             if field.sees(crew.field, me.x, me.y, mob.x, mob.y) or tactics.sought(crew, oid) == false then
                 crew.mobs[oid]  = nil
                 crew.dealt[oid] = nil
-                M.cursed[oid]   = nil
-                M.marks[oid]    = nil
-                if M.hexes[me.name] ~= nil then
-                    M.hexes[me.name][tostring(oid)] = nil
-                end
+                M.hexed[oid]    = nil
             end
         end
     end
@@ -837,7 +932,8 @@ local function announce(brain, bot, crew, me, seen, now)
         fetching = me.fetching,
         want = me.want,
         boxed = me.boxed == true,
-        hexes = M.hexes[me.name],
+        hexes = hexes(crew, me),
+        waits = waits(me, now),
         dealt = dealt,
         firing = crew.blaster == me.name and crew.blast ~= nil and crew.blast.fire == true,
         herding = crew.blaster == me.name and crew.blast ~= nil,
@@ -1107,7 +1203,27 @@ local function act(brain, bot, crew, me, action)
         log("debug", string.format("[crew:wear] bot=%s item=%s worn=%s", me.name, action.item, tostring(worn)))
     elseif action.kind == "cast" then
         pcall(function()
-            log("debug", string.format("[crew:act] bot=%s cast=%s to=%s hp=%.0f mp=%.0f", me.name, tostring(action.spell), tostring(action.target), me.hp, me.mp))
+            local struck, seen = 0, 0
+            for _, nuke in ipairs((crew.orders[me.name] or {}).nukes or {}) do
+                if nuke.spell == action.spell then
+                    for _ in pairs(crew.mobs) do
+                        seen = seen + 1
+                    end
+                    struck = hands.hits(crew, me, { shape = nuke.shape, box = nuke.box, limit = nuke.limit, damage = 1 }, crew.mobs[action.prey])
+                end
+            end
+            for _, blast in ipairs((crew.orders[me.name] or {}).blasts or {}) do
+                if blast.spell == action.spell then
+                    seen = 0
+                    for _ in pairs(crew.mobs) do
+                        seen = seen + 1
+                    end
+                    struck = hands.hits(crew, me, { shape = "box", box = blast.reach, damage = 1 })
+                end
+            end
+            log("debug",
+                string.format("[crew:act] bot=%s cast=%s to=%s hp=%.0f mp=%.0f maxhp=%.0f maxmp=%.0f at=%.0f,%.0f struck=%.0f seen=%.0f", me.name, tostring(action.spell),
+                    tostring(action.target), me.hp, me.mp, me.max_hp, me.max_mp, me.x, me.y, struck, seen))
             local order = crew.orders[me.name]
             local lead  = order ~= nil and order.lead ~= nil and crew.members[order.lead] or nil
             if order ~= nil and order.role == "tend" and lead ~= nil and lead ~= me then
@@ -1121,6 +1237,13 @@ local function act(brain, bot, crew, me, action)
         if slot == nil then
             return
         end
+        local cast      = magic.spells[action.spell]
+        M.last[me.name] = { spell = action.spell, at = crew.now }
+        if cast ~= nil and cast.delay ~= nil then
+            local delays         = M.delays[me.name] or {}
+            M.delays[me.name]    = delays
+            delays[action.spell] = type(cast.delay) == "function" and cast.delay(me) or cast.delay
+        end
         if action.target ~= nil then
             local target = crew.members[action.target]
             if target ~= nil and target.oid ~= nil then
@@ -1129,50 +1252,16 @@ local function act(brain, bot, crew, me, action)
         elseif action.prey ~= nil then
             local prey = crew.mobs[action.prey]
             if prey ~= nil then
-                local spell = magic.spells[action.spell]
-                local ends  = crew.now + (spell.buff_time or 0) * 1000
-                local mine  = M.hexes[me.name] or {}
-                local key   = tostring(prey.oid)
                 brain:cast(bot, slot, prey.oid, prey.x, prey.y)
-                if spell.role == "DEBUFF" then
-                    if spell.stats ~= nil then
-                        M.cursed[prey.oid] = ends
-                    end
-                    M.marks[prey.oid]               = M.marks[prey.oid] or {}
-                    M.marks[prey.oid][action.spell] = ends
-                    mine[key]                       = mine[key] or {}
-                    mine[key][action.spell]         = ends
-                    M.hexes[me.name]                = mine
-                end
             end
         else
             local spell = magic.spells[action.spell]
             local prey  = action.oid ~= nil and crew.mobs[action.oid] or nil
             brain:cast(bot, slot)
-            local reach = spell ~= nil and spell.role == "DEBUFF" and (spell.sight == true and combat.sight or spell.box) or nil
-            for oid, mob in pairs(reach ~= nil and crew.mobs or {}) do
-                if math.abs(mob.x - me.x) <= reach.x and math.abs(mob.y - me.y) <= reach.y then
-                    local ends = crew.now + (spell.buff_time or 0) * 1000
-                    local mine = M.hexes[me.name] or {}
-                    local key  = tostring(oid)
-                    if spell.stats ~= nil then
-                        M.cursed[oid] = ends
-                    end
-                    M.marks[oid]               = M.marks[oid] or {}
-                    M.marks[oid][action.spell] = ends
-                    mine[key]                  = mine[key] or {}
-                    mine[key][action.spell]    = ends
-                    M.hexes[me.name]           = mine
-                end
-            end
             if prey ~= nil and spell ~= nil and spell.mark ~= nil then
-                local mine                      = M.hexes[me.name] or {}
-                local key                       = tostring(prey.oid)
-                M.marks[prey.oid]               = M.marks[prey.oid] or {}
-                M.marks[prey.oid][action.spell] = crew.now + spell.mark.time * 1000
-                mine[key]                       = mine[key] or {}
-                mine[key][action.spell]         = M.marks[prey.oid][action.spell]
-                M.hexes[me.name]                = mine
+                local kept = record(prey.oid)
+                kept.marks[action.spell], kept.since[action.spell], kept.by[action.spell] = crew.now + spell.mark.time * 1000, crew.now, me.name
+                me.hexed = true
             end
         end
     end
@@ -1211,6 +1300,12 @@ local function publish(brain, bot, crew, me, seen, now)
     last.firing                = crew.blaster == me.name and crew.blast ~= nil and crew.blast.fire == true
     last.herding               = crew.blaster == me.name and crew.blast ~= nil
     last.leaving               = parting(crew, me.name, now)
+    last.hexes                 = hexes(crew, me)
+    last.waits                 = waits(me, now)
+    last.dealt                 = {}
+    for oid, dealt in pairs(crew.dealt) do
+        last.dealt[tostring(oid)] = dealt[me.name]
+    end
     brain:post(bot, last)
 end
 
@@ -1549,7 +1644,7 @@ function M.run(brain, bot)
                             if other ~= name then
                                 local plan          = crew.orders[other] or {}
                                 others[#others + 1] = string.format("%s@%.0f,%.0f/%s/want=%s", other, member.x, member.y, table.concat(plan.modes or {}, "+"),
-                                    member.want ~= nil and string.format("%.0f,%.0f", member.want.x or -1, member.want.y or -1) or "-")
+                                    type(member.want) == "table" and string.format("%.0f,%.0f", member.want.x or -1, member.want.y or -1) or "-")
                             end
                         end
                         log("debug",
@@ -1646,8 +1741,8 @@ function M.run(brain, bot)
                     recount(tally)))
             tally = {}
         end
-        if now - posted >= crew.pace * 2 or still or me.want ~= told then
-            posted, told = now, me.want
+        if now - posted >= crew.pace * 2 or still or me.want ~= told or me.hexed == true then
+            posted, told, me.hexed = now, me.want, nil
             publish(brain, bot, crew, me, seen, now)
         end
         if still then

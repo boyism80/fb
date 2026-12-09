@@ -211,7 +211,7 @@ local function dress(ctx, index, profile)
             end
         end
     end
-    for _, stock in ipairs(PROFILE_STOCK) do
+    for _, stock in ipairs(M.stock or PROFILE_STOCK) do
         for _ = 1, stock.copies or 1 do
             local before = ctx:bot(index):item_count(stock.name)
             local gain   = stock.uses or stock.count
@@ -486,7 +486,7 @@ function M.arena(ctx, names, hub, mob, count, watch, crewing, ground, fall, onwa
         if onward == true and watched % 3000 == 0 then
             ctx:bot(keeper):chat("/몬스터제거")
         end
-        if fall ~= nil and watched == fall.at and place_map(ctx, keeper, facts, hub) then
+        if fall ~= nil and (watched == fall.at or watched == fall.again) and place_map(ctx, keeper, facts, hub) then
             ctx:bot(keeper):chat("/죽이기 " .. ctx:bot(fall.index - 1):name())
             ctx:bot(keeper):map_move(START.map, START.x, START.y)
         end

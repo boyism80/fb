@@ -57,8 +57,8 @@ void brain::attach(game_bot& bot, const profile& profile)
         {
             found.memory.insert_or_assign(key, value);
         }
-        if (bot.last_death().has_value())
-            found.died = bot.last_death();
+        if (bot.last_death().has_value() && (found.died.empty() || found.died.back().when != bot.last_death()->when))
+            found.died.push_back(*bot.last_death());
         found.random.seed(profile.seed != 0 ? profile.seed : bot.id);
     }
     this->close(bot);
@@ -521,8 +521,24 @@ void brain::die(const game_bot& bot)
 {
     auto lock  = std::lock_guard(this->_mutex);
     auto found = this->_minds.find(bot.id);
-    if (found != this->_minds.end())
-        found->second.died = bot.last_death();
+    if (found != this->_minds.end() && bot.last_death().has_value())
+        found->second.died.push_back(*bot.last_death());
+}
+
+std::chrono::duration<double> brain::lifetime()
+{
+    return std::chrono::duration<double>(static_cast<std::chrono::microseconds>(fb::model::const_value::time::GROUND_ITEM) +
+                                         static_cast<std::chrono::microseconds>(fb::model::const_value::death_penalty::warmth_time));
+}
+
+std::deque<brain::death>::const_iterator brain::due(const std::deque<death>& died)
+{
+    auto now   = clock::now();
+    auto kept  = brain::lifetime();
+    auto found = std::find_if(died.begin(), died.end(), [&](const death& grave) {
+        return std::chrono::duration<double>(now - grave.when) < kept;
+    });
+    return found != died.end() ? found : died.begin();
 }
 
 void brain::evict(const std::string& name)
@@ -988,7 +1004,9 @@ void brain::bury(game_bot& bot, const std::string& task)
     if (found == this->_minds.end())
         return;
 
-    found->second.died.reset();
+    auto& died = found->second.died;
+    if (died.empty() == false)
+        died.erase(died.begin(), std::next(brain::due(died)));
     found->second.records.erase(task);
 }
 

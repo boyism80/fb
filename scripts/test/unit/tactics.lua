@@ -22,6 +22,17 @@ local function warded(crew)
 end
 
 return {
+    { "the wait on a member's own area paralysis does not hold it, a paralysis laid on it does", function()
+        local crew = bench.crew()
+        local mage = bench.join(crew, "mage", "mage4", 10, 10)
+        local mend = bench.join(crew, "mend", "poet4", 10, 13)
+        bench.mob(crew, 1, 14, 10)
+        mage.buffs["만파지독"] = crew.now + 60000
+        mend.buffs["만파지독"] = crew.now + 7000
+        bench.ready(crew)
+        bench.equal(mage.held, 0, "its own wait")
+        bench.equal(mend.held, crew.now + 7000, "laid on it")
+    end },
     { "a ward about to run out does not soften the blow a member counts on", function()
         local crew, lead = trio()
         bench.mob(crew, 1, 11, 10)

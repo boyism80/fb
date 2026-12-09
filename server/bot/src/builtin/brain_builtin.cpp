@@ -438,6 +438,21 @@ int builtin::brain::builtin_observe(lua_State* L)
         lua->settable(-3);
     }
     lua->settable(-3);
+    if (auto refused = bot->refused(); refused.has_value())
+    {
+        lua->pushstring("refused_ago");
+        lua->pushinteger(refused->count());
+        lua->settable(-3);
+    }
+    lua->pushstring("cast_ago");
+    lua->new_table();
+    for (auto& [name, ago] : bot->casts())
+    {
+        lua->pushstring(name);
+        lua->pushinteger(ago.count());
+        lua->settable(-3);
+    }
+    lua->settable(-3);
     lua->pushstring("spells");
     lua->new_table();
     auto spell = lua_Integer{1};
@@ -1068,8 +1083,10 @@ int builtin::brain::builtin_death(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    auto found = brain->read(bot->id, [](const fb::bot::brain::mind& mind) {
-        return mind.died;
+    auto found = brain->read(bot->id, [](const fb::bot::brain::mind& mind) -> std::optional<std::pair<fb::bot::brain::death, fb::bot::brain::death>> {
+        if (mind.died.empty())
+            return std::nullopt;
+        return std::pair{*fb::bot::brain::due(mind.died), mind.died.back()};
     });
     if (found.has_value() == false || found->has_value() == false)
     {
@@ -1077,11 +1094,9 @@ int builtin::brain::builtin_death(lua_State* L)
         return 1;
     }
 
-    auto& died     = found->value();
-    auto  age      = std::chrono::duration<double>(fb::bot::brain::clock::now() - died.when).count();
-    auto  lifetime = std::chrono::duration<double>(static_cast<std::chrono::microseconds>(fb::model::const_value::time::GROUND_ITEM) +
-                                                  static_cast<std::chrono::microseconds>(fb::model::const_value::death_penalty::warmth_time))
-                        .count();
+    auto& [died, latest] = found->value();
+    auto age             = std::chrono::duration<double>(fb::bot::brain::clock::now() - died.when).count();
+    auto lifetime        = fb::bot::brain::lifetime().count();
     lua->new_table();
     lua->pushstring("map");
     lua->pushinteger(died.map);
@@ -1100,6 +1115,9 @@ int builtin::brain::builtin_death(lua_State* L)
     lua->settable(-3);
     lua->pushstring("money");
     lua->pushinteger(died.money);
+    lua->settable(-3);
+    lua->pushstring("fell");
+    lua_pushnumber(L, std::chrono::duration<double>(latest.when.time_since_epoch()).count());
     lua->settable(-3);
     lua->pushstring("items");
     lua->new_table();
@@ -2042,6 +2060,16 @@ int builtin::brain::builtin_prey(lua_State* L)
             lua_pushinteger(L, std::chrono::duration_cast<std::chrono::milliseconds>(entry.acted.value().time_since_epoch()).count());
             lua_setfield(L, -2, "acted");
         }
+        if (entry.effects.empty() == false)
+        {
+            lua_createtable(L, 0, static_cast<int>(entry.effects.size()));
+            for (const auto& [effect, at] : entry.effects)
+            {
+                lua_pushinteger(L, std::chrono::duration_cast<std::chrono::milliseconds>(at.time_since_epoch()).count());
+                lua_rawseti(L, -2, effect);
+            }
+            lua_setfield(L, -2, "effects");
+        }
         if (entry.direction.has_value())
         {
             lua_pushinteger(L, static_cast<int>(entry.direction.value()) + 1);
@@ -2424,7 +2452,6 @@ int builtin::brain::builtin_cast(lua_State* L)
     auto cast    = learned.has_value();
     if (cast)
     {
-        bot->recast(learned->name);
         bot->send(*bot->make<game_reqs::spell_cast>(static_cast<fb::model::enum_value::SPELL_TYPE>(learned->type), slot, std::string{}, target, at));
         brain->act(bot->id, "cast");
         brain->casting(bot->id);

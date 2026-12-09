@@ -255,12 +255,13 @@ int danger::builtin_view(lua_State* L)
         lua_getfield(L, entry, "acted");
         lua_getfield(L, entry, "period");
         lua_getfield(L, entry, "aims");
+        lua_getfield(L, entry, "still");
         auto x         = static_cast<int>(lua_tointeger(L, entry + 1));
         auto y         = static_cast<int>(lua_tointeger(L, entry + 2));
         auto acted     = lua_tonumber(L, entry + 3);
         auto period    = lua_tonumber(L, entry + 4);
         auto aimed     = lua_isnil(L, entry + 5) || (name != nullptr && lua_isstring(L, entry + 5) && lua_rawequal(L, entry + 5, 3));
-        auto next      = std::max(acted + period, now);
+        auto next      = std::max({acted + period, now, lua_tonumber(L, entry + 6)});
         auto reach     = static_cast<int>(std::min(std::floor(span / period) + 2, double{danger::UNREACHED - 1}));
         created->whole = created->whole && lua_isinteger(L, entry + 3) != 0 && lua_isinteger(L, entry + 4) != 0;
         created->add(x, y, next, period, reach, aimed);

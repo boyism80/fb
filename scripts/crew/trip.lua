@@ -449,6 +449,23 @@ local function town(brain, bot, level, npcs)
     return found
 end
 
+local function spares(brain, bot, seen)
+    local share  = require("crew.share")
+    local name   = bot:name()
+    local mine   = require("crew.post").posted[name]
+    local listed = require("crew.online").names(seen.group)
+    if mine == nil or #listed == 0 then
+        return {}
+    end
+    local team = { mine }
+    for _, entry in ipairs(brain:roster(bot, listed)) do
+        if entry.name ~= name and type(entry.profile) == "table" and entry.profile.self ~= nil then
+            team[#team + 1] = entry.profile
+        end
+    end
+    return share.buys(name, team, math.max(0, #share.bottles(brain:inventory(bot)) - 1))
+end
+
 local function plan(brain, bot, seen, tried)
     local servicing = brain:recall(bot, "servicing")
     local given     = M.given[bot:name()]
@@ -465,7 +482,7 @@ local function plan(brain, bot, seen, tried)
     local wanted, visited = {}, {}
     for _, order in ipairs(errand.orders(learned, seen.max_mp or 0, function(name)
         return bot:item_count(name) or 0
-    end, seen.money or 0, seen.capacity or 0)) do
+    end, seen.money or 0, seen.capacity or 0, spares(brain, bot, seen))) do
         if open("buy", order.name, order.npcs) then
             wanted[#wanted + 1]                    = order
             visited[table.concat(order.npcs, ",")] = true
@@ -492,9 +509,10 @@ end
 function M.lacking(brain, bot)
     local seen  = brain:observe(bot)
     local shops = 0
+    local idle  = brain:recall(bot, "servicing") == nil and floors[bot:map()] ~= true and seen.ghost ~= true
     for _, order in ipairs(errand.orders(known(seen), seen.max_mp or 0, function(name)
         return bot:item_count(name) or 0
-    end, seen.money or 0, seen.capacity or 0)) do
+    end, seen.money or 0, seen.capacity or 0, idle and spares(brain, bot, seen) or nil)) do
         shops = shops + (#brain:npcs(bot, order.npcs) > 0 and 1 or 0)
     end
     return M.unsupplied(brain:recall(bot, "servicing"), floors[bot:map()], seen.ghost, #require("crew.online").names(seen.group) > 0, #brain:prey(bot), shops)
@@ -708,6 +726,59 @@ function acts.talk(brain, bot, order)
     return "done"
 end
 
+function acts.give(brain, bot, order)
+    local post       = require("crew.post")
+    local deal       = require("integration.lib.trade")
+    local ally       = brain:ally(bot, order.to)
+    local shared     = brain:recall(bot, "shared") or {}
+    local slot       = bot:item_slot(order.item)
+    local held       = bot:item_count(order.item) or 0
+    shared[order.to] = order.lost
+    brain:remember(bot, "shared", shared)
+    if ally == nil or held == 0 then
+        post.share(brain, bot, "shared", shared)
+        return "failed", "UNSEEN"
+    end
+    brain:remember(bot, "trading", true)
+    local sent = deal.request(bot, ally.oid, deal.dialog_oid(ally.oid)) ~= nil and deal.up_item_upload(bot, ally.oid, slot) ~= nil
+    post.share(brain, bot, "gift", sent and { to = order.to, at = brain:observe(bot).now } or nil)
+    post.share(brain, bot, "shared", shared)
+    sent = sent and deal.lock(bot, ally.oid, deal.type_is("close")) ~= nil
+    post.share(brain, bot, "gift", nil)
+    brain:remember(bot, "trading", nil)
+    synced(bot)
+    local given = (bot:item_count(order.item) or 0) < held
+    log("debug", string.format("[crew:share] bot=%s gives %s to %s sent=%s given=%s", bot:name(), order.item, order.to, tostring(sent), tostring(given)))
+    if given then
+        return "done"
+    else
+        return "failed", "UNTRADED"
+    end
+end
+
+function acts.cancel(brain, bot)
+    bot:send(require("integration.protocol").trade("CANCEL", 0, {}))
+    require("crew.post").share(brain, bot, "gift", nil)
+    brain:remember(bot, "trading", nil)
+    return "done"
+end
+
+function acts.take(brain, bot, order)
+    local deal = require("integration.lib.trade")
+    local ally = brain:ally(bot, order.from)
+    if ally == nil then
+        return "failed", "UNSEEN"
+    end
+    local closed = deal.lock(bot, ally.oid, deal.type_is("close"))
+    synced(bot)
+    log("debug", string.format("[crew:share] bot=%s takes from %s closed=%s", bot:name(), order.from, tostring(closed ~= nil)))
+    if closed ~= nil then
+        return "done"
+    else
+        return "failed", "UNTRADED"
+    end
+end
+
 function M.perform(brain, bot, queue)
     while brain:active(bot) do
         local order = list.next(queue)
@@ -807,6 +878,19 @@ end
 
 function issuers.crew(_, _, decision)
     return { { kind = "invite", name = decision.name, source = "crew" } }
+end
+
+function issuers.share(_, _, decision)
+    local deal = decision.deal
+    return { { kind = "give", to = deal.to, item = deal.item, lost = deal.lost, source = "share" } }
+end
+
+function issuers.unshare()
+    return { { kind = "cancel", source = "unshare" } }
+end
+
+function issuers.accept(_, _, decision)
+    return { { kind = "take", from = decision.from, source = "accept" } }
 end
 
 function issuers.part(_, _, decision)

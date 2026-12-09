@@ -100,13 +100,7 @@ public:
         uint32_t                                  money = 0;
     };
 
-    struct countdown
-    {
-        std::chrono::steady_clock::time_point ends;
-        bool                                  after_end = false;
-    };
-
-    using countdowns = std::map<std::string, countdown>;
+    using countdowns = std::map<std::string, std::chrono::steady_clock::time_point>;
 
     struct simple_npc
     {
@@ -126,14 +120,15 @@ public:
 
         struct entry
         {
-            uint32_t                                             oid;
-            point<uint16_t>                                      position;
-            uint16_t                                             look;
-            uint8_t                                              color;
-            std::string                                          name;
-            uint8_t                                              percent = 100;
-            std::optional<std::chrono::steady_clock::time_point> acted;
-            std::optional<DIRECTION>                             direction;
+            uint32_t                                                 oid;
+            point<uint16_t>                                          position;
+            uint16_t                                                 look;
+            uint8_t                                                  color;
+            std::string                                              name;
+            uint8_t                                                  percent = 100;
+            std::optional<std::chrono::steady_clock::time_point>     acted;
+            std::optional<DIRECTION>                                 direction;
+            std::map<uint8_t, std::chrono::steady_clock::time_point> effects;
         };
 
     private:
@@ -144,6 +139,7 @@ public:
         void                                       show(uint32_t oid, const point<uint16_t>& position, uint16_t look, uint8_t color, std::string_view name = {});
         void                                       move(uint32_t oid, const point<uint16_t>& position);
         void                                       act(uint32_t oid);
+        void                                       affect(uint32_t oid, uint8_t effect);
         void                                       face(uint32_t oid, DIRECTION direction);
         void                                       hurt(uint32_t oid, uint8_t percent);
         void                                       hide(uint32_t oid);
@@ -182,65 +178,66 @@ public:
     };
 
 private:
-    bool                                      _inited = false;
-    std::weak_ptr<brain>                      _brain;
-    uint16_t                                  _map = 0xFFFF;
-    std::optional<uint32_t>                   _instance_slot;
-    uint32_t                                  _oid = 0;
-    point<uint16_t>                           _position;
-    bool                                      _has_position = false;
-    fb::stream                                _transfer_buffer;
-    uint32_t                                  _transfer_from_bot_id = 0;
-    std::optional<fb::bot::credential>        _credential;
-    DIRECTION                                 _direction = DIRECTION::BOTTOM;
-    uint16_t                                  _look      = 0;
-    uint8_t                                   _color     = 0;
-    bool                                      _dead      = false;
-    std::optional<death_record>               _dying;
-    std::chrono::steady_clock::time_point     _struck;
-    std::vector<std::pair<uint16_t, uint8_t>> _accessories;
-    std::optional<death_record>               _last_death;
-    countdowns                                _countdowns;
-    std::set<std::string>                     _ended;
-    std::map<uint8_t, simple_item>            _items;
-    std::map<uint8_t, simple_spell>           _spells;
-    uint8_t                                   _nation        = 0;
-    uint8_t                                   _divine_beast  = 0;
-    uint8_t                                   _level         = 0;
-    bool                                      _has_internal  = false;
-    uint32_t                                  _base_hp       = 0;
-    uint32_t                                  _base_mp       = 0;
-    uint8_t                                   _strength      = 0;
-    uint8_t                                   _intelligence  = 0;
-    uint8_t                                   _dexterity     = 0;
-    uint32_t                                  _hp            = 0;
-    uint32_t                                  _lost          = 0;
-    uint32_t                                  _mp            = 0;
-    uint32_t                                  _exp           = 0;
-    uint32_t                                  _money         = 0;
-    uint32_t                                  _crowd_control = 0;
-    uint8_t                                   _mail_count    = 0;
-    std::optional<uint8_t>                    _fast_move;
-    uint8_t                                   _disguised    = 0;
-    GENDER                                    _gender       = GENDER::MALE;
-    STATE                                     _state        = STATE::NORMAL;
-    uint8_t                                   _armor_dress  = 0;
-    uint8_t                                   _armor_color  = 0;
-    uint16_t                                  _weapon_dress = 0;
-    uint8_t                                   _weapon_color = 0;
-    uint8_t                                   _shield_dress = 0;
-    uint8_t                                   _shield_color = 0;
-    uint8_t                                   _head_marker  = 0;
-    std::string                               _name;
-    std::string                               _clan_name;
-    std::string                               _clan_title;
-    std::string                               _title;
-    std::string                               _class_name;
-    std::chrono::steady_clock::time_point     _info_received{};
-    std::string                               _group_info;
-    uint8_t                                   _group_option = 0;
-    uint32_t                                  _remained_exp = 0;
-    prowess                                   _prowess;
+    bool                                                 _inited = false;
+    std::weak_ptr<brain>                                 _brain;
+    uint16_t                                             _map = 0xFFFF;
+    std::optional<uint32_t>                              _instance_slot;
+    uint32_t                                             _oid = 0;
+    point<uint16_t>                                      _position;
+    bool                                                 _has_position = false;
+    fb::stream                                           _transfer_buffer;
+    uint32_t                                             _transfer_from_bot_id = 0;
+    std::optional<fb::bot::credential>                   _credential;
+    DIRECTION                                            _direction = DIRECTION::BOTTOM;
+    uint16_t                                             _look      = 0;
+    uint8_t                                              _color     = 0;
+    bool                                                 _dead      = false;
+    std::optional<death_record>                          _dying;
+    std::chrono::steady_clock::time_point                _struck;
+    std::vector<std::pair<uint16_t, uint8_t>>            _accessories;
+    std::optional<death_record>                          _last_death;
+    countdowns                                           _countdowns;
+    countdowns                                           _casts;
+    std::optional<std::chrono::steady_clock::time_point> _refused;
+    std::map<uint8_t, simple_item>                       _items;
+    std::map<uint8_t, simple_spell>                      _spells;
+    uint8_t                                              _nation        = 0;
+    uint8_t                                              _divine_beast  = 0;
+    uint8_t                                              _level         = 0;
+    bool                                                 _has_internal  = false;
+    uint32_t                                             _base_hp       = 0;
+    uint32_t                                             _base_mp       = 0;
+    uint8_t                                              _strength      = 0;
+    uint8_t                                              _intelligence  = 0;
+    uint8_t                                              _dexterity     = 0;
+    uint32_t                                             _hp            = 0;
+    uint32_t                                             _lost          = 0;
+    uint32_t                                             _mp            = 0;
+    uint32_t                                             _exp           = 0;
+    uint32_t                                             _money         = 0;
+    uint32_t                                             _crowd_control = 0;
+    uint8_t                                              _mail_count    = 0;
+    std::optional<uint8_t>                               _fast_move;
+    uint8_t                                              _disguised    = 0;
+    GENDER                                               _gender       = GENDER::MALE;
+    STATE                                                _state        = STATE::NORMAL;
+    uint8_t                                              _armor_dress  = 0;
+    uint8_t                                              _armor_color  = 0;
+    uint16_t                                             _weapon_dress = 0;
+    uint8_t                                              _weapon_color = 0;
+    uint8_t                                              _shield_dress = 0;
+    uint8_t                                              _shield_color = 0;
+    uint8_t                                              _head_marker  = 0;
+    std::string                                          _name;
+    std::string                                          _clan_name;
+    std::string                                          _clan_title;
+    std::string                                          _title;
+    std::string                                          _class_name;
+    std::chrono::steady_clock::time_point                _info_received{};
+    std::string                                          _group_info;
+    uint8_t                                              _group_option = 0;
+    uint32_t                                             _remained_exp = 0;
+    prowess                                              _prowess;
 
     // Last dialog of either opcode (0x2F menu / 0x30 ext) and received message texts,
     // kept for tests that do not know which reply comes next.
@@ -290,7 +287,9 @@ public:
     void                                             notice(std::string_view kind, uint32_t oid = 0);
     const std::optional<death_record>&               last_death() const;
     void                                             count_down(std::string_view name, std::chrono::milliseconds left);
-    void                                             recast(std::string_view name);
+    void                                             hear(std::string_view text);
+    std::map<std::string, std::chrono::milliseconds> casts() const;
+    std::optional<std::chrono::milliseconds>         refused() const;
     std::map<std::string, std::chrono::milliseconds> left() const;
     std::vector<std::string>                         buffs() const;
     bool                                             has_buff(std::string_view name) const;

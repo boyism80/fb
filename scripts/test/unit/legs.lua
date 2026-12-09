@@ -37,6 +37,28 @@ local function onward()
 end
 
 return {
+    { "a striker stays beside mobs that are paralysed and steps off the same mobs once they are not", function()
+        local function scene(stilled)
+            local crew = bench.crew(21, 21)
+            local lead = bench.join(crew, "lead", "warrior63", 10, 10)
+            bench.join(crew, "mend", "poet63", 10, 13)
+            for oid, spot in ipairs({ { 11, 10 }, { 9, 10 }, { 10, 9 } }) do
+                local mob = bench.mob(crew, oid, spot[1], spot[2], { hp = 50000, max_hp = 50000, damage = 1500, period = 1100 })
+                mob.acted = crew.now - 1000
+                mob.marks = stilled and { ["마비"] = crew.now + 15000 } or nil
+            end
+            bench.ready(crew)
+            lead.hp = lead.max_hp * 30 // 100
+            bench.ready(crew)
+            return legs.run(crew, lead, crew.orders.lead), lead.peril
+        end
+        local step, peril = scene(true)
+        bench.equal(step, nil, "no step away from paralysed mobs")
+        assert(peril > 0, "paralysed mobs are no peril")
+        step, peril = scene(false)
+        assert(step ~= nil, "the same mobs awake are stepped away from")
+        bench.equal(peril, 0, "and are a peril")
+    end },
     { "a striker whose way to its prey runs through a healer held by mobs walks around it and does not step back toward it", function()
         local walls = { { 3, 10 }, { 6, 10 } }
         for x = 0, 11 do
@@ -881,14 +903,17 @@ return {
         bench.equal(crew.advance, false, "the near mob holds the crew")
         bench.equal(legs.quarry(crew, crew.members.lead), crew.mobs[2], "the striker goes for the near mob")
     end },
-    { "while a member's corpse lies on the floor only the mobs beside a living member are hunted", function()
+    { "while a member's corpse lies on the floor only the mobs beside a living member or between it and its corpse are hunted", function()
         local crew, lead, mend = onward()
         mend.corpse = { x = 3, y = 10 }
         bench.mob(crew, 1, 11, 10)
         bench.mob(crew, 2, 10, 15)
+        bench.mob(crew, 3, 6, 12)
         bench.ready(crew)
         bench.equal(crew.prey[1], true, "the mob beside the striker")
         bench.equal(crew.prey[2], nil, "the mob away")
+        bench.equal(crew.prey[3], true, "the mob nearer the corpse than its owner")
+        crew.mobs[3] = nil
         bench.equal(legs.quarry(crew, lead), crew.mobs[1], "quarry")
         crew.mobs[1] = nil
         bench.ready(crew)
@@ -1252,6 +1277,30 @@ return {
         end
         bench.equal(plan(1000000) > 0, true, "a sturdy striker takes the blow for the tile")
         bench.equal(plan(10), 0, "a striker one blow from death takes none")
+    end },
+    { "of escape ways with the same blows, steps and end the one over a pile is taken, and a pile off those ways changes nothing", function()
+        local function plan(piles)
+            local crew = bench.crew(30, 30)
+            local lead = bench.join(crew, "lead", "warrior63", 10, 10)
+            bench.join(crew, "mend", "poet63", 20, 20)
+            bench.mob(crew, 1, 3, 3, { damage = 1000, period = 1000, acted = crew.now, hp = 3000000, max_hp = 3000000 })
+            bench.ready(crew)
+            lead.piles = piles
+            local view = danger.view(crew, lead.name)
+            local direction, blows, gx, gy = legs.plan(crew, view, lead, function(x, y, fine)
+                return (x == 13 and y == 13) and fine * crew.brave or 0
+            end, 1, crew.orders.lead)
+            local x, y = after(lead, direction)
+            return x, y, blows, gx, gy
+        end
+        local x, y, blows, gx, gy = plan({})
+        bench.equal(gx == 13 and gy == 13, true, "end")
+        local ox, oy                = x == 11 and 10 or 11, x == 11 and 11 or 10
+        local px, py, taken, ex, ey = plan({ { oid = 5, x = ox, y = oy } })
+        bench.equal(px == ox and py == oy, true, "over the pile")
+        bench.equal(taken == blows and ex == gx and ey == gy, true, "same blows and end")
+        px, py, taken, ex, ey = plan({ { oid = 5, x = 9, y = 10 }, { oid = 6, x = 10, y = 9 } })
+        bench.equal(px == x and py == y and taken == blows and ex == gx and ey == gy, true, "a pile off the way")
     end },
     { "a striker that cannot stand the worst blow does not step in between mobs for a pile, a striker that can still does", function()
         local function step(hp)

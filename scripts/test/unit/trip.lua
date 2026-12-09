@@ -367,6 +367,35 @@ return {
         bench.equal(sent.said[1], "노란비서 200개 줘", "said first")
         bench.equal(sent.said[2], "동동주 1개 줘", "said next")
     end },
+    { "a member that lost nothing buys one more bottle for a mate that left its own with its corpse", function()
+        local brain, bot, sent, bag = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        local post                  = require("crew.post")
+        local seen                  = brain.observe
+        function brain:observe()
+            local found = seen(self)
+            found.group = table.concat({ "group", "  * buyer", "  mate" }, string.char(10))
+            return found
+        end
+        function brain:post()
+        end
+        function brain:inventory()
+            local found = {}
+            for name, count in pairs(bag) do
+                for _ = 1, count do
+                    found[#found + 1] = { name = name, count = 1 }
+                end
+            end
+            return found
+        end
+        bag["동동주"] = 1
+        post.posted.buyer = { self = { name = "buyer", max_mp = 1000 }, spells = {}, bottles = { "동동주" } }
+        sent.roster = { { name = "mate", profile = { self = { name = "mate", max_mp = 1200 }, spells = {}, bottles = {}, corpse = { map = 9, x = 1, y = 1 } } } }
+        local done = trip.run(brain, bot)
+        post.posted.buyer = nil
+        bench.equal(done, true, "done")
+        bench.equal(bag["동동주"], 2, "one more bottle")
+        bench.equal(sent.said[#sent.said], "동동주 1개 줘", "bought")
+    end },
     { "a trip that cannot reach the shop is not tried again in the same servicing", function()
         local brain, bot = town({ { type = "NO_ROUTE", map = 1, x = 5, y = 5 }, { type = "NO_ROUTE", map = 1, x = 5, y = 5 } })
         local done, why  = trip.run(brain, bot)

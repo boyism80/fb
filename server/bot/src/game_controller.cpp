@@ -227,6 +227,7 @@ async::task<void> game_bot_controller::on_message(game_bot& bot, const game_resp
     // }
 
     bot.record_message(response.text);
+    bot.hear(response.text);
     bot.events.push({game_bot::events::TYPE::MESSAGE, 0, response.text, static_cast<uint32_t>(response.type), 0});
 
     if (response.type == MESSAGE_TYPE::NOTIFY)
@@ -383,7 +384,7 @@ async::task<void> game_bot_controller::on_transfer(game_bot& bot, const fb::prot
 template <fb::protocol::CLIENT_VERSION V>
 async::task<void> game_bot_controller::on_effect(game_bot& bot, const game_resp::effect<V>& response)
 {
-    // Effect is a one-time event, no need to store state
+    bot.sight.affect(response.oid, response.value);
     co_return;
 }
 

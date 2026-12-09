@@ -90,6 +90,16 @@ local function followed(crew, me)
     end
 end
 
+local function piled(crew, me)
+    local lying, width, barred = {}, crew.field.width, me.barred or {}
+    for _, pile in ipairs(me.piles or {}) do
+        if barred[pile.oid] == nil then
+            lying[pile.y * width + pile.x] = true
+        end
+    end
+    return lying
+end
+
 function M.plan(crew, view, me, worth, exposed, order)
     local ambush = order ~= nil and order.ambush or nil
     local land   = nil
@@ -116,23 +126,13 @@ function M.plan(crew, view, me, worth, exposed, order)
     local bound                               = blow > 0 and math.max(0, math.ceil(me.hp / (blow * combat.behind * combat.critical.factor)) - 1) or nil
     local direction, blows, gx, gy, top, leap = engine.plan(view.native, crew.field.terrain, crew.taken, me.x, me.y, crew.now, crew.pace,
         math.floor(math.min(danger.margin(crew, me), crew.margin + crew.pace)), crew.horizon, crew.brave,
-        exposed, judge, land, bound)
+        exposed, judge, land, bound, piled(crew, me))
     me.leap                                   = nil
     if leap == true then
         me.leap = { x = me.x, y = me.y, face = direction, at = crew.now }
         return nil, blows, gx, gy, top
     end
     return direction, blows, gx, gy, top
-end
-
-local function piled(crew, me)
-    local lying, width, barred = {}, crew.field.width, me.barred or {}
-    for _, pile in ipairs(me.piles or {}) do
-        if barred[pile.oid] == nil then
-            lying[pile.y * width + pile.x] = true
-        end
-    end
-    return lying
 end
 
 local function nearer(crew, view, me, gap, fit)
@@ -854,7 +854,7 @@ function M.engage(crew, me, order)
         closer      = goal ~= nil and from[goal] or huge
         for _, lane in ipairs(lanes) do
             lane.far = from[lane.y * width + lane.x]
-            if lane.far ~= nil and (spot == nil or lane.far < spot.far) then
+            if lane.far ~= nil and (spot == nil or lane.far < spot.far) and hands.lands(crew, me, order, leap, lane) then
                 spot = lane
             end
         end
@@ -933,6 +933,9 @@ local function closer(crew, me, lead, safe)
 end
 
 function M.follow(crew, me, order)
+    if crew.blast ~= nil and crew.blaster == me.name and order.anchor == nil then
+        return M.engage(crew, me, order)
+    end
     local now   = crew.now
     local body  = crew.members[(crew.raises or {})[me.name]]
     local lead  = body or order.anchor or crew.members[crew.blast ~= nil and crew.blaster or order.lead]

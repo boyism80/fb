@@ -117,6 +117,8 @@ int legs::builtin_plan(lua_State* L)
     auto first   = std::vector<int>(static_cast<size_t>(side) * side, 0);
     auto leaped  = std::vector<uint8_t>(static_cast<size_t>(side) * side, 0);
     auto vaulted = std::vector<uint8_t>(static_cast<size_t>(side) * side, 0);
+    auto laden   = std::vector<int>(static_cast<size_t>(side) * side, 0);
+    auto lying   = lua_istable(L, 15) != 0;
     auto buckets = std::vector<std::vector<int>>(static_cast<size_t>(std::max(most, 0)) + 1);
     auto best    = -1;
     auto top     = 0.0;
@@ -213,7 +215,17 @@ int legs::builtin_plan(lua_State* L)
 
                 auto to    = (ty - y + limit) * side + (tx - x + limit);
                 auto total = blows + (view->at(tx, ty) < leave ? view->blows(tx, ty, arrive, leave) : 0);
-                if (total > most || (cost[to] >= 0 && total >= cost[to]))
+                auto piles = laden[cell];
+                if (lying)
+                {
+                    lua_rawgeti(L, 15, ty * ground->width + tx);
+                    piles += lua_isnil(L, -1) ? 0 : 1;
+                    lua_pop(L, 1);
+                }
+
+                auto known = cost[to] >= 0;
+                auto equal = known && total == cost[to] && levels[to] == level + 1 && leap == false && vaulted[cell] == 0 && vaulted[to] == 0 && piles > laden[to];
+                if (total > most || (known && total >= cost[to] && equal == false))
                     continue;
 
                 cost[to]    = total;
@@ -221,7 +233,9 @@ int legs::builtin_plan(lua_State* L)
                 first[to]   = cell == origin ? direction + 1 : first[cell];
                 leaped[to]  = cell == origin ? static_cast<uint8_t>(leap) : leaped[cell];
                 vaulted[to] = static_cast<uint8_t>(leap || vaulted[cell] != 0);
-                buckets[total].push_back(to);
+                laden[to]   = piles;
+                if (equal == false)
+                    buckets[total].push_back(to);
             }
         }
     }

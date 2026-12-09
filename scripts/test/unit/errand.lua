@@ -14,6 +14,16 @@ return {
         bench.equal(found[2].name, "홍주", "second")
         bench.equal(found[2].count, 1, "drinks")
     end },
+    { "a bottle is ordered for each mate that lost its own, sized by that mate's need", function()
+        local found = errand.orders({ ["귀환"] = true }, 1000, function(name)
+            return name == "홍주" and 40 or 0
+        end, 100000, 20, { 30, 1200 })
+        bench.equal(#found, 2, "orders")
+        bench.equal(found[1].name, "동동주", "a charge holder's")
+        bench.equal(found[1].count, 1, "one bottle")
+        bench.equal(found[2].name, "홍주", "a striker's")
+        bench.equal(#errand.orders({ ["귀환"] = true }, 1000, none, 5, 20, { 1200 }), 0, "nothing paid for")
+    end },
     { "a dearer drink is bought only when the purse could fill the bag with it, else the cheapest", function()
         bench.equal(errand.drink(1000, 3000 * 20, none, 20), "홍주", "the bag full of the dearest is paid for")
         bench.equal(errand.drink(1000, 3000 * 20 - 1, none, 20), "오십세주", "the cheapest of the next sip it could fill the bag with")

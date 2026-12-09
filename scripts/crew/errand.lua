@@ -54,7 +54,7 @@ function M.sip(max_mp, money, owned, slots)
     return drink ~= nil and sip(drink, max_mp) or most
 end
 
-function M.orders(known, max_mp, owned, money, slots)
+function M.orders(known, max_mp, owned, money, slots, spares)
     local found = {}
     local function order(name)
         local shop   = shops[name]
@@ -71,6 +71,16 @@ function M.orders(known, max_mp, owned, money, slots)
     local drink = M.drink(max_mp, money, owned, slots)
     if drink ~= nil then
         order(drink)
+    end
+    for _, need in ipairs(spares or {}) do
+        local spare = M.drink(need, money, function()
+            return 0
+        end, slots)
+        local shop  = spare ~= nil and shops[spare] or nil
+        if shop ~= nil then
+            found[#found + 1] = { name = spare, count = 1, price = shop.price, capacity = shop.capacity, npcs = shop.npcs }
+            money             = money - shop.price
+        end
     end
     return found
 end

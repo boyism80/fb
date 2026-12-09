@@ -2,6 +2,7 @@
 
 #include <fb/bot/brain/brain.h>
 #include <fb/bot/load/game_controller.h>
+#include <fb/encoding.h>
 
 #include <algorithm>
 #include <cstdlib>
@@ -233,34 +234,51 @@ void game_bot::count_down(std::string_view name, std::chrono::milliseconds left)
 {
     auto key = std::string(name);
     if (left.count() <= 0)
-    {
         this->_countdowns.erase(key);
-        this->_ended.insert(key);
-    }
     else
+        this->_countdowns.insert_or_assign(key, std::chrono::steady_clock::now() + left);
+}
+
+void game_bot::hear(std::string_view text)
+{
+    if (text == "이미 걸려있습니다.")
+        this->_refused = std::chrono::steady_clock::now();
+
+    for (auto& [slot, spell] : this->_spells)
     {
-        auto now   = std::chrono::steady_clock::now();
-        auto found = this->_countdowns.find(key);
-        if (found != this->_countdowns.end() && found->second.ends > now)
-            found->second.ends = now + left;
-        else
-            this->_countdowns.insert_or_assign(key, countdown{now + left, this->_ended.erase(key) > 0});
+        if (text == fb::name_with(spell.name) + " 외웠습니다.")
+            this->_casts.insert_or_assign(spell.name, std::chrono::steady_clock::now());
     }
 }
 
-void game_bot::recast(std::string_view name)
+std::optional<std::chrono::milliseconds> game_bot::refused() const
 {
-    this->_ended.erase(std::string(name));
+    if (this->_refused.has_value() == false)
+        return std::nullopt;
+
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - this->_refused.value());
+}
+
+std::map<std::string, std::chrono::milliseconds> game_bot::casts() const
+{
+    auto now    = std::chrono::steady_clock::now();
+    auto result = std::map<std::string, std::chrono::milliseconds>{};
+    for (auto& [name, at] : this->_casts)
+    {
+        result.emplace(name, std::chrono::duration_cast<std::chrono::milliseconds>(now - at));
+    }
+
+    return result;
 }
 
 std::map<std::string, std::chrono::milliseconds> game_bot::left() const
 {
     auto now    = std::chrono::steady_clock::now();
     auto result = std::map<std::string, std::chrono::milliseconds>{};
-    for (auto& [name, timer] : this->_countdowns)
+    for (auto& [name, ends] : this->_countdowns)
     {
-        if (timer.ends > now)
-            result.emplace(name, std::chrono::duration_cast<std::chrono::milliseconds>(timer.ends - now));
+        if (ends > now)
+            result.emplace(name, std::chrono::duration_cast<std::chrono::milliseconds>(ends - now));
     }
 
     return result;
@@ -270,9 +288,9 @@ std::vector<std::string> game_bot::buffs() const
 {
     auto now    = std::chrono::steady_clock::now();
     auto result = std::vector<std::string>{};
-    for (auto& [name, timer] : this->_countdowns)
+    for (auto& [name, ends] : this->_countdowns)
     {
-        if (timer.ends > now && timer.after_end == false)
+        if (ends > now)
             result.push_back(name);
     }
 

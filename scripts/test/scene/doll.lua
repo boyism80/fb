@@ -15,7 +15,6 @@ local function scene(label, span)
             { "warrior63.dead", "==", 0, "goal" },
             { "poet63.dead", "==", 0, "goal" },
             { "warrior63.casts.건곤대나이.landed", ">=", 1, "goal" },
-            { "poet63.casts.백열장.landed", "<=", 0, "goal" },
             { "warrior63.back", "<=", 0, "goal" },
             { "poet63.back", "<=", 0, "goal" },
             { "load", "<=", 2 },

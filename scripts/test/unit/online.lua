@@ -38,6 +38,8 @@ local function world(mobs, timers, crewing)
             phydef = 0,
             buffs = timers.names,
             buff_left = timers.left,
+            cast_ago = timers.cast,
+            refused_ago = timers.refused,
             spells = own.spells,
             group = group
         }
@@ -56,6 +58,7 @@ local function world(mobs, timers, crewing)
                             buffs = timers.names,
                             buff_left = timers.left,
                             world = { map = 1494, x = own.x, y = own.y },
+                            corpse = own.corpse,
                             now = clock
                         }
                     })
@@ -88,6 +91,9 @@ local function world(mobs, timers, crewing)
     end
     function brain:warp_at()
         return false
+    end
+    function brain:worn()
+        return {}
     end
     function brain:inventory()
         return {}
@@ -148,7 +154,7 @@ local function world(mobs, timers, crewing)
     return brain, bot, sent, seats
 end
 
-local function storied(crossed, floors)
+local function storied(crossed, floors, idle)
     local online                  = require("crew.online")
     local brain, bot, sent, seats = world({})
     local grid                    = brain:grid()
@@ -164,7 +170,7 @@ local function storied(crossed, floors)
         local found = roster(self, who)
         for _, entry in ipairs(found) do
             entry.map          = maps[entry.name] or 1494
-            entry.profile.task = "CREW"
+            entry.profile.task = (idle or {})[entry.name] == nil and "CREW" or nil
             entry.profile.urge = true
             entry.profile.go   = true
         end
@@ -229,6 +235,62 @@ return {
         online.floors.lead = { [1494] = true }
         assert(online.ready(none, other("lead")) == true, "not ready on a hunted floor without mobs")
     end },
+    { "a debuff counts as laid only once its effect shows on the mob", function()
+        local online           = require("crew.online")
+        local sight            = { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
+        local timers           = { names = {}, left = {} }
+        local brain, bot, _, _ = world({ sight }, timers)
+        local mend             = bot("mend")
+        online.floors.mend     = { [1494] = true }
+        assert(online.ready(brain, mend) == true)
+        local mob = online.hexed[1]
+        local function clock()
+            return brain:observe(mend).now
+        end
+        sight.acted = clock()
+        mob.casts["마비"] = { by = "mend", at = clock() }
+        mend:sleep(100)
+        online.ready(brain, mend)
+        bench.equal(mob.marks["마비"], nil, "no effect yet")
+        bench.equal(mob.casts["마비"] ~= nil, true, "still casting")
+        mend:sleep(1000)
+        online.ready(brain, mend)
+        bench.equal(mob.marks["마비"], nil, "refused")
+        bench.equal(mob.casts["마비"], nil, "cast forgotten")
+        mob.casts["마비"] = { by = "mend", at = clock() }
+        online.last.mend = { spell = "마비", at = clock() }
+        timers.refused = 0
+        mend:sleep(100)
+        timers.refused = 50
+        online.ready(brain, mend)
+        bench.equal(mob.casts["마비"], nil, "a cast the server refused is forgotten at once")
+        timers.refused, online.last.mend = nil, nil
+        mob.casts["마비"] = { by = "mend", at = clock() }
+        sight.effects = { [1] = clock() + 50 }
+        mend:sleep(100)
+        online.ready(brain, mend)
+        bench.equal(mob.marks["마비"], clock() - 50 + 20000, "laid from the effect")
+        bench.equal(mob.casts["마비"], nil, "cast settled")
+        mend:sleep(20000)
+        online.ready(brain, mend)
+        bench.equal(mob.marks["마비"], nil, "worn off")
+        online.floors.mend, online.hexed[1] = nil, nil
+    end },
+    { "a cooldown runs from the cast the server confirmed, a buff packet starts none", function()
+        local online           = require("crew.online")
+        local timers           = { names = { "만파지독" }, left = { ["만파지독"] = 7000 } }
+        local brain, bot, _, _ = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } }, timers)
+        local mend             = bot("mend")
+        online.floors.mend     = { [1494] = true }
+        online.cooling.mend    = nil
+        assert(online.ready(brain, mend) == true)
+        bench.equal(online.cooling.mend["만파지독"], nil, "a buff laid on me is no cooldown")
+        timers.cast = { ["만파지독"] = 500 }
+        online.delays.mend = { ["만파지독"] = 60 }
+        online.ready(brain, mend)
+        bench.equal(online.cooling.mend["만파지독"], brain:observe(mend).now - 500 + 60000, "counted from the confirmed cast")
+        online.floors.mend, online.cooling.mend, online.delays.mend = nil, nil, nil
+    end },
     { "the floor goes back to the old brain when the striker is dead and none can raise it", function()
         local online            = require("crew.online")
         local brain, bot, _, at = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
@@ -286,6 +348,16 @@ return {
         bench.equal(online.ready(brain, mend), true, "ready while the mate that stood beside me a moment ago is away")
         online.beside.mend = nil
         bench.equal(online.ready(brain, mend), false, "ready with a living mate away")
+    end },
+    { "a mate that fell here and came back to life elsewhere does not break the crew", function()
+        local online                = require("crew.online")
+        local brain, bot, _, at     = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
+        local mend                  = bot("mend")
+        online.floors.mend          = { [1494] = true }
+        at.more.map, at.more.corpse = 1, { map = 1494, x = at.more.x, y = at.more.y }
+        online.beside.mend          = nil
+        mend:sleep(1000)
+        bench.equal(online.ready(brain, mend), true, "ready")
     end },
     { "a crew that ended its lap does not take the next floor on its way out", function()
         local online       = require("crew.online")
@@ -392,6 +464,17 @@ return {
         assert(online.ready(brain, mend) == true, "not ready")
         online.run(brain, mend)
         bench.equal(maps.mend, nil, "map")
+        online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
+    end },
+    { "a striker that stands on another floor waiting for the crew is still part of it", function()
+        local online, brain, member, _, maps = storied({ "lead" }, nil, { lead = true })
+        local mend                           = member("mend")
+        online.beside.mend                   = nil
+        mend:sleep(1000)
+        bench.equal(online.ready(brain, mend), true, "ready")
+        local _, why = online.run(brain, mend)
+        bench.equal(why, "MOVED", "goes after it")
+        bench.equal(maps.mend, 7, "map")
         online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
     end },
     { "a healer whose striker is on the next floor stays in the crew and goes after it", function()

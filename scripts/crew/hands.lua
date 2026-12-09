@@ -10,7 +10,7 @@ local M = {}
 local abs = math.abs
 
 function M.affords(crew, me, order, cost, face)
-    if tactics.stands(crew, me, order, me.hp - cost, face, tactics.relief(crew, me), { dire = true }) then
+    if me.corpse ~= nil or tactics.stands(crew, me, order, me.hp - cost, face, tactics.relief(crew, me), { dire = true }) then
         return true
     elseif (order.cure or 0) <= 0 then
         return false
@@ -131,6 +131,22 @@ function M.leap(crew, me, order)
     return nil
 end
 
+function M.lands(crew, me, order, leap, spot)
+    local mob    = spot.mob
+    local x, y   = mob.x, mob.y
+    local mx, my = me.x, me.y
+    if leap.dash ~= nil then
+        me.x, me.y = mob.x - field.DX[spot.face], mob.y - field.DY[spot.face]
+    else
+        me.x, me.y   = spot.x, spot.y
+        mob.x, mob.y = spot.x + field.DX[spot.face], spot.y + field.DY[spot.face]
+    end
+    local stood  = tactics.stands(crew, me, order, me.hp - math.floor(me.hp * leap.cost), spot.face, tactics.relief(crew, me), { dire = true })
+    mob.x, mob.y = x, y
+    me.x, me.y   = mx, my
+    return stood
+end
+
 function M.exposure(crew, me, face)
     local bx, by = me.x - field.DX[face], me.y - field.DY[face]
     for _, mob in pairs(crew.mobs) do
@@ -219,6 +235,46 @@ function M.pays(crew, me, order, strike, prey, wide, aim)
         other = math.max(other, math.min(tactics.soak(swing * rate * spot.rate, guard), wide.hp))
     end
     return dealt / spent >= other / crew.beat
+end
+
+function M.burst(crew, me, order)
+    local now         = crew.now
+    local blast       = crew.blast
+    local surge, draw = order.surge or { mp = 0 }, order.draw
+    local primed      = surge.spell == nil or (me.buffs[surge.spell] or 0) > now
+    local need        = blast.mp + (primed and 0 or surge.mp)
+    if me.mp < need then
+        if sober(me, order) == false and order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then
+            return { kind = "drink", item = order.drink }
+        end
+    elseif blast.fire == true then
+        local swelled = blast.physical ~= true or crew.aural == false or M.swelled(crew, me)
+        local charge  = order.charge
+        if blast.drain == true and charge ~= nil and me.mp < me.max_mp and me.mp >= charge.mp and blast.ripe == true and
+            tactics.stands(crew, me, order, me.hp - math.min(charge.cost, me.hp)) then
+            return { kind = "cast", spell = charge.spell }
+        elseif swelled and primed == false and blast.ripe == true and blast.heal ~= true then
+            return { kind = "cast", spell = surge.spell }
+        elseif swelled and primed and blast.held > 0 and blast.ripe == true and blast.heal ~= true then
+            local usual  = crew.blasted or { sum = 0, count = 0 }
+            crew.blasted = { sum = usual.sum + blast.held, count = usual.count + 1 }
+            return { kind = "cast", spell = blast.spell, count = blast.held }
+        end
+    elseif draw ~= nil and (me.ready[draw.spell] or 0) <= now and me.mp >= need + draw.mp then
+        local pick, near = nil, nil
+        for _, mob in pairs(crew.mobs) do
+            local gap = abs(mob.x - me.x) + abs(mob.y - me.y)
+            if tactics.aggro(crew, mob.oid) == nil and abs(mob.x - me.x) <= combat.sight.x and abs(mob.y - me.y) <= combat.sight.y and
+                field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
+                pick, near = mob, gap
+            end
+        end
+        if pick ~= nil then
+            tactics.deal(crew, pick.oid, me, draw.damage)
+            return { kind = "cast", spell = draw.spell, prey = pick.oid }
+        end
+    end
+    return nil
 end
 
 function M.strike(crew, me, order)
@@ -314,39 +370,12 @@ function M.strike(crew, me, order)
     end
     local blast = crew.blast
     if blast ~= nil and crew.blaster == me.name then
-        local surge, draw = order.surge or { mp = 0 }, order.draw
-        local primed      = surge.spell == nil or (me.buffs[surge.spell] or 0) > now
-        local need        = blast.mp + (primed and 0 or surge.mp)
-        if me.mp < need then
-            if sober(me, order) == false and order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then
-                return { kind = "drink", item = order.drink }
-            end
-        elseif blast.fire == true then
-            local swelled = blast.physical ~= true or crew.aural == false or M.swelled(crew, me)
-            local charge  = order.charge
-            if blast.drain == true and charge ~= nil and me.mp < me.max_mp and me.mp >= charge.mp and blast.ripe == true and
-                tactics.stands(crew, me, order, me.hp - math.min(charge.cost, me.hp)) then
-                return { kind = "cast", spell = charge.spell }
-            elseif swelled and primed == false and blast.ripe == true and blast.heal ~= true then
-                return { kind = "cast", spell = surge.spell }
-            elseif swelled and primed and blast.held > 0 and blast.ripe == true and blast.heal ~= true then
-                local usual  = crew.blasted or { sum = 0, count = 0 }
-                crew.blasted = { sum = usual.sum + blast.held, count = usual.count + 1 }
-                return { kind = "cast", spell = blast.spell, count = blast.held }
-            end
-        elseif draw ~= nil and (me.ready[draw.spell] or 0) <= now and me.mp >= need + draw.mp then
-            local pick, near = nil, nil
-            for _, mob in pairs(crew.mobs) do
-                local gap = abs(mob.x - me.x) + abs(mob.y - me.y)
-                if tactics.aggro(crew, mob.oid) == nil and abs(mob.x - me.x) <= combat.sight.x and abs(mob.y - me.y) <= combat.sight.y and
-                    field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
-                    pick, near = mob, gap
-                end
-            end
-            if pick ~= nil then
-                tactics.deal(crew, pick.oid, me, draw.damage)
-                return { kind = "cast", spell = draw.spell, prey = pick.oid }
-            end
+        local surge  = order.surge or { mp = 0 }
+        local primed = surge.spell == nil or (me.buffs[surge.spell] or 0) > now
+        local need   = blast.mp + (primed and 0 or surge.mp)
+        local burst  = M.burst(crew, me, order)
+        if burst ~= nil then
+            return burst
         end
         pcall(function()
             local said = string.format("need=%.0f mp=%.0f fire=%s ripe=%s heal=%s held=%s primed=%s swelled=%s", need, me.mp, tostring(blast.fire), tostring(blast.ripe),
@@ -380,7 +409,8 @@ function M.strike(crew, me, order)
     if leap ~= nil then
         local pick = nil
         for _, spot in ipairs(tactics.lanes(crew, me, leap)) do
-            if spot.x == me.x and spot.y == me.y and (pick == nil or spot.mob.hp > pick.mob.hp or (spot.mob.hp == pick.mob.hp and spot.mob.oid < pick.mob.oid)) then
+            if spot.x == me.x and spot.y == me.y and (pick == nil or spot.mob.hp > pick.mob.hp or (spot.mob.hp == pick.mob.hp and spot.mob.oid < pick.mob.oid)) and
+                M.lands(crew, me, order, leap, spot) then
                 pick = spot
             end
         end
@@ -504,8 +534,17 @@ function M.vault(crew, me, over, face, view)
         return nil
     end
     view = view or danger.view(crew, me.name)
-    if danger.holds(crew, view, me, tx, ty, crew.now + crew.pace) == false and danger.at(view, tx, ty) < danger.at(view, me.x, me.y) then
-        return nil
+    if danger.holds(crew, view, me, tx, ty, crew.now + crew.pace) == false then
+        if danger.at(view, tx, ty) < danger.at(view, me.x, me.y) then
+            return nil
+        end
+        local x, y  = me.x, me.y
+        me.x, me.y  = tx, ty
+        local stood = tactics.stands(crew, me, crew.orders[me.name], me.hp, field.toward(tx, ty, over.x, over.y), tactics.relief(crew, me))
+        me.x, me.y  = x, y
+        if stood == false then
+            return nil
+        end
     end
     local back = over.face == nil and turn == 0 or over.face == field.toward(tx, ty, over.x, over.y)
     return { x = tx, y = ty, rate = back and magic.back_attack or 1 }
@@ -715,7 +754,7 @@ local function hex(crew, me, lead, curse)
     local pick, near = nil, nil
     for _, mob in pairs(crew.mobs) do
         local apart = abs(mob.x - lead.x) + abs(mob.y - lead.y)
-        if mob.cursed ~= true and (mob.cursing or 0) <= crew.now and tactics.hunted(crew, mob) and (pick == nil or apart < near or (apart == near and mob.oid < pick.oid)) then
+        if mob.cursed ~= true and tactics.pending(crew, mob, curse.spell) == false and tactics.hunted(crew, mob) and (pick == nil or apart < near or (apart == near and mob.oid < pick.oid)) then
             local owner = nil
             for turn = 0, #casters - 1 do
                 local caster = casters[(mob.oid + turn) % #casters + 1]
@@ -731,7 +770,7 @@ local function hex(crew, me, lead, curse)
     if pick == nil then
         return nil
     end
-    pick.cursing = crew.now + crew.beat * 2
+    tactics.casting(crew, me, pick, curse.spell)
     return { kind = "cast", spell = curse.spell, prey = pick.oid }
 end
 
@@ -785,7 +824,7 @@ local function stilled(crew, mob)
             return true
         end
     end
-    return (mob.stunning or 0) > crew.now
+    return tactics.pending(crew, mob, "마비")
 end
 
 local function caster(crew, kind)
@@ -830,7 +869,7 @@ function M.hush(crew, me, order)
     if open < crew.catch or tactics.endures(crew) >= span then
         return nil
     end
-    return { kind = "cast", spell = hush.spell }
+    return tactics.sweeping(crew, me, hush.spell)
 end
 
 function M.snare(crew, me, order)
@@ -861,7 +900,7 @@ function M.snare(crew, me, order)
     for _, one in ipairs(beset) do
         casts = casts + one.held
         if one.covered and (stunners == 0 or math.ceil(casts / stunners) * crew.beat > one.last) then
-            return { kind = "cast", spell = snare.spell }
+            return tactics.sweeping(crew, me, snare.spell)
         end
     end
     return nil
@@ -884,7 +923,7 @@ function M.stun(crew, me, order)
             end
         end
         if pick ~= nil then
-            pick.stunning = now + crew.beat * 2
+            tactics.casting(crew, me, pick, stun.spell)
             return { kind = "cast", spell = stun.spell, prey = pick.oid }
         end
     end
@@ -927,7 +966,7 @@ function M.conjure(crew, me, order, spare)
     for _, poison in ipairs(order.poisons or {}) do
         if (me.ready[poison.spell] or 0) <= now and me.mp >= poison.mp + spare then
             for _, mob in pairs(crew.mobs) do
-                local worth = tactics.hunted(crew, mob) and ((mob.marks or {})[poison.spell] or 0) <= now and (mob.poisoning or 0) <= now and sees(mob) and
+                local worth = tactics.hunted(crew, mob) and tactics.hexed(crew, mob, poison.spell) == false and sees(mob) and
                     owner(crew, me, mob, "poisons", poison.spell) and M.dosed(crew, poison, mob) or 0
                 local rival = 0
                 for _, option in ipairs(usable) do
@@ -941,7 +980,7 @@ function M.conjure(crew, me, order, spare)
         end
     end
     if dosed ~= nil then
-        prey.poisoning = now + crew.beat * 2
+        tactics.casting(crew, me, prey, dosed.spell)
         return { kind = "cast", spell = dosed.spell, prey = prey.oid }
     end
     crew.crowds = crew.crowds or {}
@@ -1020,6 +1059,19 @@ function M.pour(crew, me, order)
     return { kind = "cast", spell = pour.spell, target = lead.name }
 end
 
+local function bolts(crew, me, order)
+    local best, rate = 0, 0
+    for _, nuke in ipairs(order.assault == true and next(crew.mobs) ~= nil and order.nukes or {}) do
+        local cost   = type(nuke.mp) == "function" and nuke.mp(me) or nuke.mp or 0
+        local damage = type(nuke.damage) == "function" and nuke.damage(me) or nuke.damage or 0
+        if (nuke.shape == "one" or nuke.shape == "spot") and (me.ready[nuke.spell] or 0) <= crew.now and cost > 0 and me.mp >= cost then
+            best = math.max(best, damage)
+            rate = math.max(rate, damage / cost)
+        end
+    end
+    return best, rate
+end
+
 function M.quench(crew, me, order)
     local now, charge, guard = crew.now, order.charge, order.guard
     if charge == nil then
@@ -1035,7 +1087,8 @@ function M.quench(crew, me, order)
         end
     end
     local dry = least ~= nil and me.mp < least
-    if dry == false and me.bottled == nil and tactics.parched(me, charge, tactics.urge(crew, me, charge)) == false then
+    if dry == false and me.bottled == nil and
+        (tactics.parched(me, charge, tactics.urge(crew, me, charge)) == false or tactics.refill(crew, me, charge) < bolts(crew, me, order)) then
         return nil
     end
     if besieged(crew, me) and guard ~= nil and me.mp >= guard.mp and (me.buffs[guard.spell] or 0) < now + crew.pace * crew.horizon then
@@ -1054,7 +1107,7 @@ function M.quench(crew, me, order)
             end
         end
         if pick ~= nil then
-            pick.stunning = now + crew.beat * 2
+            tactics.casting(crew, me, pick, stun.spell)
             return { kind = "cast", spell = stun.spell, prey = pick.oid }
         end
     end
@@ -1095,13 +1148,33 @@ function M.tend(crew, me, order)
     if raised ~= nil then
         return raised
     end
+    local fend = me.fend
+    local act  = fend ~= nil and fend.act or nil
+    local mob  = act ~= nil and crew.mobs[act.oid] or nil
+    if mob ~= nil and act.kind == "kill" and (me.ready[act.spell] or 0) <= now then
+        tactics.deal(crew, mob.oid, me, mob.hp)
+        return { kind = "cast", spell = act.spell, prey = mob.oid }
+    elseif mob ~= nil and act.kind == "stun" and stilled(crew, mob) == false then
+        tactics.casting(crew, me, mob, act.spell)
+        return { kind = "cast", spell = act.spell, prey = mob.oid }
+    elseif act ~= nil and act.kind == "snare" and ready(crew, me, act.spell) then
+        return tactics.sweeping(crew, me, act.spell)
+    elseif act ~= nil and act.kind == "guard" and fend.slack <= crew.beat and ready(crew, me, act.spell) and (me.buffs[act.spell] or 0) <= now then
+        return { kind = "cast", spell = act.spell }
+    end
     local stunned = M.snare(crew, me, order) or M.stun(crew, me, order)
     if stunned ~= nil then
         return stunned
     end
     local hold = tactics.hold(crew, me, order)
-    if hold ~= nil and me.hp < math.min(hold, me.max_hp) and me.mp >= order.steady.mp and tactics.cornered(crew, me) then
+    if hold ~= nil and me.hp < math.min(hold, me.max_hp) and me.mp >= order.steady.mp and (tactics.cornered(crew, me) or (crew.blast ~= nil and crew.blaster == me.name)) then
         return { kind = "cast", spell = order.steady.spell, target = me.name, amount = order.steady.hp }
+    end
+    if crew.blast ~= nil and crew.blaster == me.name then
+        local burst = M.burst(crew, me, order)
+        if burst ~= nil then
+            return burst
+        end
     end
     for _, boon in ipairs(order.boons or {}) do
         if me.mp >= boon.mp then
@@ -1167,12 +1240,15 @@ function M.tend(crew, me, order)
         lead.max_hp - lead.hp >= 2 * steady.hp and lead.max_hp - lead.hp >= me.mp * 3 // 2 and field.sees(crew.field, me.x, me.y, lead.x, lead.y) then
         return { kind = "cast", spell = burst.spell, target = lead.name, amount = me.mp * 3 // 2 }
     end
-    local target = ((me.hp < me.max_hp and math.min(me.peril, me.verge or me.peril) <= crew.pace * crew.horizon) or short(me)) and me or nil
+    local target       = ((me.hp < me.max_hp and math.min(me.peril, me.verge or me.peril) <= crew.pace * crew.horizon) or short(me)) and me or nil
+    local shot, thrift = bolts(crew, me, order)
+    local bolt         = order.charge ~= nil and shot or thrift
     for _, name in ipairs(order.wards) do
         local member = crew.members[name]
         local plan   = crew.orders[name]
         local hurt   = member.max_hp - member.hp >= steady.hp
-        if plan ~= nil and (plan.role == "tend" or (plan.role == "engage" and plan.strike == nil)) then
+        local fuel   = plan ~= nil and plan.strike ~= nil and steady.hp * plan.strike.rate / (order.charge ~= nil and 1 or steady.mp) or 0
+        if plan ~= nil and (plan.role == "tend" or (plan.role == "engage" and (plan.strike == nil or fuel < bolt))) then
             hurt = (member.hp < member.max_hp and math.min(member.peril, member.verge or member.peril) <= crew.pace * crew.horizon) or short(member)
         end
         if member.dead ~= true and member.elsewhere == nil and hurt and
@@ -1186,12 +1262,15 @@ function M.tend(crew, me, order)
     local draw  = order.draw
     local spare = 0
     if lead ~= nil and lead.dead ~= true then
-        local plan  = crew.orders[lead.name]
-        local beset = 0
-        for _, mob in pairs(crew.mobs) do
-            beset = beset + (abs(mob.x - me.x) + abs(mob.y - me.y) == 1 and 1 or 0)
+        local plan         = crew.orders[lead.name]
+        local beset, press = 0, 0
+        for _, mob in pairs(order.charge == nil and crew.mobs or {}) do
+            if stilled(crew, mob) == false then
+                beset = beset + (abs(mob.x - me.x) + abs(mob.y - me.y) == 1 and 1 or 0)
+                press = press + (abs(mob.x - lead.x) + abs(mob.y - lead.y) == 1 and 1 or 0)
+            end
         end
-        local blows = crew.tempo ~= nil and ((lead.pressed or 0) * plan.blow + beset * order.blow) * crew.pace * crew.horizon / crew.tempo or 0
+        local blows = crew.tempo ~= nil and (press * plan.blow + beset * order.blow) * crew.pace * crew.horizon / crew.tempo or 0
         spare       = steady.mp * math.ceil(blows / steady.hp)
         local cast  = order.assault == true and (order.poisons ~= nil or order.nukes ~= nil) and M.conjure(crew, me, order, spare) or nil
         if cast ~= nil then
@@ -1256,12 +1335,16 @@ function M.run(crew, me, order)
                     tostring(order.brawl)))
         end)
     end
-    if me.dead ~= true and me.wear ~= nil and (action == nil or action.kind ~= "cast") then
-        local beset = false
+    if me.dead ~= true and me.wear ~= nil then
+        local beset, dire = false, false
         for _, mob in pairs(crew.mobs) do
             beset = beset or math.abs(mob.x - me.x) + math.abs(mob.y - me.y) == 1
         end
-        if action == nil or beset == false then
+        for _, member in pairs(crew.members) do
+            dire = dire or
+                (member.dead ~= true and member.elsewhere == nil and math.min(member.peril or math.huge, member.verge or math.huge) <= crew.pace * crew.horizon)
+        end
+        if action == nil or (beset == false and (action.kind ~= "cast" or dire == false)) then
             return { kind = "wear", item = me.wear }
         end
     end

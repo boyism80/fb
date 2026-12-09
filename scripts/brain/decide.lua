@@ -9,6 +9,7 @@ local body     = require("crew.body")
 local chooser  = require("crew.ground")
 local yield    = require("crew.yield")
 local peril    = require("crew.peril")
+local share    = require("crew.share")
 local combat   = require("crew.data.combat")
 local hunting  = require("crew.data.hunting")
 
@@ -106,6 +107,16 @@ local function crewmates(brain, bot, listed, owner)
         end
     end
     return found, others
+end
+
+local function trades(mine, mates, here)
+    local team = {}
+    for _, member in ipairs({ mine, table.unpack(mates) }) do
+        if member.self.ghost ~= true and member.world ~= nil and member.world.map == here then
+            team[#team + 1] = member
+        end
+    end
+    return share.plan(team)
 end
 
 trip.dangers = function(brain, bot)
@@ -228,7 +239,12 @@ function M.decide(brain, bot)
     haul.read(brain, bot)
     local unplanned   = online.plans[owner] == nil and brain:recall(bot, "ground") ~= nil
     local ready, held = false, false
-    if unplanned == false then
+    local trading     = false
+    if unplanned == false and online.gates[owner] ~= nil and post.posted[owner] ~= nil then
+        local mates = crewmates(brain, bot, online.names(brain:observe(bot).group), owner)
+        trading     = share.due(trades(post.posted[owner], mates, bot:map()), owner) ~= nil or share.offer(mates, owner, bot:map(), share.taken[owner]) ~= nil
+    end
+    if unplanned == false and trading == false then
         ready, held = online.ready(brain, bot)
     end
     if ready then
@@ -243,14 +259,19 @@ function M.decide(brain, bot)
     local listed        = online.names(seen.group)
     local lead          = online.head(seen.group)
     local mates, others = crewmates(brain, bot, listed, owner)
+    local death         = brain:death(bot)
     local mine          = post.build(seen, owner, bot:int(), { map = here, x = spot[1], y = spot[2] }, brain:worn(bot), others > 0, {
+        corpse    = seen.ghost ~= true and death ~= nil and death.left > 0 and { map = death.map, x = death.x, y = death.y, fell = death.fell } or nil,
         servicing = brain:recall(bot, "servicing"),
         wares     = brain:recall(bot, "wares"),
         haul      = brain:recall(bot, "haul"),
         course    = brain:recall(bot, "course"),
         balk      = brain:recall(bot, "balk"),
         looted    = brain:recall(bot, "looted"),
+        shared    = brain:recall(bot, "shared"),
+        gift      = brain:recall(bot, "gift"),
     })
+    mine.bottles        = share.bottles(brain:inventory(bot))
     mine.self.swing     = body.swing(mine, weapon(brain, mine.gear))
     mine.self.sip       = errand.sip(seen.max_mp or 0, seen.money or 0, function(name)
         return bot:item_count(name) or 0
@@ -259,6 +280,9 @@ function M.decide(brain, bot)
     mine.urge, mine.go  = prior.urge, prior.go
     brain:post(bot, mine)
     post.posted[owner] = mine
+    if brain:recall(bot, "trading") ~= nil and seen.ghost ~= true and trip.issue(brain, bot, { issue = "unshare" }) then
+        return task("PREPARE", "unshare")
+    end
     local moves = brain:directed(owner)
     if type(moves) == "table" and seen.ghost ~= true then
         local failed = trip.failed(owner, "traffic")
@@ -305,7 +329,6 @@ function M.decide(brain, bot)
             end
         end
     end
-    local death = brain:death(bot)
     if death ~= nil and (death.left <= 0 or trip.failed(owner, "reclaim")) then
         brain:bury(bot, "RECOVER")
         death = nil
@@ -445,6 +468,22 @@ function M.decide(brain, bot)
     if gate ~= nil then
         local fresh         = online.gates[owner] == nil
         online.gates[owner] = here
+        trip.failed(owner, "accept")
+        local deal  = seen.dialog ~= true and online.gathered(brain, bot) and share.due(trades(mine, mates, here), owner) or nil
+        local giver = share.offer(mates, owner, here, share.taken[owner])
+        if giver ~= nil then
+            share.taken[owner] = giver.gift.at
+            if trip.issue(brain, bot, { issue = "accept", from = giver.self.name }) then
+                return task("PREPARE", "accept")
+            end
+        elseif deal ~= nil and deal.from == owner then
+            if trip.failed(owner, "share") == false and trip.issue(brain, bot, { issue = "share", deal = deal }) then
+                return task("PREPARE", "share")
+            end
+            return hold("share")
+        elseif deal ~= nil then
+            return hold("share")
+        end
         if (node == "hunt/ready/muster" or node == "hunt/ready/service") and spot ~= nil and spot.gap > spot.range then
             if trip.failed(owner, "muster") then
                 return hold("balked")

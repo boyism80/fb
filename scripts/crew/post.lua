@@ -32,6 +32,10 @@ function M.prowess(seen)
             shift(name, -1)
         end
     end
+    result.armor = result.phydef
+    for name in pairs(held) do
+        result.armor = result.armor - (((magic.spells[name] or NONE).stats or NONE).buff_phydef or 0)
+    end
     return result
 end
 
@@ -42,17 +46,8 @@ function M.worn(seen)
         mine[learned.name] = data == nil or data.role == "BUFF"
     end
     local result = {}
-    local listed = {}
     for _, name in ipairs(seen.buffs or NONE) do
         if mine[name] ~= false then
-            table.insert(result, name)
-            listed[name] = true
-        end
-    end
-    for name, left in pairs(seen.buff_left or NONE) do
-        local data  = magic.spells[name]
-        local delay = mine[name] ~= nil and data ~= nil and data.delay ~= nil
-        if left > 0 and listed[name] == nil and mine[name] ~= false and delay == false then
             table.insert(result, name)
         end
     end
@@ -75,6 +70,7 @@ function M.build(seen, name, int, place, gear, grouped, memory)
             max_mp   = seen.max_mp,
             money    = seen.money,
             phydef   = stats.phydef,
+            armor    = stats.armor,
             dam      = stats.dam,
             hit      = stats.hit,
             grouping = seen.grouping,
@@ -93,6 +89,9 @@ function M.build(seen, name, int, place, gear, grouped, memory)
         course    = memory.course,
         balk      = memory.balk,
         looted    = memory.looted or 0,
+        corpse    = memory.corpse,
+        shared    = memory.shared,
+        gift      = memory.gift,
     }
 end
 

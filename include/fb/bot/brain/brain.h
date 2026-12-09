@@ -217,7 +217,7 @@ public:
         uint64_t                                        transitions = 0;
         uint64_t                                        session     = 0;
         std::unordered_map<std::string, fb::lua::value> memory;
-        std::optional<death>                            died;
+        std::deque<death>                               died;
         std::unordered_map<std::string, pace>           paces;
         uint32_t                                        failures = 0;
         std::string                                     jumped;
@@ -304,6 +304,8 @@ public:
     static std::string                                   module(std::string_view task);
     static std::optional<STATE>                          parse(std::string_view value);
     static std::optional<game_bot::sight::entry>         npc(const game_bot& bot, std::string_view name);
+    static std::chrono::duration<double>                 lifetime();
+    static std::deque<death>::const_iterator             due(const std::deque<death>& died);
 
     template <typename Fn>
     auto read(uint32_t bot, Fn&& fn) const -> std::optional<std::invoke_result_t<Fn, const mind&>>

@@ -333,7 +333,7 @@ function M.worth(crew, mob)
 end
 
 function M.bear(crew, member, damage)
-    local phydef = member.phydef or 0
+    local phydef = member.armor or member.phydef or 0
     local derate = 1000
     local ahead  = crew.now + crew.pace * crew.horizon
     for spell, boon in pairs(crew.boons) do
@@ -395,12 +395,15 @@ function M.hold(crew, member, plan)
     for _, mob in pairs(crew.mobs) do
         if abs(mob.x - member.x) + abs(mob.y - member.y) == 1 then
             beset    = true
-            local at = math.max(mob.acted + mob.period, now)
+            local at = math.max(mob.acted + mob.period, now, mob.still or 0)
             while at < ends do
                 need = need + hit
                 at   = at + mob.period
             end
         end
+    end
+    if beset and need == charge.cost and member.fend ~= nil then
+        return 0
     end
     return beset and need or nil
 end
@@ -460,6 +463,46 @@ end
 
 local due, every, rear, ends, health, soon, pace = {}, {}, {}, {}, {}, {}, {}
 
+local function kin(name, other)
+    local spell, known = magic.spells[name] or {}, magic.spells[other] or {}
+    return name == other or (spell.paralysis == true and known.paralysis == true) or (spell.stats ~= nil and known.stats ~= nil)
+end
+
+function M.casting(crew, me, mob, name)
+    mob.casts       = mob.casts or {}
+    mob.casts[name] = { by = me.name, at = crew.now }
+    me.hexed        = true
+end
+
+function M.sweeping(crew, me, name)
+    local spell = magic.spells[name] or {}
+    local reach = spell.sight == true and combat.sight or spell.box
+    for _, mob in pairs(reach ~= nil and crew.mobs or {}) do
+        if math.abs(mob.x - me.x) <= reach.x and math.abs(mob.y - me.y) <= reach.y and M.hexed(crew, mob, name) == false then
+            M.casting(crew, me, mob, name)
+        end
+    end
+    return { kind = "cast", spell = name }
+end
+
+function M.pending(crew, mob, name)
+    for other, cast in pairs(mob.casts or {}) do
+        if cast.at + crew.beat * 2 > crew.now and kin(name, other) then
+            return true
+        end
+    end
+    return false
+end
+
+function M.hexed(crew, mob, name)
+    for other, ends in pairs(mob.marks or {}) do
+        if ends > crew.now and kin(name, other) then
+            return true
+        end
+    end
+    return M.pending(crew, mob, name)
+end
+
 function M.nearest(crew, mob, member, gap)
     for _, other in pairs(crew.members) do
         if other ~= member and other.dead ~= true and other.elsewhere == nil and abs(other.x - mob.x) + abs(other.y - mob.y) < gap then
@@ -467,6 +510,235 @@ function M.nearest(crew, mob, member, gap)
         end
     end
     return true
+end
+
+function M.fend(crew, member, order)
+    local stun, snare, guard, nukes = order.stun, order.snare, order.guard, order.nukes
+    if stun == nil and nukes == nil then
+        return nil
+    end
+    local now, beat = crew.now, crew.beat
+    local ahead     = now + crew.pace * crew.horizon
+    local name      = member.name
+    local shut      = guard ~= nil and member.buffs[guard.spell] or 0
+    local threats   = {}
+    local left      = 0
+    for _, mob in pairs(crew.mobs) do
+        local gap = abs(mob.x - member.x) + abs(mob.y - member.y)
+        local at  = math.max(mob.acted + mob.period, now, mob.still or 0) + (gap - 1) * mob.period
+        if at < ahead and abs(mob.x - member.x) <= combat.sight.x and abs(mob.y - member.y) <= combat.sight.y then
+            local first = at < shut and at + math.ceil((shut - at) / mob.period) * mob.period or at
+            if first < ahead then
+                local resists         = mob.resists
+                local count           = math.floor((ahead - 1 - first) / mob.period) + 1
+                threats[#threats + 1] = {
+                    mob    = mob,
+                    first  = first,
+                    count  = count,
+                    gap    = gap,
+                    chance = resists == nil and 1 or (1 - (resists.SPELL or 0)) * (1 - (resists.PARALYSIS or 0)),
+                }
+                left                  = left + count
+            end
+        end
+    end
+    local result = { need = 0, slack = math.huge, spare = math.huge }
+    if left == 0 then
+        return result
+    end
+    table.sort(threats, function(a, b)
+        if a.first ~= b.first then
+            return a.first < b.first
+        end
+        return a.mob.oid < b.mob.oid
+    end)
+    local bolts = order.bolts
+    if bolts == nil then
+        bolts = {}
+        for _, nuke in ipairs(nukes or {}) do
+            if nuke.shape == "one" or nuke.shape == "spot" then
+                bolts[#bolts + 1] = { nuke = nuke, once = nuke.delay ~= nil or magic.spells[nuke.spell].drain == true }
+            end
+        end
+        order.bolts = bolts
+    end
+    local hit    = order.blow * (1 + combat.critical.chance * (combat.critical.factor - 1))
+    local salve  = order.salve or order.steady
+    local floor  = salve ~= nil and type(salve.hp) == "number" and salve.hp / hit / beat or 0
+    local clock  = math.max(now, member.casting or now)
+    local mp     = member.mp
+    local charge = order.charge
+    local refuel = charge ~= nil and beat / charge.chance + (order.drink ~= nil and beat or 0) or nil
+    local least  = stun ~= nil and stun.mp or 0
+    local busy   = {}
+    local body   = { hp = member.hp, mp = mp, max_hp = member.max_hp, max_mp = member.max_mp, weapon = member.weapon }
+    local function spared(threat, from, to)
+        local blows = threat.blows
+        if blows == nil then
+            local period = threat.mob.period
+            local lead   = from > threat.first and math.ceil((from - threat.first) / period) or 0
+            local last   = math.min(threat.count - 1, to == math.huge and threat.count - 1 or math.ceil((to - threat.first) / period) - 1)
+            if last < lead then
+                return 0, nil
+            end
+            return last - lead + 1, threat.first + lead * period
+        end
+        local count, first = 0, nil
+        for _, due in ipairs(blows) do
+            if due >= from and due < to then
+                count, first = count + 1, first or due
+            end
+        end
+        return count, first
+    end
+    local function free(spell)
+        return math.max(clock, busy[spell] or member.ready[spell] or 0)
+    end
+    while left > 0 and clock < ahead do
+        local best, rate = nil, floor
+        body.mp          = mp
+        for _, threat in ipairs(threats) do
+            local mob = threat.mob
+            if threat.count > 0 then
+                for _, bolt in ipairs(bolts) do
+                    local nuke   = bolt.nuke
+                    local cost   = type(nuke.mp) == "function" and nuke.mp(body) or nuke.mp or 0
+                    local damage = type(nuke.damage) == "function" and nuke.damage(body) or nuke.damage or 0
+                    local casts  = damage > 0 and math.ceil(mob.hp / damage) or math.huge
+                    if cost > 0 and mp >= cost * casts and (casts == 1 or bolt.once == false) then
+                        local land       = free(nuke.spell) + casts * beat
+                        local dry        = refuel ~= nil and mp - cost * casts < least
+                        local took       = land - clock + (dry and refuel or 0)
+                        local got, first = spared(threat, land, math.huge)
+                        if got / took > rate then
+                            best, rate =
+                                {
+                                    kind = "kill",
+                                    threat = threat,
+                                    spell = nuke.spell,
+                                    land = land,
+                                    to = math.huge,
+                                    took = took,
+                                    first = first,
+                                    mp = cost * casts,
+                                    dry = dry,
+                                    nuke =
+                                        nuke
+                                },
+                                got / took
+                        end
+                    end
+                end
+            end
+        end
+        if snare ~= nil and mp >= snare.mp then
+            local land              = free(snare.spell) + beat
+            local got, first, aimed = 0, nil, false
+            for _, threat in ipairs(threats) do
+                local mob = threat.mob
+                if threat.chance > 0 and abs(mob.x - member.x) <= snare.reach.x and abs(mob.y - member.y) <= snare.reach.y then
+                    local count, due = spared(threat, land, land + snare.time)
+                    got              = got + count * threat.chance
+                    first            = (due ~= nil and (first == nil or due < first)) and due or first
+                end
+            end
+            if got / (land - clock) > rate then
+                best, rate = { kind = "snare", spell = snare.spell, land = land, to = land + snare.time, took = land - clock, first = first, mp = snare.mp, reach = snare.reach },
+                    got / (land - clock)
+            end
+        end
+        if stun ~= nil and mp >= stun.mp then
+            for _, threat in ipairs(threats) do
+                if threat.chance > 0 and threat.count > 0 then
+                    local took       = beat / threat.chance
+                    local got, first = spared(threat, clock + took, clock + took + stun.time)
+                    if got / took > rate then
+                        best, rate =
+                            {
+                                kind = "stun",
+                                threat = threat,
+                                spell = stun.spell,
+                                land = clock + took,
+                                to = clock + took + stun.time,
+                                took = took,
+                                first = first,
+                                mp = stun.mp /
+                                    threat.chance
+                            }, got / took
+                    end
+                end
+            end
+        end
+        if guard ~= nil and mp >= guard.mp and shut <= clock then
+            local took       = free(guard.spell) - clock + beat / guard.chance
+            local got, first = 0, nil
+            for _, threat in ipairs(threats) do
+                local count, due = spared(threat, clock + took, clock + took + guard.time)
+                got              = got + count
+                first            = (due ~= nil and (first == nil or due < first)) and due or first
+            end
+            if got / took > rate then
+                best, rate = { kind = "guard", spell = guard.spell, land = clock + took, to = clock + took + guard.time, took = took, first = first, mp = guard.mp / guard.chance },
+                    got / took
+            end
+        end
+        if best == nil then
+            break
+        end
+        local aimed = false
+        for _, threat in ipairs(threats) do
+            local mob  = threat.mob
+            local hits = best.threat == threat or
+                (best.kind == "guard") or
+                (best.kind == "snare" and threat.chance > 0 and abs(mob.x - member.x) <= best.reach.x and abs(mob.y - member.y) <= best.reach.y)
+            if hits and threat.count > 0 then
+                local blows = threat.blows
+                if blows == nil then
+                    blows = {}
+                    for index = 0, threat.count - 1 do
+                        blows[index + 1] = threat.first + index * mob.period
+                    end
+                end
+                local kept = {}
+                for _, due in ipairs(blows) do
+                    if due < best.land or due >= best.to then
+                        kept[#kept + 1] = due
+                    end
+                end
+                if #kept < threat.count then
+                    aimed = aimed or threat.gap == 1 or mob.aims == name or (mob.aims == nil and M.nearest(crew, mob, member, threat.gap))
+                end
+                left         = left - (threat.count - #kept)
+                threat.blows = kept
+                threat.count = #kept
+            end
+        end
+        result.spare = math.min(result.spare, (best.first or best.land) - best.land)
+        if result.act == nil and aimed then
+            result.slack = (best.first or best.land) - best.land
+            result.act   = { kind = best.kind, oid = best.threat ~= nil and best.threat.mob.oid or nil, spell = best.spell }
+        end
+        clock = clock + best.took
+        mp    = mp - best.mp
+        if best.kind == "guard" then
+            shut = best.to
+        elseif best.kind == "snare" then
+            busy[best.spell] = math.huge
+        elseif best.kind == "kill" then
+            local nuke = best.nuke
+            if nuke.delay ~= nil then
+                busy[nuke.spell] = best.land + (type(nuke.delay) == "function" and nuke.delay(body) or nuke.delay) * 1000
+            end
+            if best.dry then
+                mp = member.max_mp
+            end
+        end
+    end
+    result.need = left * hit
+    if left > 0 then
+        result.spare = 0
+    end
+    return result
 end
 
 function M.owed(crew, member, order, shield)
@@ -501,7 +773,7 @@ function M.due(crew, member, order, pressed)
         for _, mob in pairs(crew.mobs) do
             local gap = abs(mob.x - member.x) + abs(mob.y - member.y)
             if mob.aims == member.name or (mob.aims == nil and M.nearest(crew, mob, member, gap)) then
-                local first = math.max(mob.acted + mob.period, now) + (gap - 1) * mob.period
+                local first = math.max(mob.acted + mob.period, now, mob.still or 0) + (gap - 1) * mob.period
                 contact     = contact == nil and first or math.min(contact, first)
             end
         end
@@ -552,33 +824,40 @@ function M.lasts(crew, member, order, left, face, mend, apart, span)
             free = free + 1
         end
     end
-    local queue   = 2 * #field.DX
-    local exposed = back == nil
-    local count   = 0
-    local coming  = 0
+    local queue        = 2 * #field.DX
+    local exposed      = back == nil
+    local count        = 0
+    local coming       = 0
+    local mx, my, name = member.x, member.y, member.name
     for _, mob in pairs(crew.mobs) do
-        local gap = abs(mob.x - member.x) + abs(mob.y - member.y)
+        local dx, dy = mob.x - mx, mob.y - my
+        local gap    = (dx < 0 and -dx or dx) + (dy < 0 and -dy or dy)
         if gap == 1 then
             local at = count + 1
             count    = at
-            if field.walk(plan, member.x, member.y, field.toward(member.x, member.y, mob.x, mob.y)) ~= nil then
+            if field.walk(plan, mx, my, field.toward(mx, my, mob.x, mob.y)) ~= nil then
                 free = free - 1
             end
             while at > 1 and health[at - 1] > mob.hp do
                 due[at], every[at], rear[at], health[at] = due[at - 1], every[at - 1], rear[at - 1], health[at - 1]
                 at = at - 1
             end
-            due[at], every[at], rear[at], health[at] = math.max(mob.acted + mob.period, now), mob.period, mob.y * width + mob.x == back, mob.hp
-        elseif mob.aims == nil or mob.aims == member.name then
-            local first = math.max(mob.acted + mob.period, now) + (gap - 1) * mob.period
-            if first < ahead and (coming < queue or first < soon[coming]) and (mob.aims ~= nil or apart ~= true or M.nearest(crew, mob, member, gap)) then
-                local at = coming < queue and coming + 1 or coming
-                coming   = at
-                while at > 1 and soon[at - 1] > first do
-                    soon[at], pace[at] = soon[at - 1], pace[at - 1]
-                    at = at - 1
+            due[at], every[at], rear[at], health[at] = math.max(mob.acted + mob.period, now, mob.still or 0), mob.period, mob.y * width + mob.x == back, mob.hp
+        else
+            local aims = mob.aims
+            if aims == nil or aims == name then
+                local period = mob.period
+                local acts   = math.max(mob.acted + period, mob.still or 0)
+                local first  = (acts < now and now or acts) + (gap - 1) * period
+                if first < ahead and (coming < queue or first < soon[coming]) and (aims ~= nil or apart ~= true or M.nearest(crew, mob, member, gap)) then
+                    local at = coming < queue and coming + 1 or coming
+                    coming   = at
+                    while at > 1 and soon[at - 1] > first do
+                        soon[at], pace[at] = soon[at - 1], pace[at - 1]
+                        at = at - 1
+                    end
+                    soon[at], pace[at] = first, period
                 end
-                soon[at], pace[at] = first, mob.period
             end
         end
     end
@@ -730,6 +1009,23 @@ function M.prey(crew)
             prey[oid] = true
         end
     end
+    for _, member in pairs(crew.members) do
+        local corpse = member.dead ~= true and member.elsewhere == nil and member.corpse or nil
+        if corpse ~= nil then
+            local back = crew.back
+            if back == nil or back.x ~= corpse.x or back.y ~= corpse.y or back.field ~= crew.field then
+                back      = { x = corpse.x, y = corpse.y, field = crew.field, steps = field.flow(crew.field, corpse.x, corpse.y) }
+                crew.back = back
+            end
+            local apart = back.steps[member.y * width + member.x]
+            for oid, mob in pairs(crew.mobs) do
+                local near = back.steps[mob.y * width + mob.x]
+                if apart ~= nil and near ~= nil and near < apart then
+                    prey[oid] = true
+                end
+            end
+        end
+    end
     if way ~= nil then
         local from = crew.reach
         if from == nil or from.x ~= lead.x or from.y ~= lead.y then
@@ -867,6 +1163,25 @@ function M.urge(crew, member, charge)
     return urge
 end
 
+function M.refill(crew, member, charge)
+    local lack = math.max(0, (member.max_mp or 0) - member.mp)
+    local full = { hp = member.hp, mp = member.max_mp, max_hp = member.max_hp, max_mp = member.max_mp, weapon = member.weapon }
+    local gain = 0
+    for _, name in ipairs(charge.ratios) do
+        local spell = magic.spells[name]
+        local out   = spell.damage or spell.hp
+        local cost  = type(spell.mp) == "function" and spell.mp(full) or spell.mp or 0
+        local left  = math.max(0, (member.ready[name] or 0) - crew.now)
+        if type(out) == "function" and cost > 0 then
+            gain = gain + lack * out(full) / cost * (1 - charge.chance) ^ (left / crew.beat)
+        end
+    end
+    if #charge.ratios == 0 then
+        return math.huge
+    end
+    return gain * charge.chance
+end
+
 function M.parched(member, charge, urge)
     local top  = member.max_mp or 0
     local toll = math.max(0, math.min(charge.cost, member.hp) - charge.floor)
@@ -918,7 +1233,7 @@ function M.assign(crew)
     for _, name in ipairs(names) do
         local member = crew.members[name]
         local own    = kit(member)
-        local stand  = member.max_hp * 1000 / math.max(1, M.soak(1000, member.phydef or 0))
+        local stand  = member.max_hp * 1000 / math.max(1, M.soak(1000, member.armor or member.phydef or 0))
         local melee  = (member.swing or 0) * (own.cloak ~= nil and own.cloak.rate or 1) * 1000 / crew.swing
         if own.strike ~= nil then
             melee = melee + member.max_hp * own.strike.cost * own.strike.rate * 1000 / crew.beat
@@ -943,7 +1258,7 @@ function M.assign(crew)
     for _, name in ipairs(names) do
         local own = kits[name]
         local close = melee(crew.members[name], own)
-        if own.strike ~= nil or name == lead then
+        if own.strike ~= nil or (name == lead and own.steady == nil) then
             local caster = own.strike == nil and own.cloak == nil and (own.poisons ~= nil or own.stun ~= nil or own.nukes ~= nil)
             crew.orders[name] = {
                 role = "engage",
@@ -985,11 +1300,13 @@ function M.assign(crew)
             table.insert(crew.healers, name)
             crew.orders[name] = {
                 role = "tend",
-                legs = "follow",
+                legs = name ~= lead and "follow" or close and "engage" or "range",
                 hands = "tend",
                 lead = lead,
                 wards = wards,
                 steady = own.steady,
+                blasts = own.blasts,
+                surge = own.surge,
                 burst = own.burst,
                 wave = own.wave,
                 charge = own.charge,
@@ -1242,6 +1559,7 @@ function M.march(crew)
     crew.closed    = nil
     crew.mustered  = nil
     crew.advance   = false
+    crew.entry     = nil
     crew.settled   = nil
     crew.bound     = nil
     crew.urge      = nil
@@ -1303,9 +1621,17 @@ function M.march(crew)
                 struck, tempo = M.bear(crew, member, land.damage), land.period
             end
             local alone = tempo ~= nil and struck * #field.DX * (crew.pace * count // tempo + 1) or 0
-            local whole = order.role == "tend" or member.hp > math.min(alone, member.max_hp - (fill or 0))
+            local quell = alone
+            if name == crew.lead and tempo ~= nil and order.snare ~= nil and (member.ready[order.snare.spell] or 0) <= crew.now then
+                quell = struck * #field.DX * crew.beat / tempo
+            elseif name == crew.lead and tempo ~= nil and order.stun ~= nil then
+                quell = struck * #field.DX * (#field.DX + 1) / 2 * crew.beat / tempo
+            end
+            local least = math.min(alone, quell, member.max_hp - (fill or 0))
+            local whole = (order.role == "tend" and name ~= crew.lead) or member.hp > least
             if name == crew.lead then
                 crew.brace = alone
+                crew.entry = least
             end
             close = close and steps ~= nil and steps <= 2 * count
             ready = ready and whole and (order.charge == nil or M.parched(member, order.charge, 1) == false or member.dry == true)
@@ -1389,6 +1715,8 @@ function M.blast(crew)
     local now                      = crew.now
     local heard                    = crew.heard or {}
     local plan, owner, lead, order = nil, nil, nil, nil
+    local support                  = 0
+    local turned, locked           = 0, false
     crew.saving                    = nil
     local swell                    = false
     crew.aural                     = false
@@ -1407,7 +1735,7 @@ function M.blast(crew)
         if (name == crew.blaster and crew.blast ~= nil) or (heard[name] or {}).herding == true then
             return 0
         end
-        return name == crew.lead and 1 or 2
+        return 1
     end
     table.sort(names, function(a, b)
         if rank(a) ~= rank(b) then
@@ -1428,12 +1756,30 @@ function M.blast(crew)
             end
             crew.armed[key] = wait <= 0
             if member.dead ~= true and member.elsewhere == nil and (blast.physical ~= true or swell or crew.aural == false) then
-                crew.saving = (crew.saving == nil or wait < crew.saving) and wait or crew.saving
-                local begun = crew.blast ~= nil and crew.blaster == name and crew.blast.spell == blast.spell
-                if plan == nil and wait <= 0 and primed and (blast.physical ~= true or crew.aural == false or crew.aura ~= nil or crew.auror ~= nil) and (begun or member.mp >= blast.mp + surge.mp) and
-                    own.bereft ~= true and own.cure > 0 and next(crew.mobs) ~= nil and crew.advance ~= true and crew.leaving == nil and next(crew.rising) == nil then
-                    plan, owner, lead, order = blast, name, member, own
+                crew.saving   = (crew.saving == nil or wait < crew.saving) and wait or crew.saving
+                local begun   = crew.blast ~= nil and crew.blaster == name and crew.blast.spell == blast.spell
+                local salve   = own.salve or own.steady
+                local turn    = member.ready[blast.spell] or 0
+                local backing = own.cure + (salve ~= nil and member.mp >= salve.mp and salve.hp / crew.beat or 0)
+                local aided   = blast.physical ~= true or crew.aural == false or crew.aura ~= nil or crew.auror ~= nil
+                local fueled  = begun or member.mp >= blast.mp + surge.mp
+                local backed  = (own.bereft ~= true or salve ~= nil) and backing > 0
+                local calm    = crew.advance ~= true and crew.leaving == nil and next(crew.rising) == nil
+                if wait <= 0 and primed and aided and fueled and backed and next(crew.mobs) ~= nil and calm and
+                    (plan == nil or (owner ~= name and locked == false and turn < turned)) then
+                    plan, owner, lead, order, support = blast, name, member, own, backing
+                    turned, locked                    = turn, rank(name) == 0
                 end
+                pcall(function()
+                    local said  = string.format("ready=%s primed=%s aided=%s fueled=%s backed=%s mobs=%s calm=%s", tostring(wait <= 0), tostring(primed), tostring(aided),
+                        tostring(fueled),
+                        tostring(backed), tostring(next(crew.mobs) ~= nil), tostring(calm))
+                    crew.barred = crew.barred or {}
+                    if crew.barred[key] ~= said then
+                        crew.barred[key] = said
+                        log("debug", string.format("[crew:blast] self=%s bot=%s spell=%s gate %s", tostring(crew.self), name, blast.spell, said))
+                    end
+                end)
             end
         end
     end
@@ -1488,7 +1834,7 @@ function M.blast(crew)
     end
     kept.way             = way
     kept.step, kept.rise = M.drive(crew, lead, plan.reach, way)
-    local patience       = math.max(crew.beat, (lead.max_hp // 2) / order.cure)
+    local patience       = math.max(crew.beat, (lead.max_hp // 2) / support)
     local shut           = true
     for direction = 1, 4 do
         local tx, _, key = field.walk(crew.field, lead.x, lead.y, direction)
@@ -1527,18 +1873,18 @@ function M.blast(crew)
     kept.fire  = fire
     kept.heal  = nil
     local lack = lead.max_hp - lead.hp
-    if kept.fire == true and held > 0 and lack > order.cure * crew.beat then
+    if kept.fire == true and held > 0 and lack > support * crew.beat then
         local harm = 0
         for _, mob in pairs(crew.mobs) do
             if abs(mob.x - lead.x) + abs(mob.y - lead.y) == 1 then
                 harm = harm + order.blow / mob.period
             end
         end
-        local net = order.cure - harm
+        local net = support - harm
         if net > 0 then
             local strike = order.strike
             local gain   = net * (plan.damage({ hp = lead.max_hp, mp = lead.mp }) - plan.damage(lead)) / lack * held
-            local loss   = order.cure * (strike ~= nil and strike.rate or 0) + plan.damage(lead) * held / plan.delay
+            local loss   = support * (strike ~= nil and strike.rate or 0) + plan.damage(lead) * held / plan.delay
             kept.due     = kept.due or now + lack / net
             kept.heal    = gain > loss and now < kept.due
         end
@@ -1629,7 +1975,8 @@ function M.measure(crew)
         member.held = 0
         for spell, expires in pairs(member.buffs) do
             local known = magic.spells[spell] or {}
-            if expires > member.held and (known.paralysis == true or known.trigger == "COVER") then
+            local own = known.delay ~= nil and (member.spells or {})[spell] ~= nil
+            if expires > member.held and ((known.paralysis == true and own == false) or known.trigger == "COVER") then
                 member.held = expires
             end
         end
@@ -1645,6 +1992,16 @@ function M.measure(crew)
             crew.harm = crew.harm + mob.seen - mob.hp
         end
         mob.seen = mob.hp
+        local still = 0
+        if mob.marks ~= nil then
+            for name, ends in pairs(mob.marks) do
+                local spell = magic.spells[name]
+                if ends > still and spell ~= nil and spell.paralysis == true then
+                    still = ends
+                end
+            end
+        end
+        mob.still = still
         if (mob.damage or 0) > blow then
             blow = mob.damage
         end
@@ -1683,10 +2040,12 @@ function M.measure(crew)
         order.sustain = -1
         order.bereft  = living == 0 and #crew.healers > 0
         local pressed = 0
+        local awake   = 0
         local period  = nil
         for _, mob in pairs(crew.mobs) do
             if abs(mob.x - member.x) + abs(mob.y - member.y) == 1 then
                 pressed = pressed + 1
+                awake   = awake + ((mob.still or 0) <= crew.now and 1 or 0)
                 period  = (period == nil or mob.period < period) and mob.period or period
             end
         end
@@ -1706,11 +2065,16 @@ function M.measure(crew)
         member.verge   = nil
         member.owed    = nil
         if pressed > 0 then
-            last         = shield + M.lasts(crew, member, order, member.hp, member.facing)
-            member.verge = last
-            local strike = order.strike
-            local spend  = strike ~= nil and (member.ready[strike.spell] or 0) <= crew.now and member.mp >= strike.mp and math.floor(member.hp * strike.cost) or 0
-            member.slack = M.stands(crew, member, order, member.hp - spend)
+            local lasting = M.lasts(crew, member, order, member.hp, member.facing)
+            last          = shield + lasting
+            member.verge  = last
+            local strike  = order.strike
+            local spend   = strike ~= nil and (member.ready[strike.spell] or 0) <= crew.now and member.mp >= strike.mp and math.floor(member.hp * strike.cost) or 0
+            if spend == 0 then
+                member.slack = lasting == math.huge
+            else
+                member.slack = M.stands(crew, member, order, member.hp - spend)
+            end
         end
         if pressed == 0 then
             member.owed = M.owed(crew, member, order, shield)
@@ -1719,12 +2083,24 @@ function M.measure(crew)
                 member.verge = last
             end
         end
-        member.due = order.role == "tend" and M.due(crew, member, order, pressed) or nil
-        if member.hp <= order.blow and shield == 0 and (pressed > 0 or order.role ~= "tend") then
+        member.fend = order.role == "tend" and next(crew.mobs) ~= nil and M.fend(crew, member, order) or nil
+        member.due  = order.role == "tend" and M.due(crew, member, order, pressed) or nil
+        local fend  = member.fend
+        local safe  = fend ~= nil and member.hp > fend.need
+        if fend ~= nil and member.due ~= nil and fend.need < member.due.hp then
+            member.due.hp = fend.need
+        end
+        if order.role == "tend" and name == crew.lead and crew.entry ~= nil and (member.due == nil or member.due.hp <= crew.entry) then
+            member.due = { by = crew.now, hp = crew.entry + 1 }
+        end
+        if safe then
+            member.owed, member.verge = nil, nil
+        end
+        if safe == false and member.hp <= order.blow and shield == 0 and (awake > 0 or (pressed == 0 and order.role ~= "tend")) then
             member.peril = 0
-        elseif last < window then
+        elseif safe == false and last < window then
             member.peril = last
-        elseif order.role == "tend" and member.hp <= reserve then
+        elseif safe == false and order.role == "tend" and member.hp <= reserve then
             member.peril = window + shield
         elseif name == crew.lead then
             member.peril = window + 1

@@ -334,7 +334,7 @@ return {
         bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid or nil, 1, "ordered for 300")
         bench.equal(legs.run(crew, lead, crew.orders.lead), 4, "but not more than 300")
     end },
-    { "a striker stepping away from a blow takes the same step whatever pile lies near", function()
+    { "a striker stepping away from a blow steps onto a tile that holds whatever pile lies near", function()
         local function away(piles)
             local crew = bench.crew()
             local me   = bench.join(crew, "lead", "warrior4", 10, 11)
@@ -345,12 +345,16 @@ return {
             local _, wake = legs.run(crew, me, crew.orders.lead)
             crew.now      = wake + 1
             bench.ready(crew)
-            return legs.run(crew, me, crew.orders.lead)
+            local direction = legs.run(crew, me, crew.orders.lead)
+            assert(direction ~= nil, "steps away")
+            local x, y = me.x + field.DX[direction], me.y + field.DY[direction]
+            return legs.holds(crew, require("crew.danger").view(crew, me.name), me, x, y, crew.now + crew.pace), x, y
         end
-        local plain = away({})
-        assert(plain ~= nil, "steps away")
-        for _, at in ipairs({ { 8, 11 }, { 12, 11 }, { 10, 13 } }) do
-            bench.equal(away({ pile(1, at[1], at[2], 100000) }), plain, "same step with a pile at " .. at[1] .. "," .. at[2])
+        bench.equal(away({}), true, "holds with no pile")
+        for _, at in ipairs({ { 8, 11 }, { 12, 11 }, { 10, 13 }, { 9, 11 }, { 11, 11 }, { 10, 12 } }) do
+            local holds, x, y = away({ pile(1, at[1], at[2], 100000) })
+            bench.equal(holds, true, "holds with a pile at " .. at[1] .. "," .. at[2])
+            bench.equal(math.abs(x - 10) + math.abs(y - 10) > 1, true, "off the mob with a pile at " .. at[1] .. "," .. at[2])
         end
     end },
     { "the pile my death left is a pile whatever lies in it, taken underfoot before the fight and ahead of a nearer one", function()

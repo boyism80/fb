@@ -18,7 +18,8 @@ void game_bot::sight::show(uint32_t oid, const point<uint16_t>& position, uint16
     auto percent   = found != this->_entries.end() ? found->second.percent : uint8_t{100};
     auto acted     = found != this->_entries.end() ? found->second.acted : std::nullopt;
     auto direction = found != this->_entries.end() ? found->second.direction : std::nullopt;
-    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::string(name), percent, acted, direction});
+    auto effects   = found != this->_entries.end() ? found->second.effects : std::map<uint8_t, std::chrono::steady_clock::time_point>{};
+    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::string(name), percent, acted, direction, std::move(effects)});
     this->_dead.erase(oid);
 }
 
@@ -39,6 +40,15 @@ void game_bot::sight::act(uint32_t oid)
         return;
 
     found->second.acted = std::chrono::steady_clock::now();
+}
+
+void game_bot::sight::affect(uint32_t oid, uint8_t effect)
+{
+    auto found = this->_entries.find(oid);
+    if (found == this->_entries.end())
+        return;
+
+    found->second.effects[effect] = std::chrono::steady_clock::now();
 }
 
 void game_bot::sight::face(uint32_t oid, DIRECTION direction)
