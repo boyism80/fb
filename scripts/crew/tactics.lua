@@ -6,6 +6,7 @@ local field    = require("crew.field")
 local hunting  = require("crew.data.hunting")
 local loot     = require("crew.loot")
 local teleport = require("crew.data.teleport")
+local state    = require("crew.state")
 local abs      = math.abs
 
 local M = {}
@@ -272,7 +273,7 @@ function M.endures(crew)
         local near, gap = nil, nil
         for name, member in pairs(crew.members) do
             local apart = abs(mob.x - member.x) + abs(mob.y - member.y)
-            if member.dead ~= true and member.elsewhere == nil and (near == nil or apart < gap or (apart == gap and name < near)) then
+            if state.present(member) and (near == nil or apart < gap or (apart == gap and name < near)) then
                 near, gap = name, apart
             end
         end
@@ -316,7 +317,7 @@ end
 
 function M.pressed(crew, member)
     for _, mob in pairs(crew.mobs) do
-        if M.hunted(crew, mob) and abs(mob.x - member.x) + abs(mob.y - member.y) == 1 then
+        if M.hunted(crew, mob) and field.beside(mob, member) then
             return true
         end
     end
@@ -330,6 +331,14 @@ function M.worth(crew, mob)
         total = total + drop.chance * drop.count * loot.price({ drop.name })
     end
     return total * (1 + crew.exp)
+end
+
+function M.amount(value, body)
+    return type(value) == "function" and value(body) or value or 0
+end
+
+function M.dying(crew, member)
+    return math.min(member.peril or math.huge, member.verge or math.huge) <= crew.pace * crew.horizon
 end
 
 function M.bear(crew, member, damage)
@@ -393,7 +402,7 @@ function M.hold(crew, member, plan)
     local need  = charge.cost
     local beset = false
     for _, mob in pairs(crew.mobs) do
-        if abs(mob.x - member.x) + abs(mob.y - member.y) == 1 then
+        if field.beside(mob, member) then
             beset    = true
             local at = math.max(mob.acted + mob.period, now, mob.still or 0)
             while at < ends do
@@ -428,14 +437,14 @@ function M.relief(crew, member)
     local flows = {}
     for _, name in ipairs(crew.healers) do
         local healer, plan = crew.members[name], crew.orders[name]
-        if healer ~= member and healer.dead ~= true and healer.elsewhere == nil and plan.steady ~= nil and field.sees(crew.field, healer.x, healer.y, member.x, member.y) then
+        if healer ~= member and state.present(healer) and plan.steady ~= nil and field.sees(crew.field, healer.x, healer.y, member.x, member.y) then
             local at = math.max(healer.casting or now, now) + beat
             if plan.curse ~= nil then
                 at = at + beat
             end
             if plan.guard ~= nil then
                 for _, mob in pairs(crew.mobs) do
-                    if abs(mob.x - healer.x) + abs(mob.y - healer.y) == 1 then
+                    if field.beside(mob, healer) then
                         at = at + beat / plan.guard.chance
                         break
                     end
@@ -505,7 +514,7 @@ end
 
 function M.nearest(crew, mob, member, gap)
     for _, other in pairs(crew.members) do
-        if other ~= member and other.dead ~= true and other.elsewhere == nil and abs(other.x - mob.x) + abs(other.y - mob.y) < gap then
+        if other ~= member and state.present(other) and abs(other.x - mob.x) + abs(other.y - mob.y) < gap then
             return false
         end
     end
@@ -602,8 +611,8 @@ function M.fend(crew, member, order)
             if threat.count > 0 then
                 for _, bolt in ipairs(bolts) do
                     local nuke   = bolt.nuke
-                    local cost   = type(nuke.mp) == "function" and nuke.mp(body) or nuke.mp or 0
-                    local damage = type(nuke.damage) == "function" and nuke.damage(body) or nuke.damage or 0
+                    local cost   = M.amount(nuke.mp, body)
+                    local damage = M.amount(nuke.damage, body)
                     local casts  = damage > 0 and math.ceil(mob.hp / damage) or math.huge
                     if cost > 0 and mp >= cost * casts and (casts == 1 or bolt.once == false) then
                         local land       = free(nuke.spell) + casts * beat
@@ -963,7 +972,7 @@ function M.blockers(crew, lead)
     local stands = order ~= nil and order.blow ~= nil and M.stands(crew, lead, order, lead.hp)
     for oid, mob in pairs(crew.mobs) do
         local ahead = (way.steps[mob.y * width + mob.x] or math.huge) < least
-        if stands and rate > 0 and ahead and abs(mob.x - lead.x) + abs(mob.y - lead.y) == 1 and mob.hp / rate <= crew.pace * crew.horizon then
+        if stands and rate > 0 and ahead and field.beside(mob, lead) and mob.hp / rate <= crew.pace * crew.horizon then
             found[oid] = true
         end
     end
@@ -983,7 +992,7 @@ function M.prey(crew)
     end
     local goal = nil
     for _, member in pairs(crew.members) do
-        if member.dead ~= true and member.elsewhere == nil and member.corpse ~= nil then
+        if state.present(member) and member.corpse ~= nil then
             goal = member.corpse
         end
     end
@@ -1001,7 +1010,7 @@ function M.prey(crew)
     local prey = {}
     for oid, mob in pairs(crew.mobs) do
         for _, member in pairs(crew.members) do
-            if member.dead ~= true and member.elsewhere == nil and abs(mob.x - member.x) + abs(mob.y - member.y) == 1 then
+            if state.present(member) and field.beside(mob, member) then
                 prey[oid] = true
             end
         end
@@ -1010,7 +1019,7 @@ function M.prey(crew)
         end
     end
     for _, member in pairs(crew.members) do
-        local corpse = member.dead ~= true and member.elsewhere == nil and member.corpse or nil
+        local corpse = state.present(member) and member.corpse or nil
         if corpse ~= nil then
             local back = crew.back
             if back == nil or back.x ~= corpse.x or back.y ~= corpse.y or back.field ~= crew.field then
@@ -1071,7 +1080,7 @@ function M.lanes(crew, me, leap)
             if open and leap.dash ~= nil then
                 for _, name in ipairs(crew.healers) do
                     local healer = crew.members[name]
-                    if healer.dead ~= true and healer.elsewhere == nil and field.sees(map, healer.x, healer.y, landed.x, landed.y) == false then
+                    if state.present(healer) and field.sees(map, healer.x, healer.y, landed.x, landed.y) == false then
                         open = false
                     end
                 end
@@ -1107,7 +1116,7 @@ function M.guard(crew, mob, spell)
 end
 
 function M.struck(crew, me, strike, mob)
-    local raw   = type(strike.damage) == "function" and strike.damage(me) or strike.damage or 0
+    local raw   = M.amount(strike.damage, me)
     local guard = M.guard(crew, mob, strike.spell) + (strike.mark ~= nil and strike.mark.phydef or 0)
     return math.min(M.soak(raw, math.max(-combat.defense_limit, math.min(combat.defense_limit, guard))), mob.hp)
 end
@@ -1126,7 +1135,7 @@ function M.reached(crew, x, y)
     local land = map.land[y * map.width + x]
     local any  = false
     for _, member in pairs(crew.members) do
-        local own = member.dead ~= true and member.elsewhere == nil and member.away ~= true and map.land[member.y * map.width + member.x] or nil
+        local own = state.present(member) and member.away ~= true and map.land[member.y * map.width + member.x] or nil
         if own ~= nil then
             if own == land then
                 return true
@@ -1170,7 +1179,7 @@ function M.refill(crew, member, charge)
     for _, name in ipairs(charge.ratios) do
         local spell = magic.spells[name]
         local out   = spell.damage or spell.hp
-        local cost  = type(spell.mp) == "function" and spell.mp(full) or spell.mp or 0
+        local cost  = M.amount(spell.mp, full)
         local left  = math.max(0, (member.ready[name] or 0) - crew.now)
         if type(out) == "function" and cost > 0 then
             gain = gain + lack * out(full) / cost * (1 - charge.chance) ^ (left / crew.beat)
@@ -1194,7 +1203,7 @@ function M.firepower(crew, member, own, fed)
     local total = 0
     local near  = 0
     local function add(damage, period, reach)
-        local rate = (type(damage) == "function" and damage(full) or damage or 0) / math.max(period, crew.beat)
+        local rate = (M.amount(damage, full)) / math.max(period, crew.beat)
         total      = total + rate
         near       = near + rate / math.max(1, reach)
     end
@@ -1214,7 +1223,7 @@ function M.firepower(crew, member, own, fed)
     for _, nuke in ipairs(own.nukes or {}) do
         local reach = (nuke.shape == "cross" and 1) or (nuke.shape == "box" and math.max(nuke.box.x, nuke.box.y)) or sight
         if own.draw == nil or own.draw.spell ~= nuke.spell then
-            add(nuke.damage, (type(nuke.delay) == "function" and nuke.delay(full) or nuke.delay or 0) * 1000, reach)
+            add(nuke.damage, (M.amount(nuke.delay, full)) * 1000, reach)
         end
     end
     for _, blast in ipairs(own.blasts or {}) do
@@ -1459,7 +1468,7 @@ function M.leash(crew)
         local member = crew.members[anchor.name]
         local beset  = false
         for _, mob in pairs(crew.mobs) do
-            beset = beset or (member ~= nil and abs(mob.x - member.x) + abs(mob.y - member.y) == 1)
+            beset = beset or (member ~= nil and field.beside(mob, member))
         end
         local viewer = crew.self ~= nil and crew.members[crew.self] or nil
         local seen   = member ~= nil and (viewer == nil or field.sees(map, viewer.x, viewer.y, member.x, member.y))
@@ -1473,7 +1482,7 @@ function M.leash(crew)
     if anchor == nil then
         local from = nil
         for name, member in pairs(crew.members) do
-            if name ~= crew.lead and member.dead ~= true and member.elsewhere == nil and M.tied(crew, member) then
+            if name ~= crew.lead and state.present(member) and M.tied(crew, member) then
                 from        = from or field.flow(map, lead.x, lead.y)
                 local steps = from[member.y * map.width + member.x] or math.huge
                 if anchor == nil or steps < anchor.steps or (steps == anchor.steps and name < anchor.name) then
@@ -1545,7 +1554,7 @@ end
 
 function M.lost(crew)
     for _, member in pairs(crew.members) do
-        if member.dead ~= true and member.elsewhere == nil and member.away ~= true and member.corpse ~= nil then
+        if state.present(member) and member.away ~= true and member.corpse ~= nil then
             return true
         end
     end
@@ -1649,7 +1658,7 @@ end
 
 function M.deal(crew, oid, me, damage)
     local record    = crew.dealt[oid] or {}
-    record[me.name] = (record[me.name] or 0) + (type(damage) == "function" and damage(me) or damage or 0)
+    record[me.name] = (record[me.name] or 0) + (M.amount(damage, me))
     crew.dealt[oid] = record
 end
 
@@ -1723,7 +1732,7 @@ function M.blast(crew)
     for _, name in ipairs(crew.healers) do
         local healer = crew.members[name]
         crew.aural   = crew.aural or crew.orders[name].aura ~= nil
-        swell        = swell or (crew.orders[name].aura ~= nil and healer.dead ~= true and healer.elsewhere == nil)
+        swell        = swell or (crew.orders[name].aura ~= nil and state.present(healer))
     end
     local names = {}
     for name, own in pairs(crew.orders) do
@@ -1755,7 +1764,7 @@ function M.blast(crew)
                 crew.landed = now
             end
             crew.armed[key] = wait <= 0
-            if member.dead ~= true and member.elsewhere == nil and (blast.physical ~= true or swell or crew.aural == false) then
+            if state.present(member) and (blast.physical ~= true or swell or crew.aural == false) then
                 crew.saving   = (crew.saving == nil or wait < crew.saving) and wait or crew.saving
                 local begun   = crew.blast ~= nil and crew.blaster == name and crew.blast.spell == blast.spell
                 local salve   = own.salve or own.steady
@@ -1876,7 +1885,7 @@ function M.blast(crew)
     if kept.fire == true and held > 0 and lack > support * crew.beat then
         local harm = 0
         for _, mob in pairs(crew.mobs) do
-            if abs(mob.x - lead.x) + abs(mob.y - lead.y) == 1 then
+            if field.beside(mob, lead) then
                 harm = harm + order.blow / mob.period
             end
         end
@@ -1924,7 +1933,7 @@ end
 
 function M.agreed(crew, member)
     for _, other in pairs(crew.members) do
-        if other ~= member and other.dead ~= true and other.elsewhere == nil and other.out ~= true and (other.told == nil or other.told.at < (crew.entered or 0)) then
+        if other ~= member and state.present(other) and other.out ~= true and (other.told == nil or other.told.at < (crew.entered or 0)) then
             return false
         end
     end
@@ -2029,7 +2038,7 @@ function M.measure(crew)
             if other ~= name and healer.elsewhere == nil and healer.dead ~= true then
                 living = living + 1
             end
-            if other ~= name and healer.dead ~= true and healer.elsewhere == nil and healer.mp >= plan.steady.mp and field.sees(crew.field, healer.x, healer.y, member.x, member.y) then
+            if other ~= name and state.present(healer) and healer.mp >= plan.steady.mp and field.sees(crew.field, healer.x, healer.y, member.x, member.y) then
                 local rate = plan.steady.hp / crew.beat
                 mend       = mend + rate
                 most       = rate > most and rate or most
@@ -2043,7 +2052,7 @@ function M.measure(crew)
         local awake   = 0
         local period  = nil
         for _, mob in pairs(crew.mobs) do
-            if abs(mob.x - member.x) + abs(mob.y - member.y) == 1 then
+            if field.beside(mob, member) then
                 pressed = pressed + 1
                 awake   = awake + ((mob.still or 0) <= crew.now and 1 or 0)
                 period  = (period == nil or mob.period < period) and mob.period or period
@@ -2150,7 +2159,7 @@ function M.command(crew)
     local ready = {}
     for _, name in ipairs(crew.healers) do
         local healer, aura = crew.members[name], crew.orders[name].aura
-        if aura ~= nil and healer.dead ~= true and healer.elsewhere == nil then
+        if aura ~= nil and state.present(healer) then
             if (healer.buffs[aura.spell] or 0) > crew.now then
                 crew.aura = name
             elseif (healer.ready[aura.spell] or 0) <= crew.now and healer.mp >= aura.mp then
@@ -2274,7 +2283,7 @@ function M.pursue(crew, member, order, pile, fetch)
         return nil
     end
     local lead  = order.lead ~= nil and crew.members[order.lead] or nil
-    local apart = order.role == "tend" and lead ~= nil and lead.dead ~= true and lead.elsewhere == nil and
+    local apart = order.role == "tend" and lead ~= nil and state.present(lead) and
         (abs(lead.x - pile.x) > combat.sight.x or abs(lead.y - pile.y) > combat.sight.y)
     if apart or M.threat(crew, crew.trails[pile.oid].steps, left * crew.pace) then
         return nil
@@ -2333,10 +2342,10 @@ function M.orders(crew)
         order.modes   = {}
         order.pile    = nil
         order.recall  = nil
-        if member.dead ~= true and member.elsewhere == nil and (order.retreat == true or (crew.leaving ~= nil and M.agreed(crew, member))) then
+        if state.present(member) and (order.retreat == true or (crew.leaving ~= nil and M.agreed(crew, member))) then
             order.recall = M.recall(member)
         end
-        if member.dead ~= true and member.elsewhere == nil then
+        if state.present(member) then
             local held = member.piles ~= nil and loot.claim(crew, member, walk) or nil
             local task = M.pursue(crew, member, order, held, fetches[name])
             order.pile = loot.under(crew, member) or task
@@ -2344,7 +2353,7 @@ function M.orders(crew)
             member.task = nil
         end
         order.grab = nil
-        if member.dead ~= true and member.elsewhere == nil and order.seize ~= nil then
+        if state.present(member) and order.seize ~= nil then
             order.grab = loot.beside(crew, member, order.pile)
         end
         if order.retreat == true and order.recall == nil then

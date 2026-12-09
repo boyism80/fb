@@ -356,4 +356,9 @@ function M.toward(fx, fy, tx, ty)
     return 1
 end
 
+function M.beside(a, b)
+    local dx, dy = a.x - b.x, a.y - b.y
+    return (dx < 0 and -dx or dx) + (dy < 0 and -dy or dy) == 1
+end
+
 return M

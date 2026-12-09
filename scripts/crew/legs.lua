@@ -3,6 +3,7 @@ local danger  = require("crew.danger")
 local engine  = require("crew.engine")
 local field   = require("crew.field")
 local tactics = require("crew.tactics")
+local state   = require("crew.state")
 
 local M = {}
 
@@ -65,7 +66,7 @@ local function followed(crew, me)
             end
             for _, name in ipairs(crew.healers or {}) do
                 local healer, plan = crew.members[name], crew.orders[name]
-                if healer ~= me and healer.dead ~= true and healer.elsewhere == nil and plan ~= nil and plan.steady ~= nil and M.pinned(crew, healer) == false then
+                if healer ~= me and state.present(healer) and plan ~= nil and plan.steady ~= nil and M.pinned(crew, healer) == false then
                     healers[#healers + 1] = {
                         healer = healer,
                         rate   = plan.steady.hp * tactics.share(crew, healer, plan) / crew.beat,
@@ -173,7 +174,7 @@ function M.seek(crew, view, me, prey, fit)
     local shut  = {}
     local keys  = {}
     for _, member in pairs(crew.members) do
-        if member ~= me and member.dead ~= true and member.elsewhere == nil and M.pinned(crew, member) then
+        if member ~= me and state.present(member) and M.pinned(crew, member) then
             local key       = member.y * width + member.x
             shut[key]       = true
             keys[#keys + 1] = key
@@ -264,7 +265,7 @@ local function drawn(crew, me)
     me.drawn        = me.drawn or {}
     for name, member in pairs(crew.members) do
         local order = crew.orders[name]
-        if member ~= me and member.dead ~= true and member.elsewhere == nil and order ~= nil and order.role ~= "engage" and M.pinned(crew, member) then
+        if member ~= me and state.present(member) and order ~= nil and order.role ~= "engage" and M.pinned(crew, member) then
             local reach = order.reach or combat.sight
             local range = math.max(reach.x, reach.y)
             local trail = me.drawn[name]
@@ -892,7 +893,7 @@ end
 
 function M.trailed(crew, me, lead, reach)
     for _, other in pairs(crew.members) do
-        if other ~= me and other ~= lead and other.dead ~= true and abs(other.x - me.x) + abs(other.y - me.y) == 1 and
+        if other ~= me and other ~= lead and other.dead ~= true and field.beside(other, me) and
             (abs(lead.x - other.x) > reach.x or abs(lead.y - other.y) > reach.y) then
             return true
         end
@@ -1208,7 +1209,7 @@ function M.view(crew, me, taken, through)
         end
     end
     for _, member in pairs(crew.members) do
-        if member ~= me and member.want ~= nil and member.dead ~= true and member.elsewhere == nil and ahead(member) and (view[member.want] == nil or view[member.want] == me) then
+        if member ~= me and member.want ~= nil and state.present(member) and ahead(member) and (view[member.want] == nil or view[member.want] == me) then
             view[member.want] = member
         end
     end

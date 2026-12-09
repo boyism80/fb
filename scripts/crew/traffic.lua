@@ -1,6 +1,7 @@
 local combat = require("crew.data.combat")
 local field  = require("crew.field")
 local magic  = require("crew.data.spells")
+local state  = require("crew.state")
 
 local M = {}
 
@@ -332,7 +333,7 @@ function M.jam(crew)
     end
     local ours, names, movers = {}, { lead.name }, { { x = lead.x, y = lead.y, range = 0, priority = 3 } }
     for name, member in pairs(crew.members) do
-        if member.dead ~= true and member.elsewhere == nil then
+        if state.present(member) then
             ours[member.y * width + member.x] = name
         end
     end
@@ -378,7 +379,7 @@ function M.jam(crew)
     table.sort(listed)
     for _, name in ipairs(listed) do
         local member = crew.members[name]
-        if name ~= lead.name and member.dead ~= true and member.elsewhere == nil then
+        if name ~= lead.name and state.present(member) then
             names[#names + 1]   = name
             movers[#movers + 1] = { x = member.x, y = member.y, range = 0, priority = 0 }
         end

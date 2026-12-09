@@ -28,13 +28,17 @@ function M.member(crew, name)
     return member
 end
 
+function M.present(member)
+    return member.dead ~= true and member.elsewhere == nil
+end
+
 function M.occupy(crew)
     local taken, width = {}, crew.field.width
     for _, mob in pairs(crew.mobs) do
         taken[mob.y * width + mob.x] = mob
     end
     for _, member in pairs(crew.members) do
-        if member.dead ~= true and member.elsewhere == nil then
+        if M.present(member) then
             taken[member.y * width + member.x] = member
         end
     end

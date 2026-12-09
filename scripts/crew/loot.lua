@@ -3,6 +3,7 @@ local combat  = require("crew.data.combat")
 local hunting = require("crew.data.hunting")
 local items   = require("crew.data.items")
 local shops   = require("crew.data.shops")
+local state   = require("crew.state")
 
 local M = {}
 
@@ -155,7 +156,7 @@ end
 local function rival(crew, me, pile, mine)
     for _, other in pairs(crew.members) do
         local theirs = other.fetching
-        if other ~= me and other.dead ~= true and other.elsewhere == nil and other.away ~= true and other.roomy ~= false and theirs ~= nil and theirs.oid == pile.oid and
+        if other ~= me and state.present(other) and other.away ~= true and other.roomy ~= false and theirs ~= nil and theirs.oid == pile.oid and
             (mine == nil or before({ steps = theirs.steps, looted = other.looted or 0, name = other.name }, mine)) then
             return true
         end
@@ -231,7 +232,7 @@ function M.claim(crew, me, steps)
                 cost = nil
             end
             for _, other in pairs(crew.members) do
-                if cost ~= nil and other ~= me and other.dead ~= true and other.elsewhere == nil and other.away ~= true and other.roomy ~= false and (other.fetching == nil or listed(other.piles, other.fetching.oid) == false) and
+                if cost ~= nil and other ~= me and state.present(other) and other.away ~= true and other.roomy ~= false and (other.fetching == nil or listed(other.piles, other.fetching.oid) == false) and
                     listed(other.piles, pile.oid) and (holder == nil or holder == other) and (other.barred == nil or other.barred[pile.oid] == nil) and sighted(lead, other, pile) then
                     local walk = steps(other, pile)
                     if walk ~= nil and before({ steps = walk, looted = other.looted or 0, name = other.name }, mine) then

@@ -505,7 +505,23 @@ return {
         lead.casting = nil
         bench.equal(hands.strike(crew, lead, crew.orders.lead).kind, "swing", "still too low with the cast clock free")
         lead.corpse = { x = 3, y = 3 }
-        bench.equal(hands.strike(crew, lead, crew.orders.lead).kind, "cast", "with its corpse on the floor it has nothing left to drop")
+        bench.equal(hands.strike(crew, lead, crew.orders.lead).kind, "swing", "its corpse on the floor does not pay for a strike that deals less than the swings it would lose")
+    end },
+    { "a bare striker fetching its corpse strikes when that deals more before it falls than its swings would", function()
+        local crew, lead                = trio()
+        local mob                       = bench.mob(crew, 1, 11, 10)
+        lead.corpse                     = { x = 3, y = 3 }
+        lead.swing                      = 1
+        lead.armor                      = 100
+        lead.phydef                     = 100
+        mob.acted                       = crew.now
+        bench.mob(crew, 2, 9, 10).acted = crew.now
+        bench.ready(crew)
+        local order = crew.orders.lead
+        bench.equal(hands.strike(crew, lead, order).kind, "cast", "at full hp")
+        lead.hp = lead.max_hp // 50
+        bench.ready(crew)
+        bench.equal(hands.strike(crew, lead, crew.orders.lead).kind, "swing", "not once the strike deals less than the swings it would lose")
     end },
     { "a striker hits a mob beside it across a collision edge, as the server lets both sides hit", function()
         local crew, lead = trio({ hp = 20000 })
