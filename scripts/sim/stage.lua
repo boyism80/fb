@@ -245,7 +245,7 @@ function Stage:fate(member)
         end
     end
     local alive, sight, mana = 0, 0, 0
-    for _, name in ipairs(crew.healers or {}) do
+    for _, name in ipairs(crew.menders or {}) do
         local healer = crew.members[name]
         if healer ~= member and healer.dead ~= true then
             alive = alive + 1
@@ -707,7 +707,7 @@ function Stage:spread()
     if lead == nil or lead.dead == true then
         return
     end
-    for _, name in ipairs(crew.healers or {}) do
+    for _, name in ipairs(crew.menders or {}) do
         local healer = crew.members[name]
         local bot    = self.bots[name]
         if healer.dead ~= true and bot ~= nil then

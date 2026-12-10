@@ -445,7 +445,7 @@ function M.relief(crew, member)
     local beat  = crew.beat
     local flows = {}
     local able  = {}
-    for _, name in ipairs(crew.healers) do
+    for _, name in ipairs(crew.menders) do
         local healer, plan = crew.members[name], crew.orders[name]
         if healer ~= member and state.present(healer) and plan.hands == "tend" and field.sees(crew.field, healer.x, healer.y, member.x, member.y) then
             able[#able + 1] = name
@@ -1114,7 +1114,7 @@ function M.lanes(crew, me, leap)
                 end
             end
             if open and leap.dash ~= nil then
-                for _, name in ipairs(crew.healers) do
+                for _, name in ipairs(crew.menders) do
                     local healer = crew.members[name]
                     if state.present(healer) and field.sees(map, healer.x, healer.y, landed.x, landed.y) == false then
                         open = false
@@ -1341,7 +1341,8 @@ function M.assign(crew)
         crew.bents[name].free = most > 0 and crew.bents[name].front / most or (name == lead and 1 or 0)
     end
     crew.lead    = lead
-    crew.healers = {}
+    crew.menders = {}
+    crew.roster  = {}
     crew.boons   = {}
     crew.curse   = 0
     for _, name in ipairs(names) do
@@ -1355,70 +1356,53 @@ function M.assign(crew)
     for _, name in ipairs(names) do
         local own = kits[name]
         local close = melee(crew.members[name], own)
-        if (own.strike ~= nil and (own.steady == nil or name == lead)) or (name == lead and own.steady == nil) then
-            local caster = own.strike == nil and own.cloak == nil and (own.poisons ~= nil or own.stun ~= nil or own.nukes ~= nil)
-            crew.orders[name] = {
-                legs = close and "engage" or "range",
-                reach = close == false and { x = combat.sight.x - combat.adjacent, y = combat.sight.y - combat.adjacent } or nil,
-                exposed = close == false and (own.guard ~= nil and 1 - own.guard.time / (own.guard.time + crew.beat / own.guard.chance) or 1) or nil,
-                hands = "strike",
-                strike = own.strike,
-                keeps = own.keeps,
-                draw = own.draw,
-                surge = own.surge,
-                leaps = own.leaps,
-                sweeps = own.sweeps,
-                blasts = own.blasts,
-                doom = own.doom,
-                wary = combat.adjacent,
-                raise = own.raise,
-                cloak = own.cloak,
-                ambush = own.ambush,
-                spares = own.spares,
-                copy = own.copy,
-                seize = own.seize,
-                poisons = own.poisons,
-                stun = own.stun,
-                snare = own.snare,
-                nukes = own.nukes,
-                charge = (caster or own.steady ~= nil) and own.charge or nil,
-                steady = own.steady,
-                pour = caster and own.pour or nil,
-                guard = caster and own.guard or nil,
-                lead = lead,
-                wards = {},
-                curse = own.curse,
-                hush = own.hush
-            }
-        elseif own.steady ~= nil then
-            local wards = { lead }
-            for _, other in ipairs(names) do
-                if other ~= lead then
-                    table.insert(wards, other)
+        local striker = (own.strike ~= nil and (own.steady == nil or name == lead)) or (name == lead and own.steady == nil)
+        if striker or own.steady ~= nil then
+            local caster = striker and own.strike == nil and own.cloak == nil and (own.poisons ~= nil or own.stun ~= nil or own.nukes ~= nil)
+            local tends  = striker == false
+            local apart  = tends or close == false
+            local wards  = {}
+            if tends then
+                table.insert(wards, lead)
+                for _, other in ipairs(names) do
+                    if other ~= lead then
+                        table.insert(wards, other)
+                    end
                 end
+                table.insert(crew.menders, name)
             end
-            table.insert(crew.healers, name)
+            table.insert(crew.roster, name)
             crew.orders[name] = {
-                legs = name ~= lead and "follow" or close and "engage" or "range",
-                hands = "tend",
+                hands = striker and "strike" or "tend",
+                legs = tends and name ~= lead and "follow" or close and "engage" or "range",
+                reach = apart and { x = combat.sight.x - combat.adjacent, y = combat.sight.y - combat.adjacent } or nil,
+                exposed = apart and (own.guard ~= nil and 1 - own.guard.time / (own.guard.time + crew.beat / own.guard.chance) or 1) or nil,
                 lead = lead,
                 wards = wards,
+                strike = striker and own.strike or nil,
+                keeps = striker and own.keeps or nil,
+                leaps = striker and own.leaps or nil,
+                sweeps = striker and own.sweeps or nil,
+                doom = striker and own.doom or nil,
+                wary = striker and combat.adjacent or nil,
+                cloak = striker and own.cloak or nil,
+                ambush = striker and own.ambush or nil,
+                spares = striker and own.spares or nil,
+                copy = striker and own.copy or nil,
                 steady = own.steady,
-                blasts = own.blasts,
-                surge = own.surge,
-                burst = own.burst,
-                wave = own.wave,
-                charge = own.charge,
+                charge = (tends or caster or own.steady ~= nil) and own.charge or nil,
+                pour = (tends or caster) and own.pour or nil,
+                guard = (tends or caster) and own.guard or nil,
+                burst = tends and own.burst or nil,
+                wave = tends and own.wave or nil,
+                boons = tends and own.boons or nil,
+                aura = tends and own.aura or nil,
                 draw = own.draw,
-                pour = own.pour,
-                guard = own.guard,
+                surge = own.surge,
+                blasts = own.blasts,
                 raise = own.raise,
                 curse = own.curse,
                 hush = own.hush,
-                boons = own.boons,
-                aura = own.aura,
-                reach = { x = combat.sight.x - combat.adjacent, y = combat.sight.y - combat.adjacent },
-                exposed = own.guard ~= nil and 1 - own.guard.time / (own.guard.time + crew.beat / own.guard.chance) or 1,
                 seize = own.seize,
                 poisons = own.poisons,
                 stun = own.stun,
@@ -1455,9 +1439,9 @@ end
 function M.feed(crew, kits)
     for _, order in pairs(crew.orders) do
         local strike = order.hands == "strike" and order.strike or nil
-        if strike ~= nil and (strike.cost or 0) > 0 and #crew.healers > 0 then
+        if strike ~= nil and (strike.cost or 0) > 0 and #crew.menders > 0 then
             local fed = false
-            for _, healer in ipairs(crew.healers) do
+            for _, healer in ipairs(crew.menders) do
                 local own = kits[healer]
                 fed       = fed or own.steady.hp * strike.rate >= hit(own)
             end
@@ -1686,7 +1670,7 @@ function M.march(crew)
         count = member.elsewhere == nil and count + 1 or count
     end
     local fill = nil
-    for _, name in ipairs(crew.healers) do
+    for _, name in ipairs(crew.menders) do
         local healer, plan = crew.members[name], crew.orders[name]
         if healer.elsewhere == nil and (fill == nil or plan.steady.hp < fill) then
             fill = plan.steady.hp
@@ -1803,7 +1787,7 @@ function M.blast(crew)
     crew.saving                    = nil
     local swell                    = false
     crew.aural                     = false
-    for _, name in ipairs(crew.healers) do
+    for _, name in ipairs(crew.roster) do
         local healer = crew.members[name]
         crew.aural   = crew.aural or crew.orders[name].aura ~= nil
         swell        = swell or (crew.orders[name].aura ~= nil and state.present(healer))
@@ -2091,7 +2075,7 @@ function M.measure(crew)
         crew.tempo = (crew.tempo == nil or mob.period < crew.tempo) and mob.period or crew.tempo
     end
     local swell = 0
-    for _, name in ipairs(crew.healers) do
+    for _, name in ipairs(crew.roster) do
         local healer, aura = crew.members[name], crew.orders[name].aura
         if aura ~= nil and healer.dead ~= true and (healer.buffs[aura.spell] or 0) > crew.now and aura.rate > swell then
             swell = aura.rate
@@ -2107,7 +2091,7 @@ function M.measure(crew)
         local mend    = 0
         local most    = 0
         local living  = 0
-        for _, other in ipairs(crew.healers) do
+        for _, other in ipairs(crew.menders) do
             local healer, plan = crew.members[other], crew.orders[other]
             if other ~= name and healer.elsewhere == nil and healer.dead ~= true then
                 living = living + 1
@@ -2121,7 +2105,7 @@ function M.measure(crew)
         order.mend    = mend - most
         order.cure    = mend
         order.sustain = -1
-        order.bereft  = living == 0 and #crew.healers > 0
+        order.bereft  = living == 0 and #crew.menders > 0
         local pressed = 0
         local awake   = 0
         local period  = nil
@@ -2194,7 +2178,7 @@ function M.measure(crew)
             order.strike.floor = 2 * reserve
         end
         order.brawl = nil
-        if name == crew.lead and period ~= nil and #crew.healers > 0 and order.bereft ~= true then
+        if name == crew.lead and period ~= nil and #crew.menders > 0 and order.bereft ~= true then
             local gains, count = M.flanks(crew, member), 0
             for _ in pairs(crew.mobs) do
                 count = count + 1
@@ -2231,7 +2215,7 @@ function M.command(crew)
     end
     crew.aura, crew.auror = nil, nil
     local ready = {}
-    for _, name in ipairs(crew.healers) do
+    for _, name in ipairs(crew.roster) do
         local healer, aura = crew.members[name], crew.orders[name].aura
         if aura ~= nil and state.present(healer) then
             if (healer.buffs[aura.spell] or 0) > crew.now then
@@ -2259,7 +2243,7 @@ function M.command(crew)
     local order  = holder ~= nil and crew.orders[crew.burst] or nil
     if holder == nil or holder.dead == true or order.burst == nil or (holder.ready[order.burst.spell] or 0) > crew.now then
         crew.burst = nil
-        for _, name in ipairs(crew.healers) do
+        for _, name in ipairs(crew.roster) do
             local healer, plan = crew.members[name], crew.orders[name]
             if healer.dead ~= true and plan.burst ~= nil and (healer.ready[plan.burst.spell] or 0) <= crew.now then
                 crew.burst = name
@@ -2404,7 +2388,7 @@ function M.orders(crew)
     for name, order in pairs(crew.orders) do
         local member = crew.members[name]
         local coming = 0
-        for _, other in ipairs(crew.healers) do
+        for _, other in ipairs(crew.menders) do
             local healer = crew.members[other]
             if other ~= name and (healer.elsewhere ~= nil or (healer.dead == true and crew.rising[other] ~= nil)) then
                 coming = coming + 1

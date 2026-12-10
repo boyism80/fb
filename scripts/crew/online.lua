@@ -824,7 +824,7 @@ function M.crewed(crew)
     if lead == nil or (lead.dead == true and rising[crew.lead] == nil) then
         return false
     end
-    for _, name in ipairs(crew.healers or {}) do
+    for _, name in ipairs(crew.menders or {}) do
         if crew.members[name] ~= nil and (crew.members[name].dead ~= true or rising[name] ~= nil) then
             return true
         end
@@ -1125,7 +1125,7 @@ function M.ready(brain, bot)
     if owns then
         if why == "DEAD" or why == "ALONE" then
             idle(name, crewing, why == "DEAD" and "dead" or
-                string.format("crew lead=%s healers=%d order=%s", tostring(crew.lead), #(crew.healers or {}), tostring(crew.orders[name] ~= nil)))
+                string.format("crew lead=%s healers=%d order=%s", tostring(crew.lead), #(crew.menders or {}), tostring(crew.orders[name] ~= nil)))
             return false, true
         end
     elseif why ~= nil then
@@ -1136,7 +1136,7 @@ function M.ready(brain, bot)
             count = count + 1
         end
         log("debug", string.format("[crew] bot=%s yield=%s map=%.0f members=%.0f lead=%s healers=%.0f order=%s", name, why, map, count, tostring(crew.lead),
-            #(crew.healers or {}), tostring(crew.orders[name] ~= nil)))
+            #(crew.menders or {}), tostring(crew.orders[name] ~= nil)))
         return false, false
     end
     seens[name] = { me = me, seen = seen, now = crew.now }
@@ -1320,7 +1320,7 @@ end
 
 local function economy(crew)
     local parts = {}
-    for _, name in ipairs(crew.healers or {}) do
+    for _, name in ipairs(crew.menders or {}) do
         local healer, plan = crew.members[name], crew.orders[name]
         parts[#parts + 1]  = string.format("%.0f/%.0f/%.0f+%.0f", healer.hp / 1000, healer.mp / 1000, plan.charge ~= nil and plan.charge.cost / 1000 or -1,
             (plan.reserve or -1) / 1000)
@@ -1369,7 +1369,7 @@ function M.run(brain, bot)
             count = count + 1
         end
         log("debug", string.format("[crew] bot=%s leave=%s span=%.0f steps=%.0f acts=%.0f brawls=%.0f members=%.0f lead=%s healers=%.0f", name, reason,
-            crew.now - (began or crew.now), steps, acts, brawls, count, tostring(crew.lead), #(crew.healers or {})))
+            crew.now - (began or crew.now), steps, acts, brawls, count, tostring(crew.lead), #(crew.menders or {})))
         if crew.now - (began or crew.now) < crew.pace then
             bot:sleep(crew.pace)
         end

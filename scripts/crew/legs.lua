@@ -64,7 +64,7 @@ local function followed(crew, me)
             for _, mob in pairs(crew.mobs) do
                 shut[mob.y * map.width + mob.x] = true
             end
-            for _, name in ipairs(crew.healers or {}) do
+            for _, name in ipairs(crew.menders or {}) do
                 local healer, plan = crew.members[name], crew.orders[name]
                 if healer ~= me and state.present(healer) and plan ~= nil and plan.steady ~= nil and M.pinned(crew, healer) == false then
                     healers[#healers + 1] = {
@@ -227,7 +227,7 @@ end
 
 local function tended(crew, me)
     local map, healers = crew.field, {}
-    for _, name in ipairs(crew.healers or {}) do
+    for _, name in ipairs(crew.menders or {}) do
         local healer = crew.members[name]
         if healer ~= me and healer.dead ~= true then
             healers[#healers + 1] = healer
@@ -734,7 +734,7 @@ function M.engage(crew, me, order)
         fine = true
     end
     local room, rooms = nil, {}
-    if fine == false and order.bereft ~= true and #(crew.healers or {}) > 0 then
+    if fine == false and order.bereft ~= true and #(crew.menders or {}) > 0 then
         room       = reach(crew, view, me.x, me.y, now)
         local open = false
         for step = 1, #field.DX do

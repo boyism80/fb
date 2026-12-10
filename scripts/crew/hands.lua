@@ -100,9 +100,9 @@ end
 
 function M.warden(crew, boon, ward)
     local wardens = {}
-    for _, name in ipairs(crew.healers) do
+    for _, name in ipairs(crew.roster) do
         local healer = crew.members[name]
-        if state.present(healer) and healer.spells[boon.spell] ~= nil then
+        if crew.orders[name].boons ~= nil and state.present(healer) and healer.spells[boon.spell] ~= nil then
             wardens[#wardens + 1] = name
         end
     end
@@ -118,7 +118,7 @@ end
 function M.sweeps(crew, me, order)
     local found, now = {}, crew.now
     me.idle          = me.idle or {}
-    for _, sweep in ipairs(order.bereft ~= true and #crew.healers > 0 and order.sweeps or {}) do
+    for _, sweep in ipairs(order.bereft ~= true and #crew.menders > 0 and order.sweeps or {}) do
         if (me.ready[sweep.spell] or 0) <= now and me.mp >= sweep.mp then
             me.idle[sweep.spell] = me.idle[sweep.spell] or now
             local waited         = now - me.idle[sweep.spell]
@@ -137,7 +137,7 @@ function M.leap(crew, me, order)
     for _, mob in pairs(crew.mobs) do
         period = (period == nil or mob.period < period) and mob.period or period
     end
-    for _, leap in ipairs(period ~= nil and #crew.healers > 0 and order.leaps or {}) do
+    for _, leap in ipairs(period ~= nil and #crew.menders > 0 and order.leaps or {}) do
         if order.bereft ~= true and (me.ready[leap.spell] or 0) <= crew.now and me.mp >= leap.mp and
             M.affords(crew, me, order, math.floor(me.hp * leap.cost)) then
             return leap
@@ -765,7 +765,7 @@ local function hex(crew, me, lead, curse)
         return nil
     end
     local casters, mine = {}, false
-    for _, name in ipairs(crew.healers) do
+    for _, name in ipairs(crew.menders) do
         local other, plan = crew.members[name], crew.orders[name]
         if plan.curse ~= nil and plan.curse.gain >= crew.curse and state.present(other) and other.mp >= plan.curse.mp then
             casters[#casters + 1] = other
@@ -775,7 +775,7 @@ local function hex(crew, me, lead, curse)
     if mine == false then
         return nil
     end
-    for _, name in ipairs(crew.healers) do
+    for _, name in ipairs(crew.menders) do
         if crew.members[name].dead ~= true and crew.members[name].elsewhere == nil and crew.members[name].slack ~= true then
             return nil
         end
@@ -968,6 +968,7 @@ function M.salve(crew, me, order)
     local heal               = tactics.amount(steady.hp, me)
     local window             = crew.pace * crew.horizon
     local pick, worth, spare = nil, 0, nil
+    local owed, tight        = nil, nil
     local names              = {}
     for name in pairs(crew.members) do
         names[#names + 1] = name
@@ -978,19 +979,27 @@ function M.salve(crew, me, order)
         if state.present(member) and member.hp < member.max_hp and (member == me or field.sees(crew.field, me.x, me.y, member.x, member.y)) then
             local plan = crew.orders[name]
             local left = math.min(member.peril or math.huge, member.verge or math.huge)
-            if left <= window and (member ~= me or #tactics.relief(crew, me) == 0) then
+            if left <= window and (member ~= me or order.strike == nil or #tactics.relief(crew, me) == 0) then
                 local slack = lax(crew, member, heal)
                 if worth < math.huge or slack < spare then
                     pick, worth, spare = member, math.huge, slack
                 end
             elseif worth < math.huge then
+                local slack = order.strike == nil and short(member) and lax(crew, member, heal) or nil
+                if slack ~= nil and (owed == nil or slack < tight) then
+                    owed, tight = member, slack
+                end
                 local strike = plan ~= nil and plan.strike or nil
-                local fuel   = strike ~= nil and math.min(heal, member.max_hp - member.hp) * strike.rate * (member == me and strike.cost or 1) or 0
-                if fuel > worth or (pick == nil and next(crew.mobs) == nil and member.max_hp - member.hp >= heal) then
+                local whole  = member.max_hp - member.hp >= heal
+                local fuel   = whole and strike ~= nil and heal * strike.rate * (member == me and strike.cost or 1) or 0
+                if fuel > worth or (pick == nil and next(crew.mobs) == nil and whole) then
                     pick, worth = member, fuel
                 end
             end
         end
+    end
+    if owed ~= nil and worth < math.huge and (pick == nil or tight < lax(crew, pick, heal)) then
+        pick, worth = owed, math.huge
     end
     if pick == nil then
         return nil, 0
@@ -1289,7 +1298,7 @@ function M.tend(crew, me, order)
     if wave ~= nil and ready(crew, me, wave.spell) and lead ~= nil and lead.dead ~= true and lead.max_hp - lead.hp >= 2 * steady.hp and lead.max_hp - lead.hp >= me.mp * 3 // 2 and
         field.sees(crew.field, me.x, me.y, lead.x, lead.y) then
         local first = nil
-        for _, name in ipairs(crew.healers) do
+        for _, name in ipairs(crew.roster) do
             local healer, plan = crew.members[name], crew.orders[name]
             if first == nil and state.present(healer) and plan.wave ~= nil and ready(crew, healer, plan.wave.spell) then
                 first = name
@@ -1311,24 +1320,10 @@ function M.tend(crew, me, order)
         lead.max_hp - lead.hp >= 2 * steady.hp and lead.max_hp - lead.hp >= me.mp * 3 // 2 and field.sees(crew.field, me.x, me.y, lead.x, lead.y) then
         return { kind = "cast", spell = burst.spell, target = lead.name, amount = me.mp * 3 // 2 }
     end
-    local target       = ((me.hp < me.max_hp and math.min(me.peril, me.verge or me.peril) <= crew.pace * crew.horizon) or short(me)) and me or nil
     local shot, thrift = bolts(crew, me, order)
-    local bolt         = order.charge ~= nil and shot or thrift
-    for _, name in ipairs(order.wards) do
-        local member = crew.members[name]
-        local plan   = crew.orders[name]
-        local hurt   = member.max_hp - member.hp >= steady.hp
-        local fuel   = plan ~= nil and plan.strike ~= nil and steady.hp * plan.strike.rate / (order.charge ~= nil and 1 or steady.mp) or 0
-        if plan ~= nil and (plan.hands == "tend" or plan.strike == nil or fuel < bolt) then
-            hurt = (member.hp < member.max_hp and math.min(member.peril, member.verge or member.peril) <= crew.pace * crew.horizon) or short(member)
-        end
-        if state.present(member) and hurt and
-            field.sees(crew.field, me.x, me.y, member.x, member.y) and (target == nil or lax(crew, member, steady.hp) < lax(crew, target, steady.hp)) then
-            target = member
-        end
-    end
-    if target ~= nil then
-        return { kind = "cast", spell = steady.spell, target = target.name, amount = steady.hp }
+    local salve, worth = M.salve(crew, me, order)
+    if salve ~= nil and worth >= (order.charge ~= nil and shot or thrift * steady.mp) then
+        return salve
     end
     local draw  = order.draw
     local spare = 0
