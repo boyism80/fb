@@ -1105,7 +1105,7 @@ function M.assail(crew, me, draw, steady, lead)
     for _, mob in pairs(crew.mobs) do
         local gap    = abs(mob.x - me.x) + abs(mob.y - me.y)
         local holder = tactics.aggro(crew, mob.oid)
-        local held   = holder ~= nil and crew.orders[holder] ~= nil and crew.orders[holder].hands == "strike"
+        local held   = holder ~= nil and crew.orders[holder] ~= nil and crew.orders[holder].tends == false
         local record = crew.dealt[mob.oid] or {}
         local tier   = held and 2 or 1
         if tactics.hunted(crew, mob) and (held == false or (record[me.name] or 0) + draw.damage < (record[holder] or 0)) and abs(mob.x - me.x) <= combat.sight.x and
@@ -1157,8 +1157,8 @@ function M.quench(crew, me, order)
     if me.bottled ~= nil and me.mp > me.bottled then
         me.bottled = nil
     end
-    local least = order.hands == "tend" and order.steady.mp or nil
-    for _, nuke in ipairs(order.hands == "strike" and order.nukes or {}) do
+    local least = order.tends and order.steady.mp or nil
+    for _, nuke in ipairs(order.tends == false and order.nukes or {}) do
         if type(nuke.mp) == "number" and (least == nil or nuke.mp < least) then
             least = nuke.mp
         end

@@ -86,7 +86,7 @@ return {
         bench.ready(crew)
         bench.equal(crew.lead, "lead", "lead")
         bench.equal(#crew.menders, 2, "menders")
-        bench.equal(crew.orders.lead.hands, "strike", "lead hands")
+        bench.equal(crew.orders.lead.tends, false, "lead hands")
         bench.equal(crew.orders.mend.legs, "follow", "healer legs")
         bench.equal(crew.orders.mend.steady.spell, "봉황의기원", "steady heal")
         bench.equal(crew.orders.mend.burst.spell, "백호의희원", "big heal")

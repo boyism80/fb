@@ -144,8 +144,8 @@ return {
         bench.join(crew, "healer", "poet35", 10, 13, { max_hp = 5000, hp = 5000 })
         bench.ready(crew)
         bench.equal(crew.lead, "fighter", "lead")
-        bench.equal(crew.orders.fighter.hands, "strike", "fighter role")
-        bench.equal(crew.orders.healer.hands, "tend", "healer role")
+        bench.equal(crew.orders.fighter.tends, false, "fighter role")
+        bench.equal(crew.orders.healer.tends, true, "healer role")
         crew = bench.crew()
         bench.join(crew, "fighter", "warrior35", 10, 10, { swing = 100 })
         bench.join(crew, "other", "warrior35", 10, 13, { swing = 100, max_hp = 3000, hp = 3000 })
@@ -1821,7 +1821,7 @@ return {
         bench.ready(crew)
         bench.equal(crew.lead, "rogue", "lead")
         bench.equal(crew.orders.rogue.strike, nil, "no strike")
-        bench.equal(crew.orders.mend.hands, "tend", "mage tends")
+        bench.equal(crew.orders.mend.tends, true, "mage tends")
         crew = bench.crew(21, 21)
         bench.join(crew, "rogue", "rogue63", 10, 10)
         bench.join(crew, "mend", "poet63", 10, 13)
@@ -1975,7 +1975,7 @@ return {
         end
         bench.ready(crew)
         bench.equal(crew.blast ~= nil and crew.blast.spell, "지폭지술", "the burst with the shorter cooldown is planned")
-        bench.equal(crew.orders.lead.hands, "tend", "the vanguard without a strike keeps the healer's hands")
+        bench.equal(crew.orders.lead.tends, true, "the vanguard without a strike keeps the healer's hands")
         crew.blast.fire, crew.blast.ripe, crew.blast.held = true, true, 3
         local fired = hands.wield(crew, lead, crew.orders.lead)
         bench.equal(fired ~= nil and fired.spell, "지폭지술", "fires once the pack is in")

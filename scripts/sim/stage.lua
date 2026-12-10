@@ -609,7 +609,7 @@ function Stage:pulse(bot)
             me.swung       = action.kind == "swing" and now + crew.swing or me.swung
             me.casting     = action.kind ~= "swing" and action.kind ~= "turn" and now + crew.beat or me.casting
             bot.hands_free = math.min(action.kind == "swing" and math.max(me.casting or 0, now) or math.max(me.casting or 0, now + crew.beat),
-                order.hands == "strike" and math.max(me.swung or now, now) or math.huge)
+                order.tends == false and math.max(me.swung or now, now) or math.huge)
             bot.hands_wake = bot.hands_free
             if action.face ~= nil then
                 me.facing = action.face

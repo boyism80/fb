@@ -30,10 +30,10 @@ local function packed(crew, x, y)
     return count
 end
 
-local function nearest(crew, me)
+local function nearest(crew, me, within)
     local best, gap = nil, huge
     for _, mob in pairs(crew.mobs) do
-        local d = tactics.hunted(crew, mob) and abs(mob.x - me.x) + abs(mob.y - me.y) or huge
+        local d = tactics.hunted(crew, mob) and (within == nil or within(mob)) and abs(mob.x - me.x) + abs(mob.y - me.y) or huge
         if d < gap or (d == gap and d < huge and mob.oid < best.oid) then
             best, gap = mob, d
         end
@@ -41,12 +41,23 @@ local function nearest(crew, me)
     return best, gap
 end
 
-function M.quarry(crew, me)
+function M.quarry(crew, me, within)
     local kept = me.chase ~= nil and crew.mobs[me.chase.oid] or nil
-    if kept ~= nil and tactics.hunted(crew, kept) then
+    if kept ~= nil and tactics.hunted(crew, kept) and (within == nil or within(kept)) then
         return kept, abs(kept.x - me.x) + abs(kept.y - me.y)
     end
-    return nearest(crew, me)
+    return nearest(crew, me, within)
+end
+
+function M.leash(crew, me, order)
+    local head = me.name ~= order.lead and (crew.blast == nil or crew.blaster ~= me.name) and crew.members[order.lead] or nil
+    if head == nil or state.present(head) == false then
+        return nil
+    end
+    local map = crew.field
+    return function(mob)
+        return abs(mob.x - head.x) <= combat.sight.x and abs(mob.y - head.y) <= combat.sight.y and field.sees(map, head.x, head.y, mob.x, mob.y)
+    end, head
 end
 
 M.holds = danger.holds
@@ -265,7 +276,7 @@ local function drawn(crew, me)
     me.drawn        = me.drawn or {}
     for name, member in pairs(crew.members) do
         local order = crew.orders[name]
-        if member ~= me and state.present(member) and order ~= nil and order.hands == "tend" and M.pinned(crew, member) then
+        if member ~= me and state.present(member) and order ~= nil and order.tends and M.pinned(crew, member) then
             local reach = order.reach or combat.sight
             local range = math.max(reach.x, reach.y)
             local trail = me.drawn[name]
@@ -679,6 +690,14 @@ local function reach(crew, view, x, y, start)
 end
 
 function M.engage(crew, me, order)
+    local within, head = M.leash(crew, me, order)
+    if within ~= nil then
+        local reach = order.reach
+        local near  = abs(head.x - me.x) <= reach.x and abs(head.y - me.y) <= reach.y and field.sees(crew.field, me.x, me.y, head.x, head.y)
+        if near == false or nearest(crew, me, within) == nil then
+            return M.follow(crew, me, order)
+        end
+    end
     if next(crew.mobs) == nil then
         me.cornered = nil
         for _, member in pairs(crew.members) do
@@ -849,7 +868,7 @@ function M.engage(crew, me, order)
     local lanes  = leap ~= nil and tactics.lanes(crew, me, leap) or {}
     if #lanes > 0 then
         local width = crew.field.width
-        local prey  = M.quarry(crew, me)
+        local prey  = M.quarry(crew, me, within)
         local goal  = prey ~= nil and prey.y * width + prey.x or nil
         local from  = field.flow(crew.field, me.x, me.y, nil, goal)
         closer      = goal ~= nil and from[goal] or huge
@@ -869,7 +888,7 @@ function M.engage(crew, me, order)
         end
         return nil, limit
     end
-    local prey, gap = M.quarry(crew, me)
+    local prey, gap = M.quarry(crew, me, within)
     if prey == nil and crew.anchor ~= nil then
         return M.roam(crew, me)
     end
@@ -1150,7 +1169,7 @@ function M.run(crew, me, order)
                 break
             end
         else
-            if mode == "advance" and order.hands == "strike" then
+            if mode == "advance" and order.tends == false then
                 me.cornered = nil
             end
             direction, wake = M[mode](crew, me, order)
