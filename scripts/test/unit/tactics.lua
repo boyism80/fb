@@ -154,15 +154,15 @@ return {
         mend.mp = supplies["동동주"].mp
         warded(crew)
         tactics.review(crew)
-        local action = hands.tend(crew, mend, crew.orders.mend)
+        local action = hands.wield(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.spell, "공력주입", "pours first")
         bench.equal(action.target, "lead", "into the lead")
         mend.mp, lead.mp = 0, lead.max_mp
         tactics.review(crew)
-        action = hands.tend(crew, mend, crew.orders.mend)
+        action = hands.wield(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.item, "동동주", "drinks")
         mend.mp = mend.mp + supplies["동동주"].mp
-        action = hands.tend(crew, mend, crew.orders.mend)
+        action = hands.wield(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.spell, "공력증강", "charges")
     end },
     { "a healer with no drink to start its charge again does not pour", function()
@@ -172,7 +172,7 @@ return {
         mend.mp = crew.orders.mend.charge.mp
         warded(crew)
         tactics.review(crew)
-        local action = hands.tend(crew, mend, crew.orders.mend)
+        local action = hands.wield(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.spell, "공력증강", "charges")
     end },
     { "a full healer does not charge and a thirsty one does", function()
@@ -198,7 +198,7 @@ return {
         mend.mp = crew.orders.mend.guard.mp
         warded(crew)
         tactics.review(crew)
-        local action = hands.tend(crew, mend, crew.orders.mend)
+        local action = hands.wield(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.spell, crew.orders.mend.guard.spell, "guards")
     end },
     { "the big heal goes to one healer at a time", function()
