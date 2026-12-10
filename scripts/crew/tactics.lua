@@ -485,7 +485,8 @@ function M.relief(crew, member)
                     end
                 end
             end
-            if healer.bottled ~= nil or healer.mp < plan.steady.mp * (crew.pace * crew.horizon // beat) then
+            local parched = plan.charge ~= nil and M.parched(healer, plan.charge, M.urge(crew, healer, plan.charge))
+            if healer.bottled ~= nil or parched or healer.mp < plan.steady.mp * (crew.pace * crew.horizon // beat) then
                 local charge = plan.charge ~= nil and magic.spells[plan.charge.spell] or nil
                 if charge == nil and healer.mp < plan.steady.mp then
                     at = math.huge
