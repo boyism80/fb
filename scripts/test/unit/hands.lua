@@ -2014,16 +2014,29 @@ return {
         local still = hands.wield(crew, lead, crew.orders.lead)
         bench.equal(still ~= nil and still.spell ~= "현자의기원", true, "nothing is mended while the only mob beside it cannot move")
     end },
-    { "a mage with no guard paralyses the mob beside it before it charges", function()
+    { "a mage with no guard paralyses the mob it cannot stand before it charges", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "mage99", 10, 10, { mp = 200 })
         bench.join(crew, "mend", "mage99", 10, 13)
         bench.mob(crew, 1, 10, 9, { damage = 10, hp = 50000, max_hp = 50000 })
         bench.ready(crew)
+        bench.equal(hands.quench(crew, lead, crew.orders.lead).spell, "공력증강", "a mob it stands through the charge is left alone")
+        crew.mobs[1].damage = lead.max_hp
+        bench.ready(crew)
         local action = hands.quench(crew, lead, crew.orders.lead)
         bench.equal(action ~= nil and action.spell, "마비", "paralyse first")
         crew.mobs[1].marks = { ["마비"] = crew.now + 20000 }
         bench.equal(hands.quench(crew, lead, crew.orders.lead).spell, "공력증강", "then charge")
+    end },
+    { "a mage with no guard paralyses a mob that walks up and strikes within its charge", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage99", 10, 10, { mp = 200 })
+        bench.join(crew, "mend", "mage99", 10, 13)
+        bench.mob(crew, 1, 10, 8, { damage = lead.max_hp, hp = 50000, max_hp = 50000 })
+        crew.mobs[1].period, crew.mobs[1].acted = crew.pace, crew.now - crew.pace
+        bench.ready(crew)
+        local action = hands.quench(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.spell, "마비", "paralyse the mob two tiles away")
     end },
     { "a striking mage out of mana drinks up to its charge and then charges", function()
         local crew = bench.crew()

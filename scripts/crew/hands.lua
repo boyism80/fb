@@ -1168,18 +1168,24 @@ function M.quench(crew, me, order)
         (tactics.parched(me, charge, tactics.urge(crew, me, charge)) == false or tactics.refill(crew, me, charge) < bolts(crew, me, order)) then
         return nil
     end
-    if besieged(crew, me) and guard ~= nil and me.mp >= guard.mp and (me.buffs[guard.spell] or 0) < now + crew.pace * crew.horizon then
+    local toll  = math.max(0, math.min(charge.cost, me.hp) - charge.floor)
+    local till  = now + crew.beat / charge.chance + crew.margin
+    local frail = tactics.stands(crew, me, order, me.hp - toll, nil, nil, { ahead = till, till = till }) == false
+    if frail and guard ~= nil and me.mp >= guard.mp and (me.buffs[guard.spell] or 0) < now + crew.pace * crew.horizon then
         if (me.buffs[guard.spell] or 0) <= now and ready(crew, me, guard.spell) then
             return { kind = "cast", spell = guard.spell }
         end
         return nil
     end
-    local stun = guard == nil and order.stun or nil
+    local stun = frail and guard == nil and order.stun or nil
     if stun ~= nil and me.mp >= stun.mp + charge.mp then
         local pick, due = nil, nil
         for _, mob in pairs(crew.mobs) do
-            local soon = (mob.acted or now) + (mob.period or crew.pace)
-            if field.beside(mob, me) and stilled(crew, mob) == false and (pick == nil or soon < due) then
+            local gap  = abs(mob.x - me.x) + abs(mob.y - me.y)
+            local acts = math.max((mob.acted or now) + (mob.period or crew.pace), mob.still or 0, now)
+            local soon = acts + (gap - 1) * (mob.period or crew.pace)
+            local aims = gap == 1 or mob.aims == nil or mob.aims == me.name
+            if aims and soon < till and stilled(crew, mob) == false and field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or soon < due) then
                 pick, due = mob, soon
             end
         end
