@@ -265,7 +265,7 @@ local function drawn(crew, me)
     me.drawn        = me.drawn or {}
     for name, member in pairs(crew.members) do
         local order = crew.orders[name]
-        if member ~= me and state.present(member) and order ~= nil and order.role ~= "engage" and M.pinned(crew, member) then
+        if member ~= me and state.present(member) and order ~= nil and order.steady ~= nil and M.pinned(crew, member) then
             local reach = order.reach or combat.sight
             local range = math.max(reach.x, reach.y)
             local trail = me.drawn[name]
@@ -1150,7 +1150,7 @@ function M.run(crew, me, order)
                 break
             end
         else
-            if mode == "advance" and order.role == "engage" then
+            if mode == "advance" and order.steady == nil then
                 me.cornered = nil
             end
             direction, wake = M[mode](crew, me, order)

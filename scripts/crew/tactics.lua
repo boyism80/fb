@@ -1267,10 +1267,9 @@ function M.assign(crew)
     for _, name in ipairs(names) do
         local own = kits[name]
         local close = melee(crew.members[name], own)
-        if own.strike ~= nil or (name == lead and own.steady == nil) then
+        if (own.strike ~= nil and (own.steady == nil or name == lead)) or (name == lead and own.steady == nil) then
             local caster = own.strike == nil and own.cloak == nil and (own.poisons ~= nil or own.stun ~= nil or own.nukes ~= nil)
             crew.orders[name] = {
-                role = "engage",
                 legs = close and "engage" or "range",
                 reach = close == false and { x = combat.sight.x - combat.adjacent, y = combat.sight.y - combat.adjacent } or nil,
                 exposed = close == false and (own.guard ~= nil and 1 - own.guard.time / (own.guard.time + crew.beat / own.guard.chance) or 1) or nil,
@@ -1308,7 +1307,6 @@ function M.assign(crew)
             end
             table.insert(crew.healers, name)
             crew.orders[name] = {
-                role = "tend",
                 legs = name ~= lead and "follow" or close and "engage" or "range",
                 hands = "tend",
                 lead = lead,
@@ -1380,7 +1378,7 @@ end
 
 function M.feed(crew, kits)
     for _, order in pairs(crew.orders) do
-        local strike = order.role == "engage" and order.strike or nil
+        local strike = order.steady == nil and order.strike or nil
         if strike ~= nil and (strike.cost or 0) > 0 and #crew.healers > 0 then
             local fed = false
             for _, healer in ipairs(crew.healers) do
@@ -1637,7 +1635,7 @@ function M.march(crew)
                 quell = struck * #field.DX * (#field.DX + 1) / 2 * crew.beat / tempo
             end
             local least = math.min(alone, quell, member.max_hp - (fill or 0))
-            local whole = (order.role == "tend" and name ~= crew.lead) or member.hp > least
+            local whole = (order.steady ~= nil and name ~= crew.lead) or member.hp > least
             if name == crew.lead then
                 crew.brace = alone
                 crew.entry = least
@@ -2092,24 +2090,24 @@ function M.measure(crew)
                 member.verge = last
             end
         end
-        member.fend = order.role == "tend" and next(crew.mobs) ~= nil and M.fend(crew, member, order) or nil
-        member.due  = order.role == "tend" and M.due(crew, member, order, pressed) or nil
+        member.fend = order.steady ~= nil and next(crew.mobs) ~= nil and M.fend(crew, member, order) or nil
+        member.due  = order.steady ~= nil and M.due(crew, member, order, pressed) or nil
         local fend  = member.fend
         local safe  = fend ~= nil and member.hp > fend.need
         if fend ~= nil and member.due ~= nil and fend.need < member.due.hp then
             member.due.hp = fend.need
         end
-        if order.role == "tend" and name == crew.lead and crew.entry ~= nil and (member.due == nil or member.due.hp <= crew.entry) then
+        if order.steady ~= nil and name == crew.lead and crew.entry ~= nil and (member.due == nil or member.due.hp <= crew.entry) then
             member.due = { by = crew.now, hp = crew.entry + 1 }
         end
         if safe then
             member.owed, member.verge = nil, nil
         end
-        if safe == false and member.hp <= order.blow and shield == 0 and (awake > 0 or (pressed == 0 and order.role ~= "tend")) then
+        if safe == false and member.hp <= order.blow and shield == 0 and (awake > 0 or (pressed == 0 and order.steady == nil)) then
             member.peril = 0
         elseif safe == false and last < window then
             member.peril = last
-        elseif safe == false and order.role == "tend" and member.hp <= reserve then
+        elseif safe == false and order.steady ~= nil and member.hp <= reserve then
             member.peril = window + shield
         elseif name == crew.lead then
             member.peril = window + 1
@@ -2218,9 +2216,9 @@ function M.fetch(crew, member, order)
             return walk
         end
         local sight = nil
-        if order.role == "engage" and near > 1 then
+        if order.steady == nil and near > 1 then
             sight = walk + abs(pile.x - prey.x) + abs(pile.y - prey.y) - near
-        elseif order.role == "tend" and lead ~= nil and lead.dead ~= true and abs(lead.x - pile.x) <= combat.sight.x and abs(lead.y - pile.y) <= combat.sight.y and
+        elseif order.steady ~= nil and lead ~= nil and lead.dead ~= true and abs(lead.x - pile.x) <= combat.sight.x and abs(lead.y - pile.y) <= combat.sight.y and
             abs(lead.x - pile.x) + abs(lead.y - pile.y) > 1 and 2 * walk * crew.pace < (lead.peril or 0) and field.sees(crew.field, pile.x, pile.y, lead.x, lead.y) then
             sight = walk
         end
@@ -2283,7 +2281,7 @@ function M.pursue(crew, member, order, pile, fetch)
         return nil
     end
     local lead  = order.lead ~= nil and crew.members[order.lead] or nil
-    local apart = order.role == "tend" and lead ~= nil and state.present(lead) and
+    local apart = order.steady ~= nil and lead ~= nil and state.present(lead) and
         (abs(lead.x - pile.x) > combat.sight.x or abs(lead.y - pile.y) > combat.sight.y)
     if apart or M.threat(crew, crew.trails[pile.oid].steps, left * crew.pace) then
         return nil
@@ -2337,7 +2335,7 @@ function M.orders(crew)
             end
         end
         local head    = order.lead ~= nil and crew.members[order.lead] or nil
-        order.retreat = (order.role == "engage" and order.bereft and coming == 0) or
+        order.retreat = (order.steady == nil and order.bereft and coming == 0) or
             (head ~= nil and head.dead == true and crew.rising[order.lead] == nil)
         order.modes   = {}
         order.pile    = nil

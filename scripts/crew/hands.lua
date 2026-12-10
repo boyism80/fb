@@ -1043,7 +1043,7 @@ function M.assail(crew, me, draw, steady, lead)
     for _, mob in pairs(crew.mobs) do
         local gap    = abs(mob.x - me.x) + abs(mob.y - me.y)
         local holder = tactics.aggro(crew, mob.oid)
-        local held   = holder ~= nil and crew.orders[holder] ~= nil and crew.orders[holder].role == "engage"
+        local held   = holder ~= nil and crew.orders[holder] ~= nil and crew.orders[holder].steady == nil
         local record = crew.dealt[mob.oid] or {}
         local tier   = held and 2 or 1
         if tactics.hunted(crew, mob) and (held == false or (record[me.name] or 0) + draw.damage < (record[holder] or 0)) and abs(mob.x - me.x) <= combat.sight.x and
@@ -1263,7 +1263,7 @@ function M.tend(crew, me, order)
         local plan   = crew.orders[name]
         local hurt   = member.max_hp - member.hp >= steady.hp
         local fuel   = plan ~= nil and plan.strike ~= nil and steady.hp * plan.strike.rate / (order.charge ~= nil and 1 or steady.mp) or 0
-        if plan ~= nil and (plan.role == "tend" or (plan.role == "engage" and (plan.strike == nil or fuel < bolt))) then
+        if plan ~= nil and (plan.steady ~= nil or plan.strike == nil or fuel < bolt) then
             hurt = (member.hp < member.max_hp and math.min(member.peril, member.verge or member.peril) <= crew.pace * crew.horizon) or short(member)
         end
         if state.present(member) and hurt and
