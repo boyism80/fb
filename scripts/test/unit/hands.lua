@@ -427,6 +427,21 @@ return {
         local action = hands.run(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.prey or nil, nil, "no attack")
     end },
+    { "a bent splits what a member puts out into melee, ranged and mend, and the most melee and sturdy leads", function()
+        local crew = bench.crew()
+        bench.join(crew, "knight", "knight", 10, 10)
+        bench.join(crew, "bard", "bard", 10, 13)
+        bench.join(crew, "mend", "poet4", 12, 13)
+        bench.ready(crew)
+        for _, name in ipairs({ "knight", "bard", "mend" }) do
+            local bent = crew.bents[name]
+            bench.equal(math.abs(bent.melee + bent.ranged + bent.mend - 1) < 1e-9, true, name .. " shares")
+        end
+        bench.equal(crew.lead, "knight", "lead")
+        bench.equal(crew.bents.knight.free, 1, "the lead is free")
+        bench.equal(crew.bents.mend.mend, 1, "a healer only mends")
+        bench.equal(crew.bents.bard.free > 0 and crew.bents.bard.free < 1, true, "a frail striker is bound")
+    end },
     { "a hurt member with no role of its own is still healed", function()
         local crew, lead, mend, more = trio()
         local idle                   = bench.join(crew, "idle", "poet4", 11, 12, { spells = {} })

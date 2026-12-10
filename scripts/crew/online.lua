@@ -1226,7 +1226,7 @@ local function act(brain, bot, crew, me, action)
                     tostring(action.target), me.hp, me.mp, me.max_hp, me.max_mp, me.x, me.y, struck, seen))
             local order = crew.orders[me.name]
             local lead  = order ~= nil and order.lead ~= nil and crew.members[order.lead] or nil
-            if order ~= nil and order.steady ~= nil and lead ~= nil and lead ~= me then
+            if order ~= nil and order.hands == "tend" and lead ~= nil and lead ~= me then
                 log("debug",
                     string.format("[crew:tendview] bot=%s cast=%s lead=%s hp=%.0f/%.0f percent=%s slack=%s verge=%s peril=%s pressed=%s dead=%s", me.name, tostring(action.spell),
                         lead.name,
@@ -1719,7 +1719,7 @@ function M.run(brain, bot)
                 string.format(
                     "[crew:tick] bot=%s kind=%s t=%.0f hp=%.0f%% mp=%.0f%% at=%.0f,%.0f mobs=%.0f beside=%.0f steps=%.0f acts=%.0f brawls=%.0f wakes=%.0f cpu=%.2fms/s look=%.2f review=%.2f legs=%.2f hands=%.2f lead=%.0f,%.0f prey=%s seen=%s parts=%s plan=%s did=%s",
                     name,
-                    string.format("%s/%s/%s", order.steady == nil and "engage" or "tend", table.concat(order.modes or {}, "+"),
+                    string.format("%s/%s/%s", order.hands == "strike" and "engage" or "tend", table.concat(order.modes or {}, "+"),
                         order.pile ~= nil and string.format("%d,%d", order.pile.x, order.pile.y) or "-"), now - began, me.hp * 100 / math.max(me.max_hp, 1),
                     me.mp * 100 / math.max(me.max_mp, 1), me.x, me.y, count, me.pressed or 0,
                     steps, acts, brawls, wakes, spent / math.max(now - began, 1), cost.look / math.max(now - began, 1), cost.review / math.max(now - began, 1),
