@@ -996,6 +996,19 @@ function M.stands(crew, member, order, left, face, mend, span)
     return M.lasts(crew, member, order, left, face or member.facing, mend, nil, span) == math.huge
 end
 
+function M.finishes(crew, member, order, prey)
+    local rate = (crew.harm or 0) > 0 and crew.harm / math.max(crew.fought or 0, crew.pace) or (member.swing or 0) / crew.swing
+    if rate <= 0 or order.blow == nil then
+        return false
+    end
+    local span = prey.hp / rate
+    if span > crew.pace * crew.horizon then
+        return false
+    end
+    local till = crew.now + span
+    return M.stands(crew, member, order, member.hp, nil, M.relief(crew, member), { ahead = till, till = till })
+end
+
 
 function M.blockers(crew, lead)
     local found = {}
@@ -1547,6 +1560,15 @@ function M.pocket(crew)
         end
     end
     crew.pocket = inside
+end
+
+function M.frees(crew, me, mob)
+    for name, member in pairs(crew.members) do
+        if name ~= me.name and state.present(member) and (member.held or 0) <= crew.now and field.beside(mob, member) and M.tied(crew, member) then
+            return true
+        end
+    end
+    return false
 end
 
 function M.tied(crew, member)
@@ -2535,7 +2557,7 @@ function M.gain(crew, member, order)
             local back = way.steps[pile.y * width + pile.x]
             return back ~= nil and value - toll * (walk + back - home) * crew.pace or nil, walk
         end
-        if fetch(pile) == nil then
+        if fetch(pile) == nil or M.strays(crew, member, pile) then
             return nil
         end
         local spent = value - toll * M.idle(crew, member, pile) * crew.pace
@@ -2566,6 +2588,34 @@ function M.depart(crew, member, pile, fetch)
     return cost ~= nil and (cost == 0 or member.hp > crew.orders[member.name].blow)
 end
 
+function M.strays(crew, member, pile)
+    if pile.own == true then
+        return false
+    end
+    local trail = crew.trails[pile.oid]
+    if trail == nil or trail.x ~= pile.x or trail.y ~= pile.y then
+        trail                 = { x = pile.x, y = pile.y, steps = field.flow(crew.field, pile.x, pile.y) }
+        crew.trails[pile.oid] = trail
+    end
+    local width = crew.field.width
+    if (trail.steps[member.y * width + member.x] or math.huge) > combat.sight.x + combat.sight.y then
+        return true
+    end
+    local far = function(mate)
+        return mate ~= nil and mate ~= member and state.present(mate) and
+            (abs(mate.x - pile.x) > combat.sight.x or abs(mate.y - pile.y) > combat.sight.y or (trail.steps[mate.y * width + mate.x] or math.huge) > combat.sight.x + combat.sight.y)
+    end
+    if crew.lead ~= member.name then
+        return far(crew.lead ~= nil and crew.members[crew.lead] or nil)
+    end
+    for _, name in ipairs(crew.menders or {}) do
+        if far(crew.members[name]) then
+            return true
+        end
+    end
+    return false
+end
+
 function M.pursue(crew, member, order, pile, fetch)
     local task = member.task
     member.task = nil
@@ -2583,27 +2633,39 @@ function M.pursue(crew, member, order, pile, fetch)
     end
     local lead  = order.lead ~= nil and crew.members[order.lead] or nil
     local bound = 1 - crew.bents[member.name].free
-    local apart = lead ~= nil and state.present(lead) and
+    local apart = pile.own ~= true and lead ~= nil and state.present(lead) and
         (abs(lead.x - pile.x) * bound > combat.sight.x or abs(lead.y - pile.y) * bound > combat.sight.y)
     if apart then
         return nil
     end
-    local foes = false
+    local foes = 0
     for _, mob in pairs(crew.mobs) do
-        foes = foes or M.hunted(crew, mob)
+        foes = foes + (M.hunted(crew, mob) and 1 or 0)
     end
+    if foes > 0 and M.strays(crew, member, pile) then
+        return nil
+    end
+    local balked = member.balked
     if task ~= nil and task.oid == pile.oid then
-        if left < task.least or foes then
-            task.least, task.moved = math.min(left, task.least), crew.now
+        if left < task.least then
+            task.least, task.moved = left, crew.now
         end
         if pile.own ~= true and crew.now - task.moved > (task.steps + crew.horizon) * crew.pace then
-            member.barred           = member.barred or {}
-            member.barred[pile.oid] = true
+            if foes == 0 then
+                member.barred           = member.barred or {}
+                member.barred[pile.oid] = true
+            else
+                member.balked = { oid = pile.oid, foes = foes }
+            end
             return nil
         end
         member.task = task
         return pile
     end
+    if balked ~= nil and balked.oid == pile.oid and balked.foes == foes and pile.own ~= true then
+        return nil
+    end
+    member.balked = nil
     if pile.own == true and M.depart(crew, member, pile, fetch) == false then
         return nil
     end
@@ -2655,7 +2717,7 @@ function M.orders(crew)
             order.recall = M.recall(member)
         end
         if state.present(member) then
-            local mine     = member.piles ~= nil and loot.near(crew, member, M.gain(crew, member, order)) or nil
+            local mine     = member.piles ~= nil and loot.near(crew, member, M.gain(crew, member, order), member.task ~= nil and member.task.oid or nil) or nil
             member.claimed = mine
             local task     = M.pursue(crew, member, order, mine, fetches[name])
             order.pile     = loot.under(crew, member) or task

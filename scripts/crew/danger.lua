@@ -6,11 +6,31 @@ local M = {}
 local at, blows, threat, steps = engine.at, engine.blows, engine.threat, engine.steps
 
 function M.view(crew, name)
-    local map = crew.field
+    local map  = crew.field
+    local kept = crew.viewed
+    if kept ~= nil and kept.at == crew.now and kept[name] ~= nil then
+        return kept[name]
+    end
     if map.terrain == nil then
         map.terrain = engine.terrain(map.width, map.height, map.sides, map.faces, map.space, map.most)
     end
     local native, count, period = engine.view(map.terrain, crew.mobs, name, crew.now, 2 * crew.pace * crew.horizon)
+    local view                  = { native = native, count = count, period = period, width = map.width, crew = crew }
+    if kept ~= nil and kept.at == crew.now then
+        kept[name] = view
+    end
+    return view
+end
+
+function M.spared(crew, name, gone)
+    local map  = crew.field
+    local rest = {}
+    for oid, mob in pairs(crew.mobs) do
+        if mob ~= gone then
+            rest[oid] = mob
+        end
+    end
+    local native, count, period = engine.view(map.terrain, rest, name, crew.now, 2 * crew.pace * crew.horizon)
     return { native = native, count = count, period = period, width = map.width, crew = crew }
 end
 

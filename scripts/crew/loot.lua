@@ -170,24 +170,31 @@ function M.beside(crew, me, pile)
     return nil
 end
 
-function M.near(crew, me, gain)
+local function open(crew, me, pile, lead)
+    local holder = crew.taken[pile.y * crew.field.width + pile.x]
+    return (me.barred or {})[pile.oid] == nil and me.roomy ~= false and crew.field.open[pile.y * crew.field.width + pile.x] == true and (holder == nil or holder == me) and
+        sighted(lead, me, pile) and others(crew, me, pile) == false
+end
+
+function M.near(crew, me, gain, kept)
     local barred                 = me.barred or {}
     local lead                   = crew.lead ~= nil and crew.members[crew.lead] or nil
-    local width                  = crew.field.width
     local own, pick, most, least = nil, nil, nil, nil
+    local held                   = nil
     for _, pile in ipairs(me.piles or {}) do
-        local holder = crew.taken[pile.y * width + pile.x]
         if barred[pile.oid] == nil and pile.own == true then
             own = pile
-        elseif barred[pile.oid] == nil and me.roomy ~= false and crew.field.open[pile.y * width + pile.x] == true and (holder == nil or holder == me) and sighted(lead, me, pile) and
-            others(crew, me, pile) == false then
+        elseif open(crew, me, pile, lead) then
+            if pile.oid == kept then
+                held = pile
+            end
             local bid, walk = gain(pile)
             if bid ~= nil and bid > 0 and (pick == nil or walk < least or (walk == least and (bid > most or (bid == most and pile.oid < pick.oid)))) then
                 pick, most, least = pile, bid, walk
             end
         end
     end
-    return own or pick
+    return own or held or pick
 end
 
 return M

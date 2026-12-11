@@ -86,6 +86,9 @@ return {
         bench.equal(legs.quarry(crew, me), near, "nearest without a chase")
         me.chase = { oid = far.oid, x = far.x, y = far.y, steps = field.flow(crew.field, far.x, far.y) }
         bench.equal(legs.quarry(crew, me), far, "chase dropped")
+        local close = bench.mob(crew, 3, 21, 11)
+        bench.equal(legs.quarry(crew, me), close, "a mob one step from beside it is taken instead of the far chase")
+        crew.mobs[close.oid] = nil
         bench.equal(require("crew.tactics").sought(crew, far.oid), true, "chased mob not sought")
         bench.equal(require("crew.tactics").sought(crew, near.oid), false, "other mob sought")
         crew.mobs[far.oid] = nil
@@ -1464,5 +1467,30 @@ return {
         bench.equal(x == 10 and y == 11, false, "frail: not beside the mob")
         x, y = step(1000000)
         bench.equal(x == 10 and y == 11, true, "sound: closes in")
+    end },
+    { "a striker with no way out stays for the mob whose death opens one, and backs off when it would not", function()
+        local function scene(hp)
+            local walls = {}
+            for x = 1, 9 do
+                walls[#walls + 1] = { x, 9 }
+                walls[#walls + 1] = { x, 11 }
+            end
+            walls[#walls + 1] = { 1, 10 }
+            local crew        = bench.crew()
+            crew.field        = bench.open(21, 21, walls)
+            local lead        = bench.join(crew, "lead", "warrior35", 4, 10, { swing = 300 })
+            bench.join(crew, "mend", "poet35", 14, 10)
+            bench.mob(crew, 1, 6, 10, { hp = hp, max_hp = hp, damage = 70, period = 1000, acted = crew.now, aims = "lead" })
+            bench.ready(crew)
+            lead.spells = {}
+            bench.ready(crew)
+            return crew, lead
+        end
+        local crew, lead = scene(200)
+        local step       = legs.run(crew, lead, crew.orders.lead)
+        bench.equal(step ~= 4, true, "the mob at the mouth dies within the lookahead: no step deeper")
+        crew, lead = scene(1000000)
+        step       = legs.run(crew, lead, crew.orders.lead)
+        bench.equal(step, 4, "a mob that will not die in time: deeper into the corridor as before")
     end },
 }

@@ -388,6 +388,10 @@ return {
         mend.piles     = { pile(1, 10, 12) }
         bench.ready(crew)
         bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid or nil, 1, "four steps for the striker")
+        bench.mob(crew, 9, 10, 19)
+        bench.ready(crew)
+        bench.equal(crew.orders.mend.pile, nil, "with a mob hunted a pile sixteen steps from the striker across the wall is left")
+        crew.mobs[9] = nil
         lead.y = 15
         bench.ready(crew)
         bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid or nil, 1, "kept on the way")

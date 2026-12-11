@@ -334,6 +334,7 @@ function M.wield(crew, me, order)
         end
     end
     local wide, aim, most, bare, rear = best, facing, nil, open, false
+    local loosed                      = false
     for _, mob in pairs(crew.mobs) do
         if field.beside(mob, me) then
             local direction = field.toward(me.x, me.y, mob.x, mob.y)
@@ -354,6 +355,7 @@ function M.wield(crew, me, order)
                 end
             end
             local behind = order.ambush ~= nil and mob.face == direction
+            local looses = tactics.frees(crew, me, mob)
             local better = most == nil
             if better == false and order.brawl == true and score ~= most then
                 better = score > most
@@ -363,6 +365,8 @@ function M.wield(crew, me, order)
                 better = behind
             elseif better == false and exposure ~= bare then
                 better = exposure < bare
+            elseif better == false and looses ~= loosed then
+                better = looses
             elseif better == false and score ~= most then
                 better = score > most
             elseif better == false then
@@ -370,6 +374,7 @@ function M.wield(crew, me, order)
             end
             if better then
                 wide, aim, most, bare, rear = mob, direction, score, exposure, behind
+                loosed                      = looses
             end
         end
     end

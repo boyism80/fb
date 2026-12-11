@@ -43,11 +43,23 @@ local function nearest(crew, me, within)
 end
 
 function M.quarry(crew, me, within)
-    local kept = me.chase ~= nil and crew.mobs[me.chase.oid] or nil
+    local kept      = me.chase ~= nil and crew.mobs[me.chase.oid] or nil
+    local best, gap = nearest(crew, me, within)
     if kept ~= nil and tactics.hunted(crew, kept) and (within == nil or within(kept)) then
-        return kept, abs(kept.x - me.x) + abs(kept.y - me.y)
+        local far = me.chase.steps[me.y * crew.field.width + me.x]
+        if best == kept or far == nil or gap >= far then
+            return kept, abs(kept.x - me.x) + abs(kept.y - me.y)
+        end
+        local step = gap == 1
+        for direction = 1, #field.DX do
+            local tx, ty, key = walk(crew.field, me.x, me.y, direction)
+            step              = step or (tx ~= nil and crew.taken[key] == nil and abs(best.x - tx) + abs(best.y - ty) == 1)
+        end
+        if step == false then
+            return kept, abs(kept.x - me.x) + abs(kept.y - me.y)
+        end
     end
-    return nearest(crew, me, within)
+    return best, gap
 end
 
 function M.leash(crew, me, order)
@@ -139,6 +151,13 @@ function M.plan(crew, view, me, worth, exposed, order)
             return worth(x, y, fine) + (y * width + x == lure.key and lure.blows * fine * exposed or 0)
         end
     end
+    local haven = me.haven
+    if haven ~= nil and crew.now - haven.at <= 2 * crew.pace then
+        local span, plain = crew.field.width + crew.field.height, judge
+        judge             = function(x, y, fine)
+            return plain(x, y, fine) - fine * (abs(haven.x - x) + abs(haven.y - y)) / span
+        end
+    end
     local drawn = judge
     if ambush ~= nil and me.mp >= ambush.mp and (me.ready[ambush.spell] or 0) <= crew.now then
         local hands, width = require("crew.hands"), crew.field.width
@@ -164,6 +183,7 @@ function M.plan(crew, view, me, worth, exposed, order)
         math.floor(math.min(danger.margin(crew, me), crew.margin + crew.pace)), crew.horizon, crew.brave,
         exposed, judge, land, bound, piled(crew, me))
     me.leap                                   = nil
+    me.haven                                  = gx ~= nil and { x = gx, y = gy, at = crew.now } or nil
     if leap == true then
         me.leap = { x = me.x, y = me.y, face = direction, at = crew.now }
         return nil, blows, gx, gy, top
@@ -461,20 +481,39 @@ function M.gather(crew, me, order)
         me.barred[pile.oid] = true
         return nil, crew.now + crew.pace
     end
-    local view = next(crew.mobs) ~= nil and danger.view(crew, me.name) or nil
+    local view   = next(crew.mobs) ~= nil and danger.view(crew, me.name) or nil
+    local stands = order.legs == "engage"
+    local fits   = function(x, y, beats)
+        return view == nil or ((stands or beside(crew, x, y) == nil) and M.holds(crew, view, me, x, y, crew.now + beats * crew.pace))
+    end
+    local onward = function(x, y, left)
+        if view == nil or left == 0 then
+            return true
+        end
+        for direction = 1, 4 do
+            local tx, ty, key = walk(map, x, y, direction)
+            if tx ~= nil and crew.taken[key] == nil and (trail.steps[key] or huge) < left and fits(tx, ty, 2) then
+                return true
+            end
+        end
+        return false
+    end
     for direction = 1, 4 do
         local tx, ty, key = walk(map, me.x, me.y, direction)
-        if tx ~= nil and crew.taken[key] == nil and (trail.steps[key] or huge) < least and (view == nil or M.holds(crew, view, me, tx, ty, crew.now + crew.pace)) then
+        if tx ~= nil and crew.taken[key] == nil and (trail.steps[key] or huge) < least and fits(tx, ty, 1) and onward(tx, ty, trail.steps[key]) then
             best, least = direction, trail.steps[key]
         end
     end
     if best == nil then
         best = skirt(crew, me, pile.y * map.width + pile.x)
-        if best ~= nil and view ~= nil and M.holds(crew, view, me, me.x + field.DX[best], me.y + field.DY[best], crew.now + crew.pace) == false then
+        if best ~= nil and fits(me.x + field.DX[best], me.y + field.DY[best], 1) == false then
             best = nil
         end
     end
     if best == nil and view ~= nil then
+        if (stands or beside(crew, me.x, me.y) == nil) and M.holds(crew, view, me, me.x, me.y, crew.now + crew.margin) then
+            return nil, crew.now + crew.pace
+        end
         return nil, nil
     end
     return best, crew.now + crew.pace
@@ -729,6 +768,20 @@ local function reach(crew, view, x, y, start)
     return #queue
 end
 
+local function grave(crew)
+    local back = crew.back
+    if back == nil or back.field ~= crew.field then
+        return nil
+    end
+    for _, member in pairs(crew.members) do
+        local corpse = state.present(member) and member.corpse or nil
+        if corpse ~= nil and corpse.x == back.x and corpse.y == back.y then
+            return back
+        end
+    end
+    return nil
+end
+
 function M.engage(crew, me, order)
     local within, head = M.leash(crew, me, order)
     if within ~= nil then
@@ -751,8 +804,25 @@ function M.engage(crew, me, order)
     local view        = danger.view(crew, me.name)
     local fine, limit = M.holds(crew, view, me, me.x, me.y, now + crew.margin)
     local frail       = danger.at(view, me.x, me.y) < huge and tactics.stands(crew, me, order, me.hp) == false
+    local quarry      = order.bereft ~= true and M.quarry(crew, me, within) or nil
+    local dared       = nil
+    local bold        = function()
+        if dared == nil then
+            dared = quarry ~= nil and tactics.finishes(crew, me, order, quarry)
+        end
+        return dared
+    end
     if beside(crew, me.x, me.y) ~= nil then
         me.engaged = now
+    end
+    if fine == false and limit >= now + crew.margin and bold() then
+        local key  = quarry.y * crew.field.width + quarry.x
+        local kept = crew.taken[key]
+        if kept == quarry then
+            crew.taken[key] = nil
+        end
+        fine            = (M.holds(crew, danger.spared(crew, me.name, quarry), me, me.x, me.y, now + crew.margin))
+        crew.taken[key] = kept
     end
     if fine == false then
         crew.taken = crew.solid or crew.taken
@@ -932,6 +1002,18 @@ function M.engage(crew, me, order)
     if prey == nil and crew.anchor ~= nil then
         return M.roam(crew, me)
     end
+    local back = prey == nil and grave(crew) or nil
+    if back ~= nil then
+        local reach, width = order.reach or combat.sight, crew.field.width
+        if abs(back.x - me.x) > reach.x or abs(back.y - me.y) > reach.y or field.sees(crew.field, me.x, me.y, back.x, back.y) == false then
+            local toward = nearer(crew, view, me, function(x, y)
+                return back.steps[y * width + x] or huge
+            end)
+            if toward ~= nil then
+                return toward, now + crew.pace
+            end
+        end
+    end
     if prey ~= nil and gap > 1 and order.bereft ~= true then
         if spot ~= nil and spot.far < closer then
             local lane = M.toward(crew, view, me, spot.x, spot.y, spot.far)
@@ -942,6 +1024,8 @@ function M.engage(crew, me, order)
         local covered = order.brawl == true and frail == false and tended(crew, me) or nil
         local toward  = aside(crew, view, me, order) or M.seek(crew, view, me, prey, covered ~= nil and function(x, y)
             return covered(x, y, 1) == 0
+        end or prey.aims ~= nil and prey.aims ~= me.name and math.max(prey.acted + prey.period, prey.still or 0) <= now and bold() and function(x, y)
+            return abs(prey.x - x) + abs(prey.y - y) == 1 or M.holds(crew, view, me, x, y, now + crew.pace)
         end or nil) or M.approach(crew, me, order)
         if toward ~= nil then
             return toward, now + crew.pace
@@ -1178,7 +1262,8 @@ function M.breakout(crew, me, order)
 end
 
 function M.run(crew, me, order)
-    me.boxed = nil
+    me.boxed    = nil
+    crew.viewed = { at = crew.now }
     if me.stood == nil or me.stood.x ~= me.x or me.stood.y ~= me.y then
         me.stood = { x = me.x, y = me.y, at = crew.now }
     end

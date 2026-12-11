@@ -2429,4 +2429,24 @@ return {
         local action = hands.wield(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.kind == "swing", false, "no swing at the mob beside the healer")
     end },
+    { "a striker swings first at the mob beside it whose death frees a boxed mate, ahead of the weakest", function()
+        local crew = bench.crew()
+        crew.field = bench.open(21, 21, { { 12, 9 }, { 13, 10 }, { 12, 11 } })
+        local lead = bench.join(crew, "lead", "warrior35", 10, 10, { facing = 2 })
+        bench.join(crew, "mend", "poet35", 12, 10)
+        bench.mob(crew, 1, 11, 10, { hp = 900, max_hp = 1000 })
+        bench.mob(crew, 2, 10, 11, { hp = 100, max_hp = 1000 })
+        bench.ready(crew)
+        lead.spells = {}
+        bench.ready(crew)
+        local act = hands.run(crew, lead, crew.orders.lead)
+        bench.equal(act.kind, "swing", "it swings")
+        bench.equal(act.oid, 1, "at the mob that boxes the mate in, not the weaker one")
+        crew.mobs[1].x = 10
+        crew.mobs[1].y = 9
+        bench.ready(crew)
+        lead.swung = 0
+        act        = hands.run(crew, lead, crew.orders.lead)
+        bench.equal(act.oid, 2, "with nobody boxed the weakest as before")
+    end },
 }
