@@ -968,6 +968,19 @@ function M.dosed(crew, poison, mob)
     return math.max(0, math.min(ticks * dose, mob.hp - poison.floor))
 end
 
+local function repays(crew, me, order)
+    if order.charge ~= nil then
+        return true
+    end
+    local steady = order.steady
+    local heal   = tactics.amount(steady.hp, me)
+    local purse  = me.mp
+    for item, count in pairs(me.stock) do
+        purse = purse + count * ((supplies[item] or {}).mp or 0)
+    end
+    return heal / me.max_hp > steady.mp / purse
+end
+
 function M.salve(crew, me, order)
     local steady = order.steady
     if steady == nil or me.mp < steady.mp then
@@ -982,9 +995,10 @@ function M.salve(crew, me, order)
         names[#names + 1] = name
     end
     table.sort(names)
+    local own = repays(crew, me, order)
     for _, name in ipairs(names) do
         local member = crew.members[name]
-        if state.present(member) and member.hp < member.max_hp and (member == me or field.sees(crew.field, me.x, me.y, member.x, member.y)) then
+        if state.present(member) and member.hp < member.max_hp and (member ~= me or own) and (member == me or field.sees(crew.field, me.x, me.y, member.x, member.y)) then
             local plan = crew.orders[name]
             local left = math.min(member.peril or math.huge, member.verge or math.huge)
             if left <= window and (member ~= me or order.strike == nil or #tactics.relief(crew, me) == 0) then
@@ -1017,7 +1031,7 @@ end
 
 function M.mend(crew, me, order)
     local steady = order.steady
-    if steady ~= nil and me.mp >= steady.mp and me.max_hp - me.hp >= steady.hp then
+    if steady ~= nil and me.mp >= steady.mp and me.max_hp - me.hp >= steady.hp and repays(crew, me, order) then
         return { kind = "cast", spell = steady.spell, target = me.name, amount = steady.hp }
     end
     return nil
@@ -1251,7 +1265,7 @@ function M.duty(crew, me, order)
         return stunned, true
     end
     local hold = tactics.hold(crew, me, order)
-    if steady ~= nil and order.strike == nil and order.cloak == nil and hold ~= nil and me.hp < math.min(hold, me.max_hp) and me.mp >= steady.mp and (tactics.cornered(crew, me) or (crew.blast ~= nil and crew.blaster == me.name)) then
+    if steady ~= nil and order.strike == nil and order.cloak == nil and hold ~= nil and me.hp < math.min(hold, me.max_hp) and me.mp >= steady.mp and repays(crew, me, order) and (tactics.cornered(crew, me) or (crew.blast ~= nil and crew.blaster == me.name)) then
         return { kind = "cast", spell = steady.spell, target = me.name, amount = steady.hp }, true
     end
     if crew.blast ~= nil and crew.blaster == me.name then
@@ -1376,8 +1390,8 @@ function M.spells(crew, me, order, salve, worth)
     local idle = nil
     for _, name in ipairs(order.wards) do
         local member = crew.members[name]
-        if state.present(member) and member.max_hp - member.hp >= steady.hp and field.sees(crew.field, me.x, me.y, member.x, member.y) and
-            (idle == nil or member.peril < idle.peril) then
+        if state.present(member) and member.max_hp - member.hp >= steady.hp and (member ~= me or repays(crew, me, order)) and
+            field.sees(crew.field, me.x, me.y, member.x, member.y) and (idle == nil or member.peril < idle.peril) then
             idle = member
         end
     end

@@ -299,4 +299,25 @@ return {
         bench.ready(crew)
         bench.equal(crew.orders.mend.retreat, true, "a lead gone from the hunt is given up")
     end },
+    { "a heal far weaker than a crew mate's is left out of the orders of a member that pays for its mana", function()
+        local crew, lead, mend, more = trio()
+        lead.spells = { ["대지의기원"] = true, ["백호참"] = true }
+        lead.max_mp = 3916
+        mend.spells = { ["봉황의기원"] = true, ["공력증강"] = true }
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.steady, nil, "fifty against thirty thousand")
+        bench.equal(crew.orders.mend.steady ~= nil, true, "the healer keeps its own")
+        crew, lead, mend, more = trio()
+        lead.spells = { ["대지의기원"] = true, ["백호참"] = true }
+        lead.max_mp = 3916
+        mend.spells = { ["천공의기원"] = true, ["공력증강"] = true }
+        more.spells = { ["천공의기원"] = true, ["공력증강"] = true }
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.steady ~= nil, true, "close to the mate's heal: kept")
+        crew, lead, mend, more = trio()
+        mend.spells = { ["봉황의기원"] = true, ["공력증강"] = true }
+        more.spells = { ["생명의기원"] = true, ["공력증강"] = true }
+        bench.ready(crew)
+        bench.equal(crew.orders.more.steady ~= nil, true, "a member that refills its mana keeps a weaker heal")
+    end },
 }

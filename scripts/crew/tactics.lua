@@ -1306,8 +1306,24 @@ function M.assign(crew)
     table.sort(names)
     local kits, pool, strikers = {}, 0, 0
     for _, name in ipairs(names) do
-        local member, own = crew.members[name], kit(crew.members[name])
-        kits[name]        = own
+        kits[name] = kit(crew.members[name])
+    end
+    local heals = {}
+    for _, name in ipairs(names) do
+        local member, steady = crew.members[name], kits[name].steady
+        heals[name]          = steady ~= nil and M.amount(steady.hp, { hp = member.max_hp, mp = member.max_mp, max_hp = member.max_hp, max_mp = member.max_mp }) or 0
+    end
+    for _, name in ipairs(names) do
+        local own, best = kits[name], 0
+        for _, other in ipairs(names) do
+            best = other ~= name and math.max(best, heals[other]) or best
+        end
+        if own.steady ~= nil and own.charge == nil and heals[name] * crew.members[name].max_mp <= own.steady.mp * best then
+            own.steady = nil
+        end
+    end
+    for _, name in ipairs(names) do
+        local member, own = crew.members[name], kits[name]
         if own.steady ~= nil then
             local full = { hp = member.max_hp, mp = member.max_mp, max_hp = member.max_hp, max_mp = member.max_mp }
             pool       = pool + M.amount(own.steady.hp, full) / crew.beat

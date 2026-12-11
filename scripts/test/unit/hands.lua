@@ -1552,6 +1552,31 @@ return {
         local action = hands.wield(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.spell == "봉황의기원" and action.target or nil, "lead", "the striker")
     end },
+    { "a member heals itself only when the health it gains outweighs the share of its mana and drinks the cast takes", function()
+        local crew = bench.crew()
+        local lone = bench.join(crew, "lone", "warrior35", 10, 10, { swing = 300 })
+        lone.spells = { ["대지의기원"] = true }
+        lone.max_hp, lone.hp = 620, 300
+        lone.max_mp, lone.mp = 226, 226
+        bench.ready(crew)
+        local action = hands.wield(crew, lone, crew.orders.lone)
+        bench.equal(action ~= nil and action.spell or nil, nil, "the cast takes more of its mana than it gives health")
+        lone.stock["홍주"] = 5
+        bench.ready(crew)
+        action = hands.wield(crew, lone, crew.orders.lone)
+        bench.equal(action ~= nil and action.spell, "대지의기원", "drinks in the pack make the mana cheap enough")
+        lone.max_hp = 1640808
+        bench.ready(crew)
+        action = hands.wield(crew, lone, crew.orders.lone)
+        bench.equal(action ~= nil and action.spell or nil, nil, "the same heal is nothing against a large health bar")
+        local crew, lead, mend = trio()
+        lead.spells = { ["대지의기원"] = true, ["백호참"] = true }
+        lead.hp = lead.max_hp // 10
+        lead.stock["홍주"] = 5
+        bench.ready(crew)
+        action = hands.wield(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.spell == "대지의기원", false, "a healer beside it gives far more than its own heal")
+    end },
     { "a healer at full health is not its own heal target", function()
         local crew, lead, mend = trio()
         bench.mob(crew, 1, 9, 13, { damage = 1000 })
