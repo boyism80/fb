@@ -1672,7 +1672,7 @@ function M.run(brain, bot)
         if now >= hands_free then
             brawls       = brawls + (order.brawl == true and 1 or 0)
             local pulled = me.pulled
-            if pulled ~= nil then
+            if pulled ~= nil and now >= pulled.at + crew.beat then
                 me.missed = (me.ready[pulled.spell] or 0) <= pulled.at and pulled or nil
                 me.pulled = nil
                 if me.missed ~= nil then
