@@ -52,9 +52,9 @@
     },
     "lazy_load_maps": true,
     "integration_test": true,
-    "exp_multiplier": 100.0,
-    "drop_rate_multiplier": 100.0,
-    "rezen_multiplier": 20.0,
+    "exp_multiplier": 1.0,
+    "drop_rate_multiplier": 1.0,
+    "rezen_multiplier": 1.0,
     "http": {
         "max_concurrent": 128
     },
