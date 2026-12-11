@@ -19,16 +19,16 @@ local OBLIVION_MP = 60
 local CHANCE_EFFECT_MAX_ATTEMPTS = 80
 local CHANCE_EFFECT_ATTEMPT_MS = 1000
 
-local function request_phydef(bot)
+local function request_defense(bot)
     local info = bot:request(resp.internal_info,
         protocol.self_info(),
         function(_)
             return true
         end)
-    if info == false or info == nil or info.phydef == nil then
+    if info == false or info == nil or info.defense == nil then
         return nil
     end
-    return info.phydef
+    return info.defense
 end
 
 local function make_self_buff_case(name, mp_cost, opts)
@@ -83,7 +83,7 @@ local function make_self_buff_case(name, mp_cost, opts)
     }
 end
 
-local function make_phydef_debuff_case(name, mp_cost, phydef_delta, dispel_name, dispel_mp)
+local function make_defense_debuff_case(name, mp_cost, defense_delta, dispel_name, dispel_mp)
     return {
         name = name,
         response = resp.update_internal,
@@ -97,11 +97,11 @@ local function make_phydef_debuff_case(name, mp_cost, phydef_delta, dispel_name,
             target:remove_buffs()
             state.buff_target = target
             state.expected_mp = caster:mp() - mp_cost
-            state.phydef_delta = phydef_delta
+            state.defense_delta = defense_delta
             state.dispel_name = dispel_name
             state.dispel_mp = dispel_mp
-            state.base_phydef = request_phydef(target)
-            if state.base_phydef == nil then
+            state.base_defense = request_defense(target)
+            if state.base_defense == nil then
                 return false
             end
         end,
@@ -119,11 +119,11 @@ local function make_phydef_debuff_case(name, mp_cost, phydef_delta, dispel_name,
                 return false
             end
 
-            local debuffed_phydef = request_phydef(target)
-            if debuffed_phydef == nil then
+            local debuffed_defense = request_defense(target)
+            if debuffed_defense == nil then
                 return false
             end
-            if debuffed_phydef ~= state.base_phydef + state.phydef_delta then
+            if debuffed_defense ~= state.base_defense + state.defense_delta then
                 return false
             end
 
@@ -145,11 +145,11 @@ local function make_phydef_debuff_case(name, mp_cost, phydef_delta, dispel_name,
                 return false
             end
 
-            local restored_phydef = request_phydef(target)
-            if restored_phydef == nil then
+            local restored_defense = request_defense(target)
+            if restored_defense == nil then
                 return false
             end
-            if restored_phydef ~= state.base_phydef then
+            if restored_defense ~= state.base_defense then
                 return false
             end
 
@@ -349,7 +349,7 @@ local function make_directional_attack_case(name, mob_offsets)
 end
 
 local CASES = {
-    make_phydef_debuff_case("혼마술", 40, 50, "파혼술", 30),
+    make_defense_debuff_case("혼마술", 40, 50, "파혼술", 30),
     {
         name = "중독",
         response = resp.message,
@@ -585,7 +585,7 @@ local CASES = {
             return true
         end,
     },
-    make_phydef_debuff_case("저주", 30, 30, "퇴마주", 30),
+    make_defense_debuff_case("저주", 30, 30, "퇴마주", 30),
     {
         name = "마비",
         response = resp.update_internal,
@@ -1438,8 +1438,8 @@ local CASES = {
                 end
             end
 
-            local base_phydef = request_phydef(caster)
-            if base_phydef == nil then
+            local base_defense = request_defense(caster)
+            if base_defense == nil then
                 return false
             end
 
@@ -1456,8 +1456,8 @@ local CASES = {
                 return false
             end
 
-            local after_phydef = request_phydef(caster)
-            if after_phydef == nil or after_phydef ~= base_phydef then
+            local after_defense = request_defense(caster)
+            if after_defense == nil or after_defense ~= base_defense then
                 return false
             end
             return true
@@ -1478,8 +1478,8 @@ local CASES = {
                 end
             end
 
-            local base_phydef = request_phydef(target)
-            if base_phydef == nil then
+            local base_defense = request_defense(target)
+            if base_defense == nil then
                 return false
             end
 
@@ -1506,8 +1506,8 @@ local CASES = {
                 return false
             end
 
-            local cursed_phydef = request_phydef(target)
-            if cursed_phydef == nil or cursed_phydef ~= base_phydef + 50 then
+            local cursed_defense = request_defense(target)
+            if cursed_defense == nil or cursed_defense ~= base_defense + 50 then
                 return false
             end
             return true

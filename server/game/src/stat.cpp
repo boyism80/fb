@@ -34,8 +34,7 @@ fb::game::stat::stat(const stat& other) :
     _buff_str(other._buff_str),
     _buff_dex(other._buff_dex),
     _buff_int(other._buff_int),
-    _buff_phydef(other._buff_phydef),
-    _buff_magdef(other._buff_magdef),
+    _buff_defense(other._buff_defense),
     _buff_dam(other._buff_dam),
     _buff_hit(other._buff_hit),
     _buff_speed(other._buff_speed),
@@ -54,8 +53,7 @@ fb::game::stat::stat(stat&& other) :
     _buff_str(other._buff_str),
     _buff_dex(other._buff_dex),
     _buff_int(other._buff_int),
-    _buff_phydef(other._buff_phydef),
-    _buff_magdef(other._buff_magdef),
+    _buff_defense(other._buff_defense),
     _buff_dam(other._buff_dam),
     _buff_hit(other._buff_hit),
     _buff_speed(other._buff_speed),
@@ -157,24 +155,14 @@ void fb::game::stat::buff_int(uint8_t value)
     this->_buff_int = value;
 }
 
-int32_t fb::game::stat::buff_phydef() const
+int32_t fb::game::stat::buff_defense() const
 {
-    return this->_buff_phydef;
+    return this->_buff_defense;
 }
 
-void fb::game::stat::buff_phydef(int32_t value)
+void fb::game::stat::buff_defense(int32_t value)
 {
-    this->_buff_phydef = value;
-}
-
-int32_t fb::game::stat::buff_magdef() const
-{
-    return this->_buff_magdef;
-}
-
-void fb::game::stat::buff_magdef(int32_t value)
-{
-    this->_buff_magdef = value;
+    this->_buff_defense = value;
 }
 
 int32_t fb::game::stat::buff_dam() const
@@ -386,18 +374,10 @@ uint8_t fb::game::stat::intelligence() const
     return base + buff;
 }
 
-int8_t fb::game::stat::phydef() const
+int8_t fb::game::stat::defense() const
 {
-    auto base = this->base_phydef();
-    auto buff = this->buff_phydef();
-    auto sum  = static_cast<int32_t>(base) + buff;
-    return static_cast<int8_t>(std::max<int32_t>(-127, std::min<int32_t>(127, sum)));
-}
-
-int8_t fb::game::stat::magdef() const
-{
-    auto base = this->base_magdef();
-    auto buff = this->buff_magdef();
+    auto base = this->base_defense();
+    auto buff = this->buff_defense();
     auto sum  = static_cast<int32_t>(base) + buff;
     return static_cast<int8_t>(std::max<int32_t>(-127, std::min<int32_t>(127, sum)));
 }
@@ -526,16 +506,11 @@ void character_stat::base_int(uint8_t value, bool notify)
         this->owner.update(UPDATE_STATE_LEVEL::BASED);
 }
 
-void character_stat::base_phydef(int32_t value, bool notify)
+void character_stat::base_defense(int32_t value, bool notify)
 {
-    this->_phydef = value;
+    this->_defense = value;
     if (notify)
         this->owner.update(UPDATE_STATE_LEVEL::BASED);
-}
-
-void character_stat::base_magdef(int32_t value, bool notify)
-{
-    this->_magdef = value;
 }
 
 void character_stat::base_dam(uint8_t value, bool notify)
@@ -592,14 +567,9 @@ uint8_t character_stat::base_int() const
     return this->_int;
 }
 
-int32_t character_stat::base_phydef() const
+int32_t character_stat::base_defense() const
 {
-    return this->_phydef;
-}
-
-int32_t character_stat::base_magdef() const
-{
-    return this->_magdef;
+    return this->_defense;
 }
 
 uint8_t character_stat::base_dam() const
@@ -720,8 +690,7 @@ void character_stat::equipment_on(const fb::model::equipment& model)
     this->buff_str(this->buff_str() + model.strength);
     this->buff_dex(this->buff_dex() + model.dexterity);
     this->buff_int(this->buff_int() + model.intelligence);
-    this->buff_phydef(this->buff_phydef() - model.defensive_physical);
-    this->buff_magdef(this->buff_magdef() + model.defensive_magical);
+    this->buff_defense(this->buff_defense() - model.defense);
     this->buff_dam(this->buff_dam() + model.damage);
     this->buff_hit(this->buff_hit() + model.hit);
     this->buff_regenerative(this->buff_regenerative() + static_cast<int64_t>(model.healing_cycle));
@@ -736,8 +705,7 @@ void character_stat::equipment_off(const fb::model::equipment& model)
     this->buff_str(this->buff_str() - model.strength);
     this->buff_dex(this->buff_dex() - model.dexterity);
     this->buff_int(this->buff_int() - model.intelligence);
-    this->buff_phydef(this->buff_phydef() + model.defensive_physical);
-    this->buff_magdef(this->buff_magdef() - model.defensive_magical);
+    this->buff_defense(this->buff_defense() + model.defense);
     this->buff_dam(this->buff_dam() - model.damage);
     this->buff_hit(this->buff_hit() - model.hit);
     this->buff_regenerative(this->buff_regenerative() - static_cast<int64_t>(model.healing_cycle));
@@ -901,16 +869,10 @@ uint8_t mob_stat::base_int() const
     return 0;
 }
 
-int32_t mob_stat::base_phydef() const
+int32_t mob_stat::base_defense() const
 {
     auto& model = this->owner.model();
-    return model.defensive_physical;
-}
-
-int32_t mob_stat::base_magdef() const
-{
-    auto& model = this->owner.model();
-    return model.defensive_magical;
+    return model.defense;
 }
 
 uint8_t mob_stat::base_dam() const

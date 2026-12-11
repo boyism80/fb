@@ -48,12 +48,9 @@ struct life
     static int builtin_base_int(lua_State* L);
     static int builtin_buff_int(lua_State* L);
     static int builtin_intelligence(lua_State* L);
-    static int builtin_base_phydef(lua_State* L);
-    static int builtin_buff_phydef(lua_State* L);
-    static int builtin_phydef(lua_State* L);
-    static int builtin_base_magdef(lua_State* L);
-    static int builtin_buff_magdef(lua_State* L);
-    static int builtin_magdef(lua_State* L);
+    static int builtin_base_defense(lua_State* L);
+    static int builtin_buff_defense(lua_State* L);
+    static int builtin_defense(lua_State* L);
     static int builtin_base_resist(lua_State* L);
     static int builtin_buff_resist(lua_State* L);
     static int builtin_resist(lua_State* L);

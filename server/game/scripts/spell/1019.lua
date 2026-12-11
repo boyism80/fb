@@ -32,7 +32,7 @@ return {
 
         for i = 1, 3 do
             if not map:movable(me, i) then
-                return spell.failed_attack(me)
+                return spell.failed_attack(me, sp, delay)
             end
         end
 
@@ -41,7 +41,7 @@ return {
         local direction = me:direction()
         local front = spell.front_obj(x, y, direction, 4, nears)
         if front == nil then
-            return spell.failed_attack(me)
+            return spell.failed_attack(me, sp, delay)
         end
 
         if direction == DIRECTION.LEFT then

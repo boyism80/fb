@@ -29,7 +29,7 @@ internal_info<V>::internal_info(fb::game::character& ch) :
 template <CLIENT_VERSION V>
 void internal_info<V>::serialize_header(fb::stream_writer<big_endian>& writer) const
 {
-    writer.template write<int8_t>(this->ch.stat.phydef());
+    writer.template write<int8_t>(this->ch.stat.defense());
     writer.template write<int8_t>(this->ch.stat.dam());
     writer.template write<int8_t>(this->ch.stat.hit());
 
@@ -206,7 +206,7 @@ template <CLIENT_VERSION V>
 void internal_info<V>::deserialize(fb::stream_reader<big_endian>& reader)
 {
     header::deserialize(reader);
-    this->phydef       = reader.read<int8_t>();
+    this->defense      = reader.read<int8_t>();
     this->dam          = reader.read<int8_t>();
     this->hit          = reader.read<int8_t>();
     this->clan_name    = reader.read<std::string, uint8_t>();
@@ -248,7 +248,7 @@ template <>
 void internal_info<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& reader)
 {
     header::deserialize(reader);
-    this->phydef       = reader.read<int8_t>();
+    this->defense      = reader.read<int8_t>();
     this->dam          = reader.read<int8_t>();
     this->hit          = reader.read<int8_t>();
     this->clan_name    = reader.read<std::string, uint8_t>();

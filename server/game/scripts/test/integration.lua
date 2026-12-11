@@ -739,11 +739,11 @@ return {
         report(me, true, step, listed)
     end,
 
-    -- kind: phydef | derate | rates. Applies the buff and checks the stat comes back on unbuff.
+    -- kind: defense | derate | rates. Applies the buff and checks the stat comes back on unbuff.
     verify_buff_roundtrip = function(me, step, spell_name, kind)
         local function read_stat()
-            if kind == 'phydef' then
-                return me:buff_phydef()
+            if kind == 'defense' then
+                return me:buff_defense()
             elseif kind == 'derate' then
                 return me:damage_derate()
             elseif kind == 'rates' then
@@ -778,8 +778,8 @@ return {
     -- Recasts right after the buff expires and before the buff timer removes it.
     verify_buff_recast = function(me, step, spell_name, kind)
         local function read_stat()
-            if kind == 'phydef' then
-                return me:buff_phydef()
+            if kind == 'defense' then
+                return me:buff_defense()
             elseif kind == 'derate' then
                 return me:damage_derate()
             elseif kind == 'rates' then
@@ -830,15 +830,15 @@ return {
         report(me, true, step, tostring(me:damage_derate()))
     end,
 
-    snapshot_buff_phydef = function(me, step)
-        report(me, true, step, tostring(me:buff_phydef()))
+    snapshot_buff_defense = function(me, step)
+        report(me, true, step, tostring(me:buff_defense()))
     end,
 
-    verify_buff_phydef = function(me, step, expected)
-        local now  = me:buff_phydef()
+    verify_buff_defense = function(me, step, expected)
+        local now  = me:buff_defense()
         local want = tonumber(expected)
         if now ~= want then
-            return report(me, false, step, string.format('phydef=%s expected=%s', tostring(now), tostring(want)))
+            return report(me, false, step, string.format('defense=%s expected=%s', tostring(now), tostring(want)))
         end
         report(me, true, step)
     end,

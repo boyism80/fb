@@ -910,8 +910,8 @@ void marshal_lua_game_resp__internal_info(lua_State* L, const fb::protocol::head
     lua->new_table();
     fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() {
         [[maybe_unused]] const auto& resp = static_cast<const game_resp::internal_info<V>&>(header);
-        lua->pushstring("phydef");
-        lua->pushinteger(resp.phydef);
+        lua->pushstring("defense");
+        lua->pushinteger(resp.defense);
         lua->settable(-3);
         lua->pushstring("dam");
         lua->pushinteger(resp.dam);

@@ -19,11 +19,11 @@ return {
     end,
 
     on_buff = function(me, sp)
-        me:buff_phydef(me:buff_phydef() + 30)
+        me:buff_defense(me:buff_defense() + 30)
     end,
 
     on_unbuff = function(me, sp)
-        me:buff_phydef(me:buff_phydef() - 30)
+        me:buff_defense(me:buff_defense() - 30)
     end,
 
     -- on_concast = function(me, sp)

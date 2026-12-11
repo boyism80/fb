@@ -50,7 +50,7 @@ public:
         std::string text;
     };
 
-    int8_t                        phydef;
+    int8_t                        defense;
     int8_t                        dam;
     int8_t                        hit;
     std::string                   clan_name;

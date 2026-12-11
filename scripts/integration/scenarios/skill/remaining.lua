@@ -78,16 +78,16 @@ local function wait_buff(bot, name, expected)
     end, 1500)
 end
 
-local function request_phydef(bot)
+local function request_defense(bot)
     local info = bot:request(resp.internal_info,
         protocol.self_info(),
         function(_)
             return true
         end)
-    if info == false or info == nil or info.phydef == nil then
+    if info == false or info == nil or info.defense == nil then
         return nil
     end
-    return info.phydef
+    return info.defense
 end
 
 local function full_hp(bot)
@@ -393,7 +393,7 @@ local function curse_case(name, delta, mp)
             full_hp(caster)
             target:remove_buffs()
             state.expected_mp = caster:mp() - mp
-            state.base = request_phydef(target)
+            state.base = request_defense(target)
             if state.base == nil then
                 return false
             end
@@ -405,12 +405,12 @@ local function curse_case(name, delta, mp)
             return true
         end,
         post = function(_, target, state)
-            local buffed = request_phydef(target)
+            local buffed = request_defense(target)
             if buffed ~= state.base + delta then
                 return false
             end
             target:remove_buffs()
-            return request_phydef(target) == state.base
+            return request_defense(target) == state.base
         end,
     }
 end
@@ -520,10 +520,10 @@ end
 
 local function cast_reagent_arm(caster, target)
     target:remove_buffs()
-    local pass, text = run_step(target, "snapshot_buff_phydef", "arm_before")
+    local pass, text = run_step(target, "snapshot_buff_defense", "arm_before")
     local before = pass and read_trailing_number(text) or nil
     if before == nil then
-        return fail("시약무장: failed to read buff_phydef")
+        return fail("시약무장: failed to read buff_defense")
     end
 
     local slot = caster:learn_spell("시약무장")
@@ -540,13 +540,13 @@ local function cast_reagent_arm(caster, target)
     if casted == false or casted == nil then
         return fail("시약무장: cast failed")
     end
-    if run_step(target, "verify_buff_phydef", "arm_up", tostring(before - 10)) ~= true then
+    if run_step(target, "verify_buff_defense", "arm_up", tostring(before - 10)) ~= true then
         target:remove_buffs()
-        return fail("시약무장: buff_phydef did not drop")
+        return fail("시약무장: buff_defense did not drop")
     end
     target:remove_buffs()
-    if run_step(target, "verify_buff_phydef", "arm_back", tostring(before)) ~= true then
-        return fail("시약무장: buff_phydef was not restored")
+    if run_step(target, "verify_buff_defense", "arm_back", tostring(before)) ~= true then
+        return fail("시약무장: buff_defense was not restored")
     end
     return true
 end
@@ -770,7 +770,7 @@ function M.run(ctx, caster_index, target_index)
                 name = "귀염추혼소",
                 pre = function(_, other, state)
                     other:remove_buffs()
-                    local pass, text = run_step(other, "snapshot_buff_phydef", "soul_before")
+                    local pass, text = run_step(other, "snapshot_buff_defense", "soul_before")
                     state.base = pass and read_trailing_number(text) or nil
                     if state.base == nil then
                         return false
@@ -781,11 +781,11 @@ function M.run(ctx, caster_index, target_index)
                     if wait_buff(other, "귀염추혼소", true) == false then
                         return false
                     end
-                    return run_step(other, "verify_buff_phydef", "soul_up", tostring(state.base + 50)) == true
+                    return run_step(other, "verify_buff_defense", "soul_up", tostring(state.base + 50)) == true
                 end,
                 post = function(_, other, state)
                     other:remove_buffs()
-                    return run_step(other, "verify_buff_phydef", "soul_back", tostring(state.base)) == true
+                    return run_step(other, "verify_buff_defense", "soul_back", tostring(state.base)) == true
                 end,
             },
             {
@@ -818,10 +818,10 @@ function M.run(ctx, caster_index, target_index)
     if run_step(caster, "verify_buff_roundtrip", "power", "파력무참진", "rates") ~= true then
         return fail("파력무참진: buff stat was not restored")
     end
-    if run_step(caster, "verify_buff_roundtrip", "sword", "이기어검술", "phydef") ~= true then
+    if run_step(caster, "verify_buff_roundtrip", "sword", "이기어검술", "defense") ~= true then
         return fail("이기어검술: buff stat was not restored")
     end
-    if run_step(caster, "verify_buff_roundtrip", "formless", "무형술", "phydef") ~= true then
+    if run_step(caster, "verify_buff_roundtrip", "formless", "무형술", "defense") ~= true then
         return fail("무형술: buff stat was not restored")
     end
     if run_step(caster, "verify_buff_recast", "recast_power", "파력무참진", "rates") ~= true then

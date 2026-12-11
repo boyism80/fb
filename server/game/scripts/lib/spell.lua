@@ -1361,7 +1361,10 @@ function M.front_obj(x, y, direction, step, objects, type)
     return nil
 end
 
-function M.failed_attack(me)
+function M.failed_attack(me, sp, delay)
+    if sp ~= nil and (delay or 0) > 0 and me:is(OBJECT_TYPE.CHARACTER) then
+        me:spell(sp):delay(delay)
+    end
     local message = '허공난무 흐미 실패닷'
     me:chat(message, CHAT_TYPE.BLUE)
     broadcast(string.format('[%s]: %s', me:name(), message), MESSAGE_TYPE.SHOUT, BROADCAST_TYPE.WORLD,

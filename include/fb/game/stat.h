@@ -50,8 +50,7 @@ private:
     uint8_t                           _buff_str          = 0;
     uint8_t                           _buff_dex          = 0;
     uint8_t                           _buff_int          = 0;
-    int32_t                           _buff_phydef       = 0;
-    int32_t                           _buff_magdef       = 0;
+    int32_t                           _buff_defense      = 0;
     int32_t                           _buff_dam          = 0;
     int32_t                           _buff_hit          = 0;
     int32_t                           _buff_speed        = 0;
@@ -73,15 +72,14 @@ private:
     static uint64_t percent_pool(int64_t base, int64_t buff, float percent);
 
 public:
-    virtual uint64_t base_hp() const     = 0;
-    virtual uint64_t base_mp() const     = 0;
-    virtual uint8_t  base_str() const    = 0;
-    virtual uint8_t  base_dex() const    = 0;
-    virtual uint8_t  base_int() const    = 0;
-    virtual int32_t  base_phydef() const = 0;
-    virtual int32_t  base_magdef() const = 0;
-    virtual uint8_t  base_dam() const    = 0;
-    virtual uint8_t  base_hit() const    = 0;
+    virtual uint64_t base_hp() const      = 0;
+    virtual uint64_t base_mp() const      = 0;
+    virtual uint8_t  base_str() const     = 0;
+    virtual uint8_t  base_dex() const     = 0;
+    virtual uint8_t  base_int() const     = 0;
+    virtual int32_t  base_defense() const = 0;
+    virtual uint8_t  base_dam() const     = 0;
+    virtual uint8_t  base_hit() const     = 0;
     virtual uint8_t  base_speed() const;
     virtual uint64_t base_regenerative() const = 0;
     virtual float    base_resist(RESIST type) const;
@@ -102,10 +100,8 @@ public:
     virtual void     buff_dex(uint8_t value);
     virtual uint8_t  buff_int() const;
     virtual void     buff_int(uint8_t value);
-    virtual int32_t  buff_phydef() const;
-    virtual void     buff_phydef(int32_t value);
-    virtual int32_t  buff_magdef() const;
-    virtual void     buff_magdef(int32_t value);
+    virtual int32_t  buff_defense() const;
+    virtual void     buff_defense(int32_t value);
     virtual int32_t  buff_dam() const;
     virtual void     buff_dam(int32_t value);
     virtual int32_t  buff_hit() const;
@@ -127,8 +123,7 @@ public:
     virtual uint8_t  str() const;
     virtual uint8_t  dex() const;
     virtual uint8_t  intelligence() const;
-    virtual int8_t   phydef() const;
-    virtual int8_t   magdef() const;
+    virtual int8_t   defense() const;
     virtual int8_t   dam() const;
     virtual int8_t   hit() const;
     virtual uint8_t  speed() const;
@@ -143,8 +138,7 @@ private:
     uint8_t  _str          = 0;
     uint8_t  _dex          = 0;
     uint8_t  _int          = 0;
-    int32_t  _phydef       = 0;
-    int32_t  _magdef       = 0;
+    int32_t  _defense      = 0;
     int32_t  _dam          = 0;
     int32_t  _hit          = 0;
     uint8_t  _speed        = 0;
@@ -171,8 +165,7 @@ public:
     void     base_str(uint8_t value, bool notify = true);
     void     base_dex(uint8_t value, bool notify = true);
     void     base_int(uint8_t value, bool notify = true);
-    void     base_phydef(int32_t value, bool notify = true);
-    void     base_magdef(int32_t value, bool notify = true);
+    void     base_defense(int32_t value, bool notify = true);
     void     base_dam(uint8_t value, bool notify = true);
     void     base_hit(uint8_t value, bool notify = true);
     void     base_speed(uint8_t value, bool notify = true);
@@ -182,8 +175,7 @@ public:
     uint8_t  base_str() const;
     uint8_t  base_dex() const;
     uint8_t  base_int() const;
-    int32_t  base_phydef() const;
-    int32_t  base_magdef() const;
+    int32_t  base_defense() const;
     uint8_t  base_dam() const;
     uint8_t  base_hit() const;
     uint8_t  base_speed() const override;
@@ -218,8 +210,7 @@ public:
     uint8_t  base_str() const override final;
     uint8_t  base_dex() const override final;
     uint8_t  base_int() const override final;
-    int32_t  base_phydef() const override final;
-    int32_t  base_magdef() const override final;
+    int32_t  base_defense() const override final;
     uint8_t  base_dam() const override final;
     uint8_t  base_hit() const override final;
     uint64_t base_regenerative() const override final;

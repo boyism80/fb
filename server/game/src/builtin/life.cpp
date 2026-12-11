@@ -59,12 +59,9 @@ IMPLEMENT_LUA_EXTENSION(fb::game::life, "fb.game.life")
 {"base_int",             builtin::life::builtin_base_int},
 {"buff_int",             builtin::life::builtin_buff_int},
 {"int",                  builtin::life::builtin_intelligence},
-{"base_phydef",          builtin::life::builtin_base_phydef},
-{"buff_phydef",          builtin::life::builtin_buff_phydef},
-{"phydef",               builtin::life::builtin_phydef},
-{"base_magdef",          builtin::life::builtin_base_magdef},
-{"buff_magdef",          builtin::life::builtin_buff_magdef},
-{"magdef",               builtin::life::builtin_magdef},
+{"base_defense",          builtin::life::builtin_base_defense},
+{"buff_defense",          builtin::life::builtin_buff_defense},
+{"defense",               builtin::life::builtin_defense},
 {"base_resist",          builtin::life::builtin_base_resist},
 {"buff_resist",          builtin::life::builtin_buff_resist},
 {"resist",               builtin::life::builtin_resist},
@@ -1679,7 +1676,7 @@ int builtin::life::builtin_intelligence(lua_State* L)
     return builder.run();
 }
 
-int builtin::life::builtin_base_phydef(lua_State* L)
+int builtin::life::builtin_base_defense(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1689,22 +1686,22 @@ int builtin::life::builtin_base_phydef(lua_State* L)
     if (obj.expired())
         return 0;
 
-    auto base_phydef_value = std::make_shared<int32_t>();
-    auto builder           = lua->new_co_builder(obj);
-    builder.yield          = [=](fb::game::life& obj) -> async::task<void> {
-        *base_phydef_value = obj.stat.base_phydef();
+    auto base_defense_value = std::make_shared<int32_t>();
+    auto builder            = lua->new_co_builder(obj);
+    builder.yield           = [=](fb::game::life& obj) -> async::task<void> {
+        *base_defense_value = obj.stat.base_defense();
         co_return;
     };
 
     builder.resume = [=]() -> async::task<int> {
-        lua->pushinteger(*base_phydef_value);
+        lua->pushinteger(*base_defense_value);
         co_return 1;
     };
 
     return builder.run();
 }
 
-int builtin::life::builtin_buff_phydef(lua_State* L)
+int builtin::life::builtin_buff_defense(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1717,15 +1714,15 @@ int builtin::life::builtin_buff_phydef(lua_State* L)
 
     if (argc == 1)
     {
-        auto buff_phydef_value = std::make_shared<int32_t>();
-        auto builder           = lua->new_co_builder(obj);
-        builder.yield          = [=](fb::game::life& obj) -> async::task<void> {
-            *buff_phydef_value = obj.stat.buff_phydef();
+        auto buff_defense_value = std::make_shared<int32_t>();
+        auto builder            = lua->new_co_builder(obj);
+        builder.yield           = [=](fb::game::life& obj) -> async::task<void> {
+            *buff_defense_value = obj.stat.buff_defense();
             co_return;
         };
 
         builder.resume = [=]() -> async::task<int> {
-            lua->pushinteger(*buff_phydef_value);
+            lua->pushinteger(*buff_defense_value);
             co_return 1;
         };
 
@@ -1736,7 +1733,7 @@ int builtin::life::builtin_buff_phydef(lua_State* L)
         auto value    = lua->tointeger(2);
         auto builder  = lua->new_co_builder(obj);
         builder.yield = [=](fb::game::life& obj) -> async::task<void> {
-            obj.stat.buff_phydef(static_cast<int32_t>(value));
+            obj.stat.buff_defense(static_cast<int32_t>(value));
             co_return;
         };
 
@@ -1748,7 +1745,7 @@ int builtin::life::builtin_buff_phydef(lua_State* L)
     }
 }
 
-int builtin::life::builtin_phydef(lua_State* L)
+int builtin::life::builtin_defense(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1758,109 +1755,15 @@ int builtin::life::builtin_phydef(lua_State* L)
     if (obj.expired())
         return 0;
 
-    auto phydef_value = std::make_shared<int8_t>();
-    auto builder      = lua->new_co_builder(obj);
-    builder.yield     = [=](fb::game::life& obj) -> async::task<void> {
-        *phydef_value = obj.stat.phydef();
+    auto defense_value = std::make_shared<int8_t>();
+    auto builder       = lua->new_co_builder(obj);
+    builder.yield      = [=](fb::game::life& obj) -> async::task<void> {
+        *defense_value = obj.stat.defense();
         co_return;
     };
 
     builder.resume = [=]() -> async::task<int> {
-        lua->pushinteger(*phydef_value);
-        co_return 1;
-    };
-
-    return builder.run();
-}
-
-int builtin::life::builtin_base_magdef(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto obj = lua->toref<fb::game::life>(1);
-    if (obj.expired())
-        return 0;
-
-    auto base_magdef_value = std::make_shared<int32_t>();
-    auto builder           = lua->new_co_builder(obj);
-    builder.yield          = [=](fb::game::life& obj) -> async::task<void> {
-        *base_magdef_value = obj.stat.base_magdef();
-        co_return;
-    };
-
-    builder.resume = [=]() -> async::task<int> {
-        lua->pushinteger(*base_magdef_value);
-        co_return 1;
-    };
-
-    return builder.run();
-}
-
-int builtin::life::builtin_buff_magdef(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto argc = lua->argc();
-    auto obj  = lua->toref<fb::game::life>(1);
-    if (obj.expired())
-        return 0;
-
-    if (argc == 1)
-    {
-        auto buff_magdef_value = std::make_shared<int32_t>();
-        auto builder           = lua->new_co_builder(obj);
-        builder.yield          = [=](fb::game::life& obj) -> async::task<void> {
-            *buff_magdef_value = obj.stat.buff_magdef();
-            co_return;
-        };
-
-        builder.resume = [=]() -> async::task<int> {
-            lua->pushinteger(*buff_magdef_value);
-            co_return 1;
-        };
-
-        return builder.run();
-    }
-    else
-    {
-        auto value    = lua->tointeger(2);
-        auto builder  = lua->new_co_builder(obj);
-        builder.yield = [=](fb::game::life& obj) -> async::task<void> {
-            obj.stat.buff_magdef(static_cast<int32_t>(value));
-            co_return;
-        };
-
-        builder.resume = []() -> async::task<int> {
-            co_return 0;
-        };
-
-        return builder.run();
-    }
-}
-
-int builtin::life::builtin_magdef(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto obj = lua->toref<fb::game::life>(1);
-    if (obj.expired())
-        return 0;
-
-    auto magdef_value = std::make_shared<int8_t>();
-    auto builder      = lua->new_co_builder(obj);
-    builder.yield     = [=](fb::game::life& obj) -> async::task<void> {
-        *magdef_value = obj.stat.magdef();
-        co_return;
-    };
-
-    builder.resume = [=]() -> async::task<int> {
-        lua->pushinteger(*magdef_value);
+        lua->pushinteger(*defense_value);
         co_return 1;
     };
 
