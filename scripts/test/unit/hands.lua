@@ -2263,4 +2263,16 @@ return {
         local action = hands.wield(crew, mend, order)
         bench.equal(action ~= nil and action.kind == "drink", false, "no drink while the charge is affordable")
     end },
+    { "a healer whose swing adds little beside a mate's damage never swings, a striker beside it still does", function()
+        local crew = bench.crew(40, 40)
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend = bench.join(crew, "mend", "poet4", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 100 })
+        bench.mob(crew, 2, 10, 14, { damage = 100 })
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.swings, true, "the striker keeps its swing")
+        bench.equal(crew.orders.mend.swings, false, "the healer's swing is left out")
+        local action = hands.wield(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.kind == "swing", false, "no swing at the mob beside the healer")
+    end },
 }

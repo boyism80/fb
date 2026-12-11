@@ -364,7 +364,7 @@ function M.wield(crew, me, order)
     end
     local steady = order.steady
     local armed  = order.strike ~= nil or order.cloak ~= nil
-    local fights = armed or steady == nil
+    local fights = order.swings == true
     if fights and (me.casting or 0) > now then
         if best == nil or (me.swung or 0) > now then
             return nil
@@ -481,6 +481,9 @@ function M.wield(crew, me, order)
     local top = best ~= nil and tactics.aggro(crew, best.oid) or nil
     if best == nil or (fights == false and top ~= nil and top ~= me.name) then
         return salve or (fights and M.shoot(crew, me, order, nil) or nil)
+    elseif fights == false then
+        local bent = crew.bents[me.name]
+        return salve or (bent.ranged > bent.mend and M.shoot(crew, me, order, best) or nil)
     end
     local action, damage = { kind = "swing", face = aim, oid = wide.oid }, me.swing
     if M.doom(crew, me, order, best) then
@@ -1119,7 +1122,8 @@ function M.assail(crew, me, draw, steady, lead)
     for _, mob in pairs(crew.mobs) do
         local gap    = abs(mob.x - me.x) + abs(mob.y - me.y)
         local holder = tactics.aggro(crew, mob.oid)
-        local held   = holder ~= nil and crew.orders[holder] ~= nil and crew.orders[holder].tends == false
+        local bent   = holder ~= nil and crew.bents[holder] or nil
+        local held   = bent ~= nil and bent.melee > bent.ranged + bent.mend
         local record = crew.dealt[mob.oid] or {}
         local tier   = held and 2 or 1
         if tactics.hunted(crew, mob) and (held == false or (record[me.name] or 0) + draw.damage < (record[holder] or 0)) and abs(mob.x - me.x) <= combat.sight.x and
@@ -1171,8 +1175,8 @@ function M.quench(crew, me, order)
     if me.bottled ~= nil and me.mp > me.bottled then
         me.bottled = nil
     end
-    local least = order.tends and order.steady.mp or nil
-    for _, nuke in ipairs(order.tends == false and order.nukes or {}) do
+    local least = order.steady ~= nil and order.steady.mp or nil
+    for _, nuke in ipairs(order.steady == nil and order.nukes or {}) do
         if type(nuke.mp) == "number" and (least == nil or nuke.mp < least) then
             least = nuke.mp
         end

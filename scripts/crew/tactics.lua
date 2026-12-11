@@ -1355,6 +1355,12 @@ function M.assign(crew)
     for _, name in ipairs(names) do
         local most            = crew.bents[lead].front
         crew.bents[name].free = most > 0 and crew.bents[name].front / most or (name == lead and 1 or 0)
+        local top             = 0
+        for _, other in ipairs(names) do
+            top = other ~= name and math.max(top, powers[other].total) or top
+        end
+        local jab            = (crew.members[name].swing or 0) / crew.swing
+        crew.bents[name].jab = top > 0 and jab / top or (jab > 0 and math.huge or 0)
     end
     crew.lead    = lead
     crew.menders = {}
@@ -2104,6 +2110,7 @@ function M.measure(crew)
         local reserve = 2 * M.bear(crew, member, blow)
         order.reserve = reserve
         order.blow    = reserve // 2
+        order.swings  = order.strike ~= nil or order.cloak ~= nil or order.steady == nil or crew.bents[name].jab * member.max_hp > order.blow
         member.struck = math.max(member.struck or 0, order.blow)
         local mend    = 0
         local most    = 0
@@ -2167,24 +2174,25 @@ function M.measure(crew)
                 member.verge = last
             end
         end
-        member.fend = order.tends and next(crew.mobs) ~= nil and M.fend(crew, member, order) or nil
-        member.due  = order.tends and M.due(crew, member, order, pressed) or nil
+        local wards = order.steady ~= nil or order.guard ~= nil
+        member.fend = wards and next(crew.mobs) ~= nil and M.fend(crew, member, order) or nil
+        member.due  = wards and M.due(crew, member, order, pressed) or nil
         local fend  = member.fend
         local safe  = fend ~= nil and member.hp > fend.need
         if fend ~= nil and member.due ~= nil and fend.need < member.due.hp then
             member.due.hp = fend.need
         end
-        if order.tends and name == crew.lead and crew.entry ~= nil and (member.due == nil or member.due.hp <= crew.entry) then
+        if wards and name == crew.lead and crew.entry ~= nil and (member.due == nil or member.due.hp <= crew.entry) then
             member.due = { by = crew.now, hp = crew.entry + 1 }
         end
         if safe then
             member.owed, member.verge = nil, nil
         end
-        if safe == false and member.hp <= order.blow and shield == 0 and (awake > 0 or (pressed == 0 and order.tends == false)) then
+        if safe == false and member.hp <= order.blow and shield == 0 and (awake > 0 or (pressed == 0 and order.swings)) then
             member.peril = 0
         elseif safe == false and last < window then
             member.peril = last
-        elseif safe == false and order.tends and member.hp <= reserve then
+        elseif safe == false and wards and member.hp <= reserve then
             member.peril = window + shield
         elseif name == crew.lead then
             member.peril = window + 1
@@ -2275,13 +2283,7 @@ end
 function M.fetch(crew, member, order)
     local lead = order.lead ~= nil and crew.members[order.lead] or nil
     local view = nil
-    local prey, near = nil, math.huge
-    for _, mob in pairs(crew.mobs) do
-        local gap = abs(mob.x - member.x) + abs(mob.y - member.y)
-        if M.hunted(crew, mob) and (gap < near or (gap == near and mob.oid < prey.oid)) then
-            prey, near = mob, gap
-        end
-    end
+    local prey, near = nil, nil
     return function(pile)
         local trail = crew.trails[pile.oid]
         if trail == nil or trail.x ~= pile.x or trail.y ~= pile.y then
@@ -2289,19 +2291,28 @@ function M.fetch(crew, member, order)
             crew.trails[pile.oid] = trail
         end
         local walk = trail.steps[member.y * crew.field.width + member.x]
+        if near == nil then
+            near = math.huge
+            for _, mob in pairs(crew.mobs) do
+                local gap = abs(mob.x - member.x) + abs(mob.y - member.y)
+                if M.hunted(crew, mob) and (gap < near or (gap == near and mob.oid < prey.oid)) then
+                    prey, near = mob, gap
+                end
+            end
+        end
         if walk == nil or walk == 0 or prey == nil then
             return walk
         end
-        local sight = nil
-        if order.tends == false and near > 1 then
-            sight = walk + abs(pile.x - prey.x) + abs(pile.y - prey.y) - near
-        elseif order.tends and lead ~= nil and lead.dead ~= true and abs(lead.x - pile.x) <= combat.sight.x and abs(lead.y - pile.y) <= combat.sight.y and
-            abs(lead.x - pile.x) + abs(lead.y - pile.y) > 1 and 2 * walk * crew.pace < (lead.peril or 0) and field.sees(crew.field, pile.x, pile.y, lead.x, lead.y) then
-            sight = walk
-        end
-        if sight == nil then
+        local free  = crew.bents[member.name].free
+        local bound = 1 - free
+        local kept  = bound == 0 or
+            (lead ~= nil and lead.dead ~= true and abs(lead.x - pile.x) * bound <= combat.sight.x and abs(lead.y - pile.y) * bound <= combat.sight.y and
+                abs(lead.x - pile.x) + abs(lead.y - pile.y) > 1 and 2 * walk * crew.pace * bound < (lead.peril or 0) and
+                field.sees(crew.field, pile.x, pile.y, lead.x, lead.y))
+        if near <= free or kept == false then
             return nil
         end
+        local sight = walk + free * (abs(pile.x - prey.x) + abs(pile.y - prey.y) - near)
         view = view or danger.view(crew, member.name)
         return danger.holds(crew, view, member, pile.x, pile.y, crew.now + walk * crew.pace) and sight or nil
     end
@@ -2358,8 +2369,9 @@ function M.pursue(crew, member, order, pile, fetch)
         return nil
     end
     local lead  = order.lead ~= nil and crew.members[order.lead] or nil
-    local apart = order.tends and lead ~= nil and state.present(lead) and
-        (abs(lead.x - pile.x) > combat.sight.x or abs(lead.y - pile.y) > combat.sight.y)
+    local bound = 1 - crew.bents[member.name].free
+    local apart = lead ~= nil and state.present(lead) and
+        (abs(lead.x - pile.x) * bound > combat.sight.x or abs(lead.y - pile.y) * bound > combat.sight.y)
     if apart or M.threat(crew, crew.trails[pile.oid].steps, left * crew.pace) then
         return nil
     end

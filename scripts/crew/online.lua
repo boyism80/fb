@@ -1693,7 +1693,7 @@ function M.run(brain, bot)
                 me.swung   = action.kind == "swing" and now + crew.swing or me.swung
                 me.casting = action.kind ~= "swing" and action.kind ~= "turn" and now + crew.beat or me.casting
                 hands_free = math.min(action.kind == "swing" and math.max(me.casting or 0, now) or math.max(me.casting or 0, now + crew.beat),
-                    order.tends == false and math.max(me.swung or now, now) or math.huge)
+                    order.swings and math.max(me.swung or now, now) or math.huge)
                 if action.recall == true then
                     parting = { leaving = crew.leaving, at = now }
                     log("debug", string.format("[crew] bot=%s recall=%s map=%.0f why=%s at=%.0f,%.0f", name, action.spell or action.item, map, tostring(crew.leaving), me.x, me.y))
