@@ -144,7 +144,7 @@ trip.dangers = function(brain, bot)
         if index > 1 then
             alone[#alone + 1] = yield.crew({ built[index] })
         end
-        key[#key + 1] = string.format("%s:%.0f:%.0f:%.0f:%.0f:%s", member.self.name or "", built[index].max_hp, built[index].max_mp, built[index].phydef, built[index].swing,
+        key[#key + 1] = string.format("%s:%.0f:%.0f:%.0f:%.0f:%s", member.self.name or "", built[index].max_hp, built[index].max_mp, built[index].defense, built[index].swing,
             tostring(beside))
     end
     local step   = (seen.pace or {}).step or combat.walk

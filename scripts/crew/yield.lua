@@ -84,8 +84,8 @@ local function body(member, beat)
             found.self = math.max(found.self, pace)
         elseif spell.role == "HEAL" and type(spell.hp) == "function" and value(spell.delay, full) > 0 then
             found.burst = value(spell.hp, full) / value(spell.delay, full)
-        elseif spell.role == "DEBUFF" and spell.type == "TARGET" and spell.stats ~= nil and (spell.stats.buff_phydef or 0) > 0 then
-            found.curse = math.max(found.curse, spell.stats.buff_phydef)
+        elseif spell.role == "DEBUFF" and spell.type == "TARGET" and spell.stats ~= nil and (spell.stats.buff_defense or 0) > 0 then
+            found.curse = math.max(found.curse, spell.stats.buff_defense)
         elseif spell.damage ~= nil and (spell.role == "STRIKE" or spell.role == "ATTACK" or spell.role == "AREA") then
             local spent  = spell.drain == true and member.max_mp or value(spell.mp, full)
             local wait   = spent > 0 and spent * slow or 0
@@ -97,15 +97,14 @@ local function body(member, beat)
                 reach = #spell.cone
             end
             found.casts[#found.casts + 1] = {
-                name     = entry.name,
-                damage   = value(spell.damage, full),
-                cost     = value(spell.hp, full) + value(spell.hp_spend, full) + charge,
-                scaled   = spell.damage_hp ~= nil,
-                period   = math.max(value(spell.delay, full), beat + wait),
-                busy     = beat + wait,
-                reach    = reach,
-                physical = spell.role == "STRIKE" or spell.physical == true,
-                front    = spell.role == "STRIKE" and spell.reach == nil,
+                name   = entry.name,
+                damage = value(spell.damage, full),
+                cost   = value(spell.hp, full) + value(spell.hp_spend, full) + charge,
+                scaled = spell.damage_hp ~= nil,
+                period = math.max(value(spell.delay, full), beat + wait),
+                busy   = beat + wait,
+                reach  = reach,
+                front  = spell.role == "STRIKE" and spell.reach == nil,
             }
         end
     end
@@ -145,11 +144,8 @@ function M.crew(members)
     return crew
 end
 
-local function dealt(damage, physical, mob, curse)
-    if physical then
-        return tactics.soak(damage, (mob.defense or 0) + curse)
-    end
-    return tactics.soak(damage, -math.max(-combat.defense_limit, math.min(combat.defense_limit, mob.ward or 0)))
+local function dealt(damage, mob, curse)
+    return tactics.soak(damage, (mob.defense or 0) + curse)
 end
 
 local function quick(a, b)
@@ -160,7 +156,7 @@ local function pace(crew, mob, crowd, harm, once)
     local lines = {}
     for _, made in ipairs(crew.bodies) do
         for _, cast in ipairs(made.casts) do
-            local full = dealt(cast.damage, cast.physical, mob, crew.curse)
+            local full = dealt(cast.damage, mob, crew.curse)
             if full > 0 then
                 local part = cast.scaled and math.min(1, mob.hp / full) or 1
                 lines[#lines + 1] = {
@@ -174,7 +170,7 @@ local function pace(crew, mob, crowd, harm, once)
             end
         end
         if made.swing > 0 then
-            local hit = math.min(dealt(made.swing, true, mob, crew.curse), mob.hp)
+            local hit = math.min(dealt(made.swing, mob, crew.curse), mob.hp)
             if hit > 0 then
                 lines[#lines + 1] = { body = made, hit = hit, cost = 0, period = crew.swing, busy = crew.swing, count = 1 }
             end
@@ -248,9 +244,9 @@ local function weigh(crew, floor)
     local harm = 0
     crew.blow  = 0
     if (floor.rank or 0) > 0 and found.period ~= nil then
-        local blow = tactics.soak(floor.rank, lead.member.phydef or 0)
+        local blow = tactics.soak(floor.rank, lead.member.defense or 0)
         for _, made in ipairs(crew.bodies) do
-            if 2 * tactics.soak(floor.rank, made.member.phydef or 0) >= made.member.max_hp then
+            if 2 * tactics.soak(floor.rank, made.member.defense or 0) >= made.member.max_hp then
                 return nil
             end
         end
@@ -292,9 +288,9 @@ function M.beats(crew, mob)
         crew.blow   = 0
         if HITS[mob.attack] == true and (mob.damage or 0) > 0 and (mob.speed or 0) > 0 then
             for _, made in ipairs(crew.bodies) do
-                frail = frail or 2 * tactics.soak(mob.damage, made.member.phydef or 0) >= made.member.max_hp
+                frail = frail or 2 * tactics.soak(mob.damage, made.member.defense or 0) >= made.member.max_hp
             end
-            crew.blow = tactics.soak(mob.damage, crew.lead.member.phydef or 0)
+            crew.blow = tactics.soak(mob.damage, crew.lead.member.defense or 0)
             harm      = crew.blow * 1000 / mob.speed
         end
         crew.density     = 0

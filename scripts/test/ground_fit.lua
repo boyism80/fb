@@ -28,12 +28,12 @@ local function family(name)
     return nil
 end
 
-local function member(hp, mp, phydef, spells, extra)
+local function member(hp, mp, defense, spells, extra)
     local set = {}
     for _, name in ipairs(spells) do
         set[name] = true
     end
-    local made = { max_hp = hp, max_mp = mp, phydef = phydef, spells = set }
+    local made = { max_hp = hp, max_mp = mp, defense = defense, spells = set }
     if set["헬파이어"] or set["태양의기원"] or set["생명의기원"] or set["신령의기원"] then
         made.cap = cap(set["헬파이어"] and "MAGE" or "POET", "mp", mp)
     else

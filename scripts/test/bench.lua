@@ -40,7 +40,7 @@ function M.join(crew, name, profile, x, y, change)
     member.x, member.y       = x, y
     member.hp, member.max_hp = base.hp, base.hp
     member.mp, member.max_mp = base.mp, base.mp
-    member.phydef            = base.phydef
+    member.defense           = base.defense
     member.stock             = {}
     for _, spell in ipairs(base.spells) do
         member.spells[spell] = true

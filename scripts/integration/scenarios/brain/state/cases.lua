@@ -676,7 +676,7 @@ function M.gathering(ctx, names, floor, ground, watch, town)
     return passed
 end
 
-function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares, kits)
+function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares, kits, fall)
     local bundle = bundle_named(ground_name)
     if bundle == nil then
         log("fatal", string.format("[brain:forced] unknown ground %s", tostring(ground_name)))
@@ -731,6 +731,10 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares
             return false
         end
     end
+    if fall ~= nil and stage(ctx, #names) == nil then
+        log("fatal", "[brain:forced] FAILED keeper")
+        return false
+    end
     local crew = {}
     for index = 1, #names do
         crew[ctx:bot(index - 1):name()] = true
@@ -779,8 +783,41 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares
     local watched = 0
     local fell    = {}
     local left    = nil
-    while watched < (watch or GROUP_WATCH) and left == nil and (wares == nil or stayed == 0 or sold() == false) do
+    local first   = nil
+    local grave   = nil
+    while watched < (watch or GROUP_WATCH) and left == nil and (grave == nil or grave.back == nil) and (wares == nil or stayed == 0 or sold() == false) do
+        local spots = {}
         for index = 1, #names do
+            spots[index] = ctx:bot(index - 1):map()
+        end
+        if on_bundle(ctx:bot(0), bundle) then
+            first = first or spots[1]
+        end
+        if fall ~= nil and grave == nil and first ~= nil and spots[fall.index] ~= first and on_bundle(ctx:bot(fall.index - 1), bundle) then
+            local together = true
+            for index = 1, #names do
+                together = together and spots[index] == spots[fall.index]
+            end
+            if together and place_map(ctx, #names, facts, spots[fall.index]) then
+                grave = { map = spots[fall.index], at = watched }
+                ctx:bot(#names):chat("/죽이기 " .. ctx:bot(fall.index - 1):name())
+                ctx:bot(#names):map_move(START.map, START.x, START.y)
+            end
+        end
+        if grave ~= nil then
+            local ok, seen = pcall(function()
+                return minds[fall.index]:observe(ctx:bot(fall.index - 1))
+            end)
+            local alive    = ok and seen ~= nil and seen.ghost ~= true
+            grave.away     = grave.away or (spots[fall.index] ~= grave.map and watched or nil)
+            if alive and grave.away ~= nil and spots[fall.index] == first then
+                grave.entered = grave.entered or watched
+            end
+            if alive and grave.entered ~= nil and spots[fall.index] == grave.map then
+                grave.back = watched
+            end
+        end
+        for index = 1, grave == nil and #names or 0 do
             local ok, seen = pcall(function()
                 return minds[index]:observe(ctx:bot(index - 1))
             end)
@@ -818,7 +855,12 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares
         ctx:sleep(1000)
         watched = watched + 1000
     end
-    local passed = engaged and stayed > 0 and fought > 0 and pinned > 0 and left == nil and sold()
+    local passed = engaged and stayed > 0 and fought > 0 and pinned > 0 and left == nil and sold() and (fall == nil or (grave ~= nil and grave.back ~= nil))
+    if fall ~= nil then
+        log("debug", string.format("[brain:grave] first=%s map=%s fell=%s entered=%s back=%s", tostring(first), tostring(grave ~= nil and grave.map or nil),
+            tostring(grave ~= nil and grave.at // 1000 or nil), tostring(grave ~= nil and grave.entered ~= nil and grave.entered // 1000 or nil),
+            tostring(grave ~= nil and grave.back ~= nil and grave.back // 1000 or nil)))
+    end
     live.close(unit, minds, passed)
     for index = 1, #names do
         expect.release(ctx, index - 1, minds[index], TIMEOUT)

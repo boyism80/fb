@@ -178,7 +178,7 @@ function Stage:join(entry)
             max_hp = profile.hp,
             mp = profile.mp,
             max_mp = profile.mp,
-            phydef = profile.phydef or 0,
+            defense = profile.defense or 0,
             hit = profile.hit
         },
         gear = {}
@@ -200,7 +200,7 @@ function Stage:join(entry)
     member.stock   = entry.stock or {}
     member.dry     = next(member.stock) == nil
     member.scrolls = entry.scrolls or { ["노란비서"] = 200 }
-    member.phydef  = profile.phydef or 0
+    member.defense = profile.defense or 0
     if profile.weapon ~= nil then
         local learned = {}
         for _, spell in ipairs(profile.spells) do
@@ -402,9 +402,8 @@ function Stage:observe()
     end
     for oid, mob in pairs(crew.mobs) do
         if picture.mobs[oid] == nil and (self:watched(mob.x, mob.y) or tactics.sought(crew, oid) == false) then
-            crew.mobs[oid]  = nil
-            crew.dealt[oid] = nil
-            changed         = true
+            crew.mobs[oid] = nil
+            changed        = true
         end
     end
     for name, seen in pairs(picture.members) do

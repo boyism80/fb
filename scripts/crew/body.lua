@@ -10,7 +10,7 @@ function M.warding(name)
     local spell = magic.spells[name]
     local boost = spell ~= nil and spell.boost or NONE
     return spell ~= nil and spell.role == "BUFF" and spell.type == "TARGET" and spell.others == true and spell.delay == nil and
-        ((boost.damage_derate or 0) > 0 or (boost.buff_phydef or 0) > 0)
+        ((boost.damage_derate or 0) > 0 or (boost.buff_defense or 0) > 0)
 end
 
 function M.wards(members)
@@ -28,16 +28,16 @@ function M.wards(members)
 end
 
 function M.defence(member, wards)
-    local phydef = member.self.phydef or 0
+    local defense = member.self.defense or 0
     for _, name in ipairs(member.buffs or NONE) do
         local spell = magic.spells[name]
         local stats = spell ~= nil and spell.delay == nil and spell.stats or NONE
-        phydef      = phydef - (stats.buff_phydef or 0)
+        defense     = defense - (stats.buff_defense or 0)
     end
     for name in pairs(wards) do
-        phydef = phydef + ((magic.spells[name].stats or NONE).buff_phydef or 0)
+        defense = defense + ((magic.spells[name].stats or NONE).buff_defense or 0)
     end
-    return phydef
+    return defense
 end
 
 function M.accuracy(hit)
@@ -100,14 +100,14 @@ function M.of(member, wards, weapon, armed)
         known[learned.name] = learned.slot
     end
     return {
-        max_hp = member.self.max_hp or 0,
-        max_mp = member.self.max_mp or 0,
-        phydef = M.defence(member, wards),
-        spells = known,
-        swing  = armed and M.swing(member, weapon) or 0,
-        cap    = M.cap(member),
-        int    = member.self.int or 0,
-        sip    = member.self.sip or 0,
+        max_hp  = member.self.max_hp or 0,
+        max_mp  = member.self.max_mp or 0,
+        defense = M.defence(member, wards),
+        spells  = known,
+        swing   = armed and M.swing(member, weapon) or 0,
+        cap     = M.cap(member),
+        int     = member.self.int or 0,
+        sip     = member.self.sip or 0,
     }
 end
 

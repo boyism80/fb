@@ -4,7 +4,7 @@ local peril   = require("crew.peril")
 local yield   = require("crew.yield")
 
 local function crew(hp, swing)
-    return yield.crew({ { max_hp = hp, max_mp = 0, phydef = 0, spells = {}, swing = swing, int = 0 } })
+    return yield.crew({ { max_hp = hp, max_mp = 0, defense = 0, spells = {}, swing = swing, int = 0 } })
 end
 
 local function kind(better)
@@ -31,7 +31,7 @@ return {
         bench.equal(yield.beats(crew(1000, 0), mob), false, "nothing to strike with")
         bench.equal(yield.beats(crew(15, 50), mob), false, "two blows kill")
         bench.equal(yield.beats(crew(1000, 50), { hp = 100000000, damage = 400, speed = 1000, attack = "AGGRESSIVE", defense = 0 }), false, "outlasts the striker")
-        local healed = yield.crew({ { max_hp = 1000, max_mp = 0, phydef = 0, spells = {}, swing = 50, int = 0 } })
+        local healed = yield.crew({ { max_hp = 1000, max_mp = 0, defense = 0, spells = {}, swing = 50, int = 0 } })
         bench.equal(healed.mend, 0, "no recovery")
         bench.equal(yield.beats(healed, mob), true, "one fight asks for no recovery")
         bench.equal(yield.beats(crew(1000, 50), { hp = 100, damage = 0, speed = 1000, attack = "NONE", defense = 0 }), true, "one that does not hit")

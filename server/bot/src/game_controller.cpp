@@ -2,6 +2,8 @@
 
 #include <fb/bot/brain/brain.h>
 #include <fb/bot/container.h>
+#include <fb/bot/crew/herd.h>
+#include <fb/bot/crew/hoard.h>
 #include <fb/bot/integration/bulletin_bot.h>
 #include <fb/bot/integration/dialog_bot.h>
 #include <fb/bot/integration/dialog_ext_bot.h>
@@ -170,6 +172,8 @@ async::task<void> game_bot_controller::on_map_config(game_bot& bot, const game_r
 {
     bot.set_map(response.id);
     bot.sight.clear();
+    fb::bot::crew::herd::leave(bot.id);
+    fb::bot::crew::hoard::leave(bot.id);
     co_return;
 }
 
@@ -404,6 +408,7 @@ async::task<void> game_bot_controller::on_die(game_bot& bot, const game_resp::di
     else
     {
         bot.sight.die(response.oid);
+        fb::bot::crew::herd::felled(bot.id, response.oid);
     }
 
     co_return;
@@ -462,7 +467,7 @@ async::task<void> game_bot_controller::on_internal_info(game_bot& bot, const gam
     bot.set_group_info(response.group_info);
     bot.set_group_option(response.group_option);
     bot.set_remained_exp(response.remained_exp);
-    bot.set_prowess({response.phydef, response.dam, response.hit});
+    bot.set_prowess({response.defense, response.dam, response.hit});
     bot.set_class_name(response.class_name);
     auto accessories = std::vector<std::pair<uint16_t, uint8_t>>{};
     for (auto& equipment : response.equipments)

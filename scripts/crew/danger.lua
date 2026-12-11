@@ -3,7 +3,7 @@ local combat = require("crew.data.combat")
 
 local M = {}
 
-local at, blows, threat = engine.at, engine.blows, engine.threat
+local at, blows, threat, steps = engine.at, engine.blows, engine.threat, engine.steps
 
 function M.view(crew, name)
     local map = crew.field
@@ -48,6 +48,15 @@ end
 
 function M.threat(view, x, y, within)
     return threat(view.native, x, y, within)
+end
+
+function M.gap(crew, scout, mob, member)
+    scout.view = scout.view or M.view(crew, member.name)
+    local walk = steps(scout.view.native, mob.x, mob.y, member.x, member.y)
+    if walk == nil then
+        return math.abs(mob.x - member.x) + math.abs(mob.y - member.y)
+    end
+    return walk or nil
 end
 
 return M

@@ -55,6 +55,12 @@ struct brain
     static int builtin_recall(lua_State* L);
     static int builtin_mobs(lua_State* L);
     static int builtin_prey(lua_State* L);
+    static int builtin_herd(lua_State* L);
+    static int builtin_hoard(lua_State* L);
+    static int builtin_picked(lua_State* L);
+    static int builtin_casting(lua_State* L);
+    static int builtin_laid(lua_State* L);
+    static int builtin_dealt(lua_State* L);
     static int builtin_occupied(lua_State* L);
     static int builtin_cast(lua_State* L);
     static int builtin_face(lua_State* L);

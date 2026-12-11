@@ -88,6 +88,7 @@ public:
     static int builtin_at(lua_State* L);
     static int builtin_blows(lua_State* L);
     static int builtin_threat(lua_State* L);
+    static int builtin_steps(lua_State* L);
 };
 
 } // namespace fb::bot::crew

@@ -13,8 +13,8 @@ OUTPUT = ROOT / 'scripts' / 'integration' / 'scenarios' / 'brain' / 'state' / 'p
 CLASSES = {'WARRIOR': '전사', 'ROGUE': '도적', 'MAGE': '주술사', 'POET': '도사'}
 STAGES = (('MAGE', 6), ('POET', 18), ('ROGUE', 50), ('WARRIOR', 63), ('WARRIOR', 10), ('ROGUE', 20), ('MAGE', 35),
           ('POET', 50))
-SLOTS = {'WEAPON': lambda item: sum(item['damage_small'].values()), 'ARMOR': lambda item: item['defensive_physical'],
-         'HELMET': lambda item: item['defensive_physical']}
+SLOTS = {'WEAPON': lambda item: sum(item['damage_small'].values()), 'ARMOR': lambda item: item['defense'],
+         'HELMET': lambda item: item['defense']}
 
 
 def growth(name, level):

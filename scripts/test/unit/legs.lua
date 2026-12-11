@@ -758,8 +758,8 @@ return {
         local crew, lead = onward()
         local mob        = bench.mob(crew, 1, 18, 10, { aims = "lead" })
         bench.ready(crew)
-        crew.dealt[1] = { lead = 1 }
-        crew.blast    = { spell = "포효검황", held = 0, since = 0, way = field.onto(crew.field, 7) }
+        crew.mobs[1].dealt = { lead = 1 }
+        crew.blast         = { spell = "포효검황", held = 0, since = 0, way = field.onto(crew.field, 7) }
         bench.equal(herd(crew, lead), nil, "waits")
         mob.x = 17
         bench.equal(herd(crew, lead), 4, "walks on once it is inside")
@@ -768,7 +768,7 @@ return {
         bench.equal(herd(crew, lead), 2, "steps toward one just out of reach to take it in")
         crew.now = crew.now + 2 * mob.period
         bench.equal(herd(crew, lead), 4, "walks on")
-        bench.equal(crew.dealt[1], nil, "given up")
+        bench.equal(crew.mobs[1].dealt, nil, "given up")
     end },
     { "a striker gathering for its blast does not step toward the door when a mob in reach would fall out of it, but steps aside to take one more in", function()
         local crew, lead = onward()
@@ -859,6 +859,71 @@ return {
         lead.hp = lead.max_hp
         bench.ready(crew)
         bench.equal(crew.settled ~= nil, true, "goes in once whole")
+    end },
+    { "at the gate a healer below what the landing deals before its first act waits for it, and is mended only once the striker is whole", function()
+        local crew             = bench.crew(21, 21, nil, { { 0, 10, false, 139 } })
+        local lead             = bench.join(crew, "lead", "warrior63", 1, 10)
+        local mend             = bench.join(crew, "mend", "poet63", 2, 10)
+        crew.onward, crew.gate = { map = 139 }, true
+        crew.route             = function(map)
+            return map
+        end
+        mend.hp                = 1
+        bench.ready(crew)
+        bench.equal(mend.foothold > 0, true, "the landing asks a footing of the healer")
+        bench.equal(crew.settled, nil, "waits")
+        bench.ready(crew)
+        bench.equal(mend.due ~= nil and mend.due.hp == mend.foothold + 1, true, "owed its footing")
+        lead.hp = 1
+        bench.ready(crew)
+        bench.ready(crew)
+        bench.equal(mend.due == nil or mend.due.hp ~= mend.foothold + 1, true, "not before the striker")
+        lead.hp, mend.hp = lead.max_hp, mend.foothold + 1
+        bench.ready(crew)
+        bench.equal(crew.settled ~= nil, true, "goes in on its footing")
+    end },
+    { "a striker that follows the lead in is asked only what the landing deals before its first act, not what the lead bears alone", function()
+        local crew = bench.crew(21, 21, nil, { { 0, 10, false, 139 } })
+        local lead = bench.join(crew, "lead", "warrior63", 1, 10)
+        local more = bench.join(crew, "more", "warrior63", 2, 10)
+        bench.join(crew, "mend", "poet63", 3, 10)
+        bench.join(crew, "tend", "poet63", 4, 10)
+        bench.join(crew, "heal", "poet63", 5, 10)
+        crew.onward, crew.gate = { map = 139 }, true
+        crew.route             = function(map)
+            return map
+        end
+        bench.ready(crew)
+        local follower = crew.lead == "lead" and more or lead
+        local foot     = crew.members.mend.foothold
+        bench.equal(foot < crew.brace, true, "the lead bears the whole crew's walk in")
+        follower.hp = crew.brace
+        bench.ready(crew)
+        bench.equal(crew.settled ~= nil, true, "the follower goes in under the lead's line")
+        follower.hp = 1
+        bench.ready(crew)
+        bench.equal(crew.settled, nil, "but not under its own")
+    end },
+    { "a healer left behind the lead does not step through below its footing while a heal can lift it", function()
+        local crew             = bench.crew(21, 21, nil, { { 0, 10, false, 139 } })
+        local lead             = bench.join(crew, "lead", "warrior63", 1, 10)
+        local mend             = bench.join(crew, "mend", "poet63", 2, 10)
+        crew.onward, crew.gate = { map = 139 }, true
+        crew.route             = function(map)
+            return map
+        end
+        lead.elsewhere         = 139
+        mend.hp                = 1
+        bench.ready(crew)
+        bench.equal(crew.advance, true, "bound for the lead's floor")
+        bench.equal(legs.advance(crew, mend, crew.orders.mend), nil, "stands to be mended")
+        mend.mp = 0
+        mend.dry = true
+        bench.ready(crew)
+        bench.equal(legs.advance(crew, mend, crew.orders.mend) ~= nil, true, "goes when nothing can lift it")
+        mend.mp, mend.hp = mend.max_mp, mend.max_hp
+        bench.ready(crew)
+        bench.equal(legs.advance(crew, mend, crew.orders.mend) ~= nil, true, "goes on its footing")
     end },
     { "at the gate a member short of the mana its charge needs waits for it only while it has a drink to fill it with", function()
         local crew = bench.crew(21, 21, nil, { { 0, 10, false, 139 } })
@@ -1086,7 +1151,7 @@ return {
         end
         bench.ready(crew)
         bench.equal(crew.leaving, "lap", "leaving")
-        crew.last = false
+        crew.last, crew.entered = false, crew.now
         bench.ready(crew)
         bench.equal(crew.leaving, nil, "a floor onward")
     end },
@@ -1243,6 +1308,46 @@ return {
         bench.mob(crew, 1, 14, 10, { damage = 100 })
         bench.ready(crew)
         bench.equal(crew.orders.lead.legs, "engage", "a warrior still closes in")
+    end },
+    { "a caster standing safe walks to a pile worth the walk while no mob can reach it, even on its last hp, and not to one a mob guards", function()
+        local function scene(mx, my, still)
+            local crew = bench.crew(30, 21)
+            local lead = bench.join(crew, "lead", "mage99", 10, 10, { swing = 1 })
+            bench.join(crew, "mend", "mage99", 8, 10, { swing = 1 })
+            bench.mob(crew, 1, mx, my, { damage = 40000 })
+            if still then
+                crew.mobs[1].marks = { ["마비"] = crew.now + 20000 }
+            end
+            lead.piles               = { { oid = 9, x = 10, y = 13, oids = { 9 }, price = 1000, since = crew.now } }
+            crew.dropped, crew.since = 1, crew.now - 100000
+            bench.ready(crew)
+            lead.hp = 100
+            bench.ready(crew)
+            return legs.run(crew, lead, crew.orders.lead), lead
+        end
+        local direction, lead = scene(16, 10, true)
+        assert(direction ~= nil, "walks")
+        local x, y = after(lead, direction)
+        bench.equal(math.abs(x - 10) + math.abs(y - 13), 2, "a step nearer the pile")
+        direction, lead = scene(10, 14, false)
+        if direction ~= nil then
+            x, y = after(lead, direction)
+            assert(math.abs(x - 10) + math.abs(y - 13) >= 3, "not toward the guarded pile")
+        end
+        local crew = bench.crew(30, 21)
+        local mage = bench.join(crew, "lead", "mage99", 10, 10, { swing = 1 })
+        bench.join(crew, "mend", "mage99", 8, 10, { swing = 1 })
+        bench.mob(crew, 1, 16, 10, { damage = 400 })
+        mage.piles = { { oid = 9, x = 10, y = 15, oids = { 9 }, price = 1, since = crew.now } }
+        bench.ready(crew)
+        bench.equal(tactics.idle(crew, mage, mage.piles[1]), 0, "a caster loses no attack on a walk in sight of a mob")
+        crew = bench.crew(30, 21)
+        local hand = bench.join(crew, "lead", "warrior63", 10, 10)
+        bench.join(crew, "mend", "poet63", 8, 10)
+        bench.mob(crew, 1, 11, 10, { damage = 400 })
+        hand.piles = { { oid = 9, x = 10, y = 15, oids = { 9 }, price = 1, since = crew.now } }
+        bench.ready(crew)
+        bench.equal(tactics.idle(crew, hand, hand.piles[1]), 10, "a striker loses the steps there and back to the mob beside it")
     end },
     { "a striker with hp for less than one blow steps away from a mob beside it onto a tile it can stand on for a pace, not toward another mob", function()
         local crew = bench.crew()

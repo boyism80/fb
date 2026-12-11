@@ -288,6 +288,8 @@ int engine::builtin_open(lua_State* L)
     lua_setfield(L, -2, "blows");
     lua_pushcfunction(L, danger::builtin_threat);
     lua_setfield(L, -2, "threat");
+    lua_pushcfunction(L, danger::builtin_steps);
+    lua_setfield(L, -2, "steps");
     lua_pushcfunction(L, legs::builtin_holds);
     lua_setfield(L, -2, "holds");
     lua_pushcfunction(L, legs::builtin_plan);

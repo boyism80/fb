@@ -15,7 +15,7 @@ local function member(profile, part, less)
     for _, spell in ipairs(less or {}) do
         spells[spell] = nil
     end
-    return { max_hp = base.hp * (part or 1) // 1, max_mp = base.mp, phydef = base.phydef or 0, spells = spells, sip = supplies["동동주"].mp }
+    return { max_hp = base.hp * (part or 1) // 1, max_mp = base.mp, defense = base.defense or 0, spells = spells, sip = supplies["동동주"].mp }
 end
 
 local function trio(part)

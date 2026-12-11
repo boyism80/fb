@@ -7,7 +7,7 @@ M.posted = {}
 local NONE = {}
 
 function M.prowess(seen)
-    local result = { phydef = seen.phydef or 0, hit = seen.hit or 0, dam = seen.dam or 0 }
+    local result = { defense = seen.defense or 0, hit = seen.hit or 0, dam = seen.dam or 0 }
     local told   = {}
     local held   = {}
     for _, name in ipairs(seen.prowess_buffs or seen.buffs or NONE) do
@@ -17,10 +17,10 @@ function M.prowess(seen)
         held[name] = true
     end
     local function shift(name, sign)
-        local stats   = (magic.spells[name] or NONE).stats or NONE
-        result.phydef = result.phydef + sign * (stats.buff_phydef or 0)
-        result.hit    = result.hit + sign * (stats.buff_hit or 0)
-        result.dam    = result.dam + sign * (stats.buff_dam or 0)
+        local stats    = (magic.spells[name] or NONE).stats or NONE
+        result.defense = result.defense + sign * (stats.buff_defense or 0)
+        result.hit     = result.hit + sign * (stats.buff_hit or 0)
+        result.dam     = result.dam + sign * (stats.buff_dam or 0)
     end
     for name in pairs(held) do
         if told[name] == nil then
@@ -32,9 +32,9 @@ function M.prowess(seen)
             shift(name, -1)
         end
     end
-    result.armor = result.phydef
+    result.armor = result.defense
     for name in pairs(held) do
-        result.armor = result.armor - (((magic.spells[name] or NONE).stats or NONE).buff_phydef or 0)
+        result.armor = result.armor - (((magic.spells[name] or NONE).stats or NONE).buff_defense or 0)
     end
     return result
 end
@@ -69,7 +69,7 @@ function M.build(seen, name, int, place, gear, grouped, memory)
             mp       = seen.mp,
             max_mp   = seen.max_mp,
             money    = seen.money,
-            phydef   = stats.phydef,
+            defense  = stats.defense,
             armor    = stats.armor,
             dam      = stats.dam,
             hit      = stats.hit,

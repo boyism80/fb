@@ -2553,7 +2553,7 @@
    "type": "NORMAL"
   },
   "동귀어진": {
-   "mp": 10,
+   "mp": 350,
    "formula": {
     "hp": "me.hp - 10",
     "damage": "me.hp * 2"
@@ -2636,8 +2636,19 @@
    "type": "NORMAL"
   },
   "무영보법": {
-   "mp": 0,
-   "role": "NONE",
+   "mp": 30,
+   "role": "BUFF",
+   "buff_time": 540,
+   "self": true,
+   "others": false,
+   "exclusive": false,
+   "excludes": [],
+   "stats": {
+    "buff_speed": 1
+   },
+   "boost": {
+    "buff_speed": 1
+   },
    "id": 2011,
    "type": "NORMAL"
   },
@@ -3024,7 +3035,7 @@
    "role": "DEBUFF",
    "buff_time": 185,
    "stats": {
-    "buff_phydef": 30
+    "buff_defense": 30
    },
    "paralysis": false,
    "blind": false,
@@ -3062,8 +3073,13 @@
    "type": "TARGET"
   },
   "혼돈": {
-   "mp": 0,
-   "role": "NONE",
+   "mp": 100,
+   "role": "DEBUFF",
+   "buff_time": 0,
+   "stats": {},
+   "paralysis": false,
+   "blind": false,
+   "resists": [],
    "id": 3054,
    "type": "TARGET"
   },
@@ -3107,10 +3123,10 @@
    "exclusive": false,
    "excludes": [],
    "stats": {
-    "buff_phydef": -10
+    "buff_defense": -10
    },
    "boost": {
-    "buff_phydef": 10
+    "buff_defense": 10
    },
    "id": 4003,
    "type": "TARGET"
@@ -3175,7 +3191,7 @@
    "role": "DEBUFF",
    "buff_time": 425,
    "stats": {
-    "buff_phydef": 50
+    "buff_defense": 50
    },
    "paralysis": false,
    "blind": false,
@@ -3213,8 +3229,15 @@
    "type": "TARGET"
   },
   "환마술": {
-   "mp": 0,
-   "role": "NONE",
+   "mp": 300,
+   "delay": 300,
+   "role": "BUFF",
+   "buff_time": 300,
+   "self": false,
+   "others": false,
+   "exclusive": false,
+   "excludes": [],
+   "stats": {},
    "id": 4013,
    "type": "NORMAL"
   },
@@ -3370,8 +3393,10 @@
    "type": "NORMAL"
   },
   "선풍각": {
-   "mp": 0,
-   "role": "NONE",
+   "mp": 120,
+   "delay": 6,
+   "role": "AREA",
+   "damage": 256,
    "id": 119,
    "type": "TARGET"
   }

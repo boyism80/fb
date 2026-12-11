@@ -126,7 +126,7 @@ function World:spawn(rezen, x, y)
         facing = self.enums.DIRECTION.BOTTOM,
         hp = data.hp,
         max_hp = data.hp,
-        phydef = data.defense or 0,
+        defense = data.defense or 0,
         magdef = data.ward or 0,
         resists = data.resists or {},
         rezen = rezen,
@@ -169,7 +169,7 @@ function M.character(world, snap, query)
         max_hp = snap.self.max_hp,
         mp = snap.self.mp or 0,
         max_mp = snap.self.max_mp or 0,
-        phydef = snap.self.phydef or 0,
+        defense = snap.self.defense or 0,
         hit_value = snap.self.hit or 0,
         dam_value = snap.self.dam or 0,
         regen = snap.self.regen or 0,
@@ -226,7 +226,7 @@ function World:roll(object, size)
 end
 
 function World:calculate(attacker, value, target, critical, rate, physical)
-    local def     = physical and target.phydef or -math.max(-127, math.min(127, target.magdef or 0))
+    local def     = physical and target.defense or -math.max(-127, math.min(127, target.magdef or 0))
     local n       = truncate((100 - def) / 10)
     local percent = -125 + (n * (2 * 14.75 - (n - 1) / 2.0)) / 2.0
     local damage  = value - truncate(percent * (value / 100.0))

@@ -1,4 +1,5 @@
-local engine = require("crew.engine")
+local engine  = require("crew.engine")
+local tactics = require("crew.tactics")
 
 local M = {}
 
@@ -32,8 +33,8 @@ M.tree = {
         {
             name = "field",
             when = { { place = "gate", gathered = true }, { place = "floor" } },
-            { name = "fight", when = { { leaving = false, foes = true }, { leaving = false, place = "floor", swept = false } } },
-            { name = "march", when = { { leaving = false, foes = false, place = "gate", onward = true }, { leaving = false, foes = false, swept = true, onward = true } } },
+            { name = "fight", when = { { leaving = false, foes = true }, { leaving = false, place = "floor", swept = false, fetching = false } } },
+            { name = "march", when = { { leaving = false, foes = false, place = "gate", onward = true }, { leaving = false, foes = false, swept = true, onward = true }, { leaving = false, foes = false, fetching = true } } },
             { name = "leave", when = { leaving = true } },
         },
     },
@@ -77,6 +78,7 @@ function M.floor(name, crew, me, swept)
     changed       = set(activity, "foes", foes) or changed
     changed       = set(activity, "swept", swept) or changed
     changed       = set(activity, "onward", crew.onward ~= nil) or changed
+    changed       = set(activity, "fetching", tactics.fetching(crew)) or changed
     changed       = set(activity, "leaving", crew.leaving ~= nil) or changed
     if changed then
         settle(name, activity, "from=crew")
@@ -90,7 +92,7 @@ function M.outside(name, facts, context)
         M.kept[name] = activity
     end
     local changed = false
-    for _, fact in ipairs({ "dead", "raiser", "revives", "dropped", "bare", "ground", "crew", "short", "place", "gathered", "door", "foes", "swept", "onward", "leaving" }) do
+    for _, fact in ipairs({ "dead", "raiser", "revives", "dropped", "bare", "ground", "crew", "short", "place", "gathered", "door", "foes", "swept", "onward", "fetching", "leaving" }) do
         changed = engine.fact(activity, fact, facts[fact] or false) or changed
     end
     if changed then

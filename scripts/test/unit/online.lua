@@ -35,7 +35,7 @@ local function world(mobs, timers, crewing)
             max_mp = own.max_mp,
             ghost = false,
             facing = 0,
-            phydef = 0,
+            defense = 0,
             buffs = timers.names,
             buff_left = timers.left,
             cast_ago = timers.cast,
@@ -59,6 +59,7 @@ local function world(mobs, timers, crewing)
                             buff_left = timers.left,
                             world = { map = 1494, x = own.x, y = own.y },
                             corpse = own.corpse,
+                            dry = own.dry,
                             now = clock
                         }
                     })
@@ -72,6 +73,65 @@ local function world(mobs, timers, crewing)
     end
     function brain:prey()
         return mobs
+    end
+    sent.herd   = {}
+    sent.fallen = {}
+    local function kept(oid)
+        sent.herd[oid] = sent.herd[oid] or { hexes = {}, dealt = {} }
+        return sent.herd[oid]
+    end
+    function brain:herd(_, _, now, stale)
+        for _, mob in pairs(sent.herd) do
+            for spell, hex in pairs(mob.hexes) do
+                if (hex.laid and hex.ends <= now) or (hex.laid == false and hex.at <= stale) then
+                    mob.hexes[spell] = nil
+                end
+            end
+        end
+        local view, unseen = {}, {}
+        for _, sight in ipairs(mobs) do
+            local state = kept(sight.oid)
+            state.acted = sight.acted or state.acted or now - (sight.speed or 1000)
+            view[sight.oid] = {
+                id      = sight.id,
+                x       = sight.x,
+                y       = sight.y,
+                face    = sight.face,
+                max_hp  = sight.hp or 0,
+                hp      = math.floor((sight.hp or 0) * (sight.ratio or 1)),
+                damage  = sight.damage or 0,
+                acted   = state.acted,
+                period  = sight.speed or 1000,
+                effects = sight.effects or {},
+                hexes   = state.hexes,
+                dealt   = state.dealt
+            }
+        end
+        for oid in pairs(sent.herd) do
+            unseen[oid] = view[oid] == nil and sent.fallen[oid] == nil or nil
+        end
+        return view, unseen
+    end
+    sent.hoard = {}
+    function brain:hoard(_, _, now, _, watch)
+        return require("crew.loot").remember(sent.hoard, watch.found, watch.x, watch.y, now)
+    end
+    function brain:picked(_, oid)
+        sent.hoard[oid] = nil
+    end
+    function brain:casting(_, oid, spell, at)
+        local found = kept(oid).hexes[spell]
+        if found == nil or found.laid == false then
+            kept(oid).hexes[spell] = { laid = false, at = at }
+        end
+    end
+    function brain:laid(_, oid, spell, ends)
+        kept(oid).hexes[spell] = { laid = true, ends = ends }
+    end
+    function brain:dealt(who, amounts)
+        for oid, amount in pairs(amounts) do
+            kept(oid).dealt[who:oid()] = amount > 0 and amount or nil
+        end
     end
     function brain:recall()
         return crewing
@@ -235,46 +295,48 @@ return {
         online.floors.lead = { [1494] = true }
         assert(online.ready(none, other("lead")) == true, "not ready on a hunted floor without mobs")
     end },
-    { "a debuff counts as laid only once its effect shows on the mob", function()
+    { "a debuff counts as laid once its effect shows on the mob, or once the server says the mob already bears it", function()
         local online           = require("crew.online")
         local sight            = { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
         local timers           = { names = {}, left = {} }
-        local brain, bot, _, _ = world({ sight }, timers)
+        local brain, bot, sent = world({ sight }, timers)
         local mend             = bot("mend")
         online.floors.mend     = { [1494] = true }
         assert(online.ready(brain, mend) == true)
-        local mob = online.hexed[1]
         local function clock()
             return brain:observe(mend).now
         end
+        local function hex()
+            return sent.herd[1].hexes["마비"]
+        end
         sight.acted = clock()
-        mob.casts["마비"] = { by = "mend", at = clock() }
+        brain:casting(mend, 1, "마비", clock())
         mend:sleep(100)
         online.ready(brain, mend)
-        bench.equal(mob.marks["마비"], nil, "no effect yet")
-        bench.equal(mob.casts["마비"] ~= nil, true, "still casting")
+        bench.equal(hex().laid, false, "still casting, no effect yet")
         mend:sleep(1000)
         online.ready(brain, mend)
-        bench.equal(mob.marks["마비"], nil, "refused")
-        bench.equal(mob.casts["마비"], nil, "cast forgotten")
-        mob.casts["마비"] = { by = "mend", at = clock() }
-        online.last.mend = { spell = "마비", at = clock() }
+        bench.equal(hex(), nil, "a cast nothing answered is forgotten")
+        brain:casting(mend, 1, "마비", clock())
+        online.last.mend = { spell = "마비", at = clock(), oid = 1 }
         timers.refused = 0
         mend:sleep(100)
         timers.refused = 50
         online.ready(brain, mend)
-        bench.equal(mob.casts["마비"], nil, "a cast the server refused is forgotten at once")
+        bench.equal(hex().laid, true, "a refusal means the mob already bears it")
+        brain:casting(mend, 1, "마비", clock())
+        bench.equal(hex().laid, true, "a cast on a mob that bears it changes nothing")
         timers.refused, online.last.mend = nil, nil
-        mob.casts["마비"] = { by = "mend", at = clock() }
+        sent.herd[1].hexes["마비"] = nil
+        brain:casting(mend, 1, "마비", clock())
         sight.effects = { [1] = clock() + 50 }
         mend:sleep(100)
         online.ready(brain, mend)
-        bench.equal(mob.marks["마비"], clock() - 50 + 20000, "laid from the effect")
-        bench.equal(mob.casts["마비"], nil, "cast settled")
+        bench.equal(hex().ends, clock() - 50 + 20000, "laid from the effect")
         mend:sleep(20000)
         online.ready(brain, mend)
-        bench.equal(mob.marks["마비"], nil, "worn off")
-        online.floors.mend, online.hexed[1] = nil, nil
+        bench.equal(hex(), nil, "worn off")
+        online.floors.mend = nil
     end },
     { "a cooldown runs from the cast the server confirmed, a buff packet starts none", function()
         local online           = require("crew.online")
@@ -300,6 +362,7 @@ return {
         at.lead.hp             = 0
         at.lead.dead           = true
         at.mend.mp, at.more.mp = 0, 0
+        at.more.dry            = true
         mend:sleep(1000)
         local ready, held = online.ready(brain, mend)
         bench.equal(ready, false, "ready")

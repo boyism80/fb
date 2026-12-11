@@ -310,3 +310,28 @@ int danger::builtin_threat(lua_State* L)
     lua_pushinteger(L, view->threat(static_cast<int>(lua_tointeger(L, 2)), static_cast<int>(lua_tointeger(L, 3)), static_cast<int>(lua_tointeger(L, 4))));
     return 1;
 }
+
+int danger::builtin_steps(lua_State* L)
+{
+    auto view = static_cast<danger*>(lua_touserdata(L, 1));
+    auto mx   = static_cast<int>(lua_tointeger(L, 2));
+    auto my   = static_cast<int>(lua_tointeger(L, 3));
+    auto x    = static_cast<int>(lua_tointeger(L, 4));
+    auto y    = static_cast<int>(lua_tointeger(L, 5));
+    for (const auto& mob : view->_mobs)
+    {
+        if (mob.x != mx || mob.y != my || mob.reach <= 0)
+            continue;
+
+        auto steps = view->steps(mob, x, y);
+        if (steps == danger::UNREACHED)
+            lua_pushboolean(L, 0);
+        else
+            lua_pushinteger(L, steps);
+
+        return 1;
+    }
+
+    lua_pushnil(L);
+    return 1;
+}

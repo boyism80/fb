@@ -166,6 +166,25 @@ return {
         bench.equal(lines[2], "[activity] bot=me hunt/field/fight > hunt/field/march by foes=false swept=true onward=true from=crew", "march")
         bench.equal(lines[3], "[activity] bot=me hunt/field/march > revive/await by dead=true raiser=true from=crew", "fallen")
     end },
+    { "a crew on its way to the floor where a mate's things lie marches past the mobs instead of sweeping the floor", function()
+        local lines = {}
+        local tell  = watch.tell
+        watch.tell  = function(line) table.insert(lines, line) end
+        watch.kept  = {}
+        local crew  = bench.crew()
+        bench.join(crew, "me", "warrior4", 10, 10)
+        local me = crew.members["me"]
+        bench.mob(crew, 1, 12, 10)
+        watch.floor("me", crew, me, false)
+        crew.onward, crew.graves, crew.advance = { map = 2, target = 5 }, { [5] = true }, true
+        watch.floor("me", crew, me, false)
+        crew.graves, crew.advance = {}, false
+        watch.floor("me", crew, me, false)
+        watch.tell = tell
+        bench.equal(#lines, 3, "lines")
+        bench.equal(lines[2]:find("hunt/field/fight > hunt/field/march", 1, true) ~= nil, true, "marches on")
+        bench.equal(lines[3]:find("hunt/field/march > hunt/field/fight", 1, true) ~= nil, true, "hunts again")
+    end },
     { "a decision off the floor is noted with the old decision it came from", function()
         local lines      = {}
         local tell       = watch.tell

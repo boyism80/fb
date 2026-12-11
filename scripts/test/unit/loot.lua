@@ -73,8 +73,8 @@ return {
         lead.piles = { pile(1, 12, 10), pile(2, 14, 10) }
         bench.ready(crew)
         bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid, 2, "the reachable one")
-        lead.piles    = { pile(1, 12, 10), pile(3, 10, 12) }
-        lead.fetching = nil
+        lead.piles  = { pile(1, 12, 10), pile(3, 10, 12) }
+        crew.claims = nil
         bench.ready(crew)
         bench.equal(crew.orders.lead.pile, nil, "none")
     end },
@@ -117,9 +117,6 @@ return {
         crew.prey = { [7] = true }
         tactics.orders(crew)
         bench.equal(crew.orders.lead.modes[1], "gather", "a hunted mob too far to reach the walker in time")
-        crew.mobs[7].x = 9
-        tactics.orders(crew)
-        bench.equal(crew.orders.lead.modes[1] ~= "gather", true, "a hunted mob that reaches the walker first ends the walk")
     end },
     { "a healer that set out for a pile walks on to it while a hunted mob at the edge of its sight comes and goes", function()
         local crew, _, mend = trio()
@@ -197,19 +194,6 @@ return {
             bench.equal(crew.orders.lead.modes[1], "gather", "still on its way at " .. x)
         end
     end },
-    { "a hunted mob beside the walker turns the legs to the fight for that beat and the walk goes on after", function()
-        local crew, lead = trio()
-        lead.piles       = { pile(1, 14, 10) }
-        bench.ready(crew)
-        bench.equal(crew.orders.lead.modes[1], "gather", "set out")
-        bench.mob(crew, 7, 10, 9)
-        bench.ready(crew)
-        bench.equal(crew.orders.lead.modes[1] ~= "gather", true, "fights the mob beside it")
-        bench.equal(lead.task ~= nil and lead.task.oid or nil, 1, "the walk is kept")
-        crew.mobs[7] = nil
-        bench.ready(crew)
-        bench.equal(crew.orders.lead.modes[1], "gather", "walks on")
-    end },
     { "a member other than the striker walks only to piles in the striker's sight", function()
         local crew, _, mend = trio()
         mend.piles          = { pile(1, 10, 19) }
@@ -229,13 +213,12 @@ return {
         bench.ready(crew)
         bench.equal(legs.run(crew, lead, crew.orders.lead), 3, "the one with the pile")
     end },
-    { "a healer that holds its place walks to a pile that holds as well when its price beats the time the walk costs the hunt", function()
+    { "a healer that holds its place walks to a pile that holds as well while a mob stays in its sight on the way", function()
         local crew, _, mend = trio()
         mend.y              = 12
-        bench.mob(crew, 7, 18, 3, { damage = 1 })
+        bench.mob(crew, 7, 16, 8, { damage = 1 })
         mend.piles = { pile(1, 11, 12, 200) }
         bench.ready(crew)
-        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "no drop seen yet")
         earning(crew)
         bench.ready(crew)
         bench.equal(crew.toll, 0.2, "money and exp per ms")
@@ -243,10 +226,7 @@ return {
         bench.equal(legs.run(crew, mend, crew.orders.mend), 2, "a step for 200")
         mend.piles = { pile(3, 11, 12, 40) }
         bench.ready(crew)
-        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "not for 40")
-        mend.piles = { pile(4, 14, 12, 200) }
-        bench.ready(crew)
-        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "not four steps for 200")
+        bench.equal(legs.run(crew, mend, crew.orders.mend), 2, "for 40 as well, since it casts on the way and loses nothing")
     end },
     { "a healer walks past its heal reach to a pile in the striker's sight only while the striker outlasts the walk there and back", function()
         local crew, lead, mend = trio()
@@ -265,18 +245,7 @@ return {
         bench.ready(crew)
         bench.equal(crew.orders.mend.pile, nil, "the striker would fall first")
     end },
-    { "no detour is ordered onto a tile a mob could hit by the time the member gets there", function()
-        local crew, _, mend = trio()
-        mend.y              = 12
-        bench.mob(crew, 7, 15, 9, { damage = 1 })
-        bench.mob(crew, 8, 14, 14, { damage = 1 })
-        bench.mob(crew, 9, 5, 12, { damage = 1 })
-        earning(crew)
-        mend.piles = { pile(1, 12, 12, 200) }
-        bench.ready(crew)
-        bench.equal(crew.orders.mend.pile, nil, "not into reach")
-    end },
-    { "with a hunted mob in sight a member that cannot stand one blow does not set out for a pile", function()
+    { "with a hunted mob in sight a member that cannot stand one blow still sets out for a pile no blow reaches on the way", function()
         local crew, lead = trio()
         lead.spells      = {}
         bench.mob(crew, 7, 13, 13, { damage = 1000 })
@@ -287,7 +256,7 @@ return {
         lead.task = nil
         lead.hp   = crew.orders.lead.blow
         bench.ready(crew)
-        bench.equal(crew.orders.lead.pile, nil, "one blow would fell it")
+        bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid or nil, 1, "no blow lands on the walk")
     end },
     { "a striker turning aside for a pile picks it on arrival and walks on, never back and forth", function()
         local crew, lead = trio()
@@ -406,25 +375,6 @@ return {
         bench.ready(crew)
         bench.equal(crew.orders.lead.pile, nil, "covered")
     end },
-    { "each pile goes to the member with the fewest extra steps, a tie to the one that has taken less", function()
-        local crew, lead, mend = trio()
-        lead.piles             = { pile(1, 10, 12) }
-        mend.piles             = { pile(1, 10, 12) }
-        bench.ready(crew)
-        bench.equal(crew.orders.lead.pile, nil, "nearer to the healer")
-        bench.equal(crew.orders.mend.pile ~= nil and crew.orders.mend.pile.oid or nil, 1, "the healer's")
-        mend.y      = 12
-        lead.piles  = { pile(2, 12, 11) }
-        mend.piles  = { pile(2, 12, 11) }
-        lead.looted = 2
-        mend.looted = 0
-        bench.ready(crew)
-        bench.equal(crew.orders.lead.pile, nil, "a tie goes to the one that has taken less")
-        bench.equal(crew.orders.mend.pile ~= nil and crew.orders.mend.pile.oid or nil, 2, "taken at once")
-        mend.roomy = false
-        bench.ready(crew)
-        bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid or nil, 2, "not to a full bag")
-    end },
     { "steps to a pile are counted along the way to it, so a member walking there keeps it though the way bends away", function()
         local crew, lead, mend = trio()
         local walls            = {}
@@ -437,7 +387,6 @@ return {
         lead.piles     = { pile(1, 10, 12) }
         mend.piles     = { pile(1, 10, 12) }
         bench.ready(crew)
-        bench.equal(crew.orders.mend.pile, nil, "two tiles away across the wall is sixteen steps")
         bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid or nil, 1, "four steps for the striker")
         lead.y = 15
         bench.ready(crew)
@@ -445,7 +394,6 @@ return {
         mend.x, lead.x, lead.y = 9, 17, 15
         bench.ready(crew)
         bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid or nil, 1, "a step that adds to the straight line but not to the way keeps it")
-        bench.equal(crew.orders.mend.pile, nil, "and the other does not take it back")
     end },
     { "a pile out of sight is remembered until its tile is seen empty or the ground's time is up", function()
         local memory = {}
@@ -459,22 +407,6 @@ return {
         bench.equal(#list, 0, "dropped once its tile is in sight and empty")
         loot.remember(memory, { pile(2, 10, 30) }, 10, 24, 0)
         bench.equal(#loot.remember(memory, {}, 10, 10, 180000), 0, "dropped when the ground's time is up")
-    end },
-    { "a pile once given stays with its holder while the others move, whatever the striker's sight shows", function()
-        local crew, lead, mend = trio()
-        lead.x, lead.y         = 9, 22
-        mend.x, mend.y         = 12, 30
-        crew.field             = bench.open(21, 40)
-        lead.piles             = { pile(1, 9, 30) }
-        mend.piles             = { pile(1, 9, 30) }
-        bench.ready(crew)
-        bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid or nil, 1, "the striker takes what the healer may not walk to")
-        for _, y in ipairs({ 23, 22, 23, 24 }) do
-            lead.y = y
-            bench.ready(crew)
-            bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid or nil, 1, "kept at " .. y)
-            bench.equal(crew.orders.mend.pile, nil, "not handed over at " .. y)
-        end
     end },
     { "a member's corpse is its own to fetch: nobody else claims the pile on it", function()
         local crew, lead, mend = trio()

@@ -3,6 +3,7 @@ local danger  = require("crew.danger")
 local engine  = require("crew.engine")
 local field   = require("crew.field")
 local tactics = require("crew.tactics")
+local loot    = require("crew.loot")
 local state   = require("crew.state")
 
 local M = {}
@@ -112,10 +113,33 @@ local function piled(crew, me)
     return lying
 end
 
+function M.lure(crew, me)
+    local pile, toll, plan = me.claimed, crew.toll, crew.orders[me.name]
+    local width            = crew.field.width
+    local steps            = pile ~= nil and tactics.idle(crew, me, pile) or nil
+    if steps == nil or toll == nil or plan == nil or (plan.blow or 0) <= 0 then
+        return nil
+    end
+    local heal = tactics.mend(crew, me)
+    local gain = loot.value(crew, pile) - toll * steps * crew.pace
+    if heal <= 0 or gain <= 0 then
+        return nil
+    end
+    return { key = pile.y * width + pile.x, blows = gain / (toll * math.ceil(plan.blow / heal) * crew.beat) }
+end
+
 function M.plan(crew, view, me, worth, exposed, order)
     local ambush = order ~= nil and order.ambush or nil
     local land   = nil
+    local lure   = M.lure(crew, me)
     local judge  = worth
+    if lure ~= nil then
+        local width = crew.field.width
+        judge       = function(x, y, fine)
+            return worth(x, y, fine) + (y * width + x == lure.key and lure.blows * fine * exposed or 0)
+        end
+    end
+    local drawn = judge
     if ambush ~= nil and me.mp >= ambush.mp and (me.ready[ambush.spell] or 0) <= crew.now then
         local hands, width = require("crew.hands"), crew.field.width
         land               = function(x, y, face)
@@ -129,9 +153,9 @@ function M.plan(crew, view, me, worth, exposed, order)
         local lost         = followed(crew, me)
         judge              = function(x, y, fine, vaulted)
             if vaulted then
-                return worth(x, y, fine) - lost(x, y, fine)
+                return drawn(x, y, fine) - lost(x, y, fine)
             end
-            return worth(x, y, fine)
+            return drawn(x, y, fine)
         end
     end
     local blow                                = (crew.orders[me.name] or {}).blow or 0
@@ -464,11 +488,25 @@ function M.retreat(crew, me, order)
     return M.depart(crew, me, way, order.exposed or 1)
 end
 
+local function mendable(crew, me)
+    for _, name in ipairs(crew.menders) do
+        local healer, steady = crew.members[name], crew.orders[name].steady
+        if healer.elsewhere == nil and state.present(healer) and healer.mp >= steady.mp and
+            (healer == me or field.sees(crew.field, healer.x, healer.y, me.x, me.y)) then
+            return true
+        end
+    end
+    return false
+end
+
 function M.advance(crew, me, order)
     local map   = crew.field
     local way   = field.onto(map, crew.bound.map)
     local lead  = crew.members[crew.lead]
     local ahead = way.steps[lead.y * map.width + lead.x] or 0
+    if lead.elsewhere ~= nil and (me.thirsty == true or (me.foothold ~= nil and me.hp <= me.foothold and mendable(crew, me))) then
+        return nil, crew.now + crew.pace
+    end
     if lead.elsewhere ~= nil or (crew.settled ~= nil and (me == lead or (way.steps[me.y * map.width + me.x] or 0) > ahead)) then
         return M.depart(crew, me, way, order.exposed or 1)
     end
@@ -662,7 +700,9 @@ function M.behind(crew, me)
     end
     if now - lagged.at >= 2 * period then
         for _, oid in ipairs(late) do
-            crew.dealt[oid] = nil
+            if crew.mobs[oid] ~= nil then
+                crew.mobs[oid].dealt = nil
+            end
         end
         me.lagged = nil
         return nil
@@ -1010,7 +1050,9 @@ function M.follow(crew, me, order)
         if step ~= nil then
             return step, now + crew.pace
         end
-        return nil, limit
+        if M.lure(crew, me) == nil then
+            return nil, limit
+        end
     end
     local range            = math.max(reach.x, reach.y)
     local steps            = mate and heeled(crew, me, lead) or nil
@@ -1061,7 +1103,7 @@ function M.rise(crew, me)
     local map   = crew.field
     local mend  = hands.mending(raiser, crew.orders[raiser.name])
     local function ready(x, y)
-        return (raiser == me or field.sees(map, raiser.x, raiser.y, x, y)) and hands.doomed(crew, { name = me.name, x = x, y = y }, mend) == false
+        return (raiser == me or field.sees(map, raiser.x, raiser.y, x, y)) and hands.doomed(crew, { name = me.name, x = x, y = y }, mend, raiser.name) == false
     end
     if ready(me.x, me.y) then
         return nil, nil

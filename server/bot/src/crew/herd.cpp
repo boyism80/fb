@@ -1,0 +1,170 @@
+#include <algorithm>
+#include <fb/bot/crew/herd.h>
+
+using namespace fb::bot::crew;
+
+herd::pen* herd::find(uint32_t id)
+{
+    auto seated = _seats.find(id);
+    if (seated == _seats.end())
+        return nullptr;
+
+    auto found = _pens.find(seated->second);
+    return found != _pens.end() ? &found->second : nullptr;
+}
+
+void herd::vacate(uint32_t id)
+{
+    auto seated = _seats.find(id);
+    if (seated == _seats.end())
+        return;
+
+    auto found = _pens.find(seated->second);
+    if (found != _pens.end())
+    {
+        found->second.present.erase(id);
+        for (auto& [oid, kept] : found->second.mobs)
+            kept.watchers.erase(id);
+
+        if (found->second.present.empty())
+            _pens.erase(found);
+    }
+    _seats.erase(seated);
+}
+
+herd::view herd::attend(uint32_t id, std::vector<std::string> crew, uint16_t map, int64_t now, int64_t stale, const std::vector<sighting>& sights)
+{
+    std::sort(crew.begin(), crew.end());
+    crew.erase(std::unique(crew.begin(), crew.end()), crew.end());
+
+    auto joined = std::string{};
+    for (auto& mate : crew)
+    {
+        joined += mate;
+        joined += '\n';
+    }
+
+    auto lock   = std::lock_guard(_mutex);
+    auto key    = seat{std::move(joined), map};
+    auto seated = _seats.find(id);
+    if (seated == _seats.end() || seated->second != key)
+    {
+        vacate(id);
+        _seats.insert_or_assign(id, key);
+    }
+
+    auto& here = _pens[key];
+    here.present.insert(id);
+    for (auto& [oid, kept] : here.mobs)
+        kept.watchers.erase(id);
+
+    for (auto& sight : sights)
+    {
+        auto [found, fresh] = here.mobs.try_emplace(sight.oid);
+        auto& kept          = found->second;
+        if (fresh)
+        {
+            kept.acted = sight.acted.value_or(now - sight.speed);
+        }
+        else if (sight.acted.has_value() && sight.acted.value() != kept.acted)
+        {
+            auto gap   = sight.acted.value() - kept.acted;
+            auto known = _cadence.find(sight.kind);
+            if (gap >= sight.speed && gap < (known != _cadence.end() ? known->second : 2 * sight.speed))
+                _cadence.insert_or_assign(sight.kind, gap);
+
+            kept.acted = sight.acted.value();
+        }
+
+        auto effects = std::move(kept.seen.effects);
+        kept.seen    = sight;
+        for (auto& [effect, at] : effects)
+        {
+            auto [shown, added] = kept.seen.effects.try_emplace(effect, at);
+            if (added == false)
+                shown->second = std::max(shown->second, at);
+        }
+        kept.watchers.insert(id);
+    }
+
+    auto result = view{};
+    for (auto& [oid, kept] : here.mobs)
+    {
+        std::erase_if(kept.hexes, [now, stale](const auto& pair) {
+            return pair.second.laid ? pair.second.ends <= now : pair.second.at <= stale;
+        });
+
+        if (kept.watchers.empty())
+        {
+            result.unseen.push_back(oid);
+            continue;
+        }
+
+        auto known  = _cadence.find(kept.seen.kind);
+        kept.period = known != _cadence.end() ? known->second : kept.seen.speed;
+        result.watched.push_back(kept);
+    }
+    return result;
+}
+
+void herd::leave(uint32_t id)
+{
+    auto lock = std::lock_guard(_mutex);
+    vacate(id);
+}
+
+void herd::casting(uint32_t id, uint32_t oid, const std::string& spell, int64_t at)
+{
+    auto lock = std::lock_guard(_mutex);
+    auto here = find(id);
+    if (here == nullptr)
+        return;
+
+    auto kept = here->mobs.find(oid);
+    if (kept == here->mobs.end())
+        return;
+
+    auto found = kept->second.hexes.find(spell);
+    if (found == kept->second.hexes.end() || found->second.laid == false)
+        kept->second.hexes.insert_or_assign(spell, hex{false, at, 0});
+}
+
+void herd::laid(uint32_t id, uint32_t oid, const std::string& spell, int64_t ends)
+{
+    auto lock = std::lock_guard(_mutex);
+    auto here = find(id);
+    if (here == nullptr)
+        return;
+
+    auto kept = here->mobs.find(oid);
+    if (kept != here->mobs.end())
+        kept->second.hexes.insert_or_assign(spell, hex{true, 0, ends});
+}
+
+void herd::dealt(uint32_t id, uint32_t by, const std::unordered_map<uint32_t, int64_t>& amounts)
+{
+    auto lock = std::lock_guard(_mutex);
+    auto here = find(id);
+    if (here == nullptr)
+        return;
+
+    for (auto& [oid, amount] : amounts)
+    {
+        auto found = here->mobs.find(oid);
+        if (found == here->mobs.end())
+            continue;
+
+        if (amount > 0)
+            found->second.dealt.insert_or_assign(by, amount);
+        else
+            found->second.dealt.erase(by);
+    }
+}
+
+void herd::felled(uint32_t id, uint32_t oid)
+{
+    auto lock = std::lock_guard(_mutex);
+    auto here = find(id);
+    if (here != nullptr)
+        here->mobs.erase(oid);
+}

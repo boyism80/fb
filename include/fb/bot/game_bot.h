@@ -73,9 +73,9 @@ public:
 
     struct prowess
     {
-        int8_t                phydef = 0;
-        int8_t                dam    = 0;
-        int8_t                hit    = 0;
+        int8_t                defense = 0;
+        int8_t                dam     = 0;
+        int8_t                hit     = 0;
         std::set<std::string> counted;
     };
 

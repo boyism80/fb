@@ -1,6 +1,8 @@
 #include <fb/actor/lua.h>
 #include <fb/bot/brain/brain.h>
 #include <fb/bot/builtin/brain.h>
+#include <fb/bot/crew/herd.h>
+#include <fb/bot/crew/hoard.h>
 #include <fb/bot/game_controller.h>
 #include <fb/bot/integration/dialog_bot.h>
 #include <fb/bot/integration/dialog_ext_bot.h>
@@ -75,6 +77,12 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"recall",   builtin::brain::builtin_recall},
     {"mobs",     builtin::brain::builtin_mobs},
     {"prey",     builtin::brain::builtin_prey},
+    {"herd",     builtin::brain::builtin_herd},
+    {"hoard",    builtin::brain::builtin_hoard},
+    {"picked",   builtin::brain::builtin_picked},
+    {"casting",  builtin::brain::builtin_casting},
+    {"laid",     builtin::brain::builtin_laid},
+    {"dealt",    builtin::brain::builtin_dealt},
     {"occupied", builtin::brain::builtin_occupied},
     {"cast",       builtin::brain::builtin_cast},
     {"face",       builtin::brain::builtin_face},
@@ -372,8 +380,8 @@ int builtin::brain::builtin_observe(lua_State* L)
     lua->pushstring("grouping");
     lua->pushboolean(bot->group_option() != 0);
     lua->settable(-3);
-    lua->pushstring("phydef");
-    lua->pushinteger(bot->prowess().phydef);
+    lua->pushstring("defense");
+    lua->pushinteger(bot->prowess().defense);
     lua->settable(-3);
     lua->pushstring("facing");
     lua->pushinteger(static_cast<int>(bot->direction()));
@@ -1425,7 +1433,7 @@ int builtin::brain::builtin_item(lua_State* L)
     if (equipment != nullptr)
     {
         lua->pushstring("defense");
-        lua->pushinteger(equipment->defensive_physical);
+        lua->pushinteger(equipment->defense);
         lua->settable(-3);
         lua->pushstring("hp");
         lua->pushinteger(equipment->base_hp);
@@ -2011,6 +2019,309 @@ int builtin::brain::builtin_mobs(lua_State* L)
     return 1;
 }
 
+static std::vector<fb::bot::crew::herd::sighting> sightings(fb::bot::game_bot& bot)
+{
+    thread_local auto known  = std::unordered_map<uint64_t, const fb::model::mob*>{};
+    auto&             atlas  = atlas::get();
+    auto              mobs   = fb::model::table::mob;
+    auto              map    = bot.map();
+    auto              result = std::vector<fb::bot::crew::herd::sighting>{};
+    for (auto& [oid, entry] : bot.sight.entries())
+    {
+        if (entry.look >= game_bot::sight::ITEM_LOOK || entry.name.empty() == false)
+            continue;
+
+        auto key   = (static_cast<uint64_t>(map) << 32) | (static_cast<uint64_t>(entry.look) << 8) | entry.color;
+        auto found = known.find(key);
+        if (found == known.end())
+        {
+            auto id = atlas.mob(map, entry.look, entry.color);
+            found   = known.emplace(key, id.has_value() ? mobs->find(id.value()) : nullptr).first;
+        }
+
+        auto model = found->second;
+        if (model == nullptr)
+            continue;
+
+        auto& sight  = result.emplace_back();
+        sight.oid    = oid;
+        sight.kind   = model->id;
+        sight.model  = model;
+        sight.x      = entry.position.x;
+        sight.y      = entry.position.y;
+        sight.max_hp = model->hp;
+        sight.hp     = static_cast<int64_t>(std::floor(model->hp * (entry.percent / 100.0)));
+        sight.damage = model->damage.max;
+        sight.speed  = std::chrono::duration_cast<std::chrono::milliseconds>(static_cast<std::chrono::microseconds>(model->speed)).count();
+        if (entry.acted.has_value())
+            sight.acted = std::chrono::duration_cast<std::chrono::milliseconds>(entry.acted.value().time_since_epoch()).count();
+        if (entry.direction.has_value())
+            sight.face = static_cast<int>(entry.direction.value()) + 1;
+        for (const auto& [effect, at] : entry.effects)
+            sight.effects.insert_or_assign(static_cast<int>(effect), std::chrono::duration_cast<std::chrono::milliseconds>(at.time_since_epoch()).count());
+    }
+    return result;
+}
+
+int builtin::brain::builtin_herd(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot == nullptr)
+        return 0;
+
+    auto crew = std::vector<std::string>{};
+    for (auto i = lua_Integer{1}; lua_rawgeti(L, 3, i) == LUA_TSTRING; i++)
+    {
+        auto size = size_t{0};
+        auto text = lua_tolstring(L, -1, &size);
+        crew.emplace_back(text, size);
+        lua_pop(L, 1);
+    }
+    lua_pop(L, 1);
+
+    auto found = fb::bot::crew::herd::attend(bot->id, std::move(crew), bot->map(), static_cast<int64_t>(lua_tointeger(L, 4)), static_cast<int64_t>(lua_tointeger(L, 5)), sightings(*bot));
+    lua_createtable(L, 0, static_cast<int>(found.watched.size()));
+    for (auto& mob : found.watched)
+    {
+        lua_createtable(L, 0, 13);
+        lua_pushinteger(L, mob.seen.kind);
+        lua_setfield(L, -2, "id");
+        lua_pushinteger(L, mob.seen.x);
+        lua_setfield(L, -2, "x");
+        lua_pushinteger(L, mob.seen.y);
+        lua_setfield(L, -2, "y");
+        if (mob.seen.face.has_value())
+        {
+            lua_pushinteger(L, mob.seen.face.value());
+            lua_setfield(L, -2, "face");
+        }
+        lua_pushinteger(L, mob.seen.hp);
+        lua_setfield(L, -2, "hp");
+        lua_pushinteger(L, mob.seen.max_hp);
+        lua_setfield(L, -2, "max_hp");
+        if (mob.seen.model != nullptr)
+            push_mob(L, *mob.seen.model);
+        lua_pushinteger(L, mob.seen.hp);
+        lua_setfield(L, -2, "hp");
+        lua_pushinteger(L, mob.acted);
+        lua_setfield(L, -2, "acted");
+        lua_pushinteger(L, mob.period);
+        lua_setfield(L, -2, "period");
+
+        lua_createtable(L, 0, static_cast<int>(mob.seen.effects.size()));
+        for (auto& [effect, at] : mob.seen.effects)
+        {
+            lua_pushinteger(L, at);
+            lua_rawseti(L, -2, effect);
+        }
+        lua_setfield(L, -2, "effects");
+
+        lua_createtable(L, 0, static_cast<int>(mob.hexes.size()));
+        for (auto& [spell, hex] : mob.hexes)
+        {
+            lua_pushlstring(L, spell.data(), spell.size());
+            lua_createtable(L, 0, 2);
+            lua_pushboolean(L, hex.laid);
+            lua_setfield(L, -2, "laid");
+            lua_pushinteger(L, hex.laid ? hex.ends : hex.at);
+            lua_setfield(L, -2, hex.laid ? "ends" : "at");
+            lua_settable(L, -3);
+        }
+        lua_setfield(L, -2, "hexes");
+
+        lua_createtable(L, 0, static_cast<int>(mob.dealt.size()));
+        for (auto& [by, amount] : mob.dealt)
+        {
+            lua_pushinteger(L, amount);
+            lua_rawseti(L, -2, by);
+        }
+        lua_setfield(L, -2, "dealt");
+        lua_rawseti(L, -2, mob.seen.oid);
+    }
+
+    lua_createtable(L, 0, static_cast<int>(found.unseen.size()));
+    for (auto oid : found.unseen)
+    {
+        lua_pushboolean(L, true);
+        lua_rawseti(L, -2, oid);
+    }
+    return 2;
+}
+
+int builtin::brain::builtin_hoard(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot == nullptr || lua_istable(L, 6) == 0)
+        return 0;
+
+    auto crew = std::vector<std::string>{};
+    for (auto i = lua_Integer{1}; lua_rawgeti(L, 3, i) == LUA_TSTRING; i++)
+    {
+        auto size = size_t{0};
+        auto text = lua_tolstring(L, -1, &size);
+        crew.emplace_back(text, size);
+        lua_pop(L, 1);
+    }
+    lua_pop(L, 1);
+
+    auto number = [L](int index, const char* field) {
+        lua_getfield(L, index, field);
+        auto value = lua_tointeger(L, -1);
+        lua_pop(L, 1);
+        return value;
+    };
+
+    auto seen = fb::bot::crew::hoard::watch{};
+    lua_getfield(L, 6, "name");
+    auto size = size_t{0};
+    auto text = lua_tolstring(L, -1, &size);
+    if (text != nullptr)
+        seen.name.assign(text, size);
+    lua_pop(L, 1);
+    seen.x       = static_cast<uint16_t>(number(6, "x"));
+    seen.y       = static_cast<uint16_t>(number(6, "y"));
+    seen.reach_x = static_cast<uint16_t>(number(6, "reach_x"));
+    seen.reach_y = static_cast<uint16_t>(number(6, "reach_y"));
+
+    lua_getfield(L, 6, "found");
+    for (auto i = lua_Integer{1}; lua_rawgeti(L, -1, i) == LUA_TTABLE; i++)
+    {
+        auto  entry  = lua_gettop(L);
+        auto& report = seen.found.emplace_back();
+        report.oid   = static_cast<uint32_t>(number(entry, "oid"));
+        report.x     = static_cast<uint16_t>(number(entry, "x"));
+        report.y     = static_cast<uint16_t>(number(entry, "y"));
+        report.price = static_cast<int64_t>(number(entry, "price"));
+        lua_getfield(L, entry, "oids");
+        for (auto n = lua_Integer{1}; lua_rawgeti(L, -1, n) == LUA_TNUMBER; n++)
+        {
+            report.oids.push_back(static_cast<uint32_t>(lua_tointeger(L, -1)));
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 3);
+    }
+    lua_pop(L, 2);
+
+    lua_getfield(L, 6, "tiles");
+    for (auto i = lua_Integer{1}; lua_rawgeti(L, -1, i) == LUA_TTABLE; i++)
+    {
+        auto entry = lua_gettop(L);
+        seen.tiles.push_back(fb::bot::crew::hoard::tile(static_cast<uint16_t>(number(entry, "x")), static_cast<uint16_t>(number(entry, "y"))));
+        lua_pop(L, 1);
+    }
+    lua_pop(L, 2);
+
+    auto piles = fb::bot::crew::hoard::attend(bot->id, std::move(crew), bot->map(), static_cast<int64_t>(lua_tointeger(L, 4)), static_cast<int64_t>(lua_tointeger(L, 5)), seen);
+    lua_createtable(L, static_cast<int>(piles.size()), 0);
+    auto at = lua_Integer{0};
+    for (auto& pile : piles)
+    {
+        lua_createtable(L, 0, 8);
+        lua_pushinteger(L, pile.oid);
+        lua_setfield(L, -2, "oid");
+        lua_pushinteger(L, pile.x);
+        lua_setfield(L, -2, "x");
+        lua_pushinteger(L, pile.y);
+        lua_setfield(L, -2, "y");
+        lua_pushinteger(L, pile.price);
+        lua_setfield(L, -2, "price");
+        lua_pushinteger(L, pile.since);
+        lua_setfield(L, -2, "since");
+        lua_createtable(L, static_cast<int>(pile.oids.size()), 0);
+        auto n = lua_Integer{0};
+        for (auto oid : pile.oids)
+        {
+            lua_pushinteger(L, oid);
+            lua_rawseti(L, -2, ++n);
+        }
+        lua_setfield(L, -2, "oids");
+        lua_rawseti(L, -2, ++at);
+    }
+    return 1;
+}
+
+int builtin::brain::builtin_picked(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot == nullptr)
+        return 0;
+
+    fb::bot::crew::hoard::picked(bot->id, static_cast<uint32_t>(lua_tointeger(L, 3)));
+    return 0;
+}
+
+int builtin::brain::builtin_casting(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot == nullptr || lua_isstring(L, 4) == 0)
+        return 0;
+
+    auto size = size_t{0};
+    auto text = lua_tolstring(L, 4, &size);
+    fb::bot::crew::herd::casting(bot->id, static_cast<uint32_t>(lua_tointeger(L, 3)), std::string(text, size), static_cast<int64_t>(lua_tointeger(L, 5)));
+    return 0;
+}
+
+int builtin::brain::builtin_laid(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot == nullptr || lua_isstring(L, 4) == 0)
+        return 0;
+
+    auto size = size_t{0};
+    auto text = lua_tolstring(L, 4, &size);
+    fb::bot::crew::herd::laid(bot->id, static_cast<uint32_t>(lua_tointeger(L, 3)), std::string(text, size), static_cast<int64_t>(lua_tointeger(L, 5)));
+    return 0;
+}
+
+static std::unordered_map<uint32_t, int64_t> amounts(lua_State* L, int index)
+{
+    auto result = std::unordered_map<uint32_t, int64_t>{};
+    if (lua_istable(L, index) == false)
+        return result;
+
+    lua_pushnil(L);
+    while (lua_next(L, index) != 0)
+    {
+        if (lua_isinteger(L, -2) && lua_isnumber(L, -1))
+            result.insert_or_assign(static_cast<uint32_t>(lua_tointeger(L, -2)), static_cast<int64_t>(lua_tonumber(L, -1)));
+        lua_pop(L, 1);
+    }
+    return result;
+}
+
+int builtin::brain::builtin_dealt(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot != nullptr)
+        fb::bot::crew::herd::dealt(bot->id, bot->oid(), amounts(L, 3));
+    return 0;
+}
+
 int builtin::brain::builtin_prey(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -2146,10 +2457,7 @@ void builtin::brain::push_mob(lua_State* L, const fb::model::mob& model)
     lua->pushstring(fb::model::enum_value::enum_tostring(model.size));
     lua->settable(-3);
     lua->pushstring("defense");
-    lua->pushinteger(model.defensive_physical);
-    lua->settable(-3);
-    lua->pushstring("ward");
-    lua->pushinteger(model.defensive_magical);
+    lua->pushinteger(model.defense);
     lua->settable(-3);
     lua->pushstring("resists");
     lua->new_table();

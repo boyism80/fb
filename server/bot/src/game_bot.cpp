@@ -1,6 +1,8 @@
 #include <fb/bot/game_bot.h>
 
 #include <fb/bot/brain/brain.h>
+#include <fb/bot/crew/herd.h>
+#include <fb/bot/crew/hoard.h>
 #include <fb/bot/load/game_controller.h>
 #include <fb/encoding.h>
 
@@ -60,7 +62,10 @@ game_bot::game_bot(bot_controller<game_bot>& bot_controller, uint32_t id, const 
 }
 
 game_bot::~game_bot()
-{ }
+{
+    fb::bot::crew::herd::leave(this->id);
+    fb::bot::crew::hoard::leave(this->id);
+}
 
 // Game state accessor implementations
 uint32_t game_bot::oid() const
@@ -1937,7 +1942,7 @@ std::string game_bot::simple_item::get_equipment_info(const game_bot_controller&
             sstream << "　　　  　 　L:　" << std::to_string(weapon_model.damage_large.min) << 'm' << std::to_string(weapon_model.damage_large.max) << std::endl;
         }
 
-        sstream << "무장:   " << std::to_string(model.defensive_physical) << " Hit:  " << std::to_string(model.hit) << " Dam:  " << std::to_string(model.damage);
+        sstream << "무장:   " << std::to_string(model.defense) << " Hit:  " << std::to_string(model.hit) << " Dam:  " << std::to_string(model.damage);
 
         if (model.base_hp)
             sstream << std::left << std::setw(14) << std::endl

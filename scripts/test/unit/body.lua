@@ -8,7 +8,7 @@ local function member(spells, buffs, extra)
     for slot, name in ipairs(spells or {}) do
         learned[slot] = { name = name, slot = slot }
     end
-    local self = { max_hp = 1000, max_mp = 500, phydef = 50, hit = 0, dam = 0, int = 7, class = "WARRIOR", level = 10, ghost = false }
+    local self = { max_hp = 1000, max_mp = 500, defense = 50, hit = 0, dam = 0, int = 7, class = "WARRIOR", level = 10, ghost = false }
     for key, value in pairs(extra or {}) do
         self[key] = value
     end
@@ -22,7 +22,7 @@ return {
         bench.equal(wards["무장"], true, "defence ward")
         bench.equal(wards["보호"], true, "damage ward")
         bench.equal(body.defence(warrior, wards), 40, "ward not on yet")
-        bench.equal(body.defence(member({}, { "무장" }, { phydef = 40 }), wards), 40, "ward already on")
+        bench.equal(body.defence(member({}, { "무장" }, { defense = 40 }), wards), 40, "ward already on")
         bench.equal(body.defence(warrior, {}), 50, "no ward in the crew")
         bench.equal(next(body.wards({ warrior, member({ "무장" }, nil, { ghost = true }) })), nil, "a ghost keeps nothing up")
     end },

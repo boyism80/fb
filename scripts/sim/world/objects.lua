@@ -425,8 +425,8 @@ local function buffed(object, field, stat, value)
     return inner.buffed[field] or 0
 end
 
-function Life:buff_phydef(value)
-    return buffed(self, "phydef", "phydef", value)
+function Life:buff_defense(value)
+    return buffed(self, "defense", "defense", value)
 end
 
 function Life:buff_hit(value)
