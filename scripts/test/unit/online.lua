@@ -466,6 +466,23 @@ return {
         bench.equal(maps.mend, nil, "map")
         online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
     end },
+    { "a member that remembers another floor walks to the door its leader names", function()
+        local online, brain, member, kept, _, seats = storied(nil, { 1494, 7, 9 })
+        local mend                                  = member("mend")
+        kept.mend                                   = { leg = { name = "ground", map = 9, left = {} } }
+        local roster                                = brain.roster
+        function brain:roster(who)
+            local found = roster(self, who)
+            for _, entry in ipairs(found) do
+                entry.profile.onward = 7
+            end
+            return found
+        end
+        assert(online.ready(brain, mend) == true, "not ready")
+        online.run(brain, mend)
+        assert(seats.mend.x < 7, "stood still")
+        online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
+    end },
     { "a striker that stands on another floor waiting for the crew is still part of it", function()
         local online, brain, member, _, maps = storied({ "lead" }, nil, { lead = true })
         local mend                           = member("mend")

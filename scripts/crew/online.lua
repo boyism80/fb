@@ -556,6 +556,8 @@ local function muster(brain, bot, crew, me, seen, map, now)
             crew.members[entry.name].boxed     = profile.boxed == true
             if entry.name == crew.chief then
                 crew.ordered = profile.go == true
+                local hop    = profile.onward ~= nil and crew.route ~= nil and crew.route(profile.onward) or nil
+                crew.onward  = hop ~= nil and { map = hop, target = profile.onward } or crew.onward
             end
             for oid, record in pairs(crew.dealt) do
                 record[entry.name] = nil
@@ -939,6 +941,7 @@ local function announce(brain, bot, crew, me, seen, now)
         herding = crew.blaster == me.name and crew.blast ~= nil,
         urge = crew.lead == me.name and crew.urge == true,
         go = crew.go == true,
+        onward = crew.onward ~= nil and crew.onward.target or nil,
         leaving = parting(crew, me.name, now)
     })
 end
@@ -1296,6 +1299,7 @@ local function publish(brain, bot, crew, me, seen, now)
     last.want                  = me.want
     last.urge                  = crew.lead == me.name and crew.urge == true
     last.go                    = crew.go == true
+    last.onward                = crew.onward ~= nil and crew.onward.target or nil
     last.looted                = me.looted
     last.firing                = crew.blaster == me.name and crew.blast ~= nil and crew.blast.fire == true
     last.herding               = crew.blaster == me.name and crew.blast ~= nil
