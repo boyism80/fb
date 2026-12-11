@@ -600,10 +600,12 @@ local function muster(brain, bot, crew, me, seen, map, now)
             (profile.self.ghost == true or (type(profile.corpse) == "table" and profile.corpse.map == map)) then
             changed = changed or crew.members[entry.name] == nil
             mate(crew, entry, now, map)
-            crew.members[entry.name].claim = nil
-            crew.members[entry.name].dead  = true
-            crew.members[entry.name].away  = true
-            present[entry.name]            = true
+            local lying                        = profile.self.ghost == true and entry.map ~= map and inside[entry.map] == true
+            crew.members[entry.name].claim     = nil
+            crew.members[entry.name].dead      = true
+            crew.members[entry.name].away      = lying == false or nil
+            crew.members[entry.name].elsewhere = lying and entry.map or nil
+            present[entry.name]                = true
         end
     end
     for _, listed_name in ipairs(listed) do

@@ -752,7 +752,7 @@ end
 local function raising(crew, me, order)
     local raise = order.raise
     local body  = crew.members[crew.raises[me.name]]
-    if raise == nil or body == nil or me.mp < raise.mp or (body.raising or 0) > crew.now or
+    if raise == nil or body == nil or body.elsewhere ~= nil or me.mp < raise.mp or (body.raising or 0) > crew.now or
         field.sees(crew.field, me.x, me.y, body.x, body.y) == false or M.doomed(crew, body, M.mending(me, order)) then
         return nil
     end

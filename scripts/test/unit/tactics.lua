@@ -286,4 +286,17 @@ return {
         mend.told = { why = "lap", at = crew.now - 2000 }
         bench.equal(tactics.agreed(crew, lead), false, "old post")
     end },
+    { "a lead lying dead on another floor still has a raiser, so no member retreats", function()
+        local crew, lead, mend = trio()
+        mend.spells["부활"] = true
+        bench.ready(crew)
+        lead.dead, lead.elsewhere = true, 245
+        bench.ready(crew)
+        bench.equal(crew.rising.lead, "mend", "the healer is its raiser")
+        bench.equal(crew.orders.mend.retreat, false, "no retreat")
+        bench.equal(hands.run(crew, mend, crew.orders.mend) == nil or hands.run(crew, mend, crew.orders.mend).spell ~= "부활", true, "no cast at a body it is not beside")
+        lead.elsewhere, lead.away = nil, true
+        bench.ready(crew)
+        bench.equal(crew.orders.mend.retreat, true, "a lead gone from the hunt is given up")
+    end },
 }
