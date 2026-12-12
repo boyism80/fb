@@ -277,7 +277,7 @@ local MARKED = {}
 for name, spell in pairs(magic.spells) do
     if spell.mark ~= nil then
         MARKED[name] = spell.mark.buff
-    elseif spell.paralysis == true then
+    elseif spell.paralysis == true or spell.dot ~= nil then
         MARKED[name] = name
     end
 end

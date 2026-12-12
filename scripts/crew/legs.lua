@@ -871,7 +871,7 @@ function M.engage(crew, me, order)
         fine            = (M.holds(crew, danger.spared(crew, me.name, quarry), me, me.x, me.y, now + crew.margin))
         crew.taken[key] = kept
     end
-    local backed = order.bereft ~= true and #(crew.menders or {}) > 0
+    local backed = order.bereft ~= true and tactics.backed(crew, me.name)
     local sound  = now + (backed and tactics.mended(crew, me, order) or 0)
     if sound > now and danger.at(view, me.x, me.y) < sound then
         local width          = crew.field.width
@@ -951,7 +951,7 @@ function M.engage(crew, me, order)
     end
     local room, rooms = nil, {}
     local sides       = {}
-    if fine == false and order.bereft ~= true and #(crew.menders or {}) > 0 then
+    if fine == false and order.bereft ~= true and tactics.backed(crew, me.name) then
         room       = reach(crew, view, me.x, me.y, now)
         local open = false
         for step = 1, #field.DX do
@@ -1181,10 +1181,11 @@ end
 local function closer(crew, me, lead, safe)
     local map         = crew.field
     local steps       = heeled(crew, me, lead)
+    local bound       = 1 - crew.bents[me.name].free
     local best, least = nil, steps[me.y * map.width + me.x] or huge
     for direction = 1, 4 do
         local tx, ty, key = walk(map, me.x, me.y, direction)
-        if tx ~= nil and crew.taken[key] == nil and (steps[key] or huge) < least and abs(lead.x - tx) + abs(lead.y - ty) > 1 and
+        if tx ~= nil and crew.taken[key] == nil and steps[key] ~= nil and (least - steps[key]) * bound > 0 and abs(lead.x - tx) + abs(lead.y - ty) > 1 and
             plugs(crew, tx, ty) == false and (safe == nil or safe(tx, ty)) then
             best, least = direction, steps[key]
         end
@@ -1256,6 +1257,7 @@ function M.follow(crew, me, order)
     end
     local range            = math.max(reach.x, reach.y)
     local steps            = mate and heeled(crew, me, lead) or nil
+    local bound            = 1 - crew.bents[me.name].free
     local direction, blows = M.plan(crew, view, me, function(x, y, worth)
         if alone then
             return 0
@@ -1277,7 +1279,7 @@ function M.follow(crew, me, order)
         if edge < 0 or (aura and (dx > reach.x or dy > reach.y or field.sees(map, x, y, lead.x, lead.y) == false)) then
             return -crew.brave * (2 + (far / range) ^ 2) * worth
         end
-        return -(math.min(far, range) / (range + 1) + crew.brave * (1 - (math.min(edge, combat.adjacent) / combat.adjacent) ^ 2)) * worth
+        return -(math.min(far, range) / (range + 1) + crew.brave * bound * (1 - (math.min(edge, combat.adjacent) / combat.adjacent) ^ 2)) * worth
     end, order.exposed, order)
     me.cornered            = (blows or 0) > 0 and danger.threat(view, me.x, me.y, 2) or nil
     if direction == nil then

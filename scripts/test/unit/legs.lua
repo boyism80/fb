@@ -147,6 +147,15 @@ return {
         bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "no closer than one tile apart")
         bench.equal(legs.run(crew, more, crew.orders.more), 3, "the one behind follows")
     end },
+    { "a member as free as the lead does not step closer to it, one bound to it does", function()
+        local crew = bench.crew(21, 21)
+        bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend = bench.join(crew, "mend", "poet4", 10, 7)
+        bench.ready(crew)
+        bench.equal(legs.run(crew, mend, crew.orders.mend), 3, "bound: a step toward the lead")
+        crew.bents.mend.free = 1
+        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "free: it stays where it is")
+    end },
     { "no mobs: a healer walled off on the lead's side walks around the wall", function()
         local crew = bench.crew(21, 21, { { 6, 5 }, { 6, 6 }, { 5, 7 }, { 6, 7 } })
         bench.join(crew, "lead", "warrior4", 14, 10)
@@ -1558,6 +1567,25 @@ return {
         bench.equal(me.perch, nil, "mobs that can strike at once are not stood between")
         crew, me = scene({ damage = 67000 })
         bench.equal(me.perch, nil, "mobs whose blows it cannot take if they wake are not stood between")
+    end },
+    { "a caster takes the tile between two held mobs with its big bolt ready and with hp for one of their blows, not with less", function()
+        local function scene(hp)
+            local crew = bench.crew()
+            bench.join(crew, "a", "mage99", 8, 10)
+            local me   = bench.join(crew, "b", "mage99", 10, 10)
+            local held = { hp = 20000, max_hp = 20000, damage = 300, period = 1000, acted = crew.now, marks = { ["마비"] = crew.now + 20000 } }
+            bench.mob(crew, 1, 13, 9, held)
+            bench.mob(crew, 2, 13, 11, held)
+            bench.ready(crew)
+            if hp ~= nil then
+                me.hp = crew.orders.b.blow * combat.critical.factor * hp // 1
+                bench.ready(crew)
+            end
+            return me
+        end
+        bench.equal(scene().perch ~= nil, true, "a bolt that comes back once in a while does not outweigh the needle on two")
+        bench.equal(scene(1.5).perch ~= nil, true, "hp for one blow but not for two is enough beside mobs that cannot strike")
+        bench.equal(scene(0.9).perch, nil, "hp short of one blow is not")
     end },
     { "a caster on its tile stays while the mobs beside it cannot strike and leaves before they can", function()
         local crew = bench.crew()

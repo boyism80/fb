@@ -105,11 +105,43 @@ return {
         bench.ready(crew)
         bench.equal(crew.lead, "lead", "lead")
         bench.equal(#crew.menders, 2, "menders")
-        bench.equal(crew.orders.lead.tends, false, "lead hands")
+        bench.equal(crew.orders.lead.legs, "engage", "lead legs")
         bench.equal(crew.orders.mend.legs, "follow", "healer legs")
         bench.equal(crew.orders.mend.steady.spell, "봉황의기원", "steady heal")
         bench.equal(crew.orders.mend.burst.spell, "백호의희원", "big heal")
         bench.equal(crew.orders.mend.guard.spell, "금강불체", "guard")
+    end },
+    { "a member keeps its strike and its heals whether it leads or not", function()
+        local crew = bench.crew()
+        bench.join(crew, "first", "knight", 10, 10)
+        bench.join(crew, "second", "knight", 10, 13)
+        bench.join(crew, "mend", "poet4", 12, 13)
+        bench.ready(crew)
+        local name = crew.lead == "first" and "second" or "first"
+        local both = crew.orders[name]
+        bench.equal(both.strike ~= nil and both.steady ~= nil, true, "the member off the lead keeps both")
+        local listed = false
+        for _, mender in ipairs(crew.menders) do
+            listed = listed or mender == name
+        end
+        bench.equal(listed, true, "a member with a heal is a mender")
+        bench.equal(#both.wards, 3, "it wards the whole crew")
+        bench.equal(crew.orders.mend.guard ~= nil, true, "the plain healer is unchanged")
+    end },
+    { "a member off the lead with a strike and a heal closes in only while its harm beats the heals its blows take from the lead", function()
+        local legs = {}
+        for _, damage in ipairs({ 10, 100000000 }) do
+            local crew = bench.crew()
+            bench.join(crew, "first", "knight", 10, 10)
+            bench.join(crew, "second", "knight", 10, 13)
+            bench.join(crew, "mend", "poet4", 12, 13)
+            bench.mob(crew, 1, 10, 9, { damage = damage, period = 1000 })
+            bench.ready(crew)
+            tactics.review(crew)
+            legs[#legs + 1] = crew.orders[crew.lead == "first" and "second" or "first"].legs
+        end
+        bench.equal(legs[1], "engage", "blows the spare heals cover")
+        bench.equal(legs[2], "follow", "blows that would take the lead's heals")
     end },
     { "of an old strike and the one that replaces it the new one is used", function()
         local crew, lead = trio()
