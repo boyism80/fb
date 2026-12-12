@@ -1180,7 +1180,7 @@ function M.conjure(crew, me, order, spare)
             ripe = crowd * (usual.count + 1) >= usual.sum + crowd
         end
         local value = ripe and (cast and (top or 0) or (top or 0) / option.cost) or 0
-        if value > at then
+        if value > at or (value == at and best ~= nil and best.shape == "cross" and nuke.shape ~= "cross") then
             best, aim, at = nuke, mark, value
         end
     end

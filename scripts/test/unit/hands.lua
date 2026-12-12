@@ -2449,4 +2449,29 @@ return {
         act        = hands.run(crew, lead, crew.orders.lead)
         bench.equal(act.oid, 2, "with nobody boxed the weakest as before")
     end },
+    { "the cross spell is cast between two mobs and never on one alone", function()
+        local function scene(second, hp)
+            local crew = bench.crew()
+            bench.join(crew, "a", "mage99", 8, 10)
+            local me = bench.join(crew, "b", "mage99", 13, 10)
+            bench.mob(crew, 1, 13, 9, { hp = hp, max_hp = 20000, damage = 300, period = 1000, acted = crew.now, marks = { ["마비"] = crew.now + 20000 } })
+            if second then
+                bench.mob(crew, 2, 13, 11, { hp = hp, max_hp = 20000, damage = 300, period = 1000, acted = crew.now, marks = { ["마비"] = crew.now + 20000 } })
+            end
+            bench.ready(crew)
+            me.ready["헬파이어"] = crew.now + 60000
+            for _, name in ipairs({ "마비", "저주", "중독", "보호", "무장" }) do
+                me.spells[name] = nil
+            end
+            crew.assigned = nil
+            bench.ready(crew)
+            return hands.run(crew, me, crew.orders.b)
+        end
+        local act = scene(true, 20000)
+        bench.equal(act ~= nil and act.spell, "극진화열참주'첨", "two mobs beside it")
+        act = scene(false, 20000)
+        bench.equal(act ~= nil and act.spell, "극진화열참주", "one mob: the single spell")
+        act = scene(false, 1000)
+        bench.equal(act ~= nil and act.spell ~= "극진화열참주'첨", true, "one weak mob that either spell kills: never the cross spell")
+    end },
 }

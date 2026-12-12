@@ -1493,4 +1493,56 @@ return {
         step       = legs.run(crew, lead, crew.orders.lead)
         bench.equal(step, 4, "a mob that will not die in time: deeper into the corridor as before")
     end },
+    { "a caster walks to the tile between two mobs that cannot strike for a while, and to no tile beside one mob or beside mobs that can", function()
+        local function scene(change, second)
+            local crew = bench.crew()
+            bench.join(crew, "a", "mage99", 8, 10)
+            local me   = bench.join(crew, "b", "mage99", 10, 10)
+            local held = { hp = 20000, max_hp = 20000, damage = 300, period = 1000, acted = crew.now, marks = { ["마비"] = crew.now + 20000 } }
+            for key, value in pairs(change or {}) do
+                held[key] = value
+            end
+            bench.mob(crew, 1, 13, 9, held)
+            if second ~= false then
+                bench.mob(crew, 2, 13, 11, held)
+            end
+            bench.ready(crew)
+            me.ready["헬파이어"] = crew.now + 60000
+            bench.ready(crew)
+            return crew, me
+        end
+        local crew, me = scene()
+        bench.equal(me.perch ~= nil and me.perch.x == 13 and me.perch.y == 10, true, "the tile that touches both")
+        bench.equal(crew.orders.b.modes[1], "perch", "the walk there comes first")
+        bench.equal((legs.run(crew, me, crew.orders.b)), 2, "a step toward it")
+        local kept = me.perch
+        me.x       = 11
+        bench.ready(crew)
+        bench.equal(me.perch, kept, "the tile is kept on the way")
+        crew, me = scene(nil, false)
+        bench.equal(me.perch, nil, "one mob is no reason to stand beside it")
+        crew, me = scene({ marks = {} })
+        bench.equal(me.perch, nil, "mobs that can strike at once are not stood between")
+        crew, me = scene({ damage = 67000 })
+        bench.equal(me.perch, nil, "mobs whose blows it cannot take if they wake are not stood between")
+    end },
+    { "a caster on its tile stays while the mobs beside it cannot strike and leaves before they can", function()
+        local crew = bench.crew()
+        bench.join(crew, "a", "mage99", 8, 10)
+        local me   = bench.join(crew, "b", "mage99", 13, 10)
+        local held = { hp = 20000, max_hp = 20000, damage = 300, period = 1000, acted = crew.now, marks = { ["마비"] = crew.now + 20000 } }
+        local one  = bench.mob(crew, 1, 13, 9, held)
+        local two  = bench.mob(crew, 2, 13, 11, { hp = 20000, max_hp = 20000, damage = 300, period = 1000, acted = crew.now, marks = { ["마비"] = crew.now + 20000 } })
+        bench.ready(crew)
+        me.ready["헬파이어"] = crew.now + 60000
+        bench.ready(crew)
+        local step, wake = legs.run(crew, me, crew.orders.b)
+        bench.equal(step, nil, "it stands")
+        bench.equal(wake > crew.now + 10000, true, "until the mobs are about to wake")
+        one.marks["마비"], two.marks["마비"] = crew.now + 100, crew.now + 100
+        one.acted, two.acted = crew.now - 1000, crew.now - 1000
+        bench.ready(crew)
+        bench.equal(me.perch, nil, "the tile is given up as they wake")
+        bench.equal((legs.run(crew, me, crew.orders.b)) ~= nil, true, "and it steps away")
+    end },
 }

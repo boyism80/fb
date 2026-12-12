@@ -1562,6 +1562,94 @@ function M.pocket(crew)
     crew.pocket = inside
 end
 
+function M.perch(crew, member, order)
+    local kept   = member.perch
+    member.perch = nil
+    if order.legs == "engage" or order.assault ~= true or order.nukes == nil or next(crew.mobs) == nil or (member.held or 0) > crew.now then
+        return nil
+    end
+    local needle, bolt = nil, nil
+    for _, nuke in ipairs(order.nukes) do
+        local cost = M.amount(nuke.mp, member)
+        if cost > 0 and member.mp >= cost and (member.ready[nuke.spell] or 0) <= crew.now then
+            local damage = M.amount(nuke.damage, member)
+            if nuke.shape == "cross" and (needle == nil or damage > needle.damage) then
+                needle = { spell = nuke.spell, damage = damage }
+            elseif nuke.shape == "one" and (bolt == nil or damage > bolt.damage) then
+                bolt = { spell = nuke.spell, damage = damage }
+            end
+        end
+    end
+    if needle == nil then
+        return nil
+    end
+    local map, width = crew.field, crew.field.width
+    local lead       = crew.lead ~= nil and crew.members[crew.lead] or nil
+    local blow       = (order.blow or 0) * combat.critical.factor
+    local margin     = danger.margin(crew, member)
+    local span       = crew.pace * crew.horizon
+    local view, from = nil, nil
+    local weigh      = function(x, y)
+        local key    = y * width + x
+        local holder = crew.taken[key]
+        if map.open[key] ~= true or (holder ~= nil and holder ~= member) then
+            return nil
+        end
+        if lead ~= nil and lead ~= member and state.present(lead) and (abs(lead.x - x) > combat.sight.x or abs(lead.y - y) > combat.sight.y) then
+            return nil
+        end
+        local hits, rival, count, wake = 0, 0, 0, math.huge
+        for direction = 1, #field.DX do
+            local mob = crew.taken[(y + field.DY[direction]) * width + x + field.DX[direction]]
+            if mob ~= nil and crew.mobs[mob.oid] == mob and abs(mob.x - x) + abs(mob.y - y) == 1 then
+                count = count + 1
+                wake  = math.min(wake, math.max(mob.acted + mob.period, crew.now, mob.still or 0))
+                if M.hunted(crew, mob) then
+                    hits  = hits + math.min(M.harm(crew, mob, needle.damage, needle.spell), mob.hp)
+                    rival = math.max(rival, bolt ~= nil and math.min(M.harm(crew, mob, bolt.damage, bolt.spell), mob.hp) or 0)
+                end
+            end
+        end
+        if hits <= rival or count * blow >= member.hp then
+            return nil
+        end
+        from        = from or field.flow(map, member.x, member.y, combat.sight.x + combat.sight.y)
+        local steps = from[key]
+        if steps == nil then
+            return nil
+        end
+        local arrive      = crew.now + steps * crew.pace
+        view              = view or danger.view(crew, member.name)
+        local fine, limit = danger.holds(crew, view, member, x, y, arrive + crew.beat)
+        limit             = math.min(limit or math.huge, wake - margin, arrive + span)
+        if fine ~= true or limit < arrive + crew.beat then
+            return nil
+        end
+        return (hits - rival) * math.floor((limit - arrive) / crew.beat), steps
+    end
+    if kept ~= nil and weigh(kept.x, kept.y) ~= nil then
+        member.perch = kept
+        return kept
+    end
+    local best, most, least = nil, 0, nil
+    local seen              = {}
+    for _, mob in pairs(crew.mobs) do
+        for direction = 1, #field.DX do
+            local x, y = mob.x + field.DX[direction], mob.y + field.DY[direction]
+            local key  = y * width + x
+            if seen[key] == nil and M.hunted(crew, mob) and x >= 0 and y >= 0 and x < width and y < map.height then
+                seen[key]         = true
+                local gain, steps = weigh(x, y)
+                if gain ~= nil and (gain > most or (gain == most and (steps < least or (steps == least and key < best.key)))) then
+                    best, most, least = { x = x, y = y, key = key }, gain, steps
+                end
+            end
+        end
+    end
+    member.perch = best
+    return best
+end
+
 function M.frees(crew, me, mob)
     for name, member in pairs(crew.members) do
         if name ~= me.name and state.present(member) and (member.held or 0) <= crew.now and field.beside(mob, member) and M.tied(crew, member) then
@@ -2724,6 +2812,10 @@ function M.orders(crew)
         else
             member.task = nil
         end
+        local perch = state.present(member) and (crew.self == nil or crew.self == name) and M.perch(crew, member, order) or nil
+        if perch == nil then
+            member.perch = nil
+        end
         order.grab = nil
         if state.present(member) and order.seize ~= nil then
             order.grab = loot.beside(crew, member, order.pile)
@@ -2740,6 +2832,9 @@ function M.orders(crew)
         if crew.advance == true then
             order.modes[#order.modes + 1] = "advance"
         else
+            if perch ~= nil then
+                order.modes[#order.modes + 1] = "perch"
+            end
             order.modes[#order.modes + 1] = order.legs
         end
         order.kind = member.dead == true and "rise" or order.modes[1]

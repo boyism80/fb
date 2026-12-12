@@ -519,6 +519,53 @@ function M.gather(crew, me, order)
     return best, crew.now + crew.pace
 end
 
+function M.perch(crew, me)
+    local perch = me.perch
+    if perch == nil then
+        return nil, nil
+    end
+    local now, map = crew.now, crew.field
+    local view     = danger.view(crew, me.name)
+    if perch.x == me.x and perch.y == me.y then
+        local fine, limit = M.holds(crew, view, me, me.x, me.y, now + crew.margin)
+        local margin      = danger.margin(crew, me)
+        for _, mob in pairs(crew.mobs) do
+            if field.beside(mob, me) then
+                limit = math.min(limit, math.max(mob.acted + mob.period, now, mob.still or 0) - margin)
+            end
+        end
+        if fine and limit > now then
+            return nil, limit
+        end
+        me.perch = nil
+        return nil, nil
+    end
+    local trail = me.roost
+    if trail == nil or trail.key ~= perch.key then
+        trail    = { key = perch.key, steps = field.flow(map, perch.x, perch.y, combat.sight.x + combat.sight.y + 1) }
+        me.roost = trail
+    end
+    local best, least = nil, trail.steps[me.y * map.width + me.x]
+    if least == nil then
+        me.perch = nil
+        return nil, nil
+    end
+    for direction = 1, 4 do
+        local tx, ty, key = walk(map, me.x, me.y, direction)
+        if tx ~= nil and crew.taken[key] == nil and (trail.steps[key] or huge) < least and M.holds(crew, view, me, tx, ty, now + crew.pace) then
+            best, least = direction, trail.steps[key]
+        end
+    end
+    if best ~= nil then
+        return best, now + crew.pace
+    end
+    if beside(crew, me.x, me.y) == nil and M.holds(crew, view, me, me.x, me.y, now + crew.margin) then
+        return nil, now + crew.pace
+    end
+    me.perch = nil
+    return nil, nil
+end
+
 function M.retreat(crew, me, order)
     local way = field.leave(crew.field)
     if way == nil then
@@ -1290,7 +1337,7 @@ function M.run(crew, me, order)
     for _, mode in ipairs(order.modes) do
         view       = M.view(crew, me, shared, mode ~= "follow")
         crew.taken = view
-        if mode == "retreat" or mode == "gather" then
+        if mode == "retreat" or mode == "gather" or mode == "perch" then
             direction, wake = M[mode](crew, me, order)
             if wake ~= nil then
                 break
