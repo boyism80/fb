@@ -20,9 +20,9 @@ return {
             return
         end
 
-        local sel, list_btn = me:list(me, "창고에 들어가시겠습니까?", {
-            "창고에 들어간다.",
-            "나중에...",
+        local sel, list_btn = me:list(me, text('SCRIPT_MAP_10953_B8277593'), {
+            text('SCRIPT_MAP_10953_2ED123E1'),
+            text('SCRIPT_MAP_10953_5C2AB4A7'),
         }, { prev = false })
 
         local map, x, y = warehouse_door(me, 31)
@@ -31,7 +31,7 @@ return {
         end
 
         if list_btn ~= DIALOG_RESULT.QUIT and sel == 1 and me:rmitem("동지창고열쇠", 1, ITEM_DELETE_TYPE.GIVE) then
-            me:message("동지창고열쇠 사용합니다.", MESSAGE_TYPE.STATE)
+            me:message(text('SCRIPT_MAP_10953_D5F4FBA6'), MESSAGE_TYPE.STATE)
             if me:map(map, x, y - 5) ~= true then
                 me:mkitem("동지창고열쇠", 1)
             end
@@ -46,9 +46,9 @@ return {
             return
         end
 
-        local sel, list_btn = me:list(nil, "창고에서 퇴장하시겠습니까?", {
-            "나가겠습니다.",
-            "나중에...",
+        local sel, list_btn = me:list(nil, text('SCRIPT_MAP_10953_524FE93F'), {
+            text('SCRIPT_MAP_10953_582C40B9'),
+            text('SCRIPT_MAP_10953_5C2AB4A7'),
         }, { prev = false })
 
         local map, x, y = warehouse_door(me, 28)

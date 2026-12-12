@@ -2,6 +2,6 @@
 
 return {
     on_mob_attack = function(me, you)
-        me:chat('나 유성지가 쉽게 당할것 같으냐!!?', CHAT_TYPE.NORMAL, true)
+        me:chat(text('SCRIPT_MOB_1129_C52BE901'), CHAT_TYPE.NORMAL, true)
     end
 }

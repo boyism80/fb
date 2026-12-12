@@ -56,7 +56,7 @@ local function handle_jingogyun_lt1(me, npc)
     if not run_dialogs(me, npc, c) then
         return
     end
-    me:dialog(npc, "(당신은 똑같은 얼굴들이 똑같은 목소리로 똑같은 이야기를 반복하는 모습을 지켜보다가 질려서 듣기를 멈추었다.)", { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_476_62F0F119'), { prev = false, next = false })
 end
 
 local function handle_jingogyun_1(me, npc, q_jingo)
@@ -67,22 +67,22 @@ local function handle_jingogyun_1(me, npc, q_jingo)
         }) then
         return true
     end
-    local sel, btn = me:list(npc, "인성초들이 맑은 눈으로 이쪽을 바라보며 묻는다. '넌 우리편이지?' ", {
-        "응, 난 화화의 친구야.",
-        "내가 왜 너희 편을 들어주냐... 난 나쁘다구.",
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_476_CB18AC3E'), {
+        text('SCRIPT_NPC_476_F41B59CB'),
+        text('SCRIPT_NPC_476_2246D75D'),
     }, { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
     if sel == 2 then
         run_dialogs(me, npc, {
-            "음, 아니래. 무늬만 우리편이래.",
-            "싫다. 정말 싫어.",
-            "화화는 친구 보는 눈이 너무 없는 것 같아. 그래, 친구 보는 눈이 없는거야.",
-            "맞아맞아, 돌순이 같은 친구를 사귀는게 좋을텐데.",
-            "그래그래, 돌순이가 좋지. 돌순이 같은 아이라면 찬성이야.",
-            "나도 찬성 찬성 찬성.",
-            "(어느사이 인성초들로부터 소외되어버렸다.)",
+            text('SCRIPT_NPC_476_89789D28'),
+            text('SCRIPT_NPC_476_DD6BA0AB'),
+            text('SCRIPT_NPC_476_CADC4018'),
+            text('SCRIPT_NPC_476_E2A92445'),
+            text('SCRIPT_NPC_476_9BC897D8'),
+            text('SCRIPT_NPC_476_FBF9855A'),
+            text('SCRIPT_NPC_476_B7390D98'),
         })
         return true
     end
@@ -96,39 +96,39 @@ local function handle_jingogyun_1(me, npc, q_jingo)
             return true
         end
     end
-    sel, btn = me:list(npc, "인성초들이 뚫어질듯 이쪽을 바라보며 묻는다. '도와줄꺼지?'", {
-        "잠깐만, 우리 숨 좀 돌리지 않을래?",
-        "물론이야. 내가 뭐든 도와줄께. 말만해.",
-        "지금은 좀 무리야. 나중에 꼭 도와줄게",
+    sel, btn = me:list(npc, text('SCRIPT_NPC_476_41D659C5'), {
+        text('SCRIPT_NPC_476_5F2434B1'),
+        text('SCRIPT_NPC_476_B982CFB6'),
+        text('SCRIPT_NPC_476_92B17558'),
     }, { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
     if sel == 1 then
         if not run_dialogs(me, npc, {
-                "잠깐? 잠깐이라고?",
-                "잠시만 이라는 뜻일거야.",
-                "그래, 그런뜻이지.",
-                "우리에게 할 말이 있는거야. 할 말이 있는거지.",
+                text('SCRIPT_NPC_476_E09535DB'),
+                text('SCRIPT_NPC_476_4531B3FE'),
+                text('SCRIPT_NPC_476_9C3E8640'),
+                text('SCRIPT_NPC_476_A7F526BB'),
             }) then
             return true
         end
-        local sub_sel, sub_btn = me:list(npc, "인성초들이 놀란 눈으로 이쪽을 올려다본다. '왜? 무슨일이야?'", {
-            "만나서 반가워, 소개 좀 들을 수 있을까?",
-            "너희들은 어째서 색이 다르지?",
-            "여기서 뭘 하고 있는거야?",
-            "후우, 그래서 무슨 이야기를 하고 있었지?",
+        local sub_sel, sub_btn = me:list(npc, text('SCRIPT_NPC_476_77D40A13'), {
+            text('SCRIPT_NPC_476_BF38B0BA'),
+            text('SCRIPT_NPC_476_27EDE65F'),
+            text('SCRIPT_NPC_476_7C23E8FA'),
+            text('SCRIPT_NPC_476_6489E6B3'),
         }, { prev = false })
         if sub_btn == DIALOG_RESULT.QUIT then
             return true
         end
         if sub_sel == 1 then
             run_dialogs(me, npc, {
-                "그래, 만나서 반가워. 나는 꽃잎이 화려해서 화사화사라고 해.",
-                "나도 만나서 반가워. 나는 잎맥이 오른쪽으로 쏠려서 오른이라고 해.",
-                "만나서 반가워. 나는 잎맥이 왼쪽으로 쏠려서 외니라고 해.",
-                "안녕안녕. 반가워. 나는 꽃잎이 얌전해서 수수라고 해.",
-                "(인성초들의 인사를 받았지만, 누가 누구인지 분간하기 힘들었다.)",
+                text('SCRIPT_NPC_476_F347FFD5'),
+                text('SCRIPT_NPC_476_30EA8D03'),
+                text('SCRIPT_NPC_476_7B4BC824'),
+                text('SCRIPT_NPC_476_F325F0E5'),
+                text('SCRIPT_NPC_476_6624FD9B'),
             })
         elseif sub_sel == 2 then
             run_dialogs(me, npc, {
@@ -203,7 +203,7 @@ local function handle_jingogyun_2(me, npc, q_jingo)
         return true
     end
     if not me:rmitem("탄생의씨앗", 10, ITEM_DELETE_TYPE.GIVE) then
-        me:dialog(npc, "아이템을 제거할 수 없습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_463_11DE086F'), { prev = false, next = false })
         return true
     end
     if q_jingo then
@@ -233,39 +233,39 @@ local function handle_jingogyun_6(me, npc, q_jingo)
         }) then
         return true
     end
-    local sel, btn = me:list(npc, "바람의 토템 4개를 가져오면 바꿔줄께.", {
-        "좋아, 곧 구해올께. 기다려줘.",
-        "은혜를 갚아! 당장 달라구!",
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_476_19F07DFB'), {
+        text('SCRIPT_NPC_476_0FBA0A4E'),
+        text('SCRIPT_NPC_476_C073DD2D'),
     }, { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
     if sel == 2 then
-        me:dialog(npc, "안돼.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_476_48846343'), { prev = false, next = false })
         return true
     end
     if sel == 1 and q_jingo then
         q_jingo:step(7)
     end
     run_dialogs(me, npc, {
-        "좋아 어서 다녀와.",
-        "기다릴께.",
-        "너무 서두르지 않아도 괜찮아.",
-        "폭염왕의 부하들을 조심해.",
+        text('SCRIPT_NPC_476_A6A287A6'),
+        text('SCRIPT_NPC_476_08A0D553'),
+        text('SCRIPT_NPC_476_AC6CF192'),
+        text('SCRIPT_NPC_476_1F22036E'),
     })
     return true
 end
 
 local function handle_jingogyun_7(me, npc, q_jingo)
-    local sel, btn = me:list(npc, "어서와. 어때? 다 구했니?", {
-        "응, 자, 여기있어.",
-        "아니, 그냥 들려봤어.",
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_476_FF68DA6F'), {
+        text('SCRIPT_NPC_476_A94C37E3'),
+        text('SCRIPT_NPC_476_FD5171C1'),
     }, { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
     if sel == 2 then
-        me:dialog(npc, "어서 다녀와.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_476_76A9BF31'), { prev = false, next = false })
         return true
     end
     if sel == 1 then
@@ -273,30 +273,30 @@ local function handle_jingogyun_7(me, npc, q_jingo)
             { ['item'] = { ["영력구슬"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, "바람의토템 4개를 가져오면 바꿔줄께.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_476_C6FEA7B8'), { prev = false, next = false })
             return true
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, "소지품이 가득 차서 영력구슬을 받을 수 없어.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_476_DD3C73CB'), { prev = false, next = false })
             return true
         end
         run_dialogs(me, npc, {
-            "그럼 지금부터 바람의 토템으로 씨앗을 싹 틔울거야. 의식에 참여해.",
-            "딴생각하거나, 딴데를 보면 의식은 반드시 실패하니까.",
-            "그래그래, 엄숙하게 참여해야지. 아주 경건하게 참여해야지.",
-            "새로운 동료를 맞이하자. 새로운 동료의 탄생을 축하해주자.",
-            "그럼 시작하자.",
-            "따스한 하늘의 바람아 여기 머물어 친구의 잠을 깨워라",
-            "따스한 바다의 바람아 여기 머물어 친구의 입을 축여라.",
-            "따스한 대지의 바람아 여기 머물어 친구의 배를 채워라.",
-            "따스한 화염의 바람아 여기 머물어 친구의 몸을 데워라.",
-            "성공이다!",
-            "친구가 싹을 틔웠어!",
-            "성공이야! 친구가 눈을 떴다!",
-            "다행이야! 성공이야! 다행이야!",
-            "자, 이건 약속한 고균의 영력이 담긴 구슬이야.",
-            "요긴하게 쓰면 좋겠다. 아, 그게 좋지 좋아.",
-            "이제 친구를 보살펴야해. 그래 소중하게 보살펴야하지.",
+            text('SCRIPT_NPC_476_4BF47908'),
+            text('SCRIPT_NPC_476_1EA59737'),
+            text('SCRIPT_NPC_476_B14EBD29'),
+            text('SCRIPT_NPC_476_304518CC'),
+            text('SCRIPT_NPC_476_8B6A8621'),
+            text('SCRIPT_NPC_476_A179E77F'),
+            text('SCRIPT_NPC_476_7EE14092'),
+            text('SCRIPT_NPC_476_975BC0D8'),
+            text('SCRIPT_NPC_476_93EA3031'),
+            text('SCRIPT_NPC_476_A461651E'),
+            text('SCRIPT_NPC_476_BCE38C83'),
+            text('SCRIPT_NPC_476_2B48C2BA'),
+            text('SCRIPT_NPC_476_CBA0BC1C'),
+            text('SCRIPT_NPC_476_30DD045E'),
+            text('SCRIPT_NPC_476_27CF99A9'),
+            text('SCRIPT_NPC_476_618FE2D2'),
         })
         if q_jingo then
             q_jingo:step(8)
@@ -351,6 +351,6 @@ return {
             return
         end
 
-        me:dialog(npc, "준비중입니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_119_C2CE1EEB'), { prev = false, next = false })
     end
 }

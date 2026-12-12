@@ -1,4 +1,5 @@
 #include <fb/game/item.h>
+#include <macro.h>
 #include <fb/game/server.h>
 #include <fb/model/model.h>
 
@@ -44,7 +45,7 @@ void pack::durability(uint32_t value)
 std::string pack::inven_name() const
 {
     auto& model = this->model();
-    auto  unit  = model.unit.empty() ? "잔" : model.unit;
+    auto  unit  = model.unit.empty() ? _TEXT(MESSAGE_PACK_UNIT_DEFAULT) : model.unit;
     return std::format("{} [{}]{}", model.name, this->_durability, unit);
 }
 

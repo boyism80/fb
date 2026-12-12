@@ -11,6 +11,7 @@ module.exports = function () {
                 if (!worldConf.bot) continue
                 const botConf = worldConf.bot
                 const config = {
+                    locale: conf.locale ?? "ko",
                     log: ["info", "warn", "fatal"],
                     ip: conf.host,
                     port: conf.gateway.port,

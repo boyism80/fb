@@ -46,18 +46,18 @@ return {
 
         local progress = q:progress()
         if progress < 2 then
-            me:dialog(model, '실패하셨군요!! 좀 더 연습한 후 다시\n시도해보세요..', { prev = true, next = false })
+            me:dialog(model, text('SCRIPT_ITEM_2_ED4A3BCE'), { prev = true, next = false })
             return
         end
 
-        me:dialog(model, '잘 하셨습니다!! 상으로\n목도를 드릴게요!!', { prev = false, next = true })
+        me:dialog(model, text('SCRIPT_ITEM_2_1703B66C'), { prev = false, next = true })
 
         local give_exp = (me:level() < 5)
         local code = me:exchange({ ['item'] = { ['낙랑의두루마리2'] = 1 } },
             { ['item'] = { ['낙랑의두루마리3'] = 1, ['초심자의목도'] = 1 }, ['exp'] = give_exp and 50 or 0 }
         )
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(model, '소지품이 가득 찼습니다.', { prev = false, next = false })
+            me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false })
             return
         end
         if code ~= enum.exchange_result.OK then
@@ -67,9 +67,9 @@ return {
         q:progress(0)
         q:complete()
         if give_exp then
-            me:dialog(model, '<보상>\n\'목도\',\n\'낙랑의두루마리3\'을 얻다!!!\n경험치 50 상승!!', { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_2_0A1E0A25'), { prev = false, next = true })
         else
-            me:dialog(model, '<보상>\n\'목도\',\n\'낙랑의두루마리3\'을 얻다!!!', { prev = true, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_2_6429965F'), { prev = true, next = true })
         end
     end,
 

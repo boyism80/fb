@@ -16,9 +16,9 @@ local function on_jungyang_spring(me)
         return
     end
 
-    local sel, list_btn = me:list(me, '약수를 드시겠습니까?', {
-        '네',
-        '아니오..',
+    local sel, list_btn = me:list(me, text('SCRIPT_MAP_10952_0FDED2BF'), {
+        text('MESSAGE_YES_CASUAL'),
+        text('SCRIPT_NPC_352_39AC1373'),
     }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
@@ -33,7 +33,7 @@ local function on_jungyang_spring(me)
     end
 
     if me:mkitem('약신의물병', 1) == nil then
-        me:dialog(me, '소지품이 가득 차서 약신의물병을 받을 수 없습니다.', { prev = false, next = false })
+        me:dialog(me, text('SCRIPT_MAP_10952_845859B2'), { prev = false, next = false })
         return
     end
 
@@ -45,7 +45,7 @@ local function on_jungyang_spring(me)
         festival.mark_completed_year(q)
     end
 
-    local btn = me:dialog(me, '매달 정해진 한가지씩의 아이템을 모아서 12개를 모두 모으시면 좋은일이 생길꺼에요. 중양절엔 약신의물병입니다.',
+    local btn = me:dialog(me, text('SCRIPT_MAP_10952_70467E94'),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return

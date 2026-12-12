@@ -57,7 +57,7 @@ local function start_siege(divine_beast, siege_key)
 
     local castle = castle(divine_beast)
     if castle == nil then
-        return false, string.format('%s 성 정보를 찾을 수 없습니다.', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_DB55FA95', info.name)
     end
 
     local started, active, remaining = castle:start_siege(siege_key or (now() * 1000 + math.random(0, 999)))
@@ -70,9 +70,9 @@ local function start_siege(divine_beast, siege_key)
     end
 
     if active then
-        return false, string.format('%s의성 공성전이 이미 진행 중입니다.', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_5FE735C4', info.name)
     end
-    return false, string.format('%s의성 공성전을 시작하지 못했습니다.', info.name)
+    return false, text('SCRIPT_SCHEDULE_SIEGE_775E2C5D', info.name)
 end
 
 local function start_scheduled_siege(divine_beast)
@@ -99,16 +99,16 @@ local function end_siege(divine_beast)
 
     local map = active_heart_map(info)
     if map == nil then
-        return false, string.format('%s 심장 맵이 이 서버에 없습니다.', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_3CDC37D1', info.name)
     end
 
     local castle = castle(divine_beast)
     if castle == nil then
-        return false, string.format('%s 성 정보를 찾을 수 없습니다.', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_DB55FA95', info.name)
     end
 
     if castle:siege_pending() == false then
-        return false, string.format('%s의성 공성전이 진행 중이 아닙니다.', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_ADDA2566', info.name)
     end
 
     local occupant = map:at(THRONE_X, THRONE_Y, OBJECT_TYPE.CHARACTER)
@@ -116,9 +116,9 @@ local function end_siege(divine_beast)
 
     local result = castle:end_siege(winner_clan and winner_clan:id() or nil)
     if result == 'not_active' then
-        return false, string.format('%s의성 공성전이 진행 중이 아닙니다.', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_ADDA2566', info.name)
     elseif result == 'save_failed' then
-        return false, string.format('%s의성 새 성주를 저장하지 못해 잠시 뒤 다시 종료합니다.', info.name), true
+        return false, text('SCRIPT_SCHEDULE_SIEGE_F5CE8C2F', info.name), true
     end
 
     return true, info.name
@@ -128,11 +128,11 @@ local function on_siege_ended(info, previous_owner, owner)
     if owner ~= 0 and owner ~= previous_owner then
         local winner = id2clan(owner)
         local winner_name = winner and winner:name() or ''
-        broadcast(string.format('[정보] %s 문파가 %s의성을 탈환합니다.', winner_name, info.name), MESSAGE_TYPE.WORLD)
+        broadcast(text('SCRIPT_SCHEDULE_SIEGE_A46675DB', winner_name, info.name), MESSAGE_TYPE.WORLD)
     elseif owner ~= 0 then
         local owner_clan = id2clan(owner)
         local owner_name = owner_clan and owner_clan:name() or ''
-        broadcast(string.format('[정보] %s의성이 수성측 %s문파에게 돌아갑니다.', info.name, owner_name), MESSAGE_TYPE.WORLD)
+        broadcast(text('SCRIPT_SCHEDULE_SIEGE_659C4BDF', info.name, owner_name), MESSAGE_TYPE.WORLD)
     end
 
     castle_lib.evict_castle_maps(info.name)
@@ -151,7 +151,7 @@ local function react_to_state(sm)
             local seen_owner = sm:get('owner_' .. key)
             if seen_round ~= nil then
                 if round ~= seen_round then
-                    broadcast(string.format('[정보] %s의성 공성전이 시작되었습니다.', info.name), MESSAGE_TYPE.WORLD)
+                    broadcast(text('SCRIPT_SCHEDULE_SIEGE_46F714AB', info.name), MESSAGE_TYPE.WORLD)
                     seen_pending = 1
                 end
                 if seen_pending == 1 and pending == 0 then

@@ -6,13 +6,13 @@ return {
     on_cast = function(me, sp)
         local front = me:front(OBJECT_TYPE.LIFE)
         if front == nil then
-            me:message('대상이 없습니다.')
+            me:message(text('SCRIPT_SPELL_113_97B7DA7B'))
             return
         end
         local hp_cost = 240
         local damage = 240
         if me:hp() < hp_cost then
-            me:message('체력이 부족합니다.')
+            me:message(text('SCRIPT_SPELL_113_CD896AFB'))
             return
         end
         me:hp(me:hp() - hp_cost)

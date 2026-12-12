@@ -3,34 +3,61 @@ local dragon_weapon = require('lib.dragon_weapon')
 
 local M = {}
 
+M.LABEL_BUY = 'SCRIPT_NPC_159_44C4B767'
+M.LABEL_SELL = 'SCRIPT_NPC_159_2F181D76'
+M.LABEL_REPAIR = 'SCRIPT_LIB_CASTLE_NPC_21C92FFE'
+M.LABEL_REPAIR_ALL = 'SCRIPT_LIB_CASTLE_NPC_7EB9F783'
+M.LABEL_RENAME_WEAPON = 'SCRIPT_LIB_NPC_EABD6EA9'
+
+function M.label_buy()
+    return text(M.LABEL_BUY)
+end
+
+function M.label_sell()
+    return text(M.LABEL_SELL)
+end
+
+function M.label_repair()
+    return text(M.LABEL_REPAIR)
+end
+
+function M.label_repair_all()
+    return text(M.LABEL_REPAIR_ALL)
+end
+
+function M.label_rename_weapon()
+    return text(M.LABEL_RENAME_WEAPON)
+end
+
+
 function M.revive(me, npc, discourteous)
     if me:state() ~= STATE.GHOST then
         return true
     end
 
     if discourteous then
-        npc:chat('곱게 빌어도 살려줄까 말까 하는데...')
+        npc:chat(text('SCRIPT_LIB_NPC_4B29CDCF'))
         return false
     end
 
     local i = math.random(0, 5)
     if i == 0 then
-        npc:chat('생명의 소중함을 그렇게 가르쳤거늘...')
+        npc:chat(text('SCRIPT_LIB_NPC_23488691'))
     elseif i == 1 then
-        npc:chat('생즉시공 공즉시생')
+        npc:chat(text('SCRIPT_LIB_NPC_66503F6D'))
     elseif i == 2 then
-        npc:chat('인생의 뜻을 모르고 있구나..')
+        npc:chat(text('SCRIPT_LIB_NPC_6CC0BB7B'))
     elseif i == 3 then
-        npc:chat('정성이 부족하구나...')
+        npc:chat(text('SCRIPT_LIB_NPC_E16ABD60'))
     elseif i == 4 then
-        npc:chat('그런 마음가짐으로 생명을 얻겠느냐?')
+        npc:chat(text('SCRIPT_LIB_NPC_9D2CE816'))
     else
-        npc:chat('너의 정성에 감복하여 살려줄터이니 잠시 기다려라....')
+        npc:chat(text('SCRIPT_LIB_NPC_B5E757F8'))
         sleep(1000)
         if me:revive() ~= true then
             return true
         end
-        npc:chat('영은 생을 얻을지어니...')
+        npc:chat(text('SCRIPT_LIB_NPC_FFC1B33F'))
     end
     return true
 end
@@ -44,7 +71,7 @@ function M.appreciate(me, npc)
         return true
     end
 
-    npc:chat('예의 바른 놈. 잘 살거라.')
+    npc:chat(text('SCRIPT_LIB_NPC_DB0BD325'))
     me:hp(me:maxhp())
     return true
 end
@@ -57,11 +84,11 @@ function M.store_item_count(me, npc, name)
 
     local item = me:stored_item(model)
     if item == nil then
-        npc:chat('그런 물건은 맡고 있지 않습니다.')
+        npc:chat(text('MESSAGE_NO_ITEM_DEPOSITED'))
         return true
     end
 
-    npc:chat(string.format('%s %d개 맡고 있습니다.', name_with(name), item:count()))
+    npc:chat(text('SCRIPT_LIB_NPC_609CB575', name, item:count()))
     return true
 end
 
@@ -69,7 +96,7 @@ function M.store_item_list(me, npc)
     local items = me:stored_item()
     local count = #items
     if count == 0 then
-        npc:chat('맡긴 물건이 없습니다.')
+        npc:chat(text('MESSAGE_NO_ANY_DEPOSITED'))
         return true
     end
 
@@ -82,9 +109,9 @@ function M.store_item_list(me, npc)
 
     local message = table.concat(names, ", ")
     if overflow > 0 then
-        message = string.format('%s 외 %d개를 맡고 있습니다.', message, overflow)
+        message = text('SCRIPT_LIB_NPC_BEEB461C', message, overflow)
     else
-        message = string.format('%s 맡고 있습니다.', name_with(message))
+        message = text('SCRIPT_LIB_NPC_3687FD56', message)
     end
     npc:chat(message)
     return true
@@ -97,35 +124,35 @@ function M.rename_weapon(me, npc, from, to)
     end
 
     if model:attr(ITEM_ATTRIBUTE.WEAPON) == false then
-        npc:chat(string.format('%s 무기가 아닙니다.', name_with(model:name(), '은', '는')))
+        npc:chat(text('SCRIPT_LIB_NPC_814C5057', model:name()))
         return true
     end
 
     local weapon = me:item(from)
     if weapon == nil then
-        npc:chat(string.format('%s 가지고 있지 않습니다.', name_with(model:name(), '을', '를')))
+        npc:chat(text('SCRIPT_LIB_NPC_48E05C71', model:name()))
         return true
     end
 
     local rename_price = model:rename_price()
     if rename_price == nil then
-        npc:chat(string.format('%s 별칭을 부여할 수 없습니다.', name_with(model:name(), '은', '는')))
+        npc:chat(text('SCRIPT_LIB_NPC_5937AAB2', model:name()))
         return true
     end
 
     local renamed, reason = me:rename_weapon(weapon, to)
     if renamed == nil then
-        npc:chat(string.format('%s 가지고 있지 않습니다.', name_with(model:name(), '을', '를')))
+        npc:chat(text('SCRIPT_LIB_NPC_48E05C71', model:name()))
     elseif renamed then
-        npc:chat(string.format('%s의 이름을 %s 변경했습니다.', from, name_with(to, '으로', '로')))
+        npc:chat(text('SCRIPT_LIB_NPC_DD157F24', from, to))
     elseif reason == 'money' then
-        npc:chat('돈이 모자랍니다.')
+        npc:chat(text('MESSAGE_NOT_ENOUGH_MONEY'))
     elseif reason == 'short' then
-        npc:chat('이름이 너무 짧습니다.')
+        npc:chat(text('MESSAGE_WEAWPON_NAME_TOO_SHORT'))
     elseif reason == 'long' then
-        npc:chat('이름이 너무 깁니다.')
+        npc:chat(text('MESSAGE_WEAPON_NAME_TOO_LONG'))
     else
-        npc:chat('그렇게 바꿀 수 없습니다.')
+        npc:chat(text('MESSAGE_INVALID_WEAPON_NAME'))
     end
     return true
 end
@@ -134,9 +161,9 @@ function M.deposited_money(me, npc)
 
     local stored = me:deposited_money()
     if stored == 0 then
-        npc:chat('맡긴 돈이 없습니다.')
+        npc:chat(text('SCRIPT_LIB_NPC_E15B37A5'))
     else
-        npc:chat(string.format('금전 %d전을 맡아두고 있습니다.', stored))
+        npc:chat(text('SCRIPT_LIB_NPC_EBA04095', stored))
     end
     return true
 end
@@ -147,7 +174,7 @@ function M.deposit_money(me, npc, money)
         money = my_money
     end
     if math.type(money) ~= 'integer' then
-        npc:chat('돈이 모자랍니다.')
+        npc:chat(text('MESSAGE_NOT_ENOUGH_MONEY'))
         return true
     end
 
@@ -157,15 +184,15 @@ function M.deposit_money(me, npc, money)
 
     local result = me:deposit_money(money)
     if result == 'lack_money' then
-        npc:chat('돈이 모자랍니다.')
+        npc:chat(text('MESSAGE_NOT_ENOUGH_MONEY'))
         return true
     end
     if result ~= 'done' then
-        npc:chat('더 이상 맡길 수 없습니다.')
+        npc:chat(text('MESSAGE_CANNOT_DEPOSITE_MORE'))
         return true
     end
 
-    npc:chat(string.format('금전 %d전을 맡았습니다.', money))
+    npc:chat(text('SCRIPT_LIB_NPC_6641E889', money))
     return true
 end
 
@@ -175,7 +202,7 @@ function M.withdraw_money(me, npc, money)
         money = deposited
     end
     if math.type(money) ~= 'integer' then
-        npc:chat('그만큼 맡기지 않았습니다.')
+        npc:chat(text('MESSAGE_NOT_DEPOSITED_ENOUGH'))
         return true
     end
 
@@ -184,21 +211,21 @@ function M.withdraw_money(me, npc, money)
     end
 
     if deposited == 0 then
-        npc:chat('맡아둔 돈이 없습니다.')
+        npc:chat(text('MESSAGE_NOT_DEPOSITED_MONEY'))
         return true
     end
 
     local result = me:withdraw_money(money)
     if result == 'lack_deposited' then
-        npc:chat('그만큼 맡기지 않았습니다.')
+        npc:chat(text('MESSAGE_NOT_DEPOSITED_ENOUGH'))
         return true
     end
     if result ~= 'done' then
-        npc:chat('소지금이 너무 많습니다.')
+        npc:chat(text('MESSAGE_HAVE_MUCH_MONEY'))
         return false
     end
 
-    npc:chat(string.format('금전 %d전을 돌려드렸습니다.', money))
+    npc:chat(text('SCRIPT_LIB_NPC_6BBC69E9', money))
     return true
 end
 
@@ -242,30 +269,30 @@ function M.repair(me, npc, name)
     if name ~= nil then
         model = name2item(name)
         if model == nil or not model:attr(ITEM_ATTRIBUTE.EQUIPMENT) then
-            npc:chat('뭘 고쳐줘?')
+            npc:chat(text('MESSAGE_REPAIR_INVALID_NAME'))
             return true
         end
     end
 
     local entries, owned = repair_entries(me, name)
     if model ~= nil and owned == 0 then
-        npc:chat('가지고 있지 않은데요')
+        npc:chat(text('MESSAGE_HAVE_NO_ITEM'))
     elseif model ~= nil and repair_unit_price(model) == nil then
-        npc:chat(string.format('%s 고칠 수 없습니다.', name_with(name)))
+        npc:chat(text('SCRIPT_LIB_NPC_B969644D', name))
     elseif model ~= nil and #entries == 0 then
-        npc:chat('이미 고쳐져 있습니다.')
+        npc:chat(text('MESSAGE_ALREADY_REPAIRED'))
     elseif #entries == 0 then
-        npc:chat('고칠 물건이 없습니다.')
+        npc:chat(text('MESSAGE_NOT_ANY_REPAIRABLE'))
     else
         local result, price = me:repair(entries)
         if result == 'money' then
-            npc:chat('돈이 모자랍니다.')
+            npc:chat(text('MESSAGE_NOT_ENOUGH_MONEY'))
         elseif result ~= 'done' then
-            npc:chat('고칠 물건이 없습니다.')
+            npc:chat(text('MESSAGE_NOT_ANY_REPAIRABLE'))
         elseif price == 0 then
-            npc:chat('거의 새거라 그냥 고쳐드렸습니다. 잘 쓰세요.')
+            npc:chat(text('SCRIPT_LIB_NPC_CD6AFCD0'))
         else
-            npc:chat(string.format('고치는데 %s전이 들었습니다.', price))
+            npc:chat(text('SCRIPT_LIB_NPC_319D71C4', price))
         end
     end
     return true
@@ -274,13 +301,13 @@ end
 function M.store_item(me, npc, name, count)
     local model = name2item(name)
     if model == nil then
-        npc:chat('뭘 맡아줘?')
+        npc:chat(text('SCRIPT_LIB_NPC_300710BE'))
         return true
     end
 
     local item = me:item(name)
     if item == nil then
-        npc:chat('가지고 있지 않은데요')
+        npc:chat(text('MESSAGE_HAVE_NO_ITEM'))
         return true
     end
 
@@ -290,12 +317,12 @@ function M.store_item(me, npc, name, count)
 
     if model:attr(ITEM_ATTRIBUTE.BUNDLE) then
         if count <= 0 then
-            npc:chat('몇 개를 맡길지 말씀해 주세요.')
+            npc:chat(text('SCRIPT_LIB_NPC_57176B0D'))
             return true
         end
 
         if count > item:count() then
-            npc:chat('갯수가 모자라는데요?')
+            npc:chat(text('MESSAGE_NOT_ENOUGH_ITEM_COUNT'))
             return true
         end
     else
@@ -305,16 +332,16 @@ function M.store_item(me, npc, name, count)
     local result = me:store_item(item, count)
     if result == 'done' then
         if count > 1 then
-            npc:chat(string.format('%s %d개 맡았습니다.', name_with(name, '을', '를'), count))
+            npc:chat(text('SCRIPT_LIB_NPC_5F5C32B2', name, count))
         else
-            npc:chat(string.format('%s 맡았습니다.', name_with(name, '을', '를')))
+            npc:chat(text('SCRIPT_LIB_NPC_F66FF2F1', name))
         end
     elseif result == 'lack_money' then
-        npc:chat('돈이 모자랍니다.')
+        npc:chat(text('MESSAGE_NOT_ENOUGH_MONEY'))
     elseif result == 'not_storable' then
-        npc:chat(string.format('%s 맡을 수 없습니다.', name_with(name, '은', '는')))
+        npc:chat(text('SCRIPT_LIB_NPC_EEB68F33', name))
     else
-        npc:chat('더 이상 맡을 수 없습니다.')
+        npc:chat(text('SCRIPT_LIB_NPC_129F81B5'))
     end
 
     return true
@@ -323,13 +350,13 @@ end
 function M.retrieve_item(me, npc, name, count)
     local model = name2item(name)
     if model == nil then
-        npc:chat('뭘 돌려줘?')
+        npc:chat(text('SCRIPT_LIB_NPC_31F21E42'))
         return true
     end
 
     local item = me:stored_item(name)
     if item == nil then
-        npc:chat('그런 물품은 맡아두고 있지 않습니다.')
+        npc:chat(text('MESSAGE_NOT_DEPOSITED_THIS_ITEM'))
         return true
     end
 
@@ -339,12 +366,12 @@ function M.retrieve_item(me, npc, name, count)
 
     if model:attr(ITEM_ATTRIBUTE.BUNDLE) then
         if count <= 0 then
-            npc:chat('몇 개를 돌려받을지 말씀해 주세요.')
+            npc:chat(text('SCRIPT_LIB_NPC_EF85D28F'))
             return true
         end
 
         if count > item:count() then
-            npc:chat('그만큼 맡고 있지 않습니다.')
+            npc:chat(text('SCRIPT_LIB_NPC_FA1088ED'))
             return true
         end
     else
@@ -352,19 +379,19 @@ function M.retrieve_item(me, npc, name, count)
     end
 
     if model:attr(ITEM_ATTRIBUTE.BUNDLE) and count > me:item_free_space(model) then
-        npc:chat('더 이상 가질 수 없습니다.')
+        npc:chat(text('MESSAGE_ITEM_CANNOT_PICKUP_ANYMORE'))
         return true
     end
 
     if me:retrieve_item(item, count) == nil then
-        npc:chat('공간이 부족합니다.')
+        npc:chat(text('SCRIPT_LIB_CASTLE_NPC_82119633'))
         return true
     end
 
     if count > 1 then
-        npc:chat(string.format('%s %d개 돌려드렸습니다.', name_with(name, '을', '를'), count))
+        npc:chat(text('SCRIPT_LIB_NPC_EE0E557F', name, count))
     else
-        npc:chat(string.format('%s 돌려드렸습니다.', name_with(name, '을', '를')))
+        npc:chat(text('SCRIPT_LIB_NPC_AFC45E55', name))
     end
 
     return true
@@ -395,9 +422,9 @@ function M.sell(me, npc, model, count, pursuit)
     end
 
     if count > 1 then
-        return true, string.format('%s %d개를 %d전에 팔았습니다.', name, count, price)
+        return true, text('SCRIPT_LIB_NPC_4B081BF3', name, count, price)
     end
-    return true, string.format('%s %d전에 팔았습니다.', name_with(name), price)
+    return true, text('SCRIPT_LIB_CASTLE_NPC_CDEB9237', name, price)
 end
 
 function M.buy(me, npc, model, count, item)
@@ -416,9 +443,9 @@ function M.buy(me, npc, model, count, item)
     end
 
     if count > 1 then
-        return true, string.format('%s %d개를 %d전에 샀습니다.', name, count, price)
+        return true, text('SCRIPT_LIB_NPC_9D758A10', name, count, price)
     end
-    return true, string.format('%s %d전에 샀습니다.', name_with(name), price)
+    return true, text('SCRIPT_LIB_NPC_6247F115', name, price)
 end
 
 function M.sell_item(me, npc, name, count)
@@ -449,7 +476,7 @@ function M.buy_item(me, npc, name, count)
     if count == nil then
         count = M.count_item_by_name(me, name)
         if count == 0 then
-            npc:chat('가지고 있지 않습니다.')
+            npc:chat(text('SCRIPT_LIB_NPC_F1A9EB98'))
             return false
         end
     end
@@ -481,12 +508,10 @@ function M.sell_item_list(me, npc)
 
     local message = table.concat(names, ", ")
     if overflow then
-        message = message .. ' 등 여러가지를'
+        npc:chat(text('SCRIPT_LIB_NPC_SELL_MANY', message))
     else
-        message = name_with(message)
+        npc:chat(text('SCRIPT_LIB_NPC_SELL', message))
     end
-    message = message .. ' 판매하고 있습니다.'
-    npc:chat(message)
     return false
 end
 
@@ -506,34 +531,32 @@ function M.buy_item_list(me, npc)
 
     local message = table.concat(names, ", ")
     if overflow then
-        message = message .. ' 등 여러가지를'
+        npc:chat(text('SCRIPT_LIB_NPC_BUY_MANY', message))
     else
-        message = name_with(message)
+        npc:chat(text('SCRIPT_LIB_NPC_BUY', message))
     end
-    message = message .. ' 구입하고 있습니다.'
-    npc:chat(message)
     return false
 end
 
 function M.sell_item_price(me, npc, name)
     local price = npc:model():sell_price(name)
     if price == nil then
-        npc:chat('그런 물건은 안 팝니다.')
+        npc:chat(text('MESSAGE_ITEM_NOT_SELL'))
         return false
     end
 
-    npc:chat(string.format('%s %d전에 팔고 있습니다.', name_with(name, '은', '는'), price))
+    npc:chat(text('SCRIPT_LIB_NPC_540B10F2', name, price))
     return false
 end
 
 function M.buy_item_price(me, npc, name)
     local price = npc:model():buy_price(name)
     if price == nil then
-        npc:chat('그런 물건은 안 삽니다.')
+        npc:chat(text('MESSAGE_ITEM_NOT_BUY'))
         return false
     end
 
-    npc:chat(string.format('%s %d전에 사고 있습니다.', name_with(name, '은', '는'), price))
+    npc:chat(text('SCRIPT_LIB_NPC_6F7D8B96', name, price))
     return false
 end
 
@@ -555,7 +578,7 @@ function M.reissue_quest_item(me, npc, name, cost, cost_text)
         return false
     end
     local sel, btn = me:list(npc,
-        name_with(name, '을', '를') .. ' 잃어버리셨나요? ' .. cost_text .. ' 가져오시면 다시 드리겠습니다.',
+        text('SCRIPT_LIB_NPC_97706BFB', name, cost_text),
         { '네, 여기 있습니다.', '아니오.' })
     if btn == DIALOG_RESULT.QUIT then
         return true
@@ -565,14 +588,14 @@ function M.reissue_quest_item(me, npc, name, cost, cost_text)
     end
     local code = me:exchange({ ['item'] = cost }, { ['item'] = { [name] = 1 } })
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, cost_text .. ' 가져오셔야 다시 드릴 수 있습니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_89E1EB15', cost_text), { prev = false, next = false })
         return true
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, '소지품이 가득 차서 ' .. name_with(name, '을', '를') .. ' 드릴 수 없습니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', name), { prev = false, next = false })
         return true
     end
-    me:dialog(npc, '여기 있습니다. 이번에는 잃어버리지 않도록 하십시오.', { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_LIB_NPC_7B2A90F1'), { prev = false, next = false })
     return true
 end
 
@@ -587,7 +610,7 @@ local function shop_continue(result)
 end
 
 function M.shop(me, npc, config)
-    local greeting = config.greeting or '안녕하세요. 무엇을 도와드릴까요?'
+    local greeting = config.greeting or text('SCRIPT_NPC_107_B4DE106F')
     local menu = config.menu
     if menu == nil then
         return
@@ -635,7 +658,7 @@ function M.show_buy_menu(me, npc)
     end
 
     ::NPC_BUY_DIALOG_000::
-    local slot = me:slot(npc, '뭘 팔래요?', slots)
+    local slot = me:slot(npc, text('SCRIPT_LIB_NPC_0FBFCCC7'), slots)
     if slot == nil then
         return DIALOG_RESULT.NEXT
     end
@@ -648,25 +671,25 @@ function M.show_buy_menu(me, npc)
     local price = purchase_list[model:name()]
     local count = 1
     if model:attr(ITEM_ATTRIBUTE.BUNDLE) then
-        count = me:input(npc, '몇개나 파시겠어요?')
+        count = me:input(npc, text('SCRIPT_LIB_NPC_1B076D43'))
         if count == nil then
             goto NPC_BUY_DIALOG_000
         end
 
         count = math.tointeger(tonumber(count))
         if count == nil or count <= 0 then
-            return me:dialog(npc, '갯수가 올바르지 않습니다.', { prev = false, next = true })
+            return me:dialog(npc, text('MESSAGE_TRADE_INVALID_COUNT'), { prev = false, next = true })
         end
     end
     price = price * count
 
     local message = nil
     if count > 1 then
-        message = string.format('%s %d개를 %d전에 파시겠습니까?', model:name(), count, price)
+        message = text('SCRIPT_LIB_NPC_E1042E2C', model:name(), count, price)
     else
-        message = string.format('%s %d전에 파시겠습니까?', name_with(model:name()), price)
+        message = text('SCRIPT_LIB_NPC_FC1C799E', model:name(), price)
     end
-    if me:menu(npc, message, { '네', '아니오' }) == 1 then
+    if me:menu(npc, message, { text('MESSAGE_YES_CASUAL'), text('MESSAGE_NO') }) == 1 then
         local ok, refusal = M.buy(me, npc, model, count, item)
         if not ok then
             return me:dialog(npc, refusal, { prev = false, next = true })
@@ -694,7 +717,7 @@ local function show_sell_catalog(me, npc, sell_id)
 
     local list = pursuit_sell(pursuit)
     ::NPC_SELL_DIALOG_000::
-    local selected = me:item(npc, '제가 파는 물건들입니다. 그림도 있고, 옆에 가격도 함께 드리니 잘 생각하시고 골라주세요.', list)
+    local selected = me:item(npc, text('SCRIPT_LIB_NPC_FB3CF65A'), list)
     if selected == nil then
         return
     end
@@ -711,14 +734,14 @@ local function show_sell_catalog(me, npc, sell_id)
     end
 
     if item:attr(ITEM_ATTRIBUTE.BUNDLE) then
-        count = me:input(npc, '몇개나 사시겠어요?')
+        count = me:input(npc, text('SCRIPT_LIB_NPC_9AF9F5B9'))
         if count == nil then
             goto NPC_SELL_DIALOG_000
         end
 
         count = math.tointeger(tonumber(count))
         if count == nil or count <= 0 then
-            return me:dialog(npc, '갯수가 올바르지 않습니다.', { prev = false, next = true })
+            return me:dialog(npc, text('MESSAGE_TRADE_INVALID_COUNT'), { prev = false, next = true })
         end
     end
 
@@ -733,7 +756,7 @@ function M.show_sell_menu(me, npc, categories)
             labels[i] = categories[i][1]
         end
 
-        local selected, button = me:pursuit(npc, '무엇을 사시겠어요?', labels)
+        local selected, button = me:pursuit(npc, text('SCRIPT_LIB_NPC_60854BDA'), labels)
         if selected == nil or button == DIALOG_RESULT.QUIT then
             return
         end
@@ -772,7 +795,7 @@ end
 function M.show_repair_menu(me, npc)
     local items = M.repairable_slots(me)
     if items == nil then
-        return me:dialog(npc, '고칠 물건이 없는데요', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_171C9929'), { prev = false, next = true })
     end
 
     local slots = {}
@@ -791,26 +814,26 @@ function M.show_repair_menu(me, npc)
     end
     local unit_price = repair_price(item)
     if unit_price == nil then
-        return me:dialog(npc, '고칠 물건이 없는데요', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_171C9929'), { prev = false, next = true })
     end
 
     local entries = { { item, unit_price } }
     local price = me:repair_cost(entries)
     if price == nil then
-        return me:dialog(npc, '고칠 물건이 없는데요', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_171C9929'), { prev = false, next = true })
     elseif price == 0 then
         me:repair(entries, 0)
-        return me:dialog(npc, '거의 새거라 그냥 고쳐드렸습니다. 잘 쓰세요')
-    elseif me:menu(npc, string.format('고치는데 %d전이 필요합니다. 정말 수리하시겠습니까?', price), { '네', '아니오' }) ~= 1 then
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_2A22B675'))
+    elseif me:menu(npc, text('SCRIPT_LIB_NPC_A0FD2813', price), { text('MESSAGE_YES_CASUAL'), text('MESSAGE_NO') }) ~= 1 then
         return DIALOG_RESULT.NEXT
     else
         local result = me:repair(entries, price)
         if result == 'changed' then
-            return me:dialog(npc, '그 사이 물건 상태가 달라졌습니다. 다시 말씀해 주세요.', { prev = false, next = true })
+            return me:dialog(npc, text('SCRIPT_LIB_NPC_93C4B1A6'), { prev = false, next = true })
         elseif result == 'money' then
-            return me:dialog(npc, '돈이 모자랍니다.', { prev = false, next = true })
+            return me:dialog(npc, text('MESSAGE_NOT_ENOUGH_MONEY'), { prev = false, next = true })
         elseif result ~= 'done' then
-            return me:dialog(npc, '고칠 물건이 없는데요', { prev = false, next = true })
+            return me:dialog(npc, text('SCRIPT_LIB_NPC_171C9929'), { prev = false, next = true })
         else
             return DIALOG_RESULT.NEXT
         end
@@ -822,27 +845,27 @@ end
 function M.show_repair_all_menu(me, npc)
     local entries = repair_entries(me, nil)
     if #entries == 0 then
-        return me:dialog(npc, '고칠 물건이 없는데요', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_171C9929'), { prev = false, next = true })
     end
 
     local price = me:repair_cost(entries)
     if price == nil then
-        return me:dialog(npc, '고칠 물건이 없는데요', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_171C9929'), { prev = false, next = true })
     elseif price == 0 then
         me:repair(entries, 0)
-        return me:dialog(npc, '거의 새거라 그냥 고쳐드렸습니다. 잘 쓰세요')
-    elseif me:menu(npc, string.format('모두 고치는데 %d전이 필요합니다. 고치시겠습니까?', price), { '네', '아니오' }) ~= 1 then
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_2A22B675'))
+    elseif me:menu(npc, text('SCRIPT_LIB_NPC_12389082', price), { text('MESSAGE_YES_CASUAL'), text('MESSAGE_NO') }) ~= 1 then
         return DIALOG_RESULT.NEXT
     else
         local result = me:repair(entries, price)
         if result == 'changed' then
-            return me:dialog(npc, '그 사이 물건 상태가 달라졌습니다. 다시 말씀해 주세요.')
+            return me:dialog(npc, text('SCRIPT_LIB_NPC_93C4B1A6'))
         elseif result == 'money' then
-            return me:dialog(npc, '돈이 모자랍니다.')
+            return me:dialog(npc, text('MESSAGE_NOT_ENOUGH_MONEY'))
         elseif result ~= 'done' then
-            return me:dialog(npc, '고칠 물건이 없는데요', { prev = false, next = true })
+            return me:dialog(npc, text('SCRIPT_LIB_NPC_171C9929'), { prev = false, next = true })
         else
-            return me:dialog(npc, '모두 고쳤습니다.')
+            return me:dialog(npc, text('SCRIPT_LIB_NPC_46DAFF6A'))
         end
     end
 end
@@ -850,25 +873,25 @@ end
 
 
 function M.show_hold_money_menu(me, npc)
-    local count = me:input(npc, '얼마나 맡아드릴까요?')
+    local count = me:input(npc, text('SCRIPT_LIB_NPC_ADE4EE4D'))
     if count == nil then
         return DIALOG_RESULT.NEXT
     end
 
     count = math.tointeger(tonumber(count))
     if count == nil or count <= 0 then
-        return me:dialog(npc, '금액이 올바르지 않습니다.', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_F8E21E1A'), { prev = false, next = true })
     end
 
     local result = me:deposit_money(count)
     if result == 'lack_money' then
-        return me:dialog(npc, '돈이 모자랍니다.', { prev = false, next = true })
+        return me:dialog(npc, text('MESSAGE_NOT_ENOUGH_MONEY'), { prev = false, next = true })
     end
     if result ~= 'done' then
-        return me:dialog(npc, '그만큼 맡아드릴 수 없습니다.', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_06B061EC'), { prev = false, next = true })
     end
 
-    return me:dialog(npc, string.format('금전 %d전을 맡았습니다.', count), { prev = false, next = true })
+    return me:dialog(npc, text('SCRIPT_LIB_NPC_6641E889', count), { prev = false, next = true })
 end
 
 
@@ -897,24 +920,24 @@ function M.show_hold_item_menu(me, npc)
     local model = item:model()
     local count = 1
     if model:attr(ITEM_ATTRIBUTE.BUNDLE) then
-        count = me:input(npc, '얼마나 맡아드릴까요?')
+        count = me:input(npc, text('SCRIPT_LIB_NPC_ADE4EE4D'))
         if count == nil then
             return DIALOG_RESULT.NEXT
         end
 
         count = math.tointeger(tonumber(count))
         if count == nil or count <= 0 then
-            return me:dialog(npc, '수량이 올바르지 않습니다.', { prev = false, next = true })
+            return me:dialog(npc, text('SCRIPT_LIB_NPC_C9F9D949'), { prev = false, next = true })
         end
 
         if item:count() < count then
-            return me:dialog(npc, '그만큼 가지고 있지 않습니다.', { prev = false, next = true })
+            return me:dialog(npc, text('SCRIPT_LIB_NPC_5DC60CDB'), { prev = false, next = true })
         end
     end
 
     local storage_fee = model:storage_fee()
     if storage_fee > 0 then
-        local selected = me:menu(npc, string.format('맡기는데 %d전이 필요합니다. 맡기시겠습니까?', storage_fee), { '네', '아니오' })
+        local selected = me:menu(npc, text('SCRIPT_LIB_NPC_5522BE9E', storage_fee), { text('MESSAGE_YES_CASUAL'), text('MESSAGE_NO') })
         if selected ~= 1 then
             return DIALOG_RESULT.NEXT
         end
@@ -923,15 +946,15 @@ function M.show_hold_item_menu(me, npc)
     local result = me:store_item(item, count)
     if result == 'done' then
         if model:attr(ITEM_ATTRIBUTE.BUNDLE) then
-            return me:dialog(npc, string.format('%s %d개를 맡았습니다.', model:name(), count), { prev = false, next = true })
+            return me:dialog(npc, text('SCRIPT_LIB_NPC_D58EDA40', model:name(), count), { prev = false, next = true })
         else
-            return me:dialog(npc, string.format('%s 맡았습니다.', name_with(model:name()), count),
+            return me:dialog(npc, text('SCRIPT_LIB_NPC_F66FF2F1', model:name()),
                 { prev = false, next = true })
         end
     elseif result == 'lack_money' then
-        return me:dialog(npc, '돈이 모자랍니다.')
+        return me:dialog(npc, text('MESSAGE_NOT_ENOUGH_MONEY'))
     else
-        return me:dialog(npc, '더 이상 맡길 수 없습니다.', { prev = false, next = true })
+        return me:dialog(npc, text('MESSAGE_CANNOT_DEPOSITE_MORE'), { prev = false, next = true })
     end
 end
 
@@ -940,28 +963,28 @@ end
 function M.show_return_money_menu(me, npc)
     local deposited_money = me:deposited_money()
     if deposited_money <= 0 then
-        return me:dialog(npc, '돈을 보관하고 있지 않습니다.', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_8BAA1523'), { prev = false, next = true })
     end
 
-    local count = me:input(npc, string.format('제가 %d전을 보관하고 있습니다. 얼마나 돌려드릴까요?', deposited_money))
+    local count = me:input(npc, text('SCRIPT_LIB_NPC_6A3DE8D0', deposited_money))
     if count == nil then
         return DIALOG_RESULT.NEXT
     end
 
     count = math.tointeger(tonumber(count))
     if count == nil or count <= 0 then
-        return me:dialog(npc, '금액이 올바르지 않습니다.', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_F8E21E1A'), { prev = false, next = true })
     end
 
     local result = me:withdraw_money(count)
     if result == 'lack_deposited' then
-        return me:dialog(npc, '그만큼 보관하고 있지 않습니다.', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_5ECD877A'), { prev = false, next = true })
     end
     if result ~= 'done' then
-        return me:dialog(npc, '가진 돈이 너무 많습니다.', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_C775162A'), { prev = false, next = true })
     end
 
-    return me:dialog(npc, string.format('금전 %d전을 돌려드렸습니다.', count), { prev = false, next = true })
+    return me:dialog(npc, text('SCRIPT_LIB_NPC_6BBC69E9', count), { prev = false, next = true })
 end
 
 
@@ -989,7 +1012,7 @@ function M.show_return_item_menu(me, npc)
     local count = 1
     if model:attr(ITEM_ATTRIBUTE.BUNDLE) then
         if stored_item:count() > 1 then
-            count = me:input(npc, '얼마나 돌려드릴까요?')
+            count = me:input(npc, text('SCRIPT_LIB_NPC_8B4DAB58'))
             if count == nil then
                 return DIALOG_RESULT.NEXT
             end
@@ -999,26 +1022,26 @@ function M.show_return_item_menu(me, npc)
 
         count = math.tointeger(tonumber(count))
         if count == nil or count <= 0 then
-            return me:dialog(npc, '수량이 올바르지 않습니다.', { prev = false, next = true })
+            return me:dialog(npc, text('SCRIPT_LIB_NPC_C9F9D949'), { prev = false, next = true })
         end
 
         if stored_item:count() < count then
-            return me:dialog(npc, '그만큼 맡고 있지 않습니다.', { prev = false, next = true })
+            return me:dialog(npc, text('SCRIPT_LIB_NPC_FA1088ED'), { prev = false, next = true })
         end
 
         if count > me:item_free_space(model) then
-            return me:dialog(npc, '더 이상 가질 수 없습니다.', { prev = false, next = true })
+            return me:dialog(npc, text('MESSAGE_ITEM_CANNOT_PICKUP_ANYMORE'), { prev = false, next = true })
         end
     end
 
     if me:retrieve_item(stored_item, count) == nil then
-        return me:dialog(npc, '공간이 부족합니다.', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_82119633'), { prev = false, next = true })
     end
 
     if model:attr(ITEM_ATTRIBUTE.BUNDLE) and count > 1 then
-        return me:dialog(npc, string.format('%s %d개를 돌려드렸습니다.', model:name(), count), { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_FE2F31BA', model:name(), count), { prev = false, next = true })
     else
-        return me:dialog(npc, string.format('%s 돌려드렸습니다.', name_with(model:name()), count), { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_AFC45E55', model:name()), { prev = false, next = true })
     end
 end
 
@@ -1044,32 +1067,32 @@ function M.show_rename_weapon_menu(me, npc)
         return
     end
     ::NPC_RENAME_WEAPON_DIALOG_002::
-    local name = me:input(npc, '어떤 이름을 붙이고 싶으세요?')
+    local name = me:input(npc, text('SCRIPT_LIB_NPC_606BF2DD'))
     if name == nil then
         goto NPC_RENAME_WEAPON_DIALOG_001
     end
 
     local price = weapon:model():rename_price()
     if price > 0 then
-        if me:menu(npc, string.format('바꾸는데 %d전이 필요합니다. 정말 바꾸시겠습니까?', price), { '네', '아니오' }) ~= 1 then
+        if me:menu(npc, text('SCRIPT_LIB_NPC_31B3B21F', price), { text('MESSAGE_YES_CASUAL'), text('MESSAGE_NO') }) ~= 1 then
             return DIALOG_RESULT.NEXT
         end
     end
 
     local renamed, reason = me:rename_weapon(weapon, name)
     if renamed == nil then
-        return me:dialog(npc, '장비가 바뀌었습니다.', { prev = false, next = true })
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_2F1D096D'), { prev = false, next = true })
     elseif renamed then
-        return me:dialog(npc, string.format('%s의 이름을 %s 변경했습니다.', weapon:model():name(), name_with(name, '으로', '로')),
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_DD157F24', weapon:model():name(), name),
             { prev = false, next = true })
     elseif reason == 'money' then
-        return me:dialog(npc, '돈이 부족합니다.', { prev = false, next = true })
+        return me:dialog(npc, text('MESSAGE_MARKETPLACE_INSUFFICIENT_MONEY'), { prev = false, next = true })
     elseif reason == 'short' then
-        me:dialog(npc, '이름이 너무 짧습니다.', { prev = false, next = true })
+        me:dialog(npc, text('MESSAGE_WEAWPON_NAME_TOO_SHORT'), { prev = false, next = true })
     elseif reason == 'long' then
-        me:dialog(npc, '이름이 너무 깁니다.', { prev = false, next = true })
+        me:dialog(npc, text('MESSAGE_WEAPON_NAME_TOO_LONG'), { prev = false, next = true })
     else
-        me:dialog(npc, string.format('%s 사용할 수 없는 이름입니다.', name_with(name, '은', '는')), { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_0AF0F218', name), { prev = false, next = true })
     end
     goto NPC_RENAME_WEAPON_DIALOG_002
 end
@@ -1105,7 +1128,7 @@ function M.basic_class(me, npc, class, spells)
             end
 
             if #preview == 0 then
-                if me:dialog(npc, '내가 알려줄 마법이 없구나..', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                if me:dialog(npc, text('SCRIPT_LIB_NPC_89446C62'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                     return
                 end
                 goto NPC_BASIC_CLASS_000
@@ -1122,7 +1145,7 @@ function M.basic_class(me, npc, class, spells)
                 return
             end
             local spell = spells[name]
-            if me:dialog(npc, string.format('%s %s', name_with(name, '은', '는'), spell.desc), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_LIB_NPC_SPELL_DESC', name, spell.desc), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
 
@@ -1131,13 +1154,13 @@ function M.basic_class(me, npc, class, spells)
                 local mat_name = m['name']
                 local count = m['count']
                 if mat_name == '금전' then
-                    table.insert(material, string.format('%s %d전', mat_name, count))
+                    table.insert(material, text('SCRIPT_LIB_NPC_2DA587A3', mat_name, count))
                 else
-                    table.insert(material, string.format('%s %d개', mat_name, count))
+                    table.insert(material, text('MESSAGE_ITEM_NAME_COUNT', mat_name, count))
                 end
             end
 
-            if me:dialog(npc, string.format('%s 배우기 위해서는 %s를 바쳐야 하네', name_with(name), table.concat(material, ', ')), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_LIB_NPC_471C8FF1', name, table.concat(material, ', ')), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
             goto NPC_BASIC_CLASS_000
@@ -1155,7 +1178,7 @@ function M.basic_class(me, npc, class, spells)
             end
 
             if #preview == 0 then
-                if me:dialog(npc, '내가 알려줄 마법이 없구나..', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                if me:dialog(npc, text('SCRIPT_LIB_NPC_89446C62'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                     return
                 end
                 goto NPC_BASIC_CLASS_000
@@ -1172,28 +1195,28 @@ function M.basic_class(me, npc, class, spells)
                 return
             end
             local spell = spells[name]
-            if me:dialog(npc, string.format('%s %s', name_with(name, '은', '는'), spell.desc), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_LIB_NPC_SPELL_DESC', name, spell.desc), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
 
             local material = {}
             for _, m in pairs(spell.material) do
                 if m.name == '금전' then
-                    table.insert(material, string.format('%s %d전', m.name, m.count))
+                    table.insert(material, text('SCRIPT_LIB_NPC_2DA587A3', m.name, m.count))
                 else
-                    table.insert(material, string.format('%s %d개', m.name, m.count))
+                    table.insert(material, text('MESSAGE_ITEM_NAME_COUNT', m.name, m.count))
                 end
             end
 
             local confirm, confirm_btn = me:pursuit(npc,
-                string.format('%s 배우기 위해서는 %s를 바쳐야 하네. 배우겠느냐?', name_with(name), table.concat(material, ', ')),
-                { '예', '아니오' })
+                text('SCRIPT_LIB_NPC_4D11C9CE', name, table.concat(material, ', ')),
+                { text('MESSAGE_YES'), text('MESSAGE_NO') })
             if confirm_btn == DIALOG_RESULT.QUIT then
                 return
             end
 
             if confirm ~= 1 then
-                if me:dialog(npc, '이 모든 것은 네 탓이니, 다음에 이 곳에 올 때는 더 굳은 각오를 가지고 오도록 하거라.', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                if me:dialog(npc, text('SCRIPT_LIB_NPC_885230B6'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                     return
                 end
                 goto NPC_BASIC_CLASS_000
@@ -1210,10 +1233,10 @@ function M.basic_class(me, npc, class, spells)
 
             local code = me:exchange(cost, { ['spell'] = { name } })
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, '더 이상 마법을 배울 수 없습니다.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_0171BD4A'), { prev = false, next = false })
                 return
             elseif code == enum.exchange_result.LACK_COST then
-                if me:dialog(npc, '필요한 것들을 구해보도록 하게. 자네라면 할 수 있겠지?', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                if me:dialog(npc, text('SCRIPT_LIB_NPC_A2BC64DC'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                     return
                 end
                 goto NPC_BASIC_CLASS_000
@@ -1231,8 +1254,8 @@ function M.basic_class(me, npc, class, spells)
             me:menu(npc, SPELL_DONE_MSG, {})
             return
         elseif selected == 4 then
-            local title = me:input(npc, '네 정성이 갸륵하니... 그래, 무슨 칭호를 받고 싶으냐?',
-                { top = '받고싶은 칭호는', bottom = '입니다.', maxlen = 10, prev = true })
+            local title = me:input(npc, text('SCRIPT_LIB_NPC_87E0B4AB'),
+                { top = text('SCRIPT_LIB_NPC_2C21F4BC'), bottom = text('SCRIPT_LIB_NPC_D6951045'), maxlen = 10, prev = true })
             if title == DIALOG_RESULT.QUIT then
                 return
             end
@@ -1240,13 +1263,13 @@ function M.basic_class(me, npc, class, spells)
                 goto NPC_BASIC_CLASS_000
             end
             if type(title) ~= 'string' or title == '' then
-                if me:dialog(npc, '그런 칭호는 줄 수 없느니라.', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                if me:dialog(npc, text('SCRIPT_LIB_NPC_8CF30C7C'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                     return
                 end
                 goto NPC_BASIC_CLASS_000
             end
 
-            local confirm, confirm_btn = me:pursuit(npc, '그 칭호로 바꾸려면 금전 5000전을 바쳐야 하느니라. 네 소원을 이루겠느냐?', { '예', '아니오' })
+            local confirm, confirm_btn = me:pursuit(npc, '그 칭호로 바꾸려면 금전 5000전을 바쳐야 하느니라. 네 소원을 이루겠느냐?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
             if confirm_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -1254,23 +1277,23 @@ function M.basic_class(me, npc, class, spells)
                 goto NPC_BASIC_CLASS_000
             end
 
-            if me:dialog(npc, '그럼, 너의 소원을 들어주겠노라', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_LIB_NPC_66FBDB59'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
             if me:consume({ money = 5000 }) ~= true then
-                if me:dialog(npc, '예끼 이놈! 감히 돈도 없으면서 날 찾아와?', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                if me:dialog(npc, text('SCRIPT_LIB_NPC_D2914DCE'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                     return
                 end
                 goto NPC_BASIC_CLASS_000
             end
             if me:title(title) == false then
                 me:exchange({}, { money = 5000 })
-                if me:dialog(npc, '그런 칭호는 줄 수 없느니라.', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                if me:dialog(npc, text('SCRIPT_LIB_NPC_8CF30C7C'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                     return
                 end
                 goto NPC_BASIC_CLASS_000
             end
-            if me:dialog(npc, '칭호를 받았으니, 자신감을 가 지고 다니게나...', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_LIB_NPC_6815EB8C'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
             goto NPC_BASIC_CLASS_000
@@ -1282,22 +1305,22 @@ function M.basic_class(me, npc, class, spells)
         end
         if job_sel == 1 then
             if me:class() ~= CLASS.NONE then
-                me:dialog(npc, '이미 직업이 있지 않느냐? 한번 선택한 직업은 바꿀 수 없느니라.')
+                me:dialog(npc, text('SCRIPT_LIB_NPC_BFDA046E'))
                 return
             end
 
             if level < 5 then
-                me:dialog(npc, '아직 너의 정성이 부족하니 다음에 이 곳에 올 때에는 보다 큰 각오를 갖고 나를 찾아오도록 하여라.')
+                me:dialog(npc, text('SCRIPT_LIB_NPC_02402029'))
                 return
             end
             ::NPC_BASIC_CLASS_001::
-            local button = me:dialog(npc, class_name .. '의 길을 가려면, 몇 가지 맹세를 해야하느니.', { prev = false, next = true })
+            local button = me:dialog(npc, text('SCRIPT_LIB_NPC_2FEC0017', class_name), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
 
             ::NPC_BASIC_CLASS_002::
-            local selected, button = me:pursuit(npc, '첫째로, 하늘에서 굽어보고 계신 천제(天帝) 앞에 복종을 맹세하겠느냐?', { '예', '아니오' })
+            local selected, button = me:pursuit(npc, '첫째로, 하늘에서 굽어보고 계신 천제(天帝) 앞에 복종을 맹세하겠느냐?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -1305,7 +1328,7 @@ function M.basic_class(me, npc, class, spells)
                 goto NPC_BASIC_CLASS_STOP
             end
             ::NPC_BASIC_CLASS_003::
-            selected, button = me:pursuit(npc, '둘째로, 험난한 ' .. class_name .. '수련의 길에 너의 평생을 바칠 것을 맹세하겠느냐?', { '예', '아니오' })
+            selected, button = me:pursuit(npc, '둘째로, 험난한 ' .. class_name .. '수련의 길에 너의 평생을 바칠 것을 맹세하겠느냐?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -1313,7 +1336,7 @@ function M.basic_class(me, npc, class, spells)
                 goto NPC_BASIC_CLASS_STOP
             end
             ::NPC_BASIC_CLASS_004::
-            selected, button = me:pursuit(npc, '셋째로, 불의를 보고 그냥 지나치지 않을 것을 맹세하겠느냐?', { '예', '아니오' })
+            selected, button = me:pursuit(npc, '셋째로, 불의를 보고 그냥 지나치지 않을 것을 맹세하겠느냐?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -1321,7 +1344,7 @@ function M.basic_class(me, npc, class, spells)
                 goto NPC_BASIC_CLASS_STOP
             end
             ::NPC_BASIC_CLASS_005::
-            selected, button = me:pursuit(npc, '훌륭하군. 그렇다면, 지금까지의 맹세를 증명하기 위해 도토리를 10개 바치거라.', { '예', '아니오' })
+            selected, button = me:pursuit(npc, '훌륭하군. 그렇다면, 지금까지의 맹세를 증명하기 위해 도토리를 10개 바치거라.', { text('MESSAGE_YES'), text('MESSAGE_NO') })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -1338,11 +1361,11 @@ function M.basic_class(me, npc, class, spells)
                         goto NPC_BASIC_CLASS_STOP
                     end
                     me:class(class)
-                    if me:dialog(npc, '자네는 이제 ' .. class_name .. '으로써의 끝없는 길을 가게 되었네.', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    if me:dialog(npc, text('SCRIPT_LIB_NPC_72636E65', class_name), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                         return
                     end
 
-                    if me:dialog(npc, '그 길은 멀고도 험난할 테니, 마음을 굳건히 하거라.', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    if me:dialog(npc, text('SCRIPT_LIB_NPC_614919ED'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                         return
                     end
                     goto NPC_BASIC_CLASS_000
@@ -1350,7 +1373,7 @@ function M.basic_class(me, npc, class, spells)
             end
 
             ::NPC_BASIC_CLASS_STOP::
-            me:dialog(npc, '아직 너의 정성이 부족하니 다음에 이 곳에 올 때에는 보다 큰 각오를 갖고 나를 찾아오도록 하여라.')
+            me:dialog(npc, text('SCRIPT_LIB_NPC_02402029'))
         end
     end
 end
@@ -1429,7 +1452,7 @@ end
 
 function M.promotion_skills(me, npc, class)
     if me:class() ~= class then
-        me:dialog(npc, '당신은 더 이상 제가 수련을 도와드리지 않아도 될 만큼 성장하셨군요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_C4985E49'), { prev = false, next = true })
         return
     end
     local tier_sel, tier_btn = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', {
@@ -1447,12 +1470,12 @@ function M.promotion_skills(me, npc, class)
         required = 4
     end
     if me:promotion() < required then
-        me:dialog(npc, string.format('%d차 승급을 한 뒤에 다시 오세요.', tier), { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_813F85AD', tier), { prev = false, next = true })
         return
     end
     local spells = PROMOTION_SKILLS[class] and PROMOTION_SKILLS[class][tier]
     if not spells or #spells == 0 then
-        me:dialog(npc, '아직 준비 중입니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_6BF96CD4'), { prev = false, next = true })
         return
     end
     local selected, skill_btn = me:pursuit(npc, '안녕하세요. 어떤 기술을 배울래요?', spells)
@@ -1463,20 +1486,20 @@ function M.promotion_skills(me, npc, class)
     if spell_name == nil then
         return
     end
-    if me:dialog(npc, name_with(spell_name, '을', '를') .. ' 배우기 위해선 5000만의 경험치가 필요합니다.', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+    if me:dialog(npc, text('SCRIPT_LIB_NPC_D1754B16', spell_name), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
         return
     end
     if promotion_has_spell(me, spell_name) then
-        me:dialog(npc, '이미 배운 마법입니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_F53D057F'), { prev = false, next = true })
         return
     end
     local code = me:exchange({ ['exp'] = PROMOTION_SKILL_EXP }, { ['spell'] = { spell_name } })
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, '더 이상 마법을 배울 수 없습니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_0171BD4A'), { prev = false, next = true })
     elseif code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, '경험치가 모자랍니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_851FF6BD'), { prev = false, next = true })
     else
-        me:dialog(npc, name_with(spell_name, '을', '를') .. ' 드렸습니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_539943F8', spell_name), { prev = false, next = true })
     end
 end
 
@@ -1489,35 +1512,35 @@ local PROMOTION_CLOTHES_ITEMS = {
 
 function M.promotion_clothes(me, npc, class)
     if me:class() ~= class then
-        me:dialog(npc, '당신은 더 이상 제가 수련을 도와드리지 않아도 될 만큼 성장하셨군요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_C4985E49'), { prev = false, next = true })
         return
     end
     if me:promotion() < 3 then
-        me:dialog(npc, '3차 승급을 한 뒤에 다시 오세요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_32FE413A'), { prev = false, next = true })
         return
     end
     local items_by_gender = PROMOTION_CLOTHES_ITEMS[class]
     local item_name = items_by_gender and items_by_gender[me:gender()]
     if not item_name then
-        me:dialog(npc, '그 옷은 아직 준비 중이에요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_6FC37119'), { prev = false, next = true })
         return
     end
     if me:has_items(item_name, 1) then
-        me:dialog(npc, '이미 보유 중이거나 장착 중이라 더 받을 수 없습니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_AACC6B23'), { prev = false, next = true })
         return
     end
 
     local equipments = me:equipments()
     if equipments[EQUIPMENT_PARTS.ARMOR] and equipments[EQUIPMENT_PARTS.ARMOR]:model():name() == item_name then
-        me:dialog(npc, '이미 보유 중이거나 장착 중이라 더 받을 수 없습니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_AACC6B23'), { prev = false, next = true })
         return
     end
 
     if me:mkitem(item_name, 1) == nil then
-        me:dialog(npc, '소지품이 가득 차서 ' .. name_with(item_name, '을', '를') .. ' 받을 수 없습니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', item_name), { prev = false, next = true })
         return
     end
-    me:dialog(npc, name_with(item_name, '을', '를') .. ' 드렸습니다.', { prev = false, next = true })
+    me:dialog(npc, text('SCRIPT_LIB_NPC_539943F8', item_name), { prev = false, next = true })
 end
 
 local PROMOTION_WEAPONS = {
@@ -1550,20 +1573,20 @@ end
 
 function M.promotion_weapon(me, npc, class)
     if me:class() ~= class then
-        me:dialog(npc, '당신은 더 이상 제가 수련을 도와드리지 않아도 될 만큼 성장하셨군요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_C4985E49'), { prev = false, next = true })
         return
     end
     if me:promotion() < 4 then
-        me:dialog(npc, '4차 승급을 한 뒤에 다시 오세요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_F87D1C1D'), { prev = false, next = true })
         return
     end
     local weapon_name = PROMOTION_WEAPONS[class]
     if not weapon_name then
-        me:dialog(npc, '그 무기는 아직 준비 중이에요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_C9AB03CB'), { prev = false, next = true })
         return
     end
     if owns_named_item(me, weapon_name, EQUIPMENT_PARTS.WEAPON) then
-        me:dialog(npc, name_with(weapon_name, '은', '는') .. ' 한 자루만 소유할 수 있습니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_714CC8AC', weapon_name), { prev = false, next = true })
         return
     end
     local selected, button = me:pursuit(npc,
@@ -1573,23 +1596,23 @@ function M.promotion_weapon(me, npc, class)
         return
     end
     if owns_named_item(me, weapon_name, EQUIPMENT_PARTS.WEAPON) then
-        me:dialog(npc, name_with(weapon_name, '은', '는') .. ' 한 자루만 소유할 수 있습니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_714CC8AC', weapon_name), { prev = false, next = true })
         return
     end
     if me:promotion() < 4 then
-        me:dialog(npc, '4차 승급을 한 뒤에 다시 오세요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_F87D1C1D'), { prev = false, next = true })
         return
     end
     local code = me:exchange({ ['money'] = PROMOTION_WEAPON_GOLD }, { ['item'] = { [weapon_name] = 1 } })
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, '오백만전을 준비하신 후에 다시 오시길 바랍니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_E0E300E2'), { prev = false, next = true })
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, '소지품이 가득 차서 ' .. name_with(weapon_name, '을', '를') .. ' 드릴 수 없습니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', weapon_name), { prev = false, next = true })
         return
     end
-    me:dialog(npc, '새로운 무기를 드렸습니다. 다음부터는 잃어버리지 않고 소중히 사용하시길 바랍니다.', { prev = false, next = true })
+    me:dialog(npc, text('SCRIPT_LIB_NPC_FA2320A8'), { prev = false, next = true })
 end
 
 function M.promotion_4th(me, npc, take_heart, quest_obj)
@@ -1597,36 +1620,34 @@ function M.promotion_4th(me, npc, take_heart, quest_obj)
     local stats = PROMOTION_STATS[class] and PROMOTION_STATS[class][3]
     local next_name = class2name(class, 4)
     if not stats or not next_name then
-        me:dialog(npc, '아직 준비가 안 되었습니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_E1B28A41'), { prev = false, next = false })
         return false
     end
     local choice = me:list(npc,
-        '당신은 지금껏 수많은 수련을 거쳐 인간으로서 오르기 힘든 경지에 도달하셨고, 더욱이 세상을 종말로부터 보호하는 업적을 세우셨으니 '
-        .. name_with(next_name, '으로', '로')
-        .. ' 불리우시기에 부족함이 없습니다. 지금 바로 승급을 원하시나요?',
+        text('SCRIPT_LIB_NPC_ADCAD11F', next_name),
         { '예', '아뇨' })
     if choice == nil or choice ~= 1 then
         return false
     end
     if me:promotion() ~= 3 or me:level() < 99 or me:base_hp() < stats.min_hp or me:base_mp() < stats.min_mp then
         if me:promotion() ~= 3 then
-            me:dialog(npc, '3차 승급을 한 뒤에 다시 오세요.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_NPC_32FE413A'), { prev = false, next = false })
         else
-            me:dialog(npc, '좀더 수련을 쌓고오세요.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_NPC_80F67033'), { prev = false, next = false })
         end
         return false
     end
     if take_heart and not me:rmitem('반고의심장', 1, ITEM_DELETE_TYPE.GIVE) then
-        me:dialog(npc, '반고의심장이 없습니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_78D5029D'), { prev = false, next = false })
         return false
     end
     me:promotion(4)
     if quest_obj and not quest_obj:completed() then
         quest_obj:complete()
     end
-    broadcast(string.format('(( [%s]님이 %s 승급하였습니다. 축하합니다! ))', me:name(), name_with(next_name, '으로', '로')),
+    broadcast(text('SCRIPT_LIB_NPC_4A73EFAC', me:name(), next_name),
         MESSAGE_TYPE.WORLD, BROADCAST_TYPE.WORLD)
-    me:dialog(npc, '승급을 마쳤습니다. 더 높은 경지에 도전하시길 바랍니다.', { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_LIB_NPC_8891F67E'), { prev = false, next = false })
     return true
 end
 
@@ -1636,19 +1657,19 @@ function M.promotion_master(me, npc, class)
         class_name = CLASS_NAME_FALLBACK[class] or '평민'
     end
     local sel, btn = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', {
-        name_with(class_name, '으로서', '로서') .. ' 승급을 원합니다',
-        '기술을 배울래요',
-        '3차승급 옷을 원합니다',
-        '4차승급 무기를 원합니다',
+        text('SCRIPT_LIB_NPC_EA9F6A28', class_name),
+        text('SCRIPT_LIB_NPC_F065432F'),
+        text('SCRIPT_LIB_NPC_F1B424D8'),
+        text('SCRIPT_LIB_NPC_0E9D657B'),
     })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     if sel == 1 then
         if me:class() ~= class or me:promotion() >= 4 then
-            me:dialog(npc, '당신은 더 이상 제가 수련을 도와드리지 않아도 될 만큼 성장하셨군요.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_NPC_C4985E49'), { prev = false, next = false })
         elseif me:promotion() == 3 then
-            me:dialog(npc, '당신의 업적을 확인하는 일은 제가 하기에는 적합하지 않은 것 같군요. 천성랑님을 찾아가 보세요.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_NPC_04404354'), { prev = false, next = false })
         else
             M.promotion(me, npc, class)
         end
@@ -1663,29 +1684,29 @@ end
 
 function M.promotion(me, npc, class)
     if me:class() ~= class then
-        me:dialog(npc, '당신은 더 이상 제가 수련을 도와드리지 않아도 될 만큼 성장하셨군요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_C4985E49'), { prev = false, next = true })
         return
     end
     local from_promotion = me:promotion()
     if from_promotion >= 3 then
-        me:dialog(npc, '당신은 더 이상 제가 수련을 도와드리지 않아도 될 만큼 성장하셨군요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_C4985E49'), { prev = false, next = true })
         return
     end
     local stats = PROMOTION_STATS[class] and PROMOTION_STATS[class][from_promotion]
     local items = PROMOTION_ITEMS[from_promotion]
     if not stats or not items then
-        me:dialog(npc, string.format('아직 %d차 이상 승급은 준비 중입니다.', from_promotion + 2), { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_F0642833', from_promotion + 2), { prev = false, next = true })
         return
     end
     if me:level() < 99 then
-        me:dialog(npc, '좀더 수련을 쌓고오세요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_80F67033'), { prev = false, next = true })
         return
     end
     if me:base_hp() < stats.min_hp or me:base_mp() < stats.min_mp then
-        me:dialog(npc, '좀더 수련을 쌓고오세요.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_80F67033'), { prev = false, next = true })
         return
     end
-    if me:dialog(npc, string.format('어서 오세요. 소녀는 %s분들의 수호천녀 %s입니다.', class2name(class, 0), npc:model():name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+    if me:dialog(npc, text('SCRIPT_LIB_NPC_E7A01602', class2name(class, 0), npc:model():name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
         return
     end
     local next_name = class2name(class, from_promotion + 1)
@@ -1693,7 +1714,7 @@ function M.promotion(me, npc, class)
         return
     end
     local selected, button = me:pursuit(npc,
-        string.format('이토록 강해지시다니, 정말 대단하십니다.\n당신이 지금껏 걸어온 고된 수련의 길에 경의를 표합니다.\n\n지금 %s의 칭호를 받으시겠습니까?', next_name),
+        text('SCRIPT_LIB_NPC_F025E10B', next_name),
         { '네, 모든 준비가 끝났습니다.', '나중에 다시 오지요.' })
     if button == DIALOG_RESULT.QUIT then
         return
@@ -1706,42 +1727,42 @@ function M.promotion(me, npc, class)
         cost[it.name] = (cost[it.name] or 0) + it.count
     end
     if not me:rmitem(cost, ITEM_DELETE_TYPE.GIVE) then
-        me:dialog(npc, '승급에 필요한 물건이 모자랍니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_AE62D41C'), { prev = false, next = true })
         return
     end
     me:promotion(from_promotion + 1)
-    broadcast(string.format('(( [%s]님이 %s 승급하였습니다. 축하합니다! ))', me:name(), name_with(next_name, '으로', '로')),
+    broadcast(text('SCRIPT_LIB_NPC_4A73EFAC', me:name(), next_name),
         MESSAGE_TYPE.WORLD, BROADCAST_TYPE.WORLD)
-    me:dialog(npc, '승급을 마쳤습니다. 더 높은 경지에 도전하시길 바랍니다.', { prev = false, next = true })
+    me:dialog(npc, text('SCRIPT_LIB_NPC_8891F67E'), { prev = false, next = true })
 end
 
 function M.revive_oath(me, npc)
     if me:state() ~= STATE.GHOST then
-        return me:dialog(npc, '사망 상태가 아닐 때 나오는 메시지')
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_51064177'))
     end
 
-    if me:menu(npc, '생명의 소중함을 그렇게 일러왔거늘... 앞으로돋 사소한 일에 목숨을걸지 않으리라고 내가 어떻게 믿을 수 있겠느냐? 또 생명을 잃고 나를 찾아오지 않겠다고 맹세할 수 있겠느냐?', { '예', '아니오' }) ~= 1 then
-        return me:dialog(npc, '부활 대답 거부 메시지')
+    if me:menu(npc, '생명의 소중함을 그렇게 일러왔거늘... 앞으로돋 사소한 일에 목숨을걸지 않으리라고 내가 어떻게 믿을 수 있겠느냐? 또 생명을 잃고 나를 찾아오지 않겠다고 맹세할 수 있겠느냐?', { text('MESSAGE_YES'), text('MESSAGE_NO') }) ~= 1 then
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_EC532734'))
     end
 
-    if me:menu(npc, '싸움은 싸움을 부르고, 피는 반드시 피를 보게 되느니라. 이번의 죽음도 네 책임이라는 것을 진심으로 느끼고 반성하고 있느냐?', { '예', '아니오' }) ~= 1 then
-        return me:dialog(npc, '부활 대답 거부 메시지')
+    if me:menu(npc, '싸움은 싸움을 부르고, 피는 반드시 피를 보게 되느니라. 이번의 죽음도 네 책임이라는 것을 진심으로 느끼고 반성하고 있느냐?', { text('MESSAGE_YES'), text('MESSAGE_NO') }) ~= 1 then
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_EC532734'))
     end
 
-    if me:menu(npc, '그렇다면 잃은 물건과 경험치도 다 네 욕심에서 비롯되었음을 인정하겠느냐?', { '예', '아니오' }) ~= 1 then
-        return me:dialog(npc, '부활 대답 거부 메시지')
+    if me:menu(npc, '그렇다면 잃은 물건과 경험치도 다 네 욕심에서 비롯되었음을 인정하겠느냐?', { text('MESSAGE_YES'), text('MESSAGE_NO') }) ~= 1 then
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_EC532734'))
     end
 
-    if me:menu(npc, '네가 새로 생명을 얻게 되더라도 절대로 무고한 생명을 해치지 않을 것을 맹세하느냐?', { '예', '아니오' }) ~= 1 then
-        return me:dialog(npc, '부활 대답 거부 메시지')
+    if me:menu(npc, '네가 새로 생명을 얻게 되더라도 절대로 무고한 생명을 해치지 않을 것을 맹세하느냐?', { text('MESSAGE_YES'), text('MESSAGE_NO') }) ~= 1 then
+        return me:dialog(npc, text('SCRIPT_LIB_NPC_EC532734'))
     end
 
-    me:dialog(npc, '너의 각오를 믿고 새로운 생명을 내리노니 나에게 한 맹세를 잊지 말고 하루하루를 신께 감사하는 마음으로 살아가도록 하여라.')
+    me:dialog(npc, text('SCRIPT_LIB_NPC_D6B8CF83'))
     me:revive()
 end
 
 function M.boss_challenge_gate(me, npc)
-    local button = me:dialog(npc, '내게 도전하고 싶거든, 먼저 병사들을 모두 물리치고 오너라.', { prev = false, next = false })
+    local button = me:dialog(npc, text('SCRIPT_LIB_NPC_89632B99'), { prev = false, next = false })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -1768,13 +1789,13 @@ function M.yut_game(me, npc)
     end
 
     if me:consume({ money = YUT_COST }) ~= true then
-        npc:chat(string.format('%s: [%s]님. 금전이 부족하시네요. 10전을 가져오세요.', npc:model():name(), me:name()))
+        npc:chat(text('SCRIPT_LIB_NPC_47862C34', npc:model():name(), me:name()))
         return
     end
 
     local pae, again = yut_result()
     local plus = again and ' 한 번 더 던지세요.' or ''
-    npc:chat(string.format('%s: [%s]님. %s 나왔습니다.%s', npc:model():name(), me:name(), pae, plus))
+    npc:chat(text('SCRIPT_LIB_NPC_1B25F804', npc:model():name(), me:name(), pae, plus))
 end
 
 function M.nakrang_intro(me, npc)
@@ -1782,7 +1803,7 @@ function M.nakrang_intro(me, npc)
     local q = me:quest(quest.QUEST_NAKRANG_INTRO)
     local already_got = (q ~= nil and q:completed())
     if already_got then
-        me:dialog(npc, '두루마리를 열어보기\n위해서는 오른쪽의\n\'소지품(단축키i)\'을\n클릭하신 다음 제가 드린\n두루마리를 더블클릭하시면 됩니다.',
+        me:dialog(npc, text('SCRIPT_LIB_NPC_03ECCE63'),
             { prev = false, next = false })
         return
     end
@@ -1794,7 +1815,7 @@ function M.nakrang_intro(me, npc)
         return
     end
     ::nakrang_intro_2::
-    btn = me:dialog(npc, '드넓은 바람의 세계로 가시기\n전에 \'두루마리\'를 하나\n드릴테니, 시작하시기 전에\n꼭!! 열어 보세요..', { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_LIB_NPC_FDE165B6'), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -1802,7 +1823,7 @@ function M.nakrang_intro(me, npc)
         goto nakrang_intro_1
     end
     ::nakrang_intro_3::
-    btn = me:dialog(npc, '열어보기 위해서는 오른쪽의\n\'소지품(단축키i)\'을\n클릭하신 다음 제가 드린\n두루마리를 더블클릭하시면\n됩니다.',
+    btn = me:dialog(npc, text('SCRIPT_LIB_NPC_79059E3E'),
         { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -1811,7 +1832,7 @@ function M.nakrang_intro(me, npc)
         goto nakrang_intro_2
     end
     ::nakrang_intro_4::
-    btn = me:dialog(npc, '자. 그럼, 머나먼 모험의\n길을 떠나 보시기 바랍니다~\n제가 드리는 두루마리 꼭!!!\n열어보세요!!!', { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_LIB_NPC_186B13EA'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -1822,13 +1843,13 @@ function M.nakrang_intro(me, npc)
     if q == nil then
         q = me:start_quest(quest.QUEST_NAKRANG_INTRO)
         if q == nil then
-            me:dialog(npc, '두루마리를 받을 수 없습니다.')
+            me:dialog(npc, text('SCRIPT_LIB_NPC_EF45013E'))
             return
         end
     end
     q:complete()
     local item = me:mkitem('낙랑의두루마리1', 1)
-    me:dialog(item, '<낙랑의두루마리1>을 얻다!!!', { prev = false, next = false })
+    me:dialog(item, text('SCRIPT_LIB_NPC_37EF4189'), { prev = false, next = false })
 end
 
 return M

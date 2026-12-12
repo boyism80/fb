@@ -12,14 +12,14 @@ local EXCHANGES = {
 return {
     on_click = function(me, npc)
         ::NPC_214_0001::
-        local sel = me:list(npc, '아함~ 졸려.... 무슨일로 왔는가? 난 바쁜사람이라네...', { '보물열쇠를 가지고 왔어요...', '하하.. 그냥 인사차...' },
+        local sel = me:list(npc, text('SCRIPT_NPC_214_F5BF133B'), { text('SCRIPT_NPC_214_0F4E918B'), text('SCRIPT_NPC_214_772B870A') },
             { prev = false })
         if sel == nil then
             return
         end
 
         if sel == 2 then
-            me:dialog(npc, '허허.. 싱겁기는....', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_214_4C6AA474'), { prev = false, next = false })
             return
         end
 
@@ -27,16 +27,16 @@ return {
             return
         end
 
-        local btn = me:dialog(npc, '오호 그런가? 보물열쇠를 가지고 오면 내가 바꿔주긴 하는데...', { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_214_1DF4A2F2'), { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
 
         local key_options = {}
         for i = 1, 4 do
-            key_options[i] = name_with(EXCHANGES[i].key, '을', '를') .. ' 가지고 왔습니다.'
+            key_options[i] = text('SCRIPT_NPC_209_8AA4FD58', EXCHANGES[i].key)
         end
-        local key_opt = me:list(npc, '그래... 무슨 열쇠를 가지고 왔나?', key_options, { prev = false })
+        local key_opt = me:list(npc, text('SCRIPT_NPC_214_E2086CA8'), key_options, { prev = false })
         if key_opt == nil then
             return
         end
@@ -46,15 +46,15 @@ return {
             { ['item'] = { [ex.item] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, name_with(ex.key, '이', '가') .. ' 없지 않은가?!', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_214_83D7FCF8', ex.key), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, '소지품이 가득 차서 ' .. name_with(ex.item, '을', '를') .. ' 받을 수 없습니다.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', ex.item), { prev = false, next = false })
             return
         end
         me:dialog(npc,
-            '오호 ' .. name_with(ex.key, '을', '를') .. ' 정말로 가지고 왔구먼, 내 좋은 ' .. name_with(ex.clothes, '을', '를') .. ' 선물로 줌세나',
+            text('SCRIPT_NPC_214_452F34B7', ex.key, ex.clothes),
             { prev = false, next = false })
     end
 }

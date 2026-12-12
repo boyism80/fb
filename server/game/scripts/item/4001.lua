@@ -4,7 +4,7 @@ return {
     on_activated = function(me, item)
         local front = me:front(OBJECT_TYPE.CHARACTER)
         if front == nil or front:level() >= me:level() then
-            me:message('앞에 소환할 수 있는 사람이 없습니다.')
+            me:message(text('SCRIPT_ITEM_4001_9582CB9A'))
             return
         end
 

@@ -24,13 +24,13 @@ return {
 
         local step = q:step()
         if step == 12 and q:progress() == 0 then
-            local sel, list_btn = me:list(mob, "으윽... 비록 나는 잡힐지언정 우리 군사들의 사기는 절대 꺽이지 않을 것이다.",
+            local sel, list_btn = me:list(mob, text('SCRIPT_MOB_1092_29D0F14E'),
                 { "닥쳐라", "어서 나를 따라서 용왕님을 뵈러 가자." }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 2 then
                 return
             end
             q:progress(1)
-            me:push_achievement(19, "상어장군을 생포하였다. [1/2]", 7, 1)
+            me:push_achievement(19, text('SCRIPT_MOB_1092_BDDF3206'), 7, 1)
             return
         end
 
@@ -46,27 +46,27 @@ return {
 
         if bribed then
             q:progress(1)
-            me:push_achievement(19, "상어장군을 생포하였다. [2/2]", 7, 1)
+            me:push_achievement(19, text('SCRIPT_MOB_1092_F98880F3'), 7, 1)
             return
         end
 
-        local sel, list_btn = me:list(mob, "한번만 눈감아 주시면 평생 쓸만한 금은보화를 드리겠습니다.", { "으음...그래 좋다.", "나는 금은보화 따위에 넘어가지 않는다!" },
+        local sel, list_btn = me:list(mob, text('SCRIPT_MOB_1092_6D3D9704'), { text('SCRIPT_MOB_1092_4E3D5DF4'), text('SCRIPT_MOB_1092_5B88C654') },
             { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end
         if sel == 1 then
             if me:mkitem("금은보화", 1) == nil then
-                me:dialog(mob, "소지품이 가득 차서 금은보화를 받을 수 없습니다.", { prev = false, next = false })
+                me:dialog(mob, text('SCRIPT_MOB_1092_4E5579FB'), { prev = false, next = false })
                 return
             end
             quest.set_shark_bribe_state(q, anger_end, true)
             q:progress(2)
-            me:push_achievement(19, "상어장군을 놓아주다.", 7, 1)
-            me:dialog(mob, "감사합니다. 자 이걸 받아주십시오. 그럼 전 사라지겠습니다.", { prev = false, next = true })
+            me:push_achievement(19, text('SCRIPT_MOB_1092_E0388605'), 7, 1)
+            me:dialog(mob, text('SCRIPT_MOB_1092_FBB2AA54'), { prev = false, next = true })
         else
             q:progress(1)
-            me:push_achievement(19, "상어장군을 생포하였다. [2/2]", 7, 1)
+            me:push_achievement(19, text('SCRIPT_MOB_1092_F98880F3'), 7, 1)
         end
     end,
 

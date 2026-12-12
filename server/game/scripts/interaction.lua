@@ -369,7 +369,7 @@ local function make_baram_birth_label()
         season = "가을"
     end
 
-    return string.format("바람력 %d년 %s", baram_year, season)
+    return text('SCRIPT_INTERACTION_6A81CBBA', baram_year, season)
 end
 
 -- Matchmaking events (see server/game/src/matchmaker.cpp, handler/amqp/matchmaking_*.cpp)
@@ -539,12 +539,12 @@ return {
             return
         end
 
-        broadcast(string.format('[정보] %s님이 %s님에게 죽어서 탈락했습니다.', victim:name(), killer:name()), MESSAGE_TYPE.WORLD)
+        broadcast(text('SCRIPT_INTERACTION_B9B7CD58', victim:name(), killer:name()), MESSAGE_TYPE.WORLD)
     end,
 
     on_equipment_active = function(me, parts, equipment)
         if parts == EQUIPMENT_PARTS.WEAPON and me:weapon_damage() > 0 then
-            me:message('무기의 푸른빛이 사라집니다.')
+            me:message(text('SCRIPT_INTERACTION_94D6FE5F'))
             me:weapon_damage(0)
         end
 
@@ -553,7 +553,7 @@ return {
 
     on_equipment_inactive = function(me, parts, equipment)
         if parts == EQUIPMENT_PARTS.WEAPON and me:weapon_damage() > 0 then
-            me:message('무기의 푸른빛이 사라집니다.')
+            me:message(text('SCRIPT_INTERACTION_94D6FE5F'))
             me:weapon_damage(0)
         end
 
@@ -586,18 +586,18 @@ return {
         local key = me:item('파란열쇠')
         local locked = door:locked()
         if door:locked() and key == nil then
-            me:message('문이 잠겼습니다.')
+            me:message(text('MESSAGE_DOOR_LOCKED'))
             return
         end
 
         local opened = door:toggle()
         if opened == nil then
-            me:message('문 사이에 누군가 있습니다.')
+            me:message(text('SCRIPT_INTERACTION_F6A95D5E'))
         else
             if opened then
-                me:message('문을 열었습니다.')
+                me:message(text('MESSAGE_DOOR_OPEN'))
             else
-                me:message('문을 닫았습니다.')
+                me:message(text('MESSAGE_DOOR_CLOSE'))
             end
             lib.any_action(me)
         end
@@ -634,7 +634,7 @@ return {
 
             if me:role() < required_privilege then
                 me:log_command('/' .. message, false)
-                me:message('권한이 부족합니다.')
+                me:message(text('SCRIPT_INTERACTION_DF8F2AC3'))
                 return true
             end
 
@@ -658,7 +658,7 @@ return {
 
         local clan = me:clan()
         if clan ~= nil and me:role() <= ROLE.USER then
-            clan:message(string.format('[%s] %s님이 접속하셨습니다.', clan:name(), me:name()), MESSAGE_TYPE.NOTIFY)
+            clan:message(text('SCRIPT_INTERACTION_46B34B18', clan:name(), me:name()), MESSAGE_TYPE.NOTIFY)
         end
 
         if first_login then
@@ -668,36 +668,36 @@ return {
             return
         end
 
-        me:script('scripts/npc/0.lua', 'on_birthday', name2npc('낙랑'))
+        me:script('scripts/npc/0.lua', 'on_birthday', id2npc(0))
     end,
 
     on_matchmaking_enqueue = function(me, match_type, ticket_id)
         me:timer(1200, TIMER_TYPE.INCREASE)
-        me:message(string.format('매치메이킹 대기를 시작했습니다. (유형: %d)', match_type), MESSAGE_TYPE.STATE)
+        me:message(text('SCRIPT_INTERACTION_D60DC963', match_type), MESSAGE_TYPE.STATE)
     end,
 
     on_matchmaking_dequeue = function(me, match_type, ticket_id, reason)
         matchmaking_clear_timer(me)
-        me:message(reason or string.format('매치메이킹 대기를 취소했습니다. (유형: %d)', match_type), MESSAGE_TYPE.STATE)
+        me:message(reason or text('SCRIPT_INTERACTION_030FDBBD', match_type), MESSAGE_TYPE.STATE)
     end,
 
     on_matchmaking_decline = function(me, match_id, match_type)
         matchmaking_clear_timer(me)
-        me:message(string.format('매치를 거절했습니다. (유형: %d)', match_type), MESSAGE_TYPE.STATE)
+        me:message(text('SCRIPT_INTERACTION_C1F103AA', match_type), MESSAGE_TYPE.STATE)
     end,
 
     on_matchmaking_confirm = function(me, match_id, match_type)
-        me:message(string.format('매치 참여를 수락했습니다. (유형: %d)', match_type), MESSAGE_TYPE.STATE)
+        me:message(text('SCRIPT_INTERACTION_F6A7986D', match_type), MESSAGE_TYPE.STATE)
     end,
 
     on_matchmaking_proposed = function(me, match_id, match_type, confirm_seconds)
         me:timer(confirm_seconds, TIMER_TYPE.DECREASE)
-        me:message(string.format('매치가 제안되었습니다. %d초 안에 수락해 주세요. (유형: %d)', confirm_seconds, match_type),
+        me:message(text('SCRIPT_INTERACTION_3F831057', confirm_seconds, match_type),
             MESSAGE_TYPE.STATE
         )
 
-        local npc = name2npc('낙랑')
-        local selected, button = me:list(npc, '매치를 찾았습니다. 참여하시겠습니까?', { '예', '아니오' }, { prev = false })
+        local npc = id2npc(0)
+        local selected, button = me:list(npc, text('SCRIPT_INTERACTION_8CB73BE7'), { text('MESSAGE_YES'), text('MESSAGE_NO') }, { prev = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -705,12 +705,12 @@ return {
         if selected == 1 then
             local err = me:matchmaker():confirm()
             if err ~= nil then
-                me:message('상대가 매치를 거절했거나 이미 종료된 매치입니다.', MESSAGE_TYPE.STATE)
+                me:message(text('SCRIPT_INTERACTION_41FAA166'), MESSAGE_TYPE.STATE)
             end
         else
             local err = me:matchmaker():decline()
             if err ~= nil then
-                me:message('이미 종료된 매치입니다.', MESSAGE_TYPE.STATE)
+                me:message(text('SCRIPT_INTERACTION_662D3AE8'), MESSAGE_TYPE.STATE)
             end
         end
     end,
@@ -719,7 +719,7 @@ return {
         matchmaking_clear_timer(me)
         local dest = match_transfer(match_id)
         if dest == nil then
-            me:message('교차 서버를 찾을 수 없습니다.', MESSAGE_TYPE.STATE)
+            me:message(text('SCRIPT_INTERACTION_BF67DDB9'), MESSAGE_TYPE.STATE)
             return
         end
         me:transfer_to(dest.ip, dest.port, dest.id, {
@@ -735,20 +735,20 @@ return {
         if outcome == 1 then
             me:timer(1200, TIMER_TYPE.INCREASE)
             if reason == 0 then
-                me:message(string.format('상대가 응답하지 않아 대기를 이어갑니다. (유형: %d)', match_type),
+                me:message(text('SCRIPT_INTERACTION_30C22550', match_type),
                     MESSAGE_TYPE.STATE
                 )
             else
-                me:message(string.format('다른 플레이어가 거절하여 대기를 이어갑니다. (유형: %d)', match_type),
+                me:message(text('SCRIPT_INTERACTION_6C52650A', match_type),
                     MESSAGE_TYPE.STATE
                 )
             end
         else
             matchmaking_clear_timer(me)
             if reason == 0 then
-                me:message(string.format('응답 시간이 초과되어 대기가 종료되었습니다. (유형: %d)', match_type), MESSAGE_TYPE.STATE)
+                me:message(text('SCRIPT_INTERACTION_C2C18C41', match_type), MESSAGE_TYPE.STATE)
             else
-                me:message(string.format('매치가 취소되었습니다. (유형: %d)', match_type), MESSAGE_TYPE.STATE)
+                me:message(text('SCRIPT_INTERACTION_C9A5E975', match_type), MESSAGE_TYPE.STATE)
             end
         end
     end

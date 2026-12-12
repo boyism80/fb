@@ -2,22 +2,22 @@
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, "안녕하세요? 저는 똘똘이 도우미 입니다.", { prev = false, next = true })
+        local button = me:dialog(npc, text('SCRIPT_NPC_278_7EECAF6D'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
-        button = me:dialog(npc, "기본적인 것들은 앞선 도우미들에게 모두 배우셨죠?", { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_278_B2F06650'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
-        button = me:dialog(npc, "저는 궁금한 것이 있다면 답변해 드리겠습니다.", { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_278_055DE0A4'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
-        button = me:dialog(npc, "열심히 공부한 학생에게는 상이 있을수도 있습니다.", { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_278_2E339E8B'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -49,7 +49,7 @@ return {
         }
 
         ::NPC_278_LIST::
-        local sel, btn = me:list(npc, "그럼. 아래 중에서 궁금하신것을 선택해 주세요. 없으면 맨 아래의 [그만]을 눌러주세요.", faq, { prev = false })
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_278_36B38412'), faq, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -58,17 +58,17 @@ return {
         end
 
         if sel == 8 then
-            button = me:dialog(npc, "바람의나라에서 신수란 각각 사방을 상징하는 '좌-청룡', '우-백호', '북-주작', '남-현무'로 구성됩니다.",
+            button = me:dialog(npc, text('SCRIPT_NPC_278_4F721587'),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
-            button = me:dialog(npc, "신수는 게임 캐릭터를 생성할 때 선택하실 수 있고, 신수에 따라 마법 공격 이미지가 달라지게 됩니다.",
+            button = me:dialog(npc, text('SCRIPT_NPC_278_34CE5743'),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
-            button = me:dialog(npc, "신수는 한번 선택하시면 다시는 바꿀 수 없습니다.", { prev = false, next = false })
+            button = me:dialog(npc, text('SCRIPT_NPC_278_C55CB426'), { prev = false, next = false })
         else
             button = me:dialog(npc, answers[sel], { prev = false, next = false })
         end

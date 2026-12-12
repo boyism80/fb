@@ -19,17 +19,17 @@ function M.handle(me, npc)
     local mm = me:matchmaker()
 
     if is_cross() and not mm:queued() then
-        me:dialog(npc, '교차 서버에서는 매치메이킹을 등록할 수 없습니다.', { prev = false, next = true })
+        me:dialog(npc, text('MESSAGE_MATCH_CROSS_REGISTER'), { prev = false, next = true })
         return true
     end
 
     if not is_group_master(me) then
-        me:dialog(npc, '그룹장만 매치메이킹을 이용할 수 있습니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_MATCHMAKING_590DA148'), { prev = false, next = true })
         return true
     end
 
     if mm:queued() then
-        local selected, button = me:pursuit(npc, '현재 등록된 매칭이 있습니다. 취소하시겠습니까?', { '예', '아니오' })
+        local selected, button = me:pursuit(npc, '현재 등록된 매칭이 있습니다. 취소하시겠습니까?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
         if button == DIALOG_RESULT.QUIT then
             return true
         end
@@ -58,8 +58,8 @@ function M.handle(me, npc)
         return true
     end
 
-    local confirm_selected, confirm_button = me:pursuit(npc, string.format('"%s" 매치를 등록하시겠습니까?', queue.label),
-        { '예', '아니오' })
+    local confirm_selected, confirm_button = me:pursuit(npc, text('SCRIPT_LIB_MATCHMAKING_76F9EE3F', queue.label),
+        { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if confirm_button == DIALOG_RESULT.QUIT then
         return true
     end

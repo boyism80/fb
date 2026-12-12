@@ -23,7 +23,7 @@ return {
         end
 
         q:param("1")
-        me:push_achievement(19, "해마장군을 생포하였다!", 7, 1)
+        me:push_achievement(19, text('SCRIPT_MOB_1086_61952264'), 7, 1)
     end,
 
     -- on_mob_spell_hit = function(me, you, spell)

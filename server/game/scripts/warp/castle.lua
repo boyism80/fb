@@ -2,59 +2,59 @@
 local castle_lib = require('lib.castle')
 
 local HEAD_TO_EYE = {
-    ['청룡의머리'] = { map = '청룡의눈', x1 = 4, x2 = 8, y = 2 },
-    ['주작의머리'] = { map = '주작의눈', x1 = 4, x2 = 8, y = 2 },
-    ['현무의머리'] = { map = '현무의눈', x1 = 4, x2 = 8, y = 2 },
-    ['백호의머리'] = { map = '백호의눈', x1 = 4, x2 = 8, y = 2 },
+    [10786] = { map = 1998, x1 = 4, x2 = 8, y = 2 },
+    [10612] = { map = 2001, x1 = 4, x2 = 8, y = 2 },
+    [10728] = { map = 2004, x1 = 4, x2 = 8, y = 2 },
+    [10670] = { map = 2042, x1 = 4, x2 = 8, y = 2 },
 }
 
 local EYE_TO_HEAD = {
-    ['청룡의눈'] = { map = '청룡의머리', x1 = 34, x2 = 37, y = 3 },
-    ['주작의눈'] = { map = '주작의머리', x1 = 34, x2 = 37, y = 3 },
-    ['현무의눈'] = { map = '현무의머리', x1 = 34, x2 = 37, y = 3 },
-    ['백호의눈'] = { map = '백호의머리', x1 = 34, x2 = 37, y = 3 },
+    [1998] = { map = 10786, x1 = 34, x2 = 37, y = 3 },
+    [2001] = { map = 10612, x1 = 34, x2 = 37, y = 3 },
+    [2004] = { map = 10728, x1 = 34, x2 = 37, y = 3 },
+    [2042] = { map = 10670, x1 = 34, x2 = 37, y = 3 },
 }
 
 local HEART_DENEY = {
-    ['주작의심장'] = { map = '주작의머리', x1 = 3, x2 = 5, y = 4 },
-    ['현무의심장'] = { map = '현무의머리', x1 = 3, x2 = 5, y = 4 },
-    ['청룡의심장'] = { map = '청룡의머리', x1 = 3, x2 = 5, y = 4 },
-    ['백호의심장'] = { map = '백호의머리', x1 = 3, x2 = 5, y = 4 },
+    [2000] = { map = 10612, x1 = 3, x2 = 5, y = 4 },
+    [2003] = { map = 10728, x1 = 3, x2 = 5, y = 4 },
+    [1997] = { map = 10786, x1 = 3, x2 = 5, y = 4 },
+    [2041] = { map = 10670, x1 = 3, x2 = 5, y = 4 },
 }
 
 local HEART_OUT = {
-    ['주작의심장'] = { map = '주작의성', x1 = 72, x2 = 75, y = 50 },
-    ['현무의심장'] = { map = '현무의성', x1 = 72, x2 = 75, y = 50 },
-    ['청룡의심장'] = { map = '청룡의성', x1 = 72, x2 = 75, y = 50 },
-    ['백호의심장'] = { map = '백호의성', x1 = 72, x2 = 75, y = 50 },
+    [2000] = { map = 2002, x1 = 72, x2 = 75, y = 50 },
+    [2003] = { map = 2005, x1 = 72, x2 = 75, y = 50 },
+    [1997] = { map = 1999, x1 = 72, x2 = 75, y = 50 },
+    [2041] = { map = 2044, x1 = 72, x2 = 75, y = 50 },
 }
 
 local SEWER_IN = {
-    ['주작의심장'] = { map = '주작지하수로', x1 = 1, x2 = 3, y = 12 },
-    ['현무의심장'] = { map = '현무지하수로', x1 = 1, x2 = 3, y = 12 },
-    ['청룡의심장'] = { map = '청룡지하수로', x1 = 1, x2 = 3, y = 12 },
-    ['백호의심장'] = { map = '백호지하수로', x1 = 1, x2 = 3, y = 12 },
+    [2000] = { map = 25266, x1 = 1, x2 = 3, y = 12 },
+    [2003] = { map = 2230, x1 = 1, x2 = 3, y = 12 },
+    [1997] = { map = 2210, x1 = 1, x2 = 3, y = 12 },
+    [2041] = { map = 2200, x1 = 1, x2 = 3, y = 12 },
 }
 
 local SEWER_OUT = {
-    ['주작지하수로'] = { map = '주작의심장', x1 = 19, x2 = 21, y = 6 },
-    ['현무지하수로'] = { map = '현무의심장', x1 = 19, x2 = 21, y = 6 },
-    ['청룡지하수로'] = { map = '청룡의심장', x1 = 19, x2 = 21, y = 6 },
-    ['백호지하수로'] = { map = '백호의심장', x1 = 19, x2 = 21, y = 6 },
+    [25266] = { map = 2000, x1 = 19, x2 = 21, y = 6 },
+    [2230] = { map = 2003, x1 = 19, x2 = 21, y = 6 },
+    [2210] = { map = 1997, x1 = 19, x2 = 21, y = 6 },
+    [2200] = { map = 2041, x1 = 19, x2 = 21, y = 6 },
 }
 
 local PALGWAE = {
-    ['주작의성'] = { map = '주작팔괘의방', x1 = 16, x2 = 17, y = 29 },
-    ['현무의성'] = { map = '현무팔괘의방', x1 = 16, x2 = 17, y = 29 },
-    ['청룡의성'] = { map = '청룡팔괘의방', x1 = 16, x2 = 17, y = 29 },
-    ['백호의성'] = { map = '백호팔괘의방', x1 = 16, x2 = 17, y = 29 },
+    [2002] = { map = 10611, x1 = 16, x2 = 17, y = 29 },
+    [2005] = { map = 10727, x1 = 16, x2 = 17, y = 29 },
+    [1999] = { map = 10785, x1 = 16, x2 = 17, y = 29 },
+    [2044] = { map = 10669, x1 = 16, x2 = 17, y = 29 },
 }
 
 local FORGE = {
-    ['주작의성'] = { map = '주작의대장간', x1 = 9, x2 = 10, y = 17 },
-    ['현무의성'] = { map = '현무의대장간', x1 = 9, x2 = 10, y = 17 },
-    ['청룡의성'] = { map = '청룡의대장간', x1 = 9, x2 = 10, y = 17 },
-    ['백호의성'] = { map = '백호의대장간', x1 = 9, x2 = 10, y = 17 },
+    [2002] = { map = 10605, x1 = 9, x2 = 10, y = 17 },
+    [2005] = { map = 10721, x1 = 9, x2 = 10, y = 17 },
+    [1999] = { map = 10779, x1 = 9, x2 = 10, y = 17 },
+    [2044] = { map = 10663, x1 = 9, x2 = 10, y = 17 },
 }
 
 local function warp_by_table(me, table)
@@ -62,11 +62,11 @@ local function warp_by_table(me, table)
     if map == nil then
         return
     end
-    local rule = table[map:model():name()]
+    local rule = table[map:model():id()]
     if rule == nil then
         return
     end
-    local dest = name2map(rule.map)
+    local dest = id2map(rule.map)
     if dest == nil then
         return
     end
@@ -91,7 +91,7 @@ local function block_if_siege(me, message)
         return false
     end
 
-    me:message(message or '[공성전] 지나갈 수 없습니다.', MESSAGE_TYPE.NOTIFY)
+    me:message(message or text('SCRIPT_WARP_CASTLE_479989C0'), MESSAGE_TYPE.NOTIFY)
     local map = me:map()
     local x, y = me:position()
     me:map(map, x, y + 2)
@@ -146,10 +146,10 @@ return {
 
         local is_owner, is_ally = owner_or_ally(me)
         if is_ally then
-            local npc = name2npc('문파성선생')
+            local npc = id2npc(625)
             local map_before = me:map():model():id()
             local x_before, y_before = me:position()
-            local button = me:dialog(npc, '동맹 문파 자격으로 지하수로에 입장합니다.', { prev = false, next = true })
+            local button = me:dialog(npc, text('SCRIPT_WARP_CASTLE_E43279BD'), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -163,13 +163,13 @@ return {
             end
             local _, still_ally = owner_or_ally(me)
             if not still_ally then
-                me:message('성의 상황이 바뀌었습니다. 다시 시도해 주세요.', MESSAGE_TYPE.NOTIFY)
+                me:message(text('SCRIPT_WARP_CASTLE_30E1C8A3'), MESSAGE_TYPE.NOTIFY)
                 return
             end
             warp_by_table(me, SEWER_IN)
         elseif is_owner then
             if me:level() < 99 then
-                me:message('성주는 99레벨 이상만 지하수로에 들어갈 수 있습니다.', MESSAGE_TYPE.NOTIFY)
+                me:message(text('SCRIPT_WARP_CASTLE_587465E7'), MESSAGE_TYPE.NOTIFY)
                 local map = me:map()
                 local x, y = me:position()
                 me:map(map, x, y + 2)
@@ -177,7 +177,7 @@ return {
                 warp_by_table(me, SEWER_IN)
             end
         else
-            me:message('성주나 동맹만 지하수로에 들어갈 수 있습니다.', MESSAGE_TYPE.NOTIFY)
+            me:message(text('SCRIPT_WARP_CASTLE_61838CE4'), MESSAGE_TYPE.NOTIFY)
             local map = me:map()
             local x, y = me:position()
             me:map(map, x, y + 2)
@@ -191,7 +191,7 @@ return {
     on_eight_room = function(me)
         local is_owner = owner_or_ally(me)
         if not is_owner or me:level() < 99 then
-            me:message('성주(99레벨)만 팔괘방에 들어갈 수 있습니다.', MESSAGE_TYPE.NOTIFY)
+            me:message(text('SCRIPT_WARP_CASTLE_E53E1CEE'), MESSAGE_TYPE.NOTIFY)
             local map = me:map()
             local x, y = me:position()
             me:map(map, x, y + 2)
@@ -207,12 +207,12 @@ return {
 
         local map = me:map()
         local rule = PALGWAE[map and map:model():name()]
-        local dest = rule and name2map(rule.map) or nil
+        local dest = rule and id2map(rule.map) or nil
         if dest == nil then
             return
         end
         if not castle_lib.occupyable(me, dest) then
-            me:message('성주나 동맹만 팔괘방에 들어갈 수 있습니다.', MESSAGE_TYPE.NOTIFY)
+            me:message(text('SCRIPT_WARP_CASTLE_914CA9B6'), MESSAGE_TYPE.NOTIFY)
             local x, y = me:position()
             me:map(map, x, y + 2)
             return

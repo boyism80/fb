@@ -36,7 +36,7 @@ return {
         local remaining = match:remaining()
         if remaining > 0 then
             me:timer(remaining, TIMER_TYPE.DECREASE)
-            me:message('매치가 시작되었습니다.', MESSAGE_TYPE.STATE)
+            me:message(text('SCRIPT_MATCH_1_430E8135'), MESSAGE_TYPE.STATE)
         end
     end,
 
@@ -54,6 +54,6 @@ return {
 
     on_end = function(match, me)
         me:timer(0, TIMER_TYPE.OFF)
-        me:message('매치가 종료되었습니다.', MESSAGE_TYPE.STATE)
+        me:message(text('SCRIPT_MATCH_1_D22BC28D'), MESSAGE_TYPE.STATE)
     end
 }

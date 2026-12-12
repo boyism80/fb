@@ -5,22 +5,22 @@ local spell = require('lib.spell')
 return {
     on_cast = function(me, sp, name)
         if me:name() == name then
-            return me:message('나 자신을 출두할 수 없습니다.')
+            return me:message(text('SCRIPT_SPELL_3_7E2F3FC8'))
         end
         local ch = name2ch(name, me)
         if ch == nil then
-            return me:message(string.format('%s님은 현재 바람의나라에 없습니다.', name))
+            return me:message(text('SCRIPT_SPELL_3_6D1053FA', name))
         end
         if ch:role() > me:role() or (ch:role() == me:role() and ch:level() > me:level()) then
-            return me:message('마력이 미치지 않습니다.')
+            return me:message(text('MESSAGE_SPELL_DISABLED_AREA'))
         end
 
         local map = ch:map()
         if map == nil then
-            return me:message('이동할 수 없는 공간입니다.')
+            return me:message(text('SCRIPT_ITEM_10529_5BD208AB'))
         end
         if not spell.teleportable(me, me, map) then
-            return me:message('그곳으로는 출두할 수 없습니다.')
+            return me:message(text('SCRIPT_SPELL_3_AA9A6067'))
         end
 
         local sound = 29
@@ -39,7 +39,7 @@ return {
             })
             if moved ~= true then
                 me:mp_up(mp)
-                me:message('출두에 실패했습니다.')
+                me:message(text('SCRIPT_SPELL_3_60277390'))
             end
         end
     end,
@@ -58,6 +58,6 @@ return {
         me:sound(sound)
         me:effect(effect)
         me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
-        me:message(string.format('%s 외웠습니다.', name_with(sp)))
+        spell.message_learned(me, sp)
     end
 }

@@ -7,13 +7,13 @@ local ITEM_DRIED_CENTIPEDE = '말린지네'
 return {
     on_click = function(me, npc)
         ::NPC_239_0001::
-        local btn = me:dialog(npc, '고기나 생선말고는 건포로 만들기 어렵지...\n\n지네 같은 것은 말리면 부서지고 없어져서, 하기가 어려운데...',
+        local btn = me:dialog(npc, text('SCRIPT_NPC_239_1A659FC8'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_239_0002::
-        btn = me:dialog(npc, '자네가 가진 지네를 전부 주면 한번 시도해 봄세...', { prev = true, next = false })
+        btn = me:dialog(npc, text('SCRIPT_NPC_239_BEFD9C81'), { prev = true, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -27,7 +27,7 @@ return {
             count = item:count()
         end
         if count < 7 then
-            me:dialog(npc, '지네가 너무 적어서 만들수 없을 것 같네..', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_239_17C232B2'), { prev = false, next = false })
             return
         end
 
@@ -53,20 +53,20 @@ return {
             reward
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, '지네가 너무 적어서 만들수 없을 것 같네..', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_239_17C232B2'), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, '소지품이 가득 차서 말린지네를 받을 수 없네.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_239_E6A5D46C'), { prev = false, next = false })
             return
         end
         if reward ~= nil then
-            local btn = me:dialog(npc, '이거 쉽지 않구만... 간신히 만들었네... 자주 들리게나...', { prev = false, next = false })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_239_7FE766AB'), { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
         else
-            me:dialog(npc, '이런... 지네가 모두 부숴저버렸군..', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_239_34EBBF8C'), { prev = false, next = false })
         end
     end
 }

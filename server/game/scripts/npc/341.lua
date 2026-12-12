@@ -2,7 +2,7 @@
 
 return {
     on_click = function(me, npc)
-        local sel, btn = me:list(npc, "몬스터복불복에 입장하실래요?", { "네.", "아니요." }, { prev = false })
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_341_30B0CD93'), { text('SCRIPT_NPC_341_30EEF53D'), text('SCRIPT_NPC_341_20A6AA03') }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -16,7 +16,7 @@ return {
                 me:map(map, math.random(20, 25), math.random(10, 20))
             end
         elseif sel == 2 then
-            me:dialog(npc, "정답입니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_341_573B6538'), { prev = false, next = false })
         end
     end
 }

@@ -115,7 +115,7 @@ local STAT_CAP = 130
 
 local function run_buy_stat(me, npc, stat_key, stat_name)
     if me:level() < STAT_MIN_LEVEL then
-        if me:dialog(npc, '99레벨 이상만 가능하네.', { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+        if me:dialog(npc, text('SCRIPT_NPC_28_ADADF536'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
             return false
         end
         return true
@@ -124,19 +124,19 @@ local function run_buy_stat(me, npc, stat_key, stat_name)
     local setter = ({ str = me.base_str, dex = me.base_dex, int = me.base_int })[stat_key]
     local current = getter(me)
     if current >= STAT_CAP then
-        if me:dialog(npc, '더 이상 능력치를 올리실 수 없습니다.', { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+        if me:dialog(npc, text('SCRIPT_NPC_28_3B1A137F'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
             return false
         end
         return true
     end
     if not me:consume({ ['exp'] = STAT_EXP_COST }) then
-        if me:dialog(npc, '경험치가 부족하네.', { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+        if me:dialog(npc, text('SCRIPT_NPC_28_F7AD3614'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
             return false
         end
         return true
     end
     setter(me, current + 1)
-    if me:dialog(npc, string.format('정상적으로 %s 1 올려주었네.', stat_name), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+    if me:dialog(npc, text('SCRIPT_NPC_28_78101B9C', stat_name), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
         return false
     end
     return true
@@ -145,12 +145,12 @@ end
 local function run_init_dialogs(me, npc)
     local button
     ::NPC_28_0001::
-    button = me:dialog(npc, '나에게 또 무슨 도움을 받겠다고 찾아왔느냐...', { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_B75141DC'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
     ::NPC_28_0002::
-    button = me:dialog(npc, '여기 저기서 사고나 치고 돌아다니면서, 툭하면 나를 찾아오는 속셈이 도대체 무엇이냐?', { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_3BC43674'), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -158,7 +158,7 @@ local function run_init_dialogs(me, npc)
         goto NPC_28_0001
     end
     ::NPC_28_0003::
-    button = me:dialog(npc, '그리고 나를 찾아올 생각을 했다면 뭔가를 들고 왔어야지... 만약 뭔가를 공짜로 얻으려고 생각했다면 큰 오산이니 바로 돌아가거라.',
+    button = me:dialog(npc, text('SCRIPT_NPC_28_6ADF4E47'),
         { prev = true, next = false })
     if button == DIALOG_RESULT.QUIT then
         return false
@@ -173,12 +173,12 @@ local function run_buy_hp(me, npc)
     local button
 
     ::NPC_28_0010::
-    button = me:dialog(npc, '체력을 사기 전에 명심하게.. 지금 착용하고 있는 모든 아이템을 벗은 후, 체력을 사기 바라네.', { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_F90FF88F'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
     ::NPC_28_0011::
-    button = me:dialog(npc, '만약, 내 말을 듣지 않고, 체력을 사서 일어나는 불이익에 대해서는 절대 책임을 질 수 없네!!', { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_44E0154D'), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -187,7 +187,7 @@ local function run_buy_hp(me, npc)
     end
 
     ::NPC_28_0012::
-    button = me:dialog(npc, '경험치로 체력을 사고 싶다고.... 늘 이렇게 경험치를 팔고는 여기 저기 가서 잘못 팔았다고 후회를 할 것이거늘... 쯧쯧... 어디 레벨이나 되는지 한 번 보자.',
+    button = me:dialog(npc, text('SCRIPT_NPC_28_F132EFDB'),
         { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
@@ -197,12 +197,12 @@ local function run_buy_hp(me, npc)
     end
 
     if me:level() < HP_MIN_LEVEL then
-        me:dialog(npc, '수련을 더 쌓으시게.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_28_7000D82E'), { prev = false, next = false })
         return true
     end
 
     ::NPC_28_0013::
-    button = me:dialog(npc, '레벨은 충분하고...', { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_5440D53E'), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -216,46 +216,46 @@ local function run_buy_hp(me, npc)
     local caps = HP_PROMOTION_CAP[profile]
     if caps and caps[promotion] and base_hp >= caps[promotion] then
         if promotion >= 4 then
-            me:dialog(npc, '더 이상 올릴 수 없습니다.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_28_EFDBB976'), { prev = false, next = false })
         else
-            me:dialog(npc, '아직도 승급을 하지 않았다니. 일단 승급을 한 뒤에 다시 오도록!', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_28_FC7CCB85'), { prev = false, next = false })
         end
         return true
     end
 
     local tier = hp_tier_for(profile, base_hp)
-    local step = me:input(npc, string.format('그래 체력을 몇 단계나 올리려고? 체력은 한 단계가 %d이라는 것은 알고 있겠지?', tier.hp),
-        { top = '예,', bottom = '단계를 올리고 싶습니다.' })
+    local step = me:input(npc, text('SCRIPT_NPC_28_C81298AA', tier.hp),
+        { top = text('SCRIPT_NPC_28_E38583A0'), bottom = text('SCRIPT_NPC_28_038F0BF0') })
     if step == nil then
         return false
     end
     local step_num = math.tointeger(tonumber(step))
     if step_num == nil or step_num <= 0 then
-        me:dialog(npc, '올바른 단계를 입력하게.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_28_BB99F0DE'), { prev = false, next = false })
         return true
     end
     if step_num > me:exp() // tier.exp then
-        me:dialog(npc, '경험치가 부족하네', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_28_B17133EF'), { prev = false, next = false })
         return true
     end
     if not me:consume({ ['exp'] = step_num * tier.exp }) then
-        me:dialog(npc, '경험치가 부족하네', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_28_B17133EF'), { prev = false, next = false })
         return true
     end
 
     me:base_hp(me:base_hp() + (step_num * tier.hp))
 
-    button = me:dialog(npc, string.format('자네의 경험치로 체력을 %d단계 올렸으니 그리 알고 돌아가도록 해.', step_num),
+    button = me:dialog(npc, text('SCRIPT_NPC_28_59B7E1F7', step_num),
         { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
-    button = me:dialog(npc, string.format('화면에 바로 보일런지는 모르겠지만, 자네의 체력은 이제 %d이네', me:maxhp()),
+    button = me:dialog(npc, text('SCRIPT_NPC_28_22914E1A', me:maxhp()),
         { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
-    button = me:dialog(npc, '강인한 체력을 나쁜 곳에 쓰려고 한다면... 내가 자네를 가만두지 않겠네. 알겠나?', { prev = false, next = false })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_80CC96DF'), { prev = false, next = false })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -266,12 +266,12 @@ local function run_buy_mp(me, npc)
     local button
 
     ::NPC_28_0020::
-    button = me:dialog(npc, '마력을 사기 전에 명심하게.. 지금 착용하고 있는 모든 아이템을 벗은 후, 마력을 사기 바라네.', { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_422A50CC'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
     ::NPC_28_0021::
-    button = me:dialog(npc, '만약, 내 말을 듣지 않고, 마력을 사서 일어나는 불이익에 대해서는 절대 책임을 질 수 없네!!', { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_D6CF8F00'), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -280,7 +280,7 @@ local function run_buy_mp(me, npc)
     end
 
     ::NPC_28_0022::
-    button = me:dialog(npc, '경험치로 마력을 사고 싶다고.... 늘 이렇게 경험치를 팔고는 여기 저기 가서 잘못 팔았다고 후회를 할 것이거늘... 쯧쯧... 어디 레벨이나 되는지 한 번 보자.',
+    button = me:dialog(npc, text('SCRIPT_NPC_28_288F04E4'),
         { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
@@ -290,12 +290,12 @@ local function run_buy_mp(me, npc)
     end
 
     if me:level() < HP_MIN_LEVEL then
-        me:dialog(npc, '수련을 더 쌓으시게.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_28_7000D82E'), { prev = false, next = false })
         return true
     end
 
     ::NPC_28_0023::
-    button = me:dialog(npc, '레벨은 충분하고...', { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_5440D53E'), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -308,43 +308,43 @@ local function run_buy_mp(me, npc)
     local base_mp = me:base_mp()
     local caps = MP_PROMOTION_CAP[profile]
     if caps and caps[promotion] and base_mp >= caps[promotion] then
-        me:dialog(npc, '더 이상 올릴 수 없습니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_28_EFDBB976'), { prev = false, next = false })
         return true
     end
 
     local tier = mp_tier_for(profile, base_mp)
-    local step = me:input(npc, string.format('그래 마력을 몇 단계나 올리려고? 마력은 한 단계가 %d이라는 것은 알고 있겠지?', tier.mp),
-        { top = '예,', bottom = '단계를 올리고 싶습니다.' })
+    local step = me:input(npc, text('SCRIPT_NPC_28_850FF549', tier.mp),
+        { top = text('SCRIPT_NPC_28_E38583A0'), bottom = text('SCRIPT_NPC_28_038F0BF0') })
     if step == nil then
         return false
     end
     local step_num = math.tointeger(tonumber(step))
     if step_num == nil or step_num <= 0 then
-        me:dialog(npc, '올바른 단계를 입력하게.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_28_BB99F0DE'), { prev = false, next = false })
         return true
     end
     if step_num > me:exp() // tier.exp then
-        me:dialog(npc, '경험치가 부족하네', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_28_B17133EF'), { prev = false, next = false })
         return true
     end
     if not me:consume({ ['exp'] = step_num * tier.exp }) then
-        me:dialog(npc, '경험치가 부족하네', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_28_B17133EF'), { prev = false, next = false })
         return true
     end
 
     me:base_mp(me:base_mp() + (step_num * tier.mp))
 
-    button = me:dialog(npc, string.format('자네의 경험치로 마력을 %d단계 올렸으니 그리 알고 돌아가도록 해.', step_num),
+    button = me:dialog(npc, text('SCRIPT_NPC_28_18DBDCA5', step_num),
         { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
-    button = me:dialog(npc, string.format('화면에 바로 보일런지는 모르겠지만, 자네의 마력은 이제 %d이네', me:maxmp()),
+    button = me:dialog(npc, text('SCRIPT_NPC_28_8C78C20D', me:maxmp()),
         { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
-    button = me:dialog(npc, '강인한 마력을 나쁜 곳에 쓰려고 한다면... 내가 자네를 가만두지 않겠네. 알겠나?', { prev = false, next = false })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_15092624'), { prev = false, next = false })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -352,27 +352,27 @@ local function run_buy_mp(me, npc)
 end
 
 local function run_change_face(me, npc)
-    local index, button = me:list(npc, '지금의 모습을 벗어나 새로운 얼굴을 갖기를 원하고 있나?', { '예', '아니오' })
+    local index, button = me:list(npc, text('SCRIPT_NPC_28_D1EEDD3C'), { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if index ~= 1 then
         return false
     end
-    index, button = me:list(npc, '사회에서 물의를 빚고 숨어서 지내려는 것은 아니겠지?', { '아닙니다.', '예. 잠시 숨어서....' })
+    index, button = me:list(npc, text('SCRIPT_NPC_28_A2FDAE18'), { text('SCRIPT_NPC_28_56EC8857'), text('SCRIPT_NPC_28_2B9D8C2F') })
     if index ~= 1 then
         return false
     end
-    index, button = me:list(npc, '수술을 하려면 말일세, 백만전의 금이 필요하다네.. 가지고 있는가?', { '예', '아니오' })
+    index, button = me:list(npc, text('SCRIPT_NPC_28_FAC5AEA4'), { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if index ~= 1 then
         return false
     end
 
     ::NPC_28_0030::
-    button = me:dialog(npc, '지금부터 차례로 자네가 갖을 수 있는 모습을 보여주도록 하겠다. 수술이 그리 쉽지는 않고', { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_DAC11F98'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
     ::NPC_28_0031::
     button = me:dialog(npc,
-        '원하는 모습이 보이면 바로 예를 선택하도록. 현재 네가 가질 수 있는 얼굴은 101개가 있다. 이전이나 다음을 선택해도 얼굴이 바뀌지 않으면 마지막 모습이니 그리 알도록.',
+        text('SCRIPT_NPC_28_4B9969EF'),
         { prev = true, next = false })
     if button == DIALOG_RESULT.QUIT then
         return false
@@ -402,27 +402,27 @@ local function run_change_face(me, npc)
             local model = equipments[EQUIPMENT_PARTS.SHIELD]:model()
             portrait['shield'] = model:dress()
         end
-        index, button = me:list(portrait, '다음에 또 수술을 해 줄 수는 있지만, 수술을 계속한다고 결코 좋아지지는 않는다. 이 모습을 선택하겠느냐?',
+        index, button = me:list(portrait, text('SCRIPT_NPC_28_A6551123'),
             { '선택', '이전 모습으로', '다음 모습으로', '수술 포기' }, { prev = false })
         if index == nil then
             return false
         end
 
         if index == 1 then
-            if me:dialog(npc, '그럼 네 얼굴을 그 모습을 고쳐주도록 하지.', { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_28_1F896F5B'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
                 return false
             end
             if me:consume({ money = 1000000 }) ~= true then
-                if me:dialog(npc, '백만원이 없잖아 임마', { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+                if me:dialog(npc, text('SCRIPT_NPC_28_8D7773D0'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
                     return false
                 end
                 return true
             end
             me:hair(hair)
-            if me:dialog(npc, '새 얼굴이 마음에 드는가? 맘에 안들어도 다시 해 줄 수는 없네.', { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_28_BD000FF2'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
                 return false
             end
-            if me:dialog(npc, '나에게 더 도움을 받을 일은 이제 없겠지?.', { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_28_44DD586D'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
                 return false
             end
             return true
@@ -431,7 +431,7 @@ local function run_change_face(me, npc)
         elseif index == 3 then
             hair = (hair + 1) % 102
         elseif index == 4 then
-            me:dialog(npc, '수술 포기')
+            me:dialog(npc, text('SCRIPT_NPC_28_F69FC27A'))
             return false
         end
     end
@@ -440,12 +440,12 @@ end
 local function run_change_gender(me, npc)
     local button
     ::NPC_28_0040::
-    button = me:dialog(npc, '이건 아직 해 줄 수가 없네...', { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_C9770D80'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
     ::NPC_28_0041::
-    button = me:dialog(npc, '나도 조금 더 공부를 해야 하고... 그리고 하여간 여러가지 복잡한 사정이 있으니... 이번에는 그냥 돌아가도록 하게.',
+    button = me:dialog(npc, text('SCRIPT_NPC_28_58E0719B'),
         { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
@@ -455,7 +455,7 @@ local function run_change_gender(me, npc)
     end
 
     local index, list_btn = me:list(npc,
-        '아니 돌아가라고 하는데, 왜 이렇게 나를 귀찮게 하지? 이것을 꼭 해야 할 사정이 있나? 비용도 만만치 않게 들고, 그리고 실패할 확률도 많은데, 그래도 꼭 해야 되겠나?',
+        text('SCRIPT_NPC_28_67815AA8'),
         { '예', '아니오. 그럼 나중에...' })
     if list_btn == DIALOG_RESULT.QUIT then
         return false
@@ -464,7 +464,7 @@ local function run_change_gender(me, npc)
         return false
     end
 
-    button = me:dialog(npc, '정 그렇다면... 먼저 아이템을 장비하고 있는지 보겠네. 아이템을 장비한 채로 성전환을 하면 부작용이 있을 수도 있지.',
+    button = me:dialog(npc, text('SCRIPT_NPC_28_52E16715'),
         { prev = false, next = false })
     if button == DIALOG_RESULT.QUIT then
         return false
@@ -476,38 +476,38 @@ local function run_change_gender(me, npc)
         break
     end
     if not naked then
-        me:dialog(npc, '장비를 착용중이라서 불가능')
+        me:dialog(npc, text('SCRIPT_NPC_28_E59663E6'))
         return false
     end
 
-    button = me:dialog(npc, '아이템은 장비하지 않았고... 필요한 수술비를 가지고 왔는지 좀 보겠네.', { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_186811EF'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
     local money = me:money()
     local price = 100000
     if price > money then
-        me:dialog(npc, '돈이 모자람')
+        me:dialog(npc, text('SCRIPT_NPC_28_66D0116A'))
         return false
     end
 
-    button = me:dialog(npc, '성을 전환하려면 십만전이 필요하다네... 금전을 지불하면 돌려주지 않을 것이니 지금 신중하게 생각하시게. 왜냐하면... 하여간 그렇다네. 그 정도는 준비해 왔겠지?',
+    button = me:dialog(npc, text('SCRIPT_NPC_28_CC8308C4'),
         { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
-    button = me:dialog(npc, '먼저 수술비를 받았으니... 이제 자네를 조금 검사해 보아야 되겠네.', { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_C0ECFE44'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
 
     local m = me:marriage()
     if m.married then
-        me:dialog(npc, '음... 결혼한 상태에서는 성전환 수술을 할 수 없네. 먼저 이혼을 한 뒤에 다시 오도록 하게.')
+        me:dialog(npc, text('SCRIPT_NPC_28_E7EA07A6'))
         return false
     end
 
-    button = me:dialog(npc, '음... 아직 결혼한 상태가 아니니... 수술을 시작해 봐야지.', { prev = false, next = false })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_6FF8C597'), { prev = false, next = false })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -521,7 +521,7 @@ local function run_change_gender(me, npc)
         gender_from = '여자'
         gender_to = '남자'
     end
-    index, list_btn = me:list(npc, string.format('자네 %s가 되고 싶다는 것이지?', gender_to), { '예', '아니오' })
+    index, list_btn = me:list(npc, text('SCRIPT_NPC_28_582691B4', gender_to), { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if list_btn == DIALOG_RESULT.QUIT then
         return false
     end
@@ -529,14 +529,14 @@ local function run_change_gender(me, npc)
         return false
     end
 
-    button = me:dialog(npc, '그래. 내 수술비도 받고, 자네가 결혼한 몸도 아니라는 것을 확인했으니, 성별을 바꾸어는 주겠네. 하지만 이런 일을 다시는 내게 와서 부탁하지 말게. 알겠나?',
+    button = me:dialog(npc, text('SCRIPT_NPC_28_5C07381A'),
         { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
 
     if not me:consume({ ['money'] = price }) then
-        me:dialog(npc, '돈이 모자람')
+        me:dialog(npc, text('SCRIPT_NPC_28_66D0116A'))
         return false
     end
     if gender == GENDER.MALE then
@@ -545,8 +545,7 @@ local function run_change_gender(me, npc)
         me:gender(GENDER.MALE)
     end
     button = me:dialog(npc,
-        string.format('자네 지금부터는 %s 되었네. %s용 의복을 갖추고 있는지는 몰라도, 하여간 자네는 이제 %s의 몸을 갖게 되었으니 그렇게 알고 돌아고도록 하게.', gender_to,
-            gender_from, gender_to), { prev = false, next = false })
+        text('SCRIPT_NPC_28_50F56ACA', gender_to, gender_from, gender_to), { prev = false, next = false })
     if button == DIALOG_RESULT.QUIT then
         return false
     end

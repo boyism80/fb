@@ -19,7 +19,7 @@ local function try_feather_drop(me, you)
     end
 
     if you:mkitem(FEATHER, 1) == nil then
-        you:message("소지품이 가득 차서 깃털을 받을 수 없습니다.")
+        you:message(text('SCRIPT_MOB_1334_67AE84DE'))
     end
 end
 
@@ -36,7 +36,7 @@ return {
             return
         end
         festival.set_pheasant_kill_penalty(me, 3600)
-        me:message("살생을 하였습니다. 한동안 연등을 만들 수 없습니다.")
+        me:message(text('SCRIPT_MOB_1334_30EB5730'))
     end,
 
     -- on_mob_spell_hit = function(me, you, spell)

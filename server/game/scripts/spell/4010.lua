@@ -5,7 +5,7 @@ local spell = require('lib.spell')
 return {
     on_cast = function(me, you, sp)
         if not you:is(OBJECT_TYPE.LIFE) then
-            return me:message('걸리지 않습니다.')
+            return spell.message_no_effect(me)
         end
 
         local mp = me:mp()

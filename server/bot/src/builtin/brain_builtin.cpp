@@ -1225,7 +1225,7 @@ int builtin::brain::builtin_loot(lua_State* L)
             constexpr auto ITEM    = game_resp::item_update<fb::protocol::CLIENT_VERSION::v550>::opcode;
             constexpr auto MESSAGE = game_resp::message::opcode;
             auto           money   = bot->money();
-            auto           refusal = std::unordered_set<std::string>{fb::model::const_value::string::MESSAGE_ITEM_FULL, fb::model::const_value::string::MESSAGE_ITEM_DEATH_PENALTY_WARMTH};
+            auto           refusal = std::unordered_set<std::string>{_TEXT(MESSAGE_ITEM_FULL), _TEXT(MESSAGE_ITEM_DEATH_PENALTY_WARMTH)};
             constexpr auto SYNCED  = game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode;
             bot->send(*bot->make<game_reqs::loot>(true));
             auto answer = co_await bot->first_of(

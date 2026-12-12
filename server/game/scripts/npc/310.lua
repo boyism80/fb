@@ -4,13 +4,13 @@ local enum = require('lib.enum')
 
 local function run_ox_admin(me, ch)
     if not me:has_items('아무나OX주최토큰', 1) then
-        return me:dialog(ch, '아무나OX주최토큰이 없으시군요.', { prev = false, next = false })
+        return me:dialog(ch, text('SCRIPT_NPC_310_EA8DA397'), { prev = false, next = false })
     end
 
-    local sub_sel, sub_btn = me:list(ch, '어떤 명령을 수행하시겠습니까?', {
-        '출입구열기',
-        '출입구닫기',
-        '추방',
+    local sub_sel, sub_btn = me:list(ch, text('SCRIPT_NPC_310_05CA9BC1'), {
+        text('SCRIPT_NPC_310_E60BE87B'),
+        text('SCRIPT_NPC_310_AAD244DD'),
+        text('SCRIPT_NPC_310_FA5CFC58'),
     }, { prev = false })
     if sub_btn == DIALOG_RESULT.QUIT then
         return DIALOG_RESULT.NEXT
@@ -20,37 +20,37 @@ local function run_ox_admin(me, ch)
         local m = me:map()
         m:block(7, 13, false)
         m:block(21, 13, false)
-        return me:dialog(ch, '출입구를 열었습니다.', { prev = false, next = false })
+        return me:dialog(ch, text('SCRIPT_NPC_310_DDDE37F1'), { prev = false, next = false })
     elseif sub_sel == 2 then
         local m = me:map()
         m:block(7, 13, true)
         m:block(21, 13, true)
-        return me:dialog(ch, '출입구를 닫았습니다.', { prev = false, next = false })
+        return me:dialog(ch, text('SCRIPT_NPC_310_8690DC08'), { prev = false, next = false })
     end
 
-    local raw = me:input(ch, '강제퇴장할 유저의 아이디를 적어주세요.',
-        { top = '퇴장할 대상의 아이디는:', bottom = '입니다.', maxlen = 6, prev = false })
+    local raw = me:input(ch, text('SCRIPT_NPC_310_47703DB1'),
+        { top = text('SCRIPT_NPC_310_4AB1F873'), bottom = text('SCRIPT_LIB_NPC_D6951045'), maxlen = 6, prev = false })
     if raw == DIALOG_RESULT.QUIT then
         return nil
     end
     if raw == nil or raw == '' then
-        return me:dialog(ch, '대상 아이디를 입력해 주세요.', { prev = false, next = false })
+        return me:dialog(ch, text('SCRIPT_NPC_310_E28B48E4'), { prev = false, next = false })
     end
 
     local target = name2ch(raw, me)
     if target == nil then
-        return me:dialog(ch, '해당 유저가 접속중이 아닙니다.', { prev = false, next = false })
+        return me:dialog(ch, text('SCRIPT_NPC_310_F53893CF'), { prev = false, next = false })
     end
     if me:map() ~= target:map() then
-        return me:dialog(ch, '그럴 수 없어 뿍짝아...', { prev = false, next = false })
+        return me:dialog(ch, text('SCRIPT_NPC_310_E50A5275'), { prev = false, next = false })
     end
 
-    local btn = me:dialog(ch, raw .. '님이 강제 퇴장 됩니다..', { prev = false, next = true })
+    local btn = me:dialog(ch, text('SCRIPT_NPC_310_CE01C044', raw), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return nil
     end
 
-    local exit_map = name2map('부여성')
+    local exit_map = id2map(14)
     if exit_map then
         target:map(exit_map, 75, 140)
     end
@@ -62,7 +62,7 @@ return {
         npc.shop(me, npc_obj, {
             greeting = '무엇을 도와드릴까요?',
             menu = {
-                { '물건 사기', function(me, ch)
+                { npc.label_buy(), function(me, ch)
                     return npc.show_sell_menu(me, ch)
                 end },
                 { '사용자 오엑스', function(me, ch)
@@ -73,12 +73,12 @@ return {
                         { ['item'] = { ['아무나OX주최토큰'] = 1 } }
                     )
                     if code == enum.exchange_result.LACK_COST then
-                        return me:dialog(ch, '도깨비방망이가 없으시군요.', { prev = false, next = false })
+                        return me:dialog(ch, text('SCRIPT_NPC_310_CDB2855B'), { prev = false, next = false })
                     end
                     if code == enum.exchange_result.LACK_CAPACITY then
-                        return me:dialog(ch, '소지품이 가득 차서 아무나OX주최토큰을 받을 수 없습니다.', { prev = false, next = false })
+                        return me:dialog(ch, text('SCRIPT_NPC_310_A76B6011'), { prev = false, next = false })
                     end
-                    return me:dialog(ch, "도깨비방망이를 '아무나OX주최토큰'으로 바꿔드리겠습니다.", { prev = false, next = false })
+                    return me:dialog(ch, text('SCRIPT_NPC_310_59E09385'), { prev = false, next = false })
                 end },
             },
         })

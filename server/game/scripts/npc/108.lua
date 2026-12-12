@@ -6,18 +6,18 @@ return {
     on_click = function(me, npc)
         local q = me:quest(quest.QUEST_DOJAEYOUNG_HERB)
         if q == nil then
-            me:dialog(npc, '쿨럭..쿨럭..', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_108_2665FFDB'), { prev = false, next = false })
             return
         end
 
         if q:step() < 2 then
             ::NPC_108_0001::
-            local btn = me:dialog(npc, '쿨럭..쿨럭..', { prev = false, next = true })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_108_2665FFDB'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_108_0002::
-            btn = me:dialog(npc, '(안색이 별로 좋지 않다.)', { prev = true, next = false })
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_96721212'), { prev = true, next = false })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0001
             end
@@ -26,7 +26,7 @@ return {
 
         if q:step() == 2 then
             ::NPC_108_0010::
-            local btn = me:dialog(npc, '오.. ' .. me:name() .. '씨 아닌가. 아들놈에게 약초를 구해셨다고 하더군요. 덕분에 내가 이렇게 건강을 되찾았소. 고맙구려.',
+            local btn = me:dialog(npc, text('SCRIPT_NPC_108_17B2814D', me:name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -41,7 +41,7 @@ return {
                 return
             end
             ::NPC_108_0012::
-            btn = me:dialog(npc, '예전에 도삭산을 지나가는데 인어들이 방울을 가지고 있는게 보이던데, 인어의방울이라고 하면 집에 걸어두기만 해도 흉한 것들이 집에 접근을 못한다고 하거든',
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_5BC5A905'),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0011
@@ -64,16 +64,16 @@ return {
                 return
             end
             if sel == 2 then
-                me:dialog(npc, '허허.. 바쁘시다면 할 수 없군요.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_108_EE44BA9C'), { prev = false, next = false })
                 return
             end
             if sel ~= 1 then
                 return
             end
             q:step(3)
-            me:push_achievement(9, '도성연의 부탁을 들어주자!', 7, 1)
+            me:push_achievement(9, text('SCRIPT_NPC_108_9F2B0995'), 7, 1)
             ::NPC_108_0015::
-            btn = me:dialog(npc, '오오. 고맙소. 인어의방울..은 도삭산고양이인어가 가지고 있지 않을까? 고양이목에 방울달기라는 말도 있지 않소? 하하하. 농담이지만 말이지.',
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_AF8F5997'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -86,9 +86,9 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local warp_sel, warp_btn = me:list(npc, '지금 지름길로 292층으로 가시겠소?', { '네, 보내주십시오.', '나중에 가겠습니다.' })
+            local warp_sel, warp_btn = me:list(npc, text('SCRIPT_NPC_108_58D270D5'), { text('SCRIPT_NPC_108_C67C946B'), text('SCRIPT_NPC_108_DDEA43C2') })
             if warp_btn ~= DIALOG_RESULT.QUIT and warp_sel == 1 then
-                local map = name2map('도삭산292층')
+                local map = id2map(1091)
                 if map ~= nil then
                     me:map(map, { 16, 37 })
                 end
@@ -99,10 +99,10 @@ return {
         if q:step() == 3 then
             local btn
             if not me:has_items('인어의방울', 1) then
-                local warp_sel, warp_btn = me:list(npc, '아직 인어의방울을 구하지 못하셨군. 지금 지름길로 292층으로 가시겠소?',
+                local warp_sel, warp_btn = me:list(npc, text('SCRIPT_NPC_108_6DCBC361'),
                     { '네, 보내주십시오.', '나중에 가겠습니다.' })
                 if warp_btn ~= DIALOG_RESULT.QUIT and warp_sel == 1 then
-                    local map = name2map('도삭산292층')
+                    local map = id2map(1091)
                     if map ~= nil then
                         me:map(map, { 16, 37 })
                     end
@@ -110,12 +110,12 @@ return {
                 return
             end
             ::NPC_108_0020::
-            btn = me:dialog(npc, '오.. 이것이 인어의방울이군. 고맙소고맙소.', { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_A0045A21'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_108_0021::
-            btn = me:dialog(npc, '그런데 이거 정말 미안한 얘긴데.. 내 딸이 이 얘길 듣더니, 왜 오빠한테만 선물을 주냐고 칭얼대는거야. 자기도 인어의거울을 가지고 싶다나?',
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_B8558B38'),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0020
@@ -124,7 +124,7 @@ return {
                 return
             end
             ::NPC_108_0022::
-            btn = me:dialog(npc, '인어의거울은 보면볼수록 얼굴이 예뻐진다는 얘기가 있는데, 그걸 어디서 주워들었는지 원참...', { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_39DFF14C'), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0021
             end
@@ -137,7 +137,7 @@ return {
                 return
             end
             if sel == 2 then
-                me:dialog(npc, '그런가? 흐음..딸이 하도 칭얼대서 말이지..', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_108_2B43162B'), { prev = false, next = false })
                 return
             end
             if sel ~= 1 then
@@ -147,13 +147,13 @@ return {
                 return
             end
             q:step(4)
-            btn = me:dialog(npc, '정말 고맙소. 인어의거울은.. 도삭산이쁘니인어가 가지고 있으려나? 하하하', { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_312151CD'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local warp_sel, warp_btn = me:list(npc, '지금 지름길로 292층에 가시겠소?', { '네, 보내주십시오.', '나중에 가겠습니다.' })
+            local warp_sel, warp_btn = me:list(npc, text('SCRIPT_NPC_108_3D5AFF90'), { text('SCRIPT_NPC_108_C67C946B'), text('SCRIPT_NPC_108_DDEA43C2') })
             if warp_btn ~= DIALOG_RESULT.QUIT and warp_sel == 1 then
-                local map = name2map('도삭산292층')
+                local map = id2map(1091)
                 if map ~= nil then
                     me:map(map, { 16, 37 })
                 end
@@ -164,10 +164,10 @@ return {
         if q:step() == 4 then
             local btn
             if not me:has_items('인어의거울', 1) then
-                local warp_sel, warp_btn = me:list(npc, '아직 인어의거울을 구하지 못하셨군. 지금 지름길로 292층으로 가시겠소?',
+                local warp_sel, warp_btn = me:list(npc, text('SCRIPT_NPC_108_E328450E'),
                     { '네, 보내주십시오.', '나중에 가겠습니다.' })
                 if warp_btn ~= DIALOG_RESULT.QUIT and warp_sel == 1 then
-                    local map = name2map('도삭산292층')
+                    local map = id2map(1091)
                     if map ~= nil then
                         me:map(map, { 16, 37 })
                     end
@@ -175,13 +175,13 @@ return {
                 return
             end
             ::NPC_108_0030::
-            btn = me:dialog(npc, '오,, 이것이 인어의거울이군! 고맙소!! 정말 고맙소!', { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_9A233E42'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_108_0031::
             btn = me:dialog(npc,
-                '이걸 어떻게 사례하나.. 그렇지. 우리 집안에 내려오는 목걸이를 하나 드리지.\n\n\'봉마의목걸이\'라고 해서.. 마귀를 봉인하여 담았다고 하는 옥으로 만든것이란느데.. 정말인지는 모르겠소.',
+                text('SCRIPT_NPC_108_BF5DDBAE'),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -193,16 +193,16 @@ return {
                 { ['item'] = { ['봉마의목걸이'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, '인어의거울을 가지고 있지 않으시군요.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_108_3784FB97'), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, '소지품이 가득 차서 봉마의목걸이를 받을 수 없습니다.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_108_1BF31946'), { prev = false, next = false })
                 return
             end
             q:step(5)
-            me:push_achievement(9, '도삭산 200층 퀘스트 완료', 7, 1)
-            me:dialog(npc, '뭐 어쨌든 기념으로 드릴테니.. 잘 쓰시오..\n\n그럼 건강하시오!', { prev = false, next = false })
+            me:push_achievement(9, text('SCRIPT_NPC_108_0120C4BA'), 7, 1)
+            me:dialog(npc, text('SCRIPT_NPC_108_44ECAA5C'), { prev = false, next = false })
             return
         end
 

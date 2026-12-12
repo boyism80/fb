@@ -19,7 +19,7 @@ return {
         local x, y = me:front_position()
         local items = map:belows(x, y, OBJECT_TYPE.ITEM)
         me:gain(table.unpack(items))
-        me:chat('노획', CHAT_TYPE.BLUE, false)
+        me:chat(text('SCRIPT_SPELL_2008_EC05B268'), CHAT_TYPE.BLUE, false)
     end,
 
     -- on_buff = function(me, sp)

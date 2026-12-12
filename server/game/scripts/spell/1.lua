@@ -34,7 +34,7 @@ return {
             cardinal = root:cardinal(input)
         end
         if cardinal == nil then
-            me:message('이곳에서는 사용할 수 없습니다.')
+            me:message(text('SCRIPT_SPELL_1_7111D7DE'))
             return
         end
 
@@ -50,7 +50,7 @@ return {
             target = dest:instance(map:slot())
         end
         if target == nil then
-            me:message('이곳에서는 사용할 수 없습니다.')
+            me:message(text('SCRIPT_SPELL_1_7111D7DE'))
             return
         end
 

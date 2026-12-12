@@ -435,7 +435,7 @@ async::task<bool> buffs::remove(uint32_t id)
     if (this->_owner.is(OBJECT_TYPE::CHARACTER))
     {
         auto& ch = static_cast<character&>(this->_owner);
-        ch.message(std::format(_TEXT(MESSAGE_SPELL_UNBUFF), model.name));
+        ch.message(_TEXT(MESSAGE_SPELL_UNBUFF, model.name));
     }
 
     auto path  = std::format("scripts/spell/{}.lua", model.id);

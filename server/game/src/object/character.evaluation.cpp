@@ -115,7 +115,7 @@ async::task<void> character::evaluation::evaluate(std::string target_name, bool 
     auto you = this->_owner.server.characters.address(target_name);
     auto uid = this->_owner.server.characters.uid(target_name);
     if (you.expired() || uid.has_value() == false)
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_USER_NOT_LOGIN), target_name));
+        throw std::runtime_error(_TEXT(MESSAGE_USER_NOT_LOGIN, target_name));
 
     if (uid.value() == this->_owner.id)
         throw std::runtime_error(_TEXT(MESSAGE_REPUTATION_SELF));
@@ -186,7 +186,7 @@ async::task<void> character::evaluation::evaluate(std::string target_name, bool 
 
     if (target_reputation.has_value())
     {
-        self->message(raise ? std::format(_TEXT(MESSAGE_REPUTATION_RAISED), target_name) : std::format(_TEXT(MESSAGE_REPUTATION_LOWERED), target_name), MESSAGE_TYPE::STATE);
+        self->message(raise ? _TEXT(MESSAGE_REPUTATION_RAISED, target_name) : _TEXT(MESSAGE_REPUTATION_LOWERED, target_name), MESSAGE_TYPE::STATE);
         self->update(UPDATE_STATE_LEVEL::BASED);
     }
     else
@@ -200,7 +200,7 @@ async::task<void> character::evaluation::evaluate(std::string target_name, bool 
         if (visible)
             throw std::runtime_error(_TEXT(MESSAGE_REPUTATION_ALREADY_EVALUATED));
         else
-            throw std::runtime_error(std::format(_TEXT(MESSAGE_USER_NOT_LOGIN), target_name));
+            throw std::runtime_error(_TEXT(MESSAGE_USER_NOT_LOGIN, target_name));
     }
 }
 

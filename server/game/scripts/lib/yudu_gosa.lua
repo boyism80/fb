@@ -108,11 +108,11 @@ function M.try_reward(me, npc)
     end
 
     local reward = REWARDS[math.random(1, #REWARDS)]
-    local btn = me:dialog(npc, '자.. 그럼 고사음식을 나눠드리겠습니다.', { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_LIB_YUDU_GOSA_B26C8EAE'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
-    btn = me:dialog(npc, name_with(reward, '을', '를') .. ' 드릴게요.. 맛있게 드세요~~', { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_LIB_YUDU_GOSA_98A05761', reward), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
@@ -123,18 +123,18 @@ function M.try_reward(me, npc)
         return true
     end
     if me:mkitem(reward, 1) == nil then
-        me:dialog(npc, '소지품이 가득 차서 드릴 수 없습니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_YUDU_GOSA_B60DD3DF'), { prev = false, next = false })
         return true
     end
-    me:message(reward .. ' 받았습니다.', MESSAGE_TYPE.STATE)
+    me:message(text('SCRIPT_LIB_CASTLE_NPC_9FB0030C', reward), MESSAGE_TYPE.STATE)
 
     local q = me:quest(quest.QUEST_YUDU_GOSA) or me:start_quest(quest.QUEST_YUDU_GOSA)
     if q ~= nil then
         q:inc_progress(1)
-        me:push_achievement(ACHIEVEMENT_GOSA, string.format('백남인에게 고사음식을 %d번 받았다.', q:progress()), 7, 1)
+        me:push_achievement(ACHIEVEMENT_GOSA, text('SCRIPT_LIB_YUDU_GOSA_347B9A8F', q:progress()), 7, 1)
     end
 
-    local village = id2map(10932) or name2map('세시마을')
+    local village = id2map(10932)
     if village ~= nil then
         me:map(village, math.random(52, 59), math.random(46, 50))
     end

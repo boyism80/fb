@@ -75,7 +75,7 @@ async::task<void> login_bot_controller::on_agreement(login_bot& bot, const login
 
                 if (resp.type == 0x0E)
                 {
-                    if (resp.text == fb::model::const_value::string::MESSAGE_ACCOUNT_ALREADY_EXISTS)
+                    if (resp.text == _TEXT(MESSAGE_ACCOUNT_ALREADY_EXISTS))
                     {
                         exists = true;
                         break;

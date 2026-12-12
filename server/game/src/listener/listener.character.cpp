@@ -36,45 +36,45 @@ void listener_impl::on_option_changed(character& me, OPTION option, bool enabled
     switch (option)
     {
     case OPTION::WHISPER:
-        sstream << "귓속말듣기  ";
+        sstream << _TEXT(MESSAGE_OPTION_WHISPER);
         break;
 
     case OPTION::GROUP:
     {
-        sstream << "그룹허가    ";
+        sstream << _TEXT(MESSAGE_OPTION_GROUP);
         break;
     }
 
     case OPTION::ROAR:
-        sstream << "외치기듣기  ";
+        sstream << _TEXT(MESSAGE_OPTION_ROAR);
         break;
 
     case OPTION::NEWS:
-        sstream << "소식듣기    ";
+        sstream << _TEXT(MESSAGE_OPTION_NEWS);
         break;
 
     case OPTION::MAGIC_EFFECT:
-        sstream << "마법이펙트  ";
+        sstream << _TEXT(MESSAGE_OPTION_MAGIC_EFFECT);
         break;
 
     case OPTION::WEATHER_EFFECT:
-        sstream << "날씨변화    ";
+        sstream << _TEXT(MESSAGE_OPTION_WEATHER);
         break;
 
     case OPTION::FIXED_MOVE:
-        sstream << "고정이동    ";
+        sstream << _TEXT(MESSAGE_OPTION_FIXED_MOVE);
         break;
 
     case OPTION::TRADE:
-        sstream << "교환가능    ";
+        sstream << _TEXT(MESSAGE_OPTION_TRADE);
         break;
 
     case OPTION::FAST_MOVE:
-        sstream << "빠른이동    ";
+        sstream << _TEXT(MESSAGE_OPTION_FAST_MOVE);
         break;
 
     case OPTION::EFFECT_SOUND:
-        sstream << "소리듣기    ";
+        sstream << _TEXT(MESSAGE_OPTION_SOUND);
         break;
 
     case OPTION::PK_PROTECT:
@@ -85,7 +85,7 @@ void listener_impl::on_option_changed(character& me, OPTION option, bool enabled
         if (me.client_version != fb::protocol::CLIENT_VERSION::v651)
             return;
 
-        sstream << "투구표시    ";
+        sstream << _TEXT(MESSAGE_OPTION_HELMET);
         break;
 
     default:

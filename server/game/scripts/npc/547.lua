@@ -6,7 +6,7 @@ return {
         npc.shop(me, npc_obj, {
             greeting = '.....',
             menu = {
-                { '물건 팔기', function(me, ch)
+                { npc.label_sell(), function(me, ch)
                     return npc.show_buy_menu(me, ch)
                 end },
             },

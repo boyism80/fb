@@ -282,6 +282,11 @@ namespace Runner.ViewModel
             get => Model.Agreement;
             set => Model.Agreement = value;
         }
+        public string Locale
+        {
+            get => Model.Locale;
+            set => Model.Locale = value;
+        }
         public bool IsEnabled { get; set; } = true;
         public string WorkingDirectory
         {
@@ -1303,6 +1308,7 @@ namespace Runner.ViewModel
                     conf["id"] = i;
                     conf["name"] = $"login-{i}";
                     conf["world"] = 1;
+                    conf["locale"] = string.IsNullOrWhiteSpace(Locale) ? "ko" : Locale;
                     conf["ip"] = ExternalIP;
                     conf["port"] = setting.Port;
                     conf["transfer delay"] = 0;
@@ -1383,6 +1389,7 @@ namespace Runner.ViewModel
                         conf["world"] = 1;
                     }
 
+                    conf["locale"] = string.IsNullOrWhiteSpace(Locale) ? "ko" : Locale;
                     conf["delay"] = 5;
                     conf["ip"] = ExternalIP;
                     conf["port"] = setting.Port;
@@ -1603,6 +1610,7 @@ namespace Runner.ViewModel
                 File.WriteAllText(Path.Combine([WorkingDirectory, "build", "dist", "log", "appsettings.log.json"]), logConf.ToString(Formatting.Indented));
 
                 var marketplaceConf = new JObject();
+                marketplaceConf["Locale"] = string.IsNullOrWhiteSpace(Locale) ? "ko" : Locale;
                 marketplaceConf["Database"] = JObject.FromObject(new { AutoMigration = true });
                 marketplaceConf["Logging"] = new JObject();
                 marketplaceConf["Logging"]["LogLevel"] = new JObject();

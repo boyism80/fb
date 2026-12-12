@@ -3,7 +3,7 @@
 return {
     on_activated = function(me, item)
         local model = item:model()
-        me:dialog(model, '알아볼 수 없는 문자로 쓰여 있어 읽을 수 없다.')
+        me:dialog(model, text('SCRIPT_ITEM_10195_75032F79'))
     end,
 
     -- on_deactivated = function(me, item)

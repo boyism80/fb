@@ -2,6 +2,6 @@
 
 return {
     on_mob_attack = function(me, you)
-        me:chat('코가닌자\'술!!', CHAT_TYPE.NORMAL, true)
+        me:chat(text('SCRIPT_MOB_1127_75A3C9BF'), CHAT_TYPE.NORMAL, true)
     end
 }

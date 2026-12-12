@@ -34,7 +34,7 @@ return {
     end,
 
     on_confirm = function(me, leader_name)
-        local selected, button = me:list(me, string.format('%s의 동료로 같이 들어가겠느냐?', leader_name), { '네.', '아니오.' })
+        local selected, button = me:list(me, text('SCRIPT_WARP_PROMOTION_03C16A06', leader_name), { '네.', '아니오.' })
         if button == DIALOG_RESULT.QUIT or selected ~= 1 then
             return false
         end

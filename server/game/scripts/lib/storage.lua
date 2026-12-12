@@ -28,7 +28,7 @@ function M.handle(me, npc)
                     if model ~= nil then
                         name = model:name()
                     else
-                        name = string.format('아이템 ID:%d', id)
+                        name = text('SCRIPT_LIB_STORAGE_2C639B4B', id)
                     end
 
                     if count ~= nil and count >= 2 then
@@ -37,9 +37,9 @@ function M.handle(me, npc)
                         table.insert(lines, string.format(' - %s', name))
                     end
                 elseif attachment.Header == 'money' and params and #params >= 1 then
-                    table.insert(lines, string.format(' - 금전 %d전', params[1]))
+                    table.insert(lines, text('SCRIPT_LIB_STORAGE_7EA815CB', params[1]))
                 elseif attachment.Header == 'exp' and params and #params >= 1 then
-                    table.insert(lines, string.format(' - 경험치 %d', params[1]))
+                    table.insert(lines, text('SCRIPT_LIB_STORAGE_E698899A', params[1]))
                 end
             end
         end
@@ -54,7 +54,7 @@ function M.handle(me, npc)
     local function build_detail_message(entry)
         local expire_text = ''
         if entry.expired_date then
-            expire_text = '\n만료일: ' .. entry.expired_date
+            expire_text = text('SCRIPT_LIB_STORAGE_13659494', entry.expired_date)
         end
 
         local reward_text = ''
@@ -63,7 +63,7 @@ function M.handle(me, npc)
         if has_attachments(entry) then
             reward_text = build_reward_text(entry)
             local received_text = entry.received and '수령 완료' or '수령 가능'
-            status_text = '\n\n상태: ' .. received_text
+            status_text = text('SCRIPT_LIB_STORAGE_99CCADD1', received_text)
         end
 
         return string.format('%s%s%s%s', entry.message, expire_text, reward_text, status_text)
@@ -72,7 +72,7 @@ function M.handle(me, npc)
     ::STORAGE_LIST::
     entries = me:storage_entries()
     if entries == nil or #entries == 0 then
-        local button = me:dialog(npc, '보관함에 보관된 항목이 없습니다.', { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_STORAGE_34AA5D79'), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -128,7 +128,7 @@ function M.handle(me, npc)
     end
 
     ::RECEIVE_CONFIRM::
-    local receive_selected, receive_button = me:pursuit(npc, '보상을 수령하시겠습니까?', { '예', '아니오' })
+    local receive_selected, receive_button = me:pursuit(npc, '보상을 수령하시겠습니까?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if receive_button == DIALOG_RESULT.QUIT then
         return true
     end
@@ -138,7 +138,7 @@ function M.handle(me, npc)
 
     local success, reason = me:receive_storage_reward(current_entry.id)
     if success then
-        local button = me:dialog(npc, '보상이 지급되었습니다.', { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_STORAGE_D38900FA'), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end

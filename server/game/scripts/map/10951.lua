@@ -33,14 +33,14 @@ return {
 
         local weapon = me:weapon()
         if weapon == nil or weapon:model():id() ~= ITEM_NET_ID then
-            me:dialog(nil, '앗... 잉어를 발견했는데 그물이 없어서 놓쳐버렸다!', { prev = false, next = false })
+            me:dialog(nil, text('SCRIPT_MAP_10951_2CBC6F5D'), { prev = false, next = false })
             return
         end
 
         if me:mkitem('잉어', 1) == nil then
             return
         end
-        me:message('잉어 잡았습니다.', MESSAGE_TYPE.STATE)
-        me:dialog(nil, '드디어 잉어를 잡았다! 정말 구하기 힘들구나.', { prev = false, next = false })
+        me:message(text('SCRIPT_MAP_10951_7B88043A'), MESSAGE_TYPE.STATE)
+        me:dialog(nil, text('SCRIPT_MAP_10951_34605EE1'), { prev = false, next = false })
     end,
 }

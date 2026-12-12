@@ -1,21 +1,21 @@
 -- Sinsoo castle ownership, entry matrix, occupancy, and siege PK helpers.
 local M = {}
 
-M.WEAPON_NAME_BY_DIVINE_BEAST = {
-    [DIVINE_BEAST.VERMILION_BIRD] = '주작의검',
-    [DIVINE_BEAST.BLACK_TORTOISE] = '현무의검',
-    [DIVINE_BEAST.AZURE_DRAGON] = '청룡의검',
-    [DIVINE_BEAST.WHITE_TIGER] = '백호의검',
+M.WEAPON_ID_BY_DIVINE_BEAST = {
+    [DIVINE_BEAST.VERMILION_BIRD] = 230,
+    [DIVINE_BEAST.BLACK_TORTOISE] = 229,
+    [DIVINE_BEAST.AZURE_DRAGON] = 232,
+    [DIVINE_BEAST.WHITE_TIGER] = 231,
 }
 
-M.CLOTHES_NAME_BY_DIVINE_BEAST = {
-    [DIVINE_BEAST.VERMILION_BIRD] = '주작의옷',
-    [DIVINE_BEAST.BLACK_TORTOISE] = '현무의옷',
-    [DIVINE_BEAST.AZURE_DRAGON] = '청룡의옷',
-    [DIVINE_BEAST.WHITE_TIGER] = '백호의옷',
+M.CLOTHES_ID_BY_DIVINE_BEAST = {
+    [DIVINE_BEAST.VERMILION_BIRD] = 70001,
+    [DIVINE_BEAST.BLACK_TORTOISE] = 70002,
+    [DIVINE_BEAST.AZURE_DRAGON] = 70003,
+    [DIVINE_BEAST.WHITE_TIGER] = 70004,
 }
 
-M.ALL_CLOTHES_NAMES = { '주작의옷', '현무의옷', '청룡의옷', '백호의옷' }
+M.ALL_CLOTHES_IDS = { 70001, 70002, 70003, 70004 }
 
 M.TOTEM_BY_DIVINE_BEAST = {
     [DIVINE_BEAST.VERMILION_BIRD] = '주작',
@@ -23,6 +23,50 @@ M.TOTEM_BY_DIVINE_BEAST = {
     [DIVINE_BEAST.AZURE_DRAGON] = '청룡',
     [DIVINE_BEAST.WHITE_TIGER] = '백호',
 }
+
+M.MAP_IDS_BY_TOTEM = {
+    ['주작'] = {
+        entrance = 10609,
+        eye = 2001,
+        heart = 2000,
+        castle = 2002,
+        sewer = 2220,
+        palgwae = 10611,
+        palgwae_alt = 2242,
+        sewer_floors = { 2221, 2222, 2223, 2224, 2225, 2226, 2227, 2228, 2229 },
+    },
+    ['현무'] = {
+        entrance = 10725,
+        eye = 2004,
+        heart = 2003,
+        castle = 2005,
+        sewer = 2230,
+        palgwae = 10727,
+        palgwae_alt = 2243,
+        sewer_floors = { 2231, 2232, 2233, 2234, 2235, 2236, 2237, 2238, 2239 },
+    },
+    ['청룡'] = {
+        entrance = 10783,
+        eye = 1998,
+        heart = 1997,
+        castle = 1999,
+        sewer = 2210,
+        palgwae = 10785,
+        palgwae_alt = 2241,
+        sewer_floors = { 2211, 2212, 2213, 2214, 2215, 2216, 2217, 2218, 2219 },
+    },
+    ['백호'] = {
+        entrance = 10667,
+        eye = 2042,
+        heart = 2041,
+        castle = 2044,
+        sewer = 2200,
+        palgwae = 10669,
+        palgwae_alt = 2240,
+        sewer_floors = { 2201, 2202, 2203, 2204, 2205, 2206, 2207, 2208, 2209 },
+    },
+}
+
 
 local DIVINE_BEAST_BY_TOTEM = {
     ['주작'] = DIVINE_BEAST.VERMILION_BIRD,
@@ -178,12 +222,13 @@ function M.evict_to_entrance(me, totem)
         return
     end
 
-    local dest = name2map(totem .. '의성입구')
+    local ids = M.MAP_IDS_BY_TOTEM[totem]
+    local dest = ids and id2map(ids.entrance) or nil
     if dest == nil then
         return
     end
 
-    me:message('성 내부에서 퇴장되었습니다.', MESSAGE_TYPE.NOTIFY)
+    me:message(text('SCRIPT_LIB_CASTLE_3D9D4E41'), MESSAGE_TYPE.NOTIFY)
     me:map(dest, math.random(44, 49), math.random(84, 90))
 end
 
@@ -214,20 +259,21 @@ end
 
 function M.evict_castle_maps(totem)
     local maps = {}
-    local suffixes = { '의눈', '의심장', '지하수로', '팔괘의방', '팔괘방' }
-    for _, suffix in ipairs(suffixes) do
-        local map = name2map(totem .. suffix)
+    local ids = M.MAP_IDS_BY_TOTEM[totem]
+    if ids == nil then
+        return
+    end
+    for _, key in ipairs({ 'eye', 'heart', 'sewer', 'palgwae', 'palgwae_alt' }) do
+        local map = id2map(ids[key])
         if map ~= nil then
             table.insert(maps, map)
         end
     end
-
-    local floor = 1
-    local sewer_floor = name2map(totem .. '지하수로' .. floor .. '층')
-    while sewer_floor ~= nil do
-        table.insert(maps, sewer_floor)
-        floor = floor + 1
-        sewer_floor = name2map(totem .. '지하수로' .. floor .. '층')
+    for _, floor_id in ipairs(ids.sewer_floors) do
+        local sewer_floor = id2map(floor_id)
+        if sewer_floor ~= nil then
+            table.insert(maps, sewer_floor)
+        end
     end
 
     for _, map in ipairs(maps) do
@@ -241,11 +287,11 @@ end
 function M.enter_castle(me, npc_obj, totem_name_kr, divine_beast)
     local clan = me:clan()
     if clan == nil then
-        me:dialog(npc_obj, '문파가 없으면 들어갈 수 없다네.')
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_46771512'))
         return true
     end
     if me:state() == STATE.GHOST then
-        me:dialog(npc_obj, '유령은 참가할 수 없습니다.')
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_6F88E017'))
         return true
     end
 
@@ -254,28 +300,28 @@ function M.enter_castle(me, npc_obj, totem_name_kr, divine_beast)
     local siege_active = castle_obj and castle_obj:siege_active()
 
     if siege_active then
-        local map_entrance = name2map(totem_name_kr .. '의성입구')
+        local map_entrance = id2map((M.MAP_IDS_BY_TOTEM[totem_name_kr] or {}).entrance)
         if map_entrance == nil then
-            me:dialog(npc_obj, '입장할 수 있는 맵이 없습니다.')
+            me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_89561184'))
             return true
         end
         me:map(map_entrance, math.random(14, 97), math.random(206, 240))
     else
         local owner_clan_id = castle_obj and castle_obj:owner_clan()
         if owner_clan_id == nil then
-            me:dialog(npc_obj, '성의 주인이 없는것 같군.')
+            me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_84DACA4D'))
             return true
         end
 
         local owner_clan = id2clan(owner_clan_id)
         if owner_clan == nil then
-            me:dialog(npc_obj, '성의 주인이 없는것 같군.')
+            me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_84DACA4D'))
             return true
         end
         local owner_name = owner_clan:name()
-        local map_eye = name2map(totem_name_kr .. '의눈')
+        local map_eye = id2map((M.MAP_IDS_BY_TOTEM[totem_name_kr] or {}).eye)
         if map_eye == nil then
-            me:dialog(npc_obj, '입장할 수 있는 맵이 없습니다.')
+            me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_89561184'))
             return true
         end
 
@@ -283,43 +329,42 @@ function M.enter_castle(me, npc_obj, totem_name_kr, divine_beast)
             me:map(map_eye, math.random(12, 16), math.random(22, 31))
         elseif clan:is_allied(owner_clan_id) then
             local button = me:dialog(npc_obj,
-                string.format('자네는 이 성을 차지하고 있는 [%s] 문파의 동맹 문파원 자격으로 %s에 입장할 수 있다네. 자 그럼 들여보내 주겠네.', owner_name,
-                    castle_name), { prev = false, next = true })
+                text('SCRIPT_LIB_CASTLE_749B2F87', owner_name, castle_name), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return true
             end
             -- The dialog waits for the player, so the siege or the owner may have changed meanwhile.
             if castle_obj:siege_active() or castle_obj:owner_clan() ~= owner_clan_id or clan:is_allied(owner_clan_id) == false then
-                me:dialog(npc_obj, '성의 상황이 바뀌었습니다. 다시 말을 걸어 주세요.')
+                me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_52F17220'))
                 return true
             end
             me:map(map_eye, math.random(12, 16), math.random(22, 25))
         else
-            local button = me:dialog(npc_obj, '성을 점령중인 문파나 그 동맹문파만 입장이 가능합니다.\n\n만약 입장료를 내고서라도 입장하시겠다면, 입장을 시켜드릴 수 있습니다.',
+            local button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_B0DE6B04'),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return true
             end
 
             local selected = me:pursuit(npc_obj,
-                string.format('[%s] 입장료 20만전을 [%s]문파에게 지불합니다. 입장하시겠습니까?', castle_name, owner_name), { '입장합니다.', '아니오.' })
+                text('SCRIPT_LIB_CASTLE_7316D917', castle_name, owner_name), { '입장합니다.', '아니오.' })
             if selected ~= 1 then
                 return true
             end
 
             if me:money() < ENTRANCE_FEE then
-                me:dialog(npc_obj, '보유하고 계신 금전이 없어, 입장료를 지불하실 수 없습니다. 입장료는 금전 20만전이 필요합니다.')
+                me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_501721D5'))
                 return true
             end
 
-            local map_inner = name2map(castle_name)
+            local map_inner = id2map((M.MAP_IDS_BY_TOTEM[totem_name_kr] or {}).castle)
             if map_inner == nil then
-                me:dialog(npc_obj, '입장할 수 있는 맵이 없습니다.')
+                me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_89561184'))
                 return true
             end
 
             if castle_obj:siege_active() or castle_obj:owner_clan() ~= owner_clan_id then
-                me:dialog(npc_obj, '성의 상황이 바뀌었습니다. 다시 말을 걸어 주세요.')
+                me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_52F17220'))
                 return true
             end
 
@@ -374,6 +419,14 @@ function M.has_item_named(ch, item_name)
     return false
 end
 
+function M.has_item_id(ch, item_id)
+    local model = id2item(item_id)
+    if model == nil then
+        return false
+    end
+    return M.has_item_named(ch, model:name())
+end
+
 function M.strip(ch, divine_beast)
     -- The owner is unknown here (cross server, or the castle failed to load), and a strip cannot be undone.
     local castle_obj = castle(divine_beast)
@@ -389,19 +442,21 @@ function M.strip(ch, divine_beast)
         return
     end
 
-    local weapon_name = M.WEAPON_NAME_BY_DIVINE_BEAST[divine_beast]
-    if weapon_name ~= nil and remove_all_by_name(ch, weapon_name) then
-        ch:message(string.format('성 소유권이 변경되어 %s 회수되었습니다.', name_with(weapon_name, '이', '가')))
+    local weapon_id = M.WEAPON_ID_BY_DIVINE_BEAST[divine_beast]
+    local weapon_model = weapon_id and id2item(weapon_id) or nil
+    if weapon_model ~= nil and remove_all_by_name(ch, weapon_model:name()) then
+        ch:message(text('SCRIPT_LIB_CASTLE_6AA3A6B2', weapon_model:name()))
     end
 
-    local clothes_name = M.CLOTHES_NAME_BY_DIVINE_BEAST[divine_beast]
-    if clothes_name ~= nil and remove_all_by_name(ch, clothes_name) then
-        ch:message(string.format('성 소유권이 변경되어 %s 회수되었습니다.', name_with(clothes_name, '이', '가')))
+    local clothes_id = M.CLOTHES_ID_BY_DIVINE_BEAST[divine_beast]
+    local clothes_model = clothes_id and id2item(clothes_id) or nil
+    if clothes_model ~= nil and remove_all_by_name(ch, clothes_model:name()) then
+        ch:message(text('SCRIPT_LIB_CASTLE_6AA3A6B2', clothes_model:name()))
     end
 end
 
 function M.strip_all(ch)
-    for divine_beast, _ in pairs(M.WEAPON_NAME_BY_DIVINE_BEAST) do
+    for divine_beast, _ in pairs(M.WEAPON_ID_BY_DIVINE_BEAST) do
         M.strip(ch, divine_beast)
     end
 end

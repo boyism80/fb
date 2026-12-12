@@ -5,7 +5,7 @@ return {
         local model = item:model()
         local button = nil
         ::ON_ACTIVATED_10249_001::
-        button = me:dialog(model, '봉투를 열었더니, 안에서는 낡은 연애 편지 한장이 나왔다.', { prev = false, next = true })
+        button = me:dialog(model, text('SCRIPT_ITEM_10249_9A27573C'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -21,7 +21,7 @@ return {
             goto ON_ACTIVATED_10249_001
         end
         ::ON_ACTIVATED_10249_003::
-        button = me:dialog(model, '...라고 쓰여져 있군', { prev = true, next = false })
+        button = me:dialog(model, text('SCRIPT_ITEM_10249_7541AAE5'), { prev = true, next = false })
         if button == DIALOG_RESULT.PREV then
             goto ON_ACTIVATED_10249_002
         end

@@ -8,40 +8,40 @@ local function hunt_event_open()
 end
 
 local function run_hunt_event_entry(me, npc)
-    local btn = me:dialog(npc, "사냥이벤트에 입장하게 되면, 9시가 되는 순간까지 이벤트에 참여하실 수 있습니다.", { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_456_D80DCD28'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, "또한 입장한 뒤 귀환을 하거나 접속을 종료하시는 경우 다시 입장을 하실 수 없습니다.", { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_456_2DB6F2E0'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, "위 사항에 대해서 모두 숙지를 하신 뒤 입장을 해 주시길 바라겠습니다.", { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_456_311F2FA6'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
 
-    local sel, list_btn = me:list(npc, "사냥이벤트에 입장하기 위해서는 '노란비서'가 필요합니다. 지금 입장하시겠습니까?", { "예", "아니오" }, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_456_EDC0D1FD'), { text('MESSAGE_YES'), text('MESSAGE_NO') }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT then
         return
     end
     if sel == 2 then
-        me:dialog(npc, "안녕히 가십시오.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_339_56B5F46A'), { prev = false, next = false })
         return
     end
 
     if not me:has_items("노란비서", 1) then
-        me:dialog(npc, "만일의 사태를 대비하기 위해 노란비서를 지참해 주시기 바랍니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_338_09BB0FBC'), { prev = false, next = false })
         return
     end
-    local event_map = name2map("사냥이벤트1")
-    local fallback = name2map("부여성")
+    local event_map = id2map(14405)
+    local fallback = id2map(14)
     if event_map == nil and fallback == nil then
-        me:dialog(npc, "이동할 수 없습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_338_1562EA1A'), { prev = false, next = false })
         return
     end
     if me:role() < ROLE.ADMIN and not hunt_event_open() then
-        me:dialog(npc, "입장 가능한 시각은 20:00 부터 21:00까지 입니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_456_F09E40B3'), { prev = false, next = false })
         return
     end
     local cost = server.item_cost('scripts/npc/456.lua', "노란비서")
@@ -58,11 +58,11 @@ end
 
 local function run_hunt_event_user(me, npc)
     if not hunt_event_open() then
-        me:dialog(npc, "입장 가능한 시각은 20:00 부터 21:00까지 입니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_456_F09E40B3'), { prev = false, next = false })
         return
     end
     if me:level() < 99 then
-        me:dialog(npc, "무분별한 세컨아이디 참가를 막기 위해, 레벨 99 이상인 유저만 입장이 가능합니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_456_3FC35F1E'), { prev = false, next = false })
         return
     end
     run_hunt_event_entry(me, npc)

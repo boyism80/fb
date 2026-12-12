@@ -1,28 +1,14 @@
 local M = {}
 
 local SKY_MAZE_NAMES = {
-    "천상미궁시작", "천상미궁1", "천상미궁2", "천상미궁3", "천상미궁4", "천상미궁5",
-    "천상미궁6", "천상미궁7", "천상미궁8", "천상미궁9", "천상미궁10", "천상미궁11",
-    "천상미궁12", "천상미궁13", "천상미궁14", "천상미궁15", "천상미궁16", "천상미궁17",
-    "천상미궁18", "천상미궁19", "천상미궁20", "천상미궁21", "천상미궁22", "천상미궁23",
-    "천상미궁24", "천상미궁25", "천상미궁비밀방",
+    2996, 2701, 2702, 2703, 2704, 2705, 2706, 2707, 2708, 2709, 2710, 2711, 2712, 2713, 2714, 2715, 2716, 2717, 2718, 2719, 2720, 2721, 2722, 2723, 2724, 2725, 2700
 }
 local PK_SKY_MAZE_NAMES = {
-    "PK천상미궁시작", "PK천상미궁1", "PK천상미궁2", "PK천상미궁3", "PK천상미궁4", "PK천상미궁5",
-    "PK천상미궁6", "PK천상미궁7", "PK천상미궁8", "PK천상미궁9", "PK천상미궁10", "PK천상미궁11",
-    "PK천상미궁12", "PK천상미궁13", "PK천상미궁14", "PK천상미궁15", "PK천상미궁16", "PK천상미궁17",
-    "PK천상미궁18", "PK천상미궁19", "PK천상미궁20", "PK천상미궁21", "PK천상미궁22", "PK천상미궁23",
-    "PK천상미궁24", "PK천상미궁25", "PK천상미궁비밀방",
+    2479, 2751, 2752, 2753, 2754, 2755, 2756, 2757, 2758, 2759, 2760, 2761, 2762, 2763, 2764, 2765, 2766, 2767, 2768, 2769, 2770, 2771, 2772, 2773, 2774, 2775, 2750
 }
 
 M.NORMAL = { names = SKY_MAZE_NAMES, prefix = "sky_maze_", entrance = 2996, exit = 649 }
 M.PK = { names = PK_SKY_MAZE_NAMES, prefix = "pk_sky_maze_", entrance = 2479, exit = 2474 }
-
-local function map_name_to_id(name)
-    local m = name2map(name)
-    if m ~= nil then return m:model():id() end
-    return nil
-end
 
 local function shuffle_array(arr, from_idx, to_idx)
     for _ = 1, (to_idx - from_idx + 1) do
@@ -36,7 +22,7 @@ function M.shuffle(maze, value)
     math.randomseed(value or seed())
     local arr = {}
     for i = 0, 26 do
-        arr[i] = map_name_to_id(maze.names[i + 1])
+        arr[i] = maze.names[i + 1]
     end
     shuffle_array(arr, 1, 25)
     for i = 0, 26 do
@@ -51,7 +37,7 @@ local function slot_ids(maze)
 
     local arr = {}
     for i = 0, 26 do
-        arr[i] = property(maze.prefix .. tostring(i)) or map_name_to_id(maze.names[i + 1])
+        arr[i] = property(maze.prefix .. tostring(i)) or maze.names[i + 1]
     end
     return arr
 end
@@ -198,7 +184,7 @@ function M.print_route(me, maze)
     local slots = slot_ids(maze)
     local pos = slot_position(slots, map:model():id())
     if pos == nil or pos == 26 then
-        me:message(maze.names[2] .. "~" .. maze.names[26] .. " 칸에서 사용하세요.", MESSAGE_TYPE.BROWN)
+        me:message(text('SCRIPT_LIB_SKY_MAZE_3C5556B0', maze.names[2], maze.names[26]), MESSAGE_TYPE.BROWN)
     else
         local route = find_secret_route(pos)
         route[#route + 1] = 26

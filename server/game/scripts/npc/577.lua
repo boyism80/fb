@@ -9,9 +9,9 @@ local NORMAL_EXCHANGE_REWARDS = {
 }
 
 local function run_normal_exchange(me, npc)
-    local sel, btn = me:list(npc, "일반교환권을 제가 가지고 있는 아이템과 교환 해 드려요.", {
-        "예 교환해 주세요.",
-        "아니오. 싫어요."
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_577_B0A4A4FA'), {
+        text('SCRIPT_NPC_577_1134C201'),
+        text('SCRIPT_NPC_577_9D781E51')
     }, { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -25,13 +25,13 @@ local function run_normal_exchange(me, npc)
         { ['item'] = { [entry[1]] = entry[2] } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, "일반교환권이 없으시군요. 일반교환권을 가져오세요.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_577_D802BC09'), { prev = false, next = false })
         return
     elseif code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, "소지품이 가득 차서 보상을 드릴 수 없습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_577_168D121F'), { prev = false, next = false })
         return
     end
-    me:dialog(npc, "일반교환권를 제가 가진 [" .. entry[1] .. "]으로 교환해 드렸어요.", { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_577_077E6096', entry[1]), { prev = false, next = false })
 end
 
 local SPECIAL_EXCHANGE_REWARDS = {
@@ -58,9 +58,9 @@ local SPECIAL_EXCHANGE_REWARDS = {
 }
 
 local function run_special_exchange(me, npc)
-    local sel, btn = me:list(npc, "특별교환권을 제가 가지고 있는 아이템과 교환 해 드려요.", {
-        "예 교환해 주세요.",
-        "아니오. 싫어요."
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_577_EEBE776D'), {
+        text('SCRIPT_NPC_577_1134C201'),
+        text('SCRIPT_NPC_577_9D781E51')
     }, { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -74,13 +74,13 @@ local function run_special_exchange(me, npc)
         { ['item'] = { [entry[1]] = entry[2] } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, "특별교환권이 없으시군요. 특별교환권을 가져오세요.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_577_3DB0D4AD'), { prev = false, next = false })
         return
     elseif code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, "소지품이 가득 차서 보상을 드릴 수 없습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_577_168D121F'), { prev = false, next = false })
         return
     end
-    me:dialog(npc, "특별교환권를 제가 가진 [" .. entry[1] .. "]으로 교환해 드렸어요.", { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_577_4CA6F40F', entry[1]), { prev = false, next = false })
 end
 
 return {

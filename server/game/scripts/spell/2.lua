@@ -9,7 +9,7 @@ return {
         end
 
         if me:state() ~= STATE.GHOST then
-            me:message('인간은 쓸 수 없음이니...')
+            me:message(text('SCRIPT_SPELL_2_85A11AE7'))
             return
         end
 

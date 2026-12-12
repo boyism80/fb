@@ -3,13 +3,13 @@ local npc = require('lib.npc')
 local enum = require('lib.enum')
 
 local function do_craft(me, ch, need_items, money_needed, product_name, rate_percent)
-    local req_msg = string.format('[%s]을 만들기 위해서는 재료와 금전이 필요합니다. 성공률은 %d할입니다.', product_name, rate_percent)
+    local req_msg = text('SCRIPT_NPC_621_8B158CE9', product_name, rate_percent)
     local btn = me:dialog(ch, req_msg, { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return nil
     end
 
-    btn = me:dialog(ch, '실패하더라도 저를 너무 원망하지는 말아주세요...', { prev = true, next = false })
+    btn = me:dialog(ch, text('SCRIPT_NPC_621_0B6B6976'), { prev = true, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return nil
     end
@@ -27,19 +27,19 @@ local function do_craft(me, ch, need_items, money_needed, product_name, rate_per
     if code == enum.exchange_result.LACK_COST then
         for item_name, need_count in pairs(need_items) do
             if not me:has_items(item_name, need_count) then
-                return me:dialog(ch, name_with(item_name, '이', '가') .. ' 부족합니다.', { prev = false, next = false })
+                return me:dialog(ch, text('SCRIPT_NPC_16_1E1D578B', item_name), { prev = false, next = false })
             end
         end
-        return me:dialog(ch, '금전이 부족합니다.', { prev = false, next = false })
+        return me:dialog(ch, text('SCRIPT_NPC_621_D05C66FF'), { prev = false, next = false })
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        return me:dialog(ch, '소지품이 가득 차서 줄 수 없습니다.', { prev = false, next = false })
+        return me:dialog(ch, text('SCRIPT_NPC_621_DE8138A6'), { prev = false, next = false })
     end
     if reward == nil then
-        return me:dialog(ch, '아앗... 깃털이 그만 접착제와 덕지덕지 붙어버려서 실패하고 말았어요... 죄송합니다....', { prev = false, next = false })
+        return me:dialog(ch, text('SCRIPT_NPC_621_C93F8494'), { prev = false, next = false })
     end
     return me:dialog(ch,
-        '자, 여기 [' .. product_name .. '] ' .. name_with(product_name, '을', '를') .. ' 만들어 드렸습니다. 예쁘게 입고 다니세요.',
+        text('SCRIPT_NPC_621_7B1A9DF8', product_name, product_name),
         { prev = false, next = false })
 end
 
@@ -49,7 +49,7 @@ local function craft_with_rate_intro(me, ch, product, need_items, money_needed, 
         return nil
     end
 
-    btn = me:dialog(ch, '성공률은 ' .. rate_percent .. '할로, 실패하더라도 저를 너무 원망하지는 말아주세요...', { prev = true, next = false })
+    btn = me:dialog(ch, text('SCRIPT_NPC_621_BF4048E8', rate_percent), { prev = true, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return nil
     end
@@ -61,13 +61,13 @@ local function craft_with_rate_intro(me, ch, product, need_items, money_needed, 
 end
 
 local function run_craft_menu(me, ch)
-    local craft_sel, craft_btn = me:list(ch, '안녕하세요. 어떤것을 만들어 드릴까요?', {
-        '원앙의청',
-        '원앙의적',
-        '표범가죽옷',
-        '곰가죽옷',
-        '원앙청선',
-        '원앙홍선',
+    local craft_sel, craft_btn = me:list(ch, text('SCRIPT_NPC_621_7C6484EE'), {
+        text('SCRIPT_NPC_621_5D93959C'),
+        text('SCRIPT_NPC_621_565170FE'),
+        text('SCRIPT_NPC_621_625C1AA0'),
+        text('SCRIPT_NPC_621_9FCE9193'),
+        text('SCRIPT_NPC_621_BB899A39'),
+        text('SCRIPT_NPC_621_2BAFE9F3'),
     }, { prev = false })
     if craft_btn == DIALOG_RESULT.QUIT then
         return DIALOG_RESULT.NEXT
@@ -80,13 +80,13 @@ local function run_craft_menu(me, ch)
     elseif craft_sel == 3 then
         local sex_name = (me:gender() == GENDER.MALE) and '남자' or '여자'
         local product = sex_name .. '표범가죽옷'
-        local req_detail = '[' .. product .. '] ' .. name_with(product, '을', '를') .. ' 만들기 위해서는, [담비가죽] 100개, [흑담비가죽] 100개, [표범의가죽] 100개 그리고 금전 250만전 을 주셔야 합니다.'
+        local req_detail = text('SCRIPT_NPC_621_2E77FB72', product, product)
         return craft_with_rate_intro(me, ch, product, { ['담비가죽'] = 100, ['흑담비가죽'] = 100, ['표범의가죽'] = 100 }, 2500000, 30,
             req_detail)
     elseif craft_sel == 4 then
         local sex_name = (me:gender() == GENDER.MALE) and '남자' or '여자'
         local product = sex_name .. '곰가죽옷'
-        local req_detail = '[' .. product .. '] ' .. name_with(product, '을', '를') .. ' 만들기 위해서는, [담비가죽] 100개, [흑담비가죽] 30개, [백두곰가죽] 100개 그리고 금전 100만전 을 주셔야 합니다.'
+        local req_detail = text('SCRIPT_NPC_621_0BCCDE9E', product, product)
         return craft_with_rate_intro(me, ch, product, { ['담비가죽'] = 100, ['흑담비가죽'] = 30, ['백두곰가죽'] = 100 }, 1000000, 30,
             req_detail)
     elseif craft_sel == 5 then

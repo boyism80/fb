@@ -22,14 +22,14 @@ return {
             return
         end
 
-        local sel, list_btn = me:list(mob, "으...분하다...네놈에게 지다니...", { "이놈, 나의 포박을 받아라", "용왕님이 너를 보자하신다.", "따라오너라" },
+        local sel, list_btn = me:list(mob, text('SCRIPT_MOB_1081_6A89006A'), { text('SCRIPT_MOB_1081_09B0FBA1'), text('SCRIPT_MOB_1081_15B8D8FE'), text('SCRIPT_MOB_1081_1D10018F') },
             { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 3 then
             return
         end
 
         q:progress(1)
-        me:push_achievement(19, "게장군을 생포했다!", 7, 1)
+        me:push_achievement(19, text('SCRIPT_MOB_1081_5B1F1DED'), 7, 1)
     end,
 
     -- on_mob_spell_hit = function(me, you, spell)

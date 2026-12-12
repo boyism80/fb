@@ -1,4 +1,5 @@
 #include <fb/game/protocol/character/internal_info.h>
+#include <macro.h>
 
 #include <fb/game/client_amount.h>
 
@@ -52,7 +53,7 @@ void internal_info<V>::serialize_header(fb::stream_writer<big_endian>& writer) c
     if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
     {
         if (marriage.spouse_id().has_value())
-            writer.template write<std::string>(std::string("배우자: ") + marriage.spouse_name());
+            writer.template write<std::string>(_TEXT(MESSAGE_SPOUSE_PREFIX) + marriage.spouse_name());
         else
             writer.template write<std::string>("");
     }
@@ -60,7 +61,7 @@ void internal_info<V>::serialize_header(fb::stream_writer<big_endian>& writer) c
     {
         auto sstream = std::stringstream();
         if (marriage.spouse_id().has_value())
-            sstream << "배우자: " << marriage.spouse_name() << std::endl;
+            sstream << _TEXT(MESSAGE_SPOUSE_PREFIX) << marriage.spouse_name() << std::endl;
 
         auto& group_id = this->ch.group.id();
         auto  shown    = false;

@@ -3,31 +3,8 @@
 local server = require('lib.server')
 
 local CLASS_MAP_BY_NATION = {
-
-    [NATION.GOGURYEO] = {
-
-        '검성태백',
-
-        '현자해두',
-
-        '태성마로',
-
-        '신선진선',
-
-    },
-
-    [NATION.BUYEO] = {
-
-        '검성예백',
-
-        '현자처연',
-
-        '태성마서',
-
-        '신선선후',
-
-    },
-
+    [NATION.GOGURYEO] = { 33, 37, 35, 39 },
+    [NATION.BUYEO] = { 12, 19, 13, 18 },
 }
 
 local CLASS_NAMES = { '전사', '주술사', '도적', '도사' }
@@ -51,7 +28,7 @@ return {
             return
         end
         ::ON_ACTIVATED_8_0001::
-        btn = me:dialog(model, '<힌트>\n 자.. 이제부터 직업에 대한 설명을 드리겠습니다.', { prev = true, next = true })
+        btn = me:dialog(model, text('SCRIPT_ITEM_8_80EFDF56'), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -99,13 +76,13 @@ return {
         end
 
         local sel, list_btn = me:list(model,
-            '자.. 그럼 어떤 직업을 선택할 지\n결정하셧나요? 제가 원하시는 직업을 가질 수 있는 직업 길드로\n보내드릴테니, 원하시는 직업을\n선택해주세요!!',
+            text('SCRIPT_ITEM_8_56E25ACC'),
             { '전사', '주술사', '도적', '도사', '좀 더 고민해보고 결정할래요' }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end
         if sel == 5 then
-            me:dialog(model, '네.. 그럼 심사숙고 해 보신\n뒤 결정하세요..', { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_8_24ECB9B2'), { prev = false, next = true })
             return
         end
         if sel == nil or sel < 1 or sel > 4 then
@@ -118,12 +95,12 @@ return {
 
         ::ON_ACTIVATED_8_0005::
         btn = me:dialog(model,
-            classname .. '의 길에 들어서려구요!!\n좋아요. 그럼 ' .. classname .. ' 길드의\n' .. classmaster .. '님께 데려다 드릴께요..\n' .. name_with(classname, '이', '가') .. ' 되는 방법을\n알려주실 것입니다.',
+            text('SCRIPT_ITEM_8_DA80F0AE', classname, classname, classmaster, classname),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(model, '저의 가르침은 여기까집니다.\n앞으로는 ' .. classmaster .. '님의 가르침이\n있을 것입니다..\n그럼 안녕히!!!',
+        btn = me:dialog(model, text('SCRIPT_ITEM_8_DB225C44', classmaster),
             { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -133,14 +110,13 @@ return {
         end
 
         local nation = me:nation()
-        local map_names = CLASS_MAP_BY_NATION[nation]
-        if not map_names then
-            map_names = CLASS_MAP_BY_NATION[NATION.BUYEO]
+        local map_ids = CLASS_MAP_BY_NATION[nation]
+        if not map_ids then
+            map_ids = CLASS_MAP_BY_NATION[NATION.BUYEO]
         end
-        local map_name = map_names[class_idx]
-        local map = name2map(map_name)
+        local map = id2map(map_ids[class_idx])
         if map == nil then
-            me:dialog(model, '존재하지 않는 맵입니다.', { prev = false, next = false })
+            me:dialog(model, text('MESSAGE_ASSET_INVALID_MAP_NAME'), { prev = false, next = false })
             return
         end
 

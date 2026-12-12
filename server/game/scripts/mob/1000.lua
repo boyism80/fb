@@ -27,10 +27,10 @@ return {
         end
 
         if me:mkitem(item_doc, 1) == nil then
-            me:dialog(mob, "소지품이 가득 차서 태자전음문서를 받을 수 없습니다.", { prev = false, next = false })
+            me:dialog(mob, text('SCRIPT_MOB_1000_653D2B25'), { prev = false, next = false })
             return
         end
-        me:push_achievement(19, "복어장군을 생포하였다!", 7, 1)
+        me:push_achievement(19, text('SCRIPT_MOB_1000_04302EB4'), 7, 1)
     end,
 
     -- on_mob_spell_hit = function(me, you, spell)

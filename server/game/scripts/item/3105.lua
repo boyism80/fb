@@ -2,7 +2,7 @@
 
 return {
     on_activated = function(me, item)
-        local look = name2mob('암흑왕'):look()
+        local look = id2mob(1048):look()
         me:mimic({ disguise = look, armor_color = me:armor_color() })
         me:effect(3)
         me:sound(25)

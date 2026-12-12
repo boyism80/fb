@@ -1,4 +1,5 @@
 #include <fb/game/server.h>
+#include <macro.h>
 
 #include <fb/amqp_route.h>
 #include <fb/game/handler.h>
@@ -258,7 +259,7 @@ async::task<internal_resp::Ban> fb::game::server::ban(std::string_view actor, st
     else if (auto process_world = fb::config<std::optional<uint32_t>>("world"))
         world = *process_world;
     else
-        throw std::runtime_error("교차 서버에서는 접속 중인 플레이어만 제재할 수 있습니다.");
+        throw std::runtime_error(_TEXT(MESSAGE_BAN_CROSS_ONLINE_ONLY));
 
     auto   reason_str = std::string(reason);
     auto   actor_str  = std::string(actor);
@@ -276,7 +277,7 @@ async::task<internal_resp::Unban> fb::game::server::unban(std::string_view actor
     else if (auto process_world = fb::config<std::optional<uint32_t>>("world"))
         world = *process_world;
     else
-        throw std::runtime_error("교차 서버에서는 접속 중인 플레이어만 제재할 수 있습니다.");
+        throw std::runtime_error(_TEXT(MESSAGE_BAN_CROSS_ONLINE_ONLY));
 
     auto   actor_str = std::string(actor);
     auto&& resp      = co_await this->http.post("internal", "/ban/remove", internal_reqs::Unban{world, name_str, actor_str});

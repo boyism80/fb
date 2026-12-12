@@ -36,7 +36,7 @@ end
 
 local function do_hair_style(me, npc)
     local tier_menu = hair_tier_menu()
-    local tier_sel = me:list(npc, '가격에 따라 다른 머리모양을 해드릴 수 있습니다.\n\n원하시는 가격을 선택해주세요.', tier_menu, { prev = false })
+    local tier_sel = me:list(npc, text('SCRIPT_NPC_63_479E20AE'), tier_menu, { prev = false })
     if tier_sel == nil or tier_sel < 1 or tier_sel > #HAIR_STYLE_TIERS then
         return
     end
@@ -52,18 +52,18 @@ local function do_hair_style(me, npc)
             ['hair_color'] = hair_color,
         }
         local msg = '이 모습으로 바꾸시겠습니까?\n\n비용은 ' .. label .. ' 입니다.'
-        local sel = me:list(appearance, msg, { '이 모습을 선택하겠습니다.', '다른 머리모양을 보여주세요.' }, { prev = false })
+        local sel = me:list(appearance, msg, { text('SCRIPT_NPC_63_8155837F'), text('SCRIPT_NPC_63_BD8B9138') }, { prev = false })
         if sel == nil then
             return
         end
 
         if sel == 1 then
             if me:consume({ money = price }) ~= true then
-                me:dialog(npc, '금액이 ' .. (price - me:money()) .. '전 부족합니다.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_63_7976C5E7', (price - me:money())), { prev = false, next = false })
                 return
             end
             me:hair(face)
-            me:dialog(npc, '선택하신 머리로 설정해 드렸습니다.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_63_ADF2D6F9'), { prev = false, next = false })
             return
         end
 
@@ -71,9 +71,9 @@ local function do_hair_style(me, npc)
             face = face + 1
             if face <= face_max then
             else
-                local again = me:list(npc, '방금 보신 것이 마지막입니다.\n\n처음부터 다시 보시겠습니까?', {
-                    '예',
-                    '아니오',
+                local again = me:list(npc, text('SCRIPT_NPC_63_5423EF19'), {
+                    text('MESSAGE_YES'),
+                    text('MESSAGE_NO'),
                 }, { prev = false })
                 if again == nil then
                     return
@@ -89,7 +89,7 @@ local function do_hair_style(me, npc)
 end
 
 local function do_hair_dye(me, npc)
-    local btn = me:dialog(npc, '염색을 하시려구요?\n염색 비용은 100전 이고, 이번에 새로 가져온 염색약은 비싸서 500전 이에요.',
+    local btn = me:dialog(npc, text('SCRIPT_NPC_63_34120538'),
         { prev = false, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -99,7 +99,7 @@ local function do_hair_dye(me, npc)
     for i, opt in ipairs(DYE_OPTIONS) do
         dye_menu[i] = opt[1]
     end
-    local choice = me:list(npc, '원하는 염색을 선택해라', dye_menu, { prev = false })
+    local choice = me:list(npc, text('SCRIPT_NPC_63_C208AA9A'), dye_menu, { prev = false })
     if choice == nil or choice < 1 or choice > #DYE_OPTIONS then
         return
     end
@@ -107,19 +107,19 @@ local function do_hair_dye(me, npc)
     local color_index = choice
     local cost = DYE_OPTIONS[choice][2]
     if me:consume({ money = cost }) ~= true then
-        me:dialog(npc, '금액이 ' .. (cost - me:money()) .. '전 부족합니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_63_7976C5E7', (cost - me:money())), { prev = false, next = false })
         return
     end
 
     me:color(color_index)
-    me:dialog(npc, '예쁘게 염색이 되었습니다~', { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_63_061E5E52'), { prev = false, next = false })
 end
 
 return {
     on_click = function(me, npc)
         local index, button = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', {
-            '머리모양을 바꾸고 싶어요',
-            '머리염색',
+            text('SCRIPT_NPC_63_F17CD7B6'),
+            text('SCRIPT_NPC_63_983DE26E'),
         })
         if button == DIALOG_RESULT.QUIT then
             return

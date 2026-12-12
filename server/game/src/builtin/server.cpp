@@ -24,6 +24,7 @@
 #include <string>
 #include <tuple>
 #include <unordered_map>
+#include <vector>
 
 using namespace fb::game;
 using table = fb::model::table;
@@ -1019,26 +1020,32 @@ int builtin::server::builtin_bright(lua_State* L)
     return 0;
 }
 
-int builtin::server::builtin_name_with(lua_State* L)
+int builtin::server::builtin_text(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
         return 0;
 
     auto argc = lua->argc();
-    auto name = lua->tostring(1);
+    if (argc < 1)
+        return 0;
 
-    if (argc < 3)
+    auto args = std::vector<fb::model::text_arg>{};
+    args.reserve(static_cast<size_t>(argc - 1));
+    for (auto i = 2; i <= argc; i++)
     {
-        lua->pushstring(name_with(name));
-    }
-    else
-    {
-        auto first  = lua->tostring(2);
-        auto second = lua->tostring(3);
-        lua->pushstring(name_with(name, {first, second}));
+        if (lua_isboolean(L, i))
+            args.push_back(lua_toboolean(L, i) != 0);
+        else if (lua_isinteger(L, i))
+            args.push_back(static_cast<int64_t>(lua_tointeger(L, i)));
+        else if (lua_isnumber(L, i))
+            args.push_back(static_cast<double>(lua_tonumber(L, i)));
+        else
+            args.push_back(lua->tostring(i));
     }
 
+    auto key = lua->tostring(1);
+    lua->pushstring(fb::model::format_text(fb::model::text_template(key, fb::model::locale()), args));
     return 1;
 }
 

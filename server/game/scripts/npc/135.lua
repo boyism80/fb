@@ -9,7 +9,7 @@ return {
 
         if q ~= nil and q:step() == 5 then
             ::NPC_135_0003::
-            btn = me:dialog(npc, '안녕하신가! 여행은 즐거웠나? 난 지금 환상의의 섬으로 한번 더 가 보려고 한다네.', { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_135_8C954616'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

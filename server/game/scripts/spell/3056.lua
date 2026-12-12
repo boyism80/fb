@@ -46,7 +46,7 @@ return {
         attacker:sound(105)
         attacker:buff('마기지체저주', 30, me)
         if attacker:is(OBJECT_TYPE.CHARACTER) then
-            attacker:message(string.format('%s님이 마기지체를 가합니다.', me:name()))
+            attacker:message(text('SCRIPT_SPELL_3056_7A1C0748', me:name()))
         end
     end,
 }

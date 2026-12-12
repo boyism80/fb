@@ -44,10 +44,10 @@ async::task<void> group::container::on_error(uint32_t error, std::string_view ac
         throw std::runtime_error(_TEXT(MESSAGE_ALREADY_JOINED_GROUP));
 
     case ERROR_CODE::OFFLINE:
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_USER_NOT_LOGIN), actor));
+        throw std::runtime_error(_TEXT(MESSAGE_USER_NOT_LOGIN, actor));
 
     case ERROR_CODE::GROUP_TARGET_ALREADY_JOINED:
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_GROUP_ALREADY_JOINED), actor));
+        throw std::runtime_error(_TEXT(MESSAGE_GROUP_ALREADY_JOINED, actor));
 
     case ERROR_CODE::DISABLED_GROUP:
         throw std::runtime_error(_TEXT(MESSAGE_GROUP_DISABLED_MINE));
@@ -66,7 +66,7 @@ async::task<void> group::container::on_error(uint32_t error, std::string_view ac
         throw std::runtime_error(_TEXT(MESSAGE_GROUP_NOT_JOINED));
 
     default:
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), error));
+        throw std::runtime_error(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, error));
     }
 }
 
@@ -153,7 +153,7 @@ async::task<void> group::container::on_create(std::string target, uint64_t group
             for (const auto& name : member_names)
             {
                 if (name != ch->name())
-                    ch->message(std::format(_TEXT(MESSAGE_GROUP_JOINED), name), MESSAGE_TYPE::STATE);
+                    ch->message(_TEXT(MESSAGE_GROUP_JOINED, name), MESSAGE_TYPE::STATE);
             }
         },
         online);
@@ -201,9 +201,9 @@ async::task<void> group::container::on_enter(std::string target, uint64_t group_
     {
         this->_server.characters.foreach_enqueue(
             [name](auto& member) -> async::task<void> {
-                member->message(std::format(_TEXT(MESSAGE_GROUP_JOINED), name), MESSAGE_TYPE::STATE);
+                member->message(_TEXT(MESSAGE_GROUP_JOINED, name), MESSAGE_TYPE::STATE);
                 if (member->matchmaker.queued())
-                    co_await member->matchmaker.drop_ticket("그룹원이 바뀌어 매치메이킹 대기가 취소되었습니다.");
+                    co_await member->matchmaker.drop_ticket(_TEXT(MESSAGE_MATCH_CANCEL_GROUP_CHANGED));
             },
             members);
 
@@ -227,7 +227,7 @@ async::task<void> group::container::on_leave(std::string target, uint64_t group_
         co_return;
 
     auto name = deleted_member.value();
-    co_await this->remove_member(group_id, name, _TEXT(MESSAGE_GROUP_LEFT_SUCCESS), std::format(_TEXT(MESSAGE_GROUP_MEMBER_LEFT), name), "group_leave", revision);
+    co_await this->remove_member(group_id, name, _TEXT(MESSAGE_GROUP_LEFT_SUCCESS), _TEXT(MESSAGE_GROUP_MEMBER_LEFT, name), "group_leave", revision);
 }
 
 async::task<void> group::container::on_kick(std::string target, uint64_t group_id, std::optional<std::string> deleted_member, uint64_t revision)
@@ -236,7 +236,7 @@ async::task<void> group::container::on_kick(std::string target, uint64_t group_i
         co_return;
 
     auto name = deleted_member.value();
-    co_await this->remove_member(group_id, name, _TEXT(MESSAGE_GROUP_KICKED), std::format(_TEXT(MESSAGE_GROUP_MEMBER_KICKED), name), "group_kick", revision);
+    co_await this->remove_member(group_id, name, _TEXT(MESSAGE_GROUP_KICKED), _TEXT(MESSAGE_GROUP_MEMBER_KICKED, name), "group_kick", revision);
 }
 
 async::task<void> group::container::remove_member(uint64_t group_id, std::string name, std::string message, std::string others_message, std::string log_name, uint64_t revision)
@@ -340,7 +340,7 @@ async::task<bool> group::container::enter_member(character& ch, uint64_t group_i
     // A ticket holds the members it was queued with, so joining a group ends it.
     if (ch.matchmaker.queued())
     {
-        co_await ch.matchmaker.drop_ticket("그룹에 들어가 매치메이킹 대기가 취소되었습니다.");
+        co_await ch.matchmaker.drop_ticket(_TEXT(MESSAGE_MATCH_CANCEL_GROUP_JOIN));
     }
 
     co_return true;

@@ -11,7 +11,7 @@ local OUTGOING = { '곶감', '김장김치', '말린생선' }
 
 local function has_catch_jar(me)
     for i = 0, 10 do
-        if me:has_items(string.format("채집통 [%d 마리]", i), 1) then
+        if me:has_items(text('SCRIPT_LIB_BUTTERFLY_JAR_2303E4B9', i), 1) then
             return true
         end
     end
@@ -35,9 +35,9 @@ local function grant_missing_outgoing(me)
 end
 
 local function run_samjit(me, npc)
-    local sel, list_btn = me:list(npc, "안녕하세요? 좋은 봄날이죠?", {
-        "나비채를 좀 주세요!",
-        "화면을 드릴께요.",
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_362_F8E33B0C'), {
+        text('SCRIPT_NPC_362_00FF9347'),
+        text('SCRIPT_NPC_362_1A19FF89'),
     }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT then
         return
@@ -48,20 +48,20 @@ local function run_samjit(me, npc)
 
     if sel == 1 then
         if has_catch_jar(me) then
-            me:dialog(npc, "이미 채집통을 가지고 계신 것 같아요. 명주와 명지에게 나비를 많이 잡아다 주세요.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_362_B8CE9DFC'), { prev = false, next = false })
             return
         end
 
-        local btn = me:dialog(npc, "나비채와 채집통이라.. 찾아볼께요.. \n\n어디보자... (뒤적뒤적)", { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_362_E296DA4C'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, "여기 있네요. 이 채집통엔 나비가 10마리 까지 들어가니까.. 많이 잡아서 명주하고 명지에게 잘 전해주세요.",
+        btn = me:dialog(npc, text('SCRIPT_NPC_362_D81C9DA7'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, "주의하실건, 채집통을 흔들면 나비가 빠져나갈수도 있으니 조심하셔야 해요.", { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_362_B5D40D28'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -71,14 +71,14 @@ local function run_samjit(me, npc)
             gift["나비채"] = 1
         end
         if me:mkitem(gift) == nil then
-            me:dialog(npc, "소지품이 가득 차서 드릴 수 없습니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_YUDU_GOSA_B60DD3DF'), { prev = false, next = false })
         end
         return
     end
 
     if sel == 2 then
         if not me:has_items("맛있는화면", 1) then
-            me:dialog(npc, "화창한 날씨죠?", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_362_8A5470F8'), { prev = false, next = false })
             return
         end
 
@@ -86,54 +86,54 @@ local function run_samjit(me, npc)
             { ['item'] = { ["버들피리"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, "화창한 날씨죠?", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_362_8A5470F8'), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, "소지품이 가득 차서 버들피리를 드릴 수 없습니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_362_4B03CE67'), { prev = false, next = false })
             return
         end
 
-        local btn = me:dialog(npc, "아.. 명주와 명지가 화면을 줬다구요.. 이런 고마워서.. 헤헤.", { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_362_6AFBE837'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        me:dialog(npc, "감사합니다! 저도 감사의 뜻으로.. 제가 만든 버들피리를 드릴께요. 가지고 계시면 좋은 일이 있을겁니다!", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_362_64AAEBA0'), { prev = false, next = false })
     end
 end
 
 local function run_junghwa(me, npc)
     local q = quest.get_annual(me, quest.QUEST_BAEK_MONGYEON)
     if q == nil or q:step() < 1 then
-        me:dialog(npc, "준비중입니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_119_C2CE1EEB'), { prev = false, next = false })
         return
     end
 
     if q:progress() >= 1 then
         if me:has_items("제기", 1) then
-            me:dialog(npc, "준비중입니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_119_C2CE1EEB'), { prev = false, next = false })
             return
         end
-        local button = me:dialog(npc, "전 대청소가 정말 싫어요. 발명할때 사용할 재료들은 잡동사니가 아니란 말이에요! 저에겐 꼭 필요한건데도 몽연이형은 다 치우라고 하고..",
+        local button = me:dialog(npc, text('SCRIPT_NPC_362_14ABFBB3'),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
-        button = me:dialog(npc, "음.. 그런데 몽연이형이 다른 집들에서 이것저것 받아달라고 했죠? 그거.. 저에게 주시면 제가 좋은 아이템 드릴 수 있는데...",
+        button = me:dialog(npc, text('SCRIPT_NPC_362_7CD7727C'),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
-        button = me:dialog(npc, "몽연이형이 달라고 한 제기는 줘야겠죠....", { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_362_A2187D90'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
-        button = me:dialog(npc, "칫. 몽연이형은 발명의 소중함을 모른단 말이야...", { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_362_E518CEF1'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
         if me:mkitem("제기", 1) == nil then
-            me:dialog(npc, '소지품이 가득 차서 ' .. name_with('제기', '을', '를') .. ' 드릴 수 없습니다.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', text('SCRIPT_NPC_362_B1546989')), { prev = false, next = false })
         end
         return
     end
@@ -141,7 +141,7 @@ local function run_junghwa(me, npc)
     if me:has_items("연", 1) and me:has_items("깨진김장독", 1) and me:has_items("찌그러진냄비", 1) and me:has_items("널", 1) and me:has_items("실패", 1) then
         local reward_name = OSEONREUNG_REWARDS[math.random(1, 6)]
         local button = me:dialog(npc,
-            "연, 실패, 깨진김장독, 찌그러진냄비, 널을 가지고 계시군요! 그걸 저에게 주시면.. " .. name_with(reward_name, '을', '를') .. " 드릴 수 있는데...",
+            text('SCRIPT_NPC_362_2AFCFD62', reward_name),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -153,47 +153,47 @@ local function run_junghwa(me, npc)
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, "소지품이 가득 차서 " .. name_with(reward_name, '을', '를') .. " 받을 수 없어요. 자리 좀 비우고 다시 오세요.",
+            me:dialog(npc, text('SCRIPT_NPC_362_643D6CE1', reward_name),
                 { prev = false, next = false })
             return
         end
         q:progress(1)
-        me:push_achievement(ACHIEVEMENT_OSEONREUNG, "오선릉에게 잡동사니를 전해주고 아이템을 받았다.", 7, 4)
+        me:push_achievement(ACHIEVEMENT_OSEONREUNG, text('SCRIPT_NPC_362_3CF40EDE'), 7, 4)
         return
     end
 
     if me:has_items("제기", 1) then
-        me:dialog(npc, "준비중입니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_119_C2CE1EEB'), { prev = false, next = false })
         return
     end
 
-    local button = me:dialog(npc, "전 대청소가 정말 싫어요. 발명할때 사용할 재료들은 잡동사니가 아니란 말이에요! 저에겐 꼭 필요한건데도 몽연이형은 다 치우라고 하고..",
+    local button = me:dialog(npc, text('SCRIPT_NPC_362_14ABFBB3'),
         { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
-    button = me:dialog(npc, "음.. 그런데 몽연이형이 다른 집들에서 이것저것 받아달라고 했죠? 그거.. 저에게 주시면 제가 좋은 아이템 드릴 수 있는데...",
+    button = me:dialog(npc, text('SCRIPT_NPC_362_7CD7727C'),
         { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
-    button = me:dialog(npc, "몽연이형이 달라고 한 제기는 줘야겠죠....", { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_362_A2187D90'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
-    button = me:dialog(npc, "칫. 몽연이형은 발명의 소중함을 모른단 말이야...", { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_362_E518CEF1'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
     if me:mkitem("제기", 1) == nil then
-        me:dialog(npc, '소지품이 가득 차서 ' .. name_with('제기', '을', '를') .. ' 드릴 수 없습니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', text('SCRIPT_NPC_362_B1546989')), { prev = false, next = false })
     end
 end
 
 local function run_seotdal(me, npc)
     local q = quest.get_annual(me, quest.QUEST_SEOTDAL_GIFTS)
     if q ~= nil and q:completed() then
-        me:dialog(npc, "선물을 잘 전해 주셔서 고마워요. 복조리는 잘 간직해 두세요.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_362_A91B23DE'), { prev = false, next = false })
         return
     end
 
@@ -204,7 +204,7 @@ local function run_seotdal(me, npc)
             table.insert(options, 1, "선물을 다 전해줬어요.")
         end
 
-        local sel, list_btn = me:list(npc, "도와드릴 일이 있나요?", options, { prev = false })
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_362_883557E4'), options, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel == nil then
             return
         end
@@ -212,7 +212,7 @@ local function run_seotdal(me, npc)
         local choice = options[sel]
         if choice == "선물을 다 전해줬어요." then
             if not me:has_items('귤', 1) or not me:has_items('제기', 1) then
-                me:dialog(npc, "귤과 제기를 받아 오셔야 해요. 촌장부인과 오단미에게 선물을 전해주세요.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_362_11266613'), { prev = false, next = false })
                 return
             end
 
@@ -220,51 +220,51 @@ local function run_seotdal(me, npc)
                 { ['item'] = { ['복조리'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, "귤과 제기를 받아 오셔야 해요.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_362_63268B8F'), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, "소지품이 가득 차서 복조리를 드릴 수 없습니다.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_362_E90B38EC'), { prev = false, next = false })
                 return
             end
 
             q:complete()
             festival.mark_completed_year(q)
-            me:push_achievement(ACHIEVEMENT_SEOTDAL, "섣달에 모두에게 선물을 전달하자", 7, 1)
-            me:dialog(npc, "고마워요! 이것은 복조리예요. 세시투구를 만들 때 쓰게 될 거예요. 잘 간직해 두세요.", { prev = false, next = false })
+            me:push_achievement(ACHIEVEMENT_SEOTDAL, text('SCRIPT_NPC_362_0B4F6FD7'), 7, 1)
+            me:dialog(npc, text('SCRIPT_NPC_362_677E3922'), { prev = false, next = false })
             return
         end
 
         -- Re-grant missing outgoing gifts (edible / lost).
         local ok, given = grant_missing_outgoing(me)
         if not ok then
-            me:dialog(npc, "소지품이 가득 차서 선물을 드릴 수 없습니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_362_F61E8A08'), { prev = false, next = false })
             return
         end
         if not given then
-            me:dialog(npc, "이미 선물을 가지고 계신 것 같아요. 김장김치는 촌장부인에게, 곶감은 오단미에게, 말린생선은 백남신에게 전해주세요.",
+            me:dialog(npc, text('SCRIPT_NPC_362_11171E7C'),
                 { prev = false, next = false })
             return
         end
-        me:dialog(npc, "여기 있어요. 김장김치는 촌장부인에게, 곶감은 오단미에게, 말린생선은 백남신에게 전해주세요.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_362_CF92CFCE'), { prev = false, next = false })
         return
     end
 
-    local btn = me:dialog(npc, "12월은 섣달 또는 서웃달이라고 하고, 12월 마지막 날은 섣달그믐이라고 하지요.", { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_362_743D1137'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, "섣달그믐은 다른 말로 제석 혹은 제야라고 해요. 모든 것이 제거되는 밤, 청산하는 저녁이라는 뜻이죠.", { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_362_275CB0B8'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, "섣달그믐에는 세찬이라고 하여 집집마다 음식이나 물건을 준비하여 서로 주고 받는 풍습이 있다고 해요.", { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_362_B244B5E6'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
 
-    local sel, list_btn = me:list(npc, "도와줄 일을 물어보자", {
-        "네.. 도와드리죠",
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_362_77675ECC'), {
+        text('SCRIPT_NPC_362_148A50B6'),
     }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
@@ -272,23 +272,23 @@ local function run_seotdal(me, npc)
 
     q = me:start_quest(quest.QUEST_SEOTDAL_GIFTS)
     if q == nil then
-        me:dialog(npc, "퀘스트를 시작할 수 없습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_COMMAND_DA988D5F'), { prev = false, next = false })
         return
     end
     q:step(1)
     festival.set_seotdal_flags(q, 0, 0, 0)
 
     if me:mkitem({ ['곶감'] = 1, ['김장김치'] = 1, ['말린생선'] = 1 }) == nil then
-        me:dialog(npc, "소지품이 가득 차서 선물을 드릴 수 없습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_362_F61E8A08'), { prev = false, next = false })
         return
     end
 
-    me:dialog(npc, "김장김치는 촌장부인에게, 곶감은 오단미에게, 말린생선은 백남신에게 전해주세요.", { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_362_27EB5A8D'), { prev = false, next = false })
 end
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, "안녕하세요? 저는 오선릉입니다.", { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_362_3D44A28C'), { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -300,7 +300,7 @@ return {
         elseif festival.is('중화절') then
             run_junghwa(me, npc)
         else
-            me:dialog(npc, "준비중입니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_119_C2CE1EEB'), { prev = false, next = false })
         end
     end
 }

@@ -40,7 +40,7 @@ async::task<bool> spell_cast<V>::handle(fb::socket<character>& session, game_req
     auto delay = spell->delay();
     if (delay > 0)
     {
-        ch->message(std::format(_TEXT(MESSAGE_SPELL_DELAY), delay));
+        ch->message(_TEXT(MESSAGE_SPELL_DELAY, delay));
         co_return true;
     }
 

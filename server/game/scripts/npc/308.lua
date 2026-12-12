@@ -3,12 +3,12 @@ local enum = require('lib.enum')
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, "엣헴...", { prev = false, next = true })
+        local button = me:dialog(npc, text('SCRIPT_NPC_308_0FFAE2DD'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
-        button = me:dialog(npc, "이십오만전을 가져왔군!", { prev = false, next = false })
+        button = me:dialog(npc, text('SCRIPT_NPC_308_8A68695F'), { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -30,13 +30,13 @@ return {
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, "소지품이 가득 차서 받을 수 없네.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_308_67E6DA2E'), { prev = false, next = false })
             return
         end
         if reward ~= nil then
-            me:dialog(npc, "잘 받았다. 이 일도 수입이 꽤 좋단 말이야", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_308_4E46FF94'), { prev = false, next = false })
         else
-            me:dialog(npc, "음... 이것 가지고는 조금 부족한데... 돈이 더 있어야 하겠다.\\n안됐구나.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_308_7CA8FFED'), { prev = false, next = false })
         end
     end
 }

@@ -10,7 +10,7 @@ return {
         end
 
         if you and you:is(OBJECT_TYPE.CHARACTER) and you:assert(STATE.GHOST) then
-            me:message('대상이 올바르지 않습니다.')
+            me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
             return
         end
 

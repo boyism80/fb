@@ -33,7 +33,7 @@ return {
             me:hair(89)
         end
 
-        local house = id2map(10960) or name2map('견우직녀의집')
+        local house = id2map(10960)
         if house ~= nil then
             me:map(house, math.random(7, 12), math.random(6, 15))
         end

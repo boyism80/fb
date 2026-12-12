@@ -8,12 +8,12 @@ return {
     on_activated = function(me, item)
         local name = item:model():name()
         if me:mp() < MP then
-            me:message('마력이 부족합니다.')
+            spell.message_mp_lack(me)
             me:mkitem(name, 1)
             return
         end
         if me:isbuff(table.unpack(spell.relative_buff_name(BUFF))) then
-            me:message('이미 걸려있습니다.')
+            spell.message_already_buffed(me)
             me:mkitem(name, 1)
             return
         end

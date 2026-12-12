@@ -4,7 +4,7 @@ local enum = require('lib.enum')
 return {
     on_click = function(me, npc)
         ::NPC_622_0001::
-        local button = me:dialog(npc, "백두촌이 이상한 기운으로 뒤덮혀 정령들이 이성을 잃기 전 까지만 해도, 나는 그들의 신령한 기운을 모아 이런저런 무기와 장비를 만들곤 했었소.",
+        local button = me:dialog(npc, text('SCRIPT_NPC_622_345D9721'),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -20,7 +20,7 @@ return {
             goto NPC_622_0001
         end
         ::NPC_622_0003::
-        button = me:dialog(npc, "요일의 정령들의 기운이 담긴 돌을 백개씩 가져오면, 내가 할 수 있는 것을 해 주겠소...", { prev = true, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_622_472DDDA1'), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -40,7 +40,7 @@ return {
         }
 
         ::NPC_622_0004::
-        local sel, btn = me:list(npc, "어떤 것을 만들고 싶은지 나에게 말 해 주시오.", {
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_622_30F8567A'), {
             "일광방패", "월광방패", "화분천검", "수류곡도", "목근정곤", "금기련봉", "토선투구", "칠요구륜", "팔세지도", "팔요천의옷",
         }, { prev = true })
         if btn == DIALOG_RESULT.QUIT then
@@ -68,7 +68,7 @@ return {
             end
             local other = STONES[sub_sel]
             if other == r.main then
-                me:dialog(npc, "같은 기운의 지석으로 만들 수 없소. 다른 것을 선택 해 주시오.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_E7F9E05D'), { prev = false, next = false })
                 return
             end
             d = me:dialog(npc,
@@ -85,22 +85,22 @@ return {
             local code = me:exchange({ ['item'] = cost_7 }, reward)
             if code == enum.exchange_result.LACK_COST then
                 if not me:has_items(r.main, 100) then
-                    me:dialog(npc, r.main .. "이 부족합니다.", { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_16_1E1D578B', r.main), { prev = false, next = false })
                 elseif not me:has_items(other, 100) then
-                    me:dialog(npc, other .. "이 부족합니다.", { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_16_1E1D578B', other), { prev = false, next = false })
                 else
-                    me:dialog(npc, r.main .. "이나 " .. other .. "을 제거할 수 없소.", { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_622_53219B08', r.main, other), { prev = false, next = false })
                 end
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, "소지품이 가득 차서 [" .. r.product .. "]를 줄 수 없소.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_4616171E', r.product), { prev = false, next = false })
                 return
             end
             if reward == nil then
-                me:dialog(npc, "이런... [" .. r.product .. "]를 만드는데 실패하고 말았소. 미안하게 됐소...", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_20601C9C', r.product), { prev = false, next = false })
             else
-                me:dialog(npc, "[" .. r.product .. "]를 성공적으로 만들었소. 한번 살펴 보시게나....", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_E9E4ABD1', r.product), { prev = false, next = false })
             end
             return
         end
@@ -108,13 +108,13 @@ return {
         if sel == 8 then
             ::NPC_622_0020::
             local d = me:dialog(npc,
-                "칠요구륜은 모든 정령들의 기운을 혼합한 팔찌로써 모든 직업을 위한 팔찌라고 말할 수 있소..\n\n또한 모든의 기운이 불안정하게 담겨있으므로 모든 요일지석 100개가 필요하오.",
+                text('SCRIPT_NPC_622_2629A16A'),
                 { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
             local sub_sel, sub_btn = me:list(npc,
-                "[칠요구륜]을 만들기 위해서는 모든 요일의 지석 100개가 필요하오. 성공률은 채 일할이 되지 않으니 실패하더라도 양해해 주시오.",
+                text('SCRIPT_NPC_622_03222280'),
                 { "만들겠습니다.", "아니오... 다시 생각해볼게요." }, { prev = true })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
@@ -123,7 +123,7 @@ return {
                 goto NPC_622_0020
             end
             if sub_sel == 2 then
-                me:dialog(npc, "생각이 바뀌거든 다시 찾아 오시오...", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_38BE3280'), { prev = false, next = false })
                 return
             end
             local cost_chil = {}
@@ -138,21 +138,21 @@ return {
             if code == enum.exchange_result.LACK_COST then
                 for _, name in ipairs(STONES) do
                     if not me:has_items(name, 100) then
-                        me:dialog(npc, "[" .. name .. "]이 부족합니다.", { prev = false, next = false })
+                        me:dialog(npc, text('SCRIPT_NPC_622_385A6FC2', name), { prev = false, next = false })
                         return
                     end
                 end
-                me:dialog(npc, "지석이 부족하오.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_423703F8'), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, "소지품이 가득 차서 [칠요구륜]을 줄 수 없소.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_87ACFC88'), { prev = false, next = false })
                 return
             end
             if reward == nil then
-                me:dialog(npc, "이런... [칠요구륜]을 만드는데 실패하고 말았소. 미안하게 됐소...", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_942DAC17'), { prev = false, next = false })
             else
-                me:dialog(npc, "[칠요구륜]을 성공적으로 만들었소. 한번 살펴 보시게나....", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_74B5174D'), { prev = false, next = false })
             end
             return
         end
@@ -160,13 +160,13 @@ return {
         if sel == 9 then
             ::NPC_622_0030::
             local d = me:dialog(npc,
-                "팔세지도는 모든 팔요의 기운이 담긴 칼날형 방패로써, 매우 만들기가 어렵소.\n\n또한 팔요의 기운이 불안정하게 담겨있으므로 팔요지석 100개와 모든 요일지석 100개가 필요하오.",
+                text('SCRIPT_NPC_622_7898DD96'),
                 { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
             local sub_sel, sub_btn = me:list(npc,
-                "[팔세지도]를 만들기 위해서는 모든 요일의 지석 100개와 팔요지석이 필요하오. 성공률은 채 일할이 되지 않으니 실패하더라도 양해해 주시오.",
+                text('SCRIPT_NPC_622_2D62FFAE'),
                 { "만들겠습니다.", "아니오... 다시 생각해볼게요." }, { prev = true })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
@@ -175,7 +175,7 @@ return {
                 goto NPC_622_0030
             end
             if sub_sel == 2 then
-                me:dialog(npc, "생각이 바뀌거든 다시 찾아 오시오...", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_38BE3280'), { prev = false, next = false })
                 return
             end
             local cost_pal = { ["팔요지석"] = 100 }
@@ -189,39 +189,39 @@ return {
             local code = me:exchange({ ['item'] = cost_pal }, reward)
             if code == enum.exchange_result.LACK_COST then
                 if not me:has_items("팔요지석", 100) then
-                    me:dialog(npc, "[팔요지석]이 부족합니다.", { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_622_1FB19B86'), { prev = false, next = false })
                 else
                     for _, name in ipairs(STONES) do
                         if not me:has_items(name, 100) then
-                            me:dialog(npc, "[" .. name .. "]이 부족합니다.", { prev = false, next = false })
+                            me:dialog(npc, text('SCRIPT_NPC_622_385A6FC2', name), { prev = false, next = false })
                             return
                         end
                     end
-                    me:dialog(npc, "지석이 부족하오.", { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_622_423703F8'), { prev = false, next = false })
                 end
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, "소지품이 가득 차서 [팔세지도]를 줄 수 없소.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_425426AA'), { prev = false, next = false })
                 return
             end
             if reward == nil then
-                me:dialog(npc, "이런... [팔세지도]를 만드는데 실패하고 말았소. 미안하게 됐소...", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_DC185D78'), { prev = false, next = false })
             else
-                me:dialog(npc, "[팔세지도]을 성공적으로 만들었소. 한번 살펴 보시게나....", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_8EC84B1E'), { prev = false, next = false })
             end
             return
         end
 
         if sel == 10 then
             ::NPC_622_0040::
-            local d = me:dialog(npc, "팔요천의 옷은 모든 정령의 힘이 궁극으로 합쳐진 옷이오.", { prev = false, next = true })
+            local d = me:dialog(npc, text('SCRIPT_NPC_622_8E754BFE'), { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_622_0041::
             d = me:dialog(npc,
-                "팔요천의 옷을 만들기 위해서는 [일광방패], [월광방패], [화분천검], [수류곡도], [목근정곤], [금기련봉], [토선투구], [칠요구륜], [팔세지도] 모두를 모두 나에게 재물로 가져와야 하오.",
+                text('SCRIPT_NPC_622_DB525380'),
                 { prev = true, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
@@ -231,7 +231,7 @@ return {
             end
             ::NPC_622_0042::
             d = me:dialog(npc,
-                "또한 현재 성별이 [남성]일 경우 [팔요천의기]를 만들게 되며, 성별이 [여성]일 경우 [팔요천의향]을 만들게 된다오. 이는 음양의 기운에 따른 것이니 바꿀 수 없소.",
+                text('SCRIPT_NPC_622_948C8549'),
                 { prev = true, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
@@ -240,7 +240,7 @@ return {
                 goto NPC_622_0041
             end
             ::NPC_622_0043::
-            d = me:dialog(npc, ".....그러나 성공률은 일할이 채 되지 않기 때문에, 만들지 않는 것을 추천하오.", { prev = true, next = true })
+            d = me:dialog(npc, text('SCRIPT_NPC_622_E09213A8'), { prev = true, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
@@ -248,7 +248,7 @@ return {
                 goto NPC_622_0042
             end
             ::NPC_622_0044::
-            d = me:dialog(npc, "다만 맡겨준다면 최대한 심혈을 기울여 보겠소.  또한 중간에 허튼짓을 하면 모든 아이템이 날아갈 수 있으므로, 집중하도록 하시오.",
+            d = me:dialog(npc, text('SCRIPT_NPC_622_C4EEF1BE'),
                 { prev = true, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
@@ -256,7 +256,7 @@ return {
             if d == DIALOG_RESULT.PREV then
                 goto NPC_622_0043
             end
-            local sub_sel, sub_btn = me:list(npc, "팔요천의 옷을 만들기 위한 준비가 되었다면, 말을 걸어주시오.",
+            local sub_sel, sub_btn = me:list(npc, text('SCRIPT_NPC_622_A0F40447'),
                 { "만들겠습니다.", "아니오... 다시 생각해볼게요." }, { prev = true })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
@@ -265,7 +265,7 @@ return {
                 goto NPC_622_0044
             end
             if sub_sel == 2 then
-                me:dialog(npc, "생각이 바뀌거든 다시 찾아 오시오...", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_38BE3280'), { prev = false, next = false })
                 return
             end
             local need_nine = { "일광방패", "월광방패", "화분천검", "수류곡도", "목근정곤", "금기련봉", "토선투구", "칠요구륜", "팔세지도" }
@@ -282,21 +282,21 @@ return {
             if code == enum.exchange_result.LACK_COST then
                 for _, name in ipairs(need_nine) do
                     if not me:has_items(name, 1) then
-                        me:dialog(npc, "[" .. name .. "]가 부족합니다.", { prev = false, next = false })
+                        me:dialog(npc, text('SCRIPT_NPC_622_21B65D1D', name), { prev = false, next = false })
                         return
                     end
                 end
-                me:dialog(npc, "재료가 부족하오.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_967ADB63'), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, "소지품이 가득 차서 [" .. product .. "]를 줄 수 없소.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_4616171E', product), { prev = false, next = false })
                 return
             end
             if reward == nil then
-                me:dialog(npc, "아... 이럴수가... 안타깝게 되었소... 그만 실패하고 말았다오...", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_1656838F'), { prev = false, next = false })
             else
-                me:dialog(npc, "오...! 성공하였군. 당신은 정말 하늘의 축복이 함께하는 사람인가 보오. 정말 축하하오!", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_9A855E25'), { prev = false, next = false })
             end
             return
         end

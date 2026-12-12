@@ -54,7 +54,7 @@ void service::bulletin::on_delete_error(int32_t result) const
         throw std::runtime_error(_TEXT(MESSAGE_BULLETIN_NOT_AUTH));
 
     default:
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), result));
+        throw std::runtime_error(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, result));
     }
 }
 

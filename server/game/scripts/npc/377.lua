@@ -20,7 +20,7 @@ local YANG_RECIPES = {
 local function craft_fragment(me, npc_obj, fragment_name, recipes, menu_prompt)
     local labels = {}
     for i = 1, #recipes do
-        labels[i] = string.format('%s를 만들어 주세요.', recipes[i].reward)
+        labels[i] = text('SCRIPT_NPC_377_573B23B8', recipes[i].reward)
     end
 
     local selected = me:list(npc_obj, menu_prompt, labels)
@@ -34,7 +34,7 @@ local function craft_fragment(me, npc_obj, fragment_name, recipes, menu_prompt)
     end
 
     if not me:has_items({ [fragment_name] = recipe.count }) then
-        me:dialog(npc_obj, string.format('적어도 %d개정도는 있어야 뭔가 말들어볼 수 있을 것 같은데 말이야.. 좀 부족하군.', recipe.count),
+        me:dialog(npc_obj, text('SCRIPT_NPC_377_8090799A', recipe.count),
             { prev = false, next = false })
         return
     end
@@ -43,13 +43,13 @@ local function craft_fragment(me, npc_obj, fragment_name, recipes, menu_prompt)
         { ['item'] = { [recipe.reward] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        local btn = me:dialog(npc_obj, string.format('적어도 %d개정도는 있어야 뭔가 말들어볼 수 있을 것 같은데 말이야.. 좀 부족하군.', recipe.count),
+        local btn = me:dialog(npc_obj, text('SCRIPT_NPC_377_8090799A', recipe.count),
             { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
     elseif code == enum.exchange_result.LACK_CAPACITY then
-        local btn = me:dialog(npc_obj, '소지품이 가득 차서 ' .. name_with(recipe.reward, '을', '를') .. ' 드리지 못합니다.',
+        local btn = me:dialog(npc_obj, text('SCRIPT_NPC_345_41956E2D', recipe.reward),
             { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -62,21 +62,21 @@ end
 local function craft_yin_and_yang_blade(me, npc_obj)
     if not me:has_items({ [YIN_FRAGMENT] = 50, [YANG_FRAGMENT] = 50 }) then
         me:dialog(npc_obj,
-            "음과 양의 금속조각을 섞겠다고? 농담 말게나. 이 정도 양을 섞겠다고 난리를 치다가는 힘들여 모은 이 금속조각들을 전부 잃게 될 수도 있다네. 혹시 음과 양이 각각 50개 정도 있다면 모를까...",
+            text('SCRIPT_NPC_377_8CFFE7D1'),
             { prev = false, next = false })
         return
     end
 
     ::NPC_377_0001::
-    local btn = me:dialog(npc_obj, "고대금속조각'양 50개와 고대금속조각'음 50개를 사용해서 음양도를 만들 수 있다네.", { prev = false, next = true })
+    local btn = me:dialog(npc_obj, text('SCRIPT_NPC_377_6669049B'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
 
     ::NPC_377_0002::
-    local selected, list_btn = me:list(npc_obj, "고대금속조각'양 50개와 고대금속조각'음 50개를 사용해서 음양도를 만들겠는가?", {
-        '네, 만들어 주십시요!',
-        '좀 더 생각해보겠습니다.',
+    local selected, list_btn = me:list(npc_obj, text('SCRIPT_NPC_377_009C0C27'), {
+        text('SCRIPT_NPC_377_006A7DC8'),
+        text('SCRIPT_NPC_377_C7A69279'),
     }, { prev = true })
     if list_btn == DIALOG_RESULT.QUIT then
         return
@@ -97,33 +97,33 @@ local function craft_yin_and_yang_blade(me, npc_obj)
     local code = me:exchange(cost, reward)
     if code == enum.exchange_result.LACK_COST then
         local btn = me:dialog(npc_obj,
-            "음과 양의 금속조각을 섞겠다고? 농담 말게나. 이 정도 양을 섞겠다고 난리를 치다가는 힘들여 모은 이 금속조각들을 전부 잃게 될 수도 있다네. 혹시 음과 양이 각각 50개 정도 있다면 모를까...",
+            text('SCRIPT_NPC_377_8CFFE7D1'),
             { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
     elseif code == enum.exchange_result.LACK_CAPACITY then
-        local btn = me:dialog(npc_obj, '소지품이 가득 차서 ' .. name_with('음양도', '을', '를') .. ' 드리지 못합니다.',
+        local btn = me:dialog(npc_obj, text('SCRIPT_NPC_345_41956E2D', text('SCRIPT_NPC_377_6E0B1B23')),
             { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
     elseif reward == nil then
-        local btn = me:dialog(npc_obj, '아앗! 미안하게 되었네.. 실패하고 말았군....... 이를 어쩌나...', { prev = false, next = false })
+        local btn = me:dialog(npc_obj, text('SCRIPT_NPC_377_406602F2'), { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
     else
-        me:dialog(npc_obj, '오오오! 이것은!! 축하하네! 음양도는 굉장히 강력한 무기라는 것 밖에.. 나도 아무것도 알지 못한다네. 직접 사용해보는게 좋겠군.',
+        me:dialog(npc_obj, text('SCRIPT_NPC_377_743CBF89'),
             { prev = false, next = false })
     end
 end
 
 local function show_ancient_craft_menu(me, npc_obj)
-    local selected = me:list(npc_obj, '무슨 일로 찾아오셨습니까?', {
-        "고대금속조각'음을 가공해주세요.",
-        "고대금속조각'양을 가공해주세요.",
-        '둘을 합쳐서 가공해주세요.',
+    local selected = me:list(npc_obj, text('SCRIPT_NPC_377_0C496535'), {
+        text('SCRIPT_NPC_377_2595641E'),
+        text('SCRIPT_NPC_377_B6502342'),
+        text('SCRIPT_NPC_377_2A528259'),
     })
     if selected == nil then
         return
@@ -143,10 +143,10 @@ return {
         npc.shop(me, npc_obj, {
             greeting = '안녕하세요. 어떻게 오셨나요?',
             menu = {
-                { '물건 고치기', function(ch, shop_npc)
+                { npc.label_repair(), function(ch, shop_npc)
                     return npc.show_repair_menu(ch, shop_npc)
                 end },
-                { '모두 고치기', function(ch, shop_npc)
+                { npc.label_repair_all(), function(ch, shop_npc)
                     return npc.show_repair_all_menu(ch, shop_npc)
                 end },
                 { '고대 유물 가공', function(ch, shop_npc)

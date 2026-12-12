@@ -45,13 +45,13 @@ return {
         end
 
         if me:mp() < MP then
-            me:message('마력이 부족합니다.')
+            spell.message_mp_lack(me)
             return
         end
 
         local points = spawn_points(me, map)
         if #points == 0 then
-            me:message('더 이상 소환할 수 없습니다.')
+            me:message(text('SCRIPT_SPELL_2028_27DFA4FF'))
             return
         end
 
@@ -71,7 +71,7 @@ return {
         end
 
         if spawned == 0 then
-            me:message('더 이상 소환할 수 없습니다.')
+            me:message(text('SCRIPT_SPELL_2028_27DFA4FF'))
             return
         end
 

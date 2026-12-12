@@ -6,73 +6,90 @@ local magpie_bridge = require('lib.magpie_bridge')
 local quest = require('lib.quest')
 
 local ACHIEVEMENT_SEOLBIM = 566
+local ITEM_ID_TTEOKGUK = 20110
+local ITEM_ID_SEOLBIM_MALE = 707
+local ITEM_ID_SEOLBIM_FEMALE = 708
+local ITEM_ID_NEEDLE = 12441
+local ITEM_ID_FLUTE = 12440
+local ITEM_ID_YELLOW_SCROLL = 4000
+local MAP_ID_GYEONU_HOUSE = 10958
+local MAP_ID_JINGNYEO_HOUSE = 10959
+local MAP_ID_CHILSEOK_EXIT = 10932
 
 local function run_seollal(me, npc)
-    local sel, list_btn = me:list(npc, " 어쩐일로 찾아오셨습니까?", {
-        "정월 대보름이 뭐에요?",
-        "떡국을 드릴께요, 드세요.",
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_502_B274574F'), {
+        text('SCRIPT_NPC_502_81AD390E'),
+        text('SCRIPT_NPC_502_550B8CF0'),
     }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT then
         return
     end
     if sel == 1 then
-        local btn = me:dialog(npc, " 정월 대보름은 1월 15일 입니다. 말 그대로 1월의 보름이라는 뜻입니다. 1월을 정월이라고 하지요.",
+        local btn = me:dialog(npc, text('SCRIPT_NPC_502_CFFDAF42'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, " 정월 대보름에는 해가 뜨기전에 친구나 친척을 만나 이름을 부르고, 상대방이 대답하면 '내 더위 사세요~'라고 하면 그 해 여름동안 더위를 먹지 않는다고 하죠.",
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_54592490'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, " 대보름엔 찰밥을 먹고, 아이들은 바람개비를 가지고 노는 날 이기도 하고, 밤에 달이 뜨면 달을 보며 소원을 비는 것도 빼놓을 수 없는 풍습입니다.",
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_9FCB9595'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, " 세시마을에서 달맞이를 할 수 있는 곳은 세시마을 남쪽 무덤을 지나 달맞이 다리를 건너가시면 달맞이 고개가 있지요.",
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_294CA3AE'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        me:dialog(npc, " 달맞이 하실땐 꼭 설빔을 입고 가세요..", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_502_6F703778'), { prev = false, next = false })
         return
     end
     if sel == 2 then
-        local armor = (me:gender() == GENDER.MALE) and "남자설빔" or "여자설빔"
-        local code = me:exchange({ ['item'] = { ["떡국"] = 1 } },
-            { ['item'] = { [armor] = 1 } }
+        local armor_id = ITEM_ID_SEOLBIM_FEMALE
+        if me:gender() == GENDER.MALE then
+            armor_id = ITEM_ID_SEOLBIM_MALE
+        end
+        local cost_model = id2item(ITEM_ID_TTEOKGUK)
+        local armor_model = id2item(armor_id)
+        if cost_model == nil or armor_model == nil then
+            return
+        end
+        local code = me:exchange({ ['item'] = { [cost_model:name()] = 1 } },
+            { ['item'] = { [armor_model:name()] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, " 이번해는 정말 바빠서 떡국 한 그릇도 먹지 못하고 있네요. 이거 참...", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_502_3569024E'), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, "설빔을 지급할 수 없습니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_502_6262844D'), { prev = false, next = false })
             return
         end
 
-        me:push_achievement(ACHIEVEMENT_SEOLBIM, '설빔을 받았다.', 7, 16)
+        me:push_achievement(ACHIEVEMENT_SEOLBIM, text('SCRIPT_NPC_502_A7A79A02'), 7, 16)
 
-        local btn = me:dialog(npc, " 허허.. 이런 감사합니다. 바빠서 올해 떡국을 어떻게 먹나 했더니.. 이렇게 전해주시다니 정말 감사합니다.",
+        local btn = me:dialog(npc, text('SCRIPT_NPC_502_72293466'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, " 어디보자.. 이거 저도 뭐 보답을 해드려야 할텐데..", { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_975FAD5F'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, " 설빔이 없으신가 보네요? 그럼 제가 준비한 설빔을 드리면 되겠네요.", { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_0FD393A1'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, " 설빔을 잘 간직하셔서 다른 명절에 받으신 아이템들과 같이 잘 모아두세요..", { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_504B900D'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        me:dialog(npc, " 설빔 잘 입으시고 한해동안 복 많이 받으세요 ~", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_502_7894C4AC'), { prev = false, next = false })
     end
 end
 
@@ -90,36 +107,42 @@ local function ritual_open()
 end
 
 local function give_chilseok_reward(me, npc)
-    local reward = (math.random(1, 2) == 1) and "직녀의바늘" or "견우의피리"
-    local btn = me:dialog(npc, me:name() .. "님이 주신 음식으로 올해도 무사히 제를 올렸군요.", { prev = false, next = true })
+    local reward_id = ITEM_ID_FLUTE
+    if math.random(1, 2) == 1 then
+        reward_id = ITEM_ID_NEEDLE
+    end
+    local reward_model = id2item(reward_id)
+    if reward_model == nil then
+        return
+    end
+    local reward_name = reward_model:name()
+
+    local btn = me:dialog(npc, text('SCRIPT_NPC_502_3EFBB8F4', me:name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    if reward == "직녀의바늘" then
-        btn = me:dialog(npc, "자.. 그럼 직녀가 사용하는 바늘을 드리도록 하겠습니다.", { prev = false, next = false })
+    if reward_id == ITEM_ID_NEEDLE then
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_3E503EB3'), { prev = false, next = false })
     else
-        btn = me:dialog(npc, "자.. 그럼 견우가 만든 피리를 드리도록 하겠습니다.", { prev = false, next = false })
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_BC41E493'), { prev = false, next = false })
     end
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, "매달 얻을 수 있는 아이템을 모두 모으면 좋은일이 생길꺼에요. 칠석에는 견우의피리나 직녀의바늘중 하나만 가지고 계시면 돼요.",
+    btn = me:dialog(npc, text('SCRIPT_NPC_502_1360CCD2'),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     if not ritual_open() then
-        me:dialog(npc, "지금은 제를 올리는 시간이 아닙니다...", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_502_4A7D66F7'), { prev = false, next = false })
         return
     end
-    if me:mkitem(reward, 1) == nil then
-        me:dialog(npc, "소지품이 가득 차서 드릴 수 없습니다.", { prev = false, next = false })
+    if me:mkitem(reward_name, 1) == nil then
+        me:dialog(npc, text('SCRIPT_LIB_YUDU_GOSA_B60DD3DF'), { prev = false, next = false })
         return
     end
-    local map = name2map("세시마을")
-    if map == nil then
-        map = id2map(10932)
-    end
+    local map = id2map(MAP_ID_CHILSEOK_EXIT)
     if map ~= nil then
         me:map(map, math.random(52, 59), math.random(46, 50))
     end
@@ -128,17 +151,17 @@ end
 local function bridge_open_seconds(me, npc)
     local t = datetime()
     if t == nil or magpie_bridge.BRIDGE_HOURS[t.hour or 0] ~= true then
-        me:dialog(npc, "지금은 제를 올리는 시간이 아닙니다...", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_502_4A7D66F7'), { prev = false, next = false })
         return nil
     end
 
     local rem = magpie_bridge.bridge_build_remaining(t)
     if rem == nil then
-        me:dialog(npc, "아직 제를 올리지 않았습니다. 잠시 기다려 주세요....", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_502_B8523B33'), { prev = false, next = false })
         return nil
     end
     if rem <= 0 then
-        me:dialog(npc, "저런, 때를 놓치셨군요...", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_502_BB8C6D8B'), { prev = false, next = false })
         return nil
     end
     return rem
@@ -156,7 +179,6 @@ local function run_chilseok(me, npc)
     local t = datetime()
     local hour = (t and t.hour) or 0
     local minute = (t and t.minute) or 0
-    local second = (t and t.second) or 0
 
     -- Ritual reward window: hours 3/9/15/21, minute >= 10
     local ritual_hour = (hour == 3 or hour == 9 or hour == 15 or hour == 21)
@@ -167,7 +189,7 @@ local function run_chilseok(me, npc)
         if minute >= 10 then
             give_chilseok_reward(me, npc)
         else
-            me:dialog(npc, "아직 제를 올리지 않았습니다. 잠시 기다려 주세요....", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_502_B8523B33'), { prev = false, next = false })
         end
         return
     end
@@ -178,47 +200,54 @@ local function run_chilseok(me, npc)
             return
         end
 
-        local btn = me:dialog(npc, "칠석에는 견우와 직녀가 만나는데.. 올해는 까마귀 숫자가 부족해서 오작교가 만들어질 수 없을것 같다는데...",
+        local btn = me:dialog(npc, text('SCRIPT_NPC_502_283F9DE8'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local sel, list_btn = me:list(npc, "오작교 만드는데 참여해주시겠어요?", {
-            "네, 도와드리죠.",
-            "아니요.. 바빠서..",
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_502_41DAFC2D'), {
+            text('SCRIPT_NPC_502_75A2F853'),
+            text('SCRIPT_NPC_502_CCEC3C01'),
         }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel == nil then
             return
         end
         if sel ~= 1 then
-            me:dialog(npc, "아직 제를 올리지 않았습니다. 잠시 기다려 주세요....", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_502_B8523B33'), { prev = false, next = false })
             return
         end
 
-        local where_name = (me:gender() == GENDER.MALE) and "견우" or "직녀"
-        local house = where_name .. "의집"
-        btn = me:dialog(npc, "지금 올라가시면 " .. where_name .. "의집으로 들어가게 됩니다.", { prev = false, next = true })
+        local house_map_id = MAP_ID_JINGNYEO_HOUSE
+        local enter_key = 'SCRIPT_NPC_502_0B634064'
+        local leave_key = 'SCRIPT_NPC_502_E1855173'
+        if me:gender() == GENDER.MALE then
+            house_map_id = MAP_ID_GYEONU_HOUSE
+            enter_key = 'SCRIPT_NPC_502_F433857F'
+            leave_key = 'SCRIPT_NPC_502_35FA2459'
+        end
+
+        btn = me:dialog(npc, text(enter_key), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, where_name .. "의집을 나오셔서 구름위로 걸어가시면 다리를 만드실 수 있는데...", { prev = false, next = true })
+        btn = me:dialog(npc, text(leave_key), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         local minutes_left = math.max(1, math.ceil(rem / 60))
-        btn = me:dialog(npc, "지금부터 " .. tostring(minutes_left) .. "분안에 참여하지 못하면 다리만드는데 참여하실수가 없어요. 주의하시길...",
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_EF9D415D', minutes_left),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         if not received_scrolls(me, magpie_bridge.round_key()) then
-            btn = me:dialog(npc, "혹시 문제가 생기면 노란비서를 사용하세요. 드리겠습니다.", { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_502_DE85893D'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
         end
 
-        local map = name2map(house)
+        local map = id2map(house_map_id)
         if map == nil then
             return
         end
@@ -231,8 +260,9 @@ local function run_chilseok(me, npc)
         if round ~= nil and not received_scrolls(me, round) then
             local q = me:quest(quest.QUEST_MAGPIE_BRIDGE) or me:start_quest(quest.QUEST_MAGPIE_BRIDGE)
             if q ~= nil then
-                if me:mkitem("노란비서", 3) == nil then
-                    me:dialog(npc, "소지품이 가득 차서 노란비서를 드릴 수 없습니다.", { prev = false, next = false })
+                local scroll = id2item(ITEM_ID_YELLOW_SCROLL)
+                if scroll == nil or me:mkitem(scroll:name(), 3) == nil then
+                    me:dialog(npc, text('SCRIPT_NPC_502_4B3D139D'), { prev = false, next = false })
                     return
                 end
                 q:param(round)
@@ -245,7 +275,7 @@ local function run_chilseok(me, npc)
         return
     end
 
-    me:dialog(npc, "지금은 제를 올리는 시간이 아닙니다...", { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_502_4A7D66F7'), { prev = false, next = false })
 end
 
 return {
@@ -257,7 +287,7 @@ return {
         elseif festival.is('유두') then
             yudu_gosa.try_reward(me, npc)
         else
-            me:dialog(npc, "지금은 칠성당 관련 이벤트 기간이 아닙니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_502_7934EC73'), { prev = false, next = false })
         end
     end
 }

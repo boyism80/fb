@@ -314,6 +314,142 @@ function M.near(me, type)
     return result
 end
 
+function M.class_at(me, dx, dy)
+    local map = me:map()
+    if map == nil then
+        return nil
+    end
+
+    local x, y = me:position()
+    for _, obj in pairs(map:objects()) do
+        if obj:is(OBJECT_TYPE.CHARACTER) then
+            local obj_x, obj_y = obj:position()
+            if obj_x == x + dx and obj_y == y + dy then
+                return obj:class()
+            end
+        end
+    end
+    return nil
+end
+
+function M.shinsoo_magic_jin_formation(me)
+    local cls = me:class()
+    if cls == CLASS.MAGE then
+        return M.class_at(me, -1, 0) == CLASS.ROGUE
+            and M.class_at(me, 1, 0) == CLASS.ROGUE
+            and M.class_at(me, 0, -1) == CLASS.POET
+            and M.class_at(me, 0, 1) == CLASS.WARRIOR
+    end
+    if cls == CLASS.POET then
+        return M.class_at(me, -1, 0) == CLASS.ROGUE
+            and M.class_at(me, 1, 0) == CLASS.ROGUE
+            and M.class_at(me, 0, -1) == CLASS.MAGE
+            and M.class_at(me, 0, 1) == CLASS.WARRIOR
+    end
+    return false
+end
+
+function M.shinsoo_diamond_jin_formation(me)
+    if me:class() ~= CLASS.WARRIOR then
+        return false
+    end
+    return M.class_at(me, -2, 0) == CLASS.POET
+        and M.class_at(me, 2, 0) == CLASS.POET
+end
+
+function M.cast_shinsoo_magic_jin(me, you, sp, opts)
+    opts = opts or {}
+    local effect = opts.effect
+    local persist = opts.persist or 120
+    local delay = opts.delay or 255
+    local mp = opts.mp or 0
+
+    if me:class() ~= CLASS.MAGE and me:class() ~= CLASS.POET then
+        me:message(text('SCRIPT_SPELL_CLAN_B564938D'))
+        return false
+    end
+
+    local success = math.floor((persist * 100) / delay / 2)
+    if success < math.random(1, 100) then
+        me:message(text('SCRIPT_SPELL_CLAN_96BBF965'))
+        if me:is(OBJECT_TYPE.CHARACTER) then
+            local learned = me:spell(sp)
+            if learned ~= nil then
+                learned:delay(delay)
+            end
+        end
+        return false
+    end
+
+    if not M.shinsoo_magic_jin_formation(me) then
+        me:message(text('SCRIPT_SPELL_CLAN_B7D18562'))
+        return false
+    end
+
+    local target = M.debuff_cast(me, you, sp, { mp = mp, effect = effect })
+    if target then
+        target:buff(sp, persist, me)
+        if me:is(OBJECT_TYPE.CHARACTER) then
+            local learned = me:spell(sp)
+            if learned ~= nil then
+                learned:delay(delay)
+            end
+        end
+        return target
+    end
+    return false
+end
+
+function M.buff_shinsoo_magic_jin(me, sp, curse_ac)
+    me:buff_defense(me:buff_defense() + curse_ac)
+end
+
+function M.unbuff_shinsoo_magic_jin(me, sp, curse_ac)
+    me:buff_defense(me:buff_defense() - curse_ac)
+end
+
+function M.cast_shinsoo_diamond_jin(me, sp, opts)
+    opts = opts or {}
+    local effect = opts.effect
+    local persist = opts.persist or 120
+    local delay = opts.delay or 255
+    local mp = opts.mp or 0
+
+    if me:class() ~= CLASS.WARRIOR then
+        me:message(text('SCRIPT_SPELL_CLAN_B564938D'))
+        return false
+    end
+
+    local success = math.floor((persist * 100) / delay / 2)
+    if success < math.random(1, 100) then
+        me:message(text('SCRIPT_SPELL_CLAN_96BBF965'))
+        if me:is(OBJECT_TYPE.CHARACTER) then
+            local learned = me:spell(sp)
+            if learned ~= nil then
+                learned:delay(delay)
+            end
+        end
+        return false
+    end
+
+    if not M.shinsoo_diamond_jin_formation(me) then
+        me:message(text('SCRIPT_SPELL_CLAN_B7D18562'))
+        return false
+    end
+
+    if not M.buff_cast(me, me, sp, { mp = mp, effect = effect }) then
+        return false
+    end
+    me:buff(sp, persist, me)
+    if me:is(OBJECT_TYPE.CHARACTER) then
+        local learned = me:spell(sp)
+        if learned ~= nil then
+            learned:delay(delay)
+        end
+    end
+    return true
+end
+
 function M.attacker_blocks_pvp(me)
     return me ~= nil and me:is(OBJECT_TYPE.CHARACTER) and me:option(OPTION.PK_PROTECT)
 end
@@ -387,22 +523,22 @@ function M.assert_map_debuff(me, you)
     end
 
     if not you:is(OBJECT_TYPE.LIFE) then
-        me:message('대상이 올바르지 않습니다.')
+        me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
         return false
     end
 
     if you:is(OBJECT_TYPE.CHARACTER) then
         if not M.harmable_character(me, you) then
             if castle.map_pk_enabled(me) and M.attacker_blocks_pvp(me) then
-                me:message('PK보호!')
+                me:message(text('SCRIPT_LIB_SPELL_824D3705'))
             else
-                me:message('걸리지 않습니다.')
+                M.message_no_effect(me)
             end
             return false
         end
 
         if you:assert(STATE.GHOST) then
-            me:message('대상이 올바르지 않습니다.')
+            me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
             return false
         end
     end
@@ -417,27 +553,73 @@ function M.assert_map_damage(me, you)
     end
 
     if not you:is(OBJECT_TYPE.LIFE) then
-        me:message('대상이 올바르지 않습니다.')
+        me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
         return false
     end
 
     if you:is(OBJECT_TYPE.CHARACTER) then
         if not M.harmable_character(me, you) then
             if castle.map_pk_enabled(me) and M.attacker_blocks_pvp(me) then
-                me:message('PK보호!')
+                me:message(text('SCRIPT_LIB_SPELL_824D3705'))
             else
-                me:message('대상이 올바르지 않습니다.')
+                me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
             end
             return false
         end
 
         if you:assert(STATE.GHOST) then
-            me:message('대상이 올바르지 않습니다.')
+            me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
             return false
         end
     end
 
     return true
+end
+
+function M.spell_name(spell)
+    if type(spell) == 'string' then
+        return spell
+    end
+    return spell:name()
+end
+
+function M.message_mp_lack(me)
+    return me:message(text('SCRIPT_LIB_SPELL_211AA494'))
+end
+
+function M.message_no_effect(me)
+    return me:message(text('SCRIPT_LIB_SPELL_E0AA2446'))
+end
+
+function M.message_already_buffed(me)
+    return me:message(text('MESSAGE_SPELL_ALREADY_APPLIED'))
+end
+
+function M.message_curse_guarded(me)
+    return me:message(text('SCRIPT_LIB_SPELL_07A384B8'))
+end
+
+function M.message_reflected(me)
+    return me:message(text('SCRIPT_LIB_SPELL_8727C0B0'))
+end
+
+function M.message_learned(me, spell)
+    return me:message(text('MESSAGE_SPELL_CAST', M.spell_name(spell)))
+end
+
+function M.message_learned_other(you, caster, spell)
+    return you:message(text('SCRIPT_LIB_SPELL_BB308D14', caster:name(), M.spell_name(spell)))
+end
+
+function M.message_applied(you, caster, spell)
+    return you:message(text('SCRIPT_LIB_SPELL_8F447596', caster:name(), M.spell_name(spell)))
+end
+
+function M.message_curse_applied(you, caster, spell)
+    if caster:is(OBJECT_TYPE.CHARACTER) then
+        return you:message(text('SCRIPT_LIB_SPELL_999D450A', caster:name(), M.spell_name(spell)))
+    end
+    return you:message(text('SCRIPT_LIB_SPELL_05F85B88', caster:name(), M.spell_name(spell)))
 end
 
 function M.cast(me, you, spell, opts)
@@ -458,7 +640,7 @@ function M.cast(me, you, spell, opts)
     end
 
     if me:mp() < mp then
-        me:message("마력이 부족합니다.")
+        M.message_mp_lack(me)
         return false
     end
     me:mp_down(mp)
@@ -471,9 +653,9 @@ function M.cast(me, you, spell, opts)
     end
 
     if spell then
-        me:message(string.format("%s 외웠습니다.", name_with(spell:name())))
+        M.message_learned(me, spell)
         if me ~= you and you:is(OBJECT_TYPE.CHARACTER) then
-            you:message(string.format("%s님이 %s 외워주셨습니다.", me:name(), name_with(spell:name())))
+            M.message_learned_other(you, me, spell)
         end
     end
 
@@ -502,18 +684,18 @@ function M.buff_cast(me, you, spell, opts)
     end
 
     if not you:is(OBJECT_TYPE.LIFE) then
-        me:message('걸리지 않습니다.')
+        M.message_no_effect(me)
         return false
     end
 
     if me:mp() < mp then
-        me:message('마력이 부족합니다.')
+        M.message_mp_lack(me)
         return false
     end
     me:mp_down(mp)
 
     if you:isbuff(table.unpack(M.relative_buff_name(spell:name()))) then
-        me:message('이미 걸려있습니다.')
+        M.message_already_buffed(me)
         return false
     end
 
@@ -521,9 +703,9 @@ function M.buff_cast(me, you, spell, opts)
         you:effect(effect)
     end
     you:sound(sound)
-    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
+    M.message_learned(me, spell)
     if me ~= you and you:is(OBJECT_TYPE.CHARACTER) then
-        you:message(string.format('%s님이 %s 외워주셨습니다.', me:name(), name_with(spell:name())))
+        M.message_learned_other(you, me, spell)
     end
 
     if default_action then
@@ -535,7 +717,7 @@ end
 
 function M.try_spell_reflect(me, you)
     if you:is(OBJECT_TYPE.CHARACTER) and you:isbuff('반탄공') and math.random(1, 10) <= 5 then
-        me:message('마법 보호!!')
+        M.message_reflected(me)
         return true
     end
     return false
@@ -562,12 +744,12 @@ function M.debuff_cast(me, you, spell, opts)
     end
 
     if not you:is(OBJECT_TYPE.LIFE) then
-        me:message('걸리지 않습니다.')
+        M.message_no_effect(me)
         return nil
     end
 
     if me:is(OBJECT_TYPE.CHARACTER) and me:mp() < mp then
-        me:message('마력이 부족합니다.')
+        M.message_mp_lack(me)
         return nil
     end
     me:mp_down(mp)
@@ -576,25 +758,25 @@ function M.debuff_cast(me, you, spell, opts)
     local target = reflected and me or you
     local relative = M.relative_buff_name(spell:name())
     if target:isbuff(table.unpack(relative)) then
-        me:message('이미 걸려있습니다.')
+        M.message_already_buffed(me)
         return nil
     end
 
     if M.curse_guarded(target, spell:name()) then
-        me:message('저주로부터 보호되어 있습니다.')
+        M.message_curse_guarded(me)
         return nil
     end
 
-    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
+    M.message_learned(me, spell)
     if default_action then
         me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
     end
 
     if not reflected and me ~= target and target:is(OBJECT_TYPE.CHARACTER) then
         if me:is(OBJECT_TYPE.CHARACTER) then
-            target:message(string.format('%s님이 %s 걸었습니다.', me:name(), name_with(spell:name())))
+            M.message_curse_applied(target, me, spell)
         else
-            target:message(string.format('%s %s 걸었습니다.', name_with(me:name(), '이', '가'), name_with(spell:name())))
+            M.message_curse_applied(target, me, spell)
         end
     end
 
@@ -636,7 +818,7 @@ function M.area_debuff_cast(me, spell, opts)
             return {}
         end
         if me:mp() < mp then
-            me:message('마력이 부족합니다.')
+            M.message_mp_lack(me)
             return {}
         end
     end
@@ -665,12 +847,12 @@ function M.area_debuff_cast(me, spell, opts)
         end
     end
     if #targets == 0 then
-        me:message('걸리지 않습니다.')
+        M.message_no_effect(me)
         return {}
     end
 
     me:mp_down(mp)
-    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
+    M.message_learned(me, spell)
     if opts.sound ~= nil then
         me:sound(opts.sound)
     end
@@ -706,10 +888,10 @@ function M.area_debuff_cast(me, spell, opts)
                 reflected_me = true
             end
         elseif M.curse_guarded(you, spell_name) then
-            me:message('저주로부터 보호되어 있습니다.')
+            M.message_curse_guarded(me)
         else
             if you:is(OBJECT_TYPE.CHARACTER) and me:is(OBJECT_TYPE.CHARACTER) then
-                you:message(string.format('%s님이 %s 걸었습니다.', me:name(), name_with(spell:name())))
+                M.message_curse_applied(you, me, spell)
             end
             if not M.resisted(you, RESIST.SPELL)
                 and not resisted_extra(you)
@@ -752,12 +934,12 @@ function M.attack_cast(me, you, spell, opts)
 
     local option = map:model():option()
     if (option & MAP_OPTION.DISABLE_SPELL) == MAP_OPTION.DISABLE_SPELL then
-        me:message("마력이 미치지 않습니다.")
+        me:message(text('MESSAGE_SPELL_DISABLED_AREA'))
         return false
     end
 
     if me:mp() < mp then
-        me:message("마력이 부족합니다.")
+        M.message_mp_lack(me)
         return false
     end
     me:mp_down(mp, false)
@@ -780,7 +962,7 @@ function M.attack_cast(me, you, spell, opts)
         end
     end
 
-    me:message(string.format("%s 외웠습니다.", name_with(spell:name())))
+    M.message_learned(me, spell)
     me:action(ACTION.ATTACK, DURATION.ATTACK, 1)
 
     local pk = castle.map_pk_enabled(me)
@@ -876,7 +1058,7 @@ function M.damage(me, you, spell, opts)
     end
 
     if not you:is(OBJECT_TYPE.LIFE) then
-        me:message("대상이 올바르지 않습니다.")
+        me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
         return false
     end
 
@@ -885,11 +1067,11 @@ function M.damage(me, you, spell, opts)
     end
 
     if me:mp() < mp then
-        me:message("마력이 부족합니다.")
+        M.message_mp_lack(me)
         return false
     end
     me:mp_down(mp)
-    me:message(string.format("%s 외웠습니다.", name_with(spell:name())))
+    M.message_learned(me, spell)
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
 
     local hit = false
@@ -901,7 +1083,7 @@ function M.damage(me, you, spell, opts)
         })
         hit = result ~= nil
         if result == M.magic_hit_result.HIT and you:is(OBJECT_TYPE.CHARACTER) then
-            you:message(string.format("%s님이 %s 가합니다.", me:name(), name_with(spell:name())))
+            M.message_applied(you, me, spell)
         end
     end
 
@@ -922,11 +1104,11 @@ function M.damage_near(me, spell, opts)
         end
     end
     if me:mp() < mp then
-        me:message('마력이 부족합니다.')
+        M.message_mp_lack(me)
         return false
     end
     me:mp_down(mp)
-    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
+    M.message_learned(me, spell)
     me:sound(sound)
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
     local skill_rate = me:skill_damage_rate() / 1000.0
@@ -937,7 +1119,7 @@ function M.damage_near(me, spell, opts)
             if execute_mob_spell_hit(me, you, spell) then
                 local result = M.magic_hit(me, you, damage, { rate = skill_rate, effect = effect })
                 if result == M.magic_hit_result.HIT and you:is(OBJECT_TYPE.CHARACTER) then
-                    you:message(string.format('%s님이 %s 가합니다.', me:name(), name_with(spell:name())))
+                    M.message_applied(you, me, spell)
                 end
             end
         end
@@ -965,16 +1147,16 @@ function M.damage_near_target(me, you, spell, opts)
             return false
         end
     elseif not you:is(OBJECT_TYPE.LIFE) then
-        me:message('대상이 올바르지 않습니다.')
+        me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
         return false
     end
 
     if me:mp() < mp then
-        me:message('마력이 부족합니다.')
+        M.message_mp_lack(me)
         return false
     end
     me:mp_down(mp)
-    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
+    M.message_learned(me, spell)
     me:sound(sound)
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
     local skill_rate = me:skill_damage_rate() / 1000.0
@@ -993,7 +1175,7 @@ function M.damage_near_target(me, you, spell, opts)
         if execute_mob_spell_hit(me, target, spell) then
             local result = M.magic_hit(me, target, damage, { rate = skill_rate, effect = effect })
             if result == M.magic_hit_result.HIT and target:is(OBJECT_TYPE.CHARACTER) then
-                target:message(string.format('%s님이 %s 가합니다.', me:name(), name_with(spell:name())))
+                M.message_applied(target, me, spell)
             end
         end
         ::CONTINUE_SPELL_DAMAGE_NEAR_TARGET::
@@ -1018,11 +1200,11 @@ function M.damage_area(me, you, spell, opts)
         end
     end
     if me:mp() < mp then
-        me:message('마력이 부족합니다.')
+        M.message_mp_lack(me)
         return false
     end
     me:mp_down(mp, false)
-    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
+    M.message_learned(me, spell)
 
     if type(you) == 'userdata' then
         you = { you }
@@ -1038,7 +1220,7 @@ function M.damage_area(me, you, spell, opts)
                 if physical then
                     if not M.resisted(obj, RESIST.SPELL) then
                         if obj:is(OBJECT_TYPE.CHARACTER) then
-                            obj:message(string.format('%s님이 %s 가합니다.', me:name(), name_with(spell:name())))
+                            M.message_applied(obj, me, spell)
                         end
                         if effect.you then
                             obj:effect(effect.you)
@@ -1051,7 +1233,7 @@ function M.damage_area(me, you, spell, opts)
                         effect = effect.you
                     })
                     if result == M.magic_hit_result.HIT and obj:is(OBJECT_TYPE.CHARACTER) then
-                        obj:message(string.format('%s님이 %s 가합니다.', me:name(), name_with(spell:name())))
+                        M.message_applied(obj, me, spell)
                     end
                 end
             end
@@ -1088,7 +1270,7 @@ function M.heal(me, you, spell, opts)
         end
     end
     if not you:is(OBJECT_TYPE.CHARACTER) or you:assert(STATE.GHOST) then
-        me:message('대상이 올바르지 않습니다.')
+        me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
         return false
     end
     if not M.cast(me, you, spell, { mp = mp, sound = sound, effect = effect }) then
@@ -1115,11 +1297,11 @@ function M.heal_near(me, you, spell, opts)
         end
     end
     if not you:is(OBJECT_TYPE.CHARACTER) or you:assert(STATE.GHOST) then
-        me:message('대상이 올바르지 않습니다.')
+        me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
         return false
     end
     if me:mp() < mp then
-        me:message('마력이 모자랍니다.')
+        M.message_mp_lack(me)
         return false
     end
     me:mp_down(mp)
@@ -1131,7 +1313,7 @@ function M.heal_near(me, you, spell, opts)
     end
     table.insert(targets, you)
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
-    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
+    M.message_learned(me, spell)
     for _, ch in pairs(targets) do
         if execute_mob_spell_hit(me, ch, spell) then
             ch:heal(hp)
@@ -1143,7 +1325,7 @@ function M.heal_near(me, you, spell, opts)
             ch:sound(sound)
         end
         if me ~= ch then
-            ch:message(string.format('%s님이 %s 외워주셨습니다.', me:name(), name_with(spell:name())))
+            M.message_learned_other(ch, me, spell)
         end
     end
     return true
@@ -1176,16 +1358,16 @@ function M.heal_group(me, spell, opts)
     end
     local group = me:group()
     if not group then
-        me:message('가입된 그룹이 없습니다.')
+        me:message(text('SCRIPT_LIB_SPELL_DBC74381'))
         return false
     end
     if me:mp() < mp then
-        me:message('마력이 모자랍니다.')
+        M.message_mp_lack(me)
         return false
     end
     me:mp_down(mp)
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
-    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
+    M.message_learned(me, spell)
     for _, ch in pairs(group:nears(map, { me:position() })) do
         if me ~= ch and not ch:assert(STATE.GHOST) then
             if execute_mob_spell_hit(me, ch, spell) then
@@ -1193,7 +1375,7 @@ function M.heal_group(me, spell, opts)
             end
             if effect then ch:effect(effect) end
             if sound then ch:sound(sound) end
-            ch:message(string.format('%s님이 %s 외워주셨습니다.', me:name(), name_with(spell:name())))
+            M.message_learned_other(ch, me, spell)
         end
     end
     return true
@@ -1216,7 +1398,7 @@ function M.heal_group_baekho(me, spell, opts)
     end
     local group = me:group()
     if not group then
-        me:message('가입된 그룹이 없습니다.')
+        me:message(text('SCRIPT_LIB_SPELL_DBC74381'))
         return false
     end
     local near_by_name = {}
@@ -1244,12 +1426,12 @@ function M.heal_group_baekho(me, spell, opts)
     end
     local cost = start_mp - rem
     if me:mp() < cost then
-        me:message('마력이 모자랍니다.')
+        M.message_mp_lack(me)
         return false
     end
     me:mp_down(cost)
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
-    me:message(string.format('%s 외웠습니다.', name_with(spell:name())))
+    M.message_learned(me, spell)
     for i, ch in ipairs(targets) do
         if execute_mob_spell_hit(me, ch, spell) then
             ch:heal(heals[i])
@@ -1260,7 +1442,7 @@ function M.heal_group_baekho(me, spell, opts)
         if sound then
             ch:sound(sound)
         end
-        ch:message(string.format('%s님이 %s 외워주셨습니다.', me:name(), name_with(spell:name())))
+        M.message_learned_other(ch, me, spell)
     end
     return true, M.baekho_delay(delay_mp)
 end
@@ -1272,7 +1454,7 @@ function M.disguise_look(me, mobs, name)
         end
     end
 
-    me:message('변신 가능한 동물')
+    me:message(text('SCRIPT_LIB_SPELL_C7CAEA1B'))
     for k, v in pairs(mobs) do
         me:message(k)
     end
@@ -1365,7 +1547,7 @@ function M.failed_attack(me, sp, delay)
     if sp ~= nil and (delay or 0) > 0 and me:is(OBJECT_TYPE.CHARACTER) then
         me:spell(sp):delay(delay)
     end
-    local message = '허공난무 흐미 실패닷'
+    local message = text('SCRIPT_LIB_SPELL_3C90782A')
     me:chat(message, CHAT_TYPE.BLUE)
     broadcast(string.format('[%s]: %s', me:name(), message), MESSAGE_TYPE.SHOUT, BROADCAST_TYPE.WORLD,
         { respect_roar = true })
@@ -1374,18 +1556,18 @@ end
 function M.weapon_damage(me, mp, message, damage)
     local mp = 60
     if me:mp() < mp then
-        me:message('마력이 부족합니다.')
+        M.message_mp_lack(me)
         return false
     end
     me:mp_down(mp)
 
     local weapon = me:weapon()
     if weapon ~= nil and weapon:model():name() == message then
-        me:message(string.format('%s 푸른 빛으로 빛납니다.', name_with(message, '이', '가')))
+        me:message(text('SCRIPT_LIB_SPELL_56777066', message))
         me:weapon_damage(damage)
         return true
     else
-        me:message('마법이 실패했습니다.')
+        me:message(text('SCRIPT_LIB_SPELL_1AED9DB8'))
         return false
     end
 end

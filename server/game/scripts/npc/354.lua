@@ -128,27 +128,27 @@ local function run_junghwa(me, npc)
         return false
     end
 
-    local button = me:dialog(npc, "몽연오빠가 청소한다구요? 잘됐다~~ 김장독 깨진게 있어서 어떻게할지 고민하고 있었는데.", { prev = false, next = true })
+    local button = me:dialog(npc, text('SCRIPT_NPC_354_AB2EE079'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return true
     end
-    button = me:dialog(npc, "깨진거니까 다치지 않도록 조심해서 가져가세요! 감사합니다!!", { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_354_69B8159B'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return true
     end
     if me:mkitem("깨진김장독", 1) == nil then
-        me:dialog(npc, '소지품이 가득 차서 ' .. name_with('깨진김장독', '을', '를') .. ' 드릴 수 없습니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', text('SCRIPT_NPC_354_4BFC2AB0')), { prev = false, next = false })
     end
     return true
 end
 
 local function run_pickup(me, npc, q)
-    local btn = me:dialog(npc, "김치를 찾으러 오셨다구요?", { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_354_F7183DD9'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
 
-    local sel, list_btn = me:list(npc, "어떤 김치를 맡기셨나요?", KIMCHI_MENU, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_354_955A4161'), KIMCHI_MENU, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel == nil then
         return
     end
@@ -158,7 +158,7 @@ local function run_pickup(me, npc, q)
         return
     end
 
-    btn = me:dialog(npc, string.format("%s를 맡기셨다구요?\n어디보자...", kimchi.name), { prev = false, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_354_1F8E9298', kimchi.name), { prev = false, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -170,7 +170,7 @@ local function run_pickup(me, npc, q)
     end
 
     if now() < ready then
-        me:dialog(npc, string.format("모레 저에게 다시 오시면 제가 잘 익은 %s를 드리겠습니다.", kimchi.name), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_354_CEAE193F', kimchi.name), { prev = false, next = false })
         return
     end
 
@@ -179,23 +179,23 @@ local function run_pickup(me, npc, q)
     end
 
     clear_ferment_slot(q, sel)
-    me:push_achievement(ACHIEVEMENT_KIMJANG, "김장철에 김치를 담가보자", 7, 1)
-    local btn = me:dialog(npc, "김치가 맛있게 익었네요~\n맛있게드세요!", { prev = false, next = true })
+    me:push_achievement(ACHIEVEMENT_KIMJANG, text('SCRIPT_NPC_354_F3489076'), 7, 1)
+    local btn = me:dialog(npc, text('SCRIPT_NPC_354_4AC86666'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     -- Post-pickup tip from yeondailyy screenshot (not in Desktop/김장철 set).
-    me:dialog(npc, "김장집을 나가 개성댁을 찾아가보세요", { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_354_42FD8BC9'), { prev = false, next = false })
 end
 
 -- TODO(2026-음력10월 / 김장절): lore options 1–2 full NPC pages not fully transcribed here.
 local function run_deposit(me, npc, q)
-    local btn = me:dialog(npc, "어머? 김장 재료를 받아오셨어요?", { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_354_5B9183F1'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
 
-    local sel, list_btn = me:list(npc, "어떤 김치를 담그실건가요?", KIMCHI_MENU, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_354_0FD3F4B6'), KIMCHI_MENU, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel == nil then
         return
     end
@@ -208,7 +208,7 @@ local function run_deposit(me, npc, q)
 
     local slots = parse_ferment_slots(q)
     if slots[sel] ~= nil then
-        me:dialog(npc, string.format("이미 저에게 %s를 부탁하셨는데요?", kimchi.name), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_354_F165E920', kimchi.name), { prev = false, next = false })
         return
     end
 
@@ -217,9 +217,9 @@ local function run_deposit(me, npc, q)
         return
     end
 
-    local confirm, confirm_btn = me:list(npc, "재료를 다 구해 오셨나요?", {
-        "네, 다 구해왔어요.",
-        "아니오, 재료가 모자라네요..",
+    local confirm, confirm_btn = me:list(npc, text('SCRIPT_NPC_354_706D16F3'), {
+        text('SCRIPT_NPC_354_4274E679'),
+        text('SCRIPT_NPC_354_893C65D3'),
     }, { prev = false })
     if confirm_btn == DIALOG_RESULT.QUIT or confirm == nil then
         return
@@ -229,7 +229,7 @@ local function run_deposit(me, npc, q)
         return
     end
 
-    btn = me:dialog(npc, "그럼 재료가 다 있는지 확인해볼께요..", { prev = false, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_354_D501F80D'), { prev = false, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -242,17 +242,17 @@ local function run_deposit(me, npc, q)
         return
     end
 
-    btn = me:dialog(npc, string.format("재료를 다 가지고 오셨으니 %s를 담아드릴께요.", kimchi.name), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_354_9B1DCA99', kimchi.name), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
 
-    btn = me:dialog(npc, "자.. 그럼 재료가 다\n준비되었으니.. 김치를 다 만들고\n이틀정도만 기다리면 되겠네요.", { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_354_C2B2668A'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
 
-    local btn = me:dialog(npc, string.format("모레 저에게 다시 오시면 제가 잘 익은 %s를 드리겠습니다.", kimchi.name),
+    local btn = me:dialog(npc, text('SCRIPT_NPC_354_CEAE193F', kimchi.name),
         { prev = false, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -267,7 +267,7 @@ return {
         end
 
         if festival.is('김장') then
-            local button = me:dialog(npc, "안녕하세요!\n맛있는 김치를 담가요!", { prev = false, next = true })
+            local button = me:dialog(npc, text('SCRIPT_NPC_354_2F462816'), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -283,11 +283,11 @@ return {
                 return
             end
 
-            local menu_sel, menu_btn = me:list(npc, "제가 도와드릴 일이 있나요?", {
-                "김장이 뭐에요?",
-                "김치의 종류엔 어떤것들이 있나요?",
-                "김치를 담아주세요!",
-                "김치를 찾으러 왔어요..",
+            local menu_sel, menu_btn = me:list(npc, text('SCRIPT_NPC_354_6FEAE164'), {
+                text('SCRIPT_NPC_354_EEAB8622'),
+                text('SCRIPT_NPC_354_65846844'),
+                text('SCRIPT_NPC_354_5871F4D7'),
+                text('SCRIPT_NPC_354_E194F08A'),
             }, { prev = false })
             if menu_btn == DIALOG_RESULT.QUIT or menu_sel == nil then
                 return
@@ -306,7 +306,7 @@ return {
             return
         end
 
-        local button = me:dialog(npc, "안녕하세요? 저는 백나연입니다.", { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_354_264F9DC5'), { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end

@@ -3,6 +3,7 @@
 
 #include <fb/lua.h>
 #include <fb/model/datetime.h>
+#include <fb/model/string_declare.h>
 
 #include <cstdint>
 #include <string>

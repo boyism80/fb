@@ -21,7 +21,7 @@ M.functions = {
                         usage = cmd_data['usage'] or ''
                     else
                         privilege = ROLE.ADMIN
-                        usage = '- (설명 없음)'
+                        usage = text('SCRIPT_LIB_COMMAND_2B3759A9')
                     end
 
                     if user_role >= privilege then
@@ -38,7 +38,7 @@ M.functions = {
                 return a.name < b.name
             end)
 
-            me:message("=== 사용 가능한 명령어 목록 ===", MESSAGE_TYPE.BROWN)
+            me:message(text('SCRIPT_LIB_COMMAND_260BA451'), MESSAGE_TYPE.BROWN)
             for i, cmd in ipairs(available_commands) do
                 local role_name = ''
                 if cmd.privilege == ROLE.OWNER then
@@ -57,7 +57,7 @@ M.functions = {
                 end
                 me:message(line, MESSAGE_TYPE.BROWN)
             end
-            me:message(string.format("총 %d개의 명령어가 있습니다.", #available_commands), MESSAGE_TYPE.BROWN)
+            me:message(text('SCRIPT_LIB_COMMAND_6D35B948', #available_commands), MESSAGE_TYPE.BROWN)
 
             return true
         end,
@@ -67,7 +67,7 @@ M.functions = {
         ['privilege'] = ROLE.USER,
         ['usage'] = '- 1부터 100까지 주사위를 굴립니다',
         ['command'] = function(me, args)
-            me:chat(string.format('주사위 [%d]나왔습니다.', math.random(1, 100)))
+            me:chat(text('SCRIPT_LIB_COMMAND_D3050767', math.random(1, 100)))
             return true
         end,
     },
@@ -91,22 +91,22 @@ M.functions = {
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
-                me:message("사용법: /관전 <이름>")
+                me:message(text('SCRIPT_LIB_COMMAND_6F63A2FC'))
                 return true
             end
 
             local you = name2ch(name)
             if you == nil then
-                me:message(string.format("%s : 접속중이 아닙니다.", name))
+                me:message(text('SCRIPT_LIB_COMMAND_EC198EE7', name))
                 return true
             end
 
             if me:spectate(you) ~= true then
-                me:message("관전에 실패했습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_FF1E1ADE'))
                 return true
             end
 
-            me:message(string.format("%s 관전을 시작합니다.", name))
+            me:message(text('SCRIPT_LIB_COMMAND_2C6D641E', name))
             return true
         end,
     },
@@ -116,11 +116,11 @@ M.functions = {
         ['usage'] = '- 관전 종료',
         ['command'] = function(me, args)
             if me:spectate() ~= true then
-                me:message("관전 중이 아닙니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_8158C5C5'))
                 return true
             end
 
-            me:message("관전을 종료했습니다.")
+            me:message(text('SCRIPT_LIB_COMMAND_B3CFBBB7'))
             return true
         end,
     },
@@ -131,34 +131,34 @@ M.functions = {
         ['command'] = function(me, args)
             local name, role = table.unpack(args)
             if not name or not role then
-                me:message("사용법: /권한변경 <유저이름> <직책>")
+                me:message(text('SCRIPT_LIB_COMMAND_E837C459'))
                 return true
             end
 
             role = tonumber(role)
             if not role or role < 0 then
-                me:message("직책은 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_179929AA'))
                 return true
             end
 
             local you = name2ch(name)
             if you == nil then
-                me:message(string.format("%s : 접속중이 아닙니다.", name))
+                me:message(text('SCRIPT_LIB_COMMAND_EC198EE7', name))
                 return true
             end
 
             if you:role() >= me:role() then
-                me:message(string.format("권한이 없습니다.", name))
+                me:message(text('MESSAGE_BULLETIN_NOT_AUTH'))
                 return true
             end
 
             if role >= me:role() then
-                me:message(string.format("권한이 없습니다.", name))
+                me:message(text('MESSAGE_BULLETIN_NOT_AUTH'))
                 return true
             end
 
             you:role(role, me)
-            me:message(string.format("%s : 직책을 %d로 변경했습니다.", name, role))
+            me:message(text('SCRIPT_LIB_COMMAND_5D8F306F', name, role))
             return true
         end,
     },
@@ -169,11 +169,11 @@ M.functions = {
         ['command'] = function(me, args)
             local exp = table.unpack(args)
             if not exp then
-                me:message("사용법: /경험치 <경험치>")
+                me:message(text('SCRIPT_LIB_COMMAND_BD3BFDA7'))
                 return true
             end
             if not me:exp(tonumber(exp)) then
-                me:message("경험치는 0 이상의 정수여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_C3A65617'))
             end
             return true
         end,
@@ -185,20 +185,20 @@ M.functions = {
         ['command'] = function(me, args)
             local name, x, y, slot = table.unpack(args)
             if not name then
-                me:message("사용법: /맵이동 <맵이름> [x] [y] [slot]")
+                me:message(text('SCRIPT_LIB_COMMAND_872C1F60'))
                 return true
             end
 
             local map = name2map(name)
             if map == nil then
-                me:message(string.format("존재하지 않는 맵입니다: %s", name))
+                me:message(text('SCRIPT_LIB_COMMAND_418BA517', name))
                 return true
             end
 
             if slot ~= nil then
                 slot = tonumber(slot)
                 if not slot or slot < 1 then
-                    me:message("슬롯은 1 이상의 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_F407847B'))
                     return true
                 end
             end
@@ -207,7 +207,7 @@ M.functions = {
                 x = tonumber(x)
                 y = tonumber(y)
                 if not x or not y then
-                    me:message("좌표는 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_06B01F05'))
                     return true
                 end
             end
@@ -215,7 +215,7 @@ M.functions = {
             if slot ~= nil then
                 map = map:instance(slot)
                 if map == nil then
-                    me:message(string.format("인스턴스 맵을 생성할 수 없습니다: %s (slot %d)", name, slot))
+                    me:message(text('SCRIPT_LIB_COMMAND_FCEF5F5C', name, slot))
                     return true
                 end
             end
@@ -237,12 +237,12 @@ M.functions = {
         ['command'] = function(me, args)
             local sound = table.unpack(args)
             if not sound then
-                me:message("사용법: /사운드 <사운드ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_B0692EFD'))
                 return true
             end
             sound = tonumber(sound)
             if not sound or sound < 0 then
-                me:message("사운드 ID는 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_202CD47A'))
                 return true
             end
             me:sound(sound)
@@ -256,12 +256,12 @@ M.functions = {
         ['command'] = function(me, args)
             local action = table.unpack(args)
             if not action then
-                me:message("사용법: /액션 <액션ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_6DCA8587'))
                 return true
             end
             action = tonumber(action)
             if not action or action < 0 then
-                me:message("액션 ID는 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_B494BAC0'))
                 return true
             end
             me:action(action)
@@ -275,15 +275,15 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /날씨 <날씨값>")
+                me:message(text('SCRIPT_LIB_COMMAND_30B49D57'))
                 return true
             end
             value = math.tointeger(tonumber(value))
             if value == nil or weather(value) ~= true then
-                me:message("날씨값은 0(맑음), 1(비), 2(눈), 3(새) 중 하나여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_D88B0530'))
                 return true
             end
-            me:message(string.format("이 서버의 날씨를 %d로 바꿨습니다. 다음 예정 날씨가 바뀌면 그 날씨로 돌아갑니다.", value))
+            me:message(text('SCRIPT_LIB_COMMAND_5B5AC5C9', value))
             return true
         end,
     },
@@ -302,9 +302,9 @@ M.functions = {
             local before_name = names[before] or tostring(before)
             local after_name = names[after] or tostring(after)
             if before == after then
-                me:message(string.format("날씨 갱신 실패 (타입이 바뀌지 않음): %s", before_name), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_CE26CDE2', before_name), MESSAGE_TYPE.BROWN)
             else
-                me:message(string.format("날씨 갱신: %s -> %s", before_name, after_name), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_B25D9163', before_name, after_name), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -316,12 +316,12 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /밝기 <밝기값>")
+                me:message(text('SCRIPT_LIB_COMMAND_4D3ED1BD'))
                 return true
             end
             value = tonumber(value)
             if not value or value < 0 then
-                me:message("밝기값은 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_D70FE390'))
                 return true
             end
             bright(value)
@@ -336,8 +336,8 @@ M.functions = {
             local time_arg = args[1]
             local mode_arg = args[2]
             if not time_arg then
-                me:message("사용법: /타이머 <시간(초)> [증가|감소]")
-                me:message("사용법: /타이머 제거")
+                me:message(text('SCRIPT_LIB_COMMAND_72CF50AB'))
+                me:message(text('SCRIPT_LIB_COMMAND_65792A30'))
                 return true
             end
 
@@ -347,7 +347,7 @@ M.functions = {
             else
                 local time = tonumber(time_arg)
                 if not time or time < 0 then
-                    me:message("시간은 0보다 큰 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_133DFFC6'))
                     return true
                 end
 
@@ -358,7 +358,7 @@ M.functions = {
                     elseif mode_arg == '감소' then
                         timer_type = TIMER_TYPE.DECREASE
                     else
-                        me:message("사용법: /타이머 <시간(초)> [증가|감소]")
+                        me:message(text('SCRIPT_LIB_COMMAND_72CF50AB'))
                         return true
                     end
                 end
@@ -375,7 +375,7 @@ M.functions = {
         ['command'] = function(me, args)
             local action = args[1]
             if action ~= '시작' and action ~= '중지' then
-                me:message("사용법: /스크립트타이머 시작|중지 [맵ID] [밀리초]")
+                me:message(text('SCRIPT_LIB_COMMAND_F4D43092'))
                 return true
             end
 
@@ -390,7 +390,7 @@ M.functions = {
                 end
             end
             if map == nil then
-                me:message("맵을 찾을 수 없습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_802BDCF6'))
                 return true
             end
 
@@ -400,26 +400,26 @@ M.functions = {
             if action == '중지' then
                 local ok = map:cancel_timer(NAME)
                 if ok then
-                    me:message(string.format("스크립트 타이머 중지: map=%d name=%s", map_id, NAME))
+                    me:message(text('SCRIPT_LIB_COMMAND_33717180', map_id, NAME))
                 else
-                    me:message("중지할 스크립트 타이머가 없습니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_E7534430'))
                 end
                 return true
             end
 
             local interval = tonumber(args[3]) or 1000
             if interval <= 0 then
-                me:message("밀리초는 1 이상이어야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_ADE58E4B'))
                 return true
             end
 
             local id = map:set_timer(interval, PATH, 'on_tick', { name = NAME })
             if id == nil then
-                me:message("스크립트 타이머 설치 실패")
+                me:message(text('SCRIPT_LIB_COMMAND_A5B9F8BA'))
                 return true
             end
 
-            me:message(string.format("스크립트 타이머 시작: map=%d interval=%dms id=%s", map_id, interval, tostring(id)))
+            me:message(text('SCRIPT_LIB_COMMAND_59343300', map_id, interval, tostring(id)))
             return true
         end,
     },
@@ -432,12 +432,10 @@ M.functions = {
                 local dt = datetime()
                 if dt.lunar_year ~= nil then
                     local leap = dt.lunar_leap and ' (윤)' or ''
-                    me:message(string.format("현재 서버 시간: %04d-%02d-%02d %02d:%02d:%02d / 음력 %04d-%02d-%02d%s",
-                        dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second,
-                        dt.lunar_year, dt.lunar_month, dt.lunar_day, leap), MESSAGE_TYPE.BROWN)
+                    me:message(text('SCRIPT_LIB_COMMAND_CD1D8A21', dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.lunar_year, dt.lunar_month, dt.lunar_day, leap),
+                        MESSAGE_TYPE.BROWN)
                 else
-                    me:message(string.format("현재 서버 시간: %04d-%02d-%02d %02d:%02d:%02d",
-                        dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second), MESSAGE_TYPE.BROWN)
+                    me:message(text('SCRIPT_LIB_COMMAND_2CCE77E8', dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second), MESSAGE_TYPE.BROWN)
                 end
                 return true
             end
@@ -450,7 +448,7 @@ M.functions = {
 
             local value = table.concat(date_args, ' ')
             if not string.match(value, '^%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d$') then
-                me:message("사용법: /현재시간 YYYY-MM-DD HH:MM:SS [음력]")
+                me:message(text('SCRIPT_LIB_COMMAND_E0AAAA96'))
                 return true
             end
 
@@ -463,7 +461,7 @@ M.functions = {
                     leap = false,
                 }, tonumber(hh), tonumber(mm), tonumber(ss))
                 if solar == nil then
-                    me:message(string.format("음력 변환 실패: %s", err or "unknown error"), MESSAGE_TYPE.BROWN)
+                    me:message(text('SCRIPT_LIB_COMMAND_892BB444', err or "unknown error"), MESSAGE_TYPE.BROWN)
                     return true
                 end
                 value = string.format("%04d-%02d-%02d %02d:%02d:%02d",
@@ -473,12 +471,12 @@ M.functions = {
             local success, error_message = now(value)
             if success then
                 if lunar then
-                    me:message(string.format("현재 시간을 음력 기준 양력 %s 로 설정 요청했습니다.", value), MESSAGE_TYPE.BROWN)
+                    me:message(text('SCRIPT_LIB_COMMAND_3D9B8AE3', value), MESSAGE_TYPE.BROWN)
                 else
-                    me:message(string.format("현재 시간을 %s 로 설정 요청했습니다.", value), MESSAGE_TYPE.BROWN)
+                    me:message(text('SCRIPT_LIB_COMMAND_295831C6', value), MESSAGE_TYPE.BROWN)
                 end
             else
-                me:message(string.format("현재시간 설정 실패: %s", error_message or "unknown error"), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_33E9AE87', error_message or "unknown error"), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -490,9 +488,9 @@ M.functions = {
         ['command'] = function(me, args)
             local success, error_message = now("reset")
             if success then
-                me:message("현재 시간 보정 초기화 요청을 전송했습니다.", MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_4228C1EF'), MESSAGE_TYPE.BROWN)
             else
-                me:message(string.format("현재시간 보정 초기화 실패: %s", error_message or "unknown error"), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_4C5FCBB3', error_message or "unknown error"), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -504,15 +502,15 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /시간가속 <timespan>")
+                me:message(text('SCRIPT_LIB_COMMAND_B9399862'))
                 return true
             end
 
             local success, error_message = time_forward(value)
             if success then
-                me:message(string.format("시간가속 적용 요청: %s", value), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_11AAEE13', value), MESSAGE_TYPE.BROWN)
             else
-                me:message(string.format("시간가속 실패: %s", error_message or "unknown error"), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_D52A4E45', error_message or "unknown error"), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -524,15 +522,15 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /시간역전 <timespan>")
+                me:message(text('SCRIPT_LIB_COMMAND_C56FA7C3'))
                 return true
             end
 
             local success, error_message = time_backward(value)
             if success then
-                me:message(string.format("시간역전 적용 요청: %s", value), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_5DF75557', value), MESSAGE_TYPE.BROWN)
             else
-                me:message(string.format("시간역전 실패: %s", error_message or "unknown error"), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_EDAFF148', error_message or "unknown error"), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -544,21 +542,21 @@ M.functions = {
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
-                me:message("사용법: /공성시작 <신수> (주작/현무/청룡/백호)")
+                me:message(text('SCRIPT_LIB_COMMAND_6E5C1C03'))
                 return true
             end
 
             local divine_beast = siege.NAME_TO_DIVINE_BEAST[name]
             if divine_beast == nil then
-                me:message("신수는 주작/현무/청룡/백호 중 하나여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_E8054B07'))
                 return true
             end
 
             local ok, result = siege.start_siege(divine_beast)
             if ok then
-                me:message(string.format("%s의성 공성전을 시작했습니다. (지속 %d초)", name, result), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_B354B112', name, result), MESSAGE_TYPE.BROWN)
             else
-                me:message(string.format("공성시작 실패: %s", result or "unknown error"), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_43CD3B59', result or "unknown error"), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -570,14 +568,14 @@ M.functions = {
         ['command'] = function(me, args)
             local requested, failed = siege.end_active_sieges()
             if #requested == 0 and #failed == 0 then
-                me:message("진행 중인 공성전이 없습니다.", MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_0A034151'), MESSAGE_TYPE.BROWN)
             end
             if #requested > 0 then
-                me:message(string.format("공성전 종료 요청: %s (성 서버에서 곧 종료됩니다)", table.concat(requested, ', ')),
+                me:message(text('SCRIPT_LIB_COMMAND_E60A7255', table.concat(requested, ', ')),
                     MESSAGE_TYPE.BROWN)
             end
             if #failed > 0 then
-                me:message(string.format("공성전 종료 실패: %s", table.concat(failed, ', ')), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_C692BB94', table.concat(failed, ', ')), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -592,20 +590,20 @@ M.functions = {
                 if clan ~= nil then
                     local err = clan:leave(me)
                     if err ~= nil then
-                        me:message(string.format("공성준비 실패: %s", err), MESSAGE_TYPE.BROWN)
+                        me:message(text('SCRIPT_LIB_COMMAND_59461C6F', err), MESSAGE_TYPE.BROWN)
                         return true
                     end
                 end
 
                 local err = me:create_clan(me:name())
                 if err ~= nil then
-                    me:message(string.format("공성준비 실패: %s", err), MESSAGE_TYPE.BROWN)
+                    me:message(text('SCRIPT_LIB_COMMAND_59461C6F', err), MESSAGE_TYPE.BROWN)
                     return true
                 end
             end
 
             clan = me:clan()
-            me:message(string.format("공성준비 완료: 문파 [%s] 문파장", clan and clan:name() or '?'), MESSAGE_TYPE.BROWN)
+            me:message(text('SCRIPT_LIB_COMMAND_AEF873D0', clan and clan:name() or '?'), MESSAGE_TYPE.BROWN)
             return true
         end,
     },
@@ -616,11 +614,11 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /타이틀 <타이틀>")
+                me:message(text('SCRIPT_LIB_COMMAND_54BE9042'))
                 return true
             end
             if me:title(value) ~= true then
-                me:message("칭호는 32자 이하로 입력하세요.")
+                me:message(text('SCRIPT_LIB_COMMAND_60898A80'))
             end
             return true
         end,
@@ -632,12 +630,12 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /이펙트 <이펙트ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_C38295FF'))
                 return true
             end
             value = tonumber(value)
             if not value or value < 0 then
-                me:message("이펙트 ID는 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_23FEE8A5'))
                 return true
             end
             me:effect(value)
@@ -651,12 +649,12 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /변신 <변신ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_5A10E795'))
                 return true
             end
             value = tonumber(value)
             if not value or value < 0 then
-                me:message("변신 ID는 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_09F4D56A'))
                 return true
             end
             -- mob/npc table look = json raw + 0x7FFF (server.init build hook)
@@ -666,7 +664,7 @@ M.functions = {
                 wire = value + MOB_LOOK_OFFSET
             end
             me:mimic({ disguise = wire, armor_color = me:armor_color() })
-            me:message(string.format("변신 raw=%d wire=%d", value, wire))
+            me:message(text('SCRIPT_LIB_COMMAND_A88E75A7', value, wire))
             return true
         end,
     },
@@ -704,7 +702,7 @@ M.functions = {
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
-                me:message("사용법: /마법배우기 <마법이름>")
+                me:message(text('SCRIPT_LIB_COMMAND_E6218FDE'))
                 return true
             end
             me:mkspell(name)
@@ -722,7 +720,7 @@ M.functions = {
                 local slot = table.unpack(args)
                 slot = tonumber(slot)
                 if not slot or slot < 0 then
-                    me:message("슬롯 번호는 0 이상의 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_5B96945F'))
                     return true
                 end
                 me:rmspell(slot)
@@ -737,7 +735,7 @@ M.functions = {
         ['command'] = function(me, args)
             local name, x, y, count_arg = table.unpack(args)
             if not name then
-                me:message("사용법: /몬스터생성 <몬스터이름> [x] [y] [마릿수]")
+                me:message(text('SCRIPT_LIB_COMMAND_CDD50018'))
                 return true
             end
 
@@ -747,7 +745,7 @@ M.functions = {
             elseif y == nil then
                 count = tonumber(x)
                 if not count or count < 1 then
-                    me:message("마릿수는 1 이상의 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_AE300459'))
                     return true
                 end
                 x, y = me:position()
@@ -755,13 +753,13 @@ M.functions = {
                 x = tonumber(x)
                 y = tonumber(y)
                 if not x or not y then
-                    me:message("좌표는 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_06B01F05'))
                     return true
                 end
                 if count_arg ~= nil then
                     count = tonumber(count_arg)
                     if not count or count < 1 then
-                        me:message("마릿수는 1 이상의 숫자여야 합니다.")
+                        me:message(text('SCRIPT_LIB_COMMAND_AE300459'))
                         return true
                     end
                 end
@@ -781,13 +779,13 @@ M.functions = {
             local name, distance = table.unpack(args)
 
             if not name or not distance then
-                me:message("사용법: /몬스터범위생성 <몬스터이름> <거리>")
+                me:message(text('SCRIPT_LIB_COMMAND_7730861D'))
                 return true
             end
 
             distance = tonumber(distance)
             if not distance or distance < 0 then
-                me:message("거리는 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_AF7F108C'))
                 return true
             end
 
@@ -820,9 +818,9 @@ M.functions = {
             if spawned_count > 0 then
                 local map = me:map()
                 map:bulk_update(oids)
-                me:message(string.format("'%s' 몬스터를 %d마리 생성했습니다. (거리: %d)", name, spawned_count, distance))
+                me:message(text('SCRIPT_LIB_COMMAND_761DE94F', name, spawned_count, distance))
             else
-                me:message(string.format("'%s' 몬스터 생성에 실패했습니다.", name))
+                me:message(text('SCRIPT_LIB_COMMAND_5F9AD9A5', name))
             end
 
             return true
@@ -835,7 +833,7 @@ M.functions = {
         ['command'] = function(me, args)
             local map = me:map()
             if map == nil then
-                me:message("맵에 있지 않습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_E2CD2ECE'))
                 return true
             end
 
@@ -856,13 +854,13 @@ M.functions = {
         ['command'] = function(me, args)
             local distance = tonumber(table.unpack(args))
             if distance == nil or distance < 0 then
-                me:message("사용법: /몬스터범위제거 <거리>")
+                me:message(text('SCRIPT_LIB_COMMAND_241B23B3'))
                 return true
             end
 
             local map = me:map()
             if map == nil then
-                me:message("맵에 있지 않습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_E2CD2ECE'))
                 return true
             end
 
@@ -887,8 +885,7 @@ M.functions = {
             end
 
             if removed_count > 0 then
-                me:message(string.format("주변 %d칸 내 몬스터 %d마리를 제거했습니다.",
-                    distance, removed_count))
+                me:message(text('SCRIPT_LIB_COMMAND_1873130F', distance, removed_count))
             end
 
             return true
@@ -901,13 +898,13 @@ M.functions = {
         ['command'] = function(me, args)
             local distance = tonumber(table.unpack(args))
             if distance == nil or distance < 0 then
-                me:message("사용법: /아이템범위제거 <거리>")
+                me:message(text('SCRIPT_LIB_COMMAND_F8CD9FDF'))
                 return true
             end
 
             local map = me:map()
             if map == nil then
-                me:message("맵에 있지 않습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_E2CD2ECE'))
                 return true
             end
 
@@ -927,8 +924,7 @@ M.functions = {
             end
 
             if removed_count > 0 then
-                me:message(string.format("주변 %d칸 내 아이템 %d개를 제거했습니다.",
-                    distance, removed_count))
+                me:message(text('SCRIPT_LIB_COMMAND_7464464C', distance, removed_count))
             end
 
             return true
@@ -941,7 +937,7 @@ M.functions = {
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
-                me:message("사용법: /직업바꾸기 <직업이름>")
+                me:message(text('SCRIPT_LIB_COMMAND_C2E0788A'))
                 return true
             end
             local class, promotion = name2class(name)
@@ -949,7 +945,7 @@ M.functions = {
                 me:class(class)
                 me:promotion(promotion)
             else
-                me:message(string.format("존재하지 않는 직업입니다: %s", name))
+                me:message(text('SCRIPT_LIB_COMMAND_7AC5F9A5', name))
                 return true
             end
             return true
@@ -962,11 +958,11 @@ M.functions = {
         ['command'] = function(me, args)
             local level = table.unpack(args)
             if not level then
-                me:message("사용법: /레벨바꾸기 <레벨> (0~255)")
+                me:message(text('SCRIPT_LIB_COMMAND_1DED1C0D'))
                 return true
             end
             if not me:level(tonumber(level)) then
-                me:message("레벨은 0~255 사이의 정수여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_5ECE2233'))
             end
             return true
         end,
@@ -978,11 +974,11 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /힘바꾸기 <힘값>")
+                me:message(text('SCRIPT_LIB_COMMAND_919C7A69'))
                 return true
             end
             if not me:base_str(tonumber(value)) then
-                me:message("힘값은 0~255 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_B56C0D98'))
             end
             return true
         end,
@@ -994,11 +990,11 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /민첩바꾸기 <민첩값>")
+                me:message(text('SCRIPT_LIB_COMMAND_ED1F7158'))
                 return true
             end
             if not me:base_dex(tonumber(value)) then
-                me:message("민첩값은 0~255 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_4F5FD243'))
             end
             return true
         end,
@@ -1010,11 +1006,11 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /지력바꾸기 <지력값>")
+                me:message(text('SCRIPT_LIB_COMMAND_CC0C594F'))
                 return true
             end
             if not me:base_int(tonumber(value)) then
-                me:message("지력값은 0~255 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_3EF6DC77'))
             end
             return true
         end,
@@ -1026,11 +1022,11 @@ M.functions = {
         ['command'] = function(me, args)
             local str, dex, int = table.unpack(args)
             if not str or not dex or not int then
-                me:message("사용법: /스탯바꾸기 <힘> <민첩> <지력>")
+                me:message(text('SCRIPT_LIB_COMMAND_90274CCE'))
                 return true
             end
             if not me:base_str(tonumber(str)) or not me:base_dex(tonumber(dex)) or not me:base_int(tonumber(int)) then
-                me:message("힘, 민첩, 지력은 0~255 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_A1E61DCB'))
             end
             return true
         end,
@@ -1042,12 +1038,12 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /체력바꾸기 <체력값>")
+                me:message(text('SCRIPT_LIB_COMMAND_C0275723'))
                 return true
             end
             value = tonumber(value)
             if not value or value < 0 then
-                me:message("체력값은 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_DD064D59'))
                 return true
             end
             me:base_hp(value)
@@ -1063,12 +1059,12 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /마력바꾸기 <마력값>")
+                me:message(text('SCRIPT_LIB_COMMAND_F7E594A6'))
                 return true
             end
             value = tonumber(value)
             if not value or value < 0 then
-                me:message("마력값은 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_6BB7029B'))
                 return true
             end
             me:base_mp(value)
@@ -1083,12 +1079,12 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /현재체력 <체력값>")
+                me:message(text('SCRIPT_LIB_COMMAND_6982A949'))
                 return true
             end
             value = tonumber(value)
             if not value or value < 0 then
-                me:message("체력값은 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_DD064D59'))
                 return true
             end
             me:hp(value)
@@ -1102,12 +1098,12 @@ M.functions = {
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
-                me:message("사용법: /죽이기 <이름>")
+                me:message(text('SCRIPT_LIB_COMMAND_10DBF68A'))
                 return true
             end
             local you = name2ch(name)
             if you == nil then
-                me:message(string.format("%s : 접속중이 아닙니다.", name))
+                me:message(text('SCRIPT_LIB_COMMAND_EC198EE7', name))
                 return true
             end
             you:damage(you:hp())
@@ -1121,12 +1117,12 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /현재마력 <마력값>")
+                me:message(text('SCRIPT_LIB_COMMAND_69B59A0C'))
                 return true
             end
             value = tonumber(value)
             if not value or value < 0 then
-                me:message("마력값은 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_6BB7029B'))
                 return true
             end
             me:mp(value)
@@ -1141,18 +1137,18 @@ M.functions = {
             local value = table.unpack(args)
             if value == nil then
                 if me:natural_recovery() then
-                    me:message('자연회복: 켜짐')
+                    me:message(text('SCRIPT_LIB_COMMAND_81DAB0F3'))
                 else
-                    me:message('자연회복: 꺼짐')
+                    me:message(text('SCRIPT_LIB_COMMAND_DC14C71E'))
                 end
             elseif value == '켜기' then
                 me:natural_recovery(true)
-                me:message('자연회복을 켰습니다.')
+                me:message(text('SCRIPT_LIB_COMMAND_EEC6A816'))
             elseif value == '끄기' then
                 me:natural_recovery(false)
-                me:message('자연회복을 껐습니다.')
+                me:message(text('SCRIPT_LIB_COMMAND_55FDB74F'))
             else
-                me:message('사용법: /자연회복 [켜기|끄기]')
+                me:message(text('SCRIPT_LIB_COMMAND_D4CA8EB6'))
             end
             return true
         end,
@@ -1164,7 +1160,7 @@ M.functions = {
         ['command'] = function(me, args)
             local name = args[1]
             if not name then
-                me:message("사용법: /아이템생성 <아이템이름> [개수] [유효시간(초)]")
+                me:message(text('SCRIPT_LIB_COMMAND_EA5092CF'))
                 return true
             end
 
@@ -1172,7 +1168,7 @@ M.functions = {
             if args[2] ~= nil then
                 count = tonumber(args[2])
                 if count == nil then
-                    me:message("개수는 1~65535 사이의 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_B70E067D'))
                     return true
                 end
             end
@@ -1181,13 +1177,13 @@ M.functions = {
             if args[3] ~= nil then
                 expire_sec = tonumber(args[3])
                 if expire_sec == nil or expire_sec < 1 then
-                    me:message("유효시간은 1 이상의 숫자(초)여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_C9AFCD2F'))
                     return true
                 end
             end
 
             if me:mkitem(name, count, true, expire_sec) == nil then
-                me:message("아이템을 만들지 못했습니다. 이름과 개수(1~65535)를 확인하세요.")
+                me:message(text('SCRIPT_LIB_COMMAND_26D60F89'))
             end
             return true
         end,
@@ -1199,7 +1195,7 @@ M.functions = {
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
-                me:message("사용법: /월드맵 <월드맵이름>")
+                me:message(text('SCRIPT_LIB_COMMAND_6647BE78'))
                 return true
             end
             me:world_map(name)
@@ -1255,11 +1251,11 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /머리바꾸기 <머리ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_801CB726'))
                 return true
             end
             if not me:hair(tonumber(value)) then
-                me:message("머리 ID는 0~65535 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_C418F24F'))
             end
             return true
         end,
@@ -1271,11 +1267,11 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /얼굴바꾸기 <얼굴ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_3F195CBF'))
                 return true
             end
             if not me:face(tonumber(value)) then
-                me:message("얼굴 ID는 0~255 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_C0003CAA'))
             end
             return true
         end,
@@ -1286,19 +1282,19 @@ M.functions = {
         ['usage'] = '<탈것ID> - 탈것 ID 변경 (6.51 NEW UI)',
         ['command'] = function(me, args)
             if me:client_version() ~= 651 or me:ui_mode() ~= 1 then
-                me:message("6.51 NEW UI에서만 사용할 수 있습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_BF7F69D5'))
                 me:chat('client version: ' .. me:client_version())
                 me:chat('ui mode: ' .. me:ui_mode())
                 return true
             end
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /탈것바꾸기 <탈것ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_E6925192'))
                 return true
             end
             value = tonumber(value)
             if not value or value < 0 or value > 65535 then
-                me:message("탈것 ID는 0 이상 65535 이하의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_C0E03735'))
                 return true
             end
             me:state(STATE.RIDING)
@@ -1313,11 +1309,11 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /머리염색 <색상ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_5DDF1805'))
                 return true
             end
             if not me:color(tonumber(value)) then
-                me:message("색상 ID는 0~255 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_C3620A2C'))
             end
             return true
         end,
@@ -1329,12 +1325,12 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /갑옷염색 <색상ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_94E6C8AA'))
                 return true
             end
             value = tonumber(value)
             if value == nil or not me:armor_color(value) then
-                me:message("색상 ID는 0~255 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_C3620A2C'))
             end
             return true
         end,
@@ -1346,12 +1342,12 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /무기염색 <색상ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_99444C0E'))
                 return true
             end
             value = tonumber(value)
             if value == nil or not me:weapon_color(value) then
-                me:message("색상 ID는 0~255 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_C3620A2C'))
             end
             return true
         end,
@@ -1363,12 +1359,12 @@ M.functions = {
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
-                me:message("사용법: /방패염색 <색상ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_81030224'))
                 return true
             end
             value = tonumber(value)
             if value == nil or not me:shield_color(value) then
-                me:message("색상 ID는 0~255 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_C3620A2C'))
             end
             return true
         end,
@@ -1380,7 +1376,7 @@ M.functions = {
         ['command'] = function(me, args)
             local map = me:map()
             if map == nil then
-                me:message("맵에 있지 않습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_E2CD2ECE'))
                 return true
             end
 
@@ -1388,7 +1384,7 @@ M.functions = {
             if #args == 0 then
                 local id, obj, blocked = map:tile(x, y)
                 if id == nil then
-                    me:message("타일 정보를 가져올 수 없습니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_0612C39E'))
                     return true
                 end
 
@@ -1397,16 +1393,16 @@ M.functions = {
                 else
                     blocked = 'false'
                 end
-                me:message(string.format('타일 : %d\n오브젝트 : %d\n블록 : %s', id, obj, blocked), MESSAGE_TYPE.POPUP)
+                me:message(text('SCRIPT_LIB_COMMAND_C86EA6B1', id, obj, blocked), MESSAGE_TYPE.POPUP)
             else
                 local value = table.unpack(args)
                 if not value then
-                    me:message("사용법: /맵타일 [타일ID]")
+                    me:message(text('SCRIPT_LIB_COMMAND_F3C72A71'))
                     return true
                 end
                 value = tonumber(value)
                 if not value or value < 0 then
-                    me:message("타일 ID는 0 이상의 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_E21C0F24'))
                     return true
                 end
                 map:tile(x, y, value)
@@ -1430,7 +1426,7 @@ M.functions = {
         ['command'] = function(me, args)
             local maps = maps()
             if not maps or #maps == 0 then
-                me:message("이동할 수 있는 맵이 없습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_0A607EB9'))
                 return true
             end
             local map = maps[math.random(1, #maps)]
@@ -1447,7 +1443,7 @@ M.functions = {
         ['command'] = function(me, args)
             local name, map_name, x, y = table.unpack(args)
             if not name then
-                me:message("사용법: /엔피씨생성 <NPC이름> [맵이름] [x] [y]")
+                me:message(text('SCRIPT_LIB_COMMAND_393A7647'))
                 return true
             end
 
@@ -1457,7 +1453,7 @@ M.functions = {
             else
                 map = name2map(map_name)
                 if not map then
-                    me:message(string.format("존재하지 않는 맵입니다: %s", map_name))
+                    me:message(text('SCRIPT_LIB_COMMAND_418BA517', map_name))
                     return true
                 end
             end
@@ -1468,7 +1464,7 @@ M.functions = {
                 x = tonumber(x)
                 y = tonumber(y)
                 if not x or not y then
-                    me:message("좌표는 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_06B01F05'))
                     return true
                 end
             end
@@ -1499,12 +1495,12 @@ M.functions = {
         ['command'] = function(me, args)
             local percent = table.unpack(args)
             if not percent then
-                me:message("사용법: /내구도 <퍼센트>")
+                me:message(text('SCRIPT_LIB_COMMAND_8798A726'))
                 return true
             end
             percent = tonumber(percent)
             if not percent or percent < 0 or percent > 100 then
-                me:message("퍼센트는 0~100 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_57133B9C'))
                 return true
             end
             percent = math.max(0, math.min(100, percent))
@@ -1529,12 +1525,12 @@ M.functions = {
         ['command'] = function(me, args)
             local time = table.unpack(args)
             if not time then
-                me:message("사용법: /sleep <시간(ms)>")
+                me:message(text('SCRIPT_LIB_COMMAND_BD8C6C06'))
                 return true
             end
             time = tonumber(time)
             if not time or time < 0 then
-                me:message("시간은 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_1F886985'))
                 return true
             end
             sleep(time)
@@ -1549,21 +1545,21 @@ M.functions = {
         ['command'] = function(me, args)
             local width, height, url, time = table.unpack(args)
             if not width or not height or not url then
-                me:message("사용법: /광고 <너비> <높이> <URL> [시간]")
+                me:message(text('SCRIPT_LIB_COMMAND_E6D938AA'))
                 return true
             end
 
             width = tonumber(width)
             height = tonumber(height)
             if not width or not height or width <= 0 or height <= 0 then
-                me:message("너비와 높이는 0보다 큰 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_2A005BDF'))
                 return true
             end
 
             if time then
                 time = tonumber(time)
                 if not time or time <= 0 then
-                    me:message("시간은 0보다 큰 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_133DFFC6'))
                     return true
                 end
             end
@@ -1579,13 +1575,13 @@ M.functions = {
         ['command'] = function(me, args)
             local type, url, message = table.unpack(args)
             if not type or not url then
-                me:message("사용법: /웹 <타입> <URL>")
+                me:message(text('SCRIPT_LIB_COMMAND_150B9D11'))
                 return true
             end
 
             type = tonumber(type)
             if not type or type < 0 then
-                me:message("타입은 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_DC150E37'))
                 return true
             end
 
@@ -1601,7 +1597,7 @@ M.functions = {
             local group_id = tonumber(args[1])
             local slot = tonumber(args[2])
             if group_id == nil or slot == nil then
-                me:message('사용법: /도감 <group_id> <slot> [onoff]')
+                me:message(text('SCRIPT_LIB_COMMAND_4417F0DE'))
                 return true
             end
             local onoff = true
@@ -1623,7 +1619,7 @@ M.functions = {
         ['usage'] = '- 모든 도감 항목 해금',
         ['command'] = function(me, args)
             local added = me:collection_unlock_all()
-            me:message(string.format('도감 %d개를 해금했습니다.', added or 0))
+            me:message(text('SCRIPT_LIB_COMMAND_50A2D98D', added or 0))
             return true
         end,
     },
@@ -1832,7 +1828,7 @@ M.functions = {
         ['command'] = function(me, args)
             local to, title, contents = table.unpack(args)
             if not to or not title or not contents then
-                me:message("사용법: /메일쓰기 <받는사람> <제목> <내용>")
+                me:message(text('SCRIPT_LIB_COMMAND_0AB86587'))
                 return true
             end
             me:send_mail(to, title, contents)
@@ -1846,7 +1842,7 @@ M.functions = {
         ['command'] = function(me, args)
             local title, contents = args[1], args[2]
             if not title or not contents then
-                me:message("사용법: /시스템메일 <제목> <내용> [만료일]")
+                me:message(text('SCRIPT_LIB_COMMAND_B3F5062A'))
                 return true
             end
 
@@ -1857,11 +1853,11 @@ M.functions = {
 
             local success = me:send_system_mail(title, contents, expire_date)
             if success == true then
-                me:message("시스템 메일이 성공적으로 전송되었습니다.", MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_6EEF30A3'), MESSAGE_TYPE.BROWN)
             elseif success == nil then
-                me:message("시스템 메일 전송 결과를 확인하지 못했습니다. 메일 목록을 확인한 뒤 다시 보내세요.", MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_2A234C28'), MESSAGE_TYPE.BROWN)
             else
-                me:message("시스템 메일 전송에 실패했습니다.", MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_B16B9D81'), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -1873,7 +1869,7 @@ M.functions = {
         ['command'] = function(me, args)
             local name, reason, days = table.unpack(args)
             if not name or not reason then
-                me:message("사용법: /밴 <유저이름> <사유> [기간(일)]")
+                me:message(text('SCRIPT_LIB_COMMAND_08EDE93C'))
                 return true
             end
 
@@ -1883,7 +1879,7 @@ M.functions = {
                     days = math.tointeger(days)
                 end
                 if days == nil or days < 0 or days > 3650 then
-                    me:message("기간은 0~3650 사이의 정수여야 합니다. (0 또는 생략 시 영구정지)")
+                    me:message(text('SCRIPT_LIB_COMMAND_769A243F'))
                     return true
                 end
             end
@@ -1891,12 +1887,12 @@ M.functions = {
             local success, error_msg = ban(me, name, reason, days)
             if success then
                 if days and days > 0 then
-                    me:message(string.format("%s 유저를 %d일간 밴했습니다. (사유: %s)", name, days, reason), MESSAGE_TYPE.BROWN)
+                    me:message(text('SCRIPT_LIB_COMMAND_76D97AF9', name, days, reason), MESSAGE_TYPE.BROWN)
                 else
-                    me:message(string.format("%s 유저를 영구정지했습니다. (사유: %s)", name, reason), MESSAGE_TYPE.BROWN)
+                    me:message(text('SCRIPT_LIB_COMMAND_3A7F72E7', name, reason), MESSAGE_TYPE.BROWN)
                 end
             else
-                me:message(string.format("밴 실패: %s", error_msg or "알 수 없는 오류"), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_F5DCBD44', error_msg or text('SCRIPT_LIB_COMMAND_5E9F6B80')), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -1908,15 +1904,15 @@ M.functions = {
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
-                me:message("사용법: /밴해제 <유저이름>")
+                me:message(text('SCRIPT_LIB_COMMAND_8718541F'))
                 return true
             end
 
             local success, error_msg = unban(me, name)
             if success then
-                me:message(string.format("%s 유저의 밴을 해제했습니다.", name), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_C2532C2F', name), MESSAGE_TYPE.BROWN)
             else
-                me:message(string.format("밴 해제 실패: %s", error_msg or "알 수 없는 오류"), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_B8B8910F', error_msg or text('SCRIPT_LIB_COMMAND_5E9F6B80')), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -1939,11 +1935,11 @@ M.functions = {
         ['command'] = function(me, args)
             local money = table.unpack(args)
             if not money then
-                me:message("사용법: /금전 <금액>")
+                me:message(text('SCRIPT_LIB_COMMAND_92A522CB'))
                 return true
             end
             if not me:money(tonumber(money)) then
-                me:message("금액은 0 이상의 정수여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_3AB88663'))
             end
             return true
         end,
@@ -1968,13 +1964,13 @@ M.functions = {
         ['command'] = function(me, args)
             local gender = table.unpack(args)
             if not gender then
-                me:message("사용법: /성별바꾸기 <성별>")
+                me:message(text('SCRIPT_LIB_COMMAND_595D8EC1'))
                 return true
             end
 
             gender = tonumber(gender)
             if not gender or gender < 0 or gender > 1 then
-                me:message("성별은 0 또는 1이어야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_DDD5D55A'))
                 return true
             end
             me:gender(gender)
@@ -1988,30 +1984,30 @@ M.functions = {
         ['command'] = function(me, args)
             local id, text, icon, color = table.unpack(args)
             if not id or not text or not icon or not color then
-                me:message("사용법: /업적 <ID> <텍스트> <아이콘> <색상>")
+                me:message(text('SCRIPT_LIB_COMMAND_B648D266'))
                 return true
             end
 
             id = math.tointeger(tonumber(id))
             if id == nil or id < 0 or id > 0xFFFFFFFF then
-                me:message("업적 ID는 0~4294967295 사이의 정수여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_FA0A1CEA'))
                 return true
             end
 
             icon = tonumber(icon)
             if icon == nil or icon < 0 or icon > 255 then
-                me:message("아이콘 ID는 0~255 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_00072A49'))
                 return true
             end
 
             color = tonumber(color)
             if color == nil or color < 0 or color > 255 then
-                me:message("색상 ID는 0~255 사이의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_C3620A2C'))
                 return true
             end
 
             if me:push_achievement(id, text, icon, color) == nil then
-                me:message("업적을 추가하지 못했습니다. 업적은 255개, 텍스트는 127자까지 넣을 수 있습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_0207C5AB'))
             end
             return true
         end,
@@ -2046,7 +2042,7 @@ M.functions = {
         ['command'] = function(me, args)
             local map = me:map()
             if map == nil then
-                me:message("맵에 있지 않습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_E2CD2ECE'))
                 return true
             end
 
@@ -2078,7 +2074,7 @@ M.functions = {
             else
                 global = tonumber(global)
                 if not global or global < 0 or global > 1 then
-                    me:message("전역 생성 여부는 0 또는 1이어야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_403AB568'))
                     return true
                 end
             end
@@ -2093,17 +2089,17 @@ M.functions = {
         ['command'] = function(me, args)
             local id = table.unpack(args)
             if not id then
-                me:message("사용법: /퀘스트완료 <ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_7CCF701E'))
                 return true
             end
 
             local quest = me:quest(tonumber(id))
             if not quest then
-                me:message("존재하지 않는 퀘스트입니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_16405DBB'))
                 return true
             end
             if not quest:complete() then
-                me:message("퀘스트 완료에 실패했습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_19E19423'))
                 return true
             end
             return true
@@ -2116,7 +2112,7 @@ M.functions = {
         ['command'] = function(me, args)
             local id, step, progress, param = table.unpack(args)
             if not id then
-                me:message("사용법: /퀘스트설정 <ID> <스텝> <진행도> <파라미터>")
+                me:message(text('SCRIPT_LIB_COMMAND_502CB9BC'))
                 return true
             end
 
@@ -2127,7 +2123,7 @@ M.functions = {
             if not quest then
                 quest = me:start_quest(id)
                 if not quest then
-                    me:message("퀘스트를 시작할 수 없습니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_DA988D5F'))
                     return true
                 end
                 started = true
@@ -2136,18 +2132,18 @@ M.functions = {
                 if started then
                     me:remove_quest(id)
                 end
-                me:message("스텝은 0 이상의 정수여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_33AA3CEF'))
                 return true
             end
             if not quest:progress(tonumber(progress)) then
                 if started then
                     me:remove_quest(id)
                 end
-                me:message("진행도는 0 이상의 정수여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_722C5999'))
                 return true
             end
             if not quest:param(param) then
-                me:message("파라미터는 255바이트까지 입력할 수 있습니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_6409E225'))
             end
             return true
         end,
@@ -2159,12 +2155,12 @@ M.functions = {
         ['command'] = function(me, args)
             local id = table.unpack(args)
             if not id then
-                me:message("사용법: /퀘스트제거 <ID>")
+                me:message(text('SCRIPT_LIB_COMMAND_FB6E3958'))
                 return true
             end
 
             if not me:remove_quest(tonumber(id)) then
-                me:message("존재하지 않는 퀘스트입니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_16405DBB'))
             end
             return true
         end,
@@ -2177,20 +2173,20 @@ M.functions = {
             local id = args[1]
             local value = args[2]
             if not id or not value then
-                me:message("사용법: /퀘스트진행 <ID> <진행도>")
+                me:message(text('SCRIPT_LIB_COMMAND_FA245532'))
                 return true
             end
             local quest = me:quest(tonumber(id))
             if not quest then
-                me:message("해당 퀘스트를 보유하고 있지 않습니다. 퀘스트를 먼저 수락하세요.")
+                me:message(text('SCRIPT_LIB_COMMAND_2F46E09F'))
                 return true
             end
             value = tonumber(value)
             if not quest:progress(value) then
-                me:message("진행도는 0 이상의 정수여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_722C5999'))
                 return true
             end
-            me:message(string.format("퀘스트 %s 진행도를 %d로 설정했습니다.", id, value))
+            me:message(text('SCRIPT_LIB_COMMAND_66BFEF5F', id, value))
             return true
         end,
     },
@@ -2201,7 +2197,7 @@ M.functions = {
         ['command'] = function(me, args)
             local divine_beast_name = table.unpack(args)
             if not divine_beast_name then
-                me:message("사용법: /신수바꾸기 <신수> (청룡, 주작, 백호, 현무 중 하나)")
+                me:message(text('SCRIPT_LIB_COMMAND_9C7260E4'))
                 return true
             end
 
@@ -2215,16 +2211,16 @@ M.functions = {
             elseif divine_beast_name == '현무' then
                 divine_beast_value = DIVINE_BEAST.BLACK_TORTOISE
             else
-                me:message("신수는 청룡, 주작, 백호, 현무 중 하나여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_928267A8'))
                 return true
             end
 
             local success = me:divine_beast(divine_beast_value)
             if success then
-                me:message(string.format("신수가 %s 변경되었습니다. 재접속 후 변경사항을 확인할 수 있습니다.", name_with(divine_beast_name, '으로', '로')),
+                me:message(text('SCRIPT_LIB_COMMAND_FB9A29F5', divine_beast_name),
                     MESSAGE_TYPE.BROWN)
             else
-                me:message("신수 변경에 실패했습니다.", MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_5194A23D'), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -2236,7 +2232,7 @@ M.functions = {
         ['command'] = function(me, args)
             local nation_name = table.unpack(args)
             if not nation_name then
-                me:message("사용법: /국적바꾸기 <국적> (고구려, 부여 중 하나)")
+                me:message(text('SCRIPT_LIB_COMMAND_DA3EB996'))
                 return true
             end
 
@@ -2246,16 +2242,16 @@ M.functions = {
             elseif nation_name == '부여' then
                 nation_value = NATION.BUYEO
             else
-                me:message("국적은 고구려, 부여 중 하나여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_05170E64'))
                 return true
             end
 
             local success = me:nation(nation_value)
             if success then
-                me:message(string.format("국적이 %s 변경되었습니다. 재접속 후 변경사항을 확인할 수 있습니다.", name_with(nation_name, '으로', '로')),
+                me:message(text('SCRIPT_LIB_COMMAND_48CB465A', nation_name),
                     MESSAGE_TYPE.BROWN)
             else
-                me:message("국적 변경에 실패했습니다.", MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_F13E4840'), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -2267,11 +2263,11 @@ M.functions = {
         ['command'] = function(me, args)
             local value = tonumber(table.unpack(args))
             if not me:reputation(value) then
-                me:message("사용법: /인품설정 <값> (-32768 ~ 32767)")
+                me:message(text('SCRIPT_LIB_COMMAND_A58CF776'))
                 return true
             end
 
-            me:message(string.format("인품을 %d로 설정했습니다.", value), MESSAGE_TYPE.STATE)
+            me:message(text('SCRIPT_LIB_COMMAND_4EFE27AA', value), MESSAGE_TYPE.STATE)
             return true
         end,
     },
@@ -2283,11 +2279,11 @@ M.functions = {
             local max = CONST.REPUTATION.MAX_EVALUATION
             local value = tonumber(table.unpack(args))
             if not me:evaluation(value) then
-                me:message(string.format("사용법: /평가권설정 <개수> (0 ~ %d)", max))
+                me:message(text('SCRIPT_LIB_COMMAND_CEBE75AD', max))
                 return true
             end
 
-            me:message(string.format("인품 평가권을 %d개로 설정했습니다.", value), MESSAGE_TYPE.STATE)
+            me:message(text('SCRIPT_LIB_COMMAND_613F617C', value), MESSAGE_TYPE.STATE)
             return true
         end,
     },
@@ -2302,7 +2298,7 @@ M.functions = {
             else
                 delay = tonumber(delay)
                 if not delay or delay <= 0 then
-                    me:message("지연시간은 0보다 큰 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_ED519027'))
                     return true
                 end
             end
@@ -2329,18 +2325,18 @@ M.functions = {
                 local secs = times % 60
                 local message = ''
                 if hours > 0 then
-                    message = string.format('%d시간', hours)
+                    message = text('MESSAGE_LOGIN_ELAPSED_HOURS', hours)
                 end
 
                 if mins > 0 then
-                    message = string.format('%s %d분', message, mins)
+                    message = text('SCRIPT_LIB_COMMAND_100674AA', message, mins)
                 end
 
                 if secs > 0 then
-                    message = string.format('%s %d초', message, secs)
+                    message = text('SCRIPT_LIB_COMMAND_553E3BCA', message, secs)
                 end
 
-                broadcast(string.format('[공지] %s 후 서버가 종료됩니다.', message), MESSAGE_TYPE.NOTIFY, BROADCAST_TYPE.GLOBAL)
+                broadcast(text('SCRIPT_LIB_COMMAND_4FE841FF', message), MESSAGE_TYPE.NOTIFY, BROADCAST_TYPE.GLOBAL)
                 sleep(term * 1000)
                 delay = delay - term
             end
@@ -2353,7 +2349,7 @@ M.functions = {
         ['privilege'] = ROLE.OWNER,
         ['usage'] = '- 프로세스 강제 크래시',
         ['command'] = function(me, args)
-            me:message("프로세스를 강제 종료합니다.", MESSAGE_TYPE.NOTIFY)
+            me:message(text('SCRIPT_LIB_COMMAND_3DCDA6F1'), MESSAGE_TYPE.NOTIFY)
             crash()
             return true
         end,
@@ -2365,19 +2361,19 @@ M.functions = {
         ['command'] = function(me, args)
             if #args == 0 then
                 local multiplier = exp_multiplier()
-                me:message(string.format("현재 경험치 배율: %.2fx", multiplier), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_D59B1E65', multiplier), MESSAGE_TYPE.BROWN)
             else
                 local value = tonumber(table.unpack(args))
                 if not value or value ~= value or value < 0 or value > 100 then
-                    me:message("배율은 0~100 사이의 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_B6FC389A'))
                     return true
                 end
                 local ok, err = exp_multiplier(value)
                 if not ok then
-                    me:message(string.format("경험치 배율을 설정하지 못했습니다. (%s)", tostring(err)), MESSAGE_TYPE.BROWN)
+                    me:message(text('SCRIPT_LIB_COMMAND_8224751F', tostring(err)), MESSAGE_TYPE.BROWN)
                     return true
                 end
-                me:message(string.format("경험치 배율을 %.2fx로 설정했습니다. (이 서버가 속한 월드의 게임 서버에 적용되며, 재시작한 서버는 설정 파일 값으로 돌아갑니다)", value),
+                me:message(text('SCRIPT_LIB_COMMAND_DDE81BF1', value),
                     MESSAGE_TYPE.BROWN)
             end
             return true
@@ -2390,19 +2386,19 @@ M.functions = {
         ['command'] = function(me, args)
             if #args == 0 then
                 local multiplier = drop_rate_multiplier()
-                me:message(string.format("현재 드롭률 배율: %.2fx", multiplier), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_50CA96C7', multiplier), MESSAGE_TYPE.BROWN)
             else
                 local value = tonumber(table.unpack(args))
                 if not value or value ~= value or value < 0 or value > 100 then
-                    me:message("배율은 0~100 사이의 숫자여야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_B6FC389A'))
                     return true
                 end
                 local ok, err = drop_rate_multiplier(value)
                 if not ok then
-                    me:message(string.format("드롭률 배율을 설정하지 못했습니다. (%s)", tostring(err)), MESSAGE_TYPE.BROWN)
+                    me:message(text('SCRIPT_LIB_COMMAND_203C0203', tostring(err)), MESSAGE_TYPE.BROWN)
                     return true
                 end
-                me:message(string.format("드롭률 배율을 %.2fx로 설정했습니다. (이 서버가 속한 월드의 게임 서버에 적용되며, 재시작한 서버는 설정 파일 값으로 돌아갑니다)", value),
+                me:message(text('SCRIPT_LIB_COMMAND_5735316C', value),
                     MESSAGE_TYPE.BROWN)
             end
             return true
@@ -2415,9 +2411,9 @@ M.functions = {
         ['command'] = function(me, args)
             local ok, err = reload_table()
             if ok then
-                me:message("테이블 패치를 요청했습니다. 완료되면 관리자에게 알림이 갑니다.", MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_01F00F4F'), MESSAGE_TYPE.BROWN)
             else
-                me:message(err or "테이블 패치에 실패했습니다.")
+                me:message(err or text('SCRIPT_LIB_COMMAND_69B71A17'))
             end
             return true
         end,
@@ -2436,13 +2432,13 @@ M.functions = {
 
             if value_arg == nil then
                 local delay = service and http_response_delay(service) or http_response_delay()
-                me:message(string.format("현재 HTTP 응답 지연(%s): %dms", service or "전체", delay), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_884643CF', service or text('SCRIPT_LIB_COMMAND_934DD25E'), delay), MESSAGE_TYPE.BROWN)
                 return true
             end
 
             local value = tonumber(value_arg)
             if not value or value < 0 then
-                me:message("지연 시간은 0 이상의 숫자여야 합니다.")
+                me:message(text('SCRIPT_LIB_COMMAND_AEB48F81'))
                 return true
             end
 
@@ -2451,7 +2447,7 @@ M.functions = {
             else
                 http_response_delay(value)
             end
-            me:message(string.format("HTTP 응답 지연(%s)을 %dms로 설정했습니다. (이 서버에만 적용됩니다)", service or "전체", value),
+            me:message(text('SCRIPT_LIB_COMMAND_DADE7E71', service or text('SCRIPT_LIB_COMMAND_934DD25E'), value),
                 MESSAGE_TYPE.BROWN)
             return true
         end,
@@ -2462,7 +2458,7 @@ M.functions = {
         ['usage'] = '<서비스|POST 경로> [on|lost|off] - on: 요청 미전송(접속 불가), lost: 요청 처리 후 응답 유실. 둘 다 HTTP 지연 후 실패. 경로 지정이 서비스 지정보다 우선 (테스트용)',
         ['command'] = function(me, args)
             if #args == 0 then
-                me:message("사용법: /HTTP장애 <서비스> [on|lost|off]")
+                me:message(text('SCRIPT_LIB_COMMAND_9880FE97'))
                 return true
             end
 
@@ -2476,13 +2472,13 @@ M.functions = {
                 elseif arg == 'off' or arg == '0' or arg == 'false' then
                     http_fault(service, 'off')
                 else
-                    me:message("on, lost, off 중 하나를 입력해야 합니다.")
+                    me:message(text('SCRIPT_LIB_COMMAND_9A498A31'))
                     return true
                 end
             end
 
             local state = string.upper(http_fault(service))
-            me:message(string.format("HTTP 장애(%s): %s (이 서버에만 적용됩니다)", service, state), MESSAGE_TYPE.BROWN)
+            me:message(text('SCRIPT_LIB_COMMAND_BB6C1051', service, state), MESSAGE_TYPE.BROWN)
             return true
         end,
     },
@@ -2493,9 +2489,9 @@ M.functions = {
         ['command'] = function(me, args)
             local err, count = me:marketplace_clear()
             if err ~= nil then
-                me:message("거래소 초기화 실패: " .. tostring(err), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_78D14F3C', tostring(err)), MESSAGE_TYPE.BROWN)
             else
-                me:message(string.format("거래소 초기화: 물품 %d개를 등록 취소했습니다.", count), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_517238C5', count), MESSAGE_TYPE.BROWN)
             end
             return true
         end,
@@ -2515,12 +2511,12 @@ M.functions = {
                 elseif action == 'send' or action == 'off' then
                     count = http_hold(action)
                 else
-                    me:message("사용법: /HTTP보류 [on <경로>|send|off]")
+                    me:message(text('SCRIPT_LIB_COMMAND_6723BC00'))
                     return true
                 end
             end
 
-            me:message(string.format("HTTP 보류 요청: %d건 (이 서버에만 적용됩니다)", count), MESSAGE_TYPE.BROWN)
+            me:message(text('SCRIPT_LIB_COMMAND_1951BA9E', count), MESSAGE_TYPE.BROWN)
             return true
         end,
     },
@@ -2536,13 +2532,13 @@ M.functions = {
                 elseif arg == 'off' then
                     settle_timer(false)
                 else
-                    me:message("사용법: /정산타이머 [on|off]")
+                    me:message(text('SCRIPT_LIB_COMMAND_7E537A3A'))
                     return true
                 end
             end
 
             local state = settle_timer() and "ON" or "OFF"
-            me:message(string.format("정산 타이머: %s (이 서버에만 적용됩니다)", state), MESSAGE_TYPE.BROWN)
+            me:message(text('SCRIPT_LIB_COMMAND_09D80F21', state), MESSAGE_TYPE.BROWN)
             return true
         end,
     },
@@ -2552,20 +2548,18 @@ M.functions = {
         ['usage'] = '[0-5] (6.51 GM은 0-10) - 기본 이속(base_speed) 조회/설정',
         ['command'] = function(me, args)
             if #args == 0 then
-                me:message(string.format("이속 base=%d buff=%d effective=%d",
-                    me:base_speed(), me:buff_speed(), me:speed()), MESSAGE_TYPE.BROWN)
+                me:message(text('SCRIPT_LIB_COMMAND_0039C5E3', me:base_speed(), me:buff_speed(), me:speed()), MESSAGE_TYPE.BROWN)
                 return true
             end
 
             local value = tonumber(args[1])
             if value == nil or value < 0 or value > 10 or value ~= math.floor(value) then
-                me:message("사용법: /이속 [0-5] (6.51 GM은 0-10)")
+                me:message(text('SCRIPT_LIB_COMMAND_9AE2A9FC'))
                 return true
             end
 
             me:base_speed(value)
-            me:message(string.format("기본 이속(base_speed)을 %d로 설정했습니다. (effective=%d)",
-                me:base_speed(), me:speed()), MESSAGE_TYPE.BROWN)
+            me:message(text('SCRIPT_LIB_COMMAND_A97A9D45', me:base_speed(), me:speed()), MESSAGE_TYPE.BROWN)
             return true
         end,
     }

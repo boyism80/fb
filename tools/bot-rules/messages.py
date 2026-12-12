@@ -3,8 +3,9 @@ import json
 import pathlib
 import re
 
+from lua import script, texts
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-MODEL = ROOT / 'include' / 'fb' / 'model' / 'model.h'
 SCRIPTS = ROOT / 'server' / 'game' / 'scripts'
 OUTPUT = ROOT / 'server' / 'bot' / 'config' / 'load-messages.json'
 
@@ -80,9 +81,9 @@ def kind_of(text):
 
 
 def collect_constants():
-    source = MODEL.read_text(encoding='utf-8')
-    for name, text in re.findall(r'(MESSAGE_[A-Z0-9_]+) = "([^"]*)"', source):
-        yield 'const', name, text, pattern_of(text, r'\{\}')
+    for name, text in texts().items():
+        if name.startswith('MESSAGE_'):
+            yield 'const', name, text, pattern_of(text, r'\{\}')
 
 
 def collect_scripts():
@@ -90,7 +91,7 @@ def collect_scripts():
     for path in SCRIPTS.rglob('*.lua'):
         if 'test' in path.parts or path.name == 'script.lua':
             continue
-        source = path.read_text(encoding='utf-8', errors='ignore')
+        source = script(path, errors='ignore')
         for owner, call, formatted, text in literal.findall(source):
             channel = 'npc' if call == 'chat' else 'lua'
             pattern = pattern_of(text, r'%[sd]') if formatted else None

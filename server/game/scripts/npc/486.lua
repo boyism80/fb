@@ -3,7 +3,7 @@ local JOIN_MONEY = 100
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, "현재 테스트 기간( ~ 2015. 6. 28)입니다. 당첨되어도 따로 상금/상품 지급은 되지 않습니다. 버그를 발견하면 제보 해 주세요.",
+        local btn = me:dialog(npc, text('SCRIPT_NPC_486_86567227'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -16,34 +16,34 @@ return {
             return
         end
 
-        btn = me:dialog(npc, "(보너스번호는 당첨 제외)\\n\\n6개 숫자 : 용무기 8류 택1\\n5개 숫자 : 해골갑옷\\n4개 숫자 : 2500만 전\\n3개 숫자 : 500만 전",
+        btn = me:dialog(npc, text('SCRIPT_NPC_486_BBA31952'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
 
-        local sel, list_btn = me:list(npc, string.format("참여금액은 %d전 입니다.\\n현재 누적액 : (준비중) 전", JOIN_MONEY), {
-            "자동으로 참여",
-            "수동으로 참여",
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_486_48F826FC', JOIN_MONEY), {
+            text('SCRIPT_NPC_486_77476FAC'),
+            text('SCRIPT_NPC_486_708A2805'),
             "=============================================",
-            "[당첨번호] 회차 당첨번호 확인",
-            "[응모번호] 회차 응모번호 확인",
-            "[조회] 현재까지 응모한 유저들 확인하기",
+            text('SCRIPT_NPC_486_7C878575'),
+            text('SCRIPT_NPC_486_73D9D929'),
+            text('SCRIPT_NPC_486_6CC089D9'),
             "=============================================",
-            "당첨여부 확인",
+            text('SCRIPT_NPC_486_F7A34690'),
         }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end
 
         if sel == 1 or sel == 2 then
-            me:dialog(npc, "이미 참여 하셨네요. 한 계정에 한번만 참여가 가능합니다. (참여 기능은 준비중입니다.)", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_486_EE66BC9D'), { prev = false, next = false })
         elseif sel == 4 or sel == 5 or sel == 6 or sel == 7 then
-            me:dialog(npc, "준비중입니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_119_C2CE1EEB'), { prev = false, next = false })
         elseif sel == 8 then
-            me:dialog(npc, "당첨여부 확인은 준비중입니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_486_2C6E682A'), { prev = false, next = false })
         else
-            me:dialog(npc, "준비중입니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_119_C2CE1EEB'), { prev = false, next = false })
         end
     end
 }

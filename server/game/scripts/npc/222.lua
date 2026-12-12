@@ -10,25 +10,25 @@ local function marriage_npc(me, npc)
     if selected == 1 then
         local min_level = CONST.MARRIAGE.MIN_LEVEL
         if m.married then
-            me:dialog(npc, '이미 결혼을 하셨습니다.')
+            me:dialog(npc, text('MESSAGE_MARRIAGE_ALREADY'))
             return
         end
         if not m.remarryable then
-            me:dialog(npc, '재혼 대기 시간이 지나지 않았습니다. 잠시 후에 다시 시도해 주세요.')
+            me:dialog(npc, text('MESSAGE_MARRIAGE_WAIT'))
             return
         end
         if me:level() < min_level then
-            me:dialog(npc, string.format('레벨 %d 이상만 결혼할 수 있습니다.', min_level))
+            me:dialog(npc, text('MESSAGE_MARRIAGE_LEVEL', min_level))
             return
         end
 
-        local name = me:input(npc, '결혼하실 이름을 입력해 주십시오.')
+        local name = me:input(npc, text('SCRIPT_NPC_222_6A3FCA77'))
         if name == nil or name == '' then
             return
         end
 
         if name == me:name() then
-            me:dialog(npc, '자신과는 결혼할 수 없습니다.')
+            me:dialog(npc, text('MESSAGE_MARRIAGE_SELF'))
             return
         end
 
@@ -41,56 +41,56 @@ local function marriage_npc(me, npc)
         end
 
         if found == nil then
-            me:dialog(npc, name .. '님은 근처에 없습니다.')
+            me:dialog(npc, text('SCRIPT_NPC_222_D066D2EB', name))
             return
         end
 
         if found:world() ~= me:world() then
-            me:dialog(npc, '다른 서버 출신과는 결혼할 수 없습니다.')
+            me:dialog(npc, text('MESSAGE_MARRIAGE_CROSS_SERVER'))
             return
         end
 
         if found:gender() == me:gender() then
-            me:dialog(npc, '같은 성별끼리는 결혼할 수 없습니다.')
+            me:dialog(npc, text('MESSAGE_MARRIAGE_SAME_GENDER'))
             return
         end
 
         local target_m = found:marriage()
         if target_m.married then
-            me:dialog(npc, '이미 결혼한 상대와는 결혼을 할 수 없습니다.')
+            me:dialog(npc, text('MESSAGE_MARRIAGE_ALREADY_PARTNER'))
             return
         end
         if not target_m.remarryable then
-            me:dialog(npc, '상대방은 아직 재혼할 수 없습니다.')
+            me:dialog(npc, text('MESSAGE_MARRIAGE_PARTNER_WAIT'))
             return
         end
         if found:level() < min_level then
-            me:dialog(npc, string.format('결혼할 상대의 레벨이 %d 이상이어야 합니다.', min_level))
+            me:dialog(npc, text('MESSAGE_MARRIAGE_PARTNER_LEVEL', min_level))
             return
         end
 
-        me:dialog(npc, string.format('%s님에게 의사를 묻고 있습니다.', found:name()), { immediate = true })
-        local yes_or_no = found:menu(npc, string.format('정말 %s님과 결혼하시겠습니까?', me:name()), { '예', '아뇨' })
+        me:dialog(npc, text('SCRIPT_NPC_222_82BE116B', found:name()), { immediate = true })
+        local yes_or_no = found:menu(npc, text('SCRIPT_NPC_222_CCA62295', me:name()), { '예', '아뇨' })
         if yes_or_no == 1 then
             local err = me:marry(found)
             if err ~= nil then
                 me:dialog(npc, err, { immediate = true })
                 found:dialog(npc, err, { immediate = true })
             else
-                me:dialog(npc, string.format('%s님과 결혼했습니다.', found:name()), { immediate = true })
-                found:dialog(npc, string.format('%s님과 결혼했습니다.', me:name()), { immediate = true })
+                me:dialog(npc, text('SCRIPT_NPC_222_625C1646', found:name()), { immediate = true })
+                found:dialog(npc, text('SCRIPT_NPC_222_625C1646', me:name()), { immediate = true })
             end
         else
-            me:dialog(npc, string.format('%s님이 거절하셨습니다.', found:name()))
+            me:dialog(npc, text('SCRIPT_NPC_222_02DED077', found:name()))
         end
     elseif selected == 2 then
         if not m.married then
-            me:dialog(npc, '결혼을 한 사람만이 이혼을 할 수 있습니다.')
+            me:dialog(npc, text('MESSAGE_DIVORCE_NOT_MARRIED'))
             return
         end
 
         if id2ch(m.spouse_id, me) == nil then
-            me:dialog(npc, m.spouse_name .. '님은 현재 접속 중이 아닙니다.')
+            me:dialog(npc, text('SCRIPT_ITEM_10529_1B9244A5', m.spouse_name))
             return
         end
 
@@ -102,23 +102,23 @@ local function marriage_npc(me, npc)
             end
         end
         if spouse == nil then
-            me:dialog(npc, '배우자와 같은 곳에 있어야 이혼할 수 있습니다.')
+            me:dialog(npc, text('MESSAGE_DIVORCE_SAME_PLACE'))
             return
         end
 
-        me:dialog(npc, string.format('%s님에게 의사를 묻고 있습니다.', spouse:name()), { immediate = true })
-        local yes_or_no = spouse:menu(npc, string.format('%s님이 이혼을 요청했습니다. 수락하시겠습니까?', me:name()), { '예', '아뇨' })
+        me:dialog(npc, text('SCRIPT_NPC_222_82BE116B', spouse:name()), { immediate = true })
+        local yes_or_no = spouse:menu(npc, text('SCRIPT_NPC_222_F40DEF32', me:name()), { '예', '아뇨' })
         if yes_or_no == 1 then
             local err = me:divorce()
             if err ~= nil then
                 me:dialog(npc, err, { immediate = true })
                 spouse:dialog(npc, err, { immediate = true })
             else
-                me:dialog(npc, '이혼이 완료되었습니다. 7일 후 재혼이 가능합니다.', { immediate = true })
-                spouse:dialog(npc, '이혼이 완료되었습니다. 7일 후 재혼이 가능합니다.', { immediate = true })
+                me:dialog(npc, text('SCRIPT_NPC_222_62729E37'), { immediate = true })
+                spouse:dialog(npc, text('SCRIPT_NPC_222_62729E37'), { immediate = true })
             end
         else
-            me:dialog(npc, string.format('%s님이 거절하셨습니다.', spouse:name()))
+            me:dialog(npc, text('SCRIPT_NPC_222_02DED077', spouse:name()))
         end
     end
 end

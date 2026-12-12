@@ -8,7 +8,7 @@ return {
     on_cast = function(me, you, sp)
         local buff_time = 5
         if you == nil or you:is(OBJECT_TYPE.ITEM) then
-            me:message('걸리지 않습니다.')
+            spell.message_no_effect(me)
             return
         end
         if spell.buff_cast(me, me, sp) then

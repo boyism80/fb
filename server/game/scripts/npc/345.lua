@@ -14,24 +14,24 @@ local function do_exchange(me, npc, reward_name)
         { ['item'] = { [reward_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, "교환권이 부족하시네요.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_345_754B39CA'), { prev = false, next = false })
         return false
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, "소지품이 가득 차서 " .. reward_name .. "을 드리지 못합니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_345_41956E2D', reward_name), { prev = false, next = false })
         return false
     end
-    me:dialog(npc, "여기 있습니다..", { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_345_802D3D56'), { prev = false, next = false })
     return true
 end
 
 return {
     on_click = function(me, npc)
-        local sel, btn = me:list(npc, "교환권으로 무엇을 구입하시겠습니까?", {
-            "해골죽장 (교환권 2개)",
-            "현철중검 (교환권 2개)",
-            "야월도 (교환권 2개)",
-            "영혼마령봉 (교환권 2개)",
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_345_20BB034F'), {
+            text('SCRIPT_NPC_345_0357D6DB'),
+            text('SCRIPT_NPC_345_3C8D3C16'),
+            text('SCRIPT_NPC_345_924B8580'),
+            text('SCRIPT_NPC_345_E5BF624A'),
         }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return

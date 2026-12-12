@@ -7,24 +7,24 @@ local function ranggyuryun_palgu(me, npc)
     local btn, sel
 
     ::NPC_2_0001::
-    btn = me:dialog(npc, '어서 오십시요. 저는 옥황상제의 막내딸 랑구륜이랍니다.', { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_2_7DB2C3B1'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     ::NPC_2_0010::
-    btn = me:dialog(npc, '저는 8개의 괘를 팔괘로 바꾸어드립니다.', { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_2_712CD9EF'), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     if btn == DIALOG_RESULT.PREV then
         goto NPC_2_0001
     end
-    sel = me:list(npc, '8개의 괘를 팔괘로 바꾸시겠어요?', { '네', '아니요, 팔괘가 다 없어요...' })
+    sel = me:list(npc, text('SCRIPT_NPC_2_0C7E8A43'), { text('MESSAGE_YES_CASUAL'), text('SCRIPT_NPC_2_D3F4EC23') })
     if sel == nil then
         return
     end
     if sel == 2 then
-        me:dialog(npc, '다음엔 팔괘를 다 모아오세요...', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_2_DCFA4ABB'), { prev = false, next = false })
         return
     end
     if sel ~= 1 then
@@ -35,11 +35,11 @@ local function ranggyuryun_palgu(me, npc)
         materials[EIGHT_TRIGRAMS[i]] = 1
     end
     if not me:has_items(materials) then
-        me:dialog(npc, '아직 8개의 괘를 다 모으지 못하셨군요...', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_2_54D46225'), { prev = false, next = false })
         return
     end
     ::NPC_2_0020::
-    btn = me:dialog(npc, '8개의 괘들을 다 가져오셨군요. 팔괘를 만들어 드리겠습니다, 잠시만 기달려주세요.', { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_2_F1225775'), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -47,7 +47,7 @@ local function ranggyuryun_palgu(me, npc)
         goto NPC_2_0010
     end
     ::NPC_2_0021::
-    btn = me:dialog(npc, '자 팔괘를 만들어 드렸습니다. 그럼 안녕히가십시요.', { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_2_3F58A4C3'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -55,11 +55,11 @@ local function ranggyuryun_palgu(me, npc)
         { ['item'] = { ['팔괘'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, '아직 팔괘 재료를 다 모으지 못하셨군요.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_2_D91CC76A'), { prev = false, next = false })
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, '소지품이 가득 차서 팔괘를 받을 수 없습니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_2_0A9A4098'), { prev = false, next = false })
         return
     end
 end
@@ -70,30 +70,30 @@ local function ranggyuryun_pure_water(me, npc)
     local btn, sel
 
     if q == nil or (q:step() ~= 1 and q:step() ~= 2) then
-        me:dialog(npc, '아, 홍옥의 그 광채...빛깔...맛...언제 생각해도 황홀하네.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_2_0E8D3A00'), { prev = false, next = false })
         return
     end
 
     if q:step() == 1 then
-        sel = me:list(npc, ' ', { '물을 정화시키는 방법을 아시나요?' })
+        sel = me:list(npc, ' ', { text('SCRIPT_NPC_2_192C16FE') })
         if sel == nil or sel ~= 1 then return end
-        sel = me:list(npc, '물론 알고 있지요. 하지만 그 방법을 배우기 위해서는 대가가 필요하지요.', { '무슨 대가인가요?' })
+        sel = me:list(npc, text('SCRIPT_NPC_2_EF78CCD2'), { text('SCRIPT_NPC_2_DEA559FE') })
         if sel == nil or sel ~= 1 then return end
-        sel = me:list(npc, '신선한 사과를 먹어본지 참 오래 되었는데..가서 홍옥 3개만 가지고 오세요.', { '예. 알겠습니다.', '홍옥!! 차라리 내가 먹고 말지..' })
+        sel = me:list(npc, text('SCRIPT_NPC_2_D2F8727A'), { text('SCRIPT_NPC_2_8695F51E'), text('SCRIPT_NPC_2_671122DF') })
         if sel == nil or sel ~= 1 then return end
         q:step(2)
-        me:push_achievement(ACHIEVEMENT_CLEAR, '랑구륜의 부탁을 들어주자.', 7, 1)
-        me:dialog(npc, '아참 전 국광보다는 홍옥을 좋아하니 꼭 홍옥으로 3개를 가져오세요.', { prev = false, next = false })
+        me:push_achievement(ACHIEVEMENT_CLEAR, text('SCRIPT_NPC_2_7682C3C8'), 7, 1)
+        me:dialog(npc, text('SCRIPT_NPC_2_AB14499B'), { prev = false, next = false })
         return
     end
 
     if q:step() == 2 then
         local materials = { ['홍옥'] = 3 }
         if not me:has_items(materials) then
-            me:dialog(npc, '아직 홍옥 3개를 구하시지 못하신거군요.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_2_BB4B9828'), { prev = false, next = false })
             return
         end
-        btn = me:dialog(npc, '어머 홍옥을 가져오셨군요. 이건 제가 잘 먹을께요.', { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_2_4E046144'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -101,32 +101,32 @@ local function ranggyuryun_pure_water(me, npc)
             { ['item'] = { ['정화비서'] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, '아직 홍옥 3개를 구하시지 못하신거군요.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_2_BB4B9828'), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, '소지품이 가득 차서 정화비서를 받을 수 없습니다.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_2_43EC8614'), { prev = false, next = false })
             return
         end
         q:step(3)
-        me:push_achievement(ACHIEVEMENT_CLEAR, '랑구륜의 부탁을 들어주었다.', 7, 1)
+        me:push_achievement(ACHIEVEMENT_CLEAR, text('SCRIPT_NPC_2_852DE34E'), 7, 1)
         ::NPC_2_0030::
-        btn = me:dialog(npc, '우물우물... 아... 역시 언제 먹어도 홍옥의 맛이 최고야.', { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_2_B666BA5D'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, '정화비서를 가져다 주면 될거에요.', { prev = false, next = false })
+        btn = me:dialog(npc, text('SCRIPT_NPC_2_EE11A1D5'), { prev = false, next = false })
         return
     end
 end
 
 local function ranggyuryun_golden_amber(me, npc)
-    local btn = me:dialog(npc, '호박의 정수.. 황금호박별을 가지고 오셨습니까. 이것으로 무기를 만드시렵니까..', { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_2_7E35ECB0'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     if not me:has_items('황금호박별', 1) then
-        me:dialog(npc, '황금호박별을 가지고 있지 않으시군요. 아직은 때가 아닌가보군요..', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_2_37EDE38E'), { prev = false, next = false })
     end
 end
 

@@ -168,7 +168,7 @@ async::task<void> clan::container::on_error(uint32_t error)
         throw std::runtime_error(_TEXT(MESSAGE_NOT_JOINED_CLAN));
 
     default:
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), error));
+        throw std::runtime_error(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, error));
     }
 }
 
@@ -312,7 +312,7 @@ async::task<void> clan::container::on_destroyed(uint32_t clan_id, std::string cl
 
     if (members.empty() == false)
     {
-        auto message = std::format(_TEXT(MESSAGE_CLAN_DISBANDED), clan_name);
+        auto message = _TEXT(MESSAGE_CLAN_DISBANDED, clan_name);
         this->_server.characters.foreach_enqueue(
             [message](auto& ch) -> async::task<void> {
                 co_await ch->clan.leave(message);
@@ -420,7 +420,7 @@ async::task<void> clan::container::on_join(uint32_t clan_id, std::optional<std::
 
     this->_server.characters.foreach_enqueue(
         [joined_member_name](auto& member) -> async::task<void> {
-            member->message(std::format(_TEXT(MESSAGE_CLAN_MEMBER_JOINED), joined_member_name), MESSAGE_TYPE::NOTIFY);
+            member->message(_TEXT(MESSAGE_CLAN_MEMBER_JOINED, joined_member_name), MESSAGE_TYPE::NOTIFY);
             co_return;
         },
         members);
@@ -441,7 +441,7 @@ async::task<void> clan::container::on_join(uint32_t clan_id, std::optional<std::
         if (attached)
         {
             joined.update_external();
-            joined.message(std::format(_TEXT(MESSAGE_CLAN_JOINED_SUCCESS), clan_name), MESSAGE_TYPE::NOTIFY);
+            joined.message(_TEXT(MESSAGE_CLAN_JOINED_SUCCESS, clan_name), MESSAGE_TYPE::NOTIFY);
         }
     });
 
@@ -507,7 +507,7 @@ async::task<void> clan::container::on_leave(uint32_t clan_id, std::optional<std:
         this->_server.log.write("clan_leave", log_data);
     }
 
-    auto message = std::format(_TEXT(MESSAGE_CLAN_MEMBER_LEFT), deleted_member_name);
+    auto message = _TEXT(MESSAGE_CLAN_MEMBER_LEFT, deleted_member_name);
     this->_server.characters.foreach_enqueue(
         [message](auto& member) -> async::task<void> {
             member->message(message, MESSAGE_TYPE::NOTIFY);
@@ -570,7 +570,7 @@ async::task<void> clan::container::on_kick(uint32_t clan_id, std::optional<std::
         this->_server.log.write("clan_kick", log_data);
     }
 
-    auto message = std::format(_TEXT(MESSAGE_CLAN_MEMBER_KICKED), deleted_member_name);
+    auto message = _TEXT(MESSAGE_CLAN_MEMBER_KICKED, deleted_member_name);
     this->_server.characters.foreach_enqueue(
         [message](auto& member) -> async::task<void> {
             member->message(message, MESSAGE_TYPE::NOTIFY);
@@ -863,7 +863,7 @@ async::task<void> clan::container::on_change_role(uint32_t                   cla
         if (target.expired() == false)
         {
             auto targets = std::vector<fb::actor::ref<character>>{target};
-            auto message = std::format(_TEXT(MESSAGE_CLAN_ROLE_CHANGED), role_name(old_role.value()), role_name(new_role.value()));
+            auto message = _TEXT(MESSAGE_CLAN_ROLE_CHANGED, role_name(old_role.value()), role_name(new_role.value()));
             this->_server.characters.foreach_enqueue(
                 [message](auto& target_member) -> async::task<void> {
                     target_member->message(message, MESSAGE_TYPE::NOTIFY);
@@ -875,7 +875,7 @@ async::task<void> clan::container::on_change_role(uint32_t                   cla
 
     if (old_role.has_value() && new_role.has_value())
     {
-        auto message = std::format(_TEXT(MESSAGE_CLAN_ROLE_CHANGED_DETAILED), target_name.value(), role_name(old_role.value()), role_name(new_role.value()));
+        auto message = _TEXT(MESSAGE_CLAN_ROLE_CHANGED_DETAILED, target_name.value(), role_name(old_role.value()), role_name(new_role.value()));
         this->_server.characters.foreach_enqueue(
             [message](auto& member_ptr) -> async::task<void> {
                 member_ptr->message(message, MESSAGE_TYPE::NOTIFY);

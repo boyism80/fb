@@ -147,9 +147,9 @@ function M.wash_hair(me)
         return
     end
 
-    local sel, list_btn = me:list(me, "머리를 감으시겠습니까?", {
-        "네. 감을래요.",
-        "아니오.",
+    local sel, list_btn = me:list(me, text('SCRIPT_LIB_FESTIVAL_8454C384'), {
+        text('SCRIPT_LIB_FESTIVAL_AA210FCB'),
+        text('SCRIPT_NPC_550_11102D9C'),
     }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel == nil then
         return
@@ -159,11 +159,11 @@ function M.wash_hair(me)
     end
 
     if me:isbuff("반짝반짝") then
-        me:dialog(me, "머리감은지 얼마 안됐는데 또 감으시려구요? 머리 너무 자주 감으시면 안좋아요...", { prev = false, next = false })
+        me:dialog(me, text('SCRIPT_LIB_FESTIVAL_8B2A50D1'), { prev = false, next = false })
         return
     end
 
-    me:message("머리를 감았습니다.")
+    me:message(text('SCRIPT_LIB_FESTIVAL_5DE2F664'))
     me:buff("반짝반짝", 185)
 end
 

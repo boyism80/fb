@@ -1,3 +1,4 @@
+#include <macro.h>
 #include <fb/game/item.h>
 #include <fb/game/server.h>
 
@@ -29,7 +30,7 @@ std::string fb::game::weapon::mid_message() const
     std::stringstream sstream;
     auto&             model = this->model();
 
-    sstream << "파괴력: 　　 S:　" << std::to_string(model.damage_small.min) << 'm' << std::to_string(model.damage_small.max) << std::endl;
+    sstream << _TEXT(MESSAGE_WEAPON_DAMAGE) << std::to_string(model.damage_small.min) << 'm' << std::to_string(model.damage_small.max) << std::endl;
     sstream << "　　　  　 　L:　" << std::to_string(model.damage_large.min) << 'm' << std::to_string(model.damage_large.max) << std::endl;
     return sstream.str();
 }

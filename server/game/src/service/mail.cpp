@@ -48,7 +48,7 @@ void service::mail::on_error(uint32_t error) const
         throw std::runtime_error(_TEXT(MESSAGE_MAIL_TOO_LONG_CONTENTS));
 
     default:
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), error));
+        throw std::runtime_error(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, error));
     }
 }
 

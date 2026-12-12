@@ -13,7 +13,7 @@ end
 
 local function add_amount(me, npc, attachments, key, count, label)
     if count > math.maxinteger - attachments[key] then
-        me:dialog(npc, string.format('%s 최대 %d까지 보낼 수 있습니다.', name_with(label, '은', '는'), math.maxinteger),
+        me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_797A6426', label, math.maxinteger),
             { prev = false, next = true })
         return
     end
@@ -33,22 +33,22 @@ function M.handle(me, npc)
     local is_global = (target_sel == 1)
     local user_name = nil
     if is_global == false then
-        user_name = me:input(npc, '캐릭터 이름을 입력하세요.')
+        user_name = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_F239FCB9'))
         if user_name == nil or user_name == '' then
-            me:dialog(npc, '캐릭터 이름이 필요합니다.', { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_7B33B9C3'), { prev = false, next = true })
             return true
         end
     end
 
-    local title = me:input(npc, '제목을 입력하세요.')
+    local title = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_B989DE58'))
     if title == nil or title == '' then
-        me:dialog(npc, '제목이 필요합니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_B566C91B'), { prev = false, next = true })
         return true
     end
 
-    local message = me:input(npc, '내용을 입력하세요.')
+    local message = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_749212EC'))
     if message == nil or message == '' then
-        me:dialog(npc, '내용이 필요합니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_08633584'), { prev = false, next = true })
         return true
     end
 
@@ -67,21 +67,21 @@ function M.handle(me, npc)
     end
 
     if reward_sel == 1 then
-        local item_name = me:input(npc, '아이템 이름을 입력하세요.')
+        local item_name = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_2D7E61DE'))
         if item_name == nil or item_name == '' then
-            me:dialog(npc, '아이템 이름이 필요합니다.', { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_FFBAD8EA'), { prev = false, next = true })
             goto REWARD_MENU
         end
         local item_model = name2item(item_name)
         if item_model == nil then
-            me:dialog(npc, '존재하지 않는 아이템입니다.', { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_0015914F'), { prev = false, next = true })
             goto REWARD_MENU
         end
 
-        local count_raw = me:input(npc, '수량을 입력하세요.')
+        local count_raw = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_185FD02A'))
         local count = parse_positive_number(count_raw)
         if count == nil then
-            me:dialog(npc, '잘못된 수량입니다.', { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_86C8F839'), { prev = false, next = true })
             goto REWARD_MENU
         end
 
@@ -96,28 +96,28 @@ function M.handle(me, npc)
         if fits then
             attachments['item'][item_name] = total
         elseif reason == 'slots' then
-            me:dialog(npc, string.format('한 상자에는 아이템을 %d칸까지만 넣을 수 있습니다.', limit), { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_4D891DB5', limit), { prev = false, next = true })
         elseif reason == 'capacity' then
-            me:dialog(npc, string.format('%s 최대 %d개까지 보낼 수 있습니다.', name_with(item_name, '은', '는'), item_model:capacity()),
+            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_88BBD062', item_name, item_model:capacity()),
                 { prev = false, next = true })
         else
-            me:dialog(npc, '잘못된 수량입니다.', { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_86C8F839'), { prev = false, next = true })
         end
         goto REWARD_MENU
     elseif reward_sel == 2 then
-        local count_raw = me:input(npc, '경험치를 입력하세요.')
+        local count_raw = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_C8CA4545'))
         local count = parse_positive_number(count_raw)
         if count == nil then
-            me:dialog(npc, '잘못된 경험치입니다.', { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_E6A92C82'), { prev = false, next = true })
             goto REWARD_MENU
         end
         add_amount(me, npc, attachments, 'exp', count, '경험치')
         goto REWARD_MENU
     elseif reward_sel == 3 then
-        local count_raw = me:input(npc, '금전을 입력하세요.')
+        local count_raw = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_B7188017'))
         local count = parse_positive_number(count_raw)
         if count == nil then
-            me:dialog(npc, '잘못된 금전입니다.', { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_195E193E'), { prev = false, next = true })
             goto REWARD_MENU
         end
         add_amount(me, npc, attachments, 'money', count, '금전')
@@ -143,7 +143,7 @@ function M.handle(me, npc)
     end
 
     if payload['item'] == nil and payload['money'] == nil and payload['exp'] == nil then
-        me:dialog(npc, '보상이 하나 이상 필요합니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_BEB52FA4'), { prev = false, next = true })
         return true
     end
 
@@ -156,13 +156,13 @@ function M.handle(me, npc)
     external_ref = ref or external_ref
 
     if ok then
-        me:dialog(npc, '지급이 완료되었습니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_D59E46F3'), { prev = false, next = true })
     elseif reason == 'not_found' then
-        me:dialog(npc, string.format('%s 캐릭터가 없어 지급하지 못했습니다.', user_name or ''), { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_924BF7D6', user_name or ''), { prev = false, next = true })
     elseif reason ~= nil then
-        me:dialog(npc, '보상 구성이 잘못되어 지급하지 못했습니다.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_5C4CB31A'), { prev = false, next = true })
     else
-        local retry_sel, retry_btn = me:pursuit(npc, '지급 결과를 확인하지 못했습니다. 같은 지급을 다시 보낼까요?', { '예', '아니오' })
+        local retry_sel, retry_btn = me:pursuit(npc, '지급 결과를 확인하지 못했습니다. 같은 지급을 다시 보낼까요?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
         if retry_btn ~= DIALOG_RESULT.QUIT and retry_sel == 1 then
             goto SEND
         end

@@ -3,16 +3,16 @@ local quest = require('lib.quest')
 local enum = require('lib.enum')
 local function do_sub4_return_baby(me, npc)
     if not me:has_items("아기원숭이", 1) then
-        me:dialog(npc, "퀘스트 오류입니다.\n아기원숭이 아이템이 없습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_467_1D1D627B'), { prev = false, next = false })
         return true
     end
     ::NPC_467_0040::
-    local b = me:dialog(npc, "잠깐만! 자네가 안고 계시는 그 아기 원숭이는 누구의 자식이시지? 뭐? 어머니를 찾고 계시다고?", { prev = false, next = true })
+    local b = me:dialog(npc, text('SCRIPT_NPC_467_06978B5C'), { prev = false, next = true })
     if b == DIALOG_RESULT.QUIT then
         return false
     end
     ::NPC_467_0041::
-    b = me:dialog(npc, "밥도 안드시고 실의에 빠져계시는 원숭이 부부가 있으셨다. 이런 기쁘실데가 있나! 수고 하셨다!", { prev = true, next = true })
+    b = me:dialog(npc, text('SCRIPT_NPC_467_EE6E1EF5'), { prev = true, next = true })
     if b == DIALOG_RESULT.PREV then
         goto NPC_467_0040
     end
@@ -20,7 +20,7 @@ local function do_sub4_return_baby(me, npc)
         return false
     end
     if not me:rmitem("아기원숭이", 1, ITEM_DELETE_TYPE.GIVE) then
-        me:dialog(npc, "아이템을 제거할 수 없습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_463_11DE086F'), { prev = false, next = false })
         return true
     end
     local q4 = me:quest(quest.QUEST_SKULL_NECKLACE_4)
@@ -32,30 +32,30 @@ end
 
 local function do_sub5_start(me, npc)
     ::NPC_467_0010::
-    local sel, btn = me:list(npc, "요즘따라 인간들을 자주 만나시게 되시는도다.", { "이름을 가르쳐주세요.", "이곳의 상황은 좀 어떤가요?", "제가 도와드릴 일은 없을까요?" },
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_463_B50887B4'), { text('SCRIPT_NPC_463_EDA067AF'), text('SCRIPT_NPC_463_39CB9FF7'), text('SCRIPT_NPC_463_7D066E2F') },
         { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return false
     end
     if sel == 1 then
-        me:dialog(npc, "나의 이름은 알아서 뭐하시려고 그러시는가?", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_463_00364A74'), { prev = false, next = false })
         return true
     end
     if sel == 2 then
-        me:dialog(npc, "이 곳의 상황은 본래와 다를바 없으시다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_463_53A4C430'), { prev = false, next = false })
         return true
     end
     ::NPC_467_0020::
-    sel, btn = me:list(npc, "음? 하하하. 고마운 말씀이시다. 진심이신가?", { "네, 꼭 도와드릴께요.", "아뇨, 그만 둘래요." }, { prev = true })
+    sel, btn = me:list(npc, text('SCRIPT_NPC_463_85F5CE11'), { text('SCRIPT_NPC_463_0CB4F10A'), text('SCRIPT_NPC_463_14FE532B') }, { prev = true })
     if btn == DIALOG_RESULT.PREV then
         goto NPC_467_0010
     end
     if btn == DIALOG_RESULT.QUIT or sel ~= 1 then
-        me:dialog(npc, "장난을 치는 사람은 싫어한다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_463_2A58BA5B'), { prev = false, next = false })
         return true
     end
     ::NPC_467_0030::
-    local b = me:dialog(npc, "요즘 날쌔시고 유능하신 부하들을 시켜서서 다른 왕들과 편지를 주고받으시고 계신데, 그만 이번에 중요한 편지", { prev = true, next = true })
+    local b = me:dialog(npc, text('SCRIPT_NPC_467_360F0B14'), { prev = true, next = true })
     if b == DIALOG_RESULT.PREV then
         goto NPC_467_0020
     end
@@ -63,7 +63,7 @@ local function do_sub5_start(me, npc)
         return false
     end
     ::NPC_467_0031::
-    b = me:dialog(npc, "하나가 흉폭해진 원숭이들 손에 떨어지고 마셨다. 부하들의 말에 따르면 요 앞에서 잃어버리셨다고하니, 우리", { prev = true, next = true })
+    b = me:dialog(npc, text('SCRIPT_NPC_467_8392E248'), { prev = true, next = true })
     if b == DIALOG_RESULT.PREV then
         goto NPC_467_0030
     end
@@ -71,7 +71,7 @@ local function do_sub5_start(me, npc)
         return false
     end
     ::NPC_467_0032::
-    b = me:dialog(npc, "부족이 사시는 이 건물안에 남아계신 것은 확실하시다. 자네가 어떻게 좀 찾아주셨으면 좋으시겠다.", { prev = false, next = true })
+    b = me:dialog(npc, text('SCRIPT_NPC_467_C73983D2'), { prev = false, next = true })
     if b == DIALOG_RESULT.PREV then
         goto NPC_467_0031
     end
@@ -93,16 +93,16 @@ end
 
 local function do_sub5_turnin(me, npc)
     if not me:has_items("원숭이편지", 1) then
-        me:dialog(npc, "부족이 사시는 이 건물안에 남아계신 것은 확실하시다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_467_4B967A83'), { prev = false, next = false })
         return true
     end
     ::NPC_467_0050::
-    local b = me:dialog(npc, "이런 편지를 찾아오시다니 엄청난 실력이시군. 도대체 어디서 찾으신건가 믿을 수가 없으시다.", { prev = false, next = true })
+    local b = me:dialog(npc, text('SCRIPT_NPC_467_A9CA9E33'), { prev = false, next = true })
     if b == DIALOG_RESULT.QUIT then
         return false
     end
     ::NPC_467_0051::
-    b = me:dialog(npc, "분명 이걸 찾아오시느라 많은 고생을 하셨겠지? 자, 이걸 드시면 좋으시다. 몸이 허하실때 드시는", { prev = false, next = true })
+    b = me:dialog(npc, text('SCRIPT_NPC_467_18B4C071'), { prev = false, next = true })
     if b == DIALOG_RESULT.PREV then
         goto NPC_467_0050
     end
@@ -113,11 +113,11 @@ local function do_sub5_turnin(me, npc)
         { ['item'] = { ["바나나다발"] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, "아이템을 제거할 수 없습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_463_11DE086F'), { prev = false, next = false })
         return true
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, "소지품이 가득 차서 바나나다발을 받을 수 없습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_467_39D35D5C'), { prev = false, next = false })
         return true
     end
     local q5 = me:quest(quest.QUEST_SKULL_NECKLACE_5)
@@ -155,21 +155,21 @@ return {
         local main_q = me:quest(quest.QUEST_SKULL_NECKLACE)
         if main_q and main_q:step() == 29 then
             if not me:has_items("마른갈대", 1) then
-                me:dialog(npc, "마른갈대를 구해서 왕들에게 하나씩 나누어 주게.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_463_1A6F33DF'), { prev = false, next = false })
                 return
             end
-            local b = me:dialog(npc, "마른 갈대를 나눠주고 있다고 들었네. 수고하는 모습이 참 보기 좋군. 더 수고해주게.", { prev = false, next = true })
+            local b = me:dialog(npc, text('SCRIPT_NPC_463_ABAC38D9'), { prev = false, next = true })
             if b == DIALOG_RESULT.QUIT then
                 return
             end
             if not me:rmitem("마른갈대", 1, ITEM_DELETE_TYPE.GIVE) then
-                me:dialog(npc, "아이템을 제거할 수 없습니다.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_463_11DE086F'), { prev = false, next = false })
                 return
             end
             main_q:step(30)
             return
         end
 
-        me:dialog(npc, "준비중입니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_119_C2CE1EEB'), { prev = false, next = false })
     end
 }

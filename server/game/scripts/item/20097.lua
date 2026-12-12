@@ -6,7 +6,7 @@ return {
     on_activated = function(me, item)
         local model = item:model()
         if me:item('무쇠망치') == nil then
-            me:dialog(model, '자세히 살펴보니, 무쇠망치가 있으면 부술 수 있을 것 같다.')
+            me:dialog(model, text('SCRIPT_ITEM_20097_C7DFCFEC'))
             return
         end
 
@@ -14,10 +14,10 @@ return {
             { ['item'] = { ['낡은봉투'] = 1 } }
         )
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(model, '소지품이 가득 찼습니다.')
+            me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'))
             return
         end
-        me:dialog(model, '무쇠망치로 낡은 금고를 깨뜨리니, 안에서 낡은 봉투가 나왔군.')
+        me:dialog(model, text('SCRIPT_ITEM_20097_425BF854'))
     end,
 
     -- on_deactivated = function(me, item)

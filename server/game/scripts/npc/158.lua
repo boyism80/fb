@@ -14,51 +14,51 @@ return {
         if index == 1 then
             local q = me:quest(quest.QUEST_SHARK_WEAPON)
             if q == nil then
-                me:dialog(npc, '자네는 아직 알 때가 아니군.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_157_5975E405'), { prev = false, next = false })
                 goto NPC_158_0001
             end
             local step = q:step()
             if step < 3 then
-                me:dialog(npc, '자네는 아직 알 때가 아니군.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_157_5975E405'), { prev = false, next = false })
                 goto NPC_158_0001
             end
             if step == 3 then
                 ::NPC_158_0002::
-                local btn = me:dialog(npc, '상어장군을 저승에서 불러내고 싶다고?\n\n매우 어려운 일을 부탁하는구만.', { prev = false, next = true })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_158_F33105B0'), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 ::NPC_158_0003::
-                btn = me:dialog(npc, '사어장군을 소환하기 위해서는 용궁의정기가 필요하다네.', { prev = true, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_158_0F14E019'), { prev = true, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 if btn == DIALOG_RESULT.PREV then
                     goto NPC_158_0002
                 end
-                btn = me:dialog(npc, '용궁의정기를 만드는 것은 내가 모르니 다른 사람한테 가서 물어보시게.', { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_158_D1A4DAA4'), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 if q then
                     q:step(4)
                 end
-                me:push_achievement(24, '초혼술 방법을 알아보자.', 7, 11)
+                me:push_achievement(24, text('SCRIPT_NPC_158_03CF102A'), 7, 11)
                 goto NPC_158_0001
             end
             if step >= 4 and step <= 9 then
-                me:dialog(npc, '아직 용궁의정기를 다 모으지 못했나 보군..', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_158_AE8F3930'), { prev = false, next = false })
                 goto NPC_158_0001
             end
             if step == 10 then
                 local required_jungki = { ['용궁의정기1'] = 1, ['용궁의정기2'] = 1, ['용궁의정기3'] = 1, ['용궁의정기4'] = 1, ['용궁의정기5'] = 1 }
                 ::NPC_158_0004::
-                local btn = me:dialog(npc, '용궁의정기를 가져왔군.', { prev = false, next = true })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_158_7ACA4AD1'), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 ::NPC_158_0005::
-                btn = me:dialog(npc, '그럼 어디보자...아수라 마차라 바하라 미다라...하아아압!!!', { prev = true, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_158_E0B43C37'), { prev = true, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -69,18 +69,18 @@ return {
                     { ['item'] = { ['무기제조법'] = 1 } }
                 )
                 if ex_code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, '아직 용궁의정기를 다 모으지 못했나 보군..', { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_158_AE8F3930'), { prev = false, next = false })
                     goto NPC_158_0001
                 end
                 if ex_code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, '소지품이 가득 차서 무기제조법을 받을 수 없네. 자리 좀 비우고 다시 오게.', { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_158_6573B97E'), { prev = false, next = false })
                     goto NPC_158_0001
                 end
                 if q then
                     q:step(11)
                 end
-                me:push_achievement(24, '무기제조법을 얻다.', 7, 11)
-                me:dialog(npc, '상어장군이 하는 말을 적었으니 이 두루마리를 가져가게.', { prev = false, next = false })
+                me:push_achievement(24, text('SCRIPT_NPC_158_38D0C3E0'), 7, 11)
+                me:dialog(npc, text('SCRIPT_NPC_158_FF4C633D'), { prev = false, next = false })
                 goto NPC_158_0001
             end
             if step >= 11 then
@@ -91,8 +91,8 @@ return {
 
         if index == 2 then
             local price = 1000
-            index = me:list(npc, string.format('무한에 참여하시려면 염색비 %d전을 내시고 무한 복장을 하셔야 합니다. %d전을 내시겠습니까?', price, price),
-                { '예', '아니오' })
+            index = me:list(npc, text('SCRIPT_NPC_157_FD82B07F', price, price),
+                { text('MESSAGE_YES'), text('MESSAGE_NO') })
             if index == nil then
                 return
             end
@@ -101,13 +101,14 @@ return {
                 return
             end
 
-            index = me:list(npc, '어떤 팀으로 참가하시겠습니까?', { '북팀 - 검은색', '남팀 - 붉은색', '동팀 - 파란색', '서팀 - 하얀색' })
+            index = me:list(npc, text('SCRIPT_NPC_157_85467DED'),
+                { text('SCRIPT_NPC_157_638A10F8'), text('SCRIPT_NPC_157_7A5A7435'), text('SCRIPT_NPC_157_48938C9D'), text('SCRIPT_NPC_157_1A303ABC') })
             if index == nil then
                 return
             end
 
             if me:consume({ money = price }) ~= true then
-                me:dialog(npc, '돈이 모자랍니다.')
+                me:dialog(npc, text('MESSAGE_NOT_ENOUGH_MONEY'))
                 return
             end
 
@@ -123,11 +124,11 @@ return {
             end
 
             ::NPC_158_0010::
-            if me:dialog(npc, string.format('염색비로 %d전을 받았습니다.', price), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_157_0395B76D', price), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
                 return
             end
 
-            button = me:dialog(npc, '그럼 언제나 행운이 함께 하시기를 빌겠습니다.', { prev = true, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_157_3AAD7C71'), { prev = true, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -139,7 +140,7 @@ return {
             goto NPC_158_0001
 
         elseif index == 3 then
-            index = me:list(npc, '일반 복장으로 바꿔드릴까요?', { '예', '아니오' })
+            index = me:list(npc, text('SCRIPT_NPC_157_BFB8B15E'), { text('MESSAGE_YES'), text('MESSAGE_NO') })
             if index == nil then
                 return
             end
@@ -149,7 +150,7 @@ return {
             end
 
             me:armor_color(nil)
-            button = me:dialog(npc, '일반 복장으로 바꿔드렸습니다.', { prev = false, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_157_3F220726'), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end

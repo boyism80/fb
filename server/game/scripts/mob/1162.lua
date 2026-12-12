@@ -12,7 +12,7 @@ return {
     end,
 
     on_mob_die = function(me)
-        me:chat('이 순간이..너희들의 기억속에서..지워지는 날..다시 오리라...', CHAT_TYPE.NORMAL, true)
+        me:chat(text('SCRIPT_MOB_1162_A631E291'), CHAT_TYPE.NORMAL, true)
     end,
 
     on_mob_kill = function(me, mobs)
@@ -29,7 +29,7 @@ return {
             return
         end
         if me:mkitem('반고의심장', 1) == nil then
-            me:dialog(mob, '소지품이 가득 차서 반고의심장을 받을 수 없습니다.', { prev = false, next = false })
+            me:dialog(mob, text('SCRIPT_MOB_1162_2CB1DEEA'), { prev = false, next = false })
         end
     end
 }

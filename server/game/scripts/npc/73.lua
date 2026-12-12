@@ -2,21 +2,21 @@
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, "전 서버에 방송을 하시려구요?", { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_73_468679DF'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
 
         ::NPC_73_0001::
         if not me:has_items("방송쿠폰", 1) then
-            local btn = me:dialog(npc, "방송쿠폰을 가지고 계셔야 방송을 하실 수 있어요.", { prev = false, next = false })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_73_CE1AF767'), { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             return;
         end
 
-        local message = me:input(npc, "방송하실 말을 적어주세요.", { top = "방송할 말은", bottom = "입니다", maxlen = 35, prev = true })
+        local message = me:input(npc, text('SCRIPT_NPC_73_80C3CD48'), { top = text('SCRIPT_NPC_73_245D22BB'), bottom = text('SCRIPT_NPC_73_CB361226'), maxlen = 35, prev = true })
         if message == DIALOG_RESULT.QUIT then
             return;
         end
@@ -26,7 +26,7 @@ return {
         end
 
         if type(message) ~= 'string' or message == '' or #CP949(message) > 35 then
-            me:dialog(npc, "방송할 말이 비었거나 너무 깁니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_73_F50876B0'), { prev = false, next = false })
             return
         end
 

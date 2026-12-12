@@ -5,7 +5,7 @@ return {
     on_cast = function(me, spell, name)
         local map = name2map(name)
         if map == nil then
-            me:message('맵 정보 없음', MESSAGE_TYPE.POPUP)
+            me:message(text('SCRIPT_SPELL_5005_3E34A3E2'), MESSAGE_TYPE.POPUP)
         else
             me:message(tostring(map:model():id()), MESSAGE_TYPE.POPUP)
         end

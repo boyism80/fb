@@ -2,7 +2,7 @@
 
 return {
     on_mob_attack = function(me, you)
-        me:chat('내가 이정도로 죽을것 같으냐!!', CHAT_TYPE.NORMAL, true)
+        me:chat(text('SCRIPT_MOB_1035_0AFD8A75'), CHAT_TYPE.NORMAL, true)
         return false
     end
 }

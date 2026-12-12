@@ -56,14 +56,14 @@ return {
 
         local weapon = me:weapon()
         if weapon == nil or weapon:model():name() ~= WEAPON_NAME then
-            me:dialog(model, '실패하셨군요!! 좀 더 연습한 후 다시\n시도해보세요..', { prev = true, next = false })
+            me:dialog(model, text('SCRIPT_ITEM_2_ED4A3BCE'), { prev = true, next = false })
             return
         end
 
         if me:gender() == GENDER.MALE then
-            me:dialog(model, '잘 하셨습니다!! 상으로\n초심자의남자갑주를 드릴게요!!', { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_3_9CDAE2EB'), { prev = false, next = true })
         else
-            me:dialog(model, '잘 하셨습니다!! 상으로\n초심자의여자갑주를 드릴게요!!', { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_3_A2E1117C'), { prev = false, next = true })
         end
 
         local armor_name = (me:gender() == GENDER.MALE) and '초심자의남자갑주' or '초심자의여자갑주'
@@ -72,7 +72,7 @@ return {
             { ['item'] = { ['낙랑의두루마리4'] = 1, [armor_name] = 1 }, ['exp'] = give_exp and 50 or 0 }
         )
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(model, '소지품이 가득 찼습니다.', { prev = false, next = false })
+            me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false })
             return
         end
         if code ~= enum.exchange_result.OK then
@@ -82,10 +82,10 @@ return {
         q:complete()
         if me:gender() == GENDER.MALE then
             if give_exp then
-                me:dialog(model, '<보상>\n\'초심자의남자갑주\',\n\'낙랑의두루마리4\'을 얻다!!!\n경험치 50 상승!!', { prev = false, next = true })
+                me:dialog(model, text('SCRIPT_ITEM_3_0DEF19EC'), { prev = false, next = true })
             else
                 ::ON_ACTIVATED_3_0002::
-                btn = me:dialog(model, '<보상>\n\'초심자의남자갑주\',\n\'낙랑의두루마리4\'을 얻다!!!', { prev = true, next = true })
+                btn = me:dialog(model, text('SCRIPT_ITEM_3_7ACBED31'), { prev = true, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -95,10 +95,10 @@ return {
             end
         else
             if give_exp then
-                me:dialog(model, '<보상>\n\'초심자의여자갑주\',\n\'낙랑의두루마리4\'을 얻다!!!\n경험치 50 상승!!', { prev = false, next = true })
+                me:dialog(model, text('SCRIPT_ITEM_3_8F4FE8A1'), { prev = false, next = true })
             else
                 ::ON_ACTIVATED_3_0003::
-                btn = me:dialog(model, '<보상>\n\'초심자의여자갑주\',\n\'낙랑의두루마리4\'을 얻다!!!', { prev = true, next = true })
+                btn = me:dialog(model, text('SCRIPT_ITEM_3_F45DAEC9'), { prev = true, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end

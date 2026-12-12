@@ -22,7 +22,7 @@ return {
         if me == nil then
             return
         end
-        me:chat("으아아앙~!!")
+        me:chat(text('SCRIPT_MOB_1345_6C6FC0D3'))
     end,
 
     -- on_mob_action = function(me, you)

@@ -1,6 +1,6 @@
 -- npc: 백룡장
 local function run_pardon_placeholder(me, npc)
-    me:dialog(npc, "사면 기능은 준비중입니다.", { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_274_B06664F0'), { prev = false, next = false })
 end
 
 local function run_nation_change(me, npc)
@@ -15,19 +15,19 @@ local function run_nation_change(me, npc)
         target_nation = NATION.GOGURYEO
         cost = 30000
     else
-        me:dialog(npc, "잘 가게...", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_274_D30B8525'), { prev = false, next = false })
         return true
     end
     local cost_msg = (cost == 300000) and "삼십만전" or "삼만전"
     ::NPC_274_0001::
-    local btn = me:dialog(npc, "내 비록 지금은 귀양을 온 처지이지만, 그 정도는 할 수 있다네... 어디보자...", { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_274_A8E13B5D'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
     ::NPC_274_0002::
-    local sel4, lb4 = me:list(npc, "상제께 금 " .. cost_msg .. "을 제물로 바치면, " .. target_name .. " 국적을 얻도록 해주겠네...", {
+    local sel4, lb4 = me:list(npc, text('SCRIPT_NPC_274_30B3DFE5', cost_msg, target_name), {
         target_name .. " 국적을 얻게 해주십시요.",
-        "에고, 돈이 모자라는군요, 다음에 다시...",
+        text('SCRIPT_NPC_274_3CDFF28F'),
     }, { prev = true })
     if lb4 == DIALOG_RESULT.QUIT then
         return true
@@ -36,19 +36,19 @@ local function run_nation_change(me, npc)
         goto NPC_274_0001
     end
     if sel4 ~= 1 then
-        me:dialog(npc, "잘 가게...", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_274_D30B8525'), { prev = false, next = false })
         return true
     end
     if me:consume({ money = cost }) ~= true then
-        me:dialog(npc, "저런, 재물이 모자라는군, 다음에 다시 오게나... 그럼...", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_274_D3AD537A'), { prev = false, next = false })
         return true
     end
     me:nation(target_nation)
-    btn = me:dialog(npc, "그대의 노고를 높이 사 상제께서 그대의 소원을 들어주셨네.", { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_274_254DCEF2'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
-    me:dialog(npc, "이제 " .. target_name .. "인 답게 살아가게나.", { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_274_31EA29C1', target_name), { prev = false, next = false })
     return true
 end
 
@@ -70,7 +70,7 @@ end
 
 local function run_weapon_info_loop(me, npc)
     ::NPC_274_0010::
-    local btn = me:dialog(npc, "나는 이 세상에 존재하는 모든 무기에 대해 알고 있네. 또한 몇몇 무기는 만들 수도 있다네... 재료만 있다면...",
+    local btn = me:dialog(npc, text('SCRIPT_NPC_274_6FE5B55E'),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -78,15 +78,15 @@ local function run_weapon_info_loop(me, npc)
 
     while true do
         ::NPC_274_0011::
-        local weapon_sel, weapon_lb = me:list(npc, "알고 싶은 것이 있는가?", {
-            "진성검에 대해 알고 싶습니다.",
-            "백진도에 대해 알고 싶습니다.",
-            "용설봉에 대해 알고 싶습니다.",
-            "진선장에 대해 알고 싶습니다.",
-            "혹시 백화검을....",
-            "혹시 빙룡검을....",
-            "혹시 방천화극을....",
-            "이만 물러가보겠습니다...",
+        local weapon_sel, weapon_lb = me:list(npc, text('SCRIPT_NPC_274_CBA658FF'), {
+            text('SCRIPT_NPC_274_A557071D'),
+            text('SCRIPT_NPC_274_03BE7BCA'),
+            text('SCRIPT_NPC_274_8378AC09'),
+            text('SCRIPT_NPC_274_E42CC817'),
+            text('SCRIPT_NPC_274_6E1844CB'),
+            text('SCRIPT_NPC_274_8487AC3B'),
+            text('SCRIPT_NPC_274_B51BC5B8'),
+            text('SCRIPT_NPC_274_C0FB3FF1'),
         }, { prev = true })
         if weapon_lb == DIALOG_RESULT.QUIT then
             return
@@ -95,51 +95,51 @@ local function run_weapon_info_loop(me, npc)
             goto NPC_274_0010
         end
         if weapon_sel == 8 then
-            me:dialog(npc, "잘 가게나...", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_274_149F9241'), { prev = false, next = false })
             return
         end
 
         if weapon_sel == 1 then
             local r = run_weapon_three_dialogs(me, npc,
-                "진성검을 북방대초원 지역에서 나오는 물건들로 만들어진다네. 비록 만들기는 어렵지만 엄청난 힘을 가지고 있는 검이지...",
-                "그 푸르게 빛나는 검신엔 주작의 영혼이 봉해져 있다고 전해지네... 누구든지 일단 진성검을 갖게 되면 엄청난 힘을 얻을 수 있을걸세...",
+                text('SCRIPT_NPC_274_89D8F16B'),
+                text('SCRIPT_NPC_274_5EB34F3D'),
                 "그대가 만약 강해지고 싶다면 한번 진성검을 만들어보게나...")
             if r == false then
                 return
             end
         elseif weapon_sel == 2 then
             local r = run_weapon_three_dialogs(me, npc,
-                "백진도는 진성검과 마찬가지로 북방대초원 지역에서 나오는 물건들로 만들어진다네.. 이 칼도 만들기는 어렵지만 엄청난 힘을 가지고 있지..",
-                "백진도의 도신은 백호의 기운으로 만들어져 있네. 백진도를 들고 있으면 피어오르는 백호의 기운을 느낄 수 있다네...",
+                text('SCRIPT_NPC_274_ACD52B9B'),
+                text('SCRIPT_NPC_274_18347E80'),
                 "그대가 만약 강해지고 싶다면 한번 백진도를 만들어보게나...")
             if r == false then
                 return
             end
         elseif weapon_sel == 3 then
             local r = run_weapon_three_dialogs(me, npc,
-                "용설봉도 북방대초원 지역에서 나오는 물건들로 만들어지지.. 이 봉을 들게 되면 신성한 기운이 느껴진다네...",
-                "따라서 용설봉에는 청룡의 지혜가 담겨있네. 최강의 공격 주술을 구사하기 위해서는 반드시 용설봉의 도움이 필요할것이야...",
+                text('SCRIPT_NPC_274_19E657CB'),
+                text('SCRIPT_NPC_274_636FA90D'),
                 "그대가 만약 가장 강한 주술사가 되고 싶다면 한번 만들어보게나...")
             if r == false then
                 return
             end
         elseif weapon_sel == 4 then
             local r = run_weapon_three_dialogs(me, npc,
-                "진선장도 북방대초원 지역에서 나오는 물건들로 만들어진다네... 진선장을 들면 생명력이 느껴진다네..",
-                "진선장에는 현무의 기운이 담겨 있어서, 진선장을 들고 있으면 현무의 강력한 생명력을 느낄 수 있다고 전해지네...",
+                text('SCRIPT_NPC_274_4F550476'),
+                text('SCRIPT_NPC_274_864526F6'),
                 "그대가 만약 가장 강한 도사가 되고 싶다면 한번 만들어보게나...")
             if r == false then
                 return
             end
         elseif weapon_sel == 5 then
-            me:dialog(npc, "백화검이라... 백화검을 만드는 데에는 세가지 재료가 필요하다네... 하지만 지금은 때가 아니야... 미안하네...",
+            me:dialog(npc, text('SCRIPT_NPC_274_273A3E48'),
                 { prev = false, next = false })
         elseif weapon_sel == 6 then
-            me:dialog(npc, "빙룡검은 백화검과 정반대의 속성을 지닌 검일세... 하지만 역시 지금은 때가 아닐세... 미안하네...", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_274_931F95B5'), { prev = false, next = false })
         else
             local r = run_weapon_three_dialogs(me, npc,
-                "방천화극을 구하는 방법을 알고싶다고... 음... 방천화극을 만들 줄 아는 대장장이가 있다는 소문은 들었네만...",
-                "그 대장장이는 아마도 술을 무척이나 좋아한다고 들었네...",
+                text('SCRIPT_NPC_274_7B80555E'),
+                text('SCRIPT_NPC_274_81EC541F'),
                 "자네가 귀한 술을 가지고, 그 대장장이를 찾아가기만 한다면, 아마도 만들어 줄 지도 모르지...")
             if r == false then
                 return
@@ -151,7 +151,7 @@ end
 return {
     on_click = function(me, npc)
         local sel, list_btn = me:list(npc, "zzzzzz", {
-            "여보세요?",
+            text('SCRIPT_NPC_274_7945BF10'),
             "......",
         }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
@@ -167,26 +167,26 @@ return {
             return
         end
 
-        local sel2, lb2 = me:list(npc, "나는 백룡장, 나에게 볼 일이 있는가?", {
-            "백룡장님은...",
-            "안녕히 계세요...",
+        local sel2, lb2 = me:list(npc, text('SCRIPT_NPC_274_6361BE84'), {
+            text('SCRIPT_NPC_274_90CC8517'),
+            text('SCRIPT_NPC_274_A4803008'),
         }, { prev = false })
         if lb2 == DIALOG_RESULT.QUIT then
             return
         end
 
         if sel2 == 2 then
-            me:dialog(npc, "잘 가게...", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_274_D30B8525'), { prev = false, next = false })
             return
         end
 
         ::NPC_274_0003::
-        local btn = me:dialog(npc, "나는 상제를 모시는 금천군 12대를 지휘했던 천계 제일의 장군 백룡장일세.", { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_274_A0EA7B14'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_274_0004::
-        btn = me:dialog(npc, "비록 지금은 모함을 받고 여기 내려와 있네만 언젠간 반드시 상제께서 나의 결백을 알아주실 날이 올것이야...", { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_274_63B2F667'), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -195,11 +195,11 @@ return {
         end
 
         ::NPC_274_0005::
-        local sel3, lb3 = me:list(npc, "알고 싶은 것이 있는가?", {
-            "천계의 장군이시라면...",
-            "저도 억울한데 혹시 사면을?",
-            "혹시 제 국적을...",
-            "네... 안녕히 계세요.",
+        local sel3, lb3 = me:list(npc, text('SCRIPT_NPC_274_CBA658FF'), {
+            text('SCRIPT_NPC_274_C7A4D67D'),
+            text('SCRIPT_NPC_274_579BF962'),
+            text('SCRIPT_NPC_274_D5DEBDBB'),
+            text('SCRIPT_NPC_274_72B6C8C7'),
         }, { prev = true })
         if lb3 == DIALOG_RESULT.QUIT then
             return
@@ -209,7 +209,7 @@ return {
         end
 
         if sel3 == 4 then
-            me:dialog(npc, "잘 가게...", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_274_D30B8525'), { prev = false, next = false })
             return
         end
 

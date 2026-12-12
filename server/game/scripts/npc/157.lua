@@ -4,38 +4,38 @@ local enum = require('lib.enum')
 local function do_jungki(me, npc)
     local q = me:quest(quest.QUEST_SHARK_WEAPON)
     if q == nil or q:step() < 4 then
-        me:dialog(npc, '자네는 아직 알 때가 아니군.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_157_5975E405'), { prev = false, next = false })
         return
     end
 
     local step = q:step()
     if step == 4 then
-        local sel = me:list(npc, '무슨 일인가?', { '용궁의정기를 만들줄 아십니까?' }, { prev = false })
+        local sel = me:list(npc, text('SCRIPT_NPC_157_545A143B'), { text('SCRIPT_NPC_157_61308480') }, { prev = false })
         if sel == nil or sel ~= 1 then
             return
         end
-        if me:list(npc, '물론 만들줄은 아네만...그리 쉽게 만들수는 없다네..', { '!!!' }, { prev = false }) ~= 1 then
+        if me:list(npc, text('SCRIPT_NPC_157_0E799EFB'), { '!!!' }, { prev = false }) ~= 1 then
             return
         end
         ::NPC_157_0000::
-        if me:list(npc, '그래도 만들고 싶은가?', { '물론이지요.', '아니요. 포기할래요.' }, { prev = false }) ~= 1 then
+        if me:list(npc, text('SCRIPT_NPC_157_B7A843A8'), { text('SCRIPT_NPC_157_287AD66D'), text('SCRIPT_NPC_157_95728E41') }, { prev = false }) ~= 1 then
             return
         end
         ::NPC_157_0001::
-        local d_btn = me:dialog(npc, '한번에 다 알려줘 봐야 소용없으니 한번에 하나씩만 알려주겠네.', { prev = true, next = true })
+        local d_btn = me:dialog(npc, text('SCRIPT_NPC_157_4E6D053F'), { prev = true, next = true })
         if d_btn == DIALOG_RESULT.QUIT then
             return
         end
         if d_btn == DIALOG_RESULT.PREV then
             goto NPC_157_0000
         end
-        if me:dialog(npc, '먼저 복어의심장 30개를 가지고 오게나.', { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+        if me:dialog(npc, text('SCRIPT_NPC_157_6D3164E3'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
             return
         end
         if q then
             q:step(5)
         end
-        me:push_achievement(24, '무달의 부탁을 들어주자. [1/5]', 7, 1)
+        me:push_achievement(24, text('SCRIPT_NPC_157_B3C9F1D9'), 7, 1)
         return
     end
 
@@ -52,11 +52,11 @@ local function do_jungki(me, npc)
                 { ['item'] = { [s.reward] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, s.item .. ' 갯수가 부족한 것은 아닌가? 30개가 필요하네.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_157_968D4A7D', s.item), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, '소지품이 가득 차서 ' .. name_with(s.reward, '을', '를') .. ' 받을 수 없네.',
+                me:dialog(npc, text('SCRIPT_NPC_140_D1E90125', s.reward),
                     { prev = false, next = false })
                 return
             end
@@ -65,9 +65,9 @@ local function do_jungki(me, npc)
             end
             me:push_achievement(24, s.legend, 7, 1)
             if s.next_msg then
-                me:dialog(npc, '다 모아왔군 그래. ' .. s.next_msg, { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_157_30BA136A', s.next_msg), { prev = false, next = false })
             else
-                me:dialog(npc, '이제 용궁의정기는 모두 다 모았네. 가서 볼일을 보시게나.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_157_DF971FE9'), { prev = false, next = false })
             end
             return
         end
@@ -79,8 +79,8 @@ end
 
 local function do_armor_infinite(me, npc)
     local price = 1000
-    local pay_sel = me:list(npc, string.format('무한에 참여하시려면 염색비 %d전을 내시고 무한 복장을 하셔야 합니다. %d전을 내시겠습니까?', price, price),
-        { '예', '아니오' })
+    local pay_sel = me:list(npc, text('SCRIPT_NPC_157_FD82B07F', price, price),
+        { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if pay_sel == nil then
         return
     end
@@ -89,15 +89,16 @@ local function do_armor_infinite(me, npc)
     end
     local money = me:money()
     if money < price then
-        me:dialog(npc, '돈이 모자랍니다.')
+        me:dialog(npc, text('MESSAGE_NOT_ENOUGH_MONEY'))
         return
     end
-    local team_sel = me:list(npc, '어떤 팀으로 참가하시겠습니까?', { '북팀 - 검은색', '남팀 - 붉은색', '동팀 - 파란색', '서팀 - 하얀색' })
+    local team_sel = me:list(npc, text('SCRIPT_NPC_157_85467DED'),
+        { text('SCRIPT_NPC_157_638A10F8'), text('SCRIPT_NPC_157_7A5A7435'), text('SCRIPT_NPC_157_48938C9D'), text('SCRIPT_NPC_157_1A303ABC') })
     if team_sel == nil then
         return
     end
     if not me:consume({ ['money'] = price }) then
-        me:dialog(npc, '돈이 모자랍니다.')
+        me:dialog(npc, text('MESSAGE_NOT_ENOUGH_MONEY'))
         return
     end
     if team_sel == 1 then
@@ -110,10 +111,10 @@ local function do_armor_infinite(me, npc)
         me:armor_color(11)
     end
     ::NPC_157_0002::
-    if me:dialog(npc, string.format('염색비로 %d전을 받았습니다.', price), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+    if me:dialog(npc, text('SCRIPT_NPC_157_0395B76D', price), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
         return
     end
-    local last_btn = me:dialog(npc, '그럼 언제나 행운이 함께 하시기를 빌겠습니다.', { prev = true, next = false })
+    local last_btn = me:dialog(npc, text('SCRIPT_NPC_157_3AAD7C71'), { prev = true, next = false })
     if last_btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -123,7 +124,7 @@ local function do_armor_infinite(me, npc)
 end
 
 local function do_armor_normal(me, npc)
-    local sel = me:list(npc, '일반 복장으로 바꿔드릴까요?', { '예', '아니오' })
+    local sel = me:list(npc, text('SCRIPT_NPC_157_BFB8B15E'), { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if sel == nil then
         return
     end
@@ -131,7 +132,7 @@ local function do_armor_normal(me, npc)
         return
     end
     me:armor_color(nil)
-    me:dialog(npc, '일반 복장으로 바꿔드렸습니다.', { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_157_3F220726'), { prev = false, next = false })
 end
 
 return {

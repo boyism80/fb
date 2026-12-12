@@ -70,9 +70,9 @@ async::task<bool> give_item<V>::handle(fb::socket<character>& session, game_reqs
 
             item = me->items.remove(item, count, ITEM_DELETE_TYPE::GIVE);
             if (count == 1)
-                you->message(std::format(_TEXT(MESSAGE_ITEM_GIVE_SINGLE), me->name(), name_with(item->name())));
+                you->message(_TEXT(MESSAGE_ITEM_GIVE_SINGLE, me->name(), item->name()));
             else
-                you->message(std::format(_TEXT(MESSAGE_ITEM_GIVE_MULTIPLE), me->name(), name_with(item->name()), count));
+                you->message(_TEXT(MESSAGE_ITEM_GIVE_MULTIPLE, me->name(), item->name(), count));
 
             std::ignore = co_await you->items.add(std::vector<std::shared_ptr<fb::game::item>>{item}, true);
             if (item->empty() == false && you->items.index(item) == 0xFF)

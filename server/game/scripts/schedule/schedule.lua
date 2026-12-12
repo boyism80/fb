@@ -2,7 +2,7 @@
 
 return {
     on_schedule_0 = function()
-        broadcast("스케줄러 반복 실행 테스트 (10초마다)", MESSAGE_TYPE.NOTIFY)
+        broadcast(text('SCRIPT_SCHEDULE_SCHEDULE_488D5716'), MESSAGE_TYPE.NOTIFY)
     end,
 
     on_schedule_1 = function()

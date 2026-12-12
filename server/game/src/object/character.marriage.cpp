@@ -45,34 +45,34 @@ std::optional<std::string> character::marriage::refusal(const character& target)
     auto min_level = static_cast<uint32_t>(fb::model::const_value::marriage::MIN_LEVEL);
     auto map       = this->_owner.map();
     if (this->_spouse_id.has_value())
-        return "이미 결혼을 하셨습니다.";
+        return _TEXT(MESSAGE_MARRIAGE_ALREADY);
 
     if (this->remarryable() == false)
-        return "재혼 대기 시간이 지나지 않았습니다. 잠시 후에 다시 시도해 주세요.";
+        return _TEXT(MESSAGE_MARRIAGE_WAIT);
 
     if (this->_owner.level() < min_level)
-        return std::format("레벨 {} 이상만 결혼할 수 있습니다.", min_level);
+        return _TEXT(MESSAGE_MARRIAGE_LEVEL, min_level);
 
     if (&target == &this->_owner)
-        return "자신과는 결혼할 수 없습니다.";
+        return _TEXT(MESSAGE_MARRIAGE_SELF);
 
     if (this->_owner.thread() != target.thread() || map == nullptr || map != target.map())
-        return "상대와 같은 곳에 있어야 결혼할 수 있습니다.";
+        return _TEXT(MESSAGE_MARRIAGE_SAME_PLACE);
 
     if (this->_owner.world() != target.world())
-        return "다른 서버 출신과는 결혼할 수 없습니다.";
+        return _TEXT(MESSAGE_MARRIAGE_CROSS_SERVER);
 
     if (this->_owner.gender() == target.gender())
-        return "같은 성별끼리는 결혼할 수 없습니다.";
+        return _TEXT(MESSAGE_MARRIAGE_SAME_GENDER);
 
     if (target.marriage._spouse_id.has_value())
-        return "이미 결혼한 상대와는 결혼을 할 수 없습니다.";
+        return _TEXT(MESSAGE_MARRIAGE_ALREADY_PARTNER);
 
     if (target.marriage.remarryable() == false)
-        return "상대방은 아직 재혼할 수 없습니다.";
+        return _TEXT(MESSAGE_MARRIAGE_PARTNER_WAIT);
 
     if (target.level() < min_level)
-        return std::format("결혼할 상대의 레벨이 {} 이상이어야 합니다.", min_level);
+        return _TEXT(MESSAGE_MARRIAGE_PARTNER_LEVEL, min_level);
 
     return std::nullopt;
 }
@@ -128,7 +128,7 @@ async::task<std::optional<std::string>> character::marriage::marry(std::shared_p
                     other.update_internal();
                 });
 
-                error = std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), refused.value());
+                error = _TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, refused.value());
             }
         }
     }
@@ -153,7 +153,7 @@ async::task<std::optional<std::string>> character::marriage::marry(std::shared_p
 async::task<std::optional<std::string>> character::marriage::divorce()
 {
     if (this->_spouse_id.has_value() == false)
-        co_return "결혼을 한 사람만이 이혼을 할 수 있습니다.";
+        co_return _TEXT(MESSAGE_DIVORCE_NOT_MARRIED);
 
     auto& server         = this->_owner.server;
     auto  spouse_id      = this->_spouse_id.value();
@@ -164,11 +164,11 @@ async::task<std::optional<std::string>> character::marriage::divorce()
     });
 
     if (hidden.value_or(true))
-        co_return "배우자가 현재 접속 중이 아닙니다.";
+        co_return _TEXT(MESSAGE_DIVORCE_SPOUSE_OFFLINE);
 
     auto spouse = spouse_address.here();
     if (spouse == nullptr)
-        co_return "배우자와 같은 곳에 있어야 이혼할 수 있습니다.";
+        co_return _TEXT(MESSAGE_DIVORCE_SAME_PLACE);
 
     auto me    = this->_owner.shared_from_this_as<character>();
     auto locks = co_await this->lock(*spouse);
@@ -180,11 +180,11 @@ async::task<std::optional<std::string>> character::marriage::divorce()
         auto map = me->map();
         if (this->_spouse_id != spouse_id)
         {
-            error = "결혼을 한 사람만이 이혼을 할 수 있습니다.";
+            error = _TEXT(MESSAGE_DIVORCE_NOT_MARRIED);
         }
         else if (spouse == nullptr || map == nullptr || map != spouse->map())
         {
-            error = "배우자와 같은 곳에 있어야 이혼할 수 있습니다.";
+            error = _TEXT(MESSAGE_DIVORCE_SAME_PLACE);
         }
         else
         {
@@ -231,7 +231,7 @@ async::task<std::optional<std::string>> character::marriage::divorce()
                     other.update_internal();
                 });
 
-                error = std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), refused.value());
+                error = _TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, refused.value());
             }
         }
     }

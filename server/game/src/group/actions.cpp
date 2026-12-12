@@ -44,13 +44,13 @@ async::task<void> group::container::create(character& me, std::string_view targe
         if (target != nullptr)
         {
             if (target->hidden(me))
-                throw std::runtime_error(std::format(_TEXT(MESSAGE_USER_NOT_LOGIN), target_name_str));
+                throw std::runtime_error(_TEXT(MESSAGE_USER_NOT_LOGIN, target_name_str));
 
             if (target->world() != me.world())
-                throw std::runtime_error("다른 월드 플레이어와는 그룹할 수 없습니다.");
+                throw std::runtime_error(_TEXT(MESSAGE_GROUP_CROSS_WORLD));
 
             if (target->group.id().has_value())
-                throw std::runtime_error(std::format(_TEXT(MESSAGE_GROUP_ALREADY_JOINED), target_name_str));
+                throw std::runtime_error(_TEXT(MESSAGE_GROUP_ALREADY_JOINED, target_name_str));
 
             if (target->options.enabled(OPTION::GROUP) == false)
                 throw std::runtime_error(_TEXT(MESSAGE_GROUP_DISABLED_TARGET));
@@ -104,10 +104,10 @@ async::task<void> group::container::toggle_member(character& actor, std::string_
         if (target != nullptr)
         {
             if (target->hidden(actor) && target->group.id() != actor.group.id())
-                throw std::runtime_error(std::format(_TEXT(MESSAGE_USER_NOT_LOGIN), target_name_str));
+                throw std::runtime_error(_TEXT(MESSAGE_USER_NOT_LOGIN, target_name_str));
 
             if (target->world() != actor.world())
-                throw std::runtime_error("다른 월드 플레이어와는 그룹할 수 없습니다.");
+                throw std::runtime_error(_TEXT(MESSAGE_GROUP_CROSS_WORLD));
 
             if (target->options.enabled(OPTION::GROUP) == false)
                 throw std::runtime_error(_TEXT(MESSAGE_GROUP_DISABLED_TARGET));

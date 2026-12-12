@@ -405,7 +405,7 @@ async::task<transfer_result> character::transfer(fb::game::map& map, const fb::m
             throw std::runtime_error(character::container::build_ban_message(resp.ban_reason, resp.ban_expire_date));
 
         default:
-            throw std::runtime_error(std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), resp.error));
+            throw std::runtime_error(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, resp.error));
         }
 
         ip   = resp.ip;
@@ -1098,7 +1098,7 @@ uint64_t character::add_exp(uint64_t value, bool limit, bool notify)
             }
 
             if (notify)
-                this->message(std::format(_TEXT(MESSAGE_EXP_GAINED), value, int(this->experience_percent())));
+                this->message(_TEXT(MESSAGE_EXP_GAINED, value, int(this->experience_percent())));
         }
 
         if (table::ability->contains(this->_class) == false)
@@ -1811,10 +1811,10 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
         if (receiver != nullptr)
         {
             if (receiver->hidden(*this))
-                throw std::runtime_error(std::format(_TEXT(MESSAGE_USER_NOT_LOGIN), receiver_name));
+                throw std::runtime_error(_TEXT(MESSAGE_USER_NOT_LOGIN, receiver_name));
 
             if (receiver->options.enabled(OPTION::WHISPER) == false)
-                throw std::runtime_error(std::format(_TEXT(MESSAGE_WHISPER_DISABLED_TARGET), receiver_name));
+                throw std::runtime_error(_TEXT(MESSAGE_WHISPER_DISABLED_TARGET, receiver_name));
 
             auto target_name = receiver->name();
             receiver->message(std::format("{}\" {}", sender_name, message), MESSAGE_TYPE::NOTIFY);
@@ -2463,7 +2463,7 @@ async::task<void> character::death_loss()
         if (penalty > 0)
         {
             this->exp(this->exp() - penalty);
-            this->message(std::format(_TEXT(MESSAGE_EXP_LOST), penalty));
+            this->message(_TEXT(MESSAGE_EXP_LOST, penalty));
         }
     }
 }

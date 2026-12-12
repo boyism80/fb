@@ -9,10 +9,10 @@ return {
     on_cast = function(me, sp, name)
         local mobs = {
             ['고양이'] = 183 + 0x7FFF,
-            ['새끼돼지'] = name2mob('꼬마돼지'):look(),
-            ['돼지'] = name2mob('돼지'):look(),
-            ['강아지'] = name2mob('강아지'):look(),
-            ['누렁이'] = name2mob('누렁이'):look()
+            ['새끼돼지'] = id2mob(74):look(),
+            ['돼지'] = id2mob(18):look(),
+            ['강아지'] = id2mob(6):look(),
+            ['누렁이'] = id2mob(7):look()
         }
 
         local mp = 30

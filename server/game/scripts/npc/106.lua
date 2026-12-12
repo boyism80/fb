@@ -17,7 +17,7 @@ return {
         end
 
         if q:completed() then
-            me:dialog(npc, '저번에 날 도와줘서 고마우이. 가죽은 아주 유용하게 사용하고 있다네.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_106_74867891'), { prev = false, next = false })
             return
         end
 
@@ -49,28 +49,28 @@ return {
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_106_0002
             end
-            local sel, list_btn = me:list(npc, '우리를 좀 도와주시게, 코뿔소를 그렇게 쉽게 잡았으니 살쾡이와 악어를 내쫓을 수 있지 않을까?',
+            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_106_C1CDEAF8'),
                 { '그러죠. 제가 처리하겠습니다!!', '저보다 나은 적임자가 분명 있을겁니다.' }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
             if sel == 2 then
-                me:dialog(npc, '그런가? 그럼 좀 더 기다려봐야겠군..', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_106_D09FCF95'), { prev = false, next = false })
                 return
             end
             if sel ~= 1 then
                 return
             end
             q:step(3)
-            me:push_achievement(ACHIEVEMENT_500, '황만령의 부탁을 들어주자!', 7, 1)
+            me:push_achievement(ACHIEVEMENT_500, text('SCRIPT_NPC_106_CAF0214D'), 7, 1)
             ::NPC_106_0005::
-            btn = me:dialog(npc, '정말 고맙네.. 살쾡이와 악어는 가죽이 질겨서 쓸곳이 참 많단 말야. 살쾡이와 악어를 처치하고 올때 가죽도 좀 가져다 줄 수 있겠나?',
+            btn = me:dialog(npc, text('SCRIPT_NPC_106_F6B1AA21'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_106_0006::
-            btn = me:dialog(npc, '도삭산 살쾡이가죽 300개와 도삭산악어비늘 200개를 구해다주면 내 보물을 드리도록 하지.\n\n살쾡이와 악어는 무리를 지어서 공격해오니 조심하게!',
+            btn = me:dialog(npc, text('SCRIPT_NPC_106_09C3B4E2'),
                 { prev = true, next = false })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_106_0005
@@ -80,11 +80,11 @@ return {
 
         if step == 3 then
             if not me:has_items(REQUIRED_ITEMS) then
-                me:dialog(npc, '아직 다 구하지 못한 모양이군.. 도삭산 살쾡이가죽 300개와 도삭산악어비늘 200개를 구해다주면 내 보물을 드리도록 하지.',
+                me:dialog(npc, text('SCRIPT_NPC_106_E5EF7F26'),
                     { prev = false, next = false })
                 return
             end
-            local btn = me:dialog(npc, '오~ 정말 대단하이. 이렇게나 많이. 다친곳은 없나? 그러면 다 가져가겠네.', { prev = false, next = true })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_106_ABD9AC5C'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -92,24 +92,24 @@ return {
                 { ['item'] = { [REWARD_500] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, '아직 다 구하지 못한 모양이군.. 도삭산 살쾡이가죽 300개와 도삭산악어비늘 200개를 구해다주면 내 보물을 드리도록 하지.',
+                me:dialog(npc, text('SCRIPT_NPC_106_E5EF7F26'),
                     { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, '소지품이 가득 차서 ' .. name_with(REWARD_500, '을', '를') .. ' 받을 수 없습니다.',
+                me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', REWARD_500),
                     { prev = false, next = false })
                 return
             end
             q:complete()
-            me:push_achievement(ACHIEVEMENT_500, '도삭산 500층 퀘스트 완료', 7, 1)
-            btn = me:dialog(npc, '자 여기 내가 주는 선물이라네. 도와줘서 고맙네, 항상 좋은 일만 있게나!', { prev = false, next = false })
+            me:push_achievement(ACHIEVEMENT_500, text('SCRIPT_NPC_106_29FDF114'), 7, 1)
+            btn = me:dialog(npc, text('SCRIPT_NPC_106_31383587'), { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             return
         end
 
-        me:dialog(npc, '에구구... 손녀딸이 자꾸 나가 논다는데 위험에서 큰일이야..', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_106_74686C99'), { prev = false, next = false })
     end
 }

@@ -8,7 +8,7 @@ return {
             return false
         end
         target:buff(sp, 600, me)
-        me:message("다리밟기 외웠습니다.")
+        me:message(text('SCRIPT_MAP_10945_B100288A'))
         return true
     end,
 

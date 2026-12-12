@@ -406,7 +406,7 @@ login<V>::load(const game_reqs::login<V>& request, const internal_resp::Init& re
         // accept that race rather than deferring behind a pending flag.
         if (ch->role() <= ROLE::USER)
         {
-            auto message = std::format(_TEXT(MESSAGE_FRIEND_LOGIN), ch->name());
+            auto message = _TEXT(MESSAGE_FRIEND_LOGIN, ch->name());
             std::ignore  = co_await ch->friends.broadcast(message, MESSAGE_TYPE::NOTIFY, true);
         }
     }
@@ -472,22 +472,27 @@ std::string login<V>::elapsed_message(std::string_view dt)
     if (elapsed.total_milliseconds() < 1000 * 60)
         return std::string();
 
-    auto sstream = std::stringstream();
-    auto days    = elapsed.days();
-    if (days > 0)
-        sstream << days << _TEXT(MESSAGE_LOGIN_ELAPSED_DAYS);
+    auto parts = std::vector<std::string>{};
+    if (elapsed.days() > 0)
+        parts.push_back(_TEXT(MESSAGE_LOGIN_ELAPSED_DAYS, elapsed.days()));
 
-    auto hours = elapsed.hours();
-    if (hours > 0)
-        sstream << hours << _TEXT(MESSAGE_LOGIN_ELAPSED_HOURS);
+    if (elapsed.hours() > 0)
+        parts.push_back(_TEXT(MESSAGE_LOGIN_ELAPSED_HOURS, elapsed.hours()));
 
-    auto minutes = elapsed.minutes();
-    if (minutes > 0)
-        sstream << minutes << _TEXT(MESSAGE_LOGIN_ELAPSED_MINUTES);
+    if (elapsed.minutes() > 0)
+        parts.push_back(_TEXT(MESSAGE_LOGIN_ELAPSED_MINUTES, elapsed.minutes()));
 
-    sstream << _TEXT(MESSAGE_LOGIN_ELAPSED_SUFFIX);
+    auto separator = _TEXT(MESSAGE_LOGIN_ELAPSED_SEPARATOR);
+    auto duration  = std::string{};
+    for (const auto& part : parts)
+    {
+        if (duration.empty() == false)
+            duration += separator;
 
-    return sstream.str();
+        duration += part;
+    }
+
+    return _TEXT(MESSAGE_LOGIN_ELAPSED, duration);
 }
 
 template <fb::protocol::CLIENT_VERSION V>

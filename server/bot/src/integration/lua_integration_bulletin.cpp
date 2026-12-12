@@ -57,7 +57,7 @@ int builtin::game_bot::builtin_bulletin_write(lua_State* L)
         auto&& resp =
             co_await bot->request<bulletin_bot>(*bot->make<game_reqs::bulletin>(BULLETIN_ACTION::WRITE, section, 0, 0, title_str, contents_str), INTEGRATION_DEFAULT_TIMEOUT);
 
-        *result = resp.type == bulletin_bot::bulletin_type::message && resp.message_text == fb::model::const_value::string::MESSAGE_BULLETIN_WRITE;
+        *result = resp.type == bulletin_bot::bulletin_type::message && resp.message_text == _TEXT(MESSAGE_BULLETIN_WRITE);
     };
 
     builder.resume = [lua, result]() -> async::task<int> {
@@ -290,7 +290,7 @@ int builtin::game_bot::builtin_bulletin_delete_article(lua_State* L)
             },
             INTEGRATION_DEFAULT_TIMEOUT);
 
-        *result = resp.message_text == fb::model::const_value::string::MESSAGE_BULLETIN_SUCCESS_DELETE;
+        *result = resp.message_text == _TEXT(MESSAGE_BULLETIN_SUCCESS_DELETE);
     };
 
     builder.resume = [lua, result]() -> async::task<int> {
@@ -506,7 +506,7 @@ int builtin::game_bot::builtin_bulletin_delete_mail(lua_State* L)
             },
             INTEGRATION_DEFAULT_TIMEOUT);
 
-        *result = resp.message_text == fb::model::const_value::string::MESSAGE_BULLETIN_SUCCESS_DELETE;
+        *result = resp.message_text == _TEXT(MESSAGE_BULLETIN_SUCCESS_DELETE);
     };
 
     builder.resume = [lua, result]() -> async::task<int> {

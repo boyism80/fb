@@ -145,7 +145,7 @@ async::task<void> fb::game::server::init_lua()
         lua.build("weather", builtin::server::builtin_weather);
         lua.build("weather_reroll", builtin::server::builtin_weather_reroll);
         lua.build("bright", builtin::server::builtin_bright);
-        lua.build("name_with", builtin::server::builtin_name_with);
+        lua.build("text", builtin::server::builtin_text);
         lua.build("assert_korean", builtin::server::builtin_assert_korean);
         lua.build("CP949", builtin::server::builtin_cp949);
         lua.build("debug", builtin::server::builtin_debug);

@@ -67,7 +67,7 @@ return {
                 return
             end
             ::ON_ACTIVATED_4_0001::
-            btn = me:dialog(model, '<힌트>\n 집 내부에 있으면 미니맵이 안나오는 경우가\n있습니다.', { prev = true, next = true })
+            btn = me:dialog(model, text('SCRIPT_ITEM_4_5242F697'), { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -99,7 +99,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(model, '왕초보사냥터 안에 들어오셔서 두루마리를 사용하셔야 합니다.', { prev = true, next = true })
+            btn = me:dialog(model, text('SCRIPT_ITEM_4_B6B6AFAD'), { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -110,11 +110,11 @@ return {
         end
 
         ::ON_ACTIVATED_4_0003::
-        btn = me:dialog(model, '잘 찾아오셨네요!!!', { prev = false, next = true })
+        btn = me:dialog(model, text('SCRIPT_ITEM_4_F465E9F0'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(model, '잘 하셨습니다!! 상으로\n노란비서를 드릴게요!!', { prev = true, next = true })
+        btn = me:dialog(model, text('SCRIPT_ITEM_4_C09E5522'), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -127,7 +127,7 @@ return {
             { ['item'] = { ['낙랑의두루마리5'] = 1, ['노란비서'] = 10 }, ['exp'] = give_exp and 100 or 0 }
         )
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(model, '소지품이 가득 찼습니다.', { prev = false, next = false })
+            me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false })
             return
         end
         if code ~= enum.exchange_result.OK then
@@ -136,9 +136,9 @@ return {
 
         q:complete()
         if give_exp then
-            me:dialog(model, '<보상>\n\'노란비서\',\n\'낙랑의두루마리5\'을 얻다!!!\n경험치 100 상승!!', { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_4_EBB4BAE5'), { prev = false, next = true })
         else
-            me:dialog(model, '<보상>\n\'노란비서\',\n\'낙랑의두루마리5\'을 얻다!!!', { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_4_EF0A3A7A'), { prev = false, next = true })
         end
     end,
 

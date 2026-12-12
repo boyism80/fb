@@ -2,12 +2,12 @@
 
 return {
     on_click = function(me, npc)
-        local d = me:dialog(npc, "안녕하신가, " .. me:name() .. ". 나는 이곳 제단에서 힘을 모아, 사악한악령에게 [민첩한 공격]을 가하는 백호제단지기라네.",
+        local d = me:dialog(npc, text('SCRIPT_NPC_452_A70F16B8', me:name()),
             { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, " 내가 천도복숭아를 먹고, 일격을 가할만한 힘이 [1250 마력]만큼 모이게 되면,\n [민첩한 공격]을 사악한 악령에게 가하여 데미지를 4 입힐 수 있다네.",
+        d = me:dialog(npc, text('SCRIPT_NPC_452_38A6268B'),
             { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
@@ -15,10 +15,10 @@ return {
 
         local list_msg = "그대는 나에게 바라는 것이 무엇인가?\n\n나의 백호제단 기여순위: -위\n현재 백호제단 기여총점: -/1250 마력"
         local sel, btn = me:list(npc, list_msg, {
-            "백호제단의 능력치 보기 (공격 능력치)",
-            "백호제단의 기여자 조회 (상위 100명)",
-            "백호제단지기에게 천도복숭아 바치기",
-            "기여자 보상 수령",
+            text('SCRIPT_NPC_452_3E44F88B'),
+            text('SCRIPT_NPC_452_40F98F65'),
+            text('SCRIPT_NPC_452_4F68D682'),
+            text('SCRIPT_NPC_452_09BC2821'),
         }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -28,19 +28,19 @@ return {
         end
 
         if sel == 1 then
-            me:dialog(npc, "천상계에서 난다는 천도복숭아는, 우리 반신들의 능력을 강화시켜 준다네.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_452_E2C46B23'), { prev = false, next = false })
             return
         end
         if sel == 2 then
-            me:dialog(npc, "기여자 조회는 준비중입니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_452_183A0D5D'), { prev = false, next = false })
             return
         end
         if sel == 3 then
-            me:dialog(npc, "천도복숭아 바치기는 준비중입니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_452_32664C03'), { prev = false, next = false })
             return
         end
         if sel == 4 then
-            me:dialog(npc, "기여자 보상 수령은 준비중입니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_452_0181F404'), { prev = false, next = false })
             return
         end
     end

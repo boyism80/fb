@@ -2,12 +2,92 @@ local M = {}
 
 local SCRIPTS = "../game/scripts/"
 local HEADER  = "../../include/fb/model/model.h"
+local STRINGS = "../game/json/string.json"
 local STUBS   = { ["lib.npc"] = true, ["lib.command"] = true }
 local BASICS  = { "assert", "error", "ipairs", "next", "pairs", "pcall", "rawequal", "rawget", "rawlen", "rawset",
     "select", "setmetatable", "getmetatable", "tonumber", "tostring", "type", "xpcall", "string", "table", "math",
     "utf8" }
 
 local enums = nil
+local texts = nil
+
+local PARTICLES = { { "이", "가" }, { "을", "를" }, { "은", "는" }, { "과", "와" }, { "으로서", "로서" }, { "으로써", "로써" },
+    { "으로", "로" }, { "이나", "나" }, { "이랑", "랑" }, { "이라고", "라고" }, { "이라", "라" }, { "이며", "며" }, { "이여", "여" },
+    { "아", "야" }, { "이에요", "예요" } }
+local DIGIT_CODA = { [0] = "ㅇ", "ㄹ", false, "ㅁ", false, false, "ㄱ", "ㄹ", "ㄹ", false }
+
+local function korean_particle(value, particle)
+    local pair = nil
+    for _, candidate in ipairs(PARTICLES) do
+        if candidate[1] == particle or candidate[2] == particle then
+            pair = candidate
+            break
+        end
+    end
+    if pair == nil then
+        error("unknown korean particle: " .. particle)
+    end
+    local last = nil
+    for _, code in utf8.codes(value) do
+        if (code >= 0xAC00 and code <= 0xD7A3) or (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) then
+            last = code
+        end
+    end
+    local coda = false
+    if last ~= nil and last >= 0xAC00 then
+        local index = (last - 0xAC00) % 28
+        coda = index == 8 and "ㄹ" or (index ~= 0 and "ㅇ" or false)
+    elseif last ~= nil and last >= 48 and last <= 57 then
+        coda = DIGIT_CODA[last - 48]
+    end
+    local exempt = pair[1]:sub(1, #"으로") == "으로"
+    if coda and not (exempt and coda == "ㄹ") then
+        return pair[1]
+    end
+    return pair[2]
+end
+
+local function text(key, ...)
+    if texts == nil then
+        texts = require("sim.world.json").read(STRINGS)
+    end
+    local row    = texts[key]
+    local format = row ~= nil and (row.ko or "") or key
+    local values = { ... }
+    local out    = {}
+    local at     = 1
+    local used   = 0
+    while at <= #format do
+        local char = format:sub(at, at)
+        if char == "{" and format:sub(at + 1, at + 1) == "{" then
+            out[#out + 1] = "{"
+            at            = at + 2
+        elseif char == "{" then
+            local stop = format:find("}", at, true)
+            if stop == nil then
+                error("invalid format in text key: " .. tostring(key))
+            end
+            used = used + 1
+            if used > #values then
+                error("not enough format args for text key: " .. tostring(key))
+            end
+            local value    = math.type(values[used]) == "float" and string.format("%.14g", values[used]) or tostring(values[used])
+            local particle = format:sub(at + 1, stop - 1):match("|(.+)$")
+            out[#out + 1]  = value
+            if particle ~= nil then
+                out[#out + 1] = korean_particle(value, particle)
+            end
+            at = stop + 1
+        elseif char == "}" and format:sub(at + 1, at + 1) == "}" then
+            out[#out + 1] = "}"
+            at            = at + 2
+        else
+            out[#out + 1] = char
+            at            = at + 1
+        end
+    end
+    return table.concat(out)
+end
 
 local function evaluate(expression, scope)
     local text = expression:gsub("%f[%w_][%a_][%w_]*", function(name)
@@ -55,23 +135,21 @@ function M.new(globals)
     for _, name in ipairs(BASICS) do
         env[name] = _G[name]
     end
-    env.unpack    = table.unpack
-    env.type      = function(value)
+    env.unpack = table.unpack
+    env.type   = function(value)
         local meta = getmetatable(value)
         if type(value) == "table" and type(meta) == "table" and rawget(meta, "__userdata") then
             return "userdata"
         end
         return type(value)
     end
-    env.name_with = function(name)
-        return name
-    end
     for name, values in pairs(M.enums()) do
         env[name] = values
     end
-    env.debug = function()
+    env.debug     = function()
         return false
     end
+    env.text      = text
     env.broadcast = function()
     end
     for name, value in pairs(globals or {}) do

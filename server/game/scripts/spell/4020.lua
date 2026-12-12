@@ -1,3 +1,4 @@
+local spell = require('lib.spell')
 -- spell: 환군마술
 local function ride_target(caster, target, sp, buff_time, sound)
     local state = target:state()
@@ -13,7 +14,7 @@ local function ride_target(caster, target, sp, buff_time, sound)
     target:state(STATE.RIDING)
     target:buff(sp, buff_time, caster)
     if caster ~= target then
-        target:message(string.format('%s님이 %s 외워주셨습니다.', caster:name(), name_with(sp:name())))
+        spell.message_learned_other(target, caster, sp)
     end
     return true
 end
@@ -32,13 +33,13 @@ return {
         end
 
         if me:mp() < mp then
-            me:message('마력이 부족합니다.')
+            spell.message_mp_lack(me)
             return
         end
         me:mp_down(mp)
         me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
         me:sound(25)
-        me:message(string.format('%s 외웠습니다.', name_with(sp:name())))
+        spell.message_learned(me, sp)
 
         local applied = false
         local group = me:group()

@@ -8,7 +8,7 @@ return {
         if spot == 'got' then
             me:dialog(item:model(), '이미 산신의비단을 찾았다.', { prev = false, next = true })
         elseif spot ~= nil then
-            me:dialog(item:model(), string.format('%s %d, %d에 숨겨두다.', spot.map, spot.x, spot.y),
+            me:dialog(item:model(), text('SCRIPT_ITEM_10134_BB0BFF5F', spot.map, spot.x, spot.y),
                 { prev = false, next = true })
         end
     end,

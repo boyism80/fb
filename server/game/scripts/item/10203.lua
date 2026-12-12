@@ -13,7 +13,7 @@ return {
             return
         end
         ::ON_ACTIVATED_10203_002::
-        button = me:dialog(model, '일기를 쓰고 있을 시간이 없다.\n오늘 밤에 있을 전투가 우리 군의 미래를 결정할 것이다.', { prev = true, next = false })
+        button = me:dialog(model, text('SCRIPT_ITEM_10203_507A293C'), { prev = true, next = false })
         if button == DIALOG_RESULT.PREV then
             goto ON_ACTIVATED_10203_001
         end

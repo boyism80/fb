@@ -6,7 +6,7 @@ return {
         local q = me:quest(quest.QUEST_SAILOR)
 
         if q ~= nil and q:step() == 3 then
-            local btn = me:dialog(npc, '결국 왔구만! 어때, 와 보니 정말 좋은 곳이지 않은가? 허허... 난 여기서 바닷바람을 쐬면서 좀 쉬어야겠네. 낮잠자기 딱 좋은 곳이구만.',
+            local btn = me:dialog(npc, text('SCRIPT_NPC_188_E21DD921'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -16,13 +16,13 @@ return {
         end
 
         if q ~= nil and q:step() == 7 then
-            local btn = me:dialog(npc, '또 왔구만! 허허, 난 지금 여기 특산품을 잔뜩 먹고 배가 불러서 잠시 쉬고 있는 중일세. 바닷바람을 쐬고 있으려니 참 시원하구만. 허허...',
+            local btn = me:dialog(npc, text('SCRIPT_NPC_188_D7EF3B11'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             if me:mkitem('정령인형', 1) == nil then
-                me:dialog(npc, '소지품이 가득 차서 정령인형을 줄 수 없네.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_188_91C1DA23'), { prev = false, next = false })
                 return
             end
             q:step(8)

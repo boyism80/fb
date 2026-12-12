@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 
-from lua import lua_value
+from lua import lua_value, script
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / 'server' / 'game' / 'scripts'
@@ -77,7 +77,7 @@ def main():
         if not path.exists():
             continue
 
-        found = ACTIVATED.search(path.read_text(encoding='utf-8'))
+        found = ACTIVATED.search(script(path))
         if found is None:
             continue
 

@@ -11,33 +11,33 @@ return {
         local q = me:quest(quest.QUEST_WATER_BOTTLE)
 
         if q == nil then
-            local btn = me:dialog(npc, '물병이 필요하신가요? 물병의 가격은 15만전입니다.', { prev = false, next = true })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_62_9444324F'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel = me:list(npc, '물병을 구입하시겠습니까?', { '예', '아니오' }, { prev = false })
+            local sel = me:list(npc, text('SCRIPT_NPC_62_D3C484B4'), { text('MESSAGE_YES'), text('MESSAGE_NO') }, { prev = false })
             if sel == nil or sel ~= 1 then
                 return
             end
             if me:mkitem(VOUCHER_NAME, 1) == nil then
-                me:dialog(npc, '소지품이 가득 차서 물병보관증을 받을 수 없습니다.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_62_F948C749'), { prev = false, next = false })
                 return
             end
             q = me:start_quest(quest.QUEST_WATER_BOTTLE)
             if q == nil then
-                me:dialog(npc, '퀘스트를 시작할 수 없습니다.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_LIB_COMMAND_DA988D5F'), { prev = false, next = false })
                 return
             end
-            me:dialog(npc, '물병을 빚는데는 시간이 걸립니다. 여기 보관증을 드릴테니 며칠후 오세요.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_62_9365E36A'), { prev = false, next = false })
             return
         end
 
         if q:completed() then
-            me:dialog(npc, '이미 물병을 한번 받으셨군요.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_62_D1232F72'), { prev = false, next = false })
             return
         end
 
-        local btn = me:dialog(npc, '물병을 찾으러 오셨군요.', { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_62_38D56EFE'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -47,17 +47,17 @@ return {
         )
         if code == enum.exchange_result.LACK_COST then
             if not me:has_items(VOUCHER_NAME, 1) then
-                me:dialog(npc, '물병보관증을 가져오세요.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_62_72AF52D3'), { prev = false, next = false })
             else
-                me:dialog(npc, '15만전을 구해오세요.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_62_EA47C35C'), { prev = false, next = false })
             end
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, '소지품이 가득 차서 물병을 받을 수 없습니다.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_62_31CD43A6'), { prev = false, next = false })
             return
         end
         q:complete()
-        me:dialog(npc, '여기있습니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_62_5EFE8301'), { prev = false, next = false })
     end
 }

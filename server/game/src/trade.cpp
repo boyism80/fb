@@ -53,7 +53,7 @@ bool trade::begin(character& me, character& you)
 
         // The partner has refused the trade
         if (you.options.enabled(OPTION::TRADE) == false)
-            throw std::runtime_error(std::format(_TEXT(MESSAGE_TRADE_REFUSED_BY_PARTNER), you.name()));
+            throw std::runtime_error(_TEXT(MESSAGE_TRADE_REFUSED_BY_PARTNER, you.name()));
 
         // The trade is already in progress
         if (me.trade != nullptr)
@@ -61,10 +61,10 @@ bool trade::begin(character& me, character& you)
 
         // The partner is already trading
         if (you.trade != nullptr)
-            throw std::runtime_error(std::format(_TEXT(MESSAGE_TRADE_PARTNER_ALREADY_TRADING), you.name()));
+            throw std::runtime_error(_TEXT(MESSAGE_TRADE_PARTNER_ALREADY_TRADING, you.name()));
 
         if (you.dialog.opened())
-            throw std::runtime_error(std::format(_TEXT(MESSAGE_TRADE_PARTNER_BUSY), you.name()));
+            throw std::runtime_error(_TEXT(MESSAGE_TRADE_PARTNER_BUSY, you.name()));
 
         // The partner is not in sight
         if (me.sight(you) == false)
@@ -72,7 +72,7 @@ bool trade::begin(character& me, character& you)
 
         // The distance to the partner is too far
         if (me.distance_sqrt(you) > 16)
-            throw std::runtime_error(std::format(_TEXT(MESSAGE_TRADE_PARTNER_TOO_FAR), you.name()));
+            throw std::runtime_error(_TEXT(MESSAGE_TRADE_PARTNER_TOO_FAR, you.name()));
 
         me.dialog.cancel("trade");
 

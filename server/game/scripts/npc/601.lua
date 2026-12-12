@@ -2,7 +2,7 @@
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, "폐하께 전할 말씀은 나를 통해서 하시오!", { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_601_1D082839'), { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end

@@ -89,7 +89,7 @@ function M.boss_door(me, spec)
         end
     end
     if not allowed then
-        me:message('들어갈 수 없습니다.', MESSAGE_TYPE.STATE)
+        me:message(text('SCRIPT_LIB_PROMOTION_DOOR_A405BDF1'), MESSAGE_TYPE.STATE)
         return
     end
     local map = id2map(spec.map)
@@ -97,7 +97,7 @@ function M.boss_door(me, spec)
         return
     end
 
-    local selected, button = me:list(me, '함께 온 동료가 있으면 같이 들여보내 주겠다.\n동료가 있느냐?', { '네. 있습니다.', '아니오. 없습니다.' })
+    local selected, button = me:list(me, text('SCRIPT_LIB_PROMOTION_DOOR_CF44EE0E'), { text('SCRIPT_LIB_PROMOTION_DOOR_9F3E7E66'), text('SCRIPT_LIB_PROMOTION_DOOR_BFE53344') })
     if button == DIALOG_RESULT.QUIT or selected == nil then
         return
     end
@@ -105,7 +105,8 @@ function M.boss_door(me, spec)
     local party = {}
     if selected == 1 then
         while true do
-            local name = me:input(me, '동료의 이름은?', { top = '동료의 이름은', bottom = '입니다.', maxlen = 18, prev = false })
+            local name = me:input(me, text('SCRIPT_LIB_PROMOTION_DOOR_05251F5C'),
+                { top = text('SCRIPT_LIB_PROMOTION_DOOR_173994C0'), bottom = text('SCRIPT_LIB_NPC_D6951045'), maxlen = 18, prev = false })
             if name == DIALOG_RESULT.QUIT or name == nil or name == '' then
                 return
             end
@@ -117,12 +118,12 @@ function M.boss_door(me, spec)
                 end
             end
             if ch == nil or ch:name() == me:name() or duplicated or me:map() ~= ch:map() or near_named(me, ch:name()) == nil then
-                local denied = me:dialog(nil, '그 동료는 이곳에 없다.', { prev = false, next = true })
+                local denied = me:dialog(nil, text('SCRIPT_LIB_PROMOTION_DOOR_F42ED77E'), { prev = false, next = true })
                 if denied == DIALOG_RESULT.QUIT then
                     return
                 end
             elseif ch:script('scripts/warp/promotion.lua', 'on_confirm', me:name()) ~= true then
-                local denied = me:dialog(nil, '동료가 따라오지 않는다.', { prev = false, next = true })
+                local denied = me:dialog(nil, text('SCRIPT_LIB_PROMOTION_DOOR_BE964DB4'), { prev = false, next = true })
                 if denied == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -130,7 +131,8 @@ function M.boss_door(me, spec)
                 party[#party + 1] = ch
             end
 
-            local more, more_button = me:list(me, '또다른 동료가 있느냐?', { '네. 있습니다.', '아니오. 없습니다.' })
+            local more, more_button = me:list(me, text('SCRIPT_LIB_PROMOTION_DOOR_77593079'),
+                { text('SCRIPT_LIB_PROMOTION_DOOR_9F3E7E66'), text('SCRIPT_LIB_PROMOTION_DOOR_BFE53344') })
             if more_button == DIALOG_RESULT.QUIT or more == nil then
                 return
             end
@@ -142,7 +144,7 @@ function M.boss_door(me, spec)
 
     for _, ch in ipairs(party) do
         if me:map() ~= ch:map() or near_named(me, ch:name()) == nil then
-            me:dialog(nil, '근처에 없는 동료가 있다.', { prev = false, next = false })
+            me:dialog(nil, text('SCRIPT_LIB_PROMOTION_DOOR_04A23786'), { prev = false, next = false })
             return
         end
     end
@@ -156,12 +158,12 @@ end
 
 function M.oak_skip(me, npc, map_id, x, y)
     if not me:has_items('참나무조각', 1) then
-        me:dialog(npc, '참나무조각을 가지고 오면 보스방으로 들여보내 주겠다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_PROMOTION_DOOR_E60EDDFD'), { prev = false, next = false })
         return
     end
-    local selected, button = me:list(npc, '참나무조각을 바치면 보스방으로 들여보내 주겠다. 시야 안의 동료도 함께 들여보낸다.', {
-        '바치겠습니다.',
-        '나중에 오겠습니다.',
+    local selected, button = me:list(npc, text('SCRIPT_LIB_PROMOTION_DOOR_7B629EDB'), {
+        text('SCRIPT_LIB_PROMOTION_DOOR_3C3C14DA'),
+        text('SCRIPT_LIB_PROMOTION_DOOR_32FD1751'),
     })
     if button == DIALOG_RESULT.QUIT or selected ~= 1 then
         return

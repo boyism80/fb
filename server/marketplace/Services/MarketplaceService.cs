@@ -29,15 +29,18 @@ public class MarketplaceService
     private readonly MarketplaceParcelBackgroundService _parcelSender;
     private readonly Marketplace.Service.DbContext _dbContext;
     private readonly LogService _logService;
+    private readonly string _locale;
 
     public MarketplaceService(
         MarketplaceParcelBackgroundService parcelSender,
         Marketplace.Service.DbContext dbContext,
-        LogService logService)
+        LogService logService,
+        IConfiguration configuration)
     {
         _parcelSender = parcelSender;
         _dbContext = dbContext;
         _logService = logService;
+        _locale = configuration["Locale"] ?? "ko";
     }
 
     public async Task ListItemAsync(
@@ -341,8 +344,8 @@ public class MarketplaceService
             ExternalRef = $"marketplace:cancel:{lockedListing.Id}",
             World = world,
             User = lockedListing.SellerId,
-            Title = Fb.Model.ConstValue.String.MessageMarketplaceListingCancelledTitle,
-            Message = Fb.Model.ConstValue.String.MessageMarketplaceListingCancelledMessage,
+            Title = "MESSAGE_MARKETPLACE_LISTING_CANCELLED_TITLE".ToText(_locale),
+            Message = "MESSAGE_MARKETPLACE_LISTING_CANCELLED_MESSAGE".ToText(_locale),
             Attachments =
             [
                 new Fb.Model.Dsl.Item
@@ -419,9 +422,9 @@ public class MarketplaceService
                 var parcel = ListingReturnParcel.WithFeeRefund(
                     listing,
                     $"marketplace:clear:{listing.Id}",
-                    Fb.Model.ConstValue.String.MessageMarketplaceListingClearedTitle,
-                    Fb.Model.ConstValue.String.MessageMarketplaceListingClearedMessage,
-                    Fb.Model.ConstValue.String.MessageMarketplaceListingClearedMessageWithFee);
+                    "MESSAGE_MARKETPLACE_LISTING_CLEARED_TITLE".ToText(_locale),
+                    "MESSAGE_MARKETPLACE_LISTING_CLEARED_MESSAGE".ToText(_locale),
+                    "MESSAGE_MARKETPLACE_LISTING_CLEARED_MESSAGE_WITH_FEE".ToText(_locale));
                 await _dbContext.MarketplaceParcel.CreateAsync(parcel, transaction);
             }
 
@@ -597,8 +600,8 @@ public class MarketplaceService
                 ExternalRef = $"marketplace:sale:{purchaseId}",
                 World = listing.World,
                 User = listing.SellerId,
-                Title = Fb.Model.ConstValue.String.MessageMarketplaceSaleTitle,
-                Message = string.Format(Fb.Model.ConstValue.String.MessageMarketplaceSaleMessage.ToCSharpFormat(), itemName, actualPurchaseCount, actualPrice),
+                Title = "MESSAGE_MARKETPLACE_SALE_TITLE".ToText(_locale),
+                Message = string.Format("MESSAGE_MARKETPLACE_SALE_MESSAGE".ToText(_locale).ToCSharpFormat(), itemName, actualPurchaseCount, actualPrice),
                 Attachments = [new Fb.Model.Dsl.Money { Value = actualPrice }.ToDSL()]
             };
             await _dbContext.MarketplaceParcel.CreateAsync(saleParcel, transaction);
@@ -625,13 +628,13 @@ public class MarketplaceService
             string buyerMessage;
             if (refundAmount > 0)
             {
-                buyerTitle = Fb.Model.ConstValue.String.MessageMarketplacePurchaseRefundTitle;
-                buyerMessage = string.Format(Fb.Model.ConstValue.String.MessageMarketplacePurchaseRefundMessage.ToCSharpFormat(), itemName, actualPurchaseCount, actualPrice, refundAmount);
+                buyerTitle = "MESSAGE_MARKETPLACE_PURCHASE_REFUND_TITLE".ToText(_locale);
+                buyerMessage = string.Format("MESSAGE_MARKETPLACE_PURCHASE_REFUND_MESSAGE".ToText(_locale).ToCSharpFormat(), itemName, actualPurchaseCount, actualPrice, refundAmount);
             }
             else
             {
-                buyerTitle = Fb.Model.ConstValue.String.MessageMarketplacePurchaseTitle;
-                buyerMessage = string.Format(Fb.Model.ConstValue.String.MessageMarketplacePurchaseMessage.ToCSharpFormat(), itemName, actualPurchaseCount, actualPrice);
+                buyerTitle = "MESSAGE_MARKETPLACE_PURCHASE_TITLE".ToText(_locale);
+                buyerMessage = string.Format("MESSAGE_MARKETPLACE_PURCHASE_MESSAGE".ToText(_locale).ToCSharpFormat(), itemName, actualPurchaseCount, actualPrice);
             }
 
             var buyParcel = new MarketplaceParcel

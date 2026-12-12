@@ -10,11 +10,11 @@ return {
         local effect = 44
 
         if not you:is(OBJECT_TYPE.MOB) then
-            return me:message('걸리지 않습니다.')
+            return spell.message_no_effect(me)
         end
 
         if you:maxhp() > damage then
-            return me:message('걸리지 않습니다.')
+            return spell.message_no_effect(me)
         end
 
         local before = you:hp()

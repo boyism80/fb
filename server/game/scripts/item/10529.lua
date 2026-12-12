@@ -6,20 +6,20 @@ return {
     on_activated = function(me, item)
         local m = me:marriage()
         if not m.married then
-            return me:message('결혼하지 않아 사용할 수 없습니다.')
+            return me:message(text('SCRIPT_ITEM_10529_7F635436'))
         end
 
         local spouse = id2ch(m.spouse_id, me)
         if spouse == nil then
-            return me:message(string.format('%s님은 현재 접속 중이 아닙니다.', m.spouse_name))
+            return me:message(text('SCRIPT_ITEM_10529_1B9244A5', m.spouse_name))
         end
 
         local map = spouse:map()
         if map == nil then
-            return me:message('이동할 수 없는 공간입니다.')
+            return me:message(text('SCRIPT_ITEM_10529_5BD208AB'))
         end
         if not spell.teleportable(me, me, map) then
-            return me:message('그곳으로는 이동할 수 없습니다.')
+            return me:message(text('SCRIPT_ITEM_10529_C04C0BEB'))
         end
 
         local x, y = spouse:position()

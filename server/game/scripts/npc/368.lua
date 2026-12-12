@@ -20,14 +20,14 @@ return {
         end
 
         ::NPC_368_0000::
-        local button = me:dialog(npc, "자, 그럼 이 책의 마법을 시전하겠네. 신선의책에 담긴 힘을 봉인을 풀어 다시 원위치로 돌아가게 하는 것일세.",
+        local button = me:dialog(npc, text('SCRIPT_NPC_368_C8E3474F'),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
         ::NPC_368_0001::
-        button = me:dialog(npc, "'현명한 옛 선인들의 지혜가 담겨 있는 신선의책이여, 신선의 이름으로 명하노니 도삭산의 모든 질서를 바로잡고 원래의 모습을 되찾도록 하여라!'",
+        button = me:dialog(npc, text('SCRIPT_NPC_368_7630F84C'),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -47,7 +47,7 @@ return {
             goto NPC_368_0001
         end
 
-        button = me:dialog(npc, "그럼 다음에 기회가 되면 또 보세..", { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_368_DBB4327A'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -56,20 +56,20 @@ return {
             { ['item'] = { ["도삭산의서"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, "신선의책이 없지 않은가.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_368_DF76D7F4'), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, "소지품이 가득 차서 줄 수 없네.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_368_8D36395C'), { prev = false, next = false })
             return
         end
 
-        local map = name2map("도삭산900층주막")
+        local map = id2map(1034)
         if map then
             me:map(map, { 14, 14 })
         end
 
-        me:push_achievement(47, "도삭산 900층 퀘스트 완료", 6, 25)
+        me:push_achievement(47, text('SCRIPT_NPC_368_4CB7D205'), 6, 25)
         q:complete()
     end
 }

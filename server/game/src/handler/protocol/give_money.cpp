@@ -55,7 +55,7 @@ async::task<bool> give_money<V>::handle(fb::socket<character>& session, game_req
                 throw std::runtime_error(_TEXT(MESSAGE_MONEY_TARGET_CANNOT_RECEIVE));
 
             std::ignore = you->money_add(money);
-            you->message(std::format(_TEXT(MESSAGE_MONEY_GIVE), me->name(), money));
+            you->message(_TEXT(MESSAGE_MONEY_GIVE, me->name(), money));
         }
 
         break;

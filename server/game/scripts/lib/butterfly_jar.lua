@@ -3,7 +3,7 @@ local enum = require('lib.enum')
 
 local JAR_NAMES = {}
 for i = 0, 10 do
-    JAR_NAMES[i] = string.format("채집통 [%d 마리]", i)
+    JAR_NAMES[i] = text('SCRIPT_LIB_BUTTERFLY_JAR_2303E4B9', i)
 end
 
 local MAP_DALMAJI = 10946
@@ -26,7 +26,7 @@ function M.upgrade(me)
         return false
     end
     if count >= 10 then
-        me:message("채집통이 꽉 찼습니다.")
+        me:message(text('SCRIPT_LIB_BUTTERFLY_JAR_04DE4682'))
         return false
     end
 
@@ -57,7 +57,7 @@ function M.try_catch(attacker, mob)
     if attacker:role() < ROLE.ADMIN then
         math.randomseed(seed())
         if math.random(1, 5) > 1 then
-            attacker:message("나비가 날아갔다!")
+            attacker:message(text('SCRIPT_LIB_BUTTERFLY_JAR_43F8EB82'))
             return false
         end
     end
@@ -78,7 +78,7 @@ function M.shake(me, item)
     end
 
     local model = item ~= nil and item:model() or me
-    local btn = me:dialog(model, "앗... 채집통을 흔들었더니 나비가 모두 날아가 버렸다.", { prev = false, next = true })
+    local btn = me:dialog(model, text('SCRIPT_LIB_BUTTERFLY_JAR_8E25CCD3'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end

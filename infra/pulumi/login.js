@@ -18,6 +18,7 @@ module.exports = function () {
                     name: `login-${worldName}`,
                     world: worldConf.id,
                     transfer_secret: conf.transfer_secret,
+                    locale: conf.locale ?? "ko",
                     ip: conf.host,
                     port: worldConf.login.port,
                     thread: {

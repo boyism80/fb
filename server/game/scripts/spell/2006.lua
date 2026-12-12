@@ -8,8 +8,8 @@ local spell = require('lib.spell')
 return {
     on_cast = function(me, sp, name)
         local mobs = {
-            ['여우'] = name2mob('여우'):look(),
-            ['늑대'] = name2mob('늑대'):look(),
+            ['여우'] = id2mob(5):look(),
+            ['늑대'] = id2mob(178):look(),
         }
 
         local mp = 30

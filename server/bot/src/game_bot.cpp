@@ -246,12 +246,12 @@ void game_bot::count_down(std::string_view name, std::chrono::milliseconds left)
 
 void game_bot::hear(std::string_view text)
 {
-    if (text == "이미 걸려있습니다.")
+    if (text == _TEXT(MESSAGE_SPELL_ALREADY_APPLIED))
         this->_refused = std::chrono::steady_clock::now();
 
     for (auto& [slot, spell] : this->_spells)
     {
-        if (text == fb::name_with(spell.name) + " 외웠습니다.")
+        if (text == _TEXT(MESSAGE_SPELL_CAST, spell.name))
             this->_casts.insert_or_assign(spell.name, std::chrono::steady_clock::now());
     }
 }
@@ -1856,7 +1856,7 @@ async::task<bool> game_bot::invite_group(std::shared_ptr<game_bot> target, std::
         },
         timeout);
 
-    co_return resp.text == std::format(_TEXT(MESSAGE_GROUP_JOINED), target->name());
+    co_return resp.text == _TEXT(MESSAGE_GROUP_JOINED, target->name());
 }
 
 async::task<bool> game_bot::leave_group(std::chrono::milliseconds timeout)
@@ -1882,7 +1882,7 @@ async::task<bool> game_bot::kick_group(std::shared_ptr<game_bot> target, std::ch
             if (resp.type != MESSAGE_TYPE::STATE)
                 return false;
 
-            return resp.text == std::format(_TEXT(MESSAGE_GROUP_MEMBER_KICKED), target->name());
+            return resp.text == _TEXT(MESSAGE_GROUP_MEMBER_KICKED, target->name());
         },
         timeout);
 

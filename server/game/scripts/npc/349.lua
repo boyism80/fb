@@ -21,15 +21,15 @@ local function do_exchange(me, npc, need_count, reward_name)
         { ['item'] = { [reward_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, "교환권이 부족하시네요.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_345_754B39CA'), { prev = false, next = false })
         return false
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, "소지품이 가득 차서 " .. name_with(reward_name, '을', '를') .. " 드리지 못합니다. 자리 좀 비우고 다시 오세요.",
+        me:dialog(npc, text('SCRIPT_NPC_348_93A0DC7E', reward_name),
             { prev = false, next = false })
         return false
     end
-    me:dialog(npc, "여기 있습니다..", { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_345_802D3D56'), { prev = false, next = false })
     return true
 end
 
@@ -39,7 +39,7 @@ return {
         for i = 1, #REWARDS do
             labels[i] = REWARDS[i].label
         end
-        local sel, btn = me:list(npc, "교환권으로 무엇을 구입하시겠습니까?", labels, { prev = false })
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_345_20BB034F'), labels, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

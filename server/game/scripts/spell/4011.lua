@@ -19,14 +19,14 @@ return {
         end
 
         if me:mp() < mp then
-            me:message('마력이 부족합니다.')
+            spell.message_mp_lack(me)
             return false
         end
         me:mp_down(mp)
 
         local success = math.random() < 0.3
         if not debug() and not success then
-            return me:message('실패')
+            return me:message(text('SCRIPT_NPC_361_732FE33A'))
         end
 
         if spell.buff_cast(me, me, sp, { mp = 0, sound = sound, effect = effect }) then

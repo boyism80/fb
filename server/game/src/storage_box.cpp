@@ -181,7 +181,7 @@ void storage_box::add(const std::vector<entry>& entries)
         this->_owner.server.log.write("storage_box_entry_add", log_data);
 
         if (!e.title.empty())
-            this->_owner.message(std::format(_TEXT(MESSAGE_STORAGE_BOX_REWARD_ADDED), e.title), MESSAGE_TYPE::STATE);
+            this->_owner.message(_TEXT(MESSAGE_STORAGE_BOX_REWARD_ADDED, e.title), MESSAGE_TYPE::STATE);
         else
             this->_owner.message(_TEXT(MESSAGE_STORAGE_BOX_REWARD_ADDED_NO_TITLE), MESSAGE_TYPE::STATE);
     }

@@ -125,7 +125,7 @@ async::task<void> clan::container::join_member(character& inviter, std::string_v
     auto   world = inviter.world();
     auto&& resp  = co_await this->_server.http.post("internal", "/clan/join", internal_reqs::JoinClan{world, fb::config<uint32_t>("id"), inviter.id, target_name_str});
     if (resp.error == static_cast<uint32_t>(ERROR_CODE::OFFLINE))
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_USER_NOT_LOGIN), target_name_str));
+        throw std::runtime_error(_TEXT(MESSAGE_USER_NOT_LOGIN, target_name_str));
 
     co_await this->on_updated(resp);
 }

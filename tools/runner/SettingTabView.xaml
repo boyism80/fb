@@ -60,6 +60,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="120" />
@@ -91,6 +92,19 @@
                                         Margin="8,4,0,4"
                                         VerticalAlignment="Center"
                                         Command="{Binding FindWorkingDirectory}" />
+                                <TextBlock Text="Locale"
+                                           Style="{StaticResource SettingLabel}"
+                                           Grid.Row="2"
+                                           Grid.Column="0" />
+                                <ComboBox SelectedItem="{Binding Locale, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                          Width="72"
+                                          HorizontalAlignment="Left"
+                                          Grid.Row="2"
+                                          Grid.Column="1"
+                                          Margin="0,4">
+                                    <sys:String>ko</sys:String>
+                                    <sys:String>en</sys:String>
+                                </ComboBox>
                             </Grid>
                         </StackPanel>
                     </Border>

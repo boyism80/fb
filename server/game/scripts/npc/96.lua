@@ -39,19 +39,19 @@ return {
             if done and not done:completed() and done:step() >= 7 then
                 done:complete()
             end
-            me:dialog(npc_obj, '당신은 더 이상 제가 수련을 도와드리지 않아도 될 만큼 성장하셨군요.', { prev = false, next = false })
+            me:dialog(npc_obj, text('SCRIPT_LIB_NPC_C4985E49'), { prev = false, next = false })
             return
         end
 
         local q = me:quest(quest.QUEST_MUTA)
         if q and (q:completed() or q:step() >= 7) then
             if me:promotion() < 3 then
-                me:dialog(npc_obj, '3차 승급을 한 뒤에 다시 오세요.', { prev = false, next = false })
+                me:dialog(npc_obj, text('SCRIPT_LIB_NPC_32FE413A'), { prev = false, next = false })
                 return
             end
             local waived = q:completed() and not me:has_items('반고의심장', 1)
             if not waived and not me:has_items('반고의심장', 1) then
-                me:dialog(npc_obj, '반고의심장이 없습니다.', { prev = false, next = false })
+                me:dialog(npc_obj, text('SCRIPT_LIB_NPC_78D5029D'), { prev = false, next = false })
                 return
             end
             npc.promotion_4th(me, npc_obj, not waived, q)
@@ -65,7 +65,7 @@ return {
         end
         local started = me:start_quest(quest.QUEST_MUTA)
         if started == nil then
-            me:dialog(npc_obj, '퀘스트를 시작할 수 없습니다.', { prev = false, next = false })
+            me:dialog(npc_obj, text('SCRIPT_LIB_COMMAND_DA988D5F'), { prev = false, next = false })
             return
         end
         me:dialog(npc_obj,

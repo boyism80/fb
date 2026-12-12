@@ -198,7 +198,7 @@ bool items::wear_down(EQUIPMENT_PARTS parts, uint32_t value)
         return false;
 
     this->equipment_off(parts);
-    owner->message(std::format(_TEXT(MESSAGE_EQUIPMENT_BROKEN), equipment->name()));
+    owner->message(_TEXT(MESSAGE_EQUIPMENT_BROKEN, equipment->name()));
     return true;
 }
 
@@ -307,7 +307,7 @@ async::task<std::vector<uint8_t>> items::add(const std::vector<std::shared_ptr<i
                     auto free_space = this->free_space(model);
                     if (free_space == 0)
                     {
-                        owner->message(_TEXT(MESSAGE_ITEM_CANNOT_PICKUP_ANYMORE));
+                        owner->message(_TEXT(MESSAGE_ITEM_FULL));
                         if (stop_if_remained)
                             break;
 
@@ -320,7 +320,7 @@ async::task<std::vector<uint8_t>> items::add(const std::vector<std::shared_ptr<i
                         std::ignore = this->add(part, index);
                         updates.insert({index, part});
                         indices.push_back(index);
-                        owner->message(_TEXT(MESSAGE_ITEM_CANNOT_PICKUP_ANYMORE));
+                        owner->message(_TEXT(MESSAGE_ITEM_FULL));
                         if (stop_if_remained)
                             break;
 
@@ -1244,7 +1244,7 @@ async::task<void> items::drop_on_death()
             if (equipment->durability_down(wear(equipment->model())))
             {
                 this->remove(i, 1, ITEM_DELETE_TYPE::DESTROY);
-                owner->message(std::format(_TEXT(MESSAGE_EQUIPMENT_BROKEN), equipment->name()));
+                owner->message(_TEXT(MESSAGE_EQUIPMENT_BROKEN, equipment->name()));
                 continue;
             }
         }

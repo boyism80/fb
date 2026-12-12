@@ -1,4 +1,5 @@
 #include <fb/game/protocol/item/update.h>
+#include <macro.h>
 
 #include <cstdint>
 #include <format>
@@ -31,7 +32,7 @@ item_update<V> item_update<V>::from_inventory(const fb::game::character& me, uin
     auto count = static_cast<uint32_t>(item != nullptr ? item->count() - item->trade_count() : 0) + static_cast<uint32_t>(held != nullptr ? held->count() : 0);
     auto name  = shown->inven_name();
     if (item != nullptr && held != nullptr && count > 1)
-        name = std::format("{} {}개", shown->model().name, count);
+        name = _TEXT(MESSAGE_ITEM_NAME_COUNT, shown->model().name, count);
 
     return item_update<V>(index, shown->look(), shown->color(), name, count, true);
 }
@@ -85,7 +86,7 @@ item_update<CLIENT_VERSION::v651> item_update<CLIENT_VERSION::v651>::from_invent
     auto count = static_cast<uint32_t>(item != nullptr ? item->count() - item->trade_count() : 0) + static_cast<uint32_t>(held != nullptr ? held->count() : 0);
     auto name  = shown->inven_name();
     if (item != nullptr && held != nullptr && count > 1)
-        name = std::format("{} {}개", shown->model().name, count);
+        name = _TEXT(MESSAGE_ITEM_NAME_COUNT, shown->model().name, count);
 
     return item_update<CLIENT_VERSION::v651>(index, shown->look(), shown->color(), name, count, true);
 }

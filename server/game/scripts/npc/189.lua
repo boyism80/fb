@@ -9,43 +9,43 @@ return {
         end
 
         if selected == 1 then
-            button = me:dialog(npc, '방송쿠폰은 나만이 팔고 있지. 호호홋...', { prev = false, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_189_81C79437'), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
 
-            selected, button = me:list(npc, '방송쿠폰의 가격은 100 전 이라네. 방송쿠폰을 살텐가?', { '예. 구입하고 싶습니다.', '아니오. 필요 없습니다.' })
+            selected, button = me:list(npc, text('SCRIPT_NPC_189_C4D96663'), { text('SCRIPT_NPC_189_0377E9E8'), text('SCRIPT_NPC_189_6B2B8F99') })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
 
             if selected == 1 then
                 if me:level() < 21 then
-                    me:dialog(npc, '21레벨 구매가 가능합니다.', { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_189_AAC49FA3'), { prev = false, next = false })
                     return
                 end
 
                 local code = me:exchange({ money = 100 }, { item = { ['방송쿠폰'] = 1 } })
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, '방송쿠폰의 가격은 100 전 이라네. 돈이 부족한 것 아닌가?', { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_189_90E25EC5'), { prev = false, next = false })
                     return
                 elseif code ~= enum.exchange_result.OK then
-                    me:dialog(npc, '소지품이 가득 차서 줄 수가 없네.', { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_117_5A605341'), { prev = false, next = false })
                     return
                 end
-                me:dialog(npc, '운이 좋군. 잘 쓰시게...', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_189_1ABA4A8C'), { prev = false, next = false })
             end
             return
         end
 
         if selected == 2 then
-            button = me:dialog(npc, '웨딩드레스를 수선하고 싶다고? 그렇다면 웨딩드레스1,2,3,4,5,6,7 과 말린지네 7개를 가져온다면 수선해주도록 하지.',
+            button = me:dialog(npc, text('SCRIPT_NPC_189_F84FF840'),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
 
-            selected, button = me:list(npc, '웨딩드레스를 수선하겠는가?', { '예', '아뇨' })
+            selected, button = me:list(npc, text('SCRIPT_NPC_189_DA70FBDE'), { text('MESSAGE_YES'), text('SCRIPT_NPC_189_8152FF36') })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -64,14 +64,14 @@ return {
             end
 
             if (count_by_name['말린지네'] or 0) < 7 then
-                me:dialog(npc, '재료가 부족한데? 재료를 다 가져와야 수선해줄 수 있어.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_189_880EACA9'), { prev = false, next = false })
                 return
             end
 
             local dress_names = { '웨딩드레스1', '웨딩드레스2', '웨딩드레스3', '웨딩드레스4', '웨딩드레스5', '웨딩드레스6', '웨딩드레스7' }
             for _, name in ipairs(dress_names) do
                 if (count_by_name[name] or 0) < 1 then
-                    me:dialog(npc, '재료가 부족한데? 재료를 다 가져와야 수선해줄 수 있어.', { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_189_880EACA9'), { prev = false, next = false })
                     return
                 end
             end
@@ -86,14 +86,14 @@ return {
                 { ['item'] = { [result_name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, '재료가 부족한데? 재료를 다 가져와야 수선해줄 수 있어.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_189_880EACA9'), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, '소지품이 가득 차서 줄 수가 없네.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_117_5A605341'), { prev = false, next = false })
                 return
             end
-            me:dialog(npc, '여기 수선해 줬으니 잘 입으시게.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_189_6DB55291'), { prev = false, next = false })
         end
     end
 }

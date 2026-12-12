@@ -24,8 +24,6 @@ std::string  CP949(std::string_view utf8, PLATFORM p = PLATFORM::LINUX);
 std::string  UTF8(std::string_view cp949, PLATFORM p = PLATFORM::LINUX);
 std::wstring W(std::string_view m);
 std::string  M(const std::wstring& w);
-std::string  name_with(std::string_view name);
-std::string  name_with(std::string_view name, const std::pair<std::string, std::string>& postfix);
 bool         assert_korean(std::string_view cp949, bool completed = true);
 size_t       text_length(std::string_view text);
 std::string  delirious(std::string_view message);

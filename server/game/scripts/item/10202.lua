@@ -12,7 +12,7 @@ return {
             return
         end
         ::ON_ACTIVATED_10202_002::
-        button = me:dialog(model, '이제 천하통일의 그날까지 얼마 남지 않았다. 하지만 어쩐지 불안한 것은 왜일까? 좋지 않은 예감이 든다...',
+        button = me:dialog(model, text('SCRIPT_ITEM_10202_B21E7CB6'),
             { prev = true, next = false })
         if button == DIALOG_RESULT.PREV then
             goto ON_ACTIVATED_10202_001

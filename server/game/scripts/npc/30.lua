@@ -3,7 +3,7 @@ local quest = require('lib.quest')
 
 return {
     on_click = function(me, npc)
-        quest.king_dialog(me, name2npc('고구려경비대장') or npc, {
+        quest.king_dialog(me, id2npc(67) or npc, {
             quest_id = quest.QUEST_KING_GOGURYEO,
             min_level = 56,
             nation = NATION.GOGURYEO,

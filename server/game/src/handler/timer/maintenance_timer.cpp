@@ -1,3 +1,4 @@
+#include <macro.h>
 #include <fb/game/handler/timer/maintenance_timer.h>
 
 #include <fb/config.h>
@@ -63,7 +64,7 @@ async::task<void> maintenance_timer::handle()
             }
             else if (home && ch->matchmaker.ticket_id().has_value() && state.cross->admits(ch->role(), false) == false)
             {
-                co_await ch->matchmaker.drop_ticket("교차 서버 점검으로 매치메이킹 대기가 취소되었습니다.");
+                co_await ch->matchmaker.drop_ticket(_TEXT(MESSAGE_MATCH_CANCEL_MAINTENANCE));
             }
         });
     }

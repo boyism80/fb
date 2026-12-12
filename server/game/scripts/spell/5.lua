@@ -1,3 +1,4 @@
+local spell = require('lib.spell')
 -- spell: 귀환
 -- Return spell: warp to random tavern by nation
 local server = require('lib.server')
@@ -11,7 +12,7 @@ return {
         end
 
         if me:mp() < mp then
-            me:message('마력이 부족합니다.')
+            spell.message_mp_lack(me)
             return false
         end
         me:mp_down(mp)

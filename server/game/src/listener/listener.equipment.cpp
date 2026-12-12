@@ -62,7 +62,7 @@ void listener_impl::on_equipment_on(character& me, item& item, EQUIPMENT_PARTS p
 {
     this->send_equipment_on(me, item, parts);
     me.sound(SOUND::EQUIPMENT_ON);
-    me.message(std::format(_TEXT(MESSAGE_EQUIPMENT_STAT_ARMOR), me.stat.defense(), me.stat.regenerative()), MESSAGE_TYPE::STATE);
+    me.message(_TEXT(MESSAGE_EQUIPMENT_STAT_ARMOR, me.stat.defense(), me.stat.regenerative()), MESSAGE_TYPE::STATE);
     me.update(UPDATE_STATE_LEVEL::BASED | UPDATE_STATE_LEVEL::HP_MP);
 }
 
@@ -75,7 +75,7 @@ void listener_impl::on_equipment_sync(character& me)
     }
 
     me.sound(SOUND::EQUIPMENT_ON);
-    me.message(std::format(_TEXT(MESSAGE_EQUIPMENT_STAT_ARMOR), me.stat.defense(), me.stat.regenerative()), MESSAGE_TYPE::STATE);
+    me.message(_TEXT(MESSAGE_EQUIPMENT_STAT_ARMOR, me.stat.defense(), me.stat.regenerative()), MESSAGE_TYPE::STATE);
     me.update(UPDATE_STATE_LEVEL::BASED | UPDATE_STATE_LEVEL::HP_MP);
 }
 
@@ -104,10 +104,10 @@ void listener_impl::on_durability_down(character& me, fb::game::equipment& equip
 
     if (after == 0)
     {
-        me.message(std::format(_TEXT(MESSAGE_EQUIPMENT_DURABILITY_EXHAUSTED), equipment.name()));
+        me.message(_TEXT(MESSAGE_EQUIPMENT_DURABILITY_EXHAUSTED, equipment.name()));
     }
     else if (percent_after % 5 == 0 || percent_after < 5 || percent_before - percent_after >= 5)
     {
-        me.message(std::format(_TEXT(MESSAGE_EQUIPMENT_DURABILITY_REMAINING), equipment.name(), percent_after));
+        me.message(_TEXT(MESSAGE_EQUIPMENT_DURABILITY_REMAINING, equipment.name(), percent_after));
     }
 }

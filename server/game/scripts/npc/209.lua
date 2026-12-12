@@ -15,7 +15,7 @@ local HOLYTREE_ITEMS = {
 return {
     on_click = function(me, npc)
         if me:level() < 99 then
-            me:dialog(npc, '99레벨 이상만 이용이 가능합니다.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_209_E16FE09A'), { prev = false, next = false })
             return
         end
 
@@ -36,7 +36,7 @@ return {
                 return
             end
             ::NPC_209_0001::
-            local btn = me:dialog(npc, '최근 몇 년간 흉년이 계속되고 있어 마을을 위한 제를 지내기 위해 신성한 나무 가지를 구하고 있습니다.',
+            local btn = me:dialog(npc, text('SCRIPT_NPC_209_DFBE9C49'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -51,7 +51,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel = me:list(npc, '저에게 신성한 기운이 깃든 나무를 가져다 주실 수 있을까요?', { '네. 구해보도록 할께요.', '아니요. 제가 좀 바빠서.' },
+            local sel = me:list(npc, text('SCRIPT_NPC_209_AC26087B'), { text('SCRIPT_NPC_209_69E6C7F9'), text('SCRIPT_NPC_209_FDC56B22') },
                 { prev = false })
             if sel == nil then
                 return
@@ -61,7 +61,7 @@ return {
             end
             if sel == 1 then
                 q:step(1)
-                me:dialog(npc, '신성한 나무들은 북방대초원 21~30층을 돌아다니다 보면 구할 수 있을겁니다.\n\n그럼 부탁드리겠습니다.',
+                me:dialog(npc, text('SCRIPT_NPC_209_A5F1D135'),
                     { prev = false, next = false })
             end
             return
@@ -71,14 +71,14 @@ return {
             ::NPC_209_0020::
             local options = {}
             for i, t in ipairs(HOLYTREE_ITEMS) do
-                options[i] = name_with(t.name, '을', '를') .. ' 가지고 왔습니다.'
+                options[i] = text('SCRIPT_NPC_209_8AA4FD58', t.name)
             end
-            local list2 = me:list(npc, '이렇게 열심히 제를 올리는데 언제쯤 흉년이 멈추려나..', options, { prev = false })
+            local list2 = me:list(npc, text('SCRIPT_NPC_209_D067E57E'), options, { prev = false })
             if list2 == nil or list2 < 1 or list2 > #HOLYTREE_ITEMS then
                 return
             end
             local item = HOLYTREE_ITEMS[list2]
-            local confirm = me:list(npc, '풍년을 위한 제를 올릴 수 있도록 저에게 ' .. name_with(item.name, '을', '를') .. ' 주시겠습니까?',
+            local confirm = me:list(npc, text('SCRIPT_NPC_209_7D3EAF7A', item.name),
                 { '네. 드릴께요.', '아니요. 제가 쓸데가 있어서요.' }, { prev = false })
             if confirm == nil then
                 return
@@ -87,7 +87,7 @@ return {
                 return
             end
             if me:group() ~= nil then
-                me:dialog(npc, '그룹을 하신 상태로는 보상을 받을 수 없습니다.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_209_123DBD1F'), { prev = false, next = false })
                 return
             end
 
@@ -95,7 +95,7 @@ return {
                 { ['exp'] = item.exp }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, name_with(item.name, '이', '가') .. ' 없는데요?', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_209_C0B8F0B6', item.name), { prev = false, next = false })
                 return
             end
 
@@ -103,8 +103,8 @@ return {
             q:progress(q:progress() + 1)
             q:step(0)
             local count = q:progress()
-            me:push_achievement(ACHIEVEMENT_HOLYTREE, '신성한나무를 ' .. count .. '회 가져다 주었다.', 7, count)
-            me:dialog(npc, '감사합니다.\n\n하루 빨리 풍년이 찾아 올 수 있도록 몸과 마음을 다해 제를 올려야겠습니다.\n\n계속해서 잘 부탁드립니다.',
+            me:push_achievement(ACHIEVEMENT_HOLYTREE, text('SCRIPT_NPC_209_C9926331', count), 7, count)
+            me:dialog(npc, text('SCRIPT_NPC_209_7CD94066'),
                 { prev = false, next = false })
         end
     end

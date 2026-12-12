@@ -7,19 +7,19 @@ return {
         local btn
 
         ::NPC_177_0001::
-        btn = me:dialog(npc, '문신이 들어간 장신구와 재료를 가지고 오면 강력한 힘을 가진 주술을 장신구에 걸어주겠네.\n\n재료는 향료, 기름, 문신이 들어간 장신구일세.',
+        btn = me:dialog(npc, text('SCRIPT_NPC_177_A135519C'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_177_0002::
-        local sel, button = me:list(npc, '어떤 장신구에 주술을 걸고 싶은가?', {
-            '문신장갑에 주술을 걸어주십시오.',
-            '문신팔찌에 주술을 걸어주십시오.',
-            '문신반지에 주술을 걸어주십시오.',
-            '문신선류에 주술을 걸어주십시오.',
-            '문신방패에 주술을 걸어주십시오.',
-            '문신투구에 주술을 걸어주십시오.',
+        local sel, button = me:list(npc, text('SCRIPT_NPC_177_69DA5EE8'), {
+            text('SCRIPT_NPC_177_AF6F346D'),
+            text('SCRIPT_NPC_177_2D8730F3'),
+            text('SCRIPT_NPC_177_98E3807E'),
+            text('SCRIPT_NPC_177_A174C0B9'),
+            text('SCRIPT_NPC_177_100D0C1A'),
+            text('SCRIPT_NPC_177_BB3D34C6'),
         }, { prev = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -36,7 +36,7 @@ return {
         local item_result = '주술' .. suffix
 
         ::NPC_177_0003::
-        btn = me:dialog(npc, '조상신이시여. 조상의 넋을 기리는 문신을 새긴 이 물건에 당신의 힘을 실어주소서...', { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_177_2F4C45B7'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -46,15 +46,15 @@ return {
             { ['item'] = { [item_result] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, '재료가 부족한 것 같은데?', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_177_5EDE9852'), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, '소지품이 가득 차서 ' .. name_with(item_result, '을', '를') .. ' 줄 수 없네.',
+            me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', item_result),
                 { prev = false, next = false })
             return
         end
-        me:dialog(npc, item_tainted .. '에 주술을 거는 데 성공했네... 부디 뜻깊은 일에 사용하게나. 과거 이 섬을 폭염왕의 마수에서 잠시나마 구해 줬던 영웅처럼 말일세...',
+        me:dialog(npc, text('SCRIPT_NPC_177_B1456455', item_tainted),
             { prev = false, next = false })
     end
 }

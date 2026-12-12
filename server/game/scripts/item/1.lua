@@ -5,19 +5,19 @@ local enum = require('lib.enum')
 return {
     on_activated = function(me, item)
         ::NAK_1::
-        local btn = me:dialog(item, '벌써 두루마리 사용법을 익히셨군요!! 잘 하셨어요!! 그럼 제가 주막으로 보내드릴께요...', { prev = false, next = true })
+        local btn = me:dialog(item, text('SCRIPT_ITEM_1_229096C5'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NAK_2::
-        btn = me:dialog(item, '주막에서 두루마리를 다시 열어보세요... 꼭이요!!', { prev = true, next = true })
+        btn = me:dialog(item, text('SCRIPT_ITEM_1_FECC5E46'), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         if btn == DIALOG_RESULT.PREV then
             goto NAK_1
         end
-        btn = me:dialog(item, '그럼... 뿅~', { prev = true, next = true })
+        btn = me:dialog(item, text('SCRIPT_ITEM_1_3BA61C63'), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -47,7 +47,7 @@ return {
             { ['item'] = { ['낙랑의두루마리2'] = 1, ['노란비서'] = 1, ['도톨'] = 2 } }
         )
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:message('소지품이 가득 찼습니다.')
+            me:message(text('SCRIPT_ITEM_1_3CB4E680'))
         end
         return code == enum.exchange_result.OK
     end,

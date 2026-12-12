@@ -21,7 +21,7 @@ local function handle_hit(me, you)
 
     if you:has_items(WINE, 1) then
         you:rmitem(WINE, 1, ITEM_DELETE_TYPE.REMOVED)
-        you:dialog(me, '흐흐흐.. 맛있는 국화주로군...', { prev = false, next = false, immediate = true })
+        you:dialog(me, text('SCRIPT_MOB_60024_929356CD'), { prev = false, next = false, immediate = true })
     else
         local map = me:map()
         if map ~= nil then

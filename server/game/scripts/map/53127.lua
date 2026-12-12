@@ -14,7 +14,7 @@ return {
     -- end,
 
     on_secret_passage = function(me)
-        local dest = name2map("장안성")
+        local dest = id2map(862)
         if dest == nil then
             return
         end

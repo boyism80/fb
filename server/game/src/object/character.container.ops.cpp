@@ -78,13 +78,13 @@ void character::container::assert_whisper(uint32_t error, std::string_view to)
         return;
 
     case ERROR_CODE::OFFLINE:
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_USER_NOT_LOGIN), to));
+        throw std::runtime_error(_TEXT(MESSAGE_USER_NOT_LOGIN, to));
 
     case ERROR_CODE::DISABLED_WHISPER_TARGET:
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_WHISPER_DISABLED_TARGET), to));
+        throw std::runtime_error(_TEXT(MESSAGE_WHISPER_DISABLED_TARGET, to));
 
     default:
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), error));
+        throw std::runtime_error(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, error));
     }
 }
 
@@ -94,12 +94,12 @@ std::string character::container::build_ban_message(std::string_view reason, con
     if (!reason.empty())
     {
         ban_message += '\n';
-        ban_message += std::format(_TEXT(MESSAGE_ACCOUNT_BAN_REASON), reason);
+        ban_message += _TEXT(MESSAGE_ACCOUNT_BAN_REASON, reason);
     }
 
     ban_message += '\n';
     if (expire_date.has_value())
-        ban_message += std::format(_TEXT(MESSAGE_ACCOUNT_BAN_EXPIRE_DATE), fb::model::datetime(expire_date.value()).to_local().to_string());
+        ban_message += _TEXT(MESSAGE_ACCOUNT_BAN_EXPIRE_DATE, fb::model::datetime(expire_date.value()).to_local().to_string());
     else
         ban_message += _TEXT(MESSAGE_ACCOUNT_BAN_PERMANENT);
 

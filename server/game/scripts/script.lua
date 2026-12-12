@@ -3,7 +3,7 @@ local npc = require('lib.npc')
 return {
     group_lock = function(me, group)
         if group == nil then
-            me:chat('그룹이 없어용')
+            me:chat(text('SCRIPT_SCRIPT_CA65B86C'))
             return false
         end
 
@@ -222,10 +222,10 @@ return {
 
         if not pause('0x2F buy: Select 목검 row or QUIT. (v651 NEW=merchant, OLD=name list)') then return end
         do
-            local acorn = name2item('도토리')
-            local sword = name2item('목검')
+            local acorn = id2item(3014)
+            local sword = id2item(18)
             if acorn == nil or sword == nil then
-                me:chat('[dialog_test] buy skipped (missing 도토리/목검 model)')
+                me:chat(text('SCRIPT_SCRIPT_C6B37E66'))
             else
                 local BUY = {
                     { model = acorn, price = 100, count = 0 },
@@ -280,10 +280,10 @@ return {
     -- buy smoke test. v651 NEW → merchant columns; v651 OLD / 5.50 → name list.
     --   /스크립트
     func = function(me)
-        local acorn = name2item('도토리')
-        local sword = name2item('목검')
+        local acorn = id2item(3014)
+        local sword = id2item(18)
         if acorn == nil or sword == nil then
-            me:chat('[buy_test] skipped (missing 도토리/목검 model)')
+            me:chat(text('SCRIPT_SCRIPT_3AA5FA72'))
             return
         end
 
@@ -291,8 +291,7 @@ return {
             { model = acorn, price = 100, count = 0 },
             { model = sword, price = 500, count = 1, percent = 80 },
         }
-        local idx, count = me:buy(me, string.format('buy: pick 목검 (expect 2) ver=%s ui=%s',
-            tostring(me:client_version()), tostring(me:ui_mode())), BUY)
+        local idx, count = me:buy(me, text('SCRIPT_SCRIPT_2EE58E21', tostring(me:client_version()), tostring(me:ui_mode())), BUY)
         if type(idx) == 'number' and BUY[idx] ~= nil then
             local row = BUY[idx]
             me:chat(string.format('[buy_test] idx=%d %s price=%d count=%d percent=%s client_count=%s',

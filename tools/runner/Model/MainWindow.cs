@@ -119,6 +119,7 @@ namespace Runner.Model
         public byte MinPwLength { get; set; } = 4;
         public byte MaxPwLength { get; set; } = 16;
         public uint SaveInterval { get; set; } = 600;
+        public string Locale { get; set; } = "ko";
 
         public MainWindow(Window window)
         {
@@ -173,6 +174,11 @@ namespace Runner.Model
                 if (model.Discord.ChannelId == null)
                 {
                     model.Discord.ChannelId = string.Empty;
+                }
+
+                if (string.IsNullOrWhiteSpace(model.Locale))
+                {
+                    model.Locale = "ko";
                 }
 
                 if (model.Game != null)

@@ -449,7 +449,7 @@ return {
 
     verify_debuff_resist = function(me, step, oid, value)
         local mob = find_mob(me, oid)
-        local sp  = name2spell('마비')
+        local sp  = id2spell(3052)
         if mob == nil or sp == nil then
             return report(me, false, step, 'mob or spell not found')
         end
@@ -1406,7 +1406,7 @@ return {
     end,
 
     verify_caster_state = function(me, step)
-        local sp = name2spell('귀염추혼소')
+        local sp = id2spell(4021)
         if sp == nil then
             return report(me, false, step, 'no spell')
         end
@@ -1492,7 +1492,7 @@ return {
         if you == nil then
             return report(me, false, step, 'missing')
         end
-        local sp = name2spell('신령의기원')
+        local sp = id2spell(4038)
         if sp == nil then
             return report(me, false, step, 'no spell')
         end
@@ -1629,8 +1629,7 @@ return {
         end
         local paid = split == true and counts['가시철단도'] == 3 and over ~= true and counts['도토리'] == 0
         report(me, paid, step,
-            string.format('split=%s over=%s 가시철단도=%d 도토리=%d', tostring(split), tostring(over), counts['가시철단도'],
-                counts['도토리']))
+            text('SCRIPT_TEST_INTEGRATION_C5367B0D', tostring(split), tostring(over), counts['가시철단도'], counts['도토리']))
     end,
 
     madong_prepare = function(me, step)
@@ -1865,7 +1864,7 @@ return {
         local castle_lib = require('lib.castle')
         local clan = me:clan()
         local divine_beast = nil
-        for beast, _ in pairs(castle_lib.WEAPON_NAME_BY_DIVINE_BEAST) do
+        for beast, _ in pairs(castle_lib.WEAPON_ID_BY_DIVINE_BEAST) do
             local entity = castle(beast)
             if entity ~= nil and (clan == nil or entity:owner_clan() ~= clan:id()) then
                 divine_beast = beast
@@ -1875,7 +1874,7 @@ return {
         if divine_beast == nil then
             return report(me, false, step, 'no loaded castle the clan does not own')
         end
-        local name = castle_lib.WEAPON_NAME_BY_DIVINE_BEAST[divine_beast]
+        local name = id2item(castle_lib.WEAPON_ID_BY_DIVINE_BEAST[divine_beast]):name()
 
         local level = me:level()
         if level < 30 then
@@ -2203,13 +2202,13 @@ return {
     end,
 
     make_butterfly_jar = function(me, step, count)
-        local item = me:mkitem(string.format('채집통 [%d 마리]', tonumber(count)), 1)
+        local item = me:mkitem(text('SCRIPT_LIB_BUTTERFLY_JAR_2303E4B9', tonumber(count)), 1)
         report(me, item ~= nil, step)
     end,
 
     verify_butterfly_jar = function(me, step, count, expected)
         local actual = 0
-        for _, item in pairs(me:items(string.format('채집통 [%d 마리]', tonumber(count))) or {}) do
+        for _, item in pairs(me:items(text('SCRIPT_LIB_BUTTERFLY_JAR_2303E4B9', tonumber(count))) or {}) do
             actual = actual + item:count()
         end
         if actual == tonumber(expected) then

@@ -1,3 +1,4 @@
+#include <macro.h>
 #include <fb/game/handler/amqp/matchmaking_ready.h>
 
 #include <fb/config.h>
@@ -38,7 +39,7 @@ async::task<void> matchmaking_ready::handle(const fb::protocol::matchmaking::mq:
                     if (cross_maintenance.has_value() && cross_maintenance->admits(ch.role(), false) == false)
                     {
                         ch.timer(0, fb::model::enum_value::TIMER_TYPE::OFF);
-                        ch.message("교차 서버 점검 중이라 매치에 입장할 수 없습니다.", fb::model::enum_value::MESSAGE_TYPE::STATE);
+                        ch.message(_TEXT(MESSAGE_MATCH_ENTER_MAINTENANCE), fb::model::enum_value::MESSAGE_TYPE::STATE);
                     }
                     else
                     {

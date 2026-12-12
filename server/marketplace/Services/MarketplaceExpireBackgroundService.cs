@@ -15,6 +15,7 @@ namespace Marketplace.Services
         private readonly RedisService _redisService;
         private readonly MarketplaceParcelBackgroundService _parcelSender;
         private readonly ILogger<MarketplaceExpireBackgroundService> _logger;
+        private readonly string _locale;
 
         private static readonly TimeSpan ProcessingInterval = TimeSpan.FromMinutes(1);
         private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(10);
@@ -36,12 +37,14 @@ namespace Marketplace.Services
             RedisService redisService,
             HealthCheckService health,
             MarketplaceParcelBackgroundService parcelSender,
-            ILogger<MarketplaceExpireBackgroundService> logger) : base(health)
+            ILogger<MarketplaceExpireBackgroundService> logger,
+            IConfiguration configuration) : base(health)
         {
             _scopeFactory = scopeFactory;
             _redisService = redisService;
             _parcelSender = parcelSender;
             _logger = logger;
+            _locale = configuration["Locale"] ?? "ko";
         }
 
         protected override async Task RunAsync(CancellationToken stoppingToken)
@@ -190,9 +193,9 @@ namespace Marketplace.Services
             var parcel = ListingReturnParcel.WithFeeRefund(
                 listing,
                 $"marketplace:expire:{listing.Id}",
-                Fb.Model.ConstValue.String.MessageMarketplaceListingExpiredTitle,
-                Fb.Model.ConstValue.String.MessageMarketplaceListingExpiredMessage,
-                Fb.Model.ConstValue.String.MessageMarketplaceListingExpiredMessageWithFee);
+                "MESSAGE_MARKETPLACE_LISTING_EXPIRED_TITLE".ToText(_locale),
+                "MESSAGE_MARKETPLACE_LISTING_EXPIRED_MESSAGE".ToText(_locale),
+                "MESSAGE_MARKETPLACE_LISTING_EXPIRED_MESSAGE_WITH_FEE".ToText(_locale));
             await dbContext.MarketplaceParcel.CreateAsync(parcel, transaction);
         }
     }

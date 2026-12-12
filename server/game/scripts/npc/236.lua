@@ -17,7 +17,7 @@ return {
                 return
             end
             ::NPC_236_0002::
-            btn = me:dialog(npc, '이놈들을 퇴치하지 않으면 머지않아 우리나라가 쑥밭이 될 지경이니 이거 정말 큰일이네.', { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_236_E7B18E57'), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0001
             end
@@ -25,7 +25,7 @@ return {
                 return
             end
             ::NPC_236_0012::
-            local sel = me:list(npc, '자네가 후를 퇴치하여 주지 않겠나? 제발 부탁하네.', { '그러죠. 제가 처리하겠습니다!!', '저보다 나은 적임자가 분명 있을겁니다.' },
+            local sel = me:list(npc, text('SCRIPT_NPC_236_5F7229F6'), { text('SCRIPT_NPC_236_FE1DA7C0'), text('SCRIPT_NPC_236_EBDE4ABD') },
                 { prev = false })
             if sel == nil or sel ~= 1 then
                 return
@@ -52,11 +52,11 @@ return {
             end
             q = me:start_quest(quest.QUEST_HOO_KILL)
             if q == nil then
-                me:dialog(npc, '퀘스트 시작 실패', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_LIB_QUEST_C6060FF7'), { prev = false, next = false })
                 return
             end
             q:step(1)
-            me:push_achievement(38, '후 말살 퀘스트를 받다.', 7, 1)
+            me:push_achievement(38, text('SCRIPT_NPC_236_7E5C1EF4'), 7, 1)
             return
         end
 
@@ -68,7 +68,7 @@ return {
         if q:step() == 1 then
             local btn
             if not me:has_items('후의뼈', BONE_COUNT) then
-                me:dialog(npc, '후의뼈가 너무 적은것은 아닌가? ' .. BONE_COUNT .. '마리 이상을 잡고 후의뼈 ' .. BONE_COUNT .. '개를 가져와주게.',
+                me:dialog(npc, text('SCRIPT_NPC_236_FB7EB79C', BONE_COUNT, BONE_COUNT),
                     { prev = false, next = false })
                 return
             end
@@ -80,14 +80,14 @@ return {
                 return
             end
             ::NPC_236_0006::
-            btn = me:dialog(npc, '그래서 한가지 부탁을 더 해야겠네. 마계천신을 잡아 그의 뼈를 가져와주게. 정말 마지막 부탁이네.', { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_236_DDE6675D'), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0005
             end
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel = me:list(npc, '마계천신의뼈를 가져와줄 수 있겠나?', { '물론이죠! 다시는 되살아나지 못하도록 해야합니다.', '그런것까지 제가 할 필요는 없는것 같군요.' },
+            local sel = me:list(npc, text('SCRIPT_NPC_236_B1B00FC3'), { text('SCRIPT_NPC_236_FDBE7093'), text('SCRIPT_NPC_236_6C09C7B6') },
                 { prev = false })
             if sel == nil or sel ~= 1 then
                 return
@@ -96,14 +96,14 @@ return {
                 return
             end
             q:step(2)
-            me:push_achievement(38, '마계천신의뼈를 구하자.', 7, 1)
+            me:push_achievement(38, text('SCRIPT_NPC_236_5C4544EE'), 7, 1)
             ::NPC_236_0007::
-            btn = me:dialog(npc, '오, 고맙네. 그럼 자네가 가지고온 후의뼈는 가져가도록 하겠네.', { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_236_AD45574F'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_236_0008::
-            btn = me:dialog(npc, '그럼 마저 부탁하지. 행운을 비네.', { prev = true, next = false })
+            btn = me:dialog(npc, text('SCRIPT_NPC_236_5E339F47'), { prev = true, next = false })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0007
             end
@@ -113,16 +113,16 @@ return {
         if q:step() == 2 then
             local btn
             if not me:has_items('마계천신의뼈', 1) then
-                me:dialog(npc, '아직 마계천신의뼈를 구하지 못한 모양이로군..', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_236_6770BFB1'), { prev = false, next = false })
                 return
             end
             ::NPC_236_0009::
-            btn = me:dialog(npc, '오오, 정말로 마계천신의뼈를 가지고 왔군. 자넨 정말 대단한 인물이군..', { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_236_91F986FA'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_236_0010::
-            btn = me:dialog(npc, '정말 진심으로 고맙네. 자넨 정말 큰일을 해냈어! 허허...', { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_236_D9EFF68A'), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0009
             end
@@ -131,7 +131,7 @@ return {
             end
             ::NPC_236_0011::
             btn = me:dialog(npc,
-                '이건 고마움의 표시니 가져가도록 하게. 고구려에 있다는 숨겨진 마을에서 만들었다는 \'세시투구\'를 흉내내어 만들어 본 것이라네. 물론 세시투구만큼의 성능이 나오진 않지만 말이야.',
+                text('SCRIPT_NPC_236_C7B85CFC'),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0010
@@ -139,7 +139,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, '이 투구를 쓰고 있으면 자네의 무기와 갑옷의 내구력이 오랫동안 유지될걸세. 그럼 잘 가시게..', { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_236_D24F5A01'), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0011
             end
@@ -151,15 +151,15 @@ return {
                 { ['item'] = { ['강철투구'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, '마계천신의뼈를 가지고 있지 않으시군요.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_236_FF26A390'), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, '소지품이 가득 차서 강철투구를 받을 수 없습니다.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_236_AED7A195'), { prev = false, next = false })
                 return
             end
             q:complete()
-            me:push_achievement(38, '후 말살 임무를 완수하였다.', 6, 1)
+            me:push_achievement(38, text('SCRIPT_NPC_236_BF3A565B'), 6, 1)
             return
         end
     end

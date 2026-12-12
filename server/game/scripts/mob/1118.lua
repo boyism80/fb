@@ -6,7 +6,7 @@ return {
         if math.random(5) ~= 1 then
             return
         end
-        me:chat('뀌익 끼익 칙칙')
+        me:chat(text('SCRIPT_MOB_1117_CBBF434E'))
     end,
 
     on_mob_kill = function(me, mobs)

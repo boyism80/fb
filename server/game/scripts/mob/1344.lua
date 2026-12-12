@@ -22,7 +22,7 @@ return {
         if me == nil then
             return
         end
-        me:chat("안돼...! 내가 모은 계피가~!~!")
+        me:chat(text('SCRIPT_MOB_1344_D909F357'))
 
         local map = me:map()
         if map == nil then

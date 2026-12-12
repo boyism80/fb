@@ -34,7 +34,7 @@ return {
         local end_x = x + 3
         local end_y = y + 3
         local targets = {}
-        local sp = name2spell('신령지익진')
+        local sp = id2spell(4017)
         for _, obj in pairs(me:nears(OBJECT_TYPE.LIFE)) do
             local obj_x, obj_y = obj:position()
             if not obj:isbuff(sp) and obj_x >= begin_x and obj_x <= end_x and obj_y >= begin_y and obj_y <= end_y then
@@ -48,7 +48,7 @@ return {
             obj:effect(117)
             obj:buff(sp, 2, me)
             if me ~= obj and obj:is(OBJECT_TYPE.CHARACTER) then
-                obj:message(string.format('%s님이 %s 외워주셨습니다.', me:name(), name_with(sp:name())))
+                spell.message_learned_other(obj, me, sp)
             end
         end
 

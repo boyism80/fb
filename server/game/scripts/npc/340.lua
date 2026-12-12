@@ -4,21 +4,21 @@ local server = require('lib.server')
 return {
     on_click = function(me, npc)
         if me:role() >= ROLE.ADMIN then
-            local sel, btn = me:list(npc, "어떤 명령을 수행하시겠습니까?", {
-                "몬스터생성",
-                "출입구닫기",
-                "초기화",
+            local sel, btn = me:list(npc, text('SCRIPT_NPC_310_05CA9BC1'), {
+                text('SCRIPT_NPC_340_0852838E'),
+                text('SCRIPT_NPC_310_AAD244DD'),
+                text('SCRIPT_NPC_340_FF75B4FF'),
             }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            me:dialog(npc, "준비중입니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_119_C2CE1EEB'), { prev = false, next = false })
             return
         end
 
-        local sel, btn = me:list(npc, "귀환 하시겠습니까?", {
-            "네. 나가고 싶어요!",
-            "아니요. 아직 안나갈래요!",
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_338_DDEDAEE0'), {
+            text('SCRIPT_NPC_338_CEFF402E'),
+            text('SCRIPT_NPC_338_17A6E2DA'),
         }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -26,10 +26,10 @@ return {
 
         if sel == 1 then
             if server.warp_to_return_map(me) ~= true then
-                me:dialog(npc, "이동할 수 없습니다.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_338_1562EA1A'), { prev = false, next = false })
             end
         elseif sel == 2 then
-            me:dialog(npc, "잘 생각하셨어요.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_338_11D51930'), { prev = false, next = false })
         end
     end
 }

@@ -18,9 +18,9 @@ end
 
 local function handle_hwahwa_not_friend(me, npc)
     if math.random(1, 2) == 1 then
-        me:dialog(npc, "음? 처음 맡아보는 사람 냄새군. 이 섬에 사는 사람이 아닌듯 한데... 흠.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_475_AE5FE915'), { prev = false, next = false })
     else
-        me:dialog(npc, "나는 늑대들의 진실한 왕, 인랑이다. 이곳에서 당장 사라지도록 해.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_475_6236BF3F'), { prev = false, next = false })
     end
     return true
 end
@@ -31,12 +31,12 @@ local function handle_jingogyun_lt1(me, npc, q_jingo)
         return false
     end
     ::NPC_475_0001::
-    local b = me:dialog(npc, "화화의 내음이 잔뜩 묻어있군. 아주 오랜 시간동안 화화와 알고 지냈음이 틀림 없어.", { prev = false, next = true })
+    local b = me:dialog(npc, text('SCRIPT_NPC_475_1FB17A05'), { prev = false, next = true })
     if b == DIALOG_RESULT.QUIT then
         return true
     end
     ::NPC_475_0002::
-    b = me:dialog(npc, "그래, 화화의 친구라고 믿어도 좋겠군. 넌 누구지? 외부인이면서 어째서 죽은 자와 친구하고", { prev = true, next = true })
+    b = me:dialog(npc, text('SCRIPT_NPC_475_573C0235'), { prev = true, next = true })
     if b == DIALOG_RESULT.QUIT then
         return true
     end
@@ -44,25 +44,25 @@ local function handle_jingogyun_lt1(me, npc, q_jingo)
         goto NPC_475_0001
     end
     ::NPC_475_0003::
-    b = me:dialog(npc, "저 사악한 무리들과 싸우고 있는거지? 무엇을 위해서? 무엇을 바라고 이곳에 서있는건가?", { prev = true, next = true })
+    b = me:dialog(npc, text('SCRIPT_NPC_475_383C1C84'), { prev = true, next = true })
     if b == DIALOG_RESULT.QUIT then
         return true
     end
     if b == DIALOG_RESULT.PREV then
         goto NPC_475_0002
     end
-    local sel, btn = me:list(npc, "대답해라. 도대체 이 곳으로 찾아온 이유가 무엇인지 말해라!", {
-        "무슨 소리야? 난 부와 명성을 원할 뿐이다.",
-        "나는 이 섬에 정의와 희망을 세우기 위해 왔다.",
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_475_AA4D90E3'), {
+        text('SCRIPT_NPC_475_F29885E6'),
+        text('SCRIPT_NPC_475_DFF80840'),
     }, { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
     if sel == 1 then
         run_dialogs(me, npc, {
-            "뭣이? 이런 내 지인지감도 많이 녹슬었단 말인가. 하긴, 고균, 그 친구가 죽은 이후로",
-            "인간들은 모두 타락해버렸지. 하하하, 허무토다, 친구여! 이것이 자네가 구한 세상이라니 말이야!",
-            "(말을 마친 인랑은 하늘을 향해 길게 울부짖었다.)",
+            text('SCRIPT_NPC_475_E92519D4'),
+            text('SCRIPT_NPC_475_669E388F'),
+            text('SCRIPT_NPC_475_DC3C3E1D'),
         })
         return true
     end
@@ -110,32 +110,32 @@ local function handle_jingogyun_3(me, npc, q_jingo)
         "화화와는 어떤 사이에요?",
         "저기 인성초들 말고도 다른 반란군이 있나요?",
     }
-    local sel, btn = me:list(npc, "친구, 그래, 건강하게 지내고 있나? 오늘은 무슨 일이지? ", list_opts, { prev = false })
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_475_5E3167DD'), list_opts, { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
     if sel == 1 then
         if not run_dialogs(me, npc, {
-                "음? 고균의 영검? 그걸 자네가 어떻게 알고 있지? 설마 화화에게서 받았나? 허... 화화가 정말 친한 친구라고 인정한 모양이군.",
-                "쉽게 말해서 고균이 자신의 부하들을 위해 만들어주었던 검일세. 중국인가 하는 나라에서 온 선박에서 섬주민이 되기로 마음먹은",
-                "선원이 고균에게 '칠지도'라는 것을 선물했었는데, 그걸 본따 만들걸세. 흠... 보다시피 검날 양쪽에 달린 3개의 날은 방어하는데 쓰고",
-                "가운데 검으로 공격을 하지. 혼란스러운 싸움터에는 그만한 무기가 없다네. 나이가 많아 방패까지 같이 챙겨들고 다니기 힘들었던",
-                "고균은 이 검을 너무나 마음에 들어해서, 곧 똑같은 모양의 검을 만들어 부하들에게 나누어 주었지.",
+                text('SCRIPT_NPC_475_440680B6'),
+                text('SCRIPT_NPC_475_0FDE2174'),
+                text('SCRIPT_NPC_475_EC635610'),
+                text('SCRIPT_NPC_475_BB103165'),
+                text('SCRIPT_NPC_475_C41EB219'),
             }) then
             return true
         end
-        local sub_sel, sub_btn = me:list(npc, "음, 고균의 영검에 대해 뭐 더 알고 싶은게 있나? ", {
-            "이게 그렇게 대단한 검인가요?",
-            "뭐랄까 어딘가 부족한 느낌이 들어요.",
+        local sub_sel, sub_btn = me:list(npc, text('SCRIPT_NPC_475_ACDCF2CC'), {
+            text('SCRIPT_NPC_475_C1F05D6F'),
+            text('SCRIPT_NPC_475_BC9884AD'),
         }, { prev = false })
         if sub_btn == DIALOG_RESULT.QUIT then
             return true
         end
         if sub_sel == 1 then
             run_dialogs(me, npc, {
-                "글쎄, 그동안 동굴 속에서 많이 부식된 것처럼 보이긴 하겠지만... 여기에는 그 처절했던 독립의 의지가 깃들어 있어.",
-                "비록 전성기의 모습을 갖추지 못하고 있긴 하지만, 그것만으로도 힘이 나지 않는가? 아니면, 양쪽 3개의 날로 방어하고",
-                "가운데 검날로 공격하는 검술을 연습해보면, 방패조차 무색해지는 위력을 실감할 수 있을지도 모르지. 하하하하.",
+                text('SCRIPT_NPC_475_F5EF9C36'),
+                text('SCRIPT_NPC_475_4ED2CAAA'),
+                text('SCRIPT_NPC_475_A733D53F'),
             })
         else
             run_dialogs(me, npc, {
@@ -250,28 +250,28 @@ local function handle_jingogyun_4_to_8(me, npc, q_jingo)
     if jingo_step < 4 or jingo_step > 8 then
         return false
     end
-    local sel, btn = me:list(npc, "어서오게, 친구여. 그간 잘 지냈는가?", {
-        "고균의 영력구슬은 어디있죠?",
-        "고균의 영검에 영력을 불어넣어주세요.",
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_475_949D51F8'), {
+        text('SCRIPT_NPC_475_51B3899F'),
+        text('SCRIPT_NPC_475_43546AE1'),
     }, { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
     if sel == 1 then
         run_dialogs(me, npc, {
-            "글쎄... 고균이 부하들에게 나누어준 물품이라 전쟁때 다 쓰고 얼마 남지 않았었어.",
-            "내 것도 다 써버렸고... 흠, 아, 화화는 틈나는대로 섬 온 구석을 돌아다니는 취미가 있으니까",
-            "어쩌면 영검 말고도 영력 구슬 한 두개쯤 가지고 있을지도 몰라.",
+            text('SCRIPT_NPC_475_55DAFD2F'),
+            text('SCRIPT_NPC_475_739C498D'),
+            text('SCRIPT_NPC_475_6C32C9BB'),
         })
         return true
     end
     if sel == 2 then
         if not me:has_items("영력구슬", 1) then
-            me:dialog(npc, "고균의 영검에 영력을 불어넣기 위해서는 영력구슬이 필요하지.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_475_1D612BA8'), { prev = false, next = false })
             return true
         end
         if not me:has_items("고균의영검", 1) then
-            me:dialog(npc, "고균의 영검을 가져오면 영력을 불어넣어 주지.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_475_27161EFC'), { prev = false, next = false })
             return true
         end
         if not run_dialogs(me, npc, {
@@ -286,10 +286,10 @@ local function handle_jingogyun_4_to_8(me, npc, q_jingo)
             { ['item'] = { ["진'고균의영검"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, "아이템을 제거할 수 없습니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_463_11DE086F'), { prev = false, next = false })
             return true
         elseif code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, "소지품이 가득 차서 검을 줄 수 없네.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_475_222438C6'), { prev = false, next = false })
             return true
         end
         if q_jingo then
@@ -341,6 +341,6 @@ return {
             return
         end
 
-        me:dialog(npc, "준비중입니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_119_C2CE1EEB'), { prev = false, next = false })
     end
 }

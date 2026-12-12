@@ -2,6 +2,6 @@
 
 return {
     on_click = function(me, npc)
-        me:dialog(npc, '여기는 부여왕이 계시는 곳입니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_70_0EF505E7'), { prev = false, next = false })
     end
 }

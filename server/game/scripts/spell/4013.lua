@@ -1,3 +1,4 @@
+local spell = require('lib.spell')
 -- spell: 환마술
 return {
     on_cast = function(me, sp)
@@ -13,14 +14,14 @@ return {
         end
 
         if me:mp() < mp then
-            me:message('마력이 부족합니다.')
+            spell.message_mp_lack(me)
             return
         end
         me:mp_down(mp)
         me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
         me:sound(25)
         me:sound(sound)
-        me:message(string.format('%s 외웠습니다.', name_with(sp:name())))
+        spell.message_learned(me, sp)
         me:buff(sp, buff_time)
         me:ridable_id(1)
         me:state(STATE.RIDING)

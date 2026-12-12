@@ -36,7 +36,7 @@ async::task<void> fb::game::npc_spawner::on_work(const fb::game::npc_spawner::in
     auto  map_table   = table::map;
     auto& map_model   = map_table[spawn_model.parent];
     if (this->_server.maps.contains(spawn_model.parent) == false)
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_ASSET_NPC_SPAWN_FAILED), npc_model.name, map_model.name));
+        throw std::runtime_error(_TEXT(MESSAGE_ASSET_NPC_SPAWN_FAILED, npc_model.name, map_model.name));
 
     auto map = this->_server.maps[spawn_model.parent];
     if (map == nullptr || map->active == false)

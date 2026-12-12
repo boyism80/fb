@@ -1,5 +1,6 @@
 {
     "transfer_secret": "c049fb55e1a0e6ba3793653f57ddbeeffc2956dbb950f518",
+    "locale": "ko",
     "game": {
         "exp_multiplier": 1.0,
         "drop_rate_multiplier": 1.0,

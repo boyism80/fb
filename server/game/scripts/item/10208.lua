@@ -35,7 +35,7 @@ return {
             goto ON_ACTIVATED_10208_002
         end
         ::ON_ACTIVATED_10208_004::
-        button = me:dialog(model, '이제 천하통일의 그날까지 얼마 남지 않았다. 하지만 어쩐지 불안한 것은 왜일까? 좋지 않은 예감이 든다...',
+        button = me:dialog(model, text('SCRIPT_ITEM_10202_B21E7CB6'),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -56,7 +56,7 @@ return {
             goto ON_ACTIVATED_10208_004
         end
         ::ON_ACTIVATED_10208_006::
-        button = me:dialog(model, '일기를 쓰고 있을 시간이 없다.\n오늘 밤에 있을 전투가 우리 군의 미래를 결정할 것이다.', { prev = true, next = true })
+        button = me:dialog(model, text('SCRIPT_ITEM_10203_507A293C'), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end

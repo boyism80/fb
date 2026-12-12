@@ -21,7 +21,7 @@ return {
                 return
             end
             ::ON_ACTIVATED_7_0001::
-            btn = me:dialog(model, '<힌트>\n 레벨 5를 만들면 직업을 선택하실 수 있습니다.', { prev = true, next = true })
+            btn = me:dialog(model, text('SCRIPT_ITEM_7_73AC5595'), { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -44,7 +44,7 @@ return {
         end
 
         if me:level() >= GOAL_LEVEL then
-            btn = me:dialog(model, '잘 하셨습니다!! 상으로\n초심자의방패를 드릴게요!!', { prev = false, next = true })
+            btn = me:dialog(model, text('SCRIPT_ITEM_7_89EA4017'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -52,16 +52,16 @@ return {
                 { ['item'] = { ['낙랑의두루마리8'] = 1, ['초심자의방패'] = 1 } }
             )
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(model, '소지품이 가득 찼습니다.', { prev = false, next = false })
+                me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false })
                 return
             end
             if code ~= enum.exchange_result.OK then
                 return
             end
             q:complete()
-            me:dialog(model, '<보상>\n\'초심자의방패\',\n\'낙랑의두루마리8\'을 얻다!!!', { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_7_F3FB104C'), { prev = false, next = true })
         else
-            me:dialog(model, '레벨 5를 만드는 것은 그다지\n힘들지 않습니다. 왕초보\n사냥터에서만 사냥해도 금방\n만드실 수 있을 꺼에요.',
+            me:dialog(model, text('SCRIPT_ITEM_7_31DCEFF2'),
                 { prev = false, next = true })
         end
     end,

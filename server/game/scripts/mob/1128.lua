@@ -3,6 +3,6 @@
 return {
 
     on_mob_die = function(me)
-        me:chat('만월늑대인간: 훌륭하군...', CHAT_TYPE.NORMAL, false)
+        me:chat(text('SCRIPT_MOB_1128_B6346AA8'), CHAT_TYPE.NORMAL, false)
     end
 }

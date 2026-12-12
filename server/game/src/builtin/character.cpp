@@ -5592,7 +5592,7 @@ int builtin::character::builtin_popup_message(lua_State* L)
         return 0;
 
     // Mode 1 (0x35): param0 reserved; param1 height; param2 width; param3 center-align.
-    auto text   = lua->tostring(2, "시스템 메시지");
+    auto text   = lua->tostring(2, _TEXT(MESSAGE_POPUP_DEFAULT_SYSTEM));
     auto param0 = static_cast<uint8_t>(lua->tointeger(3, 0));
     auto param1 = static_cast<uint8_t>(lua->tointeger(4, 2)); // height = 16*(2+2) = 64
     auto param2 = static_cast<uint8_t>(lua->tointeger(5, 8)); // width  = 16*(8+3) = 176
@@ -5625,7 +5625,7 @@ int builtin::character::builtin_popup_input(lua_State* L)
         return 0;
 
     // Mode 0 (0x1B): param1 overwritten; presenter uses param2=height, param3=width.
-    auto text   = lua->tostring(2, "짧은 메시지");
+    auto text   = lua->tostring(2, _TEXT(MESSAGE_POPUP_DEFAULT_SHORT));
     auto param0 = static_cast<uint8_t>(lua->tointeger(3, 0));
     auto param1 = static_cast<uint8_t>(lua->tointeger(4, 0));
     auto param2 = static_cast<uint8_t>(lua->tointeger(5, 2)); // height
@@ -8279,7 +8279,7 @@ int builtin::character::builtin_marry(lua_State* L)
     auto spouse = lua->toref<fb::game::character>(2);
     if (me.expired() || spouse.expired())
     {
-        lua->pushstring("대상을 찾을 수 없습니다.");
+        lua->pushstring(_TEXT(MESSAGE_TARGET_NOT_FOUND));
         return 1;
     }
 
@@ -8288,7 +8288,7 @@ int builtin::character::builtin_marry(lua_State* L)
     builder.yield = [=](fb::game::character& me) -> async::task<void> {
         auto target = spouse.here();
         if (target == nullptr)
-            *error = "상대와 같은 곳에 있어야 결혼할 수 있습니다.";
+            *error = _TEXT(MESSAGE_MARRIAGE_SAME_PLACE);
         else
             *error = co_await me.marriage.marry(target);
 
@@ -8316,7 +8316,7 @@ int builtin::character::builtin_divorce(lua_State* L)
     auto me = lua->toref<fb::game::character>(1);
     if (me.expired())
     {
-        lua->pushstring("대상을 찾을 수 없습니다.");
+        lua->pushstring(_TEXT(MESSAGE_TARGET_NOT_FOUND));
         return 1;
     }
 

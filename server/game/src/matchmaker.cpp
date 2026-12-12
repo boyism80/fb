@@ -39,7 +39,7 @@ std::string matchmaking_error_message(fb::model::enum_value::ERROR_CODE code)
         return _TEXT(MESSAGE_MATCHMAKING_UNKNOWN_QUEUE);
 
     default:
-        return std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), static_cast<uint32_t>(code));
+        return _TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, static_cast<uint32_t>(code));
     }
 }
 
@@ -559,14 +559,14 @@ async::task<void> matchmaker::decline(uint64_t match_id)
 async::task<void> matchmaker::enqueue(uint32_t match_type)
 {
     if (!fb::config<std::optional<uint32_t>>("world"))
-        throw std::runtime_error("교차 서버에서는 매치메이킹을 등록할 수 없습니다.");
+        throw std::runtime_error(_TEXT(MESSAGE_MATCH_CROSS_REGISTER));
 
     auto cross_maintenance = this->owner.server.maintenance.read([](const maintenance_state& x) {
         return x.cross;
     });
 
     if (cross_maintenance.has_value() && cross_maintenance->admits(this->owner.role(), false) == false)
-        throw std::runtime_error("교차 서버 점검 중에는 매치메이킹을 등록할 수 없습니다.");
+        throw std::runtime_error(_TEXT(MESSAGE_MATCH_CROSS_MAINTENANCE_REGISTER));
 
     auto weak = this->owner.weak_from_this_as<character>();
     auto self = weak.lock();
@@ -607,7 +607,7 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
         {
             auto ch = server.characters.address(name);
             if (ch.expired())
-                throw std::runtime_error(_TEXT(MESSAGE_GROUP_CANNOT_FIND_TARGET));
+                throw std::runtime_error(_TEXT(MESSAGE_TARGET_NOT_FOUND));
 
             participants.push_back(ch);
         }
@@ -624,13 +624,13 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
         });
 
         if (member.has_value() == false)
-            throw std::runtime_error(_TEXT(MESSAGE_GROUP_CANNOT_FIND_TARGET));
+            throw std::runtime_error(_TEXT(MESSAGE_TARGET_NOT_FOUND));
 
         members.push_back(std::move(member.value()));
     }
 
     if (members.size() > matchmaking_config.member_count)
-        throw std::runtime_error(std::format("이 매치는 {}명까지 참가할 수 있습니다. (현재 그룹 {}명)", matchmaking_config.member_count, members.size()));
+        throw std::runtime_error(_TEXT(MESSAGE_MATCH_MEMBER_LIMIT, matchmaking_config.member_count, members.size()));
 
     for (auto& ch : participants)
     {
@@ -718,7 +718,7 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
             });
         }
 
-        throw std::runtime_error(_TEXT(MESSAGE_GROUP_CANNOT_FIND_TARGET));
+        throw std::runtime_error(_TEXT(MESSAGE_TARGET_NOT_FOUND));
     }
     else
     {

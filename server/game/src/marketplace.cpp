@@ -93,7 +93,7 @@ async::task<marketplace::listing> marketplace::list(uint8_t slot, uint32_t model
     auto custom_name = row.custom_name;
 
     if (count > 0 && price > std::numeric_limits<uint64_t>::max() / count)
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_LIST_ITEM_WITH_ERROR), "price"));
+        throw std::runtime_error(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_LIST_ITEM_WITH_ERROR, "price"));
 
     auto total_sale_amount = static_cast<uint64_t>(count) * price;
     auto listing_fee       = static_cast<uint64_t>(total_sale_amount * fb::model::const_value::marketplace::listing_fee);
@@ -106,7 +106,7 @@ async::task<marketplace::listing> marketplace::list(uint8_t slot, uint32_t model
 
     auto added = this->_owner.unsettled.add(UNSETTLED_TYPE::MARKET_LIST, 0, listing_fee, parts);
     if (added.has_value() == false)
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_LIST_ITEM_WITH_ERROR), "lock"));
+        throw std::runtime_error(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_LIST_ITEM_WITH_ERROR, "lock"));
 
     auto id = added.value();
 
@@ -187,7 +187,7 @@ async::task<marketplace::listing> marketplace::list(uint8_t slot, uint32_t model
         log_data["listing_id"]   = static_cast<Json::UInt64>(id);
         log_data["error"]        = enum_tostring(error_code);
         this->_owner.server.log.write("marketplace_list_failed", log_data);
-        throw std::runtime_error(rejection_message(error_code, std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_LIST_ITEM), static_cast<uint32_t>(error_code))));
+        throw std::runtime_error(rejection_message(error_code, _TEXT(MESSAGE_MARKETPLACE_FAILED_TO_LIST_ITEM, static_cast<uint32_t>(error_code))));
     }
     else
     {
@@ -240,7 +240,7 @@ async::task<bool> marketplace::cancel(uint64_t id)
         log_data["error"]        = static_cast<Json::Int64>(resp.error);
         this->_owner.server.log.write("marketplace_cancel_failed", log_data);
         throw std::runtime_error(
-            rejection_message(static_cast<fb::model::enum_value::ERROR_CODE>(resp.error), std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_CANCEL_LISTING), resp.error)));
+            rejection_message(static_cast<fb::model::enum_value::ERROR_CODE>(resp.error), _TEXT(MESSAGE_MARKETPLACE_FAILED_TO_CANCEL_LISTING, resp.error)));
     }
 
     // Log successful cancellation
@@ -267,7 +267,7 @@ async::task<uint32_t> marketplace::clear()
     }
 
     if (resp.error != 0)
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), resp.error));
+        throw std::runtime_error(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, resp.error));
 
     co_return resp.count;
 }
@@ -388,7 +388,7 @@ async::task<marketplace::listing> marketplace::purchase(uint64_t listing_id, uin
         log_data["purchase_id"]  = static_cast<Json::UInt64>(purchase_id);
         log_data["error"]        = enum_tostring(error_code);
         this->_owner.server.log.write("marketplace_purchase_failed", log_data);
-        throw std::runtime_error(rejection_message(error_code, std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_PURCHASE_ITEM), static_cast<uint32_t>(error_code))));
+        throw std::runtime_error(rejection_message(error_code, _TEXT(MESSAGE_MARKETPLACE_FAILED_TO_PURCHASE_ITEM, static_cast<uint32_t>(error_code))));
     }
     else
     {
@@ -422,7 +422,7 @@ async::task<marketplace::search_result> marketplace::search(const search_option&
     }
 
     if (resp.error != 0)
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_SEARCH_ITEMS), resp.error));
+        throw std::runtime_error(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_SEARCH_ITEMS, resp.error));
 
     auto result = search_result{.listings = {}, .total_count = resp.result.total_count, .page = resp.result.page};
     result.listings.reserve(resp.result.listings.size());
@@ -477,7 +477,7 @@ async::task<std::vector<marketplace::listing>> marketplace::get_listings(const s
     }
 
     if (resp.error != 0)
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_GET_LISTINGS), resp.error));
+        throw std::runtime_error(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_GET_LISTINGS, resp.error));
 
     // Convert response listings to marketplace::listing
     std::vector<marketplace::listing> result;

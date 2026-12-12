@@ -7,7 +7,7 @@ local function cloak_target(caster, target, sp, buff_time, sound, effect)
         return false
     end
     if target:isbuff('타척보') then
-        caster:message('투명이 봉인되어 있습니다.')
+        caster:message(text('SCRIPT_SPELL_2014_B0511670'))
         return false
     end
     if target:isbuff(sp) then
@@ -19,7 +19,7 @@ local function cloak_target(caster, target, sp, buff_time, sound, effect)
     target:state(STATE.CLOACK)
     target:buff(sp, buff_time, caster)
     if caster ~= target then
-        target:message(string.format('%s님이 %s 외워주셨습니다.', caster:name(), name_with(sp:name())))
+        spell.message_learned_other(target, caster, sp)
     end
     return true
 end
@@ -33,7 +33,7 @@ return {
         local delay = 120
 
         if me:state() ~= STATE.NORMAL then
-            me:message('투명인 상태에서는 사용하실 수 없습니다.')
+            me:message(text('SCRIPT_SPELL_2014_705E4B9A'))
             return
         end
 
@@ -44,12 +44,12 @@ return {
         end
 
         if me:mp() < mp then
-            me:message('마력이 부족합니다.')
+            spell.message_mp_lack(me)
             return
         end
         me:mp_down(mp)
         me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
-        me:message(string.format('%s 외웠습니다.', name_with(sp:name())))
+        spell.message_learned(me, sp)
 
         local applied = cloak_target(me, me, sp, buff_time, sound, effect)
         local group = me:group()

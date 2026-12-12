@@ -161,7 +161,7 @@ async::task<castle::siege_start_result> castle::container::start_siege(fb::model
     }
 
     if (static_cast<fb::model::enum_value::ERROR_CODE>(resp.error) != fb::model::enum_value::ERROR_CODE::NONE)
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), resp.error));
+        throw std::runtime_error(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, resp.error));
 
     co_await this->reflect(resp.castle);
 
@@ -200,7 +200,7 @@ async::task<bool> castle::container::finish_siege(fb::model::enum_value::DIVINE_
     }
 
     if (static_cast<fb::model::enum_value::ERROR_CODE>(resp.error) != fb::model::enum_value::ERROR_CODE::NONE)
-        throw std::runtime_error(std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), resp.error));
+        throw std::runtime_error(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, resp.error));
 
     co_await this->reflect(resp.castle);
 

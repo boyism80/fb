@@ -107,7 +107,7 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
             throw id_exception(build_maintenance_message(resp3.maintenance_message, resp3.maintenance_end_time));
 
         default:
-            throw std::runtime_error(std::format(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE), resp3.error));
+            throw std::runtime_error(_TEXT(MESSAGE_UNKNOWN_ERROR_WITH_CODE, resp3.error));
         }
 
         // Log game server entry event
@@ -188,12 +188,12 @@ std::string login<V>::build_ban_message(std::string_view reason, const std::opti
     if (!reason.empty())
     {
         ban_message += '\n';
-        ban_message += std::format(_TEXT(MESSAGE_ACCOUNT_BAN_REASON), reason);
+        ban_message += _TEXT(MESSAGE_ACCOUNT_BAN_REASON, reason);
     }
 
     ban_message += '\n';
     if (expire_date.has_value())
-        ban_message += std::format(_TEXT(MESSAGE_ACCOUNT_BAN_EXPIRE_DATE), fb::model::datetime(expire_date.value()).to_local().to_string());
+        ban_message += _TEXT(MESSAGE_ACCOUNT_BAN_EXPIRE_DATE, fb::model::datetime(expire_date.value()).to_local().to_string());
     else
         ban_message += _TEXT(MESSAGE_ACCOUNT_BAN_PERMANENT);
 
@@ -211,7 +211,7 @@ std::string login<V>::build_maintenance_message(const std::optional<std::string>
 
     if (end_time.has_value() && !end_time.value().empty())
     {
-        maintenance_message += "\n" + std::format(_TEXT(MESSAGE_MAINTENANCE_END_TIME), fb::model::datetime(end_time.value()).to_local().to_string());
+        maintenance_message += "\n" + _TEXT(MESSAGE_MAINTENANCE_END_TIME, fb::model::datetime(end_time.value()).to_local().to_string());
     }
 
     return maintenance_message;

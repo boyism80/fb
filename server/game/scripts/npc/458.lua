@@ -9,11 +9,11 @@ return {
         end
 
         if sel == 1 then
-            local d = me:dialog(npc, "이번 크리스마스 트리를 장식할 홍성초가 부족한데... 어떻게 해야 한담...", { prev = false, next = true })
+            local d = me:dialog(npc, text('SCRIPT_NPC_458_FC8FB433'), { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
-            local sub, sub_btn = me:list(npc, "이걸 어떻게 해야 좋을까...", { "홍성초를 가져왔어요.", "힘내세요!" }, { prev = false })
+            local sub, sub_btn = me:list(npc, text('SCRIPT_NPC_458_5620C094'), { text('SCRIPT_NPC_458_ED3AB8AA'), text('SCRIPT_NPC_458_FA8AE33A') }, { prev = false })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -22,29 +22,29 @@ return {
                     { ['item'] = { ["빨간양말"] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, "홍성초가 없는데?", { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_458_8D6D941A'), { prev = false, next = false })
                     return
                 end
                 if code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, "소지품이 가득 차서 빨간양말을 드리지 못합니다.", { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_458_CFE89F9F'), { prev = false, next = false })
                     return
                 end
-                me:dialog(npc, "정말 고맙네. 답례로 소소한 선물이네. 메리 크리스마스~", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_458_96810FF2'), { prev = false, next = false })
             else
-                me:dialog(npc, "고맙네, 허허. 그나저나 이를 어쩌지...", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_458_79A5CC3C'), { prev = false, next = false })
             end
             return
         end
 
         if sel == 2 then
-            local d = me:dialog(npc, "아니 글쎄... 빨간양말에 선물을 담아 나누어 주어야 하는데, 그만 빨간양말을 잃어버렸지 뭔가! 이걸 어떻게 해야 한담...",
+            local d = me:dialog(npc, text('SCRIPT_NPC_458_AE7223B1'),
                 { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
-            local sub, sub_btn = me:list(npc, "이걸 어떻게 해야 좋을까...", {
-                "빨간양말 100개를 가져왔어요.",
-                "빨간양말 200개를 가져왔어요.",
+            local sub, sub_btn = me:list(npc, text('SCRIPT_NPC_458_5620C094'), {
+                text('SCRIPT_NPC_458_7B5C44E0'),
+                text('SCRIPT_NPC_458_4E923700'),
             }, { prev = false })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
@@ -58,14 +58,14 @@ return {
                 { ['item'] = { [reward_name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, "안그래도 심란한데... 거짓말 말게나!!", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_458_6D7B034A'), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, "소지품이 가득 차서 " .. reward_name .. "을(를) 드리지 못합니다.", { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_458_7C4C0C7A', reward_name), { prev = false, next = false })
                 return
             end
-            me:dialog(npc, "정말 고맙네, 허허. 답례로 소소한 선물이네. 메리 크리스마스~", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_458_902636EC'), { prev = false, next = false })
         end
     end
 }

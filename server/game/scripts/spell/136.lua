@@ -4,7 +4,7 @@ local spell = require('lib.spell')
 return {
     on_cast = function(me, sp, name)
         local mobs = {
-            ['운랑'] = name2mob('운랑'):look()
+            ['운랑'] = id2mob(1047):look()
         }
         spell.disguise(me, mobs, name, sp, { mp = 30, sound = 25, effect = 3, buff_time = 60 })
     end,

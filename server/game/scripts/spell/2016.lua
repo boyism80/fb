@@ -9,7 +9,7 @@ return {
         local hp = me:hp() // 2
         local mp = math.max(me:mp(), 60)
         local damage = me:hp() + me:mp()
-        local message = '필살검무'
+        local message = text('SCRIPT_SPELL_2016_7F6943B4')
 
         local front = me:front(OBJECT_TYPE.LIFE)
         if not spell.attack_cast(me, front, sp, { hp = hp, mp = mp, damage = damage, message = message, sound = sound, effect = effect }) then

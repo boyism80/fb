@@ -3,12 +3,12 @@
 return {
     on_mob_spell_hit = function(me, you, spell)
         if spell:name() ~= '백열장' then
-            me:chat('백열장이 아닙니다.')
+            me:chat(text('SCRIPT_MOB_1434_09D09433'))
             return false
         end
 
-        me:chat('좋아 좋아!')
-        you:chat('좋아 좋아!')
+        me:chat(text('SCRIPT_MOB_1434_387691C7'))
+        you:chat(text('SCRIPT_MOB_1434_387691C7'))
         you:mp(you:maxmp())
         return false
     end

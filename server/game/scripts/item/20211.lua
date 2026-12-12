@@ -10,9 +10,9 @@ return {
 
         local locked = door:lock(not door:locked())
         if locked then
-            me:message('문을 잠궜습니다.')
+            me:message(text('MESSAGE_DOOR_LOCK'))
         else
-            me:message('문을 열었습니다.')
+            me:message(text('MESSAGE_DOOR_OPEN'))
         end
     end,
 

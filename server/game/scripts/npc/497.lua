@@ -8,17 +8,17 @@ return {
             return
         end
 
-        local button = me:dialog(npc, "설날의 겨울 바람은 너무 쌩쌩 불어요~! 그래서인지 바람개비를 가지고 놀면 추운것도 잊어버린다니까요~?",
+        local button = me:dialog(npc, text('SCRIPT_NPC_497_F49EB53F'),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
-        button = me:dialog(npc, "반년 전 세시마을에서는 창포물을 가지고 염색을 하곤 했는데, 그 때 조금 챙겨둔 것으로 바람개비를 물들여드릴 수 있어요.",
+        button = me:dialog(npc, text('SCRIPT_NPC_497_FFAB5F8D'),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
-        button = me:dialog(npc, "하늘, 초록, 연두, 파랑, 분홍 바람개비를 각각 하나씩 가져오시면, 다른 색의 바람개비로 바꾸어 드릴게요.",
+        button = me:dialog(npc, text('SCRIPT_NPC_497_93CB767F'),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -26,13 +26,13 @@ return {
 
         local t = datetime()
         if t.month ~= 2 or t.day < 4 or t.day > 6 then
-            me:dialog(npc, "제가 가진것이 조금밖에 없어서, 2월 4일 ~ 2월 6일까지만 교환 해 드리니 그 때 바꾸러 오세요~!~!", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_497_B3855FDB'), { prev = false, next = false })
             return
         end
 
-        local sel, list_btn = me:list(npc, "하늘, 초록, 연두, 파랑, 분홍 바람개비를 가져오시면, 다른 색의 바람개비로 바꾸어 드릴게요.", {
-            "가져왔는데 바꾸어주겠니?",
-            "다섯개를 하나로 바꾼다니, 너무하잖아!"
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_497_3D4E0B13'), {
+            text('SCRIPT_NPC_497_C8D61969'),
+            text('SCRIPT_NPC_497_ED090072')
         }, { prev = true })
         if list_btn == DIALOG_RESULT.QUIT then
             return
@@ -45,7 +45,7 @@ return {
         end
 
         if sel == 2 then
-            me:dialog(npc, "저도 소중한 창포물과, 염색을 하려고 따둔 꽃을 힘들게 구했단 말이에요! 싫으면 마세요!", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_497_319F969D'), { prev = false, next = false })
             return
         end
 
@@ -63,11 +63,11 @@ return {
         local reward = { ['item'] = { [reward_name] = 1 } }
         local code = me:exchange(cost, reward)
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, "다섯 색깔의 모든 바람개비를 가져오셔야 해요.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_497_42EBE26D'), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, "소지품이 가득 차서 바람개비를 받을 수 없어요.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_497_E89AA39F'), { prev = false, next = false })
             return
         end
     end

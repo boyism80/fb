@@ -3,6 +3,8 @@ import json
 import re
 from pathlib import Path
 
+from lua import script
+
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / 'server' / 'game' / 'scripts'
 OUTPUT = ROOT / 'server' / 'bot' / 'config' / 'load-quests.json'
@@ -29,7 +31,7 @@ COMPLETE = re.compile(r":complete\(\)")
 
 
 def constants():
-    text = (SCRIPTS / 'lib' / 'quest.lua').read_text(encoding='utf-8')
+    text = script(SCRIPTS / 'lib' / 'quest.lua')
     return {name: int(value) for name, value in CONSTANT.findall(text)}
 
 
@@ -127,7 +129,7 @@ def choices(entry, text):
 def transforms():
     edges = {}
     for path in sorted((SCRIPTS / 'item').glob('*.lua')):
-        text = path.read_text(encoding='utf-8')
+        text = script(path)
         names = dict(LOCAL.findall(text))
         for parts in tables(text, 'exchange'):
             if len(parts) != 2:
@@ -142,7 +144,7 @@ def transforms():
 def uses():
     result = {}
     for path in sorted((SCRIPTS / 'item').glob('*.lua')):
-        text = path.read_text(encoding='utf-8')
+        text = script(path)
         names = dict(LOCAL.findall(text))
         for parts in tables(text, 'exchange'):
             if len(parts) != 2:
@@ -235,7 +237,7 @@ def build():
         for path in sorted((SCRIPTS / kind).glob('*.lua')):
             if not path.stem.isdigit():
                 continue
-            text = path.read_text(encoding='utf-8')
+            text = script(path)
             if 'quest.QUEST_' not in text:
                 continue
             names = dict(LOCAL.findall(text))

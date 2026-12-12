@@ -148,29 +148,29 @@ function M.red_clay_on_move(me)
     local lucky = r1 <= 50 and s1 <= 50
     if lucky then
         if quest:progress() + 1 > RED_CLAY_MAX_PROGRESS then
-            me:chat('아~싸~ 적심토다! 근데, 10꾸러미나 들고 있으려니 너무 무겁네. 더이상은 못들 것 같다.')
+            me:chat(text('SCRIPT_LIB_QUEST_E11B5DEF'))
             return
         end
 
         me:action(ACTION_GATHER, DURATION_GATHER, 0)
         me:sound(SOUND_RED_CLAY)
         quest:inc_progress(1)
-        me:push_achievement(RED_CLAY_ACHIEVEMENT_ID, string.format("적심토 %d꾸러미 보관중", quest:progress()), 6, 1)
-        me:chat('아~싸~ 적심토다!')
+        me:push_achievement(RED_CLAY_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_42AFBA77', quest:progress()), 6, 1)
+        me:chat(text('SCRIPT_LIB_QUEST_07319E6E'))
 
         local mega_lucky = r1 <= 10 and s1 <= 10
         if mega_lucky then
             sleep(1000)
-            me:chat('엇! 그런데, 이 빛은 뭐지? 그리고, 이 따뜻한 기운은...')
+            me:chat(text('SCRIPT_LIB_QUEST_5936C570'))
             sleep(1000)
-            me:chat('윽! 눈부셔!')
+            me:chat(text('SCRIPT_LIB_QUEST_C1D4E66C'))
             sleep(1000)
-            me:chat('희한한 문양이 새겨진 방패로군. 범상치 않아 보이는데?')
+            me:chat(text('SCRIPT_LIB_QUEST_AF6BF2FC'))
             if me:mkitem('여신의방패', 1) ~= nil then
-                me:message('여신의 축복이 주변의 적들로부터 당신을 보호합니다.')
+                me:message(text('SCRIPT_LIB_QUEST_ADAEEA69'))
                 me:hp(me:maxhp())
                 me:mp(me:maxmp())
-                broadcast(string.format('여신의 가호가 %s의 머리위에 함께 하리라.', me:name()), MESSAGE_TYPE.WORLD, BROADCAST_TYPE.WORLD)
+                broadcast(text('SCRIPT_LIB_QUEST_6A4C749B', me:name()), MESSAGE_TYPE.WORLD, BROADCAST_TYPE.WORLD)
             end
         end
     end
@@ -211,11 +211,11 @@ function M.cheongsimcho_on_move(me)
     if me:mkitem(ITEM_CHEONGSIMCHO, 1) == nil then
         return
     end
-    local obj = name2item('청심초')
+    local obj = id2item(3109)
     if obj ~= nil then
-        me:dialog(obj, '청심초를 구했다!', { prev = false, next = false })
+        me:dialog(obj, text('SCRIPT_LIB_QUEST_EC9C8ECE'), { prev = false, next = false })
     else
-        me:chat('청심초를 구했다!')
+        me:chat(text('SCRIPT_LIB_QUEST_EC9C8ECE'))
     end
 end
 
@@ -236,14 +236,14 @@ function M.greatwall_repair_on_move(me)
         return
     end
 
-    local btn = me:dialog(nil, '엇! 만리장성이 부숴져 가고 있군. 어서 고쳐야 할텐데...', { prev = false, next = true })
+    local btn = me:dialog(nil, text('SCRIPT_LIB_QUEST_F07B866E'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
 
     local brick = me:item('벽돌')
     if brick == nil or brick:count() < 1 then
-        me:dialog(nil, '이런.. 벽돌이 없잖아! 벽돌을 사 와야 겠군..', { prev = false, next = true })
+        me:dialog(nil, text('SCRIPT_LIB_QUEST_7778465F'), { prev = false, next = true })
         return
     end
 
@@ -252,10 +252,10 @@ function M.greatwall_repair_on_move(me)
     end
     if math.random(1, 100) <= 70 then
         quest:inc_progress(1)
-        me:push_achievement(GREATWALL_ACHIEVEMENT_ID, string.format('만리장성을 %d번 고치다.', quest:progress()), 7, 1)
-        me:dialog(nil, '좋아.. 잘 고쳐진 것 같군..', { prev = false, next = true })
+        me:push_achievement(GREATWALL_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_4C982C85', quest:progress()), 7, 1)
+        me:dialog(nil, text('SCRIPT_LIB_QUEST_877E011E'), { prev = false, next = true })
     else
-        me:dialog(nil, '앗!! 벽돌이 부숴졌잖아! 이런.. 다시해야겠군.', { prev = false, next = true })
+        me:dialog(nil, text('SCRIPT_LIB_QUEST_F6E8F17D'), { prev = false, next = true })
     end
 end
 
@@ -345,7 +345,7 @@ function M.ghost_talisman_on_move(me)
         return
     end
     quest:inc_progress(1)
-    me:dialog(nil, '이 바닥에 부적을 묻으면 귀신의 기운이 약간 약해질 것이다.', { prev = false, next = true })
+    me:dialog(nil, text('SCRIPT_LIB_QUEST_834D9D69'), { prev = false, next = true })
 end
 
 function M.goddess_dew_on_move(me)
@@ -392,24 +392,24 @@ function M.goddess_dew_on_move(me)
 
         if water < TOTEM_WATER_MAX then
             if math.random(1, 10) <= 9 then
-                me:push_achievement(DEW_ACHIEVEMENT_ID, string.format('투명한 이슬을 %d개 구했다.', water), 7, 16)
-                me:dialog(nil, '투명한 이슬을 발견했다!\n\n조심조심... 투명한 이슬을 담자.', { prev = false, next = true })
+                me:push_achievement(DEW_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_972CF763', water), 7, 16)
+                me:dialog(nil, text('SCRIPT_LIB_QUEST_4B9C07BC'), { prev = false, next = true })
             else
                 water = water - 1
                 quest:progress(water)
-                me:dialog(nil, '아뿔사! 투명한 이슬을 흘려버렸다!', { prev = false, next = true })
+                me:dialog(nil, text('SCRIPT_LIB_QUEST_78459CC9'), { prev = false, next = true })
             end
             return
         end
     end
 
     if me:mkitem(ITEM_DEW, 1) == nil then
-        me:message('소지품이 가득 차서 여신의 이슬을 담을 수 없다.')
+        me:message(text('SCRIPT_LIB_QUEST_C5169C3D'))
         return
     end
     quest:progress(TOTEM_WATER_MADE)
-    me:push_achievement(DEW_ACHIEVEMENT_ID, '여신의이슬을 만들었다.', 7, 16)
-    me:dialog(nil, '투명한 이슬을 얻었다! 여신의 이슬이 완성되었다!', { prev = false, next = true })
+    me:push_achievement(DEW_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_04C01D2E'), 7, 16)
+    me:dialog(nil, text('SCRIPT_LIB_QUEST_7B7B7895'), { prev = false, next = true })
 end
 
 function M.manrihyang_seed_on_move(me)
@@ -445,10 +445,10 @@ function M.manrihyang_seed_on_move(me)
     if math.random(1, 10) <= 9 then
         quest:inc_progress(1)
         local count = quest:progress()
-        me:push_achievement(SEED_ACHIEVEMENT_ID, string.format('만리향씨앗 %d번 심다.', count), 7, 3)
-        me:dialog(nil, '오! 이곳이 만리향 꽃을 피우기엔 정말 좋은 장소군...\n\n부디 잘 자라서 이쁜꽃을 피워 좋은 향기가 널리 퍼졌으면 좋겠군.')
+        me:push_achievement(SEED_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_6124836E', count), 7, 3)
+        me:dialog(nil, text('SCRIPT_LIB_QUEST_FE4134A7'))
     else
-        me:dialog(nil, '이런! 씨앗이 썩었잖아! 이래선 꽃이 안피겠는걸. 다른 씨앗을 심어야겠다.')
+        me:dialog(nil, text('SCRIPT_LIB_QUEST_909D2E1E'))
     end
 end
 
@@ -529,7 +529,7 @@ function M.mountain_treasure_map_on_move(me)
         return
     end
 
-    me:dialog(name2item('산신의보물지도'), '산신의보물지도를 발견했다!', { prev = false, next = false })
+    me:dialog(id2item(10134), '산신의보물지도를 발견했다!', { prev = false, next = false })
 end
 
 --- When at the treasure location (quest param "map,x,y"), give 산신의비단 and set param to "got". M.QUEST_MOUNTAIN_GOD step 2.
@@ -552,24 +552,24 @@ function M.mountain_treasure_fabric_on_move(me)
     end
 
     quest:param('got')
-    me:dialog(nil, '산신의비단을 발견했다!', { prev = false, next = true })
+    me:dialog(nil, text('SCRIPT_LIB_QUEST_FC86E8D9'), { prev = false, next = true })
 end
 
 M.KING_TARGETS = {
     [M.QUEST_KING_GOGURYEO] = {
-        { max_level = 69, mobs = { '자호', '친자호', '구자호', '사마귀', '거미', '사마귀랑', '거미랑', '서현거미' } },
-        { max_level = 89, mobs = { '해골', '칼든해골', '날쌘해골', '쾌도해골', '자해골', '주해골', '지해골' } },
-        { mobs = { '몽달귀신', '독충', '빗자루귀신' } },
+        { max_level = 69, mobs = { 325, 326, 327, 334, 333, 1118, 1117, 1151 } },
+        { max_level = 89, mobs = { 346, 347, 1153, 1154, 360, 362, 361 } },
+        { mobs = { 383, 384, 385 } },
     },
     [M.QUEST_KING_BUYEO] = {
-        { max_level = 69, mobs = { '자호', '친자호', '구자호', '가재', '전갈', '전갈장', '가재장', '서현가재' } },
-        { max_level = 89, mobs = { '유령', '초급유령', '중급유령', '고급유령', '자령', '주령', '지령' } },
-        { mobs = { '처녀귀신', '달걀귀신', '불귀신' } },
+        { max_level = 69, mobs = { 325, 326, 327, 337, 339, 340, 338, 341 } },
+        { max_level = 89, mobs = { 352, 1152, 353, 354, 366, 368, 367 } },
+        { mobs = { 386, 387, 388 } },
     },
     [M.QUEST_KING_JANGAN] = {
-        { max_level = 70, mobs = { '녹살쾡이', '표황살쾡이', '외눈황천구', '외눈자천구', '흑혈후', '녹혈후', '흑선문후', '흡혈강시', '아기강시', '흑발강시' } },
-        { max_level = 85, mobs = { '선비평민', '선비검객', '흡혈강시', '아기강시', '흑발강시' } },
-        { mobs = { '선비평민', '선비검객', '흉노평민', '흉노무사', '흉노전사' } },
+        { max_level = 70, mobs = { 136, 138, 141, 142, 144, 145, 146, 538, 148, 539 } },
+        { max_level = 85, mobs = { 1036, 1037, 538, 148, 539 } },
+        { mobs = { 1036, 1037, 1143, 1145, 1144 } },
     },
 }
 
@@ -590,13 +590,22 @@ function M.king_on_mob_kill(me, mobs)
     if me == nil or mobs == nil or #mobs == 0 then
         return
     end
-    local killed_name = mobs[1]:model():name()
+    local killed = mobs[1]:model()
+    local killed_id = killed:id()
+    local killed_name = killed:name()
     for qid in pairs(M.KING_TARGETS) do
         local quest = me:quest(qid)
         if quest ~= nil and quest:step() == 1 then
             local param = quest:param() or ''
-            local mob_name = param:match('^([^,]+)') or param
-            if mob_name == killed_name and quest:progress() < 1 then
+            local token = param:match('^([^,]+)') or param
+            local target_id = tonumber(token)
+            local matched = false
+            if target_id ~= nil then
+                matched = target_id == killed_id
+            else
+                matched = token == killed_name
+            end
+            if matched and quest:progress() < 1 then
                 quest:inc_progress(1)
                 break
             end
@@ -614,11 +623,11 @@ end
 
 function M.king_dialog(me, npc, opts)
     if me:level() < opts.min_level then
-        me:dialog(npc, '감히 여기가 어디라고!', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_QUEST_B100D645'), { prev = false, next = true })
         return
     end
     if opts.nation ~= nil and me:nation() ~= opts.nation then
-        me:dialog(npc, opts.nation_reject_msg or '여기는 왕이 계시는 곳입니다.', { prev = false, next = true })
+        me:dialog(npc, opts.nation_reject_msg or text('SCRIPT_LIB_QUEST_AC62DC29'), { prev = false, next = true })
         return
     end
 
@@ -627,12 +636,12 @@ function M.king_dialog(me, npc, opts)
 
     if quest == nil or quest:step() == 0 then
         ::KING_START0::
-        btn = me:dialog(npc, '무례하게 폐하께 직접! 폐하께 전할 말씀은 나를 통해서 하시오!', { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_LIB_QUEST_AD159590'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::KING_START1::
-        btn = me:dialog(npc, '폐하게 임무를 받으려고 하시는 겁니까? 임무를 완수하면 많은 경험치를 받으시겠지만, 하지 못하면 형벌을 받게 된다오!',
+        btn = me:dialog(npc, text('SCRIPT_LIB_QUEST_E2C8C462'),
             { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -640,7 +649,7 @@ function M.king_dialog(me, npc, opts)
         if btn == DIALOG_RESULT.PREV then
             goto KING_START0
         end
-        local sel, lb = me:list(npc, '그래도 임무를 받으시려오?', { '네, 받겠습니다.', '무서워서 안되겠어요.' })
+        local sel, lb = me:list(npc, text('SCRIPT_LIB_QUEST_99FF5EDA'), { text('SCRIPT_LIB_QUEST_D0AB6645'), text('SCRIPT_LIB_QUEST_3437609A') })
         if lb == DIALOG_RESULT.QUIT then
             return
         end
@@ -651,45 +660,49 @@ function M.king_dialog(me, npc, opts)
         local level = me:level()
         local pool = M.king_targets(opts.quest_id, level)
         if pool == nil or #pool == 0 then
-            me:dialog(npc, '임무를 부여할 수 없소.', { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_QUEST_B724D0BE'), { prev = false, next = true })
             return
         end
         local idx = math.random(1, #pool)
-        local mob_name = pool[idx]
-        local mob_model = name2mob(mob_name)
+        local mob_id = pool[idx]
+        local mob_model = id2mob(mob_id)
         if mob_model == nil then
-            me:dialog(npc, '임무를 부여할 수 없소.', { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_QUEST_B724D0BE'), { prev = false, next = true })
             return
         end
+        local mob_name = mob_model:name()
 
         if quest == nil then
             quest = me:start_quest(opts.quest_id)
             if quest == nil then
-                me:dialog(npc, '퀘스트 시작 실패', { prev = false, next = true })
+                me:dialog(npc, text('SCRIPT_LIB_QUEST_C6060FF7'), { prev = false, next = true })
                 return
             end
         end
         quest:step(1)
-        quest:param(mob_name)
+        quest:param(tostring(mob_id))
         quest:progress(0)
-        me:push_achievement(opts.achievement_id, opts.king_name .. '에게 ' .. name_with(mob_name, '을', '를') .. ' 잡는 임무를 받음',
+        me:push_achievement(opts.achievement_id, text('SCRIPT_LIB_QUEST_EA9B79AC', opts.king_name, mob_name),
             6, 17)
         me:dialog(npc,
-            '어명이오! ' .. name_with(mob_name, '을', '를') .. ' 잡으라는 폐하의 말씀이 있으셨소! 임무를 수행한 후에는 시간을 지체하지 말고 바로 황궁으로 돌아오시오!',
+            text('SCRIPT_LIB_QUEST_E45083DE', mob_name),
             { prev = false, next = true })
         return
     end
 
     if quest:step() == 1 then
         if quest:progress() == 0 then
-            local mob_name = name_with(quest:param() or '', '을', '를')
-            btn = me:dialog(npc, string.format('네 이놈! %s 잡을 어명을 받고서 %s 잡지 않았구나!', mob_name, mob_name),
+            local token = quest:param() or ''
+            local target_id = tonumber(token)
+            local target_model = target_id and id2mob(target_id) or name2mob(token)
+            local mob_name = target_model and target_model:name() or token
+            btn = me:dialog(npc, text('SCRIPT_LIB_QUEST_88BCEFBB', mob_name, mob_name),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
 
-            local sel, btn = me:list(npc, '아직 임무를 완수하지도 않았으면서 왜 찾아왔느냐?', { '임무를 취소시켜 주십시오.', '임무를 완수하고 다시 오겠습니다.' })
+            local sel, btn = me:list(npc, text('SCRIPT_LIB_QUEST_B098894F'), { text('SCRIPT_LIB_QUEST_67FD7E42'), text('SCRIPT_LIB_QUEST_C9694ACA') })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -698,7 +711,7 @@ function M.king_dialog(me, npc, opts)
                 return
             end
 
-            me:dialog(npc, '감히 폐하의 임무를 취소해달라고? 이놈에게 형벌을 가하라!', { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_QUEST_30071CFD'), { prev = false, next = true })
             me:sound(69)
             me:effect(13)
             me:buff('왕의저주', opts.curse_sec)
@@ -706,15 +719,16 @@ function M.king_dialog(me, npc, opts)
             quest:step(0)
             quest:param('')
             quest:progress(0)
-            me:dialog(npc, '이 형벌로 너의 임무가 지워졌으니, 다시 임무를 받을 수 있을 것이다.', { prev = false, next = true })
+            me:dialog(npc, text('SCRIPT_LIB_QUEST_32F06E69'), { prev = false, next = true })
             return
         end
 
-        local mob_name = quest:param() or ''
-        local mob_model = name2mob(mob_name)
+        local token = quest:param() or ''
+        local target_id = tonumber(token)
+        local mob_model = target_id and id2mob(target_id) or name2mob(token)
         local base_exp = (mob_model ~= nil) and mob_model:exp() or 0
         local exp_amount = math.floor(base_exp * 10)
-        btn = me:dialog(npc, '어명을 받든 공을 높이 사신 폐하께서 그대에게 경험치 ' .. tostring(exp_amount) .. ' 을 하사하십니다.',
+        btn = me:dialog(npc, text('SCRIPT_LIB_QUEST_220CBFD2', tostring(exp_amount)),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -723,7 +737,7 @@ function M.king_dialog(me, npc, opts)
         quest:param('')
         quest:progress(0)
         me:add_exp(exp_amount)
-        me:dialog(npc, '어명을 받든 공을 높이 사신 폐하께서 그대에게 경험치를 하사하셨소.', { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_QUEST_62361B36'), { prev = false, next = true })
     end
 end
 

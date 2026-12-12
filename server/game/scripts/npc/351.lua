@@ -56,15 +56,15 @@ end
 local function run_helmet_craft(me, npc)
     local missing = missing_materials(me)
     if #missing > 0 then
-        local btn = me:dialog(npc, "세시풍습 아이템 12가지를 모두 모아 오시면 세시투구를 만들어 드리겠습니다.", { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_351_E9E9D245'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        me:dialog(npc, "아직 부족한 재료가 있습니다.\n\n" .. table.concat(missing, ', '), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_351_A94A1B76', table.concat(missing, ', ')), { prev = false, next = false })
         return
     end
 
-    local btn = me:dialog(npc, "오호, 세시풍습 아이템을 모두 모으셨군요. 세시투구를 만들어 드릴까요?", { prev = false, next = false })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_351_790AA673'), { prev = false, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -72,7 +72,7 @@ local function run_helmet_craft(me, npc)
     local seolbim = pick_seolbim(me)
     local chilseok = pick_chilseok(me)
     if seolbim == nil or chilseok == nil then
-        me:dialog(npc, "세시풍습 아이템 12가지를 모두 모아 오셔야 합니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_351_63F35CA0'), { prev = false, next = false })
         return
     end
 
@@ -88,28 +88,28 @@ local function run_helmet_craft(me, npc)
         { ['item'] = { ['세시투구'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, "세시풍습 아이템 12가지를 모두 모아 오셔야 합니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_351_63F35CA0'), { prev = false, next = false })
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, "소지품이 가득 차서 세시투구를 드릴 수 없습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_351_E6BEA680'), { prev = false, next = false })
         return
     end
 
-    me:push_achievement(ACHIEVEMENT_SESIHELMET, "세시투구를 제작해보자", 7, 1)
-    me:dialog(npc, "자, 여기 세시투구입니다. 오래오래 간직하시게.", { prev = false, next = false })
+    me:push_achievement(ACHIEVEMENT_SESIHELMET, text('SCRIPT_NPC_351_9D5E2526'), 7, 1)
+    me:dialog(npc, text('SCRIPT_NPC_351_2BF8F0F4'), { prev = false, next = false })
 end
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, "안녕하세요.. 여기는 세시마을 입니다. 저는 촌장 백도원이라고 합니다.", { prev = false, next = true })
+        local button = me:dialog(npc, text('SCRIPT_NPC_351_9C950DCF'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
-        local sel, list_btn = me:list(npc, "무슨 일로 오셨습니까?", {
-            "세시투구를 만들고 싶어요.",
-            "그냥 인사차 왔습니다.",
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_351_07CDA7DE'), {
+            text('SCRIPT_NPC_351_623748D2'),
+            text('SCRIPT_NPC_351_634020AE'),
         }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel == nil then
             return
@@ -118,7 +118,7 @@ return {
         if sel == 1 then
             run_helmet_craft(me, npc)
         else
-            me:dialog(npc, "세시마을에서 편안히 쉬다 가십시오.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_351_BCE0E91D'), { prev = false, next = false })
         end
     end
 }

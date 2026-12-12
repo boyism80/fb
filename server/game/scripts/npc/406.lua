@@ -4,10 +4,10 @@ local enum = require('lib.enum')
 return {
     on_click = function(me, npc)
         ::NPC_406_0000::
-        local sel, btn = me:list(npc, "무슨일로 찾아왔는가?", {
-            "은천지패와 은인패를 합쳐주십시오..",
-            "은천인패와 은지패를 합쳐주십시오..",
-            "은지인패와 은천패를 합쳐주십시오..",
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_395_6AEC702A'), {
+            text('SCRIPT_NPC_406_487A4A84'),
+            text('SCRIPT_NPC_406_B9D75CE8'),
+            text('SCRIPT_NPC_406_6178BFA3'),
         }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -38,12 +38,12 @@ return {
             me:dialog(npc, opt.need_msg, { prev = false, next = false })
             goto NPC_406_0000
         elseif code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, "소지품이 가득 차서 은천지인패를 받을 수 없네. 자리 좀 비우고 다시 오게.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_401_5FC24E2D'), { prev = false, next = false })
             goto NPC_406_0000
         elseif reward == nil then
-            me:dialog(npc, "아니 실패해버렸잖아! 이런.. 미안하네..", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_395_EDD0591A'), { prev = false, next = false })
         else
-            me:dialog(npc, "멋지게 성공했군. 하하하...", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_395_5788D17B'), { prev = false, next = false })
         end
         goto NPC_406_0000
     end

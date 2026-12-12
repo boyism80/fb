@@ -56,7 +56,7 @@ return {
 
         ::NPC_139_0004::
         local confirm_sel, confirm_btn = me:list(npc,
-            '사람이 하는 일에 완전은 있을 수 없다네. 용의 기운은 미묘하여, 하늘, 땅, 그리고 사람의 기운중 하나가 조금이라도 어긋나면 용무기는 깨져버릴 것이네. 자네는 실패의 위험을 무릎쓰고서 용무기를 각성시키려는가?',
+            text('SCRIPT_NPC_139_CC66311C'),
             { '예, 진인사재천명! 하늘에 뜻에 맡기겠습니다.', '아니요, 내 귀한 용무기를 시험에 들게할 순 없죠.' }, { prev = true })
         if confirm_btn == DIALOG_RESULT.QUIT then
             return
@@ -68,7 +68,7 @@ return {
             return
         end
         if confirm_sel == 2 then
-            me:dialog(npc, '그래, 자네 판단이 맞을수도 있을걸세.\n\n나도 나 자신을 믿을수 없으니말일세.\n\n그럼 가보게나.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_139_C2F5BE2F'), { prev = false, next = false })
             return
         end
         if confirm_sel ~= 1 then
@@ -80,7 +80,7 @@ return {
         for _, line in ipairs(DRAGON_LOW_LINES) do
             type_opts[#type_opts + 1] = line.type_name
         end
-        local type_sel, type_btn = me:list(npc, '좋아 각오가 대단하군.\n그럼 어떤 용무기를 각성시키고자 하는가?', type_opts, { prev = true })
+        local type_sel, type_btn = me:list(npc, text('SCRIPT_NPC_139_DA2E2060'), type_opts, { prev = true })
         if type_btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -92,7 +92,7 @@ return {
         end
 
         local line = DRAGON_LOW_LINES[type_sel]
-        local grade_sel, grade_btn = me:list(npc, '각성시킬 용무기를 고르게', line.check_items, { prev = false })
+        local grade_sel, grade_btn = me:list(npc, text('SCRIPT_NPC_139_149BA4BE'), line.check_items, { prev = false })
         if grade_btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -112,26 +112,26 @@ return {
         local reward = (roll <= rate) and { ['item'] = { [success_item] = 1 } } or nil
         local code = me:exchange(cost, reward)
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, '자네는 아직 용무기를 각성시킬 준비가 완벽하지 못하군.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_139_A1815509'), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, '소지품이 가득 차서 ' .. name_with(success_item, '을', '를') .. ' 받을 수 없군.',
+            me:dialog(npc, text('SCRIPT_NPC_139_C8BFB727', success_item),
                 { prev = false, next = false })
             return
         end
         if reward ~= nil then
-            broadcast(string.format('%s님이 %s 강화에 성공하셨습니다.', me:name(), check_item), MESSAGE_TYPE.WORLD,
+            broadcast(text('SCRIPT_NPC_139_2E78A5A7', me:name(), check_item), MESSAGE_TYPE.WORLD,
                 BROADCAST_TYPE.WORLD)
-            local btn = me:dialog(npc, '축하하네. 하늘이 자네를 ' .. success_item .. '의 주인으로 인정하는군.',
+            local btn = me:dialog(npc, text('SCRIPT_NPC_139_2222A515', success_item),
                 { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
         else
-            broadcast(string.format('%s님이 %s 강화에 실패하셨습니다.', me:name(), check_item), MESSAGE_TYPE.WORLD,
+            broadcast(text('SCRIPT_NPC_139_EA802DB4', me:name(), check_item), MESSAGE_TYPE.WORLD,
                 BROADCAST_TYPE.WORLD)
-            me:dialog(npc, '미안하네. 온도 조절이 실패하여 용무기가 부숴저버렸군.. 너무 낙심하지 말게나.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_139_7F0133A5'), { prev = false, next = false })
         end
     end
 }

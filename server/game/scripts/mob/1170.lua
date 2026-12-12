@@ -9,7 +9,7 @@ return {
 
 
     on_mob_die = function(me)
-        me:chat('그토록 살고 싶은가...추악한 인간들이여...', CHAT_TYPE.NORMAL, true)
+        me:chat(text('SCRIPT_MOB_1170_C1E5B70C'), CHAT_TYPE.NORMAL, true)
     end,
 
     on_mob_kill = function(me, mobs)
@@ -26,7 +26,7 @@ return {
             return
         end
         if me:mkitem('전욱의증표', 1) == nil then
-            me:dialog(mob, '소지품이 가득 차서 전욱의증표를 받을 수 없습니다.', { prev = false, next = false })
+            me:dialog(mob, text('SCRIPT_MOB_1170_380A8923'), { prev = false, next = false })
         end
     end
 

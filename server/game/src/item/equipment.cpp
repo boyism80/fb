@@ -1,8 +1,10 @@
 #include <fb/game/item.h>
 #include <fb/game/server.h>
+#include <macro.h>
 
 #include <algorithm>
 #include <cstdint>
+#include <format>
 #include <iomanip>
 #include <iostream>
 #include <memory>
@@ -182,42 +184,42 @@ std::string fb::game::equipment::tip_message() const
     auto&             model = this->model();
 
     sstream << this->name() << std::endl;
-    sstream << "내구성: " << std::to_string(this->_durability) << '/' << std::to_string(model.durability) << ' ' << std::fixed << std::setprecision(1)
+    sstream << _TEXT(MESSAGE_EQUIPMENT_DURABILITY) << std::to_string(this->_durability) << '/' << std::to_string(model.durability) << ' ' << std::fixed << std::setprecision(1)
             << (this->_durability / (float)model.durability) * 100 << '%' << std::endl;
     sstream << this->mid_message();
-    sstream << "무장:   " << std::to_string(model.defense) << " Hit:  " << std::to_string(model.hit) << " Dam:  " << std::to_string(model.damage);
+    sstream << _TEXT(MESSAGE_EQUIPMENT_ARMOR_LINE) << std::to_string(model.defense) << " Hit:  " << std::to_string(model.hit) << " Dam:  " << std::to_string(model.damage);
 
     if (model.base_hp)
         sstream << std::left << std::setw(14) << std::endl
-                << "체력치 상승:" << std::to_string(model.base_hp);
+                << _TEXT(MESSAGE_EQUIPMENT_BASE_HP) << std::to_string(model.base_hp);
 
     if (model.base_mp)
         sstream << std::left << std::setw(14) << std::endl
-                << "마력치 상승:" << std::to_string(model.base_mp);
+                << _TEXT(MESSAGE_EQUIPMENT_BASE_MP) << std::to_string(model.base_mp);
 
     if (model.hp_percentage != 0.0f)
         sstream << std::left << std::setw(14) << std::endl
-                << "최대체력 퍼센트:" << std::fixed << std::setprecision(1) << model.hp_percentage << '%';
+                << _TEXT(MESSAGE_EQUIPMENT_HP_PERCENT) << std::fixed << std::setprecision(1) << model.hp_percentage << '%';
 
     if (model.mp_percentage != 0.0f)
         sstream << std::left << std::setw(14) << std::endl
-                << "최대마력 퍼센트:" << std::fixed << std::setprecision(1) << model.mp_percentage << '%';
+                << _TEXT(MESSAGE_EQUIPMENT_MP_PERCENT) << std::fixed << std::setprecision(1) << model.mp_percentage << '%';
 
     if (model.strength)
         sstream << std::left << std::setw(14) << std::endl
-                << "힘 상승:" << std::to_string(model.strength);
+                << _TEXT(MESSAGE_EQUIPMENT_STR) << std::to_string(model.strength);
 
     if (model.dexterity)
         sstream << std::left << std::setw(14) << std::endl
-                << "민첩성 상승:" << std::to_string(model.dexterity);
+                << _TEXT(MESSAGE_EQUIPMENT_DEX) << std::to_string(model.dexterity);
 
     if (model.intelligence)
         sstream << std::left << std::setw(14) << std::endl
-                << "지력 상승:" << std::to_string(model.intelligence);
+                << _TEXT(MESSAGE_EQUIPMENT_INT) << std::to_string(model.intelligence);
 
     if (model.healing_cycle)
         sstream << std::left << std::setw(14) << std::endl
-                << "재생력 상승:" << std::to_string(model.healing_cycle);
+                << _TEXT(MESSAGE_EQUIPMENT_HEALING) << std::to_string(model.healing_cycle);
 
     std::stringstream class_stream;
 
@@ -244,15 +246,15 @@ std::string fb::game::equipment::tip_message() const
     switch (cls)
     {
     case CLASS::NONE:
-        sstream << "직업제한무";
+        sstream << _TEXT(MESSAGE_EQUIPMENT_NO_CLASS_LIMIT);
         break;
 
     default:
-        sstream << table::promotion[cls][0].name << "용";
+        sstream << table::promotion[cls][0].name << _TEXT(MESSAGE_EQUIPMENT_CLASS_SUFFIX);
         break;
     }
 
-    sstream << " 레벨 " << std::to_string(level) << " 이상";
+    sstream << _TEXT(MESSAGE_EQUIPMENT_LEVEL_REQUIRE, level);
 
     if (model.desc.empty() == false)
         sstream << std::endl

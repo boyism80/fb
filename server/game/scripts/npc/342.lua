@@ -12,11 +12,11 @@ return {
         local insufficient_msg = "아직 너의 사랑이 부족한것 같은데?"
 
         ::NPC_342_0000::
-        local sel, btn = me:list(npc, "들어올땐 마음대로지만 나갈땐 아니란다?", {
-            "트렁크 교환 (사랑의증표 30개)",
-            "비키니 교환 (사랑의증표 50개)",
-            "채찍 교환 (사랑의증표 80개)",
-            "사랑을 10개 모아서 나가고싶다.",
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_342_D326B314'), {
+            text('SCRIPT_NPC_342_93CB2F69'),
+            text('SCRIPT_NPC_342_CAB8BACE'),
+            text('SCRIPT_NPC_342_A5AA43C2'),
+            text('SCRIPT_NPC_342_DF3FE2EF'),
         }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -34,7 +34,7 @@ return {
             goto NPC_342_0000
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, "소지품이 가득 차서 받을 수 없네요. 자리 좀 비우고 다시 오세요.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_342_4EB32E8F'), { prev = false, next = false })
             goto NPC_342_0000
         end
 

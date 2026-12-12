@@ -31,7 +31,7 @@ end
 
 function M.search(me, npc)
     ::MARKETPLACE_SEARCH::
-    local item_name_input = me:input(npc, '아이템 이름을 입력해주세요.')
+    local item_name_input = me:input(npc, text('SCRIPT_LIB_MARKETPLACE_51A984BB'))
     if item_name_input == nil or item_name_input == '' then
         return
     end
@@ -42,7 +42,7 @@ function M.search(me, npc)
 
     local error, result = me:marketplace_search(search_option)
     if error ~= nil then
-        local button = me:dialog(npc, '검색 중 오류가 발생했습니다: ' .. error, { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_67071053', error), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -53,7 +53,7 @@ function M.search(me, npc)
     end
 
     if result == nil or result.listings == nil or #result.listings == 0 then
-        local button = me:dialog(npc, '검색 결과가 없습니다.', { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_300D3CAC'), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -110,7 +110,7 @@ function M.search(me, npc)
     end
 
     if #rows == 0 then
-        local button = me:dialog(npc, '검색 결과가 없습니다.', { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_300D3CAC'), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -172,11 +172,11 @@ function M.search(me, npc)
                             display_text = string.format('%s(%d%%)', item_name, durability_percent)
                         end
                     elseif item_model:attr(ITEM_ATTRIBUTE.BUNDLE) then
-                        display_text = string.format('%s(%d개)', item_name, listing.item_data.count)
+                        display_text = text('SCRIPT_LIB_MARKETPLACE_6604DB27', item_name, listing.item_data.count)
                     end
                 end
 
-                display_text = string.format('%s - %d전', display_text, listing.price)
+                display_text = text('SCRIPT_LIB_MARKETPLACE_CF7B82B0', display_text, listing.price)
                 table.insert(listing_list, display_text)
             end
 
@@ -198,7 +198,7 @@ function M.search(me, npc)
         if use_buy_ui then
             purchase_count = client_count or 1
             if purchase_count <= 0 or purchase_count > selected_listing.item_data.count then
-                local button = me:dialog(npc, '올바른 수량을 입력해주세요.', { prev = true, next = true })
+                local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_A0214D9E'), { prev = true, next = true })
                 if button == DIALOG_RESULT.QUIT then
                     return false
                 end
@@ -209,14 +209,14 @@ function M.search(me, npc)
             end
         else
             local max_count = selected_listing.item_data.count
-            local count_input = me:input(npc, string.format('최대 수량이 %d개입니다. 몇 개를 구매하시겠습니까?', max_count))
+            local count_input = me:input(npc, text('SCRIPT_LIB_MARKETPLACE_B2DAB449', max_count))
             if count_input == nil then
                 goto MARKETPLACE_SEARCH
             end
 
             purchase_count = tonumber(count_input)
             if purchase_count == nil or purchase_count <= 0 or purchase_count > selected_listing.item_data.count then
-                local button = me:dialog(npc, '올바른 수량을 입력해주세요.', { prev = true, next = true })
+                local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_A0214D9E'), { prev = true, next = true })
                 if button == DIALOG_RESULT.QUIT then
                     return false
                 end
@@ -235,14 +235,14 @@ function M.search(me, npc)
             if max_durability ~= nil and max_durability > 0 then
                 local durability_percent = (selected_listing.item_data.durability / max_durability) * 100
                 if durability_percent < 100 then
-                    table.insert(warning_messages, string.format('내구도: %d%%', math.floor(durability_percent)))
+                    table.insert(warning_messages, text('SCRIPT_LIB_MARKETPLACE_20043141', math.floor(durability_percent)))
                 end
             end
         end
 
         if selected_model:attr(ITEM_ATTRIBUTE.EQUIPMENT) and selected_model:attr(ITEM_ATTRIBUTE.WEAPON) then
             if selected_listing.item_data.custom_name ~= nil and selected_listing.item_data.custom_name ~= '' then
-                table.insert(warning_messages, string.format('별칭: %s', selected_listing.item_data.custom_name))
+                table.insert(warning_messages, text('SCRIPT_LIB_MARKETPLACE_187751FD', selected_listing.item_data.custom_name))
             end
         end
 
@@ -253,7 +253,7 @@ function M.search(me, npc)
             end
             if selected_listing.item_data.durability ~= nil and selected_listing.item_data.durability ~= model_durability then
                 table.insert(warning_messages,
-                    string.format('내구도: %d (기본값: %d)', selected_listing.item_data.durability, model_durability))
+                    text('SCRIPT_LIB_MARKETPLACE_0BB39837', selected_listing.item_data.durability, model_durability))
             end
         end
     end
@@ -262,7 +262,7 @@ function M.search(me, npc)
     if show_total_confirm or #warning_messages > 0 then
         local confirm_text = ''
         if #warning_messages > 0 then
-            confirm_text = '이 아이템은 온전한 상태가 아닙니다:\n'
+            confirm_text = text('SCRIPT_LIB_MARKETPLACE_81CED5CE')
             for _, msg in ipairs(warning_messages) do
                 confirm_text = confirm_text .. '- ' .. msg .. '\n'
             end
@@ -274,12 +274,11 @@ function M.search(me, npc)
                 item_name = selected_model:name()
             end
             local total_price = selected_listing.price * purchase_count
-            confirm_text = confirm_text .. string.format('%s %d개\n총 %d전입니다.\n\n',
-                item_name, purchase_count, total_price)
+            confirm_text = text('SCRIPT_LIB_MARKETPLACE_DECB2530', confirm_text, item_name, purchase_count, total_price)
         end
         confirm_text = confirm_text .. '정말 구매하시겠습니까?'
 
-        local confirm_selected, confirm_button = me:pursuit(npc, confirm_text, { '예', '아니오' })
+        local confirm_selected, confirm_button = me:pursuit(npc, confirm_text, { text('MESSAGE_YES'), text('MESSAGE_NO') })
         if confirm_button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -290,7 +289,7 @@ function M.search(me, npc)
 
     local purchase_error, purchase_result = me:marketplace_purchase(selected_listing.id, purchase_count)
     if purchase_error ~= nil then
-        local button = me:dialog(npc, '구매 실패: ' .. purchase_error, { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_BF1EE913', purchase_error), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -300,7 +299,7 @@ function M.search(me, npc)
         return true
     end
 
-    local button = me:dialog(npc, '구매가 완료되었습니다.', { prev = true, next = true })
+    local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_B92CFBA5'), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -329,7 +328,7 @@ function M.list(me, npc)
     end
 
     if #slots == 0 then
-        local button = me:dialog(npc, '등록할 수 있는 아이템이 없습니다.', { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_A2EE8BFE'), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -350,7 +349,7 @@ function M.list(me, npc)
     end
     local selected_model = selected_item:model()
     if selected_model == nil or not selected_model:trade() then
-        local button = me:dialog(npc, '등록할 수 없는 아이템입니다.', { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_6AFF8894'), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -362,14 +361,14 @@ function M.list(me, npc)
     local count = 1
 
     if selected_model:attr(ITEM_ATTRIBUTE.BUNDLE) then
-        local count_input = me:input(npc, '얼마나 등록하시겠습니까?')
+        local count_input = me:input(npc, text('SCRIPT_LIB_MARKETPLACE_D6E8C86B'))
         if count_input == nil then
             goto MARKETPLACE_LIST
         end
 
         count = math.tointeger(tonumber(count_input))
         if count == nil or count <= 0 or count > selected_item:count() then
-            local button = me:dialog(npc, '올바른 수량을 입력해주세요.', { prev = true, next = true })
+            local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_A0214D9E'), { prev = true, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return false
             end
@@ -380,14 +379,14 @@ function M.list(me, npc)
         end
     end
 
-    local price_input = me:input(npc, '가격을 입력해주세요.')
+    local price_input = me:input(npc, text('SCRIPT_LIB_MARKETPLACE_53D9669B'))
     if price_input == nil then
         goto MARKETPLACE_LIST
     end
 
     local price = math.tointeger(tonumber(price_input))
     if price == nil or price <= 0 or price > math.maxinteger // count then
-        local button = me:dialog(npc, '올바른 가격을 입력해주세요.', { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_1FBEB74F'), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -400,9 +399,8 @@ function M.list(me, npc)
     local total_sale_amount = count * price
     local listing_fee = math.floor(total_sale_amount * CONST.MARKETPLACE.LISTING_FEE)
 
-    local fee_message = string.format('판매금액의 %d%%인 %d전이 수수료로 부과됩니다.\n등록하시겠습니까?',
-        math.floor(CONST.MARKETPLACE.LISTING_FEE * 100 + 0.5), listing_fee)
-    local confirm_selected, confirm_button = me:pursuit(npc, fee_message, { '예', '아니오' })
+    local fee_message = text('SCRIPT_LIB_MARKETPLACE_D077D0B5', math.floor(CONST.MARKETPLACE.LISTING_FEE * 100 + 0.5), listing_fee)
+    local confirm_selected, confirm_button = me:pursuit(npc, fee_message, { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if confirm_button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -413,7 +411,7 @@ function M.list(me, npc)
 
     local list_error, list_result = me:marketplace_list(slot_index, selected_model:id(), count, price)
     if list_error ~= nil then
-        local button = me:dialog(npc, '등록 실패: ' .. list_error, { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_E7AD8F2E', list_error), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -423,7 +421,7 @@ function M.list(me, npc)
         return true
     end
 
-    local button = me:dialog(npc, '등록이 완료되었습니다.', { prev = true, next = true })
+    local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_A80692E6'), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -441,7 +439,7 @@ function M.cancel(me, npc)
 
     local error, result = me:marketplace_search(my_listings_option)
     if error ~= nil then
-        local button = me:dialog(npc, '내 등록 물품 조회 중 오류가 발생했습니다: ' .. error, { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_2191BEAE', error), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -452,7 +450,7 @@ function M.cancel(me, npc)
     end
 
     if result == nil or result.listings == nil or #result.listings == 0 then
-        local button = me:dialog(npc, '등록한 물품이 없습니다.', { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_29C00F3F'), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -477,7 +475,7 @@ function M.cancel(me, npc)
     end
 
     if #item_list == 0 then
-        local button = me:dialog(npc, '등록한 물품이 없습니다.', { prev = true, next = true })
+        local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_29C00F3F'), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -515,7 +513,7 @@ function M.cancel(me, npc)
                 item_name = item_model:name()
             end
 
-            local display_text = string.format('%s - %d전', item_name, listing.price)
+            local display_text = text('SCRIPT_LIB_MARKETPLACE_CF7B82B0', item_name, listing.price)
             table.insert(listing_list, display_text)
         end
 
@@ -530,7 +528,7 @@ function M.cancel(me, npc)
         end
     end
 
-    local confirm_selected, confirm_button = me:pursuit(npc, '수수료를 반환받지 못합니다. 정말 취소하시겠습니까?', { '예', '아니오' })
+    local confirm_selected, confirm_button = me:pursuit(npc, '수수료를 반환받지 못합니다. 정말 취소하시겠습니까?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if confirm_button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -551,7 +549,7 @@ function M.cancel(me, npc)
         goto MARKETPLACE_CANCEL
     end
 
-    local button = me:dialog(npc, '취소가 완료되었습니다.', { prev = true, next = true })
+    local button = me:dialog(npc, text('SCRIPT_LIB_MARKETPLACE_2D568C6A'), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end

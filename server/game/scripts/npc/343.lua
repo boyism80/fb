@@ -2,7 +2,7 @@
 
 return {
     on_click = function(me, npc)
-        local sel = me:list(npc, "부롱대미궁에 입장하실래요?", { "예", "아니오" })
+        local sel = me:list(npc, text('SCRIPT_NPC_343_E01E60B7'), { text('MESSAGE_YES'), text('MESSAGE_NO') })
         if sel == nil then
             return
         end
@@ -16,7 +16,7 @@ return {
         end
 
         if sel == 2 then
-            local button = me:dialog(npc, "잘 생각하셨어요. 준비가 되거든 다시 오세요.", { prev = false, next = false })
+            local button = me:dialog(npc, text('SCRIPT_NPC_343_6C68F3E1'), { prev = false, next = false })
             if button == DIALOG_RESULT.QUIT then
                 return
             end

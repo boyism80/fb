@@ -5,7 +5,7 @@ local spell = require('lib.spell')
 return {
     on_cast = function(me, sp)
         local function failed(me)
-            me:message(string.format('%s 실패', sp:name()))
+            me:message(text('SCRIPT_SPELL_2022_10B5409B', sp:name()))
         end
 
         local sound = 501
@@ -13,7 +13,7 @@ return {
         local hp = me:hp() // 2
         local mp = 0
         local damage = me:hp()
-        local message = '파천검무'
+        local message = text('SCRIPT_SPELL_2022_A0401730')
         local delay = 30
 
         local map = me:map()
@@ -45,7 +45,7 @@ return {
                 end
             end
             if me:mp() < mp then
-                me:message('마력이 부족합니다.')
+                spell.message_mp_lack(me)
                 return
             end
 

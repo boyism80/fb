@@ -14,7 +14,7 @@ return {
         end
 
         if me:mp() < mp then
-            me:message('마력이 부족합니다.')
+            spell.message_mp_lack(me)
             return false
         end
         me:mp_down(mp)
@@ -22,7 +22,7 @@ return {
         local percent = 0.5 + ((me:int() / 255) * 0.5)
         local success = spell.boolean_random(percent)
         if not success then
-            return me:message('정신집중에 실패하였습니다.')
+            return me:message(text('SCRIPT_SPELL_4002_CABC4721'))
         end
 
         me:mp(me:maxmp(), false)
@@ -30,7 +30,7 @@ return {
         me:update()
         me:effect(effect)
         me:sound(sound)
-        me:message(string.format('%s 외웠습니다.', name_with(sp:name())))
+        spell.message_learned(me, sp)
         me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
         return true
     end,

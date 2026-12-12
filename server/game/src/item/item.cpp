@@ -1,4 +1,5 @@
 #include <fb/game/item.h>
+#include <macro.h>
 
 #include <fb/game/server.h>
 
@@ -80,7 +81,7 @@ std::string item::tip_message() const
     std::stringstream sstream;
     auto&             model = this->model();
 
-    sstream << "가격: " << model.price;
+    sstream << _TEXT(MESSAGE_ITEM_PRICE) << model.price;
     const std::string& desc = model.desc;
     if (desc.empty() == false)
         sstream << std::endl
@@ -96,9 +97,7 @@ std::string item::inven_name() const
     auto  count = this->_count - this->_trade_count;
     if (model.attr(ITEM_ATTRIBUTE::BUNDLE) && count > 1)
     {
-        auto sstream = std::stringstream();
-        sstream << model.name << ' ' << count << "개";
-        return sstream.str();
+        return _TEXT(MESSAGE_ITEM_NAME_COUNT, model.name, count);
     }
     else
     {
@@ -112,9 +111,7 @@ std::string item::trade_name() const
 
     if (model.attr(ITEM_ATTRIBUTE::BUNDLE) && this->_trade_count > 1)
     {
-        auto sstream = std::stringstream();
-        sstream << model.name << ' ' << this->_trade_count << "개";
-        return sstream.str();
+        return _TEXT(MESSAGE_ITEM_NAME_COUNT, model.name, this->_trade_count);
     }
     else
     {

@@ -205,24 +205,6 @@ std::string fb::M(const std::wstring& w)
 #endif
 }
 
-std::string fb::name_with(std::string_view name)
-{
-    return name_with(name, {"을", "를"});
-}
-
-std::string fb::name_with(std::string_view name, const std::pair<std::string, std::string>& postfix)
-{
-    auto wide = W(name);
-    auto last = wide.at(wide.size() - 1);
-    if (last < 0xAC00 || last > 0xD7A3)
-        return std::string(name) + postfix.second;
-
-    if ((last - 0xAC00) % 28 > 0)
-        return std::string(name) + postfix.first;
-    else
-        return std::string(name) + postfix.second;
-}
-
 namespace {
 
 bool is_cp949_lead(uint8_t b)

@@ -1,4 +1,5 @@
 #include <fb/game/protocol/character/external_info.h>
+#include <macro.h>
 
 #include <cstdint>
 #include <iostream>
@@ -90,14 +91,14 @@ void external_info<V>::serialize(fb::stream_writer<big_endian>& writer) const
     writer.write<uint8_t>(aux_r != nullptr ? aux_r->color() : 0x00);
 
     auto sstream = std::stringstream();
-    sstream << " w:무기  :" << (weapon != nullptr ? weapon->name() : "없음") << std::endl;
-    sstream << " a:갑옷  :" << (armor != nullptr ? armor->name() : "없음") << std::endl;
-    sstream << " s:방패  :" << (shield != nullptr ? shield->name() : "없음") << std::endl;
-    sstream << " h:머리  :" << (helmet != nullptr ? helmet->name() : "없음") << std::endl;
-    sstream << " l:왼손  :" << (ring_l != nullptr ? ring_l->name() : "없음") << std::endl;
-    sstream << " r:오른손:" << (ring_r != nullptr ? ring_r->name() : "없음") << std::endl;
-    sstream << " [:보조1 :" << (aux_l != nullptr ? aux_l->name() : "없음") << std::endl;
-    sstream << " ]:보조2 :" << (aux_r != nullptr ? aux_r->name() : "없음") << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_WEAPON) << (weapon != nullptr ? weapon->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_ARMOR) << (armor != nullptr ? armor->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_SHIELD) << (shield != nullptr ? shield->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_HELMET) << (helmet != nullptr ? helmet->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_LEFT_HAND) << (ring_l != nullptr ? ring_l->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_RIGHT_HAND) << (ring_r != nullptr ? ring_r->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_LEFT_AUX) << (aux_l != nullptr ? aux_l->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_RIGHT_AUX) << (aux_r != nullptr ? aux_r->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
     writer.write<std::string>(sstream.str());
 
     writer.write<uint32_t>(this->ch.oid());
@@ -186,14 +187,14 @@ void external_info<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian
     }
 
     auto sstream = std::stringstream();
-    sstream << " w:무기  :" << (weapon != nullptr ? weapon->name() : "없음") << std::endl;
-    sstream << " a:갑옷  :" << (armor != nullptr ? armor->name() : "없음") << std::endl;
-    sstream << " s:방패  :" << (shield != nullptr ? shield->name() : "없음") << std::endl;
-    sstream << " h:머리  :" << (helmet != nullptr ? helmet->name() : "없음") << std::endl;
-    sstream << " l:왼손  :" << (ring_l != nullptr ? ring_l->name() : "없음") << std::endl;
-    sstream << " r:오른손:" << (ring_r != nullptr ? ring_r->name() : "없음") << std::endl;
-    sstream << " [:보조1 :" << (aux_l != nullptr ? aux_l->name() : "없음") << std::endl;
-    sstream << " ]:보조2 :" << (aux_r != nullptr ? aux_r->name() : "없음") << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_WEAPON) << (weapon != nullptr ? weapon->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_ARMOR) << (armor != nullptr ? armor->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_SHIELD) << (shield != nullptr ? shield->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_HELMET) << (helmet != nullptr ? helmet->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_LEFT_HAND) << (ring_l != nullptr ? ring_l->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_RIGHT_HAND) << (ring_r != nullptr ? ring_r->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_LEFT_AUX) << (aux_l != nullptr ? aux_l->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
+    sstream << _TEXT(MESSAGE_EQUIP_SLOT_RIGHT_AUX) << (aux_r != nullptr ? aux_r->name() : _TEXT(MESSAGE_EQUIP_NONE)) << std::endl;
     writer.write<std::string>(sstream.str());
 
     writer.write<uint32_t>(this->ch.oid());

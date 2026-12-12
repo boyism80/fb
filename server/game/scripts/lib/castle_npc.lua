@@ -9,54 +9,68 @@ local M = {}
 
 local DRAGON_WEAPON_REPAIR_MINIMUM = 1
 
-local DIVINE_BEAST_BY_CASTLE_MAP = {
-    ['주작의눈'] = DIVINE_BEAST.VERMILION_BIRD,
-    ['현무의눈'] = DIVINE_BEAST.BLACK_TORTOISE,
-    ['청룡의눈'] = DIVINE_BEAST.AZURE_DRAGON,
-    ['백호의눈'] = DIVINE_BEAST.WHITE_TIGER,
-    ['주작의성'] = DIVINE_BEAST.VERMILION_BIRD,
-    ['현무의성'] = DIVINE_BEAST.BLACK_TORTOISE,
-    ['청룡의성'] = DIVINE_BEAST.AZURE_DRAGON,
-    ['백호의성'] = DIVINE_BEAST.WHITE_TIGER,
+local DIVINE_BEAST_BY_CASTLE_MAP_ID = {
+    [2001] = DIVINE_BEAST.VERMILION_BIRD,
+    [2002] = DIVINE_BEAST.VERMILION_BIRD,
+    [2004] = DIVINE_BEAST.BLACK_TORTOISE,
+    [2005] = DIVINE_BEAST.BLACK_TORTOISE,
+    [1998] = DIVINE_BEAST.AZURE_DRAGON,
+    [1999] = DIVINE_BEAST.AZURE_DRAGON,
+    [2042] = DIVINE_BEAST.WHITE_TIGER,
+    [2044] = DIVINE_BEAST.WHITE_TIGER,
 }
 
 local SECRETARIES = {
-    { '장안성비서', 100 },
-    { '부여성비서', 100 },
-    { '국내성비서', 100 },
-    { '귀환비서', 50 },
-    { '신부여성비서', 500 },
+    { 4002, 100 }, -- 장안성비서
+    { 4003, 100 }, -- 부여성비서
+    { 4004, 100 }, -- 국내성비서
+    { 4008, 50 },  -- 귀환비서
+    { 4025, 500 }, -- 신부여성비서
 }
 
-local ARMOR_SELL_CATEGORIES = {
-    { '전사용 갑주류', 11 },
-    { '전사용 비늘갑주류', 12 },
-    { '도적용 도복류', 13 },
-    { '도적용 갑옷류', 14 },
-    { '주술사용 치마류', 15 },
-    { '주술사용 도포류', 16 },
-    { '도사용 장삼류', 17 },
+local SPELL_ID_BY_DIVINE_BEAST = {
+    [DIVINE_BEAST.BLACK_TORTOISE] = 150,
+    [DIVINE_BEAST.WHITE_TIGER] = 151,
+    [DIVINE_BEAST.VERMILION_BIRD] = 152,
+    [DIVINE_BEAST.AZURE_DRAGON] = 153,
 }
 
-local WEAPON_SELL_CATEGORIES = {
-    { '무기류', 22 },
-}
+local function armor_sell_categories()
+    return {
+        { text('SCRIPT_LIB_CASTLE_NPC_7C80A08A'), 11 },
+        { text('SCRIPT_LIB_CASTLE_NPC_24D2E375'), 12 },
+        { text('SCRIPT_LIB_CASTLE_NPC_8077F84A'), 13 },
+        { text('SCRIPT_LIB_CASTLE_NPC_758CBA3E'), 14 },
+        { text('SCRIPT_LIB_CASTLE_NPC_4FF73DAD'), 15 },
+        { text('SCRIPT_LIB_CASTLE_NPC_A4DDE459'), 16 },
+        { text('SCRIPT_LIB_CASTLE_NPC_A443792F'), 17 },
+    }
+end
 
-local CLOTH_SELL_CATEGORIES = {
-    { '옷감류', 19 },
-}
+local function weapon_sell_categories()
+    return {
+        { text('SCRIPT_LIB_CASTLE_NPC_374259D3'), 22 },
+    }
+end
 
-local FOOD_SELL_CATEGORIES = {
-    { '음식류', 20 },
-}
+local function cloth_sell_categories()
+    return {
+        { text('SCRIPT_LIB_CASTLE_NPC_93E4E9DC'), 19 },
+    }
+end
+
+local function food_sell_categories()
+    return {
+        { text('SCRIPT_LIB_CASTLE_NPC_66619146'), 20 },
+    }
+end
 
 local function map_divine_beast(me)
     local map = me:map()
     if map == nil then
         return nil
     end
-    local name = map:model():name()
-    local divine = DIVINE_BEAST_BY_CASTLE_MAP[name]
+    local divine = DIVINE_BEAST_BY_CASTLE_MAP_ID[map:model():id()]
     if divine ~= nil then
         return divine
     end
@@ -79,40 +93,40 @@ end
 local function buy_clan_sword(me, npc_obj)
     local clan = me:clan()
     if clan == nil then
-        me:dialog(npc_obj, '가입된 문파가 없습니다.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_A85C6F25'), { prev = false, next = false })
         return
     end
     if clan:role(me:name()) ~= CLAN_ROLE.MASTER then
-        me:dialog(npc_obj, '너는 문파장이 아니구나!', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_29923FD3'), { prev = false, next = false })
         return
     end
 
     local owns, _, divine_beast = owns_this_castle(me)
     if not owns then
-        me:dialog(npc_obj, '이 성을 가진 문파장에게만 자격이 있다네.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_EC42E223'), { prev = false, next = false })
         return
     end
 
-    local weapon_name = castle_lib.WEAPON_NAME_BY_DIVINE_BEAST[divine_beast]
-    if castle_lib.has_item_named(me, weapon_name) then
-        me:dialog(npc_obj, '자네는 이미 이 성을 대표하는 검을 가지고 있는 것 같군..', { prev = false, next = false })
-        return
-    end
-
-    local model = name2item(weapon_name)
+    local weapon_id = castle_lib.WEAPON_ID_BY_DIVINE_BEAST[divine_beast]
+    local model = id2item(weapon_id)
     if model == nil then
+        return
+    end
+    local weapon_name = model:name()
+    if castle_lib.has_item_id(me, weapon_id) then
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_F635C78F'), { prev = false, next = false })
         return
     end
     local price = model:price()
 
     ::BUY_INTRO_1::
-    local button = me:dialog(npc_obj, '이 성을 가진 주인이라면 마땅히 그 힘을 가질 자격이 있지.', { prev = false, next = true })
+    local button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_F4BE8E73'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
 
     ::BUY_INTRO_2::
-    button = me:dialog(npc_obj, '그러나 그 힘을 얻기 위해서는 그에 마땅한 댓가로 따르는 법...', { prev = true, next = true })
+    button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_7B79DB44'), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -121,8 +135,8 @@ local function buy_clan_sword(me, npc_obj)
     end
 
     ::BUY_CONFIRM::
-    local selected, list_btn = me:list(npc_obj, string.format('그래, 금전 %d전을 댓가로 문파검을 구입하겠는가?', price),
-        { '네. 지금 당장 주세요!', '아니요. 돈이 없네요...' }, { prev = true })
+    local selected, list_btn = me:list(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_534759B2', price),
+        { text('SCRIPT_LIB_CASTLE_NPC_4184E629'), text('SCRIPT_LIB_CASTLE_NPC_F62D78CC') }, { prev = true })
     if list_btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -134,7 +148,7 @@ local function buy_clan_sword(me, npc_obj)
     end
 
     if me:money() < price then
-        button = me:dialog(npc_obj, '감히 어디서 거짓말인가!!', { prev = true, next = false })
+        button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_446D5383'), { prev = true, next = false })
         if button == DIALOG_RESULT.PREV then
             goto BUY_CONFIRM
         end
@@ -142,39 +156,39 @@ local function buy_clan_sword(me, npc_obj)
     end
 
     local still_owns, still_clan, still_divine_beast = owns_this_castle(me)
-    if not still_owns or still_clan:role(me:name()) ~= CLAN_ROLE.MASTER or still_divine_beast ~= divine_beast or castle_lib.has_item_named(me, weapon_name) then
-        me:dialog(npc_obj, '성의 상황이 바뀌었습니다. 다시 말을 걸어 주세요.', { prev = false, next = false })
+    if not still_owns or still_clan:role(me:name()) ~= CLAN_ROLE.MASTER or still_divine_beast ~= divine_beast or castle_lib.has_item_id(me, weapon_id) then
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_52F17220'), { prev = false, next = false })
         return
     end
 
     local code = me:exchange({ money = price }, { item = { [weapon_name] = 1 } })
     if code == enum.exchange_result.LACK_COST then
-        button = me:dialog(npc_obj, '감히 어디서 거짓말인가!!', { prev = true, next = false })
+        button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_446D5383'), { prev = true, next = false })
         if button == DIALOG_RESULT.PREV then
             goto BUY_CONFIRM
         end
         return
     elseif code ~= enum.exchange_result.OK then
-        button = me:dialog(npc_obj, '소지품이 가득 찼습니다.', { prev = true, next = false })
+        button = me:dialog(npc_obj, text('SCRIPT_ITEM_1_3CB4E680'), { prev = true, next = false })
         if button == DIALOG_RESULT.PREV then
             goto BUY_CONFIRM
         end
         return
     end
-    button = me:dialog(npc_obj, '이 검은 극도로 강한 기운을 잡아놓아 무척이나 불안하다네.', { prev = false, next = true })
+    button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_7C832426'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
-    me:dialog(npc_obj, '죽으면 그 힘이 모두 사라지게 되니 조심해서 쓰시게나.', { prev = false, next = false })
+    me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_F5B9D9F9'), { prev = false, next = false })
 end
 
 local function buy_secretary(me, npc_obj)
     local labels = {}
     for i, pair in ipairs(SECRETARIES) do
-        labels[i] = string.format('%s (%d전)', pair[1], pair[2])
+        labels[i] = text('SCRIPT_LIB_CASTLE_NPC_70AEB7B9', id2item(pair[1]):name(), pair[2])
     end
 
-    local selected, button = me:list(npc_obj, '어떤 비서를 구입하시겠습니까?', labels)
+    local selected, button = me:list(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_C325EA37'), labels)
     if button == DIALOG_RESULT.QUIT or selected == nil then
         return
     end
@@ -183,92 +197,94 @@ local function buy_secretary(me, npc_obj)
     if secretary == nil then
         return
     end
-    local item_name, price = table.unpack(secretary)
-    if name2item(item_name) == nil then
-        me:dialog(npc_obj, '준비중인 물품입니다.', { prev = false, next = false })
+    local item_id, price = table.unpack(secretary)
+    local item_model = id2item(item_id)
+    if item_model == nil then
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_92D07C17'), { prev = false, next = false })
         return
     end
+    local item_name = item_model:name()
     local code = me:exchange({ money = price }, { item = { [item_name] = 1 } })
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc_obj, '돈이 모자랍니다.', { prev = false, next = false })
+        me:dialog(npc_obj, text('MESSAGE_NOT_ENOUGH_MONEY'), { prev = false, next = false })
         return
     elseif code ~= enum.exchange_result.OK then
-        me:dialog(npc_obj, '공간이 부족합니다.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_82119633'), { prev = false, next = false })
         return
     end
-    me:dialog(npc_obj, string.format('%s %d전에 팔았습니다.', name_with(item_name), price), { prev = false, next = false })
+    me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_CDEB9237', item_name, price), { prev = false, next = false })
 end
 
 local function revive_ghost(me, npc_obj)
     if me:state() ~= STATE.GHOST then
-        me:dialog(npc_obj, '자네는 잘 살아 있는데?', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_9F936450'), { prev = false, next = false })
         return
     end
 
-    me:dialog(npc_obj, '쯧쯧... 그 사정이 딱하여 딱 한번 도와줄테니, 다시는 이런 일이 없도록 하거라!', { prev = false, next = true })
+    me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_04909DF7'), { prev = false, next = true })
     if me:revive() ~= true then
         return
     end
-    npc_obj:chat('영은 생을 얻을지어니..')
-    me:dialog(npc_obj, '영은 생을 얻을지어니..', { prev = false, next = false })
+    npc_obj:chat(text('SCRIPT_LIB_CASTLE_NPC_62E68D5C'))
+    me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_62E68D5C'), { prev = false, next = false })
 end
 
 local function clan_vault(me, npc_obj)
     local clan = me:clan()
     if clan == nil then
-        me:dialog(npc_obj, '가입된 문파가 없습니다.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_A85C6F25'), { prev = false, next = false })
         return
     end
 
     local is_master = clan:role(me:name()) == CLAN_ROLE.MASTER
-    local menu = { '문파자금 조회', '문파자금 입금' }
+    local menu = { text('SCRIPT_LIB_CASTLE_NPC_19A20E62'), text('SCRIPT_LIB_CASTLE_NPC_93612AA1') }
     if is_master then
-        table.insert(menu, '문파자금 출금')
+        table.insert(menu, text('SCRIPT_LIB_CASTLE_NPC_AF44693F'))
     end
 
-    local selected, button = me:pursuit(npc_obj, string.format('현재 문파자금은 %d전입니다. 무엇을 하시겠습니까?', clan:money()), menu)
+    local selected, button = me:pursuit(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_0AD0A787', clan:money()), menu)
     if button == DIALOG_RESULT.QUIT then
         return
     end
 
     if selected == 1 then
-        me:dialog(npc_obj, string.format('문파자금은 %d전입니다.', clan:money()), { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_3974C203', clan:money()), { prev = false, next = false })
         return
     end
 
     if selected == 2 then
-        local amount = me:input(npc_obj, '얼마를 입금하시겠습니까?')
+        local amount = me:input(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_5EB360C1'))
         if amount == nil then
             return
         end
         amount = math.tointeger(tonumber(amount))
         if amount == nil or amount <= 0 then
-            me:dialog(npc_obj, '금액이 올바르지 않습니다.', { prev = false, next = false })
+            me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_F8E21E1A'), { prev = false, next = false })
             return
         end
         if me:money() < amount then
-            me:dialog(npc_obj, '보유 금전이 부족합니다.', { prev = false, next = false })
+            me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_36C4F920'), { prev = false, next = false })
             return
         end
         local applied = me:deposit_clan_money(amount)
         if applied == nil then
-            me:dialog(npc_obj, '문파자금 입금 결과를 확인하지 못했습니다. 잠시 후 문파자금을 확인해 주세요.', { prev = false, next = false })
+            me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_37A9F947'), { prev = false, next = false })
         elseif applied == false then
-            me:dialog(npc_obj, '문파자금 입금에 실패했습니다.', { prev = false, next = false })
+            me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_1E2C45AA'), { prev = false, next = false })
         else
-            me:dialog(npc_obj, string.format('%d전을 문파자금에 입금했습니다.', amount), { prev = false, next = false })
+            me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_B4C1D0E5', amount), { prev = false, next = false })
         end
         return
     end
 
     if selected == 3 then
-        local intro = me:dialog(npc_obj, '가지고 있는 성의 자금이 있다면, 언제든 찾아 쓸 수가 있지. 그래, 자네는 문파의 문주인가?',
+        local intro = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_04AA7EB3'),
             { prev = false, next = true })
         if intro == DIALOG_RESULT.QUIT then
             return
         end
         if not is_master then
-            me:dialog(npc_obj, '문주가 아니라면 찾을 수 없네.', { prev = false, next = false })
+            me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_9FB03F9D'), { prev = false, next = false })
             return
         end
         clan_fund.withdraw(me, npc_obj, clan)
@@ -276,8 +292,11 @@ local function clan_vault(me, npc_obj)
 end
 
 function M.on_sensei_click(me, npc_obj)
-    local selected, button = me:pursuit(npc_obj, '성을 관리하기란 쉬운 일이 아니지. 그래, 무엇을 원하는가?', {
-        '비서 구입', '문파검 구입', '부활', '문파자금'
+    local selected, button = me:pursuit(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_CA257AD0'), {
+        text('SCRIPT_LIB_CASTLE_NPC_C583515B'),
+        text('SCRIPT_LIB_CASTLE_NPC_AE404ADC'),
+        text('SCRIPT_LIB_CASTLE_NPC_DC6CC35C'),
+        text('SCRIPT_LIB_CASTLE_NPC_E88556F5'),
     })
     if button == DIALOG_RESULT.QUIT then
         return
@@ -297,36 +316,38 @@ end
 function M.buy_clothes(me, npc_obj)
     local owns, clan, divine_beast = owns_this_castle(me)
     if clan == nil then
-        me:dialog(npc_obj, '가입된 문파가 없습니다.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_A85C6F25'), { prev = false, next = false })
         return
     end
     if not owns then
-        me:dialog(npc_obj, '오로지 성을 점령한 문파에게만 권리가 주어진다네.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_95DB5070'), { prev = false, next = false })
         return
     end
 
-    for _, clothes_name in ipairs(castle_lib.ALL_CLOTHES_NAMES) do
-        if castle_lib.has_item_named(me, clothes_name) then
-            me:dialog(npc_obj, '당신에게서는 이미 강력한 신수의 기운이 느껴지는군요. 기운이 모두 소진되거든 다시 돌아 오십시오...', { prev = false, next = false })
+    for _, clothes_id in ipairs(castle_lib.ALL_CLOTHES_IDS) do
+        if castle_lib.has_item_id(me, clothes_id) then
+            me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_FB17C03B'), { prev = false, next = false })
             return
         end
     end
 
-    local clothes_name = castle_lib.CLOTHES_NAME_BY_DIVINE_BEAST[divine_beast]
-    if name2item(clothes_name) == nil then
-        me:dialog(npc_obj, '준비중인 물품입니다.', { prev = false, next = false })
+    local clothes_id = castle_lib.CLOTHES_ID_BY_DIVINE_BEAST[divine_beast]
+    local clothes_model = id2item(clothes_id)
+    if clothes_model == nil then
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_92D07C17'), { prev = false, next = false })
         return
     end
+    local clothes_name = clothes_model:name()
 
     local price = 50000
     ::CLOTHES_INTRO_1::
-    local button = me:dialog(npc_obj, string.format('안녕하십니까 %s님.', me:name()), { prev = false, next = true })
+    local button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_65DFCA48', me:name()), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
 
     ::CLOTHES_INTRO_2::
-    button = me:dialog(npc_obj, string.format('[%s]을 구하러 오신 것을 알고 있습니다. 하지만 주의하셔야 할 것이 있습니다.', clothes_name),
+    button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_9AB2879F', clothes_name),
         { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
@@ -336,7 +357,7 @@ function M.buy_clothes(me, npc_obj)
     end
 
     ::CLOTHES_INTRO_3::
-    button = me:dialog(npc_obj, string.format('[%s]은 어디까지나 신수의 힘을 잠시 빌려 만든 옷. 일정 시간이 지나면 그 힘이 다하게 됩니다.', clothes_name),
+    button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_7614F51A', clothes_name),
         { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
@@ -345,7 +366,7 @@ function M.buy_clothes(me, npc_obj)
         goto CLOTHES_INTRO_2
     end
 
-    button = me:dialog(npc_obj, '그 점을 기억하시기 바랍니다.', { prev = true, next = true })
+    button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_7D2BB9F0'), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -353,100 +374,100 @@ function M.buy_clothes(me, npc_obj)
         goto CLOTHES_INTRO_3
     end
 
-    local selected = me:pursuit(npc_obj, string.format('[%s]을 구입하시겠습니까? 비용은 %d전 입니다.', clothes_name, price),
-        { '네. 주세요.', '너무 비싸요.' })
+    local selected = me:pursuit(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_38469AF2', clothes_name, price),
+        { text('SCRIPT_LIB_CASTLE_NPC_4D359EC0'), text('SCRIPT_LIB_CASTLE_NPC_365E09D0') })
     if selected == 2 then
-        me:dialog(npc_obj, '그럼 더 신중히 생각해 보신 뒤 오시기 바랍니다.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_A4365CE8'), { prev = false, next = false })
         return
     end
     if selected ~= 1 then
         return
     end
     if me:money() < price then
-        me:dialog(npc_obj, '보유하신 금전이 부족하시군요.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_A6390B20'), { prev = false, next = false })
         return
     end
 
     local still_owns, _, still_divine_beast = owns_this_castle(me)
     local still_wearing = false
-    for _, name in ipairs(castle_lib.ALL_CLOTHES_NAMES) do
-        if castle_lib.has_item_named(me, name) then
+    for _, id in ipairs(castle_lib.ALL_CLOTHES_IDS) do
+        if castle_lib.has_item_id(me, id) then
             still_wearing = true
             break
         end
     end
     if not still_owns or still_divine_beast ~= divine_beast or still_wearing then
-        me:dialog(npc_obj, '성의 상황이 바뀌었습니다. 다시 말을 걸어 주세요.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_52F17220'), { prev = false, next = false })
         return
     end
 
     local code = me:exchange({ money = price }, { item = { [clothes_name] = 1 } })
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc_obj, '보유하신 금전이 부족하시군요.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_A6390B20'), { prev = false, next = false })
         return
     elseif code ~= enum.exchange_result.OK then
-        me:dialog(npc_obj, '공간이 부족합니다.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_82119633'), { prev = false, next = false })
         return
     end
-    me:message(string.format('%s 받았습니다.', clothes_name), MESSAGE_TYPE.NOTIFY)
-    me:dialog(npc_obj, string.format('여기 %s을 드렸습니다. 잘 사용하시기 바랍니다...', clothes_name), { prev = false, next = false })
+    me:message(text('SCRIPT_LIB_CASTLE_NPC_9FB0030C', clothes_name), MESSAGE_TYPE.NOTIFY)
+    me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_63BBB5C1', clothes_name), { prev = false, next = false })
 end
 
 function M.repair_dragon_weapon(me, npc_obj)
-    if me:dialog(npc_obj, '용무기를 수리하고 싶다고?\n\n돈이 만만치 않을텐데..', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+    if me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_C15CDFC8'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
         return
     end
 
     local weapon = me:weapon()
     if weapon == nil then
-        me:dialog(npc_obj, '착용중인 무기가 없습니다.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_D7140B62'), { prev = false, next = false })
         return
     end
 
     local name = weapon:model():name()
     local unit_price = dragon_weapon.repair_price(name)
     if unit_price == nil then
-        me:dialog(npc_obj, '용무기만 수리할 수 있다네.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_4FCFE14B'), { prev = false, next = false })
         return
     end
 
     local entries = { { weapon, unit_price * 2 } }
     local price = me:repair_cost(entries, DRAGON_WEAPON_REPAIR_MINIMUM)
     if price == nil then
-        me:dialog(npc_obj, '이미 멀쩡한 무기일세.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_E82F96C0'), { prev = false, next = false })
         return
     end
 
     local selected = me:pursuit(npc_obj,
-        string.format('지금부터 자네 손에 들고있는 용무기를 고쳐주겠네. 자네가 고칠 무기는 [%s]가 맞는가? 수리비 %d전.', name, price),
-        { '네 맞습니다.', '아니오, 착용후 다시 올게요.' })
+        text('SCRIPT_LIB_CASTLE_NPC_F52302A3', name, price),
+        { text('SCRIPT_LIB_CASTLE_NPC_F9933017'), text('SCRIPT_LIB_CASTLE_NPC_5EC4462F') })
     if selected ~= 1 then
         return
     end
 
     local result = me:repair(entries, price, DRAGON_WEAPON_REPAIR_MINIMUM)
     if result == 'changed' then
-        me:dialog(npc_obj, '그 사이 무기 상태가 달라졌구먼. 다시 말해주게.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_926978F8'), { prev = false, next = false })
     elseif result == 'money' then
-        me:dialog(npc_obj, '돈이 모자랍니다.', { prev = false, next = false })
+        me:dialog(npc_obj, text('MESSAGE_NOT_ENOUGH_MONEY'), { prev = false, next = false })
     elseif result ~= 'done' then
-        me:dialog(npc_obj, '그 사이 무기가 바뀌었구먼. 다시 말해주게.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_1B6530BC'), { prev = false, next = false })
     else
-        me:dialog(npc_obj, '용무기를 수리했습니다.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_05F84149'), { prev = false, next = false })
     end
 end
 
 function M.on_armor_shop_click(me, npc_obj)
     npc.shop(me, npc_obj, {
-        greeting = '어서 오시게. 무엇을 원하나?',
+        greeting = text('SCRIPT_LIB_CASTLE_NPC_6D9A3A94'),
         menu = {
-            { '물건 사기', function(ch, shop_npc)
-                return npc.show_sell_menu(ch, shop_npc, ARMOR_SELL_CATEGORIES)
+            { npc.label_buy(), function(ch, shop_npc)
+                return npc.show_sell_menu(ch, shop_npc, armor_sell_categories())
             end },
-            { '물건 팔기', function(ch, shop_npc)
+            { npc.label_sell(), function(ch, shop_npc)
                 return npc.show_buy_menu(ch, shop_npc)
             end },
-            { '신수의옷 구입', function(ch, shop_npc)
+            { text('SCRIPT_LIB_CASTLE_NPC_90225742'), function(ch, shop_npc)
                 M.buy_clothes(ch, shop_npc)
                 return DIALOG_RESULT.NEXT
             end },
@@ -456,21 +477,21 @@ end
 
 function M.on_blacksmith_click(me, npc_obj)
     npc.shop(me, npc_obj, {
-        greeting = '무엇을 도와 드릴까요?',
+        greeting = text('SCRIPT_LIB_CASTLE_NPC_6E663423'),
         menu = {
-            { '물건 사기', function(ch, shop_npc)
-                return npc.show_sell_menu(ch, shop_npc, WEAPON_SELL_CATEGORIES)
+            { npc.label_buy(), function(ch, shop_npc)
+                return npc.show_sell_menu(ch, shop_npc, weapon_sell_categories())
             end },
-            { '물건 팔기', function(ch, shop_npc)
+            { npc.label_sell(), function(ch, shop_npc)
                 return npc.show_buy_menu(ch, shop_npc)
             end },
-            { '물건 고치기', function(ch, shop_npc)
+            { npc.label_repair(), function(ch, shop_npc)
                 return npc.show_repair_menu(ch, shop_npc)
             end },
-            { '모두 고치기', function(ch, shop_npc)
+            { npc.label_repair_all(), function(ch, shop_npc)
                 return npc.show_repair_all_menu(ch, shop_npc)
             end },
-            { '용무기 수리', function(ch, shop_npc)
+            { text('SCRIPT_LIB_CASTLE_NPC_5FAB5550'), function(ch, shop_npc)
                 M.repair_dragon_weapon(ch, shop_npc)
                 return DIALOG_RESULT.NEXT
             end },
@@ -480,12 +501,12 @@ end
 
 function M.on_cloth_shop_click(me, npc_obj)
     npc.shop(me, npc_obj, {
-        greeting = '어서 오시게.',
+        greeting = text('SCRIPT_LIB_CASTLE_NPC_DA0E2F67'),
         menu = {
-            { '물건 사기', function(ch, shop_npc)
-                return npc.show_sell_menu(ch, shop_npc, CLOTH_SELL_CATEGORIES)
+            { npc.label_buy(), function(ch, shop_npc)
+                return npc.show_sell_menu(ch, shop_npc, cloth_sell_categories())
             end },
-            { '물건 팔기', function(ch, shop_npc)
+            { npc.label_sell(), function(ch, shop_npc)
                 return npc.show_buy_menu(ch, shop_npc)
             end },
         },
@@ -494,12 +515,12 @@ end
 
 function M.on_butcher_click(me, npc_obj)
     npc.shop(me, npc_obj, {
-        greeting = '어서 오시게.',
+        greeting = text('SCRIPT_LIB_CASTLE_NPC_DA0E2F67'),
         menu = {
-            { '물건 사기', function(ch, shop_npc)
-                return npc.show_sell_menu(ch, shop_npc, FOOD_SELL_CATEGORIES)
+            { npc.label_buy(), function(ch, shop_npc)
+                return npc.show_sell_menu(ch, shop_npc, food_sell_categories())
             end },
-            { '물건 팔기', function(ch, shop_npc)
+            { npc.label_sell(), function(ch, shop_npc)
                 return npc.show_buy_menu(ch, shop_npc)
             end },
         },
@@ -507,18 +528,24 @@ function M.on_butcher_click(me, npc_obj)
 end
 
 function M.on_trainer_click(me, npc_obj)
-    local totem = select(1, castle_lib.totem_of_map(me:map())) or '신수'
-    local selected, button = me:pursuit(npc_obj, '수련은 멀고도 험한법...\n무엇을 원하시오?', {
-        totem .. '마법진 배우기',
-        totem .. '금강진 배우기',
-        totem .. '축복진 배우기',
+    local _, divine = castle_lib.totem_of_map(me:map())
+    local totem_name = castle_lib.TOTEM_BY_DIVINE_BEAST[divine]
+    if totem_name == nil then
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_93FCBF4C'), { prev = false, next = false })
+        return
+    end
+
+    local selected, button = me:pursuit(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_335A01A7'), {
+        text('SCRIPT_LIB_CASTLE_NPC_36F78FB0', totem_name),
+        text('SCRIPT_LIB_CASTLE_NPC_040BF3CA', totem_name),
+        text('SCRIPT_LIB_CASTLE_NPC_8A1AF009', totem_name),
     })
     if button == DIALOG_RESULT.QUIT then
         return
     end
 
     if selected == 2 or selected == 3 then
-        me:dialog(npc_obj, '......', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_93FCBF4C'), { prev = false, next = false })
         return
     end
     if selected ~= 1 then
@@ -526,39 +553,43 @@ function M.on_trainer_click(me, npc_obj)
     end
 
     if me:class() ~= CLASS.MAGE and me:class() ~= CLASS.POET then
-        me:dialog(npc_obj, '문(文)의 길을 걷는 자만이 배울 수 있는 마법이라네...', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_3492FEDD'), { prev = false, next = false })
         return
     end
 
-    local spell_name = totem .. '마법진'
-    if me:dialog(npc_obj, '이 마법은 강력한 저주를 적에게 거는 마법일세. 이 마법을 시전하기 위해서는 특별한 대형을 유지해야만 하지. 또한 금전 50만전을 바쳐야 한다네.', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+    local spell_model = id2spell(SPELL_ID_BY_DIVINE_BEAST[divine])
+    if spell_model == nil then
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_93FCBF4C'), { prev = false, next = false })
+        return
+    end
+    local spell_name = spell_model:name()
+    if me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_7D2ABD73'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
         return
     end
 
-    local confirm = me:pursuit(npc_obj, '마법을 배우겠는가?', { '예. 배우겠습니다.', '아니오. 다음 기회에..' })
+    local confirm = me:pursuit(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_407C4CE8'), {
+        text('SCRIPT_LIB_CASTLE_NPC_CAE6E4E5'),
+        text('SCRIPT_LIB_CASTLE_NPC_427D99E7'),
+    })
     if confirm == 2 then
-        me:dialog(npc_obj, '준비가 되거든 언제든지 찾아오게...', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_3BDC237E'), { prev = false, next = false })
         return
     end
     if confirm ~= 1 then
         return
     end
-    if name2spell(spell_name) == nil then
-        me:dialog(npc_obj, '......', { prev = false, next = false })
-        return
-    end
-    if me:spell(spell_name) ~= nil then
-        me:dialog(npc_obj, '이미 그 마법진을 알고 있군.', { prev = false, next = false })
+    if me:spell(spell_model) ~= nil then
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_99EDD550'), { prev = false, next = false })
         return
     end
 
     local code = me:exchange({ ['money'] = 500000 }, { ['spell'] = { spell_name } })
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc_obj, '더 이상 마법을 배울 수 없습니다.', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_0171BD4A'), { prev = false, next = false })
     elseif code == enum.exchange_result.LACK_COST then
-        me:dialog(npc_obj, '금전이 부족하군...', { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_FE1DB2BA'), { prev = false, next = false })
     else
-        me:dialog(npc_obj, string.format('%s 가르쳐 주었네.', spell_name), { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_D485ECC6', spell_name), { prev = false, next = false })
     end
 end
 

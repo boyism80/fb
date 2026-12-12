@@ -2,9 +2,9 @@
 
 return {
     on_click = function(me, npc)
-        local map = name2map("와산성입구")
+        local map = id2map(27874)
         if map == nil then
-            me:dialog(npc, "이동할 수 없습니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_338_1562EA1A'), { prev = false, next = false })
             return
         end
         local x = 10 + math.random(1, 4)

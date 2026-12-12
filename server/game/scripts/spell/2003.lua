@@ -17,9 +17,7 @@ return {
                 title = string.format('%s\n', title)
             end
 
-            local message = string.format('%s %s 레벨 %d\n%s힘 : %d 민첩성 : %d 지능 : %d',
-                class2name(you:class(), you:promotion()), you:name(), you:level(),
-                title, you:str(), you:dex(), you:int())
+            local message = text('SCRIPT_SPELL_2001_403537A8', class2name(you:class(), you:promotion()), you:name(), you:level(), title, you:str(), you:dex(), you:int())
             me:message(message, MESSAGE_TYPE.POPUP)
         else
             me:message(you:name(), MESSAGE_TYPE.POPUP)

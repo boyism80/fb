@@ -28,18 +28,18 @@ local function find_target_clan(me, npc, prompt)
     local target_name = me:input(npc, prompt)
     local found = find_nearby_character(me, target_name)
     if found == nil then
-        me:dialog(npc, '외교를 수행하기 위해서는, 상대 문파의 문파장과 함께 와야 하오.')
+        me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_E18B4793'))
         return nil, nil
     end
 
     local target_clan = found:clan()
     if target_clan == nil then
-        me:dialog(npc, '해당 인물은 문파가 없구려.')
+        me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_ACC5ABBD'))
         return nil, nil
     end
 
     if clan_master_name(target_clan) ~= found:name() then
-        me:dialog(npc, '외교를 수행하기 위해서는, 상대 문파의 문파장과 함께 와야 하오.')
+        me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_E18B4793'))
         return nil, nil
     end
 
@@ -50,7 +50,7 @@ local function request_diplomacy(me, npc, found, target_clan, wait_message, conf
                                  fail_message, action)
     me:dialog(npc, wait_message, { immediate = true })
 
-    local yes_or_no = found:menu(npc, confirm_message, { '네', '아니오' })
+    local yes_or_no = found:menu(npc, confirm_message, { text('MESSAGE_YES_CASUAL'), text('MESSAGE_NO') })
     if yes_or_no ~= 1 then
         me:dialog(npc, fail_message)
         return
@@ -58,7 +58,7 @@ local function request_diplomacy(me, npc, found, target_clan, wait_message, conf
 
     local clan = me:clan()
     if clan == nil then
-        found:dialog(npc, '문파가 없구려.')
+        found:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_CC5C982C'))
         return
     end
 
@@ -72,39 +72,40 @@ local function request_diplomacy(me, npc, found, target_clan, wait_message, conf
 end
 
 local function clan_registration(me, npc)
-    local yes_or_no = me:list(npc, '당신이 문파를 만들고 싶다면 잘 찾아오셨소.\n문파를 세울 준비가 되셨소?', { '예, 준비됐습니다.', '그런거 없습니다. 포기할게요 ㅜ.ㅜ' })
+    local yes_or_no = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_0C339D20'), { text('SCRIPT_LIB_CLAN_NPC_887687A1'), text('SCRIPT_LIB_CLAN_NPC_BA64C7B7') })
     if yes_or_no ~= 1 then
-        me:dialog(npc, '하하! 하나의 문파를 이끈다는 것이 그리 쉬운 일인 줄 알았소? 좀 더 준비를 하고 오시오.')
+        me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_23C172BD'))
         return
     end
 
-    local name = me:input(npc, '그래, 문파명은 무엇으로 하시려우?')
+    local name = me:input(npc, text('SCRIPT_LIB_CLAN_NPC_F1A09B17'))
     local error = me:create_clan(name)
     if error ~= nil then
         me:dialog(npc, error)
     else
-        me:dialog(npc, '축하하오! 이제 그대는 문파의 한 문주가 되었소. 문원을 잘 이끌어갈 수 있는 좋은 문주가 되길 바라겠소!')
+        me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_8D8D2383'))
     end
 end
 
 local function clan_info(me, npc, clan)
-    local selected = me:list(npc, '어떤 정보를 원하십니까?', { '성문파 현황', '문파 구성원', '동맹 현황', '전쟁 현황' })
+    local selected = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_02204A81'),
+        { text('SCRIPT_LIB_CLAN_NPC_F308BE23'), text('SCRIPT_LIB_CLAN_NPC_67873FB6'), text('SCRIPT_LIB_CLAN_NPC_36643231'), text('SCRIPT_LIB_CLAN_NPC_A92F856B') })
     if selected == nil then
         return
     end
 
     if selected == 1 then
-        me:dialog(npc, '아직 준비 중인 기능입니다.')
+        me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_78503D39'))
     elseif selected == 2 then
         local title = clan:title()
         local members = clan:members()
         local master_name = clan_master_name(clan)
 
         local lines = {
-            string.format('문파명 : %s', clan:name()),
-            string.format('칭호 : %s', title ~= nil and title or '없음'),
-            string.format('문파장 : %s', master_name ~= nil and master_name or '알 수 없음'),
-            string.format('인원 : %d명', #members),
+            text('SCRIPT_LIB_CLAN_NPC_A7F13A96', clan:name()),
+            text('SCRIPT_LIB_CLAN_NPC_C98BA812', title ~= nil and title or '없음'),
+            text('SCRIPT_LIB_CLAN_NPC_1955F7D3', master_name ~= nil and master_name or '알 수 없음'),
+            text('SCRIPT_LIB_CLAN_NPC_1E17CF05', #members),
         }
 
         for _, member in pairs(members) do
@@ -115,29 +116,29 @@ local function clan_info(me, npc, clan)
     elseif selected == 3 then
         local allied_id = clan:allied_clan_id()
         if allied_id == nil then
-            me:dialog(npc, '동맹현황: \n없음')
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_DBE5F97E'))
         else
             local allied_clan = id2clan(allied_id)
             local allied_name = allied_clan ~= nil and allied_clan:name() or tostring(allied_id)
-            me:dialog(npc, string.format('동맹현황: \n%s', allied_name))
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_D61CB444', allied_name))
         end
     elseif selected == 4 then
         local enemy_ids = clan:enemy_clan_ids()
         if #enemy_ids == 0 then
-            me:dialog(npc, '전쟁현황: \n없음')
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_0F940AB5'))
         else
             local names = {}
             for _, enemy_id in pairs(enemy_ids) do
                 local enemy_clan = id2clan(enemy_id)
                 table.insert(names, enemy_clan ~= nil and enemy_clan:name() or tostring(enemy_id))
             end
-            me:dialog(npc, string.format('전쟁현황: \n%s', table.concat(names, '\n')))
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_10D365DD', table.concat(names, '\n')))
         end
     end
 end
 
 local function clan_operation(me, npc, clan)
-    local selected = me:list(npc, '어떤 문파 운영을 하시겠습니까?',
+    local selected = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_5CC03B98'),
         { '문파칭호 부여', '문원 등용', '문원 축출', '직책 변경', '문파 공지', '문파자금 출금', '문파 해체' })
     if selected == nil then
         return
@@ -145,15 +146,15 @@ local function clan_operation(me, npc, clan)
 
     clan = me:clan()
     if clan == nil then
-        me:dialog(npc, '문파가 없구려.')
+        me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_CC5C982C'))
         return
     end
 
     if selected == 1 then
-        local title = me:input(npc, '문파에 새로 내걸 칭호는 무엇으로 하시려우?')
+        local title = me:input(npc, text('SCRIPT_LIB_CLAN_NPC_EAF1CAB1'))
         clan = me:clan()
         if clan == nil then
-            me:dialog(npc, '문파가 없구려.')
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_CC5C982C'))
             return
         end
 
@@ -161,24 +162,24 @@ local function clan_operation(me, npc, clan)
         if error ~= nil then
             me:dialog(npc, error)
         else
-            me:dialog(npc, '문파의 칭호를 새로 내걸었소.')
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_A3E709E5'))
         end
     elseif selected == 2 then
-        local name = me:input(npc, '등용하고자 하는 회원의 이름은 무엇이오?')
+        local name = me:input(npc, text('SCRIPT_LIB_CLAN_NPC_C8A9C61B'))
         local found = find_nearby_character(me, name)
         if found == nil then
-            me:dialog(npc, '등용하려는 회원이 이 자리에 보이지 않아 받을 수 없소.')
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_0534DB9E'))
             return
         end
 
-        me:dialog(npc, string.format('%s에게 등용 요청서를 보냈으니, 잠시만 기다려보시오.', found:name()), { immediate = true })
+        me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_4C12E9CC', found:name()), { immediate = true })
 
-        local yes_or_no = found:menu(npc, string.format('%s 문파에서 문파가입 요청이 들어왔습니다. 가입하시겠습니까? ', clan:name()),
+        local yes_or_no = found:menu(npc, text('SCRIPT_LIB_CLAN_NPC_D2050551', clan:name()),
             { '네, 가입하겠습니다.', '아니오, 안할래요.' })
         if yes_or_no == 1 then
             clan = me:clan()
             if clan == nil then
-                found:dialog(npc, '문파가 없구려.')
+                found:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_CC5C982C'))
                 return
             end
 
@@ -186,17 +187,17 @@ local function clan_operation(me, npc, clan)
             if error ~= nil then
                 found:dialog(npc, error)
             else
-                found:dialog(npc, string.format('%s 문파에 가입되었습니다.', clan:name()), { immediate = true })
-                me:dialog(npc, string.format('%s의 가입 수속이 처리되었소.', found:name()), { immediate = true })
+                found:dialog(npc, text('MESSAGE_CLAN_JOINED_SUCCESS', clan:name()), { immediate = true })
+                me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_960BBA2E', found:name()), { immediate = true })
             end
         else
-            me:dialog(npc, string.format('%s가 거절했습니다.', found:name()))
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_D3106776', found:name()))
         end
     elseif selected == 3 then
-        local name = me:input(npc, '축출하고자 하는 회원의 이름은 무엇이오?')
+        local name = me:input(npc, text('SCRIPT_LIB_CLAN_NPC_D08DC6BF'))
         clan = me:clan()
         if clan == nil then
-            me:dialog(npc, '문파가 없구려.')
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_CC5C982C'))
             return
         end
 
@@ -204,11 +205,12 @@ local function clan_operation(me, npc, clan)
         if error ~= nil then
             me:dialog(npc, error)
         else
-            me:dialog(npc, string.format('%s의 축출 수속이 처리되었소.', name))
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_CC09211A', name))
         end
     elseif selected == 4 then
-        local name = me:input(npc, '직책을 바꾸고자 하는 회원의 이름은 무엇이오?')
-        local role_selected, role_button = me:list(npc, '새로 임명할 직책을 고르시오.', { '문원', '간부', '부문주' })
+        local name = me:input(npc, text('SCRIPT_LIB_CLAN_NPC_E848F667'))
+        local role_selected, role_button = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_D5669DE9'),
+            { text('MESSAGE_CLAN_ROLE_MATE'), text('MESSAGE_CLAN_ROLE_OFFICER'), text('MESSAGE_CLAN_ROLE_DEPUTY') })
         local role = ASSIGNABLE_ROLES[role_selected]
         if role_button == DIALOG_RESULT.QUIT or role == nil then
             return
@@ -217,13 +219,13 @@ local function clan_operation(me, npc, clan)
         if error ~= nil then
             me:dialog(npc, error)
         else
-            me:dialog(npc, string.format('%s의 직책 임명 수속이 처리되었소.', name))
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_92E0E7E9', name))
         end
     elseif selected == 5 then
-        local message = me:input(npc, '문원들에게 알릴 내용을 적어주시오.')
+        local message = me:input(npc, text('SCRIPT_LIB_CLAN_NPC_494B4C99'))
         clan = me:clan()
         if clan == nil then
-            me:dialog(npc, '문파가 없구려.')
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_CC5C982C'))
             return
         end
 
@@ -233,12 +235,12 @@ local function clan_operation(me, npc, clan)
         end
     elseif selected == 6 then
         if clan:role(me:name()) ~= CLAN_ROLE.MASTER then
-            me:dialog(npc, '문주가 아니라면 찾을 수 없네.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_9FB03F9D'), { prev = false, next = false })
             return
         end
         clan_fund.withdraw(me, npc, clan)
     elseif selected == 7 then
-        local yes_or_no = me:list(npc, string.format('%s 문파를 정말로 해체하시겠소? 되돌릴 수 없소.', clan:name()),
+        local yes_or_no = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_4B08505D', clan:name()),
             { '예, 해체하겠습니다.', '아니오' })
         if yes_or_no ~= 1 then
             return
@@ -248,20 +250,20 @@ local function clan_operation(me, npc, clan)
         if error ~= nil then
             me:dialog(npc, error)
         else
-            me:dialog(npc, '문파 해체 수속이 처리되었소.')
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_4C8DA01E'))
         end
     end
 end
 
 local function clan_diplomacy(me, npc, clan)
-    local selected = me:list(npc, '행하실 외교를 선택하십시요.', { '동맹 신청 ( 同盟 )', '동맹 파기 ( 同盟破棄 )', '선전포고 ( 宣戰布告 )', '종전 ( 終戰 )' })
+    local selected = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_1D96F846'), { text('SCRIPT_LIB_CLAN_NPC_DC134D35'), '동맹 파기 ( 同盟破棄 )', '선전포고 ( 宣戰布告 )', '종전 ( 終戰 )' })
     if selected == nil then
         return
     end
 
     clan = me:clan()
     if clan == nil then
-        me:dialog(npc, '문파가 없구려.')
+        me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_CC5C982C'))
         return
     end
 
@@ -269,7 +271,7 @@ local function clan_diplomacy(me, npc, clan)
 
     if selected == 1 then
         if clan:allied_clan_id() ~= nil then
-            me:dialog(npc, '동맹 문파를 \n1개이상 보유할 수\n 없습니다.')
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_728A1A93'))
             return
         end
 
@@ -279,15 +281,15 @@ local function clan_diplomacy(me, npc, clan)
         end
 
         if target_clan:allied_clan_id() ~= nil then
-            me:dialog(npc, '상대 문파는 이미 \n동맹 문파를 \n보유하고 있소.')
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_C8B45EB3'))
             return
         end
 
         request_diplomacy(me, npc, found, target_clan,
-            string.format('%s 문파의 %s에게 동맹 요청서를 보냈으니, 잠시만 기다려보시오.', target_clan:name(), found:name()),
-            string.format('%s문파에서 동맹문파 요청이 들어왔습니다. 동맹을 맺으시겠습니까? ', clan_name),
-            string.format('<%s> 문파와 <%s> 문파의 동맹이 성공적으로 체결되었습니다.', clan_name, target_clan:name()),
-            string.format('<%s> 문파와 <%s> 문파의 동맹이 체결되지 못했습니다.', clan_name, target_clan:name()),
+            text('SCRIPT_LIB_CLAN_NPC_C554A570', target_clan:name(), found:name()),
+            text('SCRIPT_LIB_CLAN_NPC_E6BFD585', clan_name),
+            text('SCRIPT_LIB_CLAN_NPC_E3A68A93', clan_name, target_clan:name()),
+            text('SCRIPT_LIB_CLAN_NPC_8A3A80E7', clan_name, target_clan:name()),
             function(c, target) return c:request_ally(me, target) end)
     elseif selected == 2 then
         local found, target_clan = find_target_clan(me, npc, '동맹파기 선언을 하실 상대 문파장의 이름을 말씀해 주시오.\n상대 문파의 문파장과 함께 와야 한다오.')
@@ -296,15 +298,15 @@ local function clan_diplomacy(me, npc, clan)
         end
 
         if clan:allied_clan_id() ~= target_clan:id() then
-            me:dialog(npc, '그 문파와는 동맹 관계가 아니오.')
+            me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_587F3C90'))
             return
         end
 
         request_diplomacy(me, npc, found, target_clan,
-            string.format('%s 문파의 %s에게 동맹 파기 요청서를 보냈으니, 잠시만 기다려보시오.', target_clan:name(), found:name()),
-            string.format('%s문파에서 동맹파기 요청이 들어왔습니다. 동맹을 파기 하시겠습니까? ', clan_name),
-            string.format('<%s> 문파와 <%s> 문파의 동맹파기가 완료되었습니다.', clan_name, target_clan:name()),
-            string.format('<%s> 문파와 <%s> 문파의 동맹파기가 완료되지 못했습니다.', clan_name, target_clan:name()),
+            text('SCRIPT_LIB_CLAN_NPC_C0763789', target_clan:name(), found:name()),
+            text('SCRIPT_LIB_CLAN_NPC_4099B805', clan_name),
+            text('SCRIPT_LIB_CLAN_NPC_E70FECF1', clan_name, target_clan:name()),
+            text('SCRIPT_LIB_CLAN_NPC_E6BA3F19', clan_name, target_clan:name()),
             function(c, target) return c:break_ally(me, target) end)
     elseif selected == 3 then
         local found, target_clan = find_target_clan(me, npc, '선전포고 선언을 하실 상대 문파장의 이름을 말씀해 주시오.\n상대 문파의 문파장과 함께 와야 한다오.')
@@ -313,10 +315,10 @@ local function clan_diplomacy(me, npc, clan)
         end
 
         request_diplomacy(me, npc, found, target_clan,
-            string.format('%s 문파의 %s에게 선전포고 요청서를 보냈으니, 잠시만 기다려보시오.', target_clan:name(), found:name()),
-            string.format('%s문파에서 선전포고 요청이 들어왔습니다. 정말로 전쟁을 시작하시겠습니까? ', clan_name),
-            string.format('<%s> 문파와 <%s> 문파의 적대관계 설정이 완료되었습니다.', clan_name, target_clan:name()),
-            string.format('<%s> 문파와 <%s> 문파의 적대관계 설정이 완료되지 못했습니다.', clan_name, target_clan:name()),
+            text('SCRIPT_LIB_CLAN_NPC_D89235D3', target_clan:name(), found:name()),
+            text('SCRIPT_LIB_CLAN_NPC_3D634B07', clan_name),
+            text('SCRIPT_LIB_CLAN_NPC_25E8B83C', clan_name, target_clan:name()),
+            text('SCRIPT_LIB_CLAN_NPC_CD504664', clan_name, target_clan:name()),
             function(c, target) return c:declare_enemy(me, target) end)
     elseif selected == 4 then
         local found, target_clan = find_target_clan(me, npc, '종전 협약을 하실 상대 문파장의 이름을 말씀해 주시오.\n상대 문파의 문파장과 함께 와야 한다오.')
@@ -325,16 +327,16 @@ local function clan_diplomacy(me, npc, clan)
         end
 
         request_diplomacy(me, npc, found, target_clan,
-            string.format('%s 문파의 %s에게 종전 협약 요청서를 보냈으니, 잠시만 기다려보시오.', target_clan:name(), found:name()),
-            string.format('%s문파에서 종전 협약 요청이 들어왔습니다. 종전 하시겠습니까? ', clan_name),
-            string.format('<%s> 문파와 <%s> 문파의 종전 협약이 완료되었습니다.', clan_name, target_clan:name()),
-            string.format('<%s> 문파와 <%s> 문파의 종전 협약이 완료되지 못했습니다.', clan_name, target_clan:name()),
+            text('SCRIPT_LIB_CLAN_NPC_E904D6DA', target_clan:name(), found:name()),
+            text('SCRIPT_LIB_CLAN_NPC_3512DCDF', clan_name),
+            text('SCRIPT_LIB_CLAN_NPC_409A0882', clan_name, target_clan:name()),
+            text('SCRIPT_LIB_CLAN_NPC_3518DC98', clan_name, target_clan:name()),
             function(c, target) return c:end_enemy(me, target) end)
     end
 end
 
 local function clan_leave(me, npc, clan)
-    local yes_or_no = me:list(npc, '문파를 탈퇴하시겠소?', { '예, 탈퇴시켜 주십시오.', '아니오' })
+    local yes_or_no = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_BBEEB358'), { text('SCRIPT_LIB_CLAN_NPC_6DC53EA1'), text('MESSAGE_NO') })
     if yes_or_no ~= 1 then
         return
     end
@@ -343,7 +345,7 @@ local function clan_leave(me, npc, clan)
     if error ~= nil then
         me:dialog(npc, error)
     else
-        me:dialog(npc, '탈퇴 수속이 완료되었소.')
+        me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_82D4316C'))
     end
 end
 
@@ -354,14 +356,15 @@ function M.on_click(me, npc)
         return
     end
 
-    local selected = me:list(npc, '안녕하세요. 어떻게 오셨나요?', { '문파 정보', '문파 운영', '외교', '문파 탈퇴' })
+    local selected = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_4F604C01'),
+        { text('SCRIPT_LIB_CLAN_NPC_85143E68'), text('SCRIPT_LIB_CLAN_NPC_3AF669F1'), text('SCRIPT_LIB_CLAN_NPC_340A73EA'), text('SCRIPT_LIB_CLAN_NPC_76EBF3C6') })
     if selected == nil then
         return
     end
 
     clan = me:clan()
     if clan == nil then
-        me:dialog(npc, '문파가 없구려.')
+        me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_CC5C982C'))
         return
     end
 

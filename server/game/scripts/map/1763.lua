@@ -10,7 +10,7 @@ local function push_back(me)
         return
     end
     local x, y = me:position()
-    me:message('들어갈 수 없습니다...', MESSAGE_TYPE.STATE)
+    me:message(text('SCRIPT_LIB_CHILSUNG_ENTRANCE_A3A3C1A6'), MESSAGE_TYPE.STATE)
     me:map(map, x, y + 1)
 end
 
@@ -29,7 +29,7 @@ return {
         end
 
         me:buff('반짝반짝', 185)
-        me:message('몸을 씻었습니다.', MESSAGE_TYPE.STATE)
-        me:push_achievement(ACHIEVEMENT_BATH, '길림폭포에서 목욕을 하다.', 7, 1)
+        me:message(text('SCRIPT_MAP_1763_D04610A5'), MESSAGE_TYPE.STATE)
+        me:push_achievement(ACHIEVEMENT_BATH, text('SCRIPT_MAP_1763_767E6D1A'), 7, 1)
     end,
 }

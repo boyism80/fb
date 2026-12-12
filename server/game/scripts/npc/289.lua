@@ -3,7 +3,7 @@ local enum = require('lib.enum')
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, "옛날 함께 바둑을 두던 그 놈이 그립군... 홀홀...", { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_289_F306EC40'), { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -11,7 +11,7 @@ return {
         if not me:has_items("황매주", 1) then
             return
         end
-        button = me:dialog(npc, string.format("오! %s, 한수가 보내서 왔구만... 그 친구 요즘 근황이 어떠하던가?", me:name()),
+        button = me:dialog(npc, text('SCRIPT_NPC_289_FBD6BC4C', me:name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -27,19 +27,19 @@ return {
             return
         end
 
-        button = me:dialog(npc, "황매주를 보니, 그 친구 생각이 나는구만...", { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_289_3380ACC2'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
-        button = me:dialog(npc, "이 술맛은 정말 일품이란 말이야...", { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_289_CF404983'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
-        button = me:dialog(npc, "허허, 황매주는 고맙게 받겠네. 그 대신 내가 가진게 있는데, 어디보자...", { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_289_7D054E94'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
-        button = me:dialog(npc, "여기 [용의골무]를 가져가게나. 조심히 들어가게~", { prev = false, next = false })
+        button = me:dialog(npc, text('SCRIPT_NPC_289_BA00D2DE'), { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end

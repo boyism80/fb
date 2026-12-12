@@ -5,7 +5,7 @@ return {
     on_cast = function(me, spell, message)
         me:shout(message, '[{}]: {}', MESSAGE_TYPE.SHOUT, BROADCAST_TYPE.WORLD,
             { respect_roar = true, log = 'shout_spell' })
-        me:message('사자후술사를 외웠습니다.')
+        me:message(text('MESSAGE_SPELL_CAST', spell:name()))
     end,
 
     -- on_buff = function(me, sp)

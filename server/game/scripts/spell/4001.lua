@@ -19,7 +19,7 @@ return {
         local required_lv = spawnables[message]
         local level = me:level()
         if required_lv == nil or required_lv > level then
-            me:message('가능한 동물')
+            me:message(text('SCRIPT_SPELL_4001_B845A8E2'))
             for name, lv in pairs(spawnables) do
                 if level >= lv then
                     me:message(name)
@@ -29,7 +29,7 @@ return {
         end
 
         if not map:spawnable_summon() then
-            return me:message('이 지역에는 더 이상 소환할 수 없습니다.')
+            return me:message(text('SCRIPT_SPELL_4001_516A8965'))
         end
 
         local mp = 30
@@ -56,7 +56,7 @@ return {
         end
         local mob = me:spawn_mob(message, x, y, true, true)
         if mob == nil then
-            return me:message('이 지역에는 더 이상 소환할 수 없습니다.')
+            return me:message(text('SCRIPT_SPELL_4001_516A8965'))
         end
         mob:direction(direction)
     end,

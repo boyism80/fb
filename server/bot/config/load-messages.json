@@ -1200,7 +1200,7 @@
     "const"
    ],
    "origins": [
-    "MESSAGE_GROUP_CANNOT_FIND_TARGET"
+    "MESSAGE_TARGET_NOT_FOUND"
    ]
   },
   {
@@ -2455,7 +2455,7 @@
     "const"
    ],
    "origins": [
-    "MESSAGE_WRITE_BULLETIN_FAILED",
+    "MESSAGE_BULLETIN_WRITE_FAILED",
     "MESSAGE_BULLETIN_WRITE_FAILED"
    ]
   },

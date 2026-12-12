@@ -12,7 +12,7 @@ local function push_back(me)
         return
     end
     local x, y = me:position()
-    me:message('들어갈 수 없습니다...', MESSAGE_TYPE.STATE)
+    me:message(text('SCRIPT_LIB_CHILSUNG_ENTRANCE_A3A3C1A6'), MESSAGE_TYPE.STATE)
     me:map(map, x, y + 1)
 end
 
@@ -25,13 +25,13 @@ local function enterable()
 end
 
 local function enter_chilsung(me)
-    me:message('칠성당에 입장합니다.', MESSAGE_TYPE.STATE)
+    me:message(text('SCRIPT_LIB_CHILSUNG_ENTRANCE_7F821AD9'), MESSAGE_TYPE.STATE)
     return me:map(10954, math.random(7, 10), 13)
 end
 
 local function try_offerings(me, festival_name, offerings, intro)
     if not enterable() then
-        me:dialog(nil, '지금은 칠성당을 청소하는 중이니 잠시후에 오십시오.', { prev = false, next = false })
+        me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_10A8808B'), { prev = false, next = false })
         push_back(me)
         return
     end
@@ -51,7 +51,7 @@ local function try_offerings(me, festival_name, offerings, intro)
 
     if #missing > 0 then
         for _, name in ipairs(missing) do
-            btn = me:dialog(nil, name_with(name, '을', '를') .. ' 가져오세요.', { prev = false, next = true })
+            btn = me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_EB42A914', name), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 break
             end
@@ -61,7 +61,7 @@ local function try_offerings(me, festival_name, offerings, intro)
     end
 
     if not festival.is(festival_name) or not enterable() then
-        me:dialog(nil, '지금은 칠성당을 청소하는 중이니 잠시후에 오십시오.', { prev = false, next = false })
+        me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_10A8808B'), { prev = false, next = false })
         push_back(me)
         return
     end
@@ -75,7 +75,7 @@ local function try_offerings(me, festival_name, offerings, intro)
         return
     end
     for _, name in ipairs(offerings) do
-        me:message(name .. ' 주었습니다.', MESSAGE_TYPE.STATE)
+        me:message(text('SCRIPT_LIB_CHILSUNG_ENTRANCE_AE11E52F', name), MESSAGE_TYPE.STATE)
     end
 
     if enter_chilsung(me) ~= true then
@@ -97,7 +97,7 @@ function M.try_enter(me)
     elseif festival.is('유두') then
         try_offerings(me, '유두', OFFERINGS_YUDU, '고사를 지내시려면 유두벼, 유두콩, 유두조를 구해오셔야 돼요..')
     else
-        me:dialog(nil, '지금은 칠성당을 청소하는 중이니 잠시후에 오십시오.', { prev = false, next = false })
+        me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_10A8808B'), { prev = false, next = false })
         push_back(me)
     end
 end

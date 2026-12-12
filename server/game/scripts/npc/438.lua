@@ -8,11 +8,11 @@ local function do_craft(me, npc)
         { ['item'] = { [REWARD_NAME] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, "재료가 부족하시군요.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_438_DD91F555'), { prev = false, next = false })
         return false
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, "소지품이 가득 차서 눈꽃얼음을 드리지 못합니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_438_07306496'), { prev = false, next = false })
         return false
     end
     return true
@@ -20,59 +20,59 @@ end
 
 return {
     on_click = function(me, npc)
-        local sel, btn = me:list(npc, "저는 얼음결정과 설인의뼈를 이용해 [" .. REWARD_NAME .. "]을 만들어 드립니다. ",
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_438_39D8211A', REWARD_NAME),
             { "만들어 주세요.", "아니요. 다음에..." }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         if sel == 2 then
-            me:dialog(npc, "잘 생각 하셨습니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_434_F72F97C7'), { prev = false, next = false })
             return
         end
         if sel ~= 1 then
             return
         end
 
-        local d = me:dialog(npc, "안녕하십니까? 얼음결정은 그 특성상 그 재료가 매우 부서지기 쉽기 때문에 가공이 매우 힘들답니다.", { prev = false, next = true })
+        local d = me:dialog(npc, text('SCRIPT_NPC_438_77D59286'), { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, "그렇게 설인의뼈 한개와, 얼음결정 50개를 깎아 만들게 되면, 눈꽃얼음 이라는 특별한 재료가 만들어지게 된답니다.",
+        d = me:dialog(npc, text('SCRIPT_NPC_438_244324B7'),
             { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, "설인의뼈 1개와 얼음결정 50개를 이용해 [" .. REWARD_NAME .. "]을 만들어 드릴 수 있습니다.",
+        d = me:dialog(npc, text('SCRIPT_NPC_438_CD455BD1', REWARD_NAME),
             { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
 
-        sel, btn = me:list(npc, "만들어 드릴까요?", { "네. 만들어 주세요.", "아니요. 나중에 오겠습니다." }, { prev = false })
+        sel, btn = me:list(npc, text('SCRIPT_NPC_438_8410B8E6'), { text('SCRIPT_NPC_438_8D6969FD'), text('SCRIPT_NPC_438_4FA47FAE') }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         if sel == 2 then
-            me:dialog(npc, "잘 생각 하셨습니다.", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_434_F72F97C7'), { prev = false, next = false })
             return
         end
         if sel ~= 1 then
             return
         end
 
-        d = me:dialog(npc, "자... 그럼 설인의뼈로 한번 얼음결정을 깎아 보도록 하겠습니다.", { prev = false, next = true })
+        d = me:dialog(npc, text('SCRIPT_NPC_438_AAAC678B'), { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, "아주 신중하고... 또 신중하게.......", { prev = false, next = true })
+        d = me:dialog(npc, text('SCRIPT_NPC_438_35142CB1'), { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, "심혈을 기울여서......", { prev = false, next = true })
+        d = me:dialog(npc, text('SCRIPT_NPC_438_345E666C'), { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, "사각 사각.....", { prev = false, next = false })
+        d = me:dialog(npc, text('SCRIPT_NPC_438_6C7DB834'), { prev = false, next = false })
         if d == DIALOG_RESULT.QUIT then
             return
         end
@@ -80,6 +80,6 @@ return {
         if not do_craft(me, npc) then
             return
         end
-        me:dialog(npc, REWARD_NAME .. "을 만들어 드렸으니, 잘 사용하시길 바라겠습니다.", { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_438_DCC894CB', REWARD_NAME), { prev = false, next = false })
     end
 }

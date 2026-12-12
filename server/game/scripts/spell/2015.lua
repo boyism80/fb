@@ -49,7 +49,7 @@ return {
             if on_cast_lookup(me, front, dir % 4) then
                 me:attack(14)
                 me:action(ACTION.CAST_SPELL, 25)
-                me:message('비영승보를 외웠습니다.')
+                me:message(text('MESSAGE_SPELL_CAST', sp:name()))
                 me:sound(30)
                 break
             end

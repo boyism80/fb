@@ -15,9 +15,9 @@ return {
         })
         if result == spell.magic_hit_result.HIT then
             if you:is(OBJECT_TYPE.CHARACTER) then
-                you:message(string.format('%s님이 %s 가합니다.', me:name(), name_with(sp:name(), '을', '를')))
+                spell.message_applied(you, me, sp)
             else
-                you:message(string.format('%s %s 가합니다.', name_with(me:name(), '이', '가'), name_with(sp:name(), '을', '를')))
+                you:message(text('SCRIPT_SPELL_10004_C305FF1A', me:name(), sp:name()))
             end
         end
     end,

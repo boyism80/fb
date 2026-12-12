@@ -17,16 +17,14 @@ return {
                 title = string.format('%s\n', title)
             end
 
-            local message = string.format('%s %s 레벨 %d\n%s힘 : %d 민첩성 : %d 지능 : %d',
-                class2name(you:class(), you:promotion()), you:name(), you:level(),
-                title, you:str(), you:dex(), you:int())
+            local message = text('SCRIPT_SPELL_2001_403537A8', class2name(you:class(), you:promotion()), you:name(), you:level(), title, you:str(), you:dex(), you:int())
             local item_names = {}
             for _, item in pairs(you:items()) do
                 table.insert(item_names, item:name())
             end
 
             if #item_names > 0 then
-                message = string.format('%s\n가진 물건 : %s', message, table.concat(item_names, ', '))
+                message = text('SCRIPT_SPELL_2005_91B60F7A', message, table.concat(item_names, ', '))
             end
 
             me:message(message, MESSAGE_TYPE.POPUP)
@@ -44,7 +42,7 @@ return {
             end
 
             if #item_names > 0 then
-                message = string.format('%s\n가진 물건 : %s', message, table.concat(item_names, ', '))
+                message = text('SCRIPT_SPELL_2005_91B60F7A', message, table.concat(item_names, ', '))
             end
             me:message(message, MESSAGE_TYPE.POPUP)
         else

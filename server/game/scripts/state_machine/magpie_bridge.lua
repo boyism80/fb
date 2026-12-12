@@ -40,14 +40,14 @@ local BAEK_LINES = {
 }
 
 local MEET_LINES = {
-    { id = MOB_GYEONU, text = '오.. 직녀 나의 꽃이여, 나의 빛이여.' },
-    { id = MOB_JIKNYEO, text = '견우님... 저의 삶이자 희망이시여.' },
-    { id = MOB_GYEONU, text = '오늘 하루를 기다리는 순간순간이 내게는 형극의 시간이었소.' },
-    { id = MOB_JIKNYEO, text = '베 한올한올마다 견우님의 얼굴이 아롱아롱 맺혔답니다.' },
-    { id = MOB_GYEONU, text = '비록 잠시나마 그대의 숨결을 느껴보고 싶었소.' },
-    { id = MOB_JIKNYEO, text = '저 또한 한시도 견우님을 잊어본 적이 없답니다.' },
-    { id = MOB_GYEONU, text = '이리오구려..' },
-    { id = MOB_JIKNYEO, text = '네..' },
+    { id = MOB_GYEONU, text = text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_33FCDE09') },
+    { id = MOB_JIKNYEO, text = text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_FEAFD1BE') },
+    { id = MOB_GYEONU, text = text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_2B756D7C') },
+    { id = MOB_JIKNYEO, text = text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_1F133994') },
+    { id = MOB_GYEONU, text = text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_EAD51635') },
+    { id = MOB_JIKNYEO, text = text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_5C6CB266') },
+    { id = MOB_GYEONU, text = text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_4CF955CF') },
+    { id = MOB_JIKNYEO, text = text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_FF05C4A6') },
 }
 
 local DEFAULTS = {
@@ -326,8 +326,8 @@ local function warp_chilsung_all(sm)
         return
     end
 
-    local gyeonu = name2map(HOUSE_GYEONU) or id2map(10958)
-    local jiknyeo = name2map(HOUSE_JIKNYEO) or id2map(10959)
+    local gyeonu = id2map(10958)
+    local jiknyeo = id2map(10959)
 
     if sm:get('chilsung_countdown') then
         set_map_char_timers(map, 0, TIMER_TYPE.OFF)
