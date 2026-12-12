@@ -45,8 +45,10 @@ std::string format_text(std::string_view tmpl, const std::vector<text_arg>& args
         return true;
     };
 
+    auto native_utf8 = valid_utf8(tmpl);
+
     auto decode = [&](std::string_view s) {
-        auto u8  = valid_utf8(s) ? std::string(s) : fb::utf8(s);
+        auto u8  = native_utf8 ? std::string(s) : fb::utf8(s);
         auto out = std::u32string{};
         for (size_t i = 0; i < u8.size();)
         {
@@ -97,8 +99,6 @@ std::string format_text(std::string_view tmpl, const std::vector<text_arg>& args
 
         return out;
     };
-
-    auto native_utf8 = valid_utf8(tmpl);
 
     auto korean_particle = [&](std::string_view value, std::string_view particle) {
         static const auto pairs = std::array<std::pair<std::u32string_view, std::u32string_view>, 15>{
