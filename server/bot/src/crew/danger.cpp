@@ -15,7 +15,7 @@ terrain::terrain(int width, int height) :
     space(static_cast<size_t>(width) * static_cast<size_t>(height), 0)
 { }
 
-void danger::add(int x, int y, double next, double period, int reach, bool aimed)
+void danger::add(int x, int y, double next, double period, int reach, bool aimed, bool beside)
 {
     auto added   = mob{};
     added.x      = x;
@@ -24,6 +24,7 @@ void danger::add(int x, int y, double next, double period, int reach, bool aimed
     added.period = period;
     added.reach  = aimed ? reach : 0;
     added.aimed  = aimed;
+    added.beside = beside;
     this->_mobs.push_back(added);
 }
 
@@ -74,10 +75,14 @@ void danger::spread(const terrain& terrain)
     for (const auto& mob : this->_mobs)
     {
         mark(mob.x, mob.y, mob.next);
-        mark(mob.x, mob.y - 1, mob.next);
-        mark(mob.x + 1, mob.y, mob.next);
-        mark(mob.x, mob.y + 1, mob.next);
-        mark(mob.x - 1, mob.y, mob.next);
+        if (mob.beside)
+        {
+            mark(mob.x, mob.y - 1, mob.next);
+            mark(mob.x + 1, mob.y, mob.next);
+            mark(mob.x, mob.y + 1, mob.next);
+            mark(mob.x - 1, mob.y, mob.next);
+        }
+
         if (mob.reach <= 0 || mob.x < 0 || mob.y < 0 || mob.x >= terrain.width || mob.y >= terrain.height)
             continue;
 
@@ -149,7 +154,8 @@ double danger::at(int x, int y) const
     auto soonest = std::numeric_limits<double>::infinity();
     for (const auto& mob : this->_mobs)
     {
-        if (std::abs(mob.x - x) + std::abs(mob.y - y) <= 1 && mob.next < soonest)
+        auto gap = std::abs(mob.x - x) + std::abs(mob.y - y);
+        if ((gap == 0 || (gap == 1 && mob.beside)) && mob.next < soonest)
             soonest = mob.next;
     }
 
@@ -162,6 +168,9 @@ int danger::blows(int x, int y, double from, double to) const
     for (const auto& mob : this->_mobs)
     {
         auto gap = std::abs(mob.x - x) + std::abs(mob.y - y);
+        if (gap == 1 && mob.beside == false)
+            continue;
+
         if (gap > 1)
         {
             gap = this->steps(mob, x, y);
@@ -256,6 +265,7 @@ int danger::builtin_view(lua_State* L)
         lua_getfield(L, entry, "period");
         lua_getfield(L, entry, "aims");
         lua_getfield(L, entry, "still");
+        lua_getfield(L, entry, "blocked");
         auto x         = static_cast<int>(lua_tointeger(L, entry + 1));
         auto y         = static_cast<int>(lua_tointeger(L, entry + 2));
         auto acted     = lua_tonumber(L, entry + 3);
@@ -264,7 +274,7 @@ int danger::builtin_view(lua_State* L)
         auto next      = std::max({acted + period, now, lua_tonumber(L, entry + 6)});
         auto reach     = static_cast<int>(std::min(std::floor(span / period) + 2, double{danger::UNREACHED - 1}));
         created->whole = created->whole && lua_isinteger(L, entry + 3) != 0 && lua_isinteger(L, entry + 4) != 0;
-        created->add(x, y, next, period, reach, aimed);
+        created->add(x, y, next, period, reach, aimed, aimed || lua_isnil(L, entry + 7) || lua_toboolean(L, entry + 7) != 0);
         shortest = std::min(shortest, period);
         count++;
         lua_settop(L, entry - 1);

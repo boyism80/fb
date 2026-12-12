@@ -73,6 +73,14 @@ herd::view herd::attend(uint32_t id, std::vector<std::string> crew, uint16_t map
             if (gap >= sight.speed && gap < (known != _cadence.end() ? known->second : 2 * sight.speed))
                 _cadence.insert_or_assign(sight.kind, gap);
 
+            auto pace = _cadence.find(sight.kind);
+            if (pace != _cadence.end() && gap >= pace->second && gap < 2 * pace->second)
+            {
+                auto& late  = _lateness[sight.kind];
+                late.total += gap - pace->second;
+                late.count++;
+            }
+
             kept.acted = sight.acted.value();
         }
 
@@ -102,6 +110,8 @@ herd::view herd::attend(uint32_t id, std::vector<std::string> crew, uint16_t map
 
         auto known  = _cadence.find(kept.seen.kind);
         kept.period = known != _cadence.end() ? known->second : kept.seen.speed;
+        auto late   = _lateness.find(kept.seen.kind);
+        kept.lag    = late != _lateness.end() ? late->second.total / late->second.count : 0;
         result.watched.push_back(kept);
     }
     return result;

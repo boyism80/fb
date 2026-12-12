@@ -421,4 +421,68 @@ return {
         bench.ready(crew)
         bench.equal(crew.orders.more.steady ~= nil, true, "a member that refills its mana keeps a weaker heal")
     end },
+    { "a mob aims at the member that dealt it the most, as the server picks", function()
+        local crew, lead, mend = trio()
+        local mob              = bench.mob(crew, 1, 10, 6, { dealt = { lead = 100 } })
+        bench.ready(crew)
+        bench.equal(mob.aims, "lead", "the only attacker")
+        mob.dealt = { lead = 100, mend = 135 }
+        bench.ready(crew)
+        bench.equal(mob.aims, "mend", "over the ranged switch of the other")
+        mob.dealt = { lead = 100, mend = 120 }
+        bench.ready(crew)
+        bench.equal(mob.aims, nil, "inside the switch margin either may hold it")
+        bench.equal(mob.odds.mend > mob.odds.lead, true, "the odds follow the damage")
+        mend.x, mend.y = 10, 7
+        bench.ready(crew)
+        bench.equal(mob.aims, "mend", "beside the mob the melee switch is enough")
+        mend.dead = true
+        bench.ready(crew)
+        bench.equal(mob.aims, "lead", "a fallen attacker is forgotten")
+    end },
+    { "a mob nobody hit aims at nobody when it only retaliates, at an unknown member when it seeks", function()
+        local crew, lead = trio()
+        local calm       = bench.mob(crew, 1, 10, 6, { id = 4, hp = 67, max_hp = 67 })
+        local keen       = bench.mob(crew, 2, 14, 10, { id = 12, hp = 1300, max_hp = 1300 })
+        local hurt       = bench.mob(crew, 3, 6, 10, { id = 4, hp = 60, max_hp = 67 })
+        bench.ready(crew)
+        bench.equal(calm.aims, false, "a retaliating mob at full hp")
+        bench.equal(keen.aims, nil, "a seeking mob picked somebody")
+        bench.equal(keen.odds.lead > keen.odds.mend, true, "the nearer member is the likelier")
+        bench.equal(hurt.aims, nil, "a hurt mob was hit by somebody")
+        crew.members.mend.elsewhere, crew.members.more.elsewhere = 1, 1
+        bench.ready(crew)
+        bench.equal(keen.aims, nil, "still unknown with one member on the floor")
+        bench.equal(keen.odds.lead, 1, "whose odds are the whole")
+    end },
+    { "a mob that aims elsewhere hits the tiles beside it only while it cannot step to its target", function()
+        local danger     = require("crew.danger")
+        local crew, lead = trio()
+        local mob        = bench.mob(crew, 1, 10, 7, { dealt = { mend = 100 } })
+        bench.ready(crew)
+        bench.equal(mob.blocked, false, "a free step toward its target")
+        bench.equal(danger.at(danger.view(crew, "lead"), 10, 8), math.huge, "the tile beside it is not hit")
+        bench.equal(danger.at(danger.view(crew, "lead"), 10, 7) < math.huge, true, "its own tile is")
+        bench.mob(crew, 2, 10, 8, { dealt = { lead = 100 } })
+        bench.ready(crew)
+        bench.equal(mob.blocked, true, "another mob stands on the only step")
+        bench.equal(danger.at(danger.view(crew, "lead"), 9, 7) < math.huge, true, "now it hits whoever is beside it")
+    end },
+    { "a striker steps in on a mob about to act when the wait costs more damage than the blow", function()
+        local function dares(hp, late, damage, between)
+            local crew = bench.crew(30, 30)
+            local lead = bench.join(crew, "lead", "warrior63", 10, 10, { swing = 300 })
+            bench.join(crew, "mend", "poet63", 10, between and 11 or 7)
+            local mob = bench.mob(crew, 1, 10, 12, { damage = damage, period = 1000, acted = crew.now - late, dealt = { lead = 1 } })
+            lead.hp   = math.floor(lead.max_hp * hp)
+            bench.ready(crew)
+            return tactics.dares(crew, lead, crew.orders.lead, mob)
+        end
+        bench.equal(dares(1, 700, 1000), true, "at full hp the heals overflow: the blow costs no strike, the wait does")
+        bench.equal(dares(0.5, 700, 1000), false, "short of hp a heavy blow is strike fuel lost: waits for a mob due soon")
+        bench.equal(dares(0.5, 9000, 1000), true, "a mob long overdue is not waited for")
+        bench.equal(dares(0.5, 700, 70), true, "a light blow costs less than the swings lost")
+        bench.equal(dares(0.02, 700, 70), false, "a blow that shortens its life is not taken")
+        bench.equal(dares(0.5, 700, 1000, true), true, "a mob whose way in a crewmate shuts never comes: not waited for")
+    end },
 }

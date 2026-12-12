@@ -2087,7 +2087,7 @@ int builtin::brain::builtin_herd(lua_State* L)
     lua_createtable(L, 0, static_cast<int>(found.watched.size()));
     for (auto& mob : found.watched)
     {
-        lua_createtable(L, 0, 13);
+        lua_createtable(L, 0, 14);
         lua_pushinteger(L, mob.seen.kind);
         lua_setfield(L, -2, "id");
         lua_pushinteger(L, mob.seen.x);
@@ -2111,6 +2111,8 @@ int builtin::brain::builtin_herd(lua_State* L)
         lua_setfield(L, -2, "acted");
         lua_pushinteger(L, mob.period);
         lua_setfield(L, -2, "period");
+        lua_pushinteger(L, mob.lag);
+        lua_setfield(L, -2, "lag");
 
         lua_createtable(L, 0, static_cast<int>(mob.seen.effects.size()));
         for (auto& [effect, at] : mob.seen.effects)

@@ -996,6 +996,57 @@ function M.stands(crew, member, order, left, face, mend, span)
     return M.lasts(crew, member, order, left, face or member.facing, mend, nil, span) == math.huge
 end
 
+function M.mended(crew, member, order)
+    local short = (order.blow or 0) * combat.behind * combat.critical.factor - member.hp
+    if short <= 0 then
+        return 0
+    end
+    local window = crew.pace * crew.horizon
+    local heals  = {}
+    for _, flow in ipairs(M.relief(crew, member)) do
+        local at = math.max(flow.at, crew.now)
+        while at <= crew.now + window do
+            heals[#heals + 1] = { at = at, hp = flow.hp }
+            at                = at + flow.every
+        end
+    end
+    table.sort(heals, function(a, b)
+        return a.at < b.at
+    end)
+    for _, heal in ipairs(heals) do
+        short = short - heal.hp
+        if short <= 0 then
+            return heal.at - crew.now
+        end
+    end
+    return window
+end
+
+function M.dares(crew, member, order, mob)
+    local window = crew.pace * crew.horizon
+    local blow   = order.blow * (1 + combat.critical.chance * (combat.critical.factor - 1))
+    local kept   = math.min(window, (M.lasts(crew, member, order, member.hp, member.facing, M.relief(crew, member))))
+    local hurt   = member.hp > blow and math.min(window, (M.lasts(crew, member, order, member.hp - blow, member.facing, M.relief(crew, member)))) or 0
+    local wait   = mob.blocked == true and window or abs(math.max(mob.acted + mob.period, mob.still or 0) + (mob.lag or 0) - crew.now)
+    local heal   = 0
+    local dear   = nil
+    for _, flow in ipairs(M.relief(crew, member)) do
+        local healer = crew.orders[flow.by]
+        local shot   = 0
+        for _, nuke in ipairs(healer.assault == true and healer.nukes or {}) do
+            shot = math.max(shot, (M.amount(nuke.damage, crew.members[flow.by])))
+        end
+        heal = heal + flow.hp / flow.every
+        dear = math.min(dear or math.huge, shot / flow.hp)
+    end
+    local strike = order.strike
+    local swing  = (member.swing or 0) / crew.swing
+    local idle   = math.max(0, member.hp + heal * wait - member.max_hp)
+    local lost   = math.max(0, blow - idle) * (strike ~= nil and strike.rate or dear or 0) + (kept - hurt) * (swing + (strike ~= nil and heal * strike.rate or 0))
+    local waste  = wait * swing + (strike ~= nil and idle * strike.rate or 0)
+    return ((mob.odds or {})[member.name] or 1) * lost <= waste
+end
+
 function M.finishes(crew, member, order, prey)
     local rate = (crew.harm or 0) > 0 and crew.harm / math.max(crew.fought or 0, crew.pace) or (member.swing or 0) / crew.swing
     if rate <= 0 or order.blow == nil then
@@ -1957,6 +2008,66 @@ function M.aggro(crew, oid)
     return top
 end
 
+function M.aim(crew)
+    local map = crew.field
+    for _, mob in pairs(crew.mobs) do
+        local dealt     = mob.dealt or {}
+        local top, most = nil, 0
+        for name, member in pairs(crew.members) do
+            local amount = state.present(member) and dealt[name] or 0
+            if amount > most or (amount == most and amount > 0 and name < top) then
+                top, most = name, amount
+            end
+        end
+        local odds, total = {}, 0
+        local rivals      = 0
+        if top ~= nil then
+            local lead = crew.members[top]
+            local held = abs(lead.x - mob.x) + abs(lead.y - mob.y) == 1 and combat.switch.melee or combat.switch.ranged
+            for name, amount in pairs(dealt) do
+                local member = crew.members[name]
+                if member ~= nil and state.present(member) and (name == top or most <= amount * held) then
+                    odds[name] = amount
+                    total      = total + amount
+                    rivals     = name ~= top and rivals + 1 or rivals
+                end
+            end
+        else
+            local kind = mob.id ~= nil and hunting.mobs[mob.id] or nil
+            if kind == nil or mob.hp < mob.max_hp or (combat.attacks[kind.attack] or combat.attacks.NONE).seeks then
+                for name, member in pairs(crew.members) do
+                    if state.present(member) then
+                        odds[name] = 1 / math.max(1, abs(member.x - mob.x) + abs(member.y - mob.y))
+                        total      = total + odds[name]
+                    end
+                end
+                rivals = 1
+            else
+                top = false
+            end
+        end
+        if rivals > 0 then
+            for name, weight in pairs(odds) do
+                odds[name] = weight / total
+            end
+            mob.aims, mob.odds = nil, odds
+        else
+            mob.aims, mob.odds = top, nil
+        end
+        local target = mob.aims and crew.members[mob.aims] or nil
+        mob.blocked  = false
+        if target ~= nil and abs(target.x - mob.x) + abs(target.y - mob.y) > 1 then
+            mob.blocked = true
+            for step = 1, #field.DX do
+                local toward = (target.x - mob.x) * field.DX[step] + (target.y - mob.y) * field.DY[step] > 0
+                if toward and field.walk(map, mob.x, mob.y, step) ~= nil and crew.taken[(mob.y + field.DY[step]) * map.width + mob.x + field.DX[step]] == nil then
+                    mob.blocked = false
+                end
+            end
+        end
+    end
+end
+
 function M.drive(crew, lead, reach, way)
     local map    = crew.field
     local inside = {}
@@ -2266,6 +2377,7 @@ function M.service(crew)
 end
 
 function M.measure(crew)
+    M.aim(crew)
     local since = crew.since or crew.now
     crew.toll   = crew.dropped > 0 and crew.now > since and crew.dropped * (1 + crew.exp) / (crew.now - since) or nil
     for _, member in pairs(crew.members) do

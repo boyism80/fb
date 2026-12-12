@@ -48,9 +48,16 @@ public:
         sighting                     seen;
         int64_t                      acted  = 0;
         int64_t                      period = 0;
+        int64_t                      lag    = 0;
         std::map<std::string, hex>   hexes;
         std::map<uint32_t, int64_t>  dealt;
         std::unordered_set<uint32_t> watchers;
+    };
+
+    struct lateness
+    {
+        int64_t total = 0;
+        int64_t count = 0;
     };
 
     struct view
@@ -69,10 +76,11 @@ private:
     };
 
 private:
-    inline static std::mutex                            _mutex;
-    inline static std::map<seat, pen>                   _pens;
-    inline static std::unordered_map<uint32_t, seat>    _seats;
-    inline static std::unordered_map<uint32_t, int64_t> _cadence;
+    inline static std::mutex                             _mutex;
+    inline static std::map<seat, pen>                    _pens;
+    inline static std::unordered_map<uint32_t, seat>     _seats;
+    inline static std::unordered_map<uint32_t, int64_t>  _cadence;
+    inline static std::unordered_map<uint32_t, lateness> _lateness;
 
 private:
     static pen* find(uint32_t id);

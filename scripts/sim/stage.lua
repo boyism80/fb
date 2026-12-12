@@ -321,7 +321,6 @@ function Stage:picture()
             acted = mob.acted,
             face = mob.facing + 1,
             hp = mob.hp,
-            aims = self.scene.blind ~= true and mob.locked ~= nil and mob.locked.label or nil,
             speed = mob.data.speed or 1000,
             max_hp = mob.max_hp,
             damage = mob.data.damage,
@@ -390,15 +389,15 @@ function Stage:observe()
             mob.acted = seen.acted
             changed   = true
         end
-        if mob.x ~= seen.x or mob.y ~= seen.y or mob.hp ~= seen.hp or mob.aims ~= seen.aims then
+        if mob.x ~= seen.x or mob.y ~= seen.y or mob.hp ~= seen.hp then
             changed = true
         end
         if mob.cursed ~= seen.cursed then
             changed = true
         end
-        mob.x, mob.y, mob.hp, mob.max_hp, mob.aims, mob.damage, mob.cursed, mob.id = seen.x, seen.y, seen.hp, seen.max_hp, seen.aims, seen.damage, seen.cursed, seen.id
-        mob.defense, mob.ward, mob.marks                                           = seen.defense, seen.ward, seen.marks
-        mob.face                                                                   = seen.face
+        mob.x, mob.y, mob.hp, mob.max_hp, mob.damage, mob.cursed, mob.id = seen.x, seen.y, seen.hp, seen.max_hp, seen.damage, seen.cursed, seen.id
+        mob.defense, mob.ward, mob.marks                                 = seen.defense, seen.ward, seen.marks
+        mob.face                                                         = seen.face
     end
     for oid, mob in pairs(crew.mobs) do
         if picture.mobs[oid] == nil and (self:watched(mob.x, mob.y) or tactics.sought(crew, oid) == false) then

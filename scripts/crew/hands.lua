@@ -273,6 +273,11 @@ function M.burst(crew, me, order)
         elseif swelled and primed and blast.held > 0 and blast.ripe == true and blast.heal ~= true then
             local usual  = crew.blasted or { sum = 0, count = 0 }
             crew.blasted = { sum = usual.sum + blast.held, count = usual.count + 1 }
+            for _, mob in pairs(crew.mobs) do
+                if abs(mob.x - me.x) <= blast.reach.x and abs(mob.y - me.y) <= blast.reach.y then
+                    tactics.deal(crew, mob.oid, me, magic.spells[blast.spell].damage)
+                end
+            end
             return { kind = "cast", spell = blast.spell, count = blast.held }
         end
     elseif draw ~= nil and (me.ready[draw.spell] or 0) <= now and me.mp >= need + draw.mp then
@@ -448,6 +453,14 @@ function M.wield(crew, me, order)
                 if surge ~= nil and (crew.saving == nil or crew.saving > surge.delay) and (me.ready[surge.spell] or 0) <= now and (me.buffs[surge.spell] or 0) <= now and
                     me.mp >= surge.mp + sweep.mp then
                     return { kind = "cast", spell = surge.spell }
+                end
+                local dx, dy = field.DX[angle.face], field.DY[angle.face]
+                for _, mob in pairs(crew.mobs) do
+                    for _, tile in ipairs(sweep.cone) do
+                        if mob.x == me.x + dx * tile[1] - dy * tile[2] and mob.y == me.y + dy * tile[1] + dx * tile[2] then
+                            tactics.deal(crew, mob.oid, me, magic.spells[sweep.spell].damage)
+                        end
+                    end
                 end
                 return { kind = "cast", spell = sweep.spell, face = angle.face, count = angle.hits }
             end
@@ -812,7 +825,28 @@ local function raising(crew, me, order)
         local member = crew.members[name]
         if member ~= nil and member.dead ~= true and member.peril < window and member.max_hp - member.hp >= order.steady.hp and
             field.sees(crew.field, me.x, me.y, member.x, member.y) then
-            return nil
+            local plan  = crew.orders[name]
+            local flows = tactics.relief(crew, member)
+            local after = {}
+            for _, flow in ipairs(flows) do
+                after[#after + 1] = { at = flow.by == me.name and flow.at + crew.beat or flow.at, every = flow.every, hp = flow.hp, left = flow.left, by = flow.by }
+            end
+            local risen = crew.orders[body.name]
+            if risen.steady ~= nil then
+                local charge = risen.charge ~= nil and magic.spells[risen.charge.spell] or nil
+                local at     = crew.now + ((M.raised[me.name] or {}).lands or crew.beat) + crew.beat
+                if body.mp < risen.steady.mp then
+                    at = charge ~= nil and at + crew.beat / charge.chance or math.huge
+                end
+                if at < math.huge then
+                    after[#after + 1] = { at = at, every = crew.beat, hp = risen.steady.hp * combat.duty, left = charge == nil and body.mp // risen.steady.mp or nil, by = body.name }
+                end
+            end
+            local kept   = tactics.lasts(crew, member, plan, member.hp, member.facing, flows)
+            local raised = tactics.lasts(crew, member, plan, member.hp, member.facing, after)
+            if raised < kept or (raised == kept and kept < math.huge) then
+                return nil
+            end
         end
     end
     body.raising   = crew.now + crew.beat * 2

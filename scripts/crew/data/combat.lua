@@ -29,6 +29,7 @@ return {
     exp_limit     = 3.3,
     adjacent      = 4,
     sight         = { x = 8, y = 7 },
+    switch        = { melee = 1.1, ranged = 1.3 },
     attacks       = {
         AGGRESSIVE = { hits = true, seeks = true, flee = 0 },
         RUN_AWAY   = { hits = true, seeks = true, flee = 0.2 },

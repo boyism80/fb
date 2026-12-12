@@ -50,6 +50,7 @@ public:
         double next   = 0;
         double period = 0;
         bool   aimed  = false;
+        bool   beside = true;
     };
 
 private:
@@ -74,7 +75,7 @@ private:
     int steps(const mob& mob, int x, int y) const;
 
 public:
-    void   add(int x, int y, double next, double period, int reach, bool aimed);
+    void   add(int x, int y, double next, double period, int reach, bool aimed, bool beside);
     void   spread(const terrain& terrain);
     double at(int x, int y) const;
     int    blows(int x, int y, double from, double to) const;

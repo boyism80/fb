@@ -871,6 +871,46 @@ function M.engage(crew, me, order)
         fine            = (M.holds(crew, danger.spared(crew, me.name, quarry), me, me.x, me.y, now + crew.margin))
         crew.taken[key] = kept
     end
+    local backed = order.bereft ~= true and #(crew.menders or {}) > 0
+    local sound  = now + (backed and tactics.mended(crew, me, order) or 0)
+    if sound > now and danger.at(view, me.x, me.y) < sound then
+        local width          = crew.field.width
+        local from           = field.flow(crew.field, me.x, me.y, crew.horizon)
+        local covered        = tended(crew, me)
+        local way            = crew.onward ~= nil and field.onto(crew.field, crew.onward.map) or nil
+        local spot, far, top = nil, nil, nil
+        for key, apart in pairs(from) do
+            local x, y = key % width, key // width
+            local due  = danger.at(view, x, y)
+            if apart > 0 and crew.taken[key] == nil and due >= sound and due > now + apart * crew.pace then
+                local rank  = { -(crew.field.space[key] or 0), covered(x, y, 1), way ~= nil and way.steps[key] or huge, -due, apart, key }
+                local ahead = top == nil
+                for at = 1, top ~= nil and #rank or 0 do
+                    if rank[at] ~= top[at] then
+                        ahead = rank[at] < top[at]
+                        break
+                    end
+                end
+                if ahead then
+                    spot, far, top = key, apart, rank
+                end
+            end
+        end
+        if spot ~= nil then
+            local lane   = field.flow(crew.field, spot % width, spot // width, far + 1)
+            local toward = nearer(crew, view, me, function(x, y)
+                return lane[y * width + x] or huge
+            end, function(x, y)
+                return danger.at(view, x, y) > now + crew.pace
+            end)
+            if toward ~= nil then
+                return toward, now + crew.pace
+            end
+        end
+    end
+    if fine == false and limit >= now + crew.margin and backed then
+        fine = true
+    end
     if fine == false then
         crew.taken = crew.solid or crew.taken
     end
@@ -910,6 +950,7 @@ function M.engage(crew, me, order)
         fine = true
     end
     local room, rooms = nil, {}
+    local sides       = {}
     if fine == false and order.bereft ~= true and #(crew.menders or {}) > 0 then
         room       = reach(crew, view, me.x, me.y, now)
         local open = false
@@ -917,12 +958,39 @@ function M.engage(crew, me, order)
             local tx, ty, key = walk(crew.field, me.x, me.y, step)
             if tx ~= nil and crew.taken[key] == nil then
                 rooms[key] = reach(crew, view, tx, ty, now + crew.pace)
+                sides[key] = rooms[key]
                 open       = open or rooms[key] >= crew.horizon
             end
         end
         if room < crew.horizon or open == false then
             rooms = {}
             fine  = order.strike ~= nil and require("crew.hands").armed(crew, me, order)
+        end
+    end
+    if fine == false and backed then
+        local covered   = tended(crew, me)
+        local way       = crew.onward ~= nil and field.onto(crew.field, crew.onward.map) or nil
+        local pick, top = nil, nil
+        for step = 1, #field.DX do
+            local tx, ty, key = walk(crew.field, me.x, me.y, step)
+            local due         = tx ~= nil and danger.at(view, tx, ty) or 0
+            if sides[key] ~= nil and due > now + crew.pace + crew.margin then
+                local rank  = { -sides[key], -(crew.field.space[key] or 0), covered(tx, ty, 1), way ~= nil and way.steps[key] or huge, -due }
+                local ahead = top == nil
+                for at = 1, top ~= nil and #rank or 0 do
+                    if rank[at] ~= top[at] then
+                        ahead = rank[at] < top[at]
+                        break
+                    end
+                end
+                if ahead then
+                    pick, top = step, rank
+                end
+            end
+        end
+        if pick ~= nil then
+            me.cornered = nil
+            return pick, now + crew.pace
         end
     end
     if fine == false then
@@ -1071,7 +1139,8 @@ function M.engage(crew, me, order)
         local covered = order.brawl == true and frail == false and tended(crew, me) or nil
         local toward  = aside(crew, view, me, order) or M.seek(crew, view, me, prey, covered ~= nil and function(x, y)
             return covered(x, y, 1) == 0
-        end or prey.aims ~= nil and prey.aims ~= me.name and math.max(prey.acted + prey.period, prey.still or 0) <= now and bold() and function(x, y)
+        end or ((prey.aims == nil or prey.aims == me.name) and tactics.dares(crew, me, order, prey) or
+            prey.aims ~= nil and prey.aims ~= me.name and math.max(prey.acted + prey.period, prey.still or 0) <= now and bold()) and function(x, y)
             return abs(prey.x - x) + abs(prey.y - y) == 1 or M.holds(crew, view, me, x, y, now + crew.pace)
         end or nil) or M.approach(crew, me, order)
         if toward ~= nil then

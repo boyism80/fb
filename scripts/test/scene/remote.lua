@@ -20,7 +20,6 @@ local function scene(label, healers, span, seeds, options, expect)
         seed = 1,
         seeds = seeds,
         stagger = true,
-        blind = true,
         sight = true,
         latency = 50,
         crew = crew(healers),

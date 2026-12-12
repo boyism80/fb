@@ -703,6 +703,7 @@ function M.look(brain, bot, crew)
         crew.mobs[oid]                              = tactics.reached(crew, sight.x, sight.y) and mob or nil
         mob.acted                                   = sight.acted
         mob.period                                  = sight.period
+        mob.lag                                     = sight.lag
         mob.x, mob.y                                = sight.x, sight.y
         mob.face                                    = sight.face
         mob.id                                      = sight.id
