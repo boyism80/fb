@@ -558,7 +558,8 @@ function M.failed(name, source)
     return false
 end
 
-local REPLY_WAIT = 3000
+local REPLY_WAIT   = 3000
+local DIALOG_CLOSE = 0xFFFFFFFD
 
 local function synced(bot)
     pcall(function()
@@ -756,6 +757,56 @@ function acts.give(brain, bot, order)
     end
 end
 
+function acts.hand(brain, bot, order)
+    local post  = require("crew.post")
+    local deal  = require("integration.lib.trade")
+    local ally  = brain:ally(bot, order.to)
+    local dealt = brain:recall(bot, "dealt")
+    if type(dealt) ~= "table" or dealt.at ~= order.at then
+        dealt = { at = order.at, done = {} }
+    end
+    dealt.done[tostring(order.index)] = true
+    local put, closed = 0, false
+    if ally ~= nil then
+        brain:remember(bot, "trading", true)
+        local sent = deal.request(bot, ally.oid, deal.dialog_oid(ally.oid)) ~= nil
+        for _, item in ipairs(sent and order.items or {}) do
+            local left = item.count
+            for _, held in ipairs(brain:inventory(bot)) do
+                if left > 0 and held.name == item.name then
+                    local reply = deal.up_item(bot, ally.oid, held.slot, function(packet)
+                        return packet.type == "bundle" or packet.type == "upload"
+                    end)
+                    local count = reply ~= nil and (reply.type == "upload" and 1 or math.min(left, held.count)) or 0
+                    if reply ~= nil and reply.type == "bundle" and deal.item_count(bot, ally.oid, count) == nil then
+                        count = 0
+                    end
+                    left, put = left - count, put + count
+                end
+            end
+        end
+        post.share(brain, bot, "gift", put > 0 and { to = order.to, at = brain:observe(bot).now } or nil)
+        closed = put > 0 and deal.lock(bot, ally.oid, deal.type_is("close")) ~= nil
+        if sent and closed == false then
+            bot:send(require("integration.protocol").trade("CANCEL", 0, {}))
+        end
+        post.share(brain, bot, "gift", nil)
+        brain:remember(bot, "trading", nil)
+        synced(bot)
+    end
+    post.share(brain, bot, "dealt", dealt)
+    log("debug", string.format("[crew:split] bot=%s hands %d kinds to %s put=%.0f closed=%s", bot:name(), #order.items, order.to, put, tostring(closed)))
+    if closed then
+        return "done"
+    end
+    return "failed", ally == nil and "UNSEEN" or "UNTRADED"
+end
+
+function acts.close(_, bot)
+    bot:send(M.click(DIALOG_CLOSE))
+    return "done"
+end
+
 function acts.cancel(brain, bot)
     bot:send(require("integration.protocol").trade("CANCEL", 0, {}))
     require("crew.post").share(brain, bot, "gift", nil)
@@ -883,6 +934,19 @@ end
 function issuers.share(_, _, decision)
     local deal = decision.deal
     return { { kind = "give", to = deal.to, item = deal.item, lost = deal.lost, source = "share" } }
+end
+
+function issuers.hand(_, _, decision)
+    local deal = decision.deal
+    return { { kind = "hand", to = deal.to, items = deal.items, index = decision.index, at = decision.at, source = "hand" } }
+end
+
+function issuers.meet(_, _, decision)
+    return { { kind = "walk", spot = decision.spot, source = "meet" } }
+end
+
+function issuers.close()
+    return { { kind = "close", source = "close" } }
 end
 
 function issuers.unshare()
