@@ -425,7 +425,7 @@ function M.repair_dragon_weapon(me, npc_obj)
     end
 
     local name = weapon:model():name()
-    local unit_price = dragon_weapon.repair_price(name)
+    local unit_price = dragon_weapon.repair_price(weapon:model())
     if unit_price == nil then
         me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_4FCFE14B'), { prev = false, next = false })
         return

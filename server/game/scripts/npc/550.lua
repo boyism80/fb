@@ -2,10 +2,10 @@
 local quest = require('lib.quest')
 local CLASS_OPTIONS = { "검신", "패왕", "마신", "신선" }
 local SCHEDULE_OPTIONS = {
-    { label = "1차예선 18일 / 2차예선 25일", value = "18/25" },
-    { label = "1차예선 18일 / 2차예선 26일", value = "18/26" },
-    { label = "1차예선 19일 / 2차예선 25일", value = "19/25" },
-    { label = "1차예선 19일 / 2차예선 26일", value = "19/26" },
+    { label = text('SCRIPT_NPC_550_8D33F839'), value = "18/25" },
+    { label = text('SCRIPT_NPC_550_8FA710C4'), value = "18/26" },
+    { label = text('SCRIPT_NPC_550_6C05E89F'), value = "19/25" },
+    { label = text('SCRIPT_NPC_550_11E8DD18'), value = "19/26" },
 }
 
 local function parse_param(p)
@@ -26,13 +26,13 @@ local function run_form(me, npc, class_name, partner, schedule)
     local schedule_display = (schedule == "" and "" or schedule)
 
     local labels = {
-        "클래스 : " .. class_display,
-        "파트너 아이디 : " .. partner_display,
-        "참여일정 : " .. schedule_display,
+        text('SCRIPT_NPC_550_7563F52E', class_display),
+        text('SCRIPT_NPC_550_4A9613B0', partner_display),
+        text('SCRIPT_NPC_550_FA3D7E72', schedule_display),
         "제출하기",
     }
     local sel, btn = me:list(npc,
-        "마동 최강자전 참가 신청입니다. 모든 공란을 채워 넣으신 후, 제출 버튼을 눌러주세요. 제출 뒤에는 수정이 불가능 하니 신중하게 검토하여 신청 하시기 바랍니다.", labels,
+        text('SCRIPT_NPC_550_CEA6DD88'), labels,
         { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return

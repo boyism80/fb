@@ -14,7 +14,7 @@ return {
                     return
                 end
                 q:param("")
-                local btn = me:dialog(npc, text('SCRIPT_NPC_392_E80BBF88'),
+                local btn = me:dialog(npc, text('SCRIPT_NPC_392_484BCE36', id2npc(393):name()),
                     { prev = false, next = false })
                 if btn == DIALOG_RESULT.QUIT then
                     return
@@ -29,12 +29,12 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_392_415988CD'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_392_59AFA0AE', id2npc(393):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_392_7C9299B6'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_392_13E43395', id2npc(393):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

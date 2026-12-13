@@ -32,8 +32,8 @@ return {
         elseif sel == 2 then
             local messages = {
                 text('SCRIPT_NPC_399_4356E9A9'),
-                text('SCRIPT_NPC_399_54A57CD1'),
-                text('SCRIPT_NPC_399_7E229AE2'),
+                text('SCRIPT_NPC_399_1E22B1D8', text('MAP_NAME_14'), text('MAP_NAME_14')),
+                text('SCRIPT_NPC_399_37986E17', text('MAP_NAME_673')),
                 text('SCRIPT_NPC_399_8B5643B7'),
                 text('SCRIPT_NPC_399_69F41054'),
             }

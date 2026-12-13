@@ -14,7 +14,7 @@ return {
 
         ::NPC_187_0002::
         local list = me:list(npc, text('SCRIPT_NPC_187_4CF0C773'),
-            { '감자', '고구마', '늑대고기', '나중에 다시 올께요.' })
+            { '감자', '고구마', '늑대고기', text('SCRIPT_NPC_187_6CD511DA') })
         if list == nil then
             return
         end

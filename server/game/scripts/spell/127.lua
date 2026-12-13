@@ -3,15 +3,22 @@ local spell = require('lib.spell')
 
 return {
     on_cast = function(me, sp, name)
-        local looks = {
-            ['외눈녹천구'] = { look = id2mob(140):look(), color = 0 },
-            ['외눈청천구'] = { look = id2mob(143):look(), color = 17 },
-            ['외눈황천구'] = { look = id2mob(141):look(), color = 5 }
+        local forms = {
+            { mob = id2mob(140), color = 0 },
+            { mob = id2mob(143), color = 17 },
+            { mob = id2mob(141), color = 5 },
         }
-        local entry = looks[name]
+        local entry = nil
+        local names = {}
+        for _, form in ipairs(forms) do
+            names[#names + 1] = form.mob:name()
+            if name ~= nil and form.mob:named(name) then
+                entry = { look = form.mob:look(), color = form.color }
+            end
+        end
         if entry == nil then
             me:message(text('SCRIPT_LIB_SPELL_C7CAEA1B'))
-            me:message(text('SCRIPT_SPELL_127_38376194'))
+            me:message(table.concat(names, ', '))
             return
         end
         if spell.buff_cast(me, me, sp, { mp = 30, sound = 25, effect = 3 }) then

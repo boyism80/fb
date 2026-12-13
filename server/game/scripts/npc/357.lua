@@ -13,7 +13,7 @@ local function craft_songpyeon(me, npc, filler_name, result_name, missing_filler
         return
     end
     if not me:has_items("쌀가루", 1) then
-        me:dialog(npc, text('SCRIPT_NPC_357_B04F8B39'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_357_820FC78F', id2item(12409):name()), { prev = false, next = false })
         return
     end
 
@@ -60,7 +60,7 @@ local function run_chuseok(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        me:dialog(npc, text('SCRIPT_NPC_357_3A6864F1'),
+        me:dialog(npc, text('SCRIPT_NPC_357_D083D870', text('MAP_NAME_10943')),
             { prev = false, next = false })
         return
     end
@@ -84,11 +84,11 @@ local function run_chuseok(me, npc)
         end
 
         if mat_sel == 1 then
-            craft_songpyeon(me, npc, "밤", "밤송편", "밤이 없으신데요?", "밤을 넣어 만든 송편을 만들어 드렸습니다~ 맛있게 드세요!")
+            craft_songpyeon(me, npc, "밤", "밤송편", text('SCRIPT_NPC_357_64986553'), text('SCRIPT_NPC_357_C08951F0'))
         elseif mat_sel == 2 then
-            craft_songpyeon(me, npc, "호두", "호두송편", "호두가 없으신데요?", "호두를 넣어 만든 송편을 만들어 드렸습니다~ 맛있게 드세요!")
+            craft_songpyeon(me, npc, "호두", "호두송편", text('SCRIPT_NPC_357_AE945470'), text('SCRIPT_NPC_357_E69C5E43'))
         elseif mat_sel == 3 then
-            craft_songpyeon(me, npc, "식용호박", "호박송편", "식용호박이 없으신데요?", "식용호박을 넣어 만든 송편을 만들어 드렸습니다~ 맛있게 드세요!")
+            craft_songpyeon(me, npc, "식용호박", "호박송편", text('SCRIPT_NPC_357_5929149F', id2item(12411):name()), text('SCRIPT_NPC_357_EA1C92DF', id2item(12411):name()))
         end
     end
 end
@@ -118,13 +118,13 @@ local function run_junghwa(me, npc)
         return
     end
     if me:mkitem("찌그러진냄비", 1) == nil then
-        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', text('SCRIPT_NPC_357_B5C277EE')), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', id2item(12427):name()), { prev = false, next = false })
     end
 end
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, text('SCRIPT_NPC_357_8F9B6D32'), { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_357_85FACB52', id2npc(357):name()), { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end

@@ -45,6 +45,22 @@ namespace MapEditor.Table
             { }
         }
 
+        public static int Column(ISheet sheet, string name)
+        {
+            for (int r = 0; r <= Math.Min(sheet.LastRowNum, 7); r++)
+            {
+                var row = sheet.GetRow(r);
+                for (int c = 0; row != null && c < row.LastCellNum; c++)
+                {
+                    if (Text(row, c) == name)
+                    {
+                        return c;
+                    }
+                }
+            }
+            return -1;
+        }
+
         public static string Text(IRow row, int column)
         {
             var cell = row?.GetCell(column);

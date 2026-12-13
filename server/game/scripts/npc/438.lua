@@ -12,7 +12,7 @@ local function do_craft(me, npc)
         return false
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_438_07306496'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_438_B75D700B', id2item(10733):name()), { prev = false, next = false })
         return false
     end
     return true
@@ -20,8 +20,8 @@ end
 
 return {
     on_click = function(me, npc)
-        local sel, btn = me:list(npc, text('SCRIPT_NPC_438_39D8211A', REWARD_NAME),
-            { "만들어 주세요.", "아니요. 다음에..." }, { prev = false })
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_438_E7DB9EAC', REWARD_NAME, id2item(10734):name()),
+            { text('SCRIPT_NPC_438_88CF80A9'), text('SCRIPT_NPC_438_0CEE416A') }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -37,12 +37,12 @@ return {
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, text('SCRIPT_NPC_438_244324B7'),
+        d = me:dialog(npc, text('SCRIPT_NPC_438_77358E1B', id2item(10734):name(), id2item(10733):name()),
             { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, text('SCRIPT_NPC_438_CD455BD1', REWARD_NAME),
+        d = me:dialog(npc, text('SCRIPT_NPC_438_F1FE66BE', REWARD_NAME, id2item(10734):name()),
             { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
@@ -60,7 +60,7 @@ return {
             return
         end
 
-        d = me:dialog(npc, text('SCRIPT_NPC_438_AAAC678B'), { prev = false, next = true })
+        d = me:dialog(npc, text('SCRIPT_NPC_438_30C61294', id2item(10734):name()), { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end

@@ -504,7 +504,7 @@ public:
     async::task<void>                            attack(DURATION duration = DURATION::ATTACK, std::shared_ptr<life> victim = nullptr) override final;
     uint64_t                                     normal_attack_damage(MOB_SIZE size) const override final;
     void                                         action(ACTION action, DURATION duration, uint8_t sound = 0x00) override final;
-    const std::string&                           name() const override final;
+    std::string                                  name() const override final;
     uint16_t                                     look() const override final;
     uint16_t                                     hair() const;
     uint8_t                                      face() const;

@@ -10,15 +10,15 @@ return {
         if q == nil then
             ::NPC_562_0000::
             local sel, list_btn = me:list(npc, text('SCRIPT_NPC_562_FAAAB873'), {
-                text('SCRIPT_NPC_562_71F2F2EC'),
-                text('SCRIPT_NPC_562_6EBD7314'),
+                text('SCRIPT_NPC_562_38AAAD7F', id2item(12422):name()),
+                text('SCRIPT_NPC_562_6C27922A', id2item(12422):name()),
                 text('SCRIPT_NPC_562_D58FC1CC'),
             }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
             if sel == 1 then
-                local dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_79ACB69E'),
+                local dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_2EFEC878', id2item(12422):name()),
                     { prev = false, next = false })
                 if dialog_btn == DIALOG_RESULT.QUIT then
                     return
@@ -34,7 +34,7 @@ return {
             end
             if sel == 2 then
                 ::NPC_562_0001::
-                local dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_7C0C8D88'),
+                local dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_5BD0D6E5', id2item(12422):name()),
                     { prev = true, next = true })
                 if dialog_btn == DIALOG_RESULT.QUIT then
                     return
@@ -43,7 +43,7 @@ return {
                     goto NPC_562_0000
                 end
                 ::NPC_562_0002::
-                dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_3114043D'),
+                dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_BFF31983', id2item(12422):name(), id2item(14009):name()),
                     { prev = true, next = true })
                 if dialog_btn == DIALOG_RESULT.QUIT then
                     return
@@ -52,7 +52,7 @@ return {
                     goto NPC_562_0001
                 end
                 ::NPC_562_0003::
-                dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_AC375A82'),
+                dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_BCB1B5C0', id2item(14009):name()),
                     { prev = true, next = true })
                 if dialog_btn == DIALOG_RESULT.QUIT then
                     return
@@ -61,7 +61,7 @@ return {
                     goto NPC_562_0002
                 end
                 ::NPC_562_0004::
-                dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_14F512BF'), { prev = true, next = true })
+                dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_10622854', id2item(14009):name()), { prev = true, next = true })
                 if dialog_btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -69,7 +69,7 @@ return {
                     goto NPC_562_0003
                 end
                 ::NPC_562_0005::
-                dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_526F2B4E'), { prev = false, next = true })
+                dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_6838DA9F', id2mob(564):name(), id2item(14009):name()), { prev = false, next = true })
                 if dialog_btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -94,11 +94,11 @@ return {
 
         if q:step() == 1 then
             if not me:has_items(REQUIRED_ITEMS) then
-                me:dialog(npc, text('SCRIPT_NPC_562_526F2B4E'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_562_6838DA9F', id2mob(564):name(), id2item(14009):name()), { prev = false, next = false })
                 return
             end
             ::NPC_562_0010::
-            local dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_F249DC8D'), { prev = false, next = true })
+            local dialog_btn = me:dialog(npc, text('SCRIPT_NPC_562_22E5BAD4', id2item(12422):name()), { prev = false, next = true })
             if dialog_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -118,7 +118,7 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_562_60EAB85A'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_562_7B0D9ECB', id2item(12422):name()), { prev = false, next = false })
                 return
             end
             q:complete()

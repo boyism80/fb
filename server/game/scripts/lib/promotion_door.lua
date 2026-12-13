@@ -158,10 +158,10 @@ end
 
 function M.oak_skip(me, npc, map_id, x, y)
     if not me:has_items('참나무조각', 1) then
-        me:dialog(npc, text('SCRIPT_LIB_PROMOTION_DOOR_E60EDDFD'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_PROMOTION_DOOR_724B6E27', id2item(20194):name()), { prev = false, next = false })
         return
     end
-    local selected, button = me:list(npc, text('SCRIPT_LIB_PROMOTION_DOOR_7B629EDB'), {
+    local selected, button = me:list(npc, text('SCRIPT_LIB_PROMOTION_DOOR_335D6ACF', id2item(20194):name()), {
         text('SCRIPT_LIB_PROMOTION_DOOR_3C3C14DA'),
         text('SCRIPT_LIB_PROMOTION_DOOR_32FD1751'),
     })

@@ -13,6 +13,7 @@ using table = fb::model::table;
 IMPLEMENT_LUA_EXTENSION(fb::model::map, "fb.model.map")
 {"id",                  builtin::model::map::builtin_id},
 {"name",                builtin::model::map::builtin_name},
+{"named",               builtin::model::map::builtin_named},
 {"root",                builtin::model::map::builtin_root},
 {"cardinal",            builtin::model::map::builtin_cardinal},
 {"revive",              builtin::model::map::builtin_revive},
@@ -49,7 +50,21 @@ int builtin::model::map::builtin_name(lua_State* L)
     if (map == nullptr)
         return 0;
 
-    lua->pushstring(map->name);
+    lua->pushstring(fb::model::text(map->name));
+    return 1;
+}
+
+int builtin::model::map::builtin_named(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto map = lua->touserdata<fb::model::map>(1);
+    if (map == nullptr)
+        return 0;
+
+    lua->pushboolean(fb::model::named(map->name, lua->tostring(2)));
     return 1;
 }
 

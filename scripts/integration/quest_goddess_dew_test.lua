@@ -8,7 +8,7 @@ local DEW_MAP_ID = 1698
 local DEW_X = 18
 local DEW_Y = 82
 local DEW_ITEM = "여신의이슬"
-local MSG_DEW_FULL = "소지품이 가득 차서 여신의 이슬을 담을 수 없다."
+local MSG_DEW_FULL = text("SCRIPT_LIB_QUEST_C5169C3D")
 local check = qd.check
 
 local function fail(fmt, ...)

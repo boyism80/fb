@@ -13,7 +13,7 @@ return {
         local hp = me:hp() // 2
         local mp = 0
         local damage = me:hp()
-        local message = text('SCRIPT_SPELL_2022_A0401730')
+        local message = sp:name()
         local delay = 30
 
         local map = me:map()

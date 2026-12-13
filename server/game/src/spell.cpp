@@ -88,7 +88,7 @@ std::shared_ptr<fb::game::spell> fb::game::spells::find(std::string_view name) c
         if (spell == nullptr)
             continue;
 
-        if (spell->model().name == name)
+        if (fb::model::named(spell->model().name, name))
             return spell;
     }
 
@@ -133,7 +133,7 @@ uint8_t spells::add(std::shared_ptr<spell> element)
             log_data["character_id"]   = static_cast<Json::Int64>(ch.id);
             log_data["character_name"] = UTF8(ch.name(), PLATFORM::WINDOWS);
             log_data["spell_id"]       = static_cast<Json::Int64>(element->model().id);
-            log_data["spell_name"]     = UTF8(element->model().name, PLATFORM::WINDOWS);
+            log_data["spell_name"]     = UTF8(fb::model::text(element->model().name), PLATFORM::WINDOWS);
             log_data["slot"]           = index;
             ch.server.log.write("spell_add", log_data);
         }
@@ -160,7 +160,7 @@ uint8_t spells::add(std::shared_ptr<spell> element, uint8_t index)
             log_data["character_id"]   = static_cast<Json::Int64>(ch.id);
             log_data["character_name"] = UTF8(ch.name(), PLATFORM::WINDOWS);
             log_data["spell_id"]       = static_cast<Json::Int64>(element->model().id);
-            log_data["spell_name"]     = UTF8(element->model().name, PLATFORM::WINDOWS);
+            log_data["spell_name"]     = UTF8(fb::model::text(element->model().name), PLATFORM::WINDOWS);
             log_data["slot"]           = index;
             ch.server.log.write("spell_add", log_data);
         }
@@ -343,7 +343,7 @@ void buffs::discard_expired(uint32_t id)
     if (buff == nullptr || buff->remaining() > 0ms)
         return;
 
-    fb::logger::warn("buffs: discarded expired buff {} without on_unbuff", buff->model().name);
+    fb::logger::warn("buffs: discarded expired buff {} without on_unbuff", fb::model::text(buff->model().name));
     this->_owner.listener.on_unbuff(this->_owner, *buff);
     this->erase(id);
 }
@@ -404,7 +404,7 @@ async::task<std::shared_ptr<buff>> buffs::push_back(const fb::model::spell& mode
     auto  created = server.make<buff>(model, this->_owner.weak_from_this_as<fb::game::object>(), caster, seconds);
     if (created == nullptr)
     {
-        fb::logger::warn("Failed to create buff for {}", model.name);
+        fb::logger::warn("Failed to create buff for {}", fb::model::text(model.name));
         co_return nullptr;
     }
     else if (this->push_back(created) == false)
@@ -435,7 +435,7 @@ async::task<bool> buffs::remove(uint32_t id)
     if (this->_owner.is(OBJECT_TYPE::CHARACTER))
     {
         auto& ch = static_cast<character&>(this->_owner);
-        ch.message(_TEXT(MESSAGE_SPELL_UNBUFF, model.name));
+        ch.message(_TEXT(MESSAGE_SPELL_UNBUFF, fb::model::text(model.name)));
     }
 
     auto path  = std::format("scripts/spell/{}.lua", model.id);

@@ -3,18 +3,19 @@ local enum = require('lib.enum')
 
 return {
     on_click = function(me, npc)
-        local selected, button = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', { '방송쿠폰', '웨딩드레스 수선' })
+        local selected, button = me:pursuit(npc, text('SCRIPT_NPC_189_4F604C01'), { '방송쿠폰', text('SCRIPT_NPC_189_7BF37F7F', id2item(638):name()) })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
         if selected == 1 then
-            button = me:dialog(npc, text('SCRIPT_NPC_189_81C79437'), { prev = false, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_189_30C81910', id2item(20235):name()), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
 
-            selected, button = me:list(npc, text('SCRIPT_NPC_189_C4D96663'), { text('SCRIPT_NPC_189_0377E9E8'), text('SCRIPT_NPC_189_6B2B8F99') })
+            selected, button = me:list(npc, text('SCRIPT_NPC_189_61A13B27', id2item(20235):name(), id2item(20235):name()),
+                { text('SCRIPT_NPC_189_0377E9E8'), text('SCRIPT_NPC_189_6B2B8F99') })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -27,7 +28,7 @@ return {
 
                 local code = me:exchange({ money = 100 }, { item = { ['방송쿠폰'] = 1 } })
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_189_90E25EC5'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_189_E91EB7E6', id2item(20235):name()), { prev = false, next = false })
                     return
                 elseif code ~= enum.exchange_result.OK then
                     me:dialog(npc, text('SCRIPT_NPC_117_5A605341'), { prev = false, next = false })
@@ -39,13 +40,13 @@ return {
         end
 
         if selected == 2 then
-            button = me:dialog(npc, text('SCRIPT_NPC_189_F84FF840'),
+            button = me:dialog(npc, text('SCRIPT_NPC_189_F20974A0', id2item(638):name(), id2item(639):name(), id2item(10258):name()),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
 
-            selected, button = me:list(npc, text('SCRIPT_NPC_189_DA70FBDE'), { text('MESSAGE_YES'), text('SCRIPT_NPC_189_8152FF36') })
+            selected, button = me:list(npc, text('SCRIPT_NPC_189_7F7B93AD', id2item(638):name()), { text('MESSAGE_YES'), text('SCRIPT_NPC_189_8152FF36') })
             if button == DIALOG_RESULT.QUIT then
                 return
             end

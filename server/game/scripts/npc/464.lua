@@ -7,7 +7,7 @@ local function do_sub2_start(me, npc)
         return false
     end
     ::NPC_464_0010::
-    b = me:dialog(npc, text('SCRIPT_NPC_464_1FA3E501'), { prev = true, next = true })
+    b = me:dialog(npc, text('SCRIPT_NPC_464_AC6BF311', id2npc(465):name()), { prev = true, next = true })
     if b == DIALOG_RESULT.PREV then
         goto NPC_464_0001
     end
@@ -15,7 +15,7 @@ local function do_sub2_start(me, npc)
         return false
     end
     ::NPC_464_0011::
-    b = me:dialog(npc, text('SCRIPT_NPC_464_6DD9FF6D'), { prev = false, next = true })
+    b = me:dialog(npc, text('SCRIPT_NPC_464_59A7CF92', id2npc(465):name()), { prev = false, next = true })
     if b == DIALOG_RESULT.PREV then
         goto NPC_464_0010
     end
@@ -76,7 +76,7 @@ return {
         end
 
         if q2:step() == 1 then
-            me:dialog(npc, text('SCRIPT_NPC_464_6DD9FF6D'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_464_59A7CF92', id2npc(465):name()), { prev = false, next = false })
             return
         end
 
@@ -90,7 +90,7 @@ return {
         local main_q = me:quest(quest.QUEST_SKULL_NECKLACE)
         if main_q and main_q:step() == 33 then
             if not me:has_items("마른갈대", 1) then
-                me:dialog(npc, text('SCRIPT_NPC_463_1A6F33DF'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_463_85631015', id2item(14005):name()), { prev = false, next = false })
                 return
             end
             local b = me:dialog(npc, text('SCRIPT_NPC_463_ABAC38D9'), { prev = false, next = true })

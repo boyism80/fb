@@ -15,10 +15,10 @@ return {
             return
         end
 
-        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_237_DFE04724'), {
-            text('SCRIPT_NPC_237_32BE7729'),
-            text('SCRIPT_NPC_237_09BE867F'),
-            text('SCRIPT_NPC_237_7849D535'),
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_237_CB25E84A', id2item(20255):name(), id2item(639):name()), {
+            text('SCRIPT_NPC_237_C9437171', id2item(639):name()),
+            text('SCRIPT_NPC_237_74C68238', id2item(640):name()),
+            text('SCRIPT_NPC_237_C9437171', id2item(641):name()),
             text('SCRIPT_NPC_237_BB074698'),
         }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then

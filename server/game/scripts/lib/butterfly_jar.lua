@@ -3,13 +3,15 @@ local enum = require('lib.enum')
 
 local JAR_NAMES = {}
 for i = 0, 10 do
-    JAR_NAMES[i] = text('SCRIPT_LIB_BUTTERFLY_JAR_2303E4B9', i)
+    JAR_NAMES[i] = string.format('채집통 [%d 마리]', i)
 end
 
 local MAP_DALMAJI = 10946
 local NET_ITEM_ID = 246
 
 local M = {}
+
+M.JAR_NAMES = JAR_NAMES
 
 function M.find_count(me)
     for i = 10, 0, -1 do

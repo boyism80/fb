@@ -62,7 +62,7 @@ return {
 
         if step == 4 then
             local w = me:weapon()
-            local has_mokdo = (w and w:model() and w:model():name() == "목도")
+            local has_mokdo = (w and w:model() and w:model():named("목도"))
             if has_mokdo then
                 local btn = me:dialog(npc, text('SCRIPT_NPC_446_A32E7970'), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
@@ -76,11 +76,11 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local btn = me:dialog(npc, text('SCRIPT_NPC_446_F03BF91A'), { prev = false, next = true })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_446_23E98177', id2mob(1):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local btn = me:dialog(npc, text('SCRIPT_NPC_446_D96B56A7'),
+                local btn = me:dialog(npc, text('SCRIPT_NPC_446_DECDBEFB', id2mob(1):name()),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
@@ -109,7 +109,7 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local btn = me:dialog(npc, text('SCRIPT_NPC_446_589D8183'), { prev = false, next = true })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_446_7A829E03', id2mob(1):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -117,14 +117,14 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local btn = me:dialog(npc, text('SCRIPT_NPC_446_49EC5D6F'),
+                local btn = me:dialog(npc, text('SCRIPT_NPC_446_D988B27F', id2item(3014):name(), id2item(3018):name()),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 q:step(6)
             else
-                me:dialog(npc, text('SCRIPT_NPC_446_4B9F03CE', cnt_squirrel, cnt_rabbit),
+                me:dialog(npc, text('SCRIPT_NPC_446_0A19FF26', cnt_squirrel, cnt_rabbit, id2mob(1):name(), id2mob(1):name()),
                     { prev = false, next = false })
             end
             return
@@ -136,7 +136,7 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local btn = me:dialog(npc, text('SCRIPT_NPC_446_A83349BD'), { prev = false, next = true })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_446_E6B4A50F', id2item(3014):name(), id2item(3018):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -164,7 +164,7 @@ return {
                 local n_dotori = (idotori and idotori:count()) or 0
                 local n_meat = (imeat and imeat:count()) or 0
                 me:dialog(npc,
-                    text('SCRIPT_NPC_446_B8B13D9A', n_dotori, n_meat), { prev = false, next = false })
+                    text('SCRIPT_NPC_446_33B11B9A', n_dotori, n_meat, id2item(3014):name(), id2item(3018):name()), { prev = false, next = false })
             end
             return
         end

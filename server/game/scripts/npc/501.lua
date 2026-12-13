@@ -15,7 +15,7 @@ return {
         end
 
         local sel, btn = me:list(npc, text('SCRIPT_NPC_500_41C70114', me:name()),
-            { "네. 보내주세요.", "아니오. 겁나서..." }, { prev = false })
+            { text('SCRIPT_NPC_501_A65EBAC9'), text('SCRIPT_NPC_501_1100D297') }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

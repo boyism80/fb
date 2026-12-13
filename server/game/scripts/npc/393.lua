@@ -26,7 +26,7 @@ return {
         b = tonumber(b)
         local expected = a + b
 
-        local raw = me:input(npc, text('SCRIPT_NPC_393_72B1DDCE'),
+        local raw = me:input(npc, text('SCRIPT_NPC_393_338B96BA', id2npc(392):name()),
             { top = text('SCRIPT_NPC_393_9B3EB442'), bottom = text('SCRIPT_NPC_393_5BE593C8'), maxlen = 8, prev = false })
         if raw == DIALOG_RESULT.QUIT then
             return
@@ -38,7 +38,7 @@ return {
         local answer = tonumber(raw)
         if answer == expected then
             q:param(string.format("%d,%d,1", a, b))
-            local btn = me:dialog(npc, text('SCRIPT_NPC_393_4E37D316'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_393_0D19FD67', id2npc(392):name()),
                 { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return

@@ -22,7 +22,7 @@ return {
                 text('SCRIPT_NPC_399_8B5643B7'),
                 text('SCRIPT_NPC_402_8114D0FF'),
                 text('SCRIPT_NPC_402_8A914EA3'),
-                text('SCRIPT_NPC_402_893F3A38'),
+                text('SCRIPT_NPC_402_1E22B1D8', text('MAP_NAME_22'), text('MAP_NAME_22')),
                 text('SCRIPT_NPC_402_D93CA1C8'),
             }
             local msg = messages[math.random(1, #messages)]

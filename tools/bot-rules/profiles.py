@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 
-from lua import lua_key, lua_value
+from lua import lua_key, lua_value, model
 
 ROOT = Path(__file__).resolve().parents[2]
 JSON = ROOT / 'server' / 'game' / 'json'
@@ -45,10 +45,10 @@ def main():
     parser.add_argument('--output', default=str(OUTPUT))
     args = parser.parse_args()
 
-    items = {item['id']: item for item in json.loads((JSON / 'item.json').read_text(encoding='utf-8')).values()}
+    items = {item['id']: item for item in model(JSON / 'item.json').values()}
     spawned = {spawn['npc'] for spawns in json.loads((JSON / 'npc_spawn.json').read_text(encoding='utf-8')).values()
                for spawn in spawns}
-    shops = {str(sell) for npc in json.loads((JSON / 'npc.json').read_text(encoding='utf-8')).values()
+    shops = {str(sell) for npc in model(JSON / 'npc.json').values()
              if npc['id'] in spawned for sell in npc.get('sell') or []}
     sold = {entry['item'] for shop, entries in json.loads((JSON / 'sell.json').read_text(encoding='utf-8')).items()
             if shop in shops for entry in entries}

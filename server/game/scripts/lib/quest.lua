@@ -155,7 +155,7 @@ function M.red_clay_on_move(me)
         me:action(ACTION_GATHER, DURATION_GATHER, 0)
         me:sound(SOUND_RED_CLAY)
         quest:inc_progress(1)
-        me:push_achievement(RED_CLAY_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_42AFBA77', quest:progress()), 6, 1)
+        me:push_achievement(RED_CLAY_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_CC382176', quest:progress(), id2spell(6009):name()), 6, 1)
         me:chat(text('SCRIPT_LIB_QUEST_07319E6E'))
 
         local mega_lucky = r1 <= 10 and s1 <= 10
@@ -529,7 +529,7 @@ function M.mountain_treasure_map_on_move(me)
         return
     end
 
-    me:dialog(id2item(10134), '산신의보물지도를 발견했다!', { prev = false, next = false })
+    me:dialog(id2item(10134), text('SCRIPT_LIB_QUEST_75E6951E'), { prev = false, next = false })
 end
 
 --- When at the treasure location (quest param "map,x,y"), give 산신의비단 and set param to "got". M.QUEST_MOUNTAIN_GOD step 2.
@@ -542,7 +542,7 @@ function M.mountain_treasure_fabric_on_move(me)
     local spot = parse_treasure_spot(quest:param())
     local map = me:map()
     local x, y = me:position()
-    if spot == nil or map == nil or map:model():name() ~= spot.map or x ~= spot.x or y ~= spot.y then
+    if spot == nil or map == nil or not map:model():named(spot.map) or x ~= spot.x or y ~= spot.y then
         return
     end
 
@@ -552,7 +552,7 @@ function M.mountain_treasure_fabric_on_move(me)
     end
 
     quest:param('got')
-    me:dialog(nil, text('SCRIPT_LIB_QUEST_FC86E8D9'), { prev = false, next = true })
+    me:dialog(nil, text('SCRIPT_LIB_QUEST_741B7305', id2item(20157):name()), { prev = false, next = true })
 end
 
 M.KING_TARGETS = {

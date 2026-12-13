@@ -1,6 +1,7 @@
 #include <fb/bot/integration/lua_integration_test.h>
 
 #include <fb/bot/builtin/integration_test.h>
+#include <fb/bot/builtin/model.h>
 #include <fb/bot/container.h>
 #include <fb/bot/game_bot.h>
 #include <fb/bot/integration/game_controller.h>
@@ -355,6 +356,7 @@ uint32_t lua_integration_test::peek_bot_count(const std::filesystem::path& scrip
 
     lua_protocol::register_metatables(L);
     lua_protocol::register_modules(L);
+    lua_register(L, "text", fb::bot::builtin::model::builtin_text);
     append_package_path(L, "../../scripts/?.lua;../../scripts/?/init.lua;scripts/?.lua;scripts/?/init.lua");
 
     suite_capture capture;

@@ -121,7 +121,7 @@
                             @foreach (var item in filteredItems.Take(10))
                             {
                                 <button type="button" class="items-suggestion-item" @onclick="() => SelectItem(item)">
-                                    @item.Name (ID: @item.Id)
+                                    @item.Name.ToText("ko") (ID: @item.Id)
                                 </button>
                             }
                         </div>
@@ -130,7 +130,7 @@
                 @if (selectedItem != null)
                 {
                     <span class="items-field-hint">
-                        선택: @selectedItem.Name
+                        선택: @selectedItem.Name.ToText("ko")
                         @if (selectedItem.Capacity > 1)
                         {
                             <span>(묶음, 최대: @selectedItem.Capacity)</span>
@@ -491,8 +491,8 @@
 
             var searchLower = itemSearchText.ToLowerInvariant();
             return allItems.Where(item =>
-                    item.Name.ToLowerInvariant().Contains(searchLower))
-                .OrderBy(item => item.Name)
+                    item.Name.ToText("ko").ToLowerInvariant().Contains(searchLower))
+                .OrderBy(item => item.Name.ToText("ko"))
                 .Take(20);
         }
     }
@@ -514,7 +514,7 @@
             var itemId = (uint)attachment.Params[0];
             var count = (uint)attachment.Params[1];
             var item = Table.Item[itemId];
-            return $"{item?.Name ?? $"ID:{itemId}"} x {count}";
+            return $"{item?.Name.ToText("ko") ?? $"ID:{itemId}"} x {count}";
         }
 
         if (attachment.Header == Fb.Model.EnumValue.Dsl.Money)
@@ -550,7 +550,7 @@
     private void SelectItem(Fb.Model.Item item)
     {
         selectedItem = item;
-        itemSearchText = item.Name;
+        itemSearchText = item.Name.ToText("ko");
         showItemSuggestions = false;
         itemQuantity = 1;
     }

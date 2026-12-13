@@ -23,12 +23,12 @@ local function dojaeyoung_nobidocument(me, npc)
         return
     end
     if not me:has_items('노비문서', 1) then
-        me:dialog(npc, text('SCRIPT_NPC_107_2229FEFB'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_107_24319C26', id2item(20252):name()), { prev = false, next = false })
         return
     end
 
     local sel, lb = me:list(npc, text('SCRIPT_NPC_107_3695D15F'),
-        { '예, 실은...' }, { prev = true })
+        { text('SCRIPT_NPC_107_9FFB9D71') }, { prev = true })
     if lb == DIALOG_RESULT.PREV then
         goto NPC_107_0000
     end
@@ -77,7 +77,7 @@ local function dojaeyoung_nobidocument(me, npc)
         { ['item'] = { ['보패'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_107_CCD50D26'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_107_15C898CC', id2item(20252):name()), { prev = false, next = false })
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
@@ -85,13 +85,13 @@ local function dojaeyoung_nobidocument(me, npc)
         return
     end
     q:step(3)
-    me:push_achievement(39, text('SCRIPT_NPC_107_55B3C506'), 7, 2)
+    me:push_achievement(39, text('SCRIPT_NPC_107_E5F9DA48', id2npc(232):name()), 7, 2)
 end
 
 local function dojaeyoung_herb_start(me, npc)
     ::NPC_107_0020::
     local btn = me:dialog(npc,
-        '안녕하세요 ' .. me:name() .. '님. 도삭산을 탐험하고 계시군요, 도삭산은 마법에 걸린 곳이라는 소문이있는데, 그 말처럼 이상한 여러가지 현상들이 일어나는 곳이랍니다.',
+        text('SCRIPT_NPC_107_1F668A31', me:name(), text('MAP_NAME_976'), text('MAP_NAME_976')),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -105,8 +105,8 @@ local function dojaeyoung_herb_start(me, npc)
         return
     end
     ::NPC_107_0022::
-    local sel, lb = me:list(npc, text('SCRIPT_NPC_107_AF054B69'),
-        { '제가 구해드리겠습니다.', '그렇군요..' }, { prev = false })
+    local sel, lb = me:list(npc, text('SCRIPT_NPC_107_CD72F2AD', text('MAP_NAME_976')),
+        { text('SCRIPT_NPC_107_7E0E4AE6'), text('SCRIPT_NPC_107_D0804220') }, { prev = false })
     if lb == DIALOG_RESULT.QUIT then
         return
     end
@@ -126,7 +126,7 @@ local function dojaeyoung_herb_start(me, npc)
         return
     end
     q:step(1)
-    me:push_achievement(9, text('SCRIPT_NPC_107_306CEC15'), 7, 1)
+    me:push_achievement(9, text('SCRIPT_NPC_107_96C2C521', id2npc(107):name()), 7, 1)
     ::NPC_107_0025::
     btn = me:dialog(npc, text('SCRIPT_NPC_107_E2C0E74C', me:name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
@@ -134,7 +134,7 @@ local function dojaeyoung_herb_start(me, npc)
     end
     ::NPC_107_0026::
     btn = me:dialog(npc,
-        text('SCRIPT_NPC_107_079EC100'),
+        text('SCRIPT_NPC_107_7DCADDF8', text('MAP_NAME_976'), id2item(10187):name(), id2item(10186):name()),
         { prev = true, next = false })
     if btn == DIALOG_RESULT.PREV then
         goto NPC_107_0025
@@ -147,11 +147,11 @@ local function dojaeyoung_herb_turnin(me, npc)
         return
     end
     if not me:has_items({ ['약초잎사귀'] = 5, ['약초가지'] = 1 }) then
-        me:dialog(npc, text('SCRIPT_NPC_107_4AF37B31'),
+        me:dialog(npc, text('SCRIPT_NPC_107_52CD2746', id2item(10187):name(), id2item(10186):name()),
             { prev = false, next = false })
         return
     end
-    local btn = me:dialog(npc, text('SCRIPT_NPC_107_7FCDD486'), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_107_BBBD5FFA', id2item(10187):name(), id2item(10186):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -159,17 +159,17 @@ local function dojaeyoung_herb_turnin(me, npc)
         { ['item'] = { ['강철의구두'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_107_4AF37B31'),
+        me:dialog(npc, text('SCRIPT_NPC_107_52CD2746', id2item(10187):name(), id2item(10186):name()),
             { prev = false, next = false })
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_107_563BB44E'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_107_51EBE817', id2item(2122):name()), { prev = false, next = false })
         return
     end
     q:step(2)
-    me:push_achievement(9, text('SCRIPT_NPC_107_21A52FAE'), 7, 1)
-    me:dialog(npc, text('SCRIPT_NPC_107_BB25C9CE'), { prev = false, next = false })
+    me:push_achievement(9, text('SCRIPT_NPC_107_29F858FC', text('MAP_NAME_976')), 7, 1)
+    me:dialog(npc, text('SCRIPT_NPC_107_BA777FA2', id2item(2122):name(), text('MAP_NAME_976')), { prev = false, next = false })
 end
 
 local function dojaeyoung_herb_quest(me, npc)
@@ -192,11 +192,11 @@ end
 
 return {
     on_click = function(me, npc)
-        local options = { '황비연 퀘스트' }
+        local options = { text('SCRIPT_NPC_107_0EB7C978') }
         local hwangbiyeon = me:quest(quest.QUEST_HWANGBIYEON)
         local herb = me:quest(quest.QUEST_DOJAEYOUNG_HERB)
         if herb ~= nil or (hwangbiyeon ~= nil and hwangbiyeon:step() >= 2) then
-            table.insert(options, '약초 퀘스트')
+            table.insert(options, text('SCRIPT_NPC_107_1980DB6E'))
         end
 
         local selected = me:list(npc, text('SCRIPT_NPC_107_B4DE106F'), options)
@@ -205,9 +205,9 @@ return {
         end
 
         local choice = options[selected]
-        if choice == '황비연 퀘스트' then
+        if choice == text('SCRIPT_NPC_107_0EB7C978') then
             dojaeyoung_nobidocument(me, npc)
-        elseif choice == '약초 퀘스트' then
+        elseif choice == text('SCRIPT_NPC_107_1980DB6E') then
             dojaeyoung_herb_quest(me, npc)
         end
     end

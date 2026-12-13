@@ -38,7 +38,7 @@ return {
         if q == nil then
             ::NPC_168_0001::
             btn = me:dialog(npc,
-                '곧 우리 아버님이 환갑이 되시지. 아~ 이 못난 아들을 기르시느라 정말 고생 많이 하셨지. 이젠 내가 호강시켜 드려야 할 텐데... 오래오래 사셨으면 좋겠어.',
+                text('SCRIPT_NPC_168_B35DDDDD'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -53,7 +53,7 @@ return {
                 return
             end
             local sel, lb = me:list(npc, text('SCRIPT_NPC_168_1E299119'),
-                { '저도 요리를 만들 줄 아는데, 도와드릴까요?', '찬찬에게 맡겨보시지 그러세요?' }, { prev = false })
+                { text('SCRIPT_NPC_168_FF90389E'), text('SCRIPT_NPC_168_1BF51D9D') }, { prev = false })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end
@@ -106,7 +106,7 @@ return {
                 return
             end
             local sel, lb = me:list(npc, text('SCRIPT_NPC_168_1E299119'),
-                { '저도 요리를 만들 줄 아는데, 도와드릴까요?', '찬찬에게 맡겨보시지 그러세요?' }, { prev = false })
+                { text('SCRIPT_NPC_168_FF90389E'), text('SCRIPT_NPC_168_1BF51D9D') }, { prev = false })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end

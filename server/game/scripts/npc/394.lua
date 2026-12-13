@@ -19,7 +19,7 @@ return {
                 return
             end
             button = me:dialog(npc,
-                text('SCRIPT_NPC_394_D7AB3A28'),
+                text('SCRIPT_NPC_394_77C3371F', text('MAP_NAME_862')),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return

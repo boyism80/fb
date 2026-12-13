@@ -1,4 +1,5 @@
 ﻿using Fb.Model;
+using Http.Extension;
 using System.Runtime.CompilerServices;
 
 namespace Marketplace.Extension;
@@ -12,14 +13,14 @@ public static class ItemTableExtension
         public readonly List<string> Keys;
         public readonly List<uint> Ids;
 
-        public NameIndex(Table.ItemTable itemTable)
+        public NameIndex(Table.ItemTable itemTable, string locale)
         {
             var dict = new SortedDictionary<string, uint>(StringComparer.Ordinal);
             foreach (var item in itemTable.Values)
             {
                 if (item != null && !string.IsNullOrEmpty(item.Name))
                 {
-                    var nameLower = item.Name.ToLower();
+                    var nameLower = item.Name.ToText(locale).ToLower();
                     dict[nameLower] = item.Id;
                 }
             }
@@ -28,9 +29,9 @@ public static class ItemTableExtension
         }
     }
 
-    public static List<uint> NameToItemModelIds(this Table.ItemTable itemTable, string itemNamePrefix)
+    public static List<uint> NameToItemModelIds(this Table.ItemTable itemTable, string itemNamePrefix, string locale)
     {
-        var index = _indexes.GetValue(itemTable, table => new NameIndex(table));
+        var index = _indexes.GetValue(itemTable, table => new NameIndex(table, locale));
 
         if (string.IsNullOrEmpty(itemNamePrefix))
         {

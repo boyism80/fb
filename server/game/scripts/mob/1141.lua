@@ -8,8 +8,8 @@ return {
 
     on_mob_die = function(me)
         local lines = {
-            '크크크크....',
-            '인간따위가 감히...',
+            text('SCRIPT_MOB_1141_C64A1546'),
+            text('SCRIPT_MOB_1141_0994A3EE'),
         }
         me:chat(lines[math.random(#lines)], CHAT_TYPE.NORMAL, true)
     end

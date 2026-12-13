@@ -200,7 +200,7 @@ return {
                 me:dialog(npc, text('SCRIPT_NPC_118_94666F90'), { prev = false, next = false })
                 return
             elseif code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_118_870F5BDA'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_118_73BF16CB', id2item(20144):name()), { prev = false, next = false })
                 return
             end
             q = me:start_quest(quest.QUEST_JINJIN)
@@ -210,7 +210,7 @@ return {
             end
             q:complete()
             lighthouse:step(2)
-            me:push_achievement(32, text('SCRIPT_NPC_118_FC9E9792'), 7, 1)
+            me:push_achievement(32, text('SCRIPT_NPC_118_660D7E43', id2npc(174):name()), 7, 1)
             me:dialog(npc, text('SCRIPT_NPC_118_CE864813'), { prev = false, next = false })
             return
         end

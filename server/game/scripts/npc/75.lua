@@ -30,7 +30,7 @@ local function run_puffer_general_accept(me, npc)
         goto NPC_75_0001
     end
     ::NPC_75_0003::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_A5E15B23'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_622D09C5', id2mob(1000):name()),
         { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -39,7 +39,7 @@ local function run_puffer_general_accept(me, npc)
         goto NPC_75_0002
     end
     ::NPC_75_0004::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_BED0F88C'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_03FA1B1E', id2mob(1000):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -47,8 +47,8 @@ local function run_puffer_general_accept(me, npc)
         goto NPC_75_0003
     end
     ::NPC_75_0005::
-    local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_75_15C8334B'),
-        { "좋습니다. 제가 해보지요.", "너무 위험한 일인 것 같아서 못하겠어요." }, { prev = false })
+    local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_75_DF543235', id2mob(1000):name()),
+        { text('SCRIPT_NPC_75_C4904F83'), text('SCRIPT_NPC_75_964B3338') }, { prev = false })
     if list_btn2 == DIALOG_RESULT.QUIT then
         return
     end
@@ -60,14 +60,14 @@ local function run_puffer_general_accept(me, npc)
         return
     end
     q:step(1)
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_6EE18ED1'), 7, 1)
-    me:dialog(npc, text('SCRIPT_NPC_75_0F5FB436'), { prev = false, next = false })
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_C3A7D0AA', id2mob(1000):name()), 7, 1)
+    me:dialog(npc, text('SCRIPT_NPC_75_006AF0EC', id2mob(1000):name()), { prev = false, next = false })
 end
 
 local function run_puffer_general_complete(me, npc)
     local item_document = "태자전음문서"
     if not me:has_items(item_document, 1) then
-        me:dialog(npc, text('SCRIPT_NPC_75_AAF247F5'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_917BBF45', id2mob(1000):name()), { prev = false, next = false })
         return
     end
     local btn
@@ -111,7 +111,7 @@ local function run_puffer_general_complete(me, npc)
         q:step(2)
         q:progress(0)
     end
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_E42F7AED'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_1547B486', id2mob(1000):name()), 7, 1)
     me:dialog(npc, text('SCRIPT_NPC_75_CE137C98'), { prev = false, next = false })
 end
 
@@ -121,11 +121,11 @@ local function run_crab_general_accept(me, npc)
         me:dialog(npc, text('SCRIPT_NPC_75_4A9E2BA6'), { prev = false, next = false })
         return
     end
-    local btn = me:dialog(npc, text('SCRIPT_NPC_75_4327C54B'), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_75_0B261479', id2mob(1000):name(), id2mob(1081):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_F00A18F5'), { text('SCRIPT_NPC_159_EF989D90'), text('SCRIPT_NPC_75_B9A29057') },
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_4543643D', id2mob(1081):name(), id2mob(1081):name()), { text('SCRIPT_NPC_159_EF989D90'), text('SCRIPT_NPC_75_B9A29057') },
         { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
@@ -135,16 +135,16 @@ local function run_crab_general_accept(me, npc)
         return
     end
     q:step(3)
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_86571E98'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_C3A7D0AA', id2mob(1081):name()), 7, 1)
     ::NPC_75_0011::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_B07C8A48'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_09A24293', id2mob(1081):name()),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     ::NPC_75_0012::
     btn = me:dialog(npc,
-        text('SCRIPT_NPC_75_A1B61348'),
+        text('SCRIPT_NPC_75_5D0D8F5A', id2mob(1081):name(), id2mob(1081):name()),
         { prev = true, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -157,7 +157,7 @@ end
 local function run_crab_general_complete(me, npc)
     local q = me:quest(quest.QUEST_DRAGON_KING)
     if q == nil or q:progress() < 1 then
-        me:dialog(npc, text('SCRIPT_NPC_75_3ABD37D3'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_D8FFAB7C', id2mob(1081):name()), { prev = false, next = false })
         return
     end
     if me:mkitem("산해진미", 1) == nil then
@@ -166,10 +166,10 @@ local function run_crab_general_complete(me, npc)
     end
     q:step(4)
     q:progress(0)
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_A630D43B'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_1547B486', id2mob(1081):name()), 7, 1)
     local btn
     ::NPC_75_0013::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_FE2F3AF8'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_5ECB5921', id2item(3065):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -194,7 +194,7 @@ local function run_octopus_general_accept(me, npc)
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_E060F0D6'), { text('SCRIPT_NPC_75_4BDEF26B'), text('SCRIPT_NPC_75_BBF0E1C0') },
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_2E42D960', id2mob(1084):name()), { text('SCRIPT_NPC_75_4BDEF26B'), text('SCRIPT_NPC_75_BBF0E1C0') },
         { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
@@ -204,24 +204,24 @@ local function run_octopus_general_accept(me, npc)
         return
     end
     q:step(5)
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_8C0F3D31'), 7, 1)
-    me:dialog(npc, text('SCRIPT_NPC_75_0256A8C1'), { prev = false, next = false })
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_F8F4E686', id2mob(1084):name()), 7, 1)
+    me:dialog(npc, text('SCRIPT_NPC_75_3524E5C4', id2mob(1084):name()), { prev = false, next = false })
 end
 
 local function run_octopus_general_complete(me, npc)
     if me:quest(quest.QUEST_DRAGON_KING) == nil or me:quest(quest.QUEST_DRAGON_KING):progress() < 1 then
-        me:dialog(npc, text('SCRIPT_NPC_75_410C1DB1'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_38232833', id2mob(1084):name()), { prev = false, next = false })
         return
     end
     local q = me:quest(quest.QUEST_DRAGON_KING)
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_90BBBE27'), { text('SCRIPT_NPC_75_C5FDD9D6'), text('SCRIPT_NPC_75_14C3F767') },
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_7FE835B9', id2mob(1084):name()), { text('SCRIPT_NPC_75_75D76F44', id2mob(1084):name()), text('SCRIPT_NPC_75_14C3F767') },
         { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 2 then
         return
     end
     ::NPC_75_0090::
     sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_56CABE24'),
-        { "그렇습니다.", "용왕님에게 의심을 받을 바에야 죽어서", "결백을 증명해 보이는 길을 택하겠다고 하며", "자결을 하며 이 다문창을 전해주라 하였습니다" }, { prev = false })
+        { text('SCRIPT_NPC_75_260BEEE6'), text('SCRIPT_NPC_75_10DB9A42'), text('SCRIPT_NPC_75_F5D55FFD'), text('SCRIPT_NPC_75_3B394756', id2item(169):name()) }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 4 then
         return
     end
@@ -236,7 +236,7 @@ local function run_octopus_general_complete(me, npc)
     if sel ~= 1 then
         return
     end
-    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_6D3383C9'), { text('SCRIPT_NPC_75_34ACE855') }, { prev = false })
+    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_502EEBC3', id2item(169):name(), id2mob(1084):name()), { text('SCRIPT_NPC_75_34ACE855') }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
@@ -246,7 +246,7 @@ local function run_octopus_general_complete(me, npc)
     end
     q:step(6)
     q:progress(0)
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_E37D2249'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_1547B486', id2mob(1084):name()), 7, 1)
 end
 
 local SEAHORSE_SOLDIER_MAX = 500
@@ -278,14 +278,14 @@ local function run_seahorse_accept(me, npc)
     q:step(7)
     q:progress(0)
     q:param("")
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_17BA79F7'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_D54B0934', id2mob(1086):name()), 7, 1)
     ::NPC_75_0092::
     local btn = me:dialog(npc, text('SCRIPT_NPC_75_FDDDCD9E'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     ::NPC_75_0093::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_46BB019F'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_16C8C516', id2mob(1086):name()),
         { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -301,7 +301,7 @@ local function run_seahorse_accept(me, npc)
     if btn == DIALOG_RESULT.PREV then
         goto NPC_75_0093
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_99B1FF3A'), { prev = true, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_04875AA2', id2mob(1086):name()), { prev = true, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -319,11 +319,11 @@ local function run_seahorse_complete(me, npc)
     local soldier_count = q:progress()
     local is_taoist = (me:class() == CLASS.POET)
     if not king_killed then
-        me:dialog(npc, text('SCRIPT_NPC_75_A1055F5E'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_29CAFAA2', id2mob(1086):name()), { prev = false, next = false })
         return
     end
     if not is_taoist and soldier_count < SEAHORSE_SOLDIER_MAX then
-        me:dialog(npc, text('SCRIPT_NPC_75_2B6BF3B9'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_4C9D1A2E', id2mob(1086):name()), { prev = false, next = false })
         return
     end
     if me:mkitem("진주반지", 1) == nil then
@@ -333,15 +333,15 @@ local function run_seahorse_complete(me, npc)
     q:step(8)
     q:progress(0)
     q:param("")
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_C85149F0'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_1547B486', id2mob(1086):name()), 7, 1)
     local btn
     ::NPC_75_0030::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_E5412125'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_D01CAE17', id2mob(1086):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     ::NPC_75_0031::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_F83CC67E'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_71468D62', id2mob(1086):name()),
         { prev = true, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -377,7 +377,7 @@ local function run_mermaid_accept(me, npc)
     end
     ::NPC_75_0034::
     btn = me:dialog(npc,
-        text('SCRIPT_NPC_75_69EF32C5'),
+        text('SCRIPT_NPC_75_3499BCD0', id2mob(1081):name(), id2mob(1081):name()),
         { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -386,7 +386,7 @@ local function run_mermaid_accept(me, npc)
         goto NPC_75_0033
     end
     ::NPC_75_0035::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_ED179146'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_57135ED8', id2mob(1081):name(), id2mob(1089):name(), id2mob(1089):name()),
         { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -394,7 +394,7 @@ local function run_mermaid_accept(me, npc)
     if btn == DIALOG_RESULT.PREV then
         goto NPC_75_0034
     end
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_748BC101'), { text('SCRIPT_NPC_75_FB3444D4'), text('SCRIPT_NPC_75_2F6CFB43') },
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_DDA2000A', id2mob(1089):name()), { text('SCRIPT_NPC_75_FB3444D4'), text('SCRIPT_NPC_75_2F6CFB43') },
         { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
@@ -405,32 +405,33 @@ local function run_mermaid_accept(me, npc)
     end
     q:step(9)
     q:progress(0)
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_FF34ED68'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_C3A7D0AA', id2mob(1089):name()), 7, 1)
     me:dialog(npc, text('SCRIPT_NPC_75_1A55AF9A'), { prev = false, next = false })
 end
 
 local function run_mermaid_complete(me, npc)
     local q = me:quest(quest.QUEST_DRAGON_KING)
     if q == nil or q:progress() < 1 then
-        me:dialog(npc, text('SCRIPT_NPC_75_BDA6EC3B'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_4F6AC2E7', id2mob(1089):name()), { prev = false, next = false })
         return
     end
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_0CA6324D'), { text('SCRIPT_NPC_75_0A174CBA'), text('SCRIPT_NPC_75_B8CCAD30') }, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_099E813F', id2mob(1089):name()), { text('SCRIPT_NPC_75_52D5DAC7', id2mob(1089):name()), text('SCRIPT_NPC_75_B8CCAD30') },
+        { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 2 then
         return
     end
-    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_C16ED53D'),
-        { "그게, 인어장군 어미가 많이 아프셔서", "임종을 지켜보기를 간곡히 부탁하길래", "여기 이 내통문서를 받고 풀어주었습니다.", "어미일이 끝나는대로 용왕님을 찾아와서",
-            "죄를 달게 받는다고 했습니다." }, { prev = false })
+    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_82A3AAB2', id2mob(1089):name()),
+        { text('SCRIPT_NPC_75_53F7AC85', id2mob(1089):name()), text('SCRIPT_NPC_75_E4CA0A73'), text('SCRIPT_NPC_75_7133BBFF', id2item(10226):name()), text('SCRIPT_NPC_75_03F5C2F8'),
+            text('SCRIPT_NPC_75_0856BCDE') }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 5 then
         return
     end
-    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_41B83582'), { "..." }, { prev = false })
+    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_B8F685AD', id2item(10226):name()), { "..." }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
     if not me:has_items(ITEM_MERMAID_DOC, 1) then
-        me:dialog(npc, text('SCRIPT_NPC_75_E20F7F02'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_3D53DD30', id2item(10226):name()), { prev = false, next = false })
         return
     end
     ::NPC_75_0095::
@@ -450,19 +451,19 @@ local function run_mermaid_complete(me, npc)
     if sel ~= 1 then
         return
     end
-    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_4891864A'), { "..." },
+    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_798B955C', id2mob(1089):name()), { "..." },
         { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
-    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_C9850103'), { text('SCRIPT_NPC_75_A7FDB656') },
+    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_7259E8DA', id2mob(1089):name()), { text('SCRIPT_NPC_75_A7FDB656') },
         { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
     sel, list_btn = me:list(npc, " ",
-        { "This is the secret document....", "으허..이게 도대체 무슨 말인지..", "제 실수로 인어장군을 그냥 놓아 주었군요.", "아마도 인어장군은 지금쯤",
-            "어디론가 모습을 감추었겠네요." }, { prev = false })
+        { "This is the secret document....", text('SCRIPT_NPC_75_A169A5B8'), text('SCRIPT_NPC_75_3026A370', id2mob(1089):name()), text('SCRIPT_NPC_75_A12D71AE', id2mob(1089):name()),
+            text('SCRIPT_NPC_75_45EF02FC') }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 5 then
         return
     end
@@ -481,10 +482,10 @@ end
 
 local function run_mermaid_turnin(me, npc)
     if not me:has_items(ITEM_MERMAID_DOC_TRANSLATED, 1) then
-        me:dialog(npc, text('SCRIPT_NPC_75_5D0FF3EA'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_847ABCCA', id2item(10226):name()), { prev = false, next = false })
         return
     end
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_8DFB6070'), { text('SCRIPT_NPC_75_1F985540') }, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_4901AB31', id2item(10226):name()), { text('SCRIPT_NPC_75_1F985540') }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
@@ -503,7 +504,7 @@ local function run_mermaid_turnin(me, npc)
         return
     end
     q:step(11)
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_C19F8465'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_1547B486', id2mob(1089):name()), 7, 1)
     me:dialog(npc, text('SCRIPT_NPC_75_4332DF73'), { prev = false, next = false })
 end
 
@@ -521,12 +522,12 @@ local function run_shark_accept(me, npc)
     end
     local btn
     ::NPC_75_0040::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_AD7FEBA8'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_D5C9C56F', id2item(10226):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     ::NPC_75_0041::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_99E26CE2'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_6AFA4F46', id2mob(1084):name(), id2mob(1084):name(), id2mob(1084):name()),
         { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -535,7 +536,7 @@ local function run_shark_accept(me, npc)
         goto NPC_75_0040
     end
     ::NPC_75_0042::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_5309149E'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_8D422B9E', id2mob(1084):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -544,7 +545,7 @@ local function run_shark_accept(me, npc)
     end
     ::NPC_75_0043::
     btn = me:dialog(npc,
-        text('SCRIPT_NPC_75_CD0C7E51'),
+        text('SCRIPT_NPC_75_A246353B', id2item(10226):name(), id2mob(1092):name()),
         { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -564,14 +565,14 @@ local function run_shark_accept(me, npc)
     q:step(12)
     q:progress(0)
     q:param("0")
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_2796618F'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_31558860', id2mob(1092):name()), 7, 1)
     ::NPC_75_0045::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_416599CF'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_389125C0', id2mob(1092):name()),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_CD80CD53'), { prev = true, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_A1D5E42E', id2mob(1092):name()), { prev = true, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -583,16 +584,17 @@ end
 local function run_shark_report(me, npc)
     local q = me:quest(quest.QUEST_DRAGON_KING)
     if q == nil or q:progress() < 1 then
-        me:dialog(npc, text('SCRIPT_NPC_75_0D50BB74'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_D8FFAB7C', id2mob(1092):name()), { prev = false, next = false })
         return
     end
     ::NPC_75_0097::
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_015C920A'), { text('SCRIPT_NPC_75_FF359805') }, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_366F0C45', id2mob(1092):name()), { text('SCRIPT_NPC_75_FF359805') }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
     ::NPC_75_0098::
-    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_701F683E'), { text('SCRIPT_NPC_75_6DC6AB28'), text('SCRIPT_NPC_75_6FF79B92') }, { prev = true })
+    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_8525AFA5', id2mob(1092):name()), { text('SCRIPT_NPC_75_6DC6AB28'), text('SCRIPT_NPC_75_A523A067', id2mob(1092):name()) },
+        { prev = true })
     if list_btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -602,7 +604,7 @@ local function run_shark_report(me, npc)
     if sel < 1 or sel > 2 then
         return
     end
-    local btn = me:dialog(npc, text('SCRIPT_NPC_75_074CCFAF'), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_75_D00BE1B2', id2mob(1092):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -612,7 +614,7 @@ local function run_shark_report(me, npc)
     end
     q:step(13)
     q:progress(0)
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_27218FCF'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_AEE21D6D', id2mob(1092):name()), 7, 1)
     me:dialog(npc, text('SCRIPT_NPC_75_47CFE839'), { prev = false, next = false })
 end
 
@@ -649,12 +651,12 @@ local function run_shark_complete(me, npc)
         return
     end
     if progress < 1 then
-        me:dialog(npc, text('SCRIPT_NPC_75_160161B1'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_7655B3E8', id2mob(1092):name()), { prev = false, next = false })
         return
     end
     local btn
     ::NPC_75_0049::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_8B728FB5'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_F1E5231C', id2mob(1092):name(), id2mob(1092):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -678,7 +680,7 @@ local function run_shark_complete(me, npc)
     q:param("")
     me:base_hp(me:base_hp() + 500)
     me:base_mp(me:base_mp() + 250)
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_8E3DE9DB'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_F9FD553A', id2mob(1092):name()), 7, 1)
 end
 
 local ITEM_JELLYFISH_STRATEGY = "전략문서"
@@ -720,17 +722,17 @@ local function run_jellyfish_accept(me, npc)
     q:step(15)
     q:progress(0)
     q:param("0")
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_CBB0FA54'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_C3A7D0AA', id2mob(1093):name()), 7, 1)
     me:dialog(npc, text('SCRIPT_NPC_75_DEC29DCE'), { prev = false, next = false })
 end
 
 local function run_jellyfish_report(me, npc)
     local q = me:quest(quest.QUEST_DRAGON_KING)
     if q == nil or q:progress() < 1 then
-        me:dialog(npc, text('SCRIPT_NPC_75_6AA8F241'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_28D51C53', id2mob(1093):name()), { prev = false, next = false })
         return
     end
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_7B0EFE8D'), { text('MESSAGE_YES') }, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_48FF4E6E', id2mob(1093):name()), { text('MESSAGE_YES') }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
@@ -742,8 +744,8 @@ local function run_jellyfish_report(me, npc)
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
-    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_E3195684'),
-        { "그렇다면 제가 가서", "그 전략문서를 찾아오도록 하겠습니다." }, { prev = false })
+    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_4CB82311', id2mob(1007):name(), id2mob(1008):name()),
+        { text('SCRIPT_NPC_75_7DC33AD9'), text('SCRIPT_NPC_75_0E2F4305') }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 2 then
         return
     end
@@ -754,7 +756,7 @@ end
 
 local function run_jellyfish_complete(me, npc)
     if not me:has_items(ITEM_JELLYFISH_STRATEGY, 1) then
-        me:dialog(npc, text('SCRIPT_NPC_75_A211FDB9'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_09E76626', id2mob(1008):name(), id2mob(1007):name()), { prev = false, next = false })
         return
     end
     local btn
@@ -767,7 +769,7 @@ local function run_jellyfish_complete(me, npc)
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_A637708A'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_12A40A71', id2mob(1095):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -782,7 +784,7 @@ local function run_jellyfish_complete(me, npc)
         return
     end
     ::NPC_75_0065::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_2E8816BE'), { prev = true, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_B2C97151', id2item(1675):name()), { prev = true, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -800,13 +802,13 @@ local function run_jellyfish_complete(me, npc)
         me:dialog(npc, text('SCRIPT_NPC_463_11DE086F'), { prev = false, next = false })
         return
     elseif code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_75_09519CE8'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_C829F920', id2item(1675):name()), { prev = false, next = false })
         return
     end
     q:step(17)
     q:progress(0)
     q:param("")
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_F100A8C4'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_1547B486', id2mob(1093):name()), 7, 1)
 end
 
 local ITEM_ORB = "여의주"
@@ -829,7 +831,7 @@ local function run_crown_prince_accept(me, npc)
         return
     end
     ::NPC_75_0068::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_945226F6'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_E3A2D69D', id2mob(1095):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -845,7 +847,7 @@ local function run_crown_prince_accept(me, npc)
         goto NPC_75_0068
     end
     ::NPC_75_0070::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_7F0FEB4B'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_4D7F4AEC', id2mob(1095):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -853,7 +855,7 @@ local function run_crown_prince_accept(me, npc)
         goto NPC_75_0069
     end
     ::NPC_75_0071::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_3DE07B4D'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_83510C3B', id2mob(1089):name(), id2item(20169):name(), id2mob(1095):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -879,13 +881,13 @@ local function run_crown_prince_accept(me, npc)
     end
     q:step(18)
     q:progress(0)
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_C2EF28E7'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_DCC21A6A', id2mob(1095):name()), 7, 1)
     ::NPC_75_0074::
     btn = me:dialog(npc, text('SCRIPT_NPC_75_D689A701'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_C6048C7F'), { prev = true, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_B335C912', id2mob(1095):name(), id2item(20169):name()), { prev = true, next = false })
     if btn == DIALOG_RESULT.PREV then
         goto NPC_75_0074
     end
@@ -894,10 +896,11 @@ end
 local function run_crown_prince_turnin_orb(me, npc)
     local q = me:quest(quest.QUEST_DRAGON_KING)
     if q == nil or q:progress() < 1 or not me:has_items(ITEM_ORB, 1) then
-        me:dialog(npc, text('SCRIPT_NPC_75_80AFFB81'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_6B176369', id2mob(1095):name(), id2item(20169):name()), { prev = false, next = false })
         return
     end
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_41DA2B9C'), { text('SCRIPT_NPC_75_A9F773A2') }, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_490F510A', id2mob(1095):name()), { text('SCRIPT_NPC_75_3B25C9EA', id2mob(1095):name(), id2item(20169):name()) },
+        { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
@@ -905,7 +908,7 @@ local function run_crown_prince_turnin_orb(me, npc)
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
-    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_7F1A1E8C'), { text('SCRIPT_NPC_75_FF359805'), text('SCRIPT_NPC_75_0201A8EC') }, { prev = false })
+    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_7EEED452', id2item(20169):name()), { text('SCRIPT_NPC_75_FF359805'), text('SCRIPT_NPC_75_0201A8EC') }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
@@ -913,11 +916,12 @@ local function run_crown_prince_turnin_orb(me, npc)
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
-    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_9FFBB12E'), { text('SCRIPT_NPC_75_CFABE323') }, { prev = false })
+    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_D2D3D6E2', id2mob(1095):name()), { text('SCRIPT_NPC_75_CFABE323') }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
-    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_87E9CD62'), { text('SCRIPT_NPC_75_578C62FC') }, { prev = false })
+    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_FEDA5B47', id2mob(1095):name(), id2item(20169):name(), text('MAP_NAME_27974')), { text('SCRIPT_NPC_75_578C62FC') },
+        { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
@@ -930,7 +934,7 @@ local function run_crown_prince_turnin_orb(me, npc)
     end
     q:step(19)
     q:progress(0)
-    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_C6DCFC13'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_5B474FAD', id2mob(1095):name()), 7, 1)
 end
 
 local function run_crown_prince_complete(me, npc)
@@ -939,15 +943,15 @@ local function run_crown_prince_complete(me, npc)
         return
     end
     if q:progress() < 2 then
-        me:dialog(npc, text('SCRIPT_NPC_75_559D80F6'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_75_75DF7220', id2mob(1095):name()), { prev = false, next = false })
         return
     end
     local btn
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_3F70CAAB'), { "......" }, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_B3B5EC52', id2mob(1095):name()), { "......" }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
-    sel, list_btn = me:list(npc, " ", { text('SCRIPT_NPC_75_D070341F') }, { prev = false })
+    sel, list_btn = me:list(npc, " ", { text('SCRIPT_NPC_75_6D80B3A7', id2mob(1095):name(), id2item(20169):name()) }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
@@ -955,17 +959,17 @@ local function run_crown_prince_complete(me, npc)
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_67AFCA56'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_18EA8F61', id2item(20169):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_4C401CAB'), { text('SCRIPT_NPC_75_E56FCD2A') },
+    sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_5A6C46F1', id2item(20169):name()), { text('SCRIPT_NPC_75_CF0A3676', id2item(20169):name()) },
         { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
     ::NPC_75_0088::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_EC53D12F'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_04A0FC64', id2item(20169):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -985,7 +989,7 @@ local function run_crown_prince_complete(me, npc)
     if btn == DIALOG_RESULT.PREV then
         goto NPC_75_0089
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_4EE2F439'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_50BB632C', id2item(1338):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -1008,7 +1012,7 @@ local function run_cidequest_yongwang(me, npc)
     if q == nil then
         local sel, btn = me:list(npc,
             text('SCRIPT_NPC_75_0FF47551'),
-            { "물론 해드려야죠.", "별로 하고싶지 않은데요." }, { prev = false })
+            { text('SCRIPT_NPC_75_5168190E'), text('SCRIPT_NPC_75_BB20621D') }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -1018,7 +1022,7 @@ local function run_cidequest_yongwang(me, npc)
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_75_A7E65BBB'), { prev = false, next = true })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_75_0FADCA47', id2npc(159):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -1050,17 +1054,17 @@ local function run_cidequest_yongwang(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local btn = me:dialog(npc, text('SCRIPT_NPC_75_A0479D73'),
+        local btn = me:dialog(npc, text('SCRIPT_NPC_75_9DFDEFBD', id2item(20052):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local btn = me:dialog(npc, text('SCRIPT_NPC_75_3FA6F8A4'),
+        local btn = me:dialog(npc, text('SCRIPT_NPC_75_B8A94AF1', id2item(20052):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local btn = me:dialog(npc, text('SCRIPT_NPC_75_81B398AA'),
+        local btn = me:dialog(npc, text('SCRIPT_NPC_75_A9EEA04F', id2item(20052):name(), id2item(20052):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -1073,7 +1077,7 @@ local function run_cidequest_yongwang(me, npc)
     end
     if step == 3 then
         if not me:has_items("수정", 3) or not me:has_items("크리스탈", 3) then
-            me:dialog(npc, text('SCRIPT_NPC_75_C905F29F'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_75_85898C1A', id2item(20052):name()), { prev = false, next = false })
             return
         end
         local btn = me:dialog(npc, text('SCRIPT_NPC_75_AA42A1D0'), { prev = false, next = true })
@@ -1085,7 +1089,7 @@ local function run_cidequest_yongwang(me, npc)
             { ['item'] = { [reward_item] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_75_C905F29F'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_75_85898C1A', id2item(20052):name()), { prev = false, next = false })
             return
         elseif code == enum.exchange_result.LACK_CAPACITY then
             me:dialog(npc, text('SCRIPT_NPC_75_2DD55F0B'), { prev = false, next = false })
@@ -1133,7 +1137,7 @@ return {
         end
 
         if q:completed() then
-            local sel, btn = me:list(npc, me:name() .. "이군. 반란을 막아준걸 정말 고맙게 생각하고 있네.", { "잘 지내셨습니까?", "심판의낫 만들기" },
+            local sel, btn = me:list(npc, text('SCRIPT_NPC_75_263307B4', me:name()), { text('SCRIPT_NPC_75_939713A3'), text('SCRIPT_NPC_75_72847E34', id2item(58):name()) },
                 { prev = false })
             if btn == DIALOG_RESULT.QUIT then
                 return

@@ -48,7 +48,7 @@ return {
             end
             ::NPC_181_0003::
             sel = me:list(npc, text('SCRIPT_NPC_181_9CCAFE28'),
-                { '제가 좀 도와 드리죠.', '열심히 붙이세요. 전 나가봐야겠네요.' })
+                { text('SCRIPT_NPC_181_6A0BB324'), text('SCRIPT_NPC_181_AC8E6EAE') })
             if sel == nil or sel ~= 1 then
                 if sel == 2 then
                     me:dialog(npc, text('SCRIPT_NPC_181_2340FE26'), { prev = false, next = false })
@@ -186,7 +186,7 @@ return {
                 return
             end
             if me:mkitem('명석부', 1) == nil then
-                me:dialog(npc, text('SCRIPT_NPC_181_A31FDFC2'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_181_5E49A0C5', id2item(2144):name()), { prev = false, next = false })
                 return
             end
             q:complete()

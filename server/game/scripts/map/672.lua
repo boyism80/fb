@@ -6,7 +6,7 @@ return {
     -- end,
 
     on_map_move = function(me)
-        quest.dongchung_insam_on_move(me, '동충하초', '드디어 동충하초를 찾았다! 정말 구하기 힘들구나.')
+        quest.dongchung_insam_on_move(me, '동충하초', text('SCRIPT_MAP_672_CC3C9641', id2item(3103):name()))
     end,
 
     -- on_map_enter = function(me)

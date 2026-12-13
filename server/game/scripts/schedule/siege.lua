@@ -52,7 +52,7 @@ end
 local function start_siege(divine_beast, siege_key)
     local info = CASTLES[divine_beast]
     if info == nil then
-        return false, '알 수 없는 신수입니다.'
+        return false, text('SCRIPT_SCHEDULE_SIEGE_075AA2E0')
     end
 
     local castle = castle(divine_beast)
@@ -94,7 +94,7 @@ end
 local function end_siege(divine_beast)
     local info = CASTLES[divine_beast]
     if info == nil then
-        return false, '알 수 없는 신수입니다.'
+        return false, text('SCRIPT_SCHEDULE_SIEGE_075AA2E0')
     end
 
     local map = active_heart_map(info)

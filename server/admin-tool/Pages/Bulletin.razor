@@ -52,7 +52,7 @@
                 <button type="button"
                         class="bulletin-section-tab @(selectedBulletinSection == sectionItem.Key ? "active" : null)"
                         @onclick="() => SelectSection(sectionItem.Key)">
-                    @sectionItem.Value.Name
+                    @sectionItem.Value.Name.ToText("ko")
                 </button>
             }
         </div>

@@ -5,7 +5,7 @@ local npc_lib = require('lib.npc')
 
 return {
     on_click = function(me, npc)
-        local sel, btn = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', { '3차 승급을 원합니다' })
+        local sel, btn = me:pursuit(npc, text('SCRIPT_NPC_90_4F604C01'), { text('SCRIPT_NPC_90_A955EB53') })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -40,7 +40,7 @@ return {
             if me:dialog(npc, text('SCRIPT_NPC_90_748D5DF2'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
                 return
             end
-            if me:dialog(npc, text('SCRIPT_NPC_90_7E374A75'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_5A3A3A3D', text('MAP_NAME_1763')), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
                 return
             end
 
@@ -70,7 +70,7 @@ return {
             if me:dialog(npc, text('SCRIPT_NPC_90_B820D16F'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
                 return
             end
-            if me:dialog(npc, text('SCRIPT_NPC_90_54635FC7'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_DF03D1EA', text('MAP_NAME_1763')), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
                 return
             end
             if me:dialog(npc, text('SCRIPT_NPC_90_03EB04E5'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
@@ -104,14 +104,14 @@ return {
             q:step(2)
 
             local dialogs = {
-                text('SCRIPT_NPC_90_66B48821'),
+                text('SCRIPT_NPC_90_2BFA224F', text('MAP_NAME_1763')),
                 text('SCRIPT_NPC_90_00409133'),
                 text('SCRIPT_NPC_90_A6676110'),
                 text('SCRIPT_NPC_90_84C4EF07'),
                 text('SCRIPT_NPC_90_3B0B8AF1'),
                 text('SCRIPT_NPC_90_6ABD68ED'),
                 text('SCRIPT_NPC_90_9DA74D5A'),
-                text('SCRIPT_NPC_90_1CF52986'),
+                text('SCRIPT_NPC_90_F1A858BE', text('MAP_NAME_1763'), id2mob(1048):name()),
                 text('SCRIPT_NPC_90_B20A7249'),
                 text('SCRIPT_NPC_90_2F8E1D9F'),
                 text('SCRIPT_NPC_90_641433C7'),
@@ -127,7 +127,7 @@ return {
         if q:step() == 2 then
             local materials = { ['암흑왕의봉인'] = 1 }
             if not me:has_items(materials) then
-                me:dialog(npc, text('SCRIPT_NPC_90_F2E0B467'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_90_6948B92B', id2item(20159):name()), { prev = false, next = false })
                 return
             end
 
@@ -139,7 +139,7 @@ return {
                 { ['item'] = { ['천성현의증표'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_90_41470E6C'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_90_28EE970E', id2item(20159):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then

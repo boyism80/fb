@@ -14,7 +14,7 @@ return {
         end
         local q = me:quest(quest.QUEST_NAKRANG_HUNT)
         if q ~= nil then
-            if mobs[1]:model():name() == q:param() then
+            if mobs[1]:model():named(q:param()) then
                 q:inc_progress(#mobs)
             end
         end

@@ -3,10 +3,10 @@
 return {
     on_mob_attack = function(me, you)
         local lines = {
-            '구미호: 나의 거처에서 썩 꺼져라!!',
-            '구미호: 정신이 혼미해질걸..??',
-            '구미호: 고얀인간!',
-            '구미호: 예가 어디라고!!',
+            text('SCRIPT_MOB_319_6AA9C0B9', id2mob(319):name()),
+            text('SCRIPT_MOB_319_1BDEFF34', id2mob(319):name()),
+            text('SCRIPT_MOB_319_C8EE930B', id2mob(319):name()),
+            text('SCRIPT_MOB_319_B81D607C', id2mob(319):name()),
         }
         me:chat(lines[math.random(#lines)], CHAT_TYPE.NORMAL, false)
     end

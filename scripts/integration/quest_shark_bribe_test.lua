@@ -46,11 +46,11 @@ test_suite {
                 return fail("could not prepare step 12 with the shark captain caught")
             end
 
-            local dlg = click(bot, "용왕", contains("그래 상어장군을 잡아왔는가?"))
-            dlg = dlg and select_option(bot, dlg, "예. 여기있습니다.", contains("저자는 상어장군이 아니지"))
-            dlg = dlg and select_option(bot, dlg, "예? 분명히 저자가", contains("상어장수라네"))
+            local dlg = click(bot, "용왕", contains(text("SCRIPT_NPC_75_366F0C45", text('MOB_NAME_1092'))))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_75_FF359805"), contains("저자는 상어장군이 아니지"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_75_6DC6AB28"), contains("상어장수라네"))
             dlg = dlg and next_dialog(bot, is_list)
-            if dlg == nil or choose(bot, dlg, "이런. 제가 다시 가서 잡아오도록 하겠습니다.") == false then
+            if dlg == nil or choose(bot, dlg, text("SCRIPT_NPC_75_D2A40235")) == false then
                 return fail("용왕 shark report flow broke")
             end
 

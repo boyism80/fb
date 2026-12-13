@@ -107,25 +107,25 @@ local function explain_yudu(me, npc)
         return
     end
     btn = me:dialog(npc,
-        text('SCRIPT_NPC_363_F6DD4978'),
+        text('SCRIPT_NPC_363_CAE1FD6A', text('MAP_NAME_1763'), id2item(21002):name()),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_363_D42E13AE'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_363_BAF22375', id2item(21002):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    me:dialog(npc, text('SCRIPT_NPC_363_72150CB8'), { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_363_2AC6F6D2', text('MAP_NAME_10954')), { prev = false, next = false })
 end
 
 local function make_yudumyeon(me, npc)
     if not me:has_items("벼", 1) or not me:has_items("콩", 1) or not me:has_items("피", 1) or not me:has_items("조", 1) then
-        me:dialog(npc, text('SCRIPT_NPC_363_04D4B66E'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_363_E922228E', text('MAP_NAME_1763')), { prev = false, next = false })
         return
     end
 
-    local btn = me:dialog(npc, text('SCRIPT_NPC_363_9ADE7BA4'), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_363_DE17C491', id2item(21002):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -134,25 +134,25 @@ local function make_yudumyeon(me, npc)
         { ['item'] = { ["유두면"] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_363_04D4B66E'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_363_E922228E', text('MAP_NAME_1763')), { prev = false, next = false })
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_363_30F47742'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_363_1AE7A49E', id2item(21002):name()), { prev = false, next = false })
         return
     end
 
-    btn = me:dialog(npc, text('SCRIPT_NPC_363_D42E13AE'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_363_BAF22375', id2item(21002):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    me:dialog(npc, text('SCRIPT_NPC_363_72150CB8'), { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_363_2AC6F6D2', text('MAP_NAME_10954')), { prev = false, next = false })
 end
 
 local function run_yudu(me, npc)
     local sel, list_btn = me:list(npc, text('SCRIPT_NPC_194_FF3AFDB8'), {
         text('SCRIPT_NPC_363_2D343AA3'),
-        text('SCRIPT_NPC_363_7A61CD2B'),
+        text('SCRIPT_NPC_363_73DBB23B', id2item(21002):name()),
     }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT then
         return
@@ -170,7 +170,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, text('SCRIPT_NPC_363_A7A96A54'), { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_363_85FACB52', id2npc(363):name()), { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

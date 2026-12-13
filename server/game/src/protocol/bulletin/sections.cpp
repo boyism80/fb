@@ -39,7 +39,7 @@ void bulletin_sections::serialize(fb::stream_writer<big_endian>& writer) const
     for (const auto& [k, v] : sorted_items)
     {
         writer.write<uint16_t>(k);
-        writer.write<std::string>(v->name);
+        writer.write<std::string>(fb::model::text(v->name));
     }
 }
 #else

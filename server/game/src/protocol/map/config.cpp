@@ -32,7 +32,7 @@ void map_config<V>::serialize(fb::stream_writer<big_endian>& writer) const
     writer.write<uint16_t>(this->map.width());
     writer.write<uint16_t>(this->map.height());
     writer.write<uint8_t>(building);
-    writer.write<std::string, uint16_t>(this->map.model().name);
+    writer.write<std::string, uint16_t>(fb::model::text(this->map.model().name));
 }
 
 template <>
@@ -45,7 +45,7 @@ void map_config<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& 
     writer.write<uint16_t>(this->map.height());
     writer.write<uint8_t>(static_cast<uint8_t>(this->map.config_flag()));
     writer.write<uint8_t>(this->unknown_extra);
-    writer.write<std::string, uint8_t>(this->map.model().name);
+    writer.write<std::string, uint8_t>(fb::model::text(this->map.model().name));
     writer.write<uint16_t>(this->unknown_light);
 }
 #else

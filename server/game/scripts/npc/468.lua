@@ -70,7 +70,7 @@ local function do_sub6_turnin(me, npc)
         return true
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_468_34369336'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_468_9EA56727', id2item(3073):name()), { prev = false, next = false })
         return true
     end
     local q6 = me:quest(quest.QUEST_SKULL_NECKLACE_6)
@@ -102,7 +102,7 @@ return {
         if main_q then
             local s = main_q:step()
             if s == 20 then
-                local b = me:dialog(npc, text('SCRIPT_NPC_468_20CBC174'), { prev = false, next = true })
+                local b = me:dialog(npc, text('SCRIPT_NPC_468_186C1B7A', id2npc(474):name()), { prev = false, next = true })
                 if b == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -118,12 +118,12 @@ return {
                 return
             end
             if s == 21 then
-                me:dialog(npc, text('SCRIPT_NPC_468_F0863E41'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_468_702E06B9', id2npc(474):name()), { prev = false, next = false })
                 return
             end
             if s == 30 then
                 if not me:has_items("마른갈대", 1) then
-                    me:dialog(npc, text('SCRIPT_NPC_463_1A6F33DF'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_463_85631015', id2item(14005):name()), { prev = false, next = false })
                     return
                 end
                 local b = me:dialog(npc, text('SCRIPT_NPC_463_ABAC38D9'), { prev = false, next = true })

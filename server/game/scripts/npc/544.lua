@@ -19,7 +19,7 @@ return {
         end
 
         ::NPC_544_0000::
-        button = me:dialog(npc, text('SCRIPT_NPC_544_F3A12BFD'),
+        button = me:dialog(npc, text('SCRIPT_NPC_544_514A49BE', id2item(12414):name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -47,7 +47,7 @@ return {
         end
 
         ::NPC_544_0003::
-        button = me:dialog(npc, text('SCRIPT_NPC_544_4DF005EF'),
+        button = me:dialog(npc, text('SCRIPT_NPC_544_FBC8427C', id2item(12416):name()),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -64,7 +64,7 @@ return {
             { ['item'] = { ["천상복숭아"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_544_071790CA'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_544_AA706F8B', id2item(12414):name()), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then

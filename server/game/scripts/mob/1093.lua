@@ -54,7 +54,7 @@ return {
         end
 
         q:progress(1)
-        me:push_achievement(19, text('SCRIPT_MOB_1093_CD58B280'), 7, 1)
+        me:push_achievement(19, text('SCRIPT_MOB_1093_3481AC76', id2mob(1093):name()), 7, 1)
     end,
 
     -- on_mob_spell_hit = function(me, you, spell)

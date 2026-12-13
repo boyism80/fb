@@ -4,6 +4,7 @@
 #include <fb/logger.h>
 #include <fb/model/loader.h>
 #include <fb/model/table_download.h>
+#include <macro.h>
 
 #include <exception>
 
@@ -31,7 +32,7 @@ async::task<void> reload_tables::handle(const internal_resp::ReloadTables& messa
 
         this->server.characters.foreach_enqueue(
             [](auto& ch) -> async::task<void> {
-                ch->message("테이블 패치가 완료되었습니다.", MESSAGE_TYPE::NOTIFY);
+                ch->message(_TEXT(MESSAGE_ASSET_TABLES_PATCHED), MESSAGE_TYPE::NOTIFY);
                 co_return;
             },
             [](const auto& ch) {

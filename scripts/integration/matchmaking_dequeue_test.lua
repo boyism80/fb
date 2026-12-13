@@ -2,9 +2,9 @@ local resp     = require("integration.response")
 local protocol = require("integration.protocol")
 
 local F1_OID              = 0xFFFFFFFF
-local OPT_MATCHMAKING     = "매치메이킹"
-local OPT_MATCH_1         = "매치 1"
-local OPT_YES             = "예"
+local OPT_MATCHMAKING     = text("SCRIPT_SERVER_FFFD22F0")
+local OPT_MATCH_1         = text("SCRIPT_LIB_MATCHMAKING_1B428709")
+local OPT_YES             = text("MESSAGE_YES")
 local MSG_REGISTER_START  = "매치메이킹 대기를 시작했습니다"
 local MSG_REGISTER_CANCEL = "매치메이킹 대기를 취소했습니다"
 local MATCHMAKING_SERVICE = "matchmaking"

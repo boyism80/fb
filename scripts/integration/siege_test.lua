@@ -229,7 +229,7 @@ test_suite({
                 return fail("could not start the siege during the gate dialog")
             end
 
-            local packet = a:request_dialog_ext(protocol.dialog("PURSUIT", 0, "", 0, 0, "입장합니다."),
+            local packet = a:request_dialog_ext(protocol.dialog("PURSUIT", 0, "", 0, 0, text("SCRIPT_LIB_CASTLE_B9B3D0D7")),
                 quest_dialog.contains(MSG_CHANGED)
             )
             quest_dialog.remove_npc(a)
@@ -281,7 +281,7 @@ test_suite({
             a:chat("/HTTP장애 " .. MONEY_PATH .. " lost")
             a:chat("/HTTP장애 " .. ABORT_PATH .. " lost")
             ctx:sleep(300)
-            a:send(protocol.dialog("PURSUIT", 0, "", 0, 0, "입장합니다."))
+            a:send(protocol.dialog("PURSUIT", 0, "", 0, 0, text("SCRIPT_LIB_CASTLE_B9B3D0D7")))
 
             local waited = 0
             while a:map() == gate_map and waited < ENTER_WAIT_MS do

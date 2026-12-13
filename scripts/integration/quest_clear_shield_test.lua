@@ -17,7 +17,7 @@ local function fail(fmt, ...)
 end
 
 local function open_pure_water(bot, expect)
-    return qd.open_pursuit(bot, NPC_RANGGURYUN, "순수한물", expect)
+    return qd.open_pursuit(bot, NPC_RANGGURYUN, text("SCRIPT_NPC_2_7C9A21BA"), expect)
 end
 
 test_suite {
@@ -48,7 +48,7 @@ test_suite {
             local dlg = click(bot, NPC_WOOSEONNYEO, contains("용궁을 드나드는"))
             dlg = dlg and next_dialog(bot, contains("랑구륜이 알고"))
             dlg = dlg and next_dialog(bot, contains("가서 좀 알아봐"))
-            dlg = dlg and select_option(bot, dlg, "별로..내키지가 않아서...", contains("내키지가"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_77_1C6B6015"), contains("내키지가"))
             if dlg == nil then
                 return fail("refusal dialog flow broke")
             end
@@ -61,7 +61,7 @@ test_suite {
             dlg = click(bot, NPC_WOOSEONNYEO, contains("용궁을 드나드는"))
             dlg = dlg and next_dialog(bot, contains("랑구륜이 알고"))
             dlg = dlg and next_dialog(bot, contains("가서 좀 알아봐"))
-            dlg = dlg and select_option(bot, dlg, "물론입니다.", contains("고마워요"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_75_CED0DE0D"), contains("고마워요"))
             if dlg == nil then
                 return fail("accept dialog flow broke")
             end
@@ -78,9 +78,9 @@ test_suite {
 
             -- 랑구륜 asks for 3 홍옥 (step 2).
             dlg = open_pure_water(bot, function(p) return p.type == "list" end)
-            dlg = dlg and select_option(bot, dlg, "물을 정화시키는 방법을 아시나요?", contains("대가가 필요"))
-            dlg = dlg and select_option(bot, dlg, "무슨 대가인가요?", contains("홍옥 3개만"))
-            dlg = dlg and select_option(bot, dlg, "예. 알겠습니다.", contains("꼭 홍옥으로"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_2_192C16FE"), contains("대가가 필요"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_2_DEA559FE"), contains("홍옥 3개만"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_2_8695F51E"), contains("꼭 홍옥으로"))
             if dlg == nil then
                 return fail("랑구륜 request dialog flow broke")
             end

@@ -30,7 +30,7 @@ return {
             end
 
             local selected, list_button = me:list(npc,
-                '괜찮다면 내 도끼를 주겠소이다. 나는 마침 나무를 다 하고 쉬는 중이라, 필요가 없다오. 집에 도끼는 잔뜩 있고 말이오.', { '예, 빌려주세요.', '고맙지만 사양할께요.' },
+                text('SCRIPT_NPC_180_5CF58B15'), { text('SCRIPT_NPC_180_CAFB1B2B'), text('SCRIPT_NPC_180_9DDB235E') },
                 { prev = false })
             if list_button == DIALOG_RESULT.QUIT then
                 return
@@ -47,7 +47,7 @@ return {
                     me:dialog(npc, text('SCRIPT_LIB_QUEST_C6060FF7'), { prev = false, next = false })
                     return
                 end
-                me:push_achievement(28, text('SCRIPT_NPC_180_2F748B2C'), 7, 5)
+                me:push_achievement(28, text('SCRIPT_NPC_180_9EFFBA82', id2item(10245):name()), 7, 5)
                 me:dialog(npc, text('SCRIPT_NPC_180_3FD666D6'), { prev = false, next = false })
             end
             return
@@ -58,8 +58,8 @@ return {
             return
         end
 
-        local selected, list_button = me:list(npc, text('SCRIPT_NPC_180_CE66EEA1'),
-            { '다시 빌려주세요.', '필요없어요.' }, { prev = false })
+        local selected, list_button = me:list(npc, text('SCRIPT_NPC_180_8E29A3D5', id2item(10245):name()),
+            { text('SCRIPT_NPC_180_2513AFE6'), text('SCRIPT_NPC_180_82F3798A') }, { prev = false })
         if list_button == DIALOG_RESULT.QUIT then
             return
         end

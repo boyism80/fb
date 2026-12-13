@@ -10,13 +10,13 @@ return {
         end
 
         btn = me:dialog(npc,
-            "현재 [누적상금]전 의 상금이 \\n누적되어 있습니다. \\n\\n매주 발표되는 실제 로또번호를 기반으로 당첨자가 결정됩니다.\\n\\n월요일부터 금요일까지 참여가 가능합니다.",
+            text('SCRIPT_NPC_486_A3488D42'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
 
-        btn = me:dialog(npc, text('SCRIPT_NPC_486_BBA31952'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_486_27BD2A1A', id2item(10237):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return

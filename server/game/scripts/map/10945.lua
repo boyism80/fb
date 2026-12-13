@@ -7,6 +7,6 @@ return {
             return
         end
         me:buff('다리밟기', 600)
-        me:message(text('SCRIPT_MAP_10945_B100288A'), MESSAGE_TYPE.STATE)
+        me:message(text('SCRIPT_MAP_10945_64CCC8EA', id2spell(66):name()), MESSAGE_TYPE.STATE)
     end,
 }

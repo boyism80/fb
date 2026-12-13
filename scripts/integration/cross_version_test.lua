@@ -19,7 +19,7 @@ local CHECKED_OPCODES = {
 
 local WAIT_STEPS = 50
 local WAIT_INTERVAL = 100
-local MESSAGE_TRADE_SUCCESS = "교환에 성공했습니다."
+local MESSAGE_TRADE_SUCCESS = text("MESSAGE_TRADE_SUCCESS")
 
 local function describe(bot)
     return string.format("slot=%s client=%d/%s", tostring(bot:slot()), bot:client_version(), bot:ui_mode())
@@ -114,11 +114,11 @@ local function open_shop(ctx, bot)
         return fail(string.format("%s did not read the shop pursuit dialog", describe(bot)))
     end
 
-    bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, "물건 사기"), function(packet)
+    bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, text("SCRIPT_NPC_159_44C4B767")), function(packet)
         return packet.type == "pursuit"
     end)
 
-    local items = bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, "전사용 갑주류"), function(packet)
+    local items = bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, text("SCRIPT_NPC_15_7C80A08A")), function(packet)
         return packet.type == "item"
     end)
     bot:send(protocol.dialog("ITEM", 0, "", 0, 0, "unknown"))

@@ -70,7 +70,8 @@ return {
         end
 
         sel, list_btn = me:list(npc, " ",
-            { "정말 고맙습니다.", "일본에 자주 왔다갔다 하는데,", "항상 말이 없어 매우 무뚝뚝하고", "무서우신 분인 줄 알았는데", "참 친절하신 분이시군요." }, { prev = false })
+            { text('SCRIPT_NPC_169_C3DABC69'), text('SCRIPT_NPC_169_6A676A79'), text('SCRIPT_NPC_169_1D682A70'), text('SCRIPT_NPC_169_62AB371E'), text('SCRIPT_NPC_169_3E7F7F27') },
+            { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 5 then
             return
         end
@@ -83,10 +84,10 @@ return {
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_169_DC07C490'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_169_5E49A0C5', id2item(10228):name()), { prev = false, next = false })
             return
         end
-        me:push_achievement(19, text('SCRIPT_NPC_169_8C6B8998'), 7, 1)
+        me:push_achievement(19, text('SCRIPT_NPC_169_B079EA8C', id2item(10228):name()), 7, 1)
         me:dialog(npc, text('SCRIPT_NPC_169_9613D029'), { prev = false, next = false })
     end
 }

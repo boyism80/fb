@@ -30,7 +30,7 @@ return {
             end
             ::NPC_190_0003::
             btn = me:dialog(npc,
-                '그중에 가면종류가 신기한것이 많죠. 각종 나무가면과 또 철이나 다른 금속으로 만든 가면도 있다더군요.\n\n제가 그런 물건에 관심이 많아서 부탁드립니다만 나무가면 50개를 모아다 주실수 없으신가요? 50개면 종류별로 다 모을 수 있을것 같아서..',
+                text('SCRIPT_NPC_190_544D0A4F', id2item(10107):name(), id2item(10107):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -39,7 +39,7 @@ return {
                 goto NPC_190_0002
             end
             local sel, list_btn = me:list(npc, text('SCRIPT_NPC_190_64BBF507'),
-                { '그런일이라면 맡겨만 주세요.', '가면이라. 전 그런것에 관심이 없어서요.' }, { prev = false })
+                { text('SCRIPT_NPC_190_C61807F4'), text('SCRIPT_NPC_190_6C954DB7') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -56,7 +56,7 @@ return {
                 return
             end
             q:step(1)
-            me:push_achievement(ACHIEVEMENT_700, text('SCRIPT_NPC_190_65497969'), 7, 1)
+            me:push_achievement(ACHIEVEMENT_700, text('SCRIPT_NPC_190_96C2C521', id2npc(190):name()), 7, 1)
             me:dialog(npc, text('SCRIPT_NPC_190_E28D864A', me:name()),
                 { prev = false, next = false })
             return
@@ -70,7 +70,7 @@ return {
         local step = q:step()
         if step == 1 then
             if not me:has_items(REQUIRED_ITEM) then
-                me:dialog(npc, text('SCRIPT_NPC_190_1DD24948'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_190_B0D1C6C9', id2item(10107):name()), { prev = false, next = false })
                 return
             end
             ::NPC_190_0005::
@@ -87,7 +87,8 @@ return {
                 goto NPC_190_0005
             end
             local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_190_50CFB7A5'),
-                { '진비투구를 주십시오.', '경비투구를 주십시오.', '법비모를 주십시오.', '격비모를 주십시오.', '어떤 투구들이 있는지 알려주십시오.' }, { prev = false })
+                { text('SCRIPT_NPC_190_B15A1E28', id2item(1327):name()), text('SCRIPT_NPC_190_B15A1E28', id2item(1325):name()), text('SCRIPT_NPC_190_B15A1E28', id2item(1322):name()),
+                    text('SCRIPT_NPC_190_B15A1E28', id2item(1385):name()), text('SCRIPT_NPC_190_2368A3B5') }, { prev = false })
             if list_btn2 == DIALOG_RESULT.QUIT then
                 return
             end
@@ -98,7 +99,7 @@ return {
                     { ['item'] = { [item_name] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_190_1DD24948'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_190_B0D1C6C9', id2item(10107):name()), { prev = false, next = false })
                     return
                 end
                 if code == enum.exchange_result.LACK_CAPACITY then
@@ -107,7 +108,7 @@ return {
                     return
                 end
                 q:complete()
-                me:push_achievement(ACHIEVEMENT_700, text('SCRIPT_NPC_190_5B1B99AF'), 7, 1)
+                me:push_achievement(ACHIEVEMENT_700, text('SCRIPT_NPC_190_804186A4', text('MAP_NAME_976')), 7, 1)
                 btn = me:dialog(npc, text('SCRIPT_NPC_190_87CB6207', item_name, class_name), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
@@ -122,12 +123,12 @@ return {
             end
             if sel2 == 5 then
                 ::NPC_190_0008::
-                btn = me:dialog(id2item(1327), '진비투구는 전사를 위한 투구입니다.', { prev = false, next = true })
+                btn = me:dialog(id2item(1327), text('SCRIPT_NPC_190_FA4BC990', id2item(1327):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 ::NPC_190_0009::
-                btn = me:dialog(id2item(1325), '경비투구는 도적을 위한 투구입니다.', { prev = true, next = true })
+                btn = me:dialog(id2item(1325), text('SCRIPT_NPC_190_2FDA628E', id2item(1325):name()), { prev = true, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -135,7 +136,7 @@ return {
                     goto NPC_190_0008
                 end
                 ::NPC_190_0010::
-                btn = me:dialog(id2item(1322), '법비모는 주술사를 위한 투구입니다.', { prev = true, next = true })
+                btn = me:dialog(id2item(1322), text('SCRIPT_NPC_190_D7F44ACC', id2item(1322):name()), { prev = true, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -143,7 +144,7 @@ return {
                     goto NPC_190_0009
                 end
                 ::NPC_190_0011::
-                btn = me:dialog(id2item(1385), '격비모는 도사를 위한 투구입니다.', { prev = false, next = false })
+                btn = me:dialog(id2item(1385), text('SCRIPT_NPC_190_C02B1565', id2item(1385):name()), { prev = false, next = false })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end

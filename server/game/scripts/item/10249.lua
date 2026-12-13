@@ -11,7 +11,7 @@ return {
         end
         ::ON_ACTIVATED_10249_002::
         button = me:dialog(model,
-            '청하.. 이 겨울날에 나의 옆구리는 아주 따뜻하다오. 당신의 따뜻한 체온이 나를 감싸안아서 그런가보오. 나는 이 세상 끝나는 날까지 당신만 있으면 행복하다오. 청하! 나의 귀여운 꽃사슴. 사랑하오~!',
+            text('SCRIPT_ITEM_10249_03A5590B'),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return

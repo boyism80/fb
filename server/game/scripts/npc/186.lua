@@ -11,13 +11,13 @@ return {
         if q ~= nil and q:step() == 3 then
             if me:has_items('청심사주', 1) then
                 ::NPC_186_0001::
-                btn = me:dialog(npc, text('SCRIPT_NPC_186_04571AC8'), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_186_99285E93', id2npc(241):name(), id2item(2210):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 ::NPC_186_0002::
                 btn = me:dialog(npc,
-                    '정말 오랫만에 보는 술이군! 고맙네. 이 술을 다 마셔버리지 않고 가져다 준 정직한 자네에게 선물을 주고 싶군. 요즘은 자네같은 사람도 드물다네. 내 고대금속조각\'음을 하나 주지. 어딘가에 쓸모가 있을게야..',
+                    text('SCRIPT_NPC_186_B07990CA', id2item(10268):name()),
                     { prev = true, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
@@ -29,20 +29,20 @@ return {
                     { ['item'] = { ["고대금속조각'음"] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_186_B55D357B'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_186_15C898CC', id2item(2210):name()), { prev = false, next = false })
                     return
                 end
                 if code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', text('SCRIPT_NPC_186_807A54CB')),
+                    me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', id2item(10268):name()),
                         { prev = false, next = false })
                     return
                 end
                 q:step(4)
-                me:push_achievement(40, text('SCRIPT_NPC_186_79767CE8'), 7, 20)
+                me:push_achievement(40, text('SCRIPT_NPC_186_42C3FBC8', id2item(2210):name(), id2npc(186):name()), 7, 20)
                 return
             end
         end
 
-        me:dialog(npc, text('SCRIPT_NPC_186_531BD62C'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_186_17C2394D', text('MAP_NAME_670')), { prev = false, next = false })
     end
 }

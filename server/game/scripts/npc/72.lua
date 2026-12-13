@@ -2,7 +2,7 @@
 
 return {
     on_click = function(me, npc)
-        local selected, button = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', { 'PK12지입장', '신부여성입장' })
+        local selected, button = me:pursuit(npc, text('SCRIPT_NPC_72_4F604C01'), { text('SCRIPT_NPC_72_13F97C3F'), text('SCRIPT_NPC_72_3B6A3DAB') })
         if button == DIALOG_RESULT.QUIT then
             return
         end

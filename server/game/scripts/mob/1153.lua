@@ -7,9 +7,9 @@ return {
             return
         end
         local lines = {
-            '겔겔겔겔...',
-            '에잇...',
-            '나의 빠른 칼을 받아랏!',
+            text('SCRIPT_MOB_1153_E84F4CD1'),
+            text('SCRIPT_MOB_1153_2A7AB4C0'),
+            text('SCRIPT_MOB_1153_6E811BF1'),
         }
         me:chat(lines[math.random(#lines)])
     end,

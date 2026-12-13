@@ -40,8 +40,8 @@ return {
                 me:dialog(npc, text('SCRIPT_LIB_QUEST_C6060FF7'), { prev = false, next = false })
                 return
             end
-            me:push_achievement(31, text('SCRIPT_NPC_183_F142B25A'), 7, 1)
-            me:dialog(npc, text('SCRIPT_NPC_183_9BC705A4'),
+            me:push_achievement(31, text('SCRIPT_NPC_183_5DF4753C', id2npc(183):name()), 7, 1)
+            me:dialog(npc, text('SCRIPT_NPC_183_B8904108', text('MAP_NAME_862')),
                 { prev = false, next = false })
             return
         end
@@ -54,11 +54,11 @@ return {
         local btn
         if q:step() ~= 3 or not me:has_items('화기삼동충초돈유합', 1) then
             ::NPC_183_0005::
-            btn = me:dialog(npc, text('SCRIPT_NPC_183_86D95645'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_183_67E296F9', id2item(10246):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_183_875F6530'), { prev = true, next = false })
+            btn = me:dialog(npc, text('SCRIPT_NPC_183_46F67360', text('MAP_NAME_862')), { prev = true, next = false })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_183_0005
             end
@@ -77,14 +77,14 @@ return {
             { ['item'] = { ['자양강장요리'] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_183_86D95645'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_183_67E296F9', id2item(10246):name()), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_183_EB45BCE1'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_183_5E49A0C5', id2item(10247):name()), { prev = false, next = false })
             return
         end
         q:complete()
-        me:push_achievement(31, text('SCRIPT_NPC_183_D1C71C27'), 6, 1)
+        me:push_achievement(31, text('SCRIPT_NPC_183_490DF2F0', id2item(10246):name()), 6, 1)
     end
 }

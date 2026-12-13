@@ -3,11 +3,11 @@ local script_step  = require("integration.lib.script_step")
 local quest_dialog = require("integration.lib.quest_dialog")
 
 local SAILOR_NPC     = "부여-섬선원"
-local SAILOR_BOARD   = "배를 태워주세요."
-local SAILOR_CONFIRM = "네, 승선시켜 주시기 바랍니다."
-local MSG_DOCKED     = "배가 선착장에 정박해 있습니다."
-local MSG_BOARDING   = "그럼, 선실에 승선시켜드리도록 하겠습니다."
-local MSG_DEPARTED   = "배가 이미 출항했습니다."
+local SAILOR_BOARD   = text("SCRIPT_NPC_194_D992707C")
+local SAILOR_CONFIRM = text("SCRIPT_NPC_194_F2FB6597")
+local MSG_DOCKED     = text("SCRIPT_NPC_194_1941B835")
+local MSG_BOARDING   = text("SCRIPT_NPC_194_F104C5ED")
+local MSG_DEPARTED   = text("SCRIPT_NPC_194_2F3606D0")
 local TICKET         = "부여-고균도승선권"
 local CLOCK_WAIT_MS  = 1500
 

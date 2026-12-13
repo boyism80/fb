@@ -1,10 +1,10 @@
 #include <fb/game/item.h>
 #include <fb/game/server.h>
+#include <macro.h>
 
 #include <algorithm>
 #include <cstdint>
 #include <memory>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <tuple>
@@ -50,11 +50,7 @@ const fb::model::cash& cash::match_model(fb::game::server& server, uint64_t valu
 
 std::string cash::inven_name() const
 {
-    auto& model   = this->model();
-    auto  sstream = std::stringstream();
-    sstream << model.name << ' ' << this->value << "전";
-
-    return sstream.str();
+    return _TEXT(MESSAGE_MONEY_ITEM_NAME, fb::model::text(this->model().name), this->value);
 }
 
 async::task<std::shared_ptr<cash>> cash::replace(uint64_t value)

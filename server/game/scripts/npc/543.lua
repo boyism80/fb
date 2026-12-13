@@ -27,7 +27,7 @@ return {
         end
 
         ::NPC_543_0002::
-        button = me:dialog(npc, text('SCRIPT_NPC_543_3D53DF70'),
+        button = me:dialog(npc, text('SCRIPT_NPC_543_D9076C42', id2item(12416):name(), id2item(12416):name()),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -38,7 +38,7 @@ return {
 
         ::NPC_543_0003::
         button = me:dialog(npc,
-            "자네에게선 뭔가 범상치 않은 기운이 느껴지는군. 나는 보잘것없는 간수지만 자네를 도와주고 싶군. 내 절친한 친구하나가 부여성 북문을 지키고 있는데 그가 아마 천상복숭아를 가지고있을거야.",
+            text('SCRIPT_NPC_543_227CB6C9', text('MAP_NAME_14'), id2item(12416):name()),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -48,7 +48,7 @@ return {
         end
 
         ::NPC_543_0004::
-        button = me:dialog(npc, text('SCRIPT_NPC_543_C1346042'), { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_543_9D7ADEF6', id2item(12414):name()), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end

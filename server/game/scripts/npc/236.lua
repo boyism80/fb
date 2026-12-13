@@ -11,7 +11,7 @@ return {
         if q == nil then
             ::NPC_236_0001::
             local btn = me:dialog(npc,
-                '요즘 백성들이 후를 두려워해서 집밖으로 다니는것 조차 두려워하고 있다네. 일정한 곳에 머물지 않고 땅을 파고 어디든지 돌아다니기 때문에 더욱 두려운 존재야.',
+                text('SCRIPT_NPC_236_C9F92C23'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -32,7 +32,7 @@ return {
             end
             ::NPC_236_0003::
             btn = me:dialog(npc,
-                '고맙네. 후는 번식력도 강해서 한번에 ' .. BONE_COUNT .. '마리 이상 잡지 않으면 금방 다시 번식을 한다네. 후는 여러종류가 있지만, 어떤 종류든 후를 잡으면 뼈를 남긴다네.',
+                text('SCRIPT_NPC_236_C5D900B0', BONE_COUNT),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0012
@@ -42,7 +42,7 @@ return {
             end
             ::NPC_236_0004::
             btn = me:dialog(npc,
-                '자네가 후를 ' .. BONE_COUNT .. '마리 이상 잡았다는 증거로, ' .. BONE_COUNT .. '마리의 뼈를 가지고 오면 내 포상을 하지. \'후의뼈\' ' .. BONE_COUNT .. '개라네.',
+                text('SCRIPT_NPC_236_C4D3D329', BONE_COUNT, BONE_COUNT, BONE_COUNT, id2item(10179):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0003
@@ -61,33 +61,33 @@ return {
         end
 
         if q:completed() then
-            me:dialog(npc, me:name() .. '씨 아니오? 저번엔 정말 감사했소. 덕분에 백성들의 고민을 한결 덜어주었다네.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_236_1E7CBDC0', me:name()), { prev = false, next = false })
             return
         end
 
         if q:step() == 1 then
             local btn
             if not me:has_items('후의뼈', BONE_COUNT) then
-                me:dialog(npc, text('SCRIPT_NPC_236_FB7EB79C', BONE_COUNT, BONE_COUNT),
+                me:dialog(npc, text('SCRIPT_NPC_236_7F2AB0EF', BONE_COUNT, BONE_COUNT, id2item(10179):name(), id2item(10179):name()),
                     { prev = false, next = false })
                 return
             end
             ::NPC_236_0005::
             btn = me:dialog(npc,
-                BONE_COUNT .. '마리를 잡는데 성공했군! 하지만 아직 일이 끝난게 아닐세. 미리 얘기를 하지 않았지만 후라는 녀석은 마계천신이라는 왕이 있어서 그 왕이 사라지지 않는 이상 시간이 지나면 더욱 강하게 되살아나지.',
+                text('SCRIPT_NPC_236_607C5C4B', BONE_COUNT, id2mob(537):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_236_0006::
-            btn = me:dialog(npc, text('SCRIPT_NPC_236_DDE6675D'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_236_54A8A022', id2mob(537):name()), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0005
             end
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel = me:list(npc, text('SCRIPT_NPC_236_B1B00FC3'), { text('SCRIPT_NPC_236_FDBE7093'), text('SCRIPT_NPC_236_6C09C7B6') },
+            local sel = me:list(npc, text('SCRIPT_NPC_236_BB3DBF73', id2item(10261):name()), { text('SCRIPT_NPC_236_FDBE7093'), text('SCRIPT_NPC_236_6C09C7B6') },
                 { prev = false })
             if sel == nil or sel ~= 1 then
                 return
@@ -96,9 +96,9 @@ return {
                 return
             end
             q:step(2)
-            me:push_achievement(38, text('SCRIPT_NPC_236_5C4544EE'), 7, 1)
+            me:push_achievement(38, text('SCRIPT_NPC_236_FA9CC728', id2item(10261):name()), 7, 1)
             ::NPC_236_0007::
-            btn = me:dialog(npc, text('SCRIPT_NPC_236_AD45574F'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_236_D21241BA', id2item(10179):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -113,11 +113,11 @@ return {
         if q:step() == 2 then
             local btn
             if not me:has_items('마계천신의뼈', 1) then
-                me:dialog(npc, text('SCRIPT_NPC_236_6770BFB1'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_236_9CE6C037', id2item(10261):name()), { prev = false, next = false })
                 return
             end
             ::NPC_236_0009::
-            btn = me:dialog(npc, text('SCRIPT_NPC_236_91F986FA'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_236_2F23F8B3', id2item(10261):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -131,7 +131,7 @@ return {
             end
             ::NPC_236_0011::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_236_C7B85CFC'),
+                text('SCRIPT_NPC_236_8A33913E', id2item(1378):name(), id2item(1378):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_236_0010
@@ -151,11 +151,11 @@ return {
                 { ['item'] = { ['강철투구'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_236_FF26A390'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_236_15C898CC', id2item(10261):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_236_AED7A195'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_236_5E49A0C5', id2item(1389):name()), { prev = false, next = false })
                 return
             end
             q:complete()

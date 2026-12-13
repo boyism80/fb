@@ -28,7 +28,7 @@ local function open_confirm(bot, name)
     if bot:request_dialog(protocol.click(oid), is_type("pursuit")) == nil then
         return nil, "the shop menu did not open"
     end
-    if bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, "무기 이름 명명"), is_type("slot")) == nil then
+    if bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, text("SCRIPT_LIB_NPC_EABD6EA9")), is_type("slot")) == nil then
         return nil, "the weapon slot dialog did not open"
     end
 

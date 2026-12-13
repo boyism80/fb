@@ -14,12 +14,12 @@ return {
         end
         ::NPC_177_0002::
         local sel, button = me:list(npc, text('SCRIPT_NPC_177_69DA5EE8'), {
-            text('SCRIPT_NPC_177_AF6F346D'),
-            text('SCRIPT_NPC_177_2D8730F3'),
-            text('SCRIPT_NPC_177_98E3807E'),
-            text('SCRIPT_NPC_177_A174C0B9'),
-            text('SCRIPT_NPC_177_100D0C1A'),
-            text('SCRIPT_NPC_177_BB3D34C6'),
+            text('SCRIPT_NPC_177_F6E418D5', id2item(1633):name()),
+            text('SCRIPT_NPC_177_F6E418D5', id2item(1631):name()),
+            text('SCRIPT_NPC_177_F6E418D5', id2item(1629):name()),
+            text('SCRIPT_NPC_177_F6E418D5', id2item(1627):name()),
+            text('SCRIPT_NPC_177_F6E418D5', id2item(1008):name()),
+            text('SCRIPT_NPC_177_F6E418D5', id2item(4048):name()),
         }, { prev = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -54,7 +54,7 @@ return {
                 { prev = false, next = false })
             return
         end
-        me:dialog(npc, text('SCRIPT_NPC_177_B1456455', item_tainted),
+        me:dialog(npc, text('SCRIPT_NPC_177_390EDCD9', item_tainted, id2mob(1121):name()),
             { prev = false, next = false })
     end
 }

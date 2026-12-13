@@ -31,7 +31,7 @@ return {
         end
 
         if list_btn ~= DIALOG_RESULT.QUIT and sel == 1 and me:rmitem("동지창고열쇠", 1, ITEM_DELETE_TYPE.GIVE) then
-            me:message(text('SCRIPT_MAP_10953_D5F4FBA6'), MESSAGE_TYPE.STATE)
+            me:message(text('SCRIPT_MAP_10953_C6E88DFC', id2item(12461):name()), MESSAGE_TYPE.STATE)
             if me:map(map, x, y - 5) ~= true then
                 me:mkitem("동지창고열쇠", 1)
             end

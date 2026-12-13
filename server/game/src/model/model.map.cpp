@@ -59,7 +59,7 @@ fb::model::map* fb::model::___map::name2map(std::string_view name) const
 
     for (auto& [k, v] : *this)
     {
-        if (v.name == name)
+        if (fb::model::named(v.name, name))
         {
             auto published = fb::model::table::map.get();
             if (published.get() == this)

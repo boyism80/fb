@@ -28,10 +28,10 @@ end
 return {
     on_click = function(me, npc)
         local sel, btn = me:list(npc, text('SCRIPT_NPC_345_20BB034F'), {
-            text('SCRIPT_NPC_346_E7A4958F'),
-            text('SCRIPT_NPC_346_2010A55A'),
-            text('SCRIPT_NPC_346_E40C0F88'),
-            text('SCRIPT_NPC_346_FF03846A'),
+            text('SCRIPT_NPC_346_EED8902A', id2item(75):name()),
+            text('SCRIPT_NPC_346_EED8902A', id2item(40):name()),
+            text('SCRIPT_NPC_346_EED8902A', id2item(48):name()),
+            text('SCRIPT_NPC_346_EED8902A', id2item(51):name()),
         }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return

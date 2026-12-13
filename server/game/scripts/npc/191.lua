@@ -22,7 +22,7 @@ return {
             end
             ::NPC_191_0010::
             btn = me:dialog(npc,
-                '코뿔소의 이빨,발톱,뿔은 무기나 갑옷을 만드는데 정말 좋은 재료가 되지. 그중에서도 도삭산코뿔소는 내가 지금까지 본 것들중에서 제일이더군.\n\n그래서 요즘 도삭산코뿔소를 사냥하고 있는데 놈들이 워낙 사나워서 사냥이 매우 위험하다오.',
+                text('SCRIPT_NPC_191_3A74D708', id2mob(430):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -54,7 +54,7 @@ return {
                 end
             end
             q:step(1)
-            me:push_achievement(ACHIEVEMENT_400, text('SCRIPT_NPC_191_EAF9EEB2'), 7, 1)
+            me:push_achievement(ACHIEVEMENT_400, text('SCRIPT_NPC_191_96C2C521', id2npc(191):name()), 7, 1)
             me:dialog(npc,
                 text('SCRIPT_NPC_191_E8EF9FDF'),
                 { prev = false, next = false })
@@ -68,7 +68,7 @@ return {
 
         if step == 1 then
             ::NPC_191_0020::
-            local btn = me:dialog(npc, text('SCRIPT_NPC_191_57AEF255'), { prev = false, next = true })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_191_15FA1CF9', id2mob(430):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -93,9 +93,9 @@ return {
                     { prev = false, next = false })
                 return
             end
-            me:push_achievement(ACHIEVEMENT_400, text('SCRIPT_NPC_191_422B6931'), 7, 1)
+            me:push_achievement(ACHIEVEMENT_400, text('SCRIPT_NPC_191_FB0E7A03', text('MAP_NAME_976')), 7, 1)
             q:step(2)
-            btn = me:dialog(npc, text('SCRIPT_NPC_191_03F40174'), { prev = false, next = false })
+            btn = me:dialog(npc, text('SCRIPT_NPC_191_40874342', text('MAP_NAME_976')), { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

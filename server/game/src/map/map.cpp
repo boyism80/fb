@@ -69,16 +69,16 @@ void map::load_tiles(const void* data, size_t size, const std::vector<fb::model:
 
     this->_size.width = reader.read<uint16_t>();
     if (this->_size.width == 0)
-        throw std::runtime_error(_TEXT(MESSAGE_MAP_INVALID_DATA, this->model().name));
+        throw std::runtime_error(_TEXT(MESSAGE_MAP_INVALID_DATA, fb::model::text(this->model().name)));
 
     this->_size.height = reader.read<uint16_t>();
     if (this->_size.height == 0)
-        throw std::runtime_error(_TEXT(MESSAGE_MAP_INVALID_DATA, this->model().name));
+        throw std::runtime_error(_TEXT(MESSAGE_MAP_INVALID_DATA, fb::model::text(this->model().name)));
 
     uint32_t map_size = this->_size.width * this->_size.height;
     this->_tiles      = std::make_unique<tile[]>(map_size);
     if (this->_tiles == nullptr)
-        throw std::runtime_error(_TEXT(MESSAGE_MAP_TILE_ALLOCATION_FAILED, this->model().name));
+        throw std::runtime_error(_TEXT(MESSAGE_MAP_TILE_ALLOCATION_FAILED, fb::model::text(this->model().name)));
 
     for (uint32_t i = 0; i < map_size; i++)
     {
@@ -102,13 +102,13 @@ void map::copy_tiles(const fb::game::map& source)
         return;
 
     if (source.loaded() == false || source._tiles == nullptr)
-        throw std::runtime_error(_TEXT(MESSAGE_MAP_INVALID_DATA, this->model().name));
+        throw std::runtime_error(_TEXT(MESSAGE_MAP_INVALID_DATA, fb::model::text(this->model().name)));
 
     this->_size   = source._size;
     auto map_size = static_cast<uint32_t>(this->_size.width) * static_cast<uint32_t>(this->_size.height);
     this->_tiles  = std::make_unique<tile[]>(map_size);
     if (this->_tiles == nullptr)
-        throw std::runtime_error(_TEXT(MESSAGE_MAP_TILE_ALLOCATION_FAILED, this->model().name));
+        throw std::runtime_error(_TEXT(MESSAGE_MAP_TILE_ALLOCATION_FAILED, fb::model::text(this->model().name)));
 
     std::copy_n(source._tiles.get(), map_size, this->_tiles.get());
 

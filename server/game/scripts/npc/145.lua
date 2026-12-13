@@ -21,7 +21,7 @@ return {
             end
             ::NPC_145_0010::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_145_D34E1334'),
+                text('SCRIPT_NPC_145_31E12D3E', id2mob(443):name(), id2mob(444):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -30,8 +30,8 @@ return {
                 goto NPC_145_0001
             end
             ::NPC_145_0011::
-            sel, btn = me:list(npc, text('SCRIPT_NPC_145_7A387FE4'),
-                { '흠. 그거라면.. 제가 그놈들을 해치우고 되찾아 드리지요.', '어쩔 수 없죠 뭐..' }, { prev = false })
+            sel, btn = me:list(npc, text('SCRIPT_NPC_145_F5E491A8', id2item(10038):name()),
+                { text('SCRIPT_NPC_145_DC3116A7'), text('SCRIPT_NPC_145_61C7F70F') }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -53,7 +53,7 @@ return {
             return
         end
 
-        local sel, btn = me:list(npc, text('SCRIPT_NPC_145_F3D6397B'), { text('MESSAGE_YES_CASUAL'), text('MESSAGE_NO') }, { prev = false })
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_145_E3E901B6', id2item(10038):name()), { text('MESSAGE_YES_CASUAL'), text('MESSAGE_NO') }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -64,7 +64,7 @@ return {
         local item = me:item(ITEM_GOOSE_EGG)
         local count = (item ~= nil) and item:count() or 0
         if count == 0 then
-            me:dialog(npc, text('SCRIPT_NPC_145_306D741F'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_145_E5E11316', id2item(10038):name()), { prev = false, next = false })
             return
         end
 
@@ -73,12 +73,12 @@ return {
             { ['money'] = pay }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_145_306D741F'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_145_E5E11316', id2item(10038):name()), { prev = false, next = false })
             return
         elseif code == enum.exchange_result.LACK_CAPACITY then
             me:dialog(npc, text('SCRIPT_NPC_145_FACB10C9'), { prev = false, next = false })
             return
         end
-        me:dialog(npc, text('SCRIPT_NPC_145_D61D35C1', count, pay), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_145_BE73A29F', count, pay, id2item(10038):name()), { prev = false, next = false })
     end
 }

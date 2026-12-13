@@ -59,13 +59,13 @@ local function run_kimjang(me, npc)
         return
     end
 
-    btn = me:dialog(npc, text('SCRIPT_NPC_355_5826F8E5'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_355_903EEEC1', id2item(3028):name(), id2item(3022):name()),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
 
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_355_38F8AA0E'), {
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_355_C65A75E3', id2item(3022):name()), {
         text('SCRIPT_NPC_355_97551CAD'),
         text('SCRIPT_NPC_355_647F801D'),
     }, { prev = false })
@@ -82,11 +82,11 @@ local function run_kimjang(me, npc)
     end
 
     local kimchi_sel, kimchi_btn = me:list(npc, text('SCRIPT_NPC_355_1CED9D06'), {
-        text('SCRIPT_NPC_355_70C1DFB2'),
-        text('SCRIPT_NPC_355_E84B8CAA'),
-        text('SCRIPT_NPC_355_A1D82927'),
-        text('SCRIPT_NPC_355_C7D3A9FD'),
-        text('SCRIPT_NPC_355_6BAD5018'),
+        text('SCRIPT_NPC_355_0FB7F92C', id2item(60072):name()),
+        text('SCRIPT_NPC_355_0FB7F92C', id2item(60073):name()),
+        text('SCRIPT_NPC_355_0FB7F92C', id2item(60074):name()),
+        text('SCRIPT_NPC_355_0FB7F92C', id2item(60070):name()),
+        text('SCRIPT_NPC_355_0FB7F92C', id2item(60075):name()),
     }, { prev = false })
     if kimchi_btn == DIALOG_RESULT.QUIT or kimchi_sel == nil then
         return
@@ -116,12 +116,12 @@ local function run_kimjang(me, npc)
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    me:dialog(npc, text('SCRIPT_NPC_355_07BF9694'), { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_355_7F6ADBA4', text('MAP_NAME_10941')), { prev = false, next = false })
 end
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, text('SCRIPT_NPC_355_FBDA1EE1'), { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_355_85FACB52', id2npc(355):name()), { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -170,11 +170,11 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_355_C85E9210'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_355_D42D8B1E', id2item(20196):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_355_862C295E'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_355_4077E9E4', id2item(20196):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -213,16 +213,16 @@ return {
                 return
             end
             if reward and reward['item']["창포뿌리"] then
-                btn = me:dialog(npc, text('SCRIPT_NPC_355_84BCFC3E'), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_355_F06C6E10', id2item(20196):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                btn = me:dialog(npc, text('SCRIPT_NPC_355_241745C8'), { prev = false, next = false })
+                btn = me:dialog(npc, text('SCRIPT_NPC_355_79CE299F', id2item(20197):name()), { prev = false, next = false })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
             elseif reward and reward['item']["창포물"] then
-                btn = me:dialog(npc, text('SCRIPT_NPC_355_63A693EE'), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_355_9969DB10', id2item(20196):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -232,7 +232,7 @@ return {
                     return
                 end
             else
-                btn = me:dialog(npc, text('SCRIPT_NPC_355_14EA9AE1'), { prev = false, next = false })
+                btn = me:dialog(npc, text('SCRIPT_NPC_355_F0E7649C', id2item(20196):name()), { prev = false, next = false })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -241,7 +241,7 @@ return {
         end
 
         if sel == 3 then
-            btn = me:dialog(npc, text('SCRIPT_NPC_355_B176D993'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_355_D669B4BC', id2item(20197):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -254,7 +254,7 @@ return {
                 { ['item'] = { ["비녀"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                btn = me:dialog(npc, text('SCRIPT_NPC_355_B9ED110E'), { prev = false, next = false })
+                btn = me:dialog(npc, text('SCRIPT_NPC_355_44BC9AAE', id2item(20197):name()), { prev = false, next = false })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -264,21 +264,21 @@ return {
                 me:dialog(npc, text('SCRIPT_NPC_355_6788FF54'), { prev = false, next = false })
                 return
             end
-            me:dialog(npc, text('SCRIPT_NPC_355_FC1425F3'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_355_5047EBE5', id2item(20197):name()), { prev = false, next = false })
             return
         end
 
         if sel == 4 then
             if me:isbuff("반짝반짝") then
                 if me:mkitem("망개떡", 1) == nil then
-                    me:dialog(npc, text('SCRIPT_NPC_355_43C06BB4'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_355_1AE7A49E', id2item(8018):name()), { prev = false, next = false })
                     return
                 end
                 btn = me:dialog(npc, text('SCRIPT_NPC_355_D5763FFF'), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local btn = me:dialog(npc, text('SCRIPT_NPC_355_A8DB0C10'), { prev = false, next = false })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_355_70609165', id2item(8018):name()), { prev = false, next = false })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end

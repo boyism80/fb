@@ -6,7 +6,7 @@ local enum = require('lib.enum')
 return {
     on_click = function(me, npc)
         ::NPC_158_0001::
-        local index, button = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', { '초혼술방법', '무한 복장', '일반 복장' })
+        local index, button = me:pursuit(npc, text('SCRIPT_NPC_158_4F604C01'), { text('SCRIPT_NPC_158_A8E51F16'), text('SCRIPT_NPC_158_924540E1'), text('SCRIPT_NPC_158_A82A4FF9') })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -24,7 +24,7 @@ return {
             end
             if step == 3 then
                 ::NPC_158_0002::
-                local btn = me:dialog(npc, text('SCRIPT_NPC_158_F33105B0'), { prev = false, next = true })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_158_2BAFD1B0', id2mob(1092):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -73,14 +73,14 @@ return {
                     goto NPC_158_0001
                 end
                 if ex_code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, text('SCRIPT_NPC_158_6573B97E'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_158_8332087A', id2item(10227):name()), { prev = false, next = false })
                     goto NPC_158_0001
                 end
                 if q then
                     q:step(11)
                 end
-                me:push_achievement(24, text('SCRIPT_NPC_158_38D0C3E0'), 7, 11)
-                me:dialog(npc, text('SCRIPT_NPC_158_FF4C633D'), { prev = false, next = false })
+                me:push_achievement(24, text('SCRIPT_NPC_158_D621A798', id2item(10227):name()), 7, 11)
+                me:dialog(npc, text('SCRIPT_NPC_158_331E24F2', id2mob(1092):name()), { prev = false, next = false })
                 goto NPC_158_0001
             end
             if step >= 11 then

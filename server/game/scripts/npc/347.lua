@@ -12,7 +12,7 @@ local REWARDS = {
     { count = 1, name = "연청호박", label = "연청호박" },
     { count = 1, name = "적호박", label = "적호박" },
     { count = 1, name = "청호박", label = "청호박" },
-    { count = 10, name = "황금호박", label = "황금호박 (10개)" },
+    { count = 10, name = "황금호박", label = text('SCRIPT_NPC_347_434FFA77', id2item(10053):name()) },
     { count = 1, name = "황호박", label = "황호박" },
     { count = 1, name = "회호박", label = "회호박" },
 }

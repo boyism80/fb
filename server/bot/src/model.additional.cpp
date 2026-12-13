@@ -45,7 +45,7 @@ bool fb::model::___promotion::name2class(std::string_view name, fb::model::enum_
     {
         for (const auto& [k2, v2] : v1)
         {
-            if (v2.name == name_str)
+            if (v2.name.has_value() && fb::model::named(*v2.name, name_str))
             {
                 cls       = k1;
                 promotion = v2.step;
@@ -70,7 +70,7 @@ bool fb::model::___promotion::class2name(fb::model::enum_value::CLASS cls, uint8
     if ((*this)[cls].contains(promotion) == false)
         return false;
 
-    name = (*this)[cls][promotion].name;
+    name = (*this)[cls][promotion].name.has_value() ? fb::model::text(*(*this)[cls][promotion].name) : std::string{};
     return true;
 }
 
@@ -89,7 +89,7 @@ fb::model::mob* fb::model::___mob::name2mob(std::string_view name) const
 
     for (auto& [k, v] : *this)
     {
-        if (v.name == name_str)
+        if (fb::model::named(v.name, name_str))
         {
             auto lock       = std::lock_guard(cache_mutex);
             cache[name_str] = &v;
@@ -115,7 +115,7 @@ fb::model::item* fb::model::___item::name2item(std::string_view name) const
 
     for (auto& [k, v] : *this)
     {
-        if (v.name == name_str)
+        if (fb::model::named(v.name, name_str))
         {
             auto lock       = std::lock_guard(cache_mutex);
             cache[name_str] = &v;
@@ -136,7 +136,7 @@ std::vector<fb::model::item*> fb::model::___item::name2item_prefix(std::string_v
         auto lock = std::lock_guard(read_mutex);
         for (auto& [k, v] : *this)
         {
-            sorted_items[v.name] = &v;
+            sorted_items[fb::model::text(v.name)] = &v;
         }
     });
 
@@ -191,7 +191,7 @@ fb::model::npc* fb::model::___npc::name2npc(std::string_view name) const
 
     for (auto& npc : *this)
     {
-        if (npc.second.name == name_str)
+        if (fb::model::named(npc.second.name, name_str))
         {
             auto lock       = std::lock_guard(cache_mutex);
             cache[name_str] = &npc.second;
@@ -217,7 +217,7 @@ fb::model::map* fb::model::___map::name2map(std::string_view name) const
 
     for (auto& [k, v] : *this)
     {
-        if (v.name == name_str)
+        if (fb::model::named(v.name, name_str))
         {
             auto lock       = std::lock_guard(cache_mutex);
             cache[name_str] = &v;
@@ -243,7 +243,7 @@ fb::model::spell* fb::model::___spell::name2spell(std::string_view name) const
 
     for (auto& [k, v] : *this)
     {
-        if (v.name == name_str)
+        if (fb::model::named(v.name, name_str))
         {
             auto lock       = std::lock_guard(cache_mutex);
             cache[name_str] = &v;

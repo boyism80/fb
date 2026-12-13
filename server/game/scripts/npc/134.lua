@@ -56,7 +56,7 @@ return {
                 q:step(9)
                 me:dialog(npc, text('SCRIPT_NPC_134_8FE10C0D'), { prev = false, next = false })
             elseif sel == 2 then
-                me:dialog(npc, text('SCRIPT_NPC_134_63939636'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_134_F8EF1BAC', id2npc(134):name()), { prev = false, next = false })
             else
                 me:dialog(npc, text('SCRIPT_NPC_134_789852F4'), { prev = false, next = false })
             end

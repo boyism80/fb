@@ -40,7 +40,7 @@ return {
             end
             ::NPC_231_0004::
             sel, lb = me:list(npc, text('SCRIPT_NPC_231_CF8FBD9E'),
-                { '의적이군요? 그럼 슬쩍 눈감아줘도 되지 않을까요?', '고생이 많으시네요. 저는 바쁜 일이 있어서 이만..' }, { prev = true })
+                { text('SCRIPT_NPC_231_A99C50DD'), text('SCRIPT_NPC_231_E091AF08') }, { prev = true })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end
@@ -69,7 +69,7 @@ return {
             end
             ::NPC_231_0007::
             sel, lb = me:list(npc, text('SCRIPT_NPC_231_1A5C49FB'),
-                { '저도 협조하겠습니다. 황비연을 만나보고 싶군요.', '솔직히 잡히지 말았으면 좋겠군요. 그럼 전 이만..' }, { prev = true })
+                { text('SCRIPT_NPC_231_D1E12A8F'), text('SCRIPT_NPC_231_0A4CB504') }, { prev = true })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end
@@ -141,7 +141,7 @@ return {
                 { ['money'] = 100000 }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_231_F4320B53'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_231_DADE63D7', id2item(20254):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then

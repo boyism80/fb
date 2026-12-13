@@ -476,7 +476,7 @@ return {
         local second = target:buff('마비', 5, me)
         local left   = 0
         for _, buff in pairs(target:buffs()) do
-            if buff:model():name() == '마비' then
+            if buff:model():named('마비') then
                 left = buff:time()
             end
         end
@@ -1629,7 +1629,7 @@ return {
         end
         local paid = split == true and counts['가시철단도'] == 3 and over ~= true and counts['도토리'] == 0
         report(me, paid, step,
-            text('SCRIPT_TEST_INTEGRATION_C5367B0D', tostring(split), tostring(over), counts['가시철단도'], counts['도토리']))
+            text('SCRIPT_TEST_INTEGRATION_997C6D8D', tostring(split), tostring(over), counts['가시철단도'], counts['도토리'], id2item(75):name(), id2item(3014):name()))
     end,
 
     madong_prepare = function(me, step)
@@ -1847,7 +1847,7 @@ return {
     verify_stored = function(me, step, name, expected)
         local actual = 0
         for _, item in pairs(me:stored_item() or {}) do
-            if item:model():name() == name then
+            if item:model():named(name) then
                 actual = actual + item:count()
             end
         end
@@ -1886,7 +1886,7 @@ return {
             me:active(worn)
         end
         local weapon = me:weapon()
-        if weapon == nil or weapon:model():name() ~= name then
+        if weapon == nil or not weapon:model():named(name) then
             me:level(level)
             return report(me, false, step, 'cannot wear ' .. name)
         end
@@ -1916,7 +1916,7 @@ return {
 
         local left = {}
         for _, item in pairs(me:equipments()) do
-            if item:model():name() == name then
+            if item:model():named(name) then
                 table.insert(left, 'worn')
             end
         end
@@ -1924,7 +1924,7 @@ return {
             table.insert(left, 'held')
         end
         for _, item in pairs(me:stored_item()) do
-            if item:model():name() == name then
+            if item:model():named(name) then
                 table.insert(left, 'stored')
             end
         end
@@ -2202,13 +2202,13 @@ return {
     end,
 
     make_butterfly_jar = function(me, step, count)
-        local item = me:mkitem(text('SCRIPT_LIB_BUTTERFLY_JAR_2303E4B9', tonumber(count)), 1)
+        local item = me:mkitem(require('lib.butterfly_jar').JAR_NAMES[tonumber(count)], 1)
         report(me, item ~= nil, step)
     end,
 
     verify_butterfly_jar = function(me, step, count, expected)
         local actual = 0
-        for _, item in pairs(me:items(text('SCRIPT_LIB_BUTTERFLY_JAR_2303E4B9', tonumber(count))) or {}) do
+        for _, item in pairs(me:items(require('lib.butterfly_jar').JAR_NAMES[tonumber(count)]) or {}) do
             actual = actual + item:count()
         end
         if actual == tonumber(expected) then
@@ -2242,9 +2242,9 @@ return {
         local expiring = false
         for _, item in pairs(map:objects(OBJECT_TYPE.ITEM)) do
             local ix, iy = item:position()
-            if iy == y and ix == x + 1 and item:name() == kept_name then
+            if iy == y and ix == x + 1 and item:model():named(kept_name) then
                 kept = true
-            elseif iy == y and ix == x + 2 and item:name() == expiring_name then
+            elseif iy == y and ix == x + 2 and item:model():named(expiring_name) then
                 expiring = true
             end
         end

@@ -8,18 +8,18 @@ return {
         local function run_welcome_and_list()
             local msg
             if has_spell then
-                msg = "잘왔소. 금강퇴는 바로 앞의 적에게 강력한 완력으로 치명타를 입히는 무공이오.\n\n단 금강퇴를 전수받기 위해서는 소림사에 십만전을 시주해야 하오. 돈은 소림사의 발전을 위해 쓰여진다오."
+                msg = text('SCRIPT_NPC_251_43899058', id2spell(113):name(), id2spell(113):name(), text('MAP_NAME_12187'), text('MAP_NAME_12187'))
             else
-                msg = "소림사에 오신걸 환영하오. 난 소림십팔나한중의 한명인 철수나한이오. 소림사의 무공중에서도 십팔나한의 무공은 최고라 할 수 있소.\n\n그중에 나의 특기인 금강퇴는 완력을 사용하는 무공으로는 최고라오"
+                msg = text('SCRIPT_NPC_251_8D508BE1', text('MAP_NAME_12187'), text('MAP_NAME_12187'), id2spell(113):name())
             end
             local button = me:dialog(npc, msg, { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return nil, true
             end
             local sel, btn = me:list(npc, text('SCRIPT_NPC_251_620A8FDD'), {
-                text('SCRIPT_NPC_251_3A271C3D'),
-                text('SCRIPT_NPC_251_3D7AC787'),
-                text('SCRIPT_NPC_251_88E7E6E9'),
+                text('SCRIPT_NPC_251_3D1E94A8', id2spell(113):name()),
+                text('SCRIPT_NPC_251_116F1A5B', id2spell(113):name()),
+                text('SCRIPT_NPC_251_7390F0AD', id2spell(113):name()),
             }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
                 return nil, true
@@ -34,14 +34,14 @@ return {
 
         if sel == 1 then
             if has_spell then
-                local d = me:dialog(npc, text('SCRIPT_NPC_251_8CCB28E0'),
+                local d = me:dialog(npc, text('SCRIPT_NPC_251_3C347733', id2spell(113):name(), id2spell(113):name()),
                     { prev = false, next = false })
                 if d == DIALOG_RESULT.QUIT then
                     return
                 end
                 return
             end
-            local sel2, btn2 = me:list(npc, text('SCRIPT_NPC_251_8D2379C8'), {
+            local sel2, btn2 = me:list(npc, text('SCRIPT_NPC_251_5547BBFF', id2spell(113):name()), {
                 text('SCRIPT_NPC_251_FDECBBD0'),
                 text('SCRIPT_NPC_251_537A8E96'),
             }, { prev = false })
@@ -68,22 +68,22 @@ return {
             if d == DIALOG_RESULT.QUIT then
                 return
             end
-            me:dialog(npc, text('SCRIPT_NPC_251_48BCF79B'),
+            me:dialog(npc, text('SCRIPT_NPC_251_EA734261', id2spell(113):name(), id2spell(113):name()),
                 { prev = false, next = false })
             return
         end
 
         if sel == 2 then
             if not has_spell then
-                me:dialog(npc, text('SCRIPT_NPC_251_1EFBFC11'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_251_C2FFF6AD', id2spell(113):name()), { prev = false, next = false })
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_251_C4417FED'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_251_D70169DB', id2spell(113):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local d = me:dialog(npc, text('SCRIPT_NPC_251_8D603073'), { prev = false, next = false })
+            local d = me:dialog(npc, text('SCRIPT_NPC_251_8443D631', id2spell(113):name()), { prev = false, next = false })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
@@ -92,12 +92,12 @@ return {
 
         if sel == 3 then
             local info = {
-                text('SCRIPT_NPC_251_9883FD12'),
+                text('SCRIPT_NPC_251_5920274D', id2spell(113):name()),
                 text('SCRIPT_NPC_251_F84E0A58'),
-                text('SCRIPT_NPC_251_E89624BE'),
-                text('SCRIPT_NPC_251_A2B2BF73'),
-                text('SCRIPT_NPC_251_45867954'),
-                text('SCRIPT_NPC_251_EAEE2D95'),
+                text('SCRIPT_NPC_251_C2F91C41', id2spell(113):name(), id2spell(113):name()),
+                text('SCRIPT_NPC_251_0A15CB3A', id2spell(113):name()),
+                text('SCRIPT_NPC_251_B46AC0A0', id2spell(113):name()),
+                text('SCRIPT_NPC_251_50A31CAA', id2spell(113):name()),
                 text('SCRIPT_NPC_251_1E0D2411'),
             }
             local i = 1

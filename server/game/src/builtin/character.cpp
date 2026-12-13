@@ -831,7 +831,7 @@ int builtin::character::builtin_item(lua_State* L)
             if (lua->is_string(-1))
                 label = lua->tostring(-1);
             else if (lua->is_userdata<fb::model::item>(-1))
-                label = lua->touserdata<fb::model::item>(-1)->name;
+                label = fb::model::text(lua->touserdata<fb::model::item>(-1)->name);
 
             lua_pop(L, 1);
         }
@@ -915,7 +915,7 @@ int builtin::character::builtin_items(lua_State* L)
             if (ch.items[i] == nullptr)
                 continue;
 
-            if (filter_name.has_value() && ch.items[i]->model().name != *filter_name)
+            if (filter_name.has_value() && fb::model::named(ch.items[i]->model().name, *filter_name) == false)
                 continue;
 
             buffer->push_back({i, ch.items[i]->shared_from_this_as<fb::game::item>()});
@@ -2786,7 +2786,7 @@ int builtin::character::builtin_stored_item(lua_State* L)
         builder.yield    = [=](fb::game::character& ch) -> async::task<void> {
             const auto& stored_items = ch.items.stored();
             auto        found        = std::find_if(stored_items.cbegin(), stored_items.cend(), [&name](const std::shared_ptr<fb::game::item>& item) {
-                return item->model().name == name;
+                return fb::model::named(item->model().name, name);
             });
 
             if (found != stored_items.cend())
@@ -4647,7 +4647,7 @@ int builtin::character::builtin_rmspell(lua_State* L)
                 if (spell == nullptr)
                     continue;
 
-                if (spell->model().name == spell_name)
+                if (fb::model::named(spell->model().name, spell_name))
                 {
                     slot = i;
                     break;
@@ -4713,7 +4713,7 @@ int builtin::character::builtin_world_map(lua_State* L)
     {
         for (auto& [index, point] : world)
         {
-            if (point.name == name)
+            if (point.name.has_value() && fb::model::named(point.name.value(), name))
             {
                 auto builder  = lua->new_co_builder(ch);
                 builder.yield = [=](fb::game::character& ch) -> async::task<void> {
@@ -6704,7 +6704,7 @@ int fb::game::builtin::character::builtin_buy(lua_State* L)
 
         lua_pop(L, 1); // row table
 
-        choices.push_back(item_model != nullptr ? item_model->name : std::string{});
+        choices.push_back(item_model != nullptr ? fb::model::text(item_model->name) : std::string{});
         if (item_model == nullptr)
             continue;
 

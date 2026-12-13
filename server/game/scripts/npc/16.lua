@@ -3,24 +3,24 @@ local npc = require('lib.npc')
 local enum = require('lib.enum')
 
 local SELL_CATEGORIES = {
-    { '전사용 갑주류', 11 },
-    { '전사용 비늘갑주류', 12 },
-    { '도적용 도복류', 13 },
-    { '도적용 갑옷류', 14 },
-    { '주술사용 치마류', 15 },
-    { '주술사용 도포류', 16 },
-    { '도사용 장삼류', 17 },
-    { '남자용 투구류', 18 },
+    { text('SCRIPT_NPC_16_7C80A08A'), 11 },
+    { text('SCRIPT_NPC_16_24D2E375'), 12 },
+    { text('SCRIPT_NPC_16_8077F84A'), 13 },
+    { text('SCRIPT_NPC_16_758CBA3E'), 14 },
+    { text('SCRIPT_NPC_16_4FF73DAD'), 15 },
+    { text('SCRIPT_NPC_16_A4DDE459'), 16 },
+    { text('SCRIPT_NPC_16_A443792F'), 17 },
+    { text('SCRIPT_NPC_16_98008D49'), 18 },
 }
 
 local AMBER_STAR = {
-    { base = '황호박', label = '황호박별입니다.' },
-    { base = '적호박', label = '적호박별입니다.' },
-    { base = '녹호박', label = '녹호박별입니다.' },
-    { base = '청호박', label = '청호박별입니다.' },
-    { base = '회호박', label = '회호박별입니다.' },
-    { base = '갈호박', label = '갈호박별입니다.' },
-    { base = '자호박', label = '자호박별입니다.' },
+    { base = '황호박', label = text('SCRIPT_NPC_16_5D6C268E', id2item(10103):name()) },
+    { base = '적호박', label = text('SCRIPT_NPC_16_5D6C268E', id2item(10100):name()) },
+    { base = '녹호박', label = text('SCRIPT_NPC_16_5D6C268E', id2item(10093):name()) },
+    { base = '청호박', label = text('SCRIPT_NPC_16_5D6C268E', id2item(10101):name()) },
+    { base = '회호박', label = text('SCRIPT_NPC_16_5D6C268E', id2item(10104):name()) },
+    { base = '갈호박', label = text('SCRIPT_NPC_16_5D6C268E', id2item(10094):name()) },
+    { base = '자호박', label = text('SCRIPT_NPC_16_5D6C268E', id2item(10095):name()) },
 }
 
 local function craft_amber_star(me, ch)
@@ -57,7 +57,7 @@ end
 return {
     on_click = function(me, npc_obj)
         npc.shop(me, npc_obj, {
-            greeting = '안녕하세요. 어떻게 오셨나요?',
+            greeting = text('SCRIPT_NPC_16_4F604C01'),
             menu = {
                 { npc.label_buy(), function(me, ch)
                     return npc.show_sell_menu(me, ch, SELL_CATEGORIES)

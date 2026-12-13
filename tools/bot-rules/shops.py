@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
-from lua import lua_key, lua_value
+from lua import lua_key, lua_value, model
 
 ROOT = Path(__file__).resolve().parents[2]
 JSON = ROOT / 'server' / 'game' / 'json'
@@ -20,14 +20,14 @@ def main():
     parser.add_argument('--outfits', default=str(OUTFITS))
     args = parser.parse_args()
 
-    items = {item['id']: item for item in json.loads((JSON / 'item.json').read_text(encoding='utf-8')).values()}
+    items = {item['id']: item for item in model(JSON / 'item.json').values()}
     effects = json.loads(ITEMS.read_text(encoding='utf-8'))
     spawned = {spawn['npc'] for spawns in json.loads((JSON / 'npc_spawn.json').read_text(encoding='utf-8')).values()
                for spawn in spawns}
     sells = json.loads((JSON / 'sell.json').read_text(encoding='utf-8'))
     result = {}
     outfits = {}
-    for npc in json.loads((JSON / 'npc.json').read_text(encoding='utf-8')).values():
+    for npc in model(JSON / 'npc.json').values():
         if npc['id'] not in spawned:
             continue
         for sell in npc.get('sell') or []:

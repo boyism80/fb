@@ -6,7 +6,7 @@ local function do_sub3_give_medicine(me, npc)
         return true
     end
     ::NPC_472_0010::
-    local b = me:dialog(npc, text('SCRIPT_NPC_472_B3B6AC01'), { prev = false, next = true })
+    local b = me:dialog(npc, text('SCRIPT_NPC_472_4BC98538', id2item(12092):name()), { prev = false, next = true })
     if b == DIALOG_RESULT.QUIT then
         return false
     end
@@ -41,7 +41,7 @@ return {
             local s = main_q:step()
             if s == 4 then
                 ::NPC_472_0020::
-                local b = me:dialog(npc, text('SCRIPT_NPC_472_866CB03C'), { prev = false, next = true })
+                local b = me:dialog(npc, text('SCRIPT_NPC_472_151F1950', id2item(12092):name()), { prev = false, next = true })
                 if b == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -58,7 +58,7 @@ return {
             end
             if s == 6 then
                 if not me:has_items("원숭이의편지", 1) then
-                    me:dialog(npc, text('SCRIPT_NPC_472_72A88DDE'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_472_0A9E002A', id2item(12099):name()), { prev = false, next = false })
                     return
                 end
                 ::NPC_472_0030::
@@ -75,7 +75,7 @@ return {
                 if b == DIALOG_RESULT.PREV then
                     goto NPC_472_0030
                 end
-                b = me:dialog(npc, text('SCRIPT_NPC_472_2600A8F2'), { prev = false, next = true })
+                b = me:dialog(npc, text('SCRIPT_NPC_472_546FF3C0', id2item(12092):name()), { prev = false, next = true })
                 if b == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -87,7 +87,7 @@ return {
                 return
             end
             if s == 7 then
-                me:dialog(npc, text('SCRIPT_NPC_472_2600A8F2'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_472_546FF3C0', id2item(12092):name()), { prev = false, next = false })
                 return
             end
         end

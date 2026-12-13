@@ -13,7 +13,7 @@ return {
 
         if sel == 1 then
             if not me:has_items("노란비서", 1) then
-                me:dialog(npc, text('SCRIPT_NPC_338_09BB0FBC'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_338_181E6719', id2item(4000):name()), { prev = false, next = false })
                 return
             end
             if server.warp_to_return_map(me, server.item_cost('scripts/npc/338.lua', "노란비서")) ~= true then

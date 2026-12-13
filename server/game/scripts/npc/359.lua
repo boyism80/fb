@@ -14,7 +14,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, text('SCRIPT_NPC_359_D32686C6'), { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_359_85FACB52', id2npc(359):name()), { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -42,7 +42,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_359_7DA8EEFA'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_359_EBBA0AA6', text('MAP_NAME_10932')),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -83,7 +83,7 @@ return {
                     if btn == DIALOG_RESULT.QUIT then
                         return
                     end
-                    me:dialog(npc, text('SCRIPT_NPC_359_69C70024'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_359_510F7192', id2item(246):name()), { prev = false, next = false })
                 else
                     me:dialog(npc, text('SCRIPT_NPC_359_7131C2ED'), { prev = false, next = false })
                 end
@@ -99,7 +99,7 @@ return {
                 return
             end
             btn = me:dialog(npc,
-                "아 " .. me:name() .. "님. 손님이 계신데 저희끼리 얘기했네요. 죄송합니다. 놀러가고 싶은데 못가서 속상해서 그런거에요. 화면을 만들어도 기운이 없어서 그런지 제대로 안만들어지구요..",
+                text('SCRIPT_NPC_359_CCE92B4E', me:name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -117,7 +117,7 @@ return {
                 return
             end
             if sub_sel == 1 then
-                btn = me:dialog(npc, text('SCRIPT_NPC_359_2F6518C9'), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_359_CCEF7397', id2item(246):name(), text('MAP_NAME_10942')), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end

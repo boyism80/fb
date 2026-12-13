@@ -35,18 +35,18 @@ std::string fb::game::weapon::mid_message() const
     return sstream.str();
 }
 
-const std::string& fb::game::weapon::name() const
+std::string fb::game::weapon::name() const
 {
     if (this->_custom_name.has_value())
         return this->_custom_name.value();
     else
-        return this->model().name;
+        return fb::model::text(this->model().name);
 }
 
 std::string fb::game::weapon::inven_name() const
 {
     auto& model = this->model();
-    return this->_custom_name.value_or(model.name);
+    return this->_custom_name.value_or(fb::model::text(model.name));
 }
 
 std::string fb::game::weapon::trade_name() const
@@ -55,7 +55,7 @@ std::string fb::game::weapon::trade_name() const
     auto& model      = this->model();
     float percentage = this->_durability / float(model.durability) * 100;
 
-    sstream << this->_custom_name.value_or(model.name) << '(' << std::fixed << std::setprecision(1) << percentage << "%)";
+    sstream << this->_custom_name.value_or(fb::model::text(model.name)) << '(' << std::fixed << std::setprecision(1) << percentage << "%)";
 
     return sstream.str();
 }

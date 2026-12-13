@@ -2,10 +2,10 @@ local resp     = require("integration.response")
 local protocol = require("integration.protocol")
 local bot_diag = require("integration.lib.bot_diag")
 
-local MESSAGE_DOOR_CLOSE  = "문을 닫았습니다."
-local MESSAGE_DOOR_OPEN   = "문을 열었습니다."
-local MESSAGE_DOOR_LOCK   = "문을 잠궜습니다."
-local MESSAGE_DOOR_LOCKED = "문이 잠겼습니다."
+local MESSAGE_DOOR_CLOSE  = text("MESSAGE_DOOR_CLOSE")
+local MESSAGE_DOOR_OPEN   = text("MESSAGE_DOOR_OPEN")
+local MESSAGE_DOOR_LOCK   = text("MESSAGE_DOOR_LOCK")
+local MESSAGE_DOOR_LOCKED = text("MESSAGE_DOOR_LOCKED")
 
 local function expect_door_message(text)
     return function(packet)

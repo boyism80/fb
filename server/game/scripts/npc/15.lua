@@ -2,14 +2,14 @@
 local npc = require('lib.npc')
 
 local SELL_CATEGORIES = {
-    { '전사용 갑주류', 11 },
-    { '전사용 비늘갑주류', 12 },
-    { '도적용 도복류', 13 },
-    { '도적용 갑옷류', 14 },
-    { '주술사용 치마류', 15 },
-    { '주술사용 도포류', 16 },
-    { '도사용 장삼류', 17 },
-    { '남자용 투구류', 18 },
+    { text('SCRIPT_NPC_15_7C80A08A'), 11 },
+    { text('SCRIPT_NPC_15_24D2E375'), 12 },
+    { text('SCRIPT_NPC_15_8077F84A'), 13 },
+    { text('SCRIPT_NPC_15_758CBA3E'), 14 },
+    { text('SCRIPT_NPC_15_4FF73DAD'), 15 },
+    { text('SCRIPT_NPC_15_A4DDE459'), 16 },
+    { text('SCRIPT_NPC_15_A443792F'), 17 },
+    { text('SCRIPT_NPC_15_98008D49'), 18 },
 }
 
 return {

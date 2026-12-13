@@ -730,6 +730,7 @@ namespace MapEditor.ViewModel
                 var npcTask = LoadStep(SpawnTable.NpcFile, () => XlsxFile.Open(Path.Combine(tables, SpawnTable.NpcFile)));
                 var mobTask = LoadStep(SpawnTable.MobFile, () => XlsxFile.Open(Path.Combine(tables, SpawnTable.MobFile)));
                 var mapTask = LoadStep(SpawnTable.MapFile, () => XlsxFile.Open(Path.Combine(tables, SpawnTable.MapFile)));
+                var stringTask = LoadStep(SpawnTable.StringFile, () => XlsxFile.Open(Path.Combine(tables, SpawnTable.StringFile)));
                 var doorTask = LoadStep("door.xlsx", () => DoorTable.Read(Path.Combine(tables, "door.xlsx")));
                 var idsTask = LoadStep("맵 목록", () => Directory.Exists(settings.MapDirectory)
                     ? Directory.EnumerateFiles(settings.MapDirectory, "*.map")
@@ -738,9 +739,9 @@ namespace MapEditor.ViewModel
                                .OrderBy(id => id)
                                .ToList()
                     : new List<int>());
-                await Task.WhenAll(npcTask, mobTask, mapTask, doorTask, idsTask);
+                await Task.WhenAll(npcTask, mobTask, mapTask, stringTask, doorTask, idsTask);
 
-                var spawns = await LoadStep("이름·스폰 시트 정리", () => new SpawnTable(tables, npcTask.Result, mobTask.Result, mapTask.Result));
+                var spawns = await LoadStep("이름·스폰 시트 정리", () => new SpawnTable(tables, npcTask.Result, mobTask.Result, mapTask.Result, stringTask.Result));
                 var doors = doorTask.Result;
                 var ids = idsTask.Result;
 

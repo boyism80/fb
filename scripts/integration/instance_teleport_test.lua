@@ -7,8 +7,8 @@ local A_POS           = { 6, 6 }
 local B_POS           = { 8, 6 }
 local ROLE_USER       = 0
 local ROLE_ADMIN      = 2
-local MSG_NO_APPEAR   = "그곳으로는 출두할 수 없습니다."
-local MSG_NO_SUMMON   = "이곳으로는 소환할 수 없습니다."
+local MSG_NO_APPEAR   = text("SCRIPT_SPELL_3_AA9A6067")
+local MSG_NO_SUMMON   = text("SCRIPT_SPELL_4_D005BEB8")
 local MSG_CAST        = "외웠습니다"
 local MESSAGE_WAIT_MS = 10000
 

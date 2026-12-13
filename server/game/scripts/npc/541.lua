@@ -44,10 +44,10 @@ return {
         )
         if code == enum.exchange_result.LACK_COST then
             if not me:has_items("진랑검", 1) or not me:has_items("혈황검", 1) then
-                me:dialog(npc, text('SCRIPT_NPC_541_B735E4A3'),
+                me:dialog(npc, text('SCRIPT_NPC_541_604A0193', id2item(12417):name(), id2item(12418):name()),
                     { prev = false, next = false })
             else
-                me:dialog(npc, text('SCRIPT_NPC_541_EA8DBB8D'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_541_3DDC882B', id2item(12417):name(), id2item(12418):name()), { prev = false, next = false })
             end
             return
         end

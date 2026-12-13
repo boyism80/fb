@@ -46,7 +46,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_448_03690768'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_448_7EC5AB23', text('MAP_NAME_11004')),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -86,8 +86,8 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_448_4D7FC8C3'),
-                { "전사의길로 가겠습니다.", "다른곳을 조금 더 둘러볼래요..." }, { prev = false })
+            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_448_6113D6E8', text('MAP_NAME_32')),
+                { text('SCRIPT_NPC_448_39D0D9CB', text('MAP_NAME_32')), text('SCRIPT_NPC_448_A9543963') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -118,8 +118,8 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_448_814B4375'),
-                { "도적의길로 가겠습니다.", "다른곳을 조금 더 둘러볼래요..." }, { prev = false })
+            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_448_6113D6E8', text('MAP_NAME_34')),
+                { text('SCRIPT_NPC_448_39D0D9CB', text('MAP_NAME_34')), text('SCRIPT_NPC_448_A9543963') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -140,7 +140,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_448_2970B611'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_448_7CFF3A52', id2spell(3043):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -155,7 +155,7 @@ return {
                 return
             end
             local sel, list_btn = me:list(npc, text('SCRIPT_NPC_448_3B6928E7'),
-                { "주술사의길로 가겠습니다.", "다른곳을 조금 더 둘러볼래요..." }, { prev = false })
+                { text('SCRIPT_NPC_448_B9282C03'), text('SCRIPT_NPC_448_A9543963') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -177,7 +177,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_448_4EB9B4DD'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_448_73AB0C3A', id2spell(4009):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -194,8 +194,8 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_448_FD7A5595'),
-                { "도사의길로 가겠습니다.", "다른곳을 조금 더 둘러볼래요..." }, { prev = false })
+            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_448_6113D6E8', text('MAP_NAME_38')),
+                { text('SCRIPT_NPC_448_39D0D9CB', text('MAP_NAME_38')), text('SCRIPT_NPC_448_A9543963') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end

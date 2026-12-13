@@ -2,8 +2,8 @@ local M = {}
 
 local function queues()
     return {
-        { type = MATCH_TYPE.MATCH_1, label = '매치 1' },
-        { type = MATCH_TYPE.MATCH_2, label = '매치 2' },
+        { type = MATCH_TYPE.MATCH_1, label = text('SCRIPT_LIB_MATCHMAKING_1B428709') },
+        { type = MATCH_TYPE.MATCH_2, label = text('SCRIPT_LIB_MATCHMAKING_ACB8F634') },
     }
 end
 
@@ -29,7 +29,7 @@ function M.handle(me, npc)
     end
 
     if mm:queued() then
-        local selected, button = me:pursuit(npc, '현재 등록된 매칭이 있습니다. 취소하시겠습니까?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
+        local selected, button = me:pursuit(npc, text('SCRIPT_LIB_MATCHMAKING_840F48D8'), { text('MESSAGE_YES'), text('MESSAGE_NO') })
         if button == DIALOG_RESULT.QUIT then
             return true
         end
@@ -48,7 +48,7 @@ function M.handle(me, npc)
     end
 
     ::MATCHMAKING_TYPE::
-    local selected, button = me:pursuit(npc, '매치 유형을 선택해 주세요.', labels)
+    local selected, button = me:pursuit(npc, text('SCRIPT_LIB_MATCHMAKING_DE65762E'), labels)
     if selected == nil or button == DIALOG_RESULT.QUIT then
         return true
     end

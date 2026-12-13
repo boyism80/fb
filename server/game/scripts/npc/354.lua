@@ -38,7 +38,7 @@ local KIMCHI = {
         name = "파김치",
         item = "파김치",
         materials = { ["파"] = 1, ["고춧가루"] = 1, ["액젓"] = 1, ["마늘"] = 1, ["소금"] = 1 },
-        material_dialog = "파김치에 필요한 재료는 파 고추가루 액젓 소금 마늘 입니다.",
+        material_dialog = text('SCRIPT_NPC_354_66ADD43F', id2item(60070):name()),
     },
     [5] = {
         name = "열무김치",
@@ -137,7 +137,7 @@ local function run_junghwa(me, npc)
         return true
     end
     if me:mkitem("깨진김장독", 1) == nil then
-        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', text('SCRIPT_NPC_354_4BFC2AB0')), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', id2item(12426):name()), { prev = false, next = false })
     end
     return true
 end
@@ -185,7 +185,7 @@ local function run_pickup(me, npc, q)
         return
     end
     -- Post-pickup tip from yeondailyy screenshot (not in Desktop/김장철 set).
-    me:dialog(npc, text('SCRIPT_NPC_354_42FD8BC9'), { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_354_27022CC8', text('MAP_NAME_10935')), { prev = false, next = false })
 end
 
 -- TODO(2026-음력10월 / 김장절): lore options 1–2 full NPC pages not fully transcribed here.
@@ -306,7 +306,7 @@ return {
             return
         end
 
-        local button = me:dialog(npc, text('SCRIPT_NPC_354_264F9DC5'), { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_354_85FACB52', id2npc(354):name()), { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end

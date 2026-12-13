@@ -31,6 +31,11 @@ inline std::string text_template(std::string_view key, std::string_view loc)
     return base != row.texts.end() ? base->second : std::string{};
 }
 
+inline bool named(std::string_view key, std::string_view value)
+{
+    return text_template(key, "ko") == value || text_template(key, locale()) == value;
+}
+
 template <typename T>
 text_arg to_text_arg(T&& value)
 {

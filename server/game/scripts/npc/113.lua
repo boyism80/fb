@@ -52,7 +52,7 @@ return {
                 return
             end
             local sel, lb = me:list(npc, text('SCRIPT_NPC_113_E3C7BB6E'),
-                { '제게도 옷을 만들어주세요.', '수고하세요.' })
+                { text('SCRIPT_NPC_113_8CDBD785'), text('SCRIPT_NPC_113_D5EEF38C') })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end
@@ -97,7 +97,7 @@ return {
                 goto NPC_113_0002
             end
             ::NPC_113_0004::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_E2DCA68A'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_DA87CF0D', id2item(20132):name()), { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -124,7 +124,7 @@ return {
                 goto NPC_113_0005
             end
             ::NPC_113_0007::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_556160B8'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_B6A1C3C4', text('MAP_NAME_1698')), { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -147,7 +147,7 @@ return {
                 return
             end
             local sel, lb = me:list(npc, text('SCRIPT_NPC_113_E3C7BB6E'),
-                { '제게도 옷을 만들어주세요.', '수고하세요.' })
+                { text('SCRIPT_NPC_113_8CDBD785'), text('SCRIPT_NPC_113_D5EEF38C') })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end
@@ -190,7 +190,7 @@ return {
                 goto NPC_113_0009
             end
             ::NPC_113_0011::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_E2DCA68A'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_DA87CF0D', id2item(20132):name()), { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -217,7 +217,7 @@ return {
                 goto NPC_113_0012
             end
             ::NPC_113_0014::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_556160B8'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_B6A1C3C4', text('MAP_NAME_1698')), { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -236,20 +236,20 @@ return {
             end
             if not me:rmitem(cost, ITEM_DELETE_TYPE.GIVE) then
                 me:dialog(npc,
-                    text('SCRIPT_NPC_113_0B439514'),
+                    text('SCRIPT_NPC_113_0DBDC89B', id2item(20132):name(), text('MAP_NAME_1698')),
                     { prev = false, next = false })
                 return
             end
             q:step(2)
-            me:push_achievement(42, text('SCRIPT_NPC_113_367DA3DA'), 7, 16)
+            me:push_achievement(42, text('SCRIPT_NPC_113_EBA6F944', id2item(20074):name()), 7, 16)
 
             ::NPC_113_0015::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_D7628E5A'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_FBCA3573', id2item(20074):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_113_0016::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_DDEAE339'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_DA8EEB78', id2item(20074):name(), id2item(20074):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -258,7 +258,7 @@ return {
                 goto NPC_113_0015
             end
             ::NPC_113_0017::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_F638C409'), { prev = true, next = false })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_7E4E5D1C', id2item(20074):name()), { prev = true, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -270,18 +270,18 @@ return {
 
         if q:step() == 2 then
             if not me:has_items('자연의인장', 1) then
-                me:dialog(npc, text('SCRIPT_NPC_113_578F9B24'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_113_FB20768E', id2item(20074):name()), { prev = false, next = false })
                 return
             end
             local sel = me:list(npc, text('SCRIPT_NPC_113_B6D3F2BC'), {
-                text('SCRIPT_NPC_113_B066B0C3'),
-                text('SCRIPT_NPC_113_9F955319'),
-                text('SCRIPT_NPC_113_8351A6F9'),
-                text('SCRIPT_NPC_113_4D065C87'),
-                text('SCRIPT_NPC_113_96A38392'),
-                text('SCRIPT_NPC_113_97D80901'),
-                text('SCRIPT_NPC_113_7B202506'),
-                text('SCRIPT_NPC_113_706B9319'),
+                text('SCRIPT_NPC_113_FEFA492B', id2item(755):name()),
+                text('SCRIPT_NPC_113_48F39886', id2item(756):name()),
+                text('SCRIPT_NPC_113_DD907982', id2item(757):name()),
+                text('SCRIPT_NPC_113_6CB59670', id2item(758):name()),
+                text('SCRIPT_NPC_113_0C059C68', id2item(759):name()),
+                text('SCRIPT_NPC_113_0530E39A', id2item(760):name()),
+                text('SCRIPT_NPC_113_251455B8', id2item(761):name()),
+                text('SCRIPT_NPC_113_4EF933CD', id2item(762):name()),
             })
             if sel == nil then
                 return
@@ -295,7 +295,7 @@ return {
                 { ['item'] = { [armor_name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_113_CDBD1102'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_113_6A419106', id2item(20074):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then

@@ -7,7 +7,7 @@ return {
 
         ::ON_ACTIVATED_10203_001::
         button = me:dialog(model,
-            '-궐기한지 31일째\n예감은 적중했다.\n천황은 남은 영지에 밀사를 보내 연합군을 조직, 우리를 사방에서 포위하고 공격해왔다.\n천황의 지독한 폭정에 모두 반발하고 있었으니, 천황의 명을 따르지 않을 것이라고 생각했건만. 분명 많은 부와 더 좋은 지위를 미끼로 유혹했겠지...',
+            text('SCRIPT_ITEM_10203_E2860FF2'),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return

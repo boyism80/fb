@@ -152,7 +152,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local selected = me:list(npc, text('SCRIPT_NPC_117_AE21F9D9'), { text('SCRIPT_NPC_117_13BB3876'), text('SCRIPT_NPC_117_531E57EF') })
+            local selected = me:list(npc, text('SCRIPT_NPC_117_AE21F9D9'), { text('SCRIPT_NPC_117_71BEBC2F', id2item(10230):name()), text('SCRIPT_NPC_117_531E57EF') })
             if selected == nil or selected ~= 1 then
                 return
             end
@@ -172,7 +172,7 @@ return {
                 return
             end
         else
-            me:dialog(npc, text('SCRIPT_NPC_117_41C7575C'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_117_44D9A2E5', id2item(10230):name()), { prev = false, next = false })
         end
     end
 }

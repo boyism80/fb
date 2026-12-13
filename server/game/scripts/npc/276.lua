@@ -6,7 +6,7 @@ return {
         local q = me:quest(quest.QUEST_BEGINNER_PATH)
 
         if q == nil then
-            local btn = me:dialog(npc, text('SCRIPT_NPC_276_A49741AD', me:name()),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_276_46D2A0D5', me:name(), id2npc(276):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -25,7 +25,7 @@ return {
                 return
             end
             local btn = me:dialog(npc,
-                "그리고 외치기라는 방법도\n있는데, 외치기는 [Shift]+[!]를\n 눌러 할 수 있답니다.\n\n레벨이 2가 넘어야 할 수 있으니 나중에 해보세요.",
+                text('SCRIPT_NPC_276_6D8D3573'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -47,7 +47,7 @@ return {
         end
 
         if q:completed() then
-            local btn = me:dialog(npc, text('SCRIPT_NPC_276_687B9AD0'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_276_B492D128', id2npc(277):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -58,7 +58,7 @@ return {
 
         local step = q:step()
         if step >= 3 then
-            local btn = me:dialog(npc, text('SCRIPT_NPC_276_687B9AD0'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_276_B492D128', id2npc(277):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -79,7 +79,7 @@ return {
             q:step(2)
             me:add_exp(100)
             local btn = me:dialog(npc,
-                "제가 드린 도톨을 확인하시려면\n[i]를 눌러 아이템창을 열어보시면 된답니다.\n그리고 [e]키를 누른 뒤 도톨이 있는 알파벳을 쓰면 됩니다.\n\n아마 제가 드린 도톨이 a에 있을거에요.",
+                text('SCRIPT_NPC_276_A93918A0'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -101,7 +101,7 @@ return {
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local btn = me:dialog(npc, text('SCRIPT_NPC_276_687B9AD0'),
+        local btn = me:dialog(npc, text('SCRIPT_NPC_276_B492D128', id2npc(277):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return

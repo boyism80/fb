@@ -37,7 +37,7 @@ protected:
 
 public:
     const fb::model::weapon&          model() const override;
-    const std::string&                name() const override final;
+    std::string                       name() const override final;
     std::string                       inven_name() const override;
     std::string                       trade_name() const override;
     const std::optional<std::string>& custom_name() const;

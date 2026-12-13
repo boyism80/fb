@@ -20,7 +20,7 @@ return {
                     return
                 end
                 if not me:has_items("노란비서", 1) then
-                    me:dialog(npc, text('SCRIPT_NPC_338_09BB0FBC'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_338_181E6719', id2item(4000):name()), { prev = false, next = false })
                     return
                 end
                 if server.warp_to_return_map(me, server.item_cost('scripts/npc/339.lua', "노란비서")) ~= true then
@@ -32,7 +32,7 @@ return {
             return
         end
 
-        local btn = me:dialog(npc, text('SCRIPT_NPC_339_09A2F5B5'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_339_9D2C987F', id2npc(339):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

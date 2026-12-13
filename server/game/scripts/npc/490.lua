@@ -1,22 +1,22 @@
 -- npc: 경품상
 local enum = require('lib.enum')
 local function run_wedding_dress_sale(me, npc)
-    local btn = me:dialog(npc, text('SCRIPT_NPC_490_F819BC08'), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_490_54014353', id2item(638):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_490_36640207'), {
-        text('SCRIPT_NPC_490_090E05A2'),
-        text('SCRIPT_NPC_490_1E25ABC2'),
-        text('SCRIPT_NPC_490_3209A1B8'),
-        text('SCRIPT_NPC_490_9DE10DF7'),
-        text('SCRIPT_NPC_490_8638FD3F')
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_490_6BE4AC36', id2item(638):name()), {
+        text('SCRIPT_NPC_490_2C8E8EDE', id2item(652):name()),
+        text('SCRIPT_NPC_490_2C8E8EDE', id2item(650):name()),
+        text('SCRIPT_NPC_490_204DAC10', id2item(656):name()),
+        text('SCRIPT_NPC_490_2C8E8EDE', id2item(660):name()),
+        text('SCRIPT_NPC_490_2C8E8EDE', id2item(663):name())
     }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT then
         return
     end
     if sel == 1 then
-        btn = me:dialog(npc, text('SCRIPT_NPC_490_A5F42523'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_490_BD2AFC25', id2item(652):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -34,7 +34,7 @@ local function run_wedding_dress_sale(me, npc)
                 me:dialog(npc, text('SCRIPT_NPC_490_10D494CC'), { prev = false, next = false })
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_490_6D17EE17'), { prev = false, next = false })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_490_E6055426', id2item(652):name()), { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -44,7 +44,7 @@ local function run_wedding_dress_sale(me, npc)
         return
     end
     if sel == 2 then
-        btn = me:dialog(npc, text('SCRIPT_NPC_490_62F009AE'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_490_8BDF6E17', id2item(650):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -62,7 +62,7 @@ local function run_wedding_dress_sale(me, npc)
                 me:dialog(npc, text('SCRIPT_NPC_490_10D494CC'), { prev = false, next = false })
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_490_F408CFC7'), { prev = false, next = false })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_490_E6055426', id2item(650):name()), { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -72,7 +72,7 @@ local function run_wedding_dress_sale(me, npc)
         return
     end
     if sel == 3 then
-        btn = me:dialog(npc, text('SCRIPT_NPC_490_565D603D'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_490_BF33C53E', id2item(656):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -90,7 +90,7 @@ local function run_wedding_dress_sale(me, npc)
                 me:dialog(npc, text('SCRIPT_NPC_490_10D494CC'), { prev = false, next = false })
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_490_00145698'), { prev = false, next = false })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_490_E6055426', id2item(656):name()), { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -100,7 +100,7 @@ local function run_wedding_dress_sale(me, npc)
         return
     end
     if sel == 4 then
-        btn = me:dialog(npc, text('SCRIPT_NPC_490_46FBC833'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_490_003B832D', id2item(650):name(), id2item(656):name(), id2item(660):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -113,14 +113,14 @@ local function run_wedding_dress_sale(me, npc)
                 { ['item'] = { ["웨딩드레스22"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_490_87ECE61E'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_490_820FC78F', id2item(638):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_490_100C7519'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_490_CC85348D', id2item(660):name()), { prev = false, next = false })
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_490_4C8BEDD2'), { prev = false, next = false })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_490_E6055426', id2item(660):name()), { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -130,7 +130,7 @@ local function run_wedding_dress_sale(me, npc)
         return
     end
     if sel == 5 then
-        btn = me:dialog(npc, text('SCRIPT_NPC_490_BC761C52'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_490_C874A198', id2item(656):name(), id2item(660):name(), id2item(663):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -143,14 +143,14 @@ local function run_wedding_dress_sale(me, npc)
                 { ['item'] = { ["웨딩드레스25"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_490_87ECE61E'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_490_820FC78F', id2item(638):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_490_52BD9692'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_490_CC85348D', id2item(663):name()), { prev = false, next = false })
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_490_955FD5B5'), { prev = false, next = false })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_490_E6055426', id2item(663):name()), { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -163,7 +163,7 @@ end
 
 local function run_garimbin_wing_exchange(me, npc)
     ::NPC_490_0001::
-    local btn = me:dialog(npc, text('SCRIPT_NPC_490_06765B60'), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_490_AC28834C', id2item(663):name(), id2item(10540):name(), id2item(2915):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -180,17 +180,17 @@ local function run_garimbin_wing_exchange(me, npc)
         )
         if code == enum.exchange_result.LACK_COST then
             if not me:has_items("웨딩드레스25", 1) then
-                me:dialog(npc, text('SCRIPT_NPC_490_87ECE61E'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_490_820FC78F', id2item(638):name()), { prev = false, next = false })
             else
-                me:dialog(npc, text('SCRIPT_NPC_490_846372A1'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_490_E669485A', id2item(10540):name()), { prev = false, next = false })
             end
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_490_74D2EF21'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_490_B75D700B', id2item(2915):name()), { prev = false, next = false })
             return
         end
-        local btn = me:dialog(npc, text('SCRIPT_NPC_490_E7E4332E'), { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_490_E6055426', id2item(2915):name()), { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -201,7 +201,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local sel, btn = me:pursuit(npc, "안녕하세요. 어떻게 오셨나요?", {
+        local sel, btn = me:pursuit(npc, text('SCRIPT_NPC_490_4F604C01'), {
             text('SCRIPT_NPC_490_78B38040'),
             text('SCRIPT_NPC_490_F0ADD801'),
         })

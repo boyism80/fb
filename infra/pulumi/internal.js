@@ -10,6 +10,7 @@ module.exports = {
         const appLabels = { app: "internal" }
         const autoMigration = !!(conf.database && conf.database.autoMigration)
         const config = {
+            "Locale": conf.locale ?? "ko",
             "Database": {
                 "AutoMigration": autoMigration
             },

@@ -8,29 +8,29 @@ local OFF_MAP     = "가상계"
 local HOME_MAP    = "낙랑의방"
 local HOME_Y      = 6
 
-local OPT_MARRY   = "결혼을 하려고 왔습니다"
-local OPT_DIVORCE = "이혼을 하려고 왔습니다"
+local OPT_MARRY   = text("SCRIPT_NPC_222_3A43D4C0")
+local OPT_DIVORCE = text("SCRIPT_NPC_222_A5E191C4")
 local CONFIRM_YES = 1
 local CONFIRM_NO  = 2
 
 local MIN_LEVEL = 21
 
-local MSG_ALREADY_MARRIED    = "이미 결혼을 하셨습니다."
+local MSG_ALREADY_MARRIED    = text("MESSAGE_MARRIAGE_ALREADY")
 local MSG_REMARRY_COOLDOWN   = "재혼 대기 시간이 지나지 않았습니다"
 local MSG_LEVEL_SELF         = "레벨 21 이상만 결혼할 수 있습니다."
 local MSG_NOT_NEAR           = "님은 근처에 없습니다."
-local MSG_MARRY_SELF         = "자신과는 결혼할 수 없습니다."
-local MSG_SAME_GENDER        = "같은 성별끼리는 결혼할 수 없습니다."
-local MSG_TARGET_MARRIED     = "이미 결혼한 상대와는 결혼을 할 수 없습니다."
-local MSG_TARGET_REMARRY     = "상대방은 아직 재혼할 수 없습니다."
+local MSG_MARRY_SELF         = text("MESSAGE_MARRIAGE_SELF")
+local MSG_SAME_GENDER        = text("MESSAGE_MARRIAGE_SAME_GENDER")
+local MSG_TARGET_MARRIED     = text("MESSAGE_MARRIAGE_ALREADY_PARTNER")
+local MSG_TARGET_REMARRY     = text("MESSAGE_MARRIAGE_PARTNER_WAIT")
 local MSG_LEVEL_TARGET       = "결혼할 상대의 레벨이 21 이상이어야 합니다."
 local MSG_MARRY_OK           = "님과 결혼했습니다."
 local MSG_REJECTED           = "님이 거절하셨습니다."
-local MSG_DIVORCE_ONLY       = "결혼을 한 사람만이 이혼을 할 수 있습니다."
-local MSG_DIVORCE_OK         = "이혼이 완료되었습니다. 7일 후 재혼이 가능합니다."
-local MSG_DIVORCE_AWAY       = "배우자와 같은 곳에 있어야 이혼할 수 있습니다."
-local MSG_CALLER_NOT_MARRIED = "결혼하지 않아 사용할 수 없습니다."
-local MSG_SPOUSE_PREFIX      = "배우자: "
+local MSG_DIVORCE_ONLY       = text("MESSAGE_DIVORCE_NOT_MARRIED")
+local MSG_DIVORCE_OK         = text("SCRIPT_NPC_222_62729E37")
+local MSG_DIVORCE_AWAY       = text("MESSAGE_DIVORCE_SAME_PLACE")
+local MSG_CALLER_NOT_MARRIED = text("SCRIPT_ITEM_10529_7F635436")
+local MSG_SPOUSE_PREFIX      = text("MESSAGE_SPOUSE_PREFIX")
 local MSG_ASKING             = "에게 의사를 묻고 있습니다."
 
 local TIME_FORWARD_7D = "7.00:00:00"

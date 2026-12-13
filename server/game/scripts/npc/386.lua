@@ -2,7 +2,7 @@
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, text('SCRIPT_NPC_386_D32CB7F8'), { prev = false, next = true })
+        local button = me:dialog(npc, text('SCRIPT_NPC_386_F63D8DD1', id2npc(383):name()), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end

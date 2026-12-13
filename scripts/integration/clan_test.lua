@@ -39,7 +39,7 @@ local CONFIRM_NO  = 2
 local ROLE_PICK_DEPUTY = 3
 
 local MSG_CREATE_OK       = "축하하오"
-local MSG_CREATE_DUP      = "클랜명이 이미 존재함"
+local MSG_CREATE_DUP      = text("MESSAGE_CLAN_NAME_ALREADY_EXISTS")
 local MSG_CREATE_INVALID  = "사용할 수 없는 문파 이름입니다"
 local MSG_TITLE_INVALID   = "사용할 수 없는 문파 칭호입니다"
 local MSG_TITLE_OK        = "칭호를 새로 내걸었소"
@@ -49,7 +49,7 @@ local MSG_TITLE_SAME      = "문파 칭호가 변경되지 않았습니다"
 local MSG_DESTROY_OK      = "문파 해체 수속이 처리되었소"
 local MSG_DESTROY_MEMBERS = "문파에 다른 멤버가 존재합니다"
 local MSG_NOT_NEAR        = "이 자리에 보이지 않아"
-local MSG_REJECTED        = "가 거절했습니다"
+local MSG_REJECTED        = "거절했습니다"
 local MSG_ACCEPTED        = "가입 수속이 처리되었소"
 local MSG_JOINED          = "문파에 가입되었습니다"
 local MSG_ALREADY         = "이미 문파에 가입되어 있습니다"
@@ -59,7 +59,7 @@ local MSG_KICK_OK         = "축출 수속이 처리되었소"
 local MSG_ROLE_OK         = "직책 임명 수속이 처리되었소"
 local MSG_NO_PRIV         = "문파 권한이 부족합니다"
 local MSG_WAITING         = "잠시만 기다려보시오"
-local MSG_NONE            = "없음"
+local MSG_NONE            = text("MESSAGE_EQUIP_NONE")
 
 local MSG_ALLY_OK    = "동맹이 성공적으로 체결되었습니다"
 local MSG_UNALLY_OK  = "동맹파기가 완료되었습니다"

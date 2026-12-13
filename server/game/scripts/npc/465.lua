@@ -5,7 +5,7 @@ local function do_sub2_receive_letter(me, npc)
     if not me:has_items("원숭이편지", 1) then
         return false
     end
-    local b = me:dialog(npc, text('SCRIPT_NPC_465_B51B3305'), { prev = false, next = true })
+    local b = me:dialog(npc, text('SCRIPT_NPC_465_BBAB9994', id2npc(464):name()), { prev = false, next = true })
     if b == DIALOG_RESULT.QUIT then
         return false
     end
@@ -13,7 +13,7 @@ local function do_sub2_receive_letter(me, npc)
     if b == DIALOG_RESULT.PREV or b == DIALOG_RESULT.QUIT then
         return false
     end
-    b = me:dialog(npc, text('SCRIPT_NPC_465_B365C6A8'), { prev = true, next = true })
+    b = me:dialog(npc, text('SCRIPT_NPC_465_2C9F1F29', id2npc(464):name()), { prev = true, next = true })
     if b == DIALOG_RESULT.PREV or b == DIALOG_RESULT.QUIT then
         return false
     end
@@ -78,7 +78,7 @@ local function do_sub3_turnin(me, npc)
         me:dialog(npc, text('SCRIPT_NPC_463_11DE086F'), { prev = false, next = false })
         return true
     elseif code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_465_5925FB6C'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_465_51EBE817', id2item(10029):name()), { prev = false, next = false })
         return true
     end
     local q3 = me:quest(quest.QUEST_SKULL_NECKLACE_3)
@@ -123,13 +123,13 @@ return {
             local s = main_q:step()
             if s == 2 then
                 ::NPC_465_0001::
-                local b = me:dialog(npc, text('SCRIPT_NPC_465_420FAB92'),
+                local b = me:dialog(npc, text('SCRIPT_NPC_465_0536F421', id2npc(474):name()),
                     { prev = false, next = true })
                 if b == DIALOG_RESULT.QUIT then
                     return
                 end
                 ::NPC_465_0002::
-                b = me:dialog(npc, text('SCRIPT_NPC_465_A2A52055'), { prev = true, next = true })
+                b = me:dialog(npc, text('SCRIPT_NPC_465_6F1D9381', id2item(12092):name()), { prev = true, next = true })
                 if b == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -140,12 +140,12 @@ return {
                 return
             end
             if s == 3 then
-                me:dialog(npc, text('SCRIPT_NPC_465_110AA869'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_465_5C6D926F', id2npc(474):name()), { prev = false, next = false })
                 return
             end
             if s == 28 then
                 if not me:has_items("마른갈대", 1) then
-                    me:dialog(npc, text('SCRIPT_NPC_463_1A6F33DF'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_463_85631015', id2item(14005):name()), { prev = false, next = false })
                     return
                 end
                 local b = me:dialog(npc, text('SCRIPT_NPC_463_ABAC38D9'), { prev = false, next = true })

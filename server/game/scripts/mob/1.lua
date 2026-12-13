@@ -13,7 +13,7 @@ local function run_nakrang_hunt(me, mobs)
     if q == nil then
         return
     end
-    if mobs[1]:model():name() ~= q:param() then
+    if not mobs[1]:model():named(q:param()) then
         return
     end
     q:inc_progress(#mobs)

@@ -20,7 +20,7 @@ return {
                 return
             end
             if me:mkitem(VOUCHER_NAME, 1) == nil then
-                me:dialog(npc, text('SCRIPT_NPC_62_F948C749'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_62_27BC3EB6', id2item(10244):name()), { prev = false, next = false })
                 return
             end
             q = me:start_quest(quest.QUEST_WATER_BOTTLE)
@@ -47,7 +47,7 @@ return {
         )
         if code == enum.exchange_result.LACK_COST then
             if not me:has_items(VOUCHER_NAME, 1) then
-                me:dialog(npc, text('SCRIPT_NPC_62_72AF52D3'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_62_EB42A914', id2item(10244):name()), { prev = false, next = false })
             else
                 me:dialog(npc, text('SCRIPT_NPC_62_EA47C35C'), { prev = false, next = false })
             end

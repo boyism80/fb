@@ -14,7 +14,7 @@ return {
                 return
             end
 
-            button = me:dialog(npc, text('SCRIPT_NPC_370_2BC71C58'),
+            button = me:dialog(npc, text('SCRIPT_NPC_370_DCD033F2', text('MAP_NAME_976')),
                 { prev = false, next = false })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -33,7 +33,7 @@ return {
         end
 
         ::NPC_370_0002::
-        button = me:dialog(npc, text('SCRIPT_NPC_370_C1BC57A3'),
+        button = me:dialog(npc, text('SCRIPT_NPC_370_42345D26', text('MAP_NAME_976')),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -43,7 +43,7 @@ return {
         end
 
         ::NPC_370_0003::
-        button = me:dialog(npc, text('SCRIPT_NPC_370_A14505B9'), { prev = true, next = false })
+        button = me:dialog(npc, text('SCRIPT_NPC_370_B5577563', id2item(20139):name(), id2item(10250):name(), id2item(20107):name()), { prev = true, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -102,9 +102,9 @@ return {
         if not me:rmitem(required, ITEM_DELETE_TYPE.GIVE) then
             return false
         end
-        broadcast(text('SCRIPT_NPC_370_D7AF2301', me:name()), MESSAGE_TYPE.WORLD,
+        broadcast(text('SCRIPT_NPC_370_5A211CCF', me:name(), text('MAP_NAME_976')), MESSAGE_TYPE.WORLD,
             BROADCAST_TYPE.WORLD)
-        me:push_achievement(44, text('SCRIPT_NPC_370_76943C19'), 6, 25)
+        me:push_achievement(44, text('SCRIPT_NPC_370_5B5FA93D', text('MAP_NAME_976')), 6, 25)
         return true
     end,
 }

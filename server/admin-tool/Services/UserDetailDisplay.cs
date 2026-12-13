@@ -1,5 +1,6 @@
 using Fb.Model;
 using Fb.Model.EnumValue;
+using Http.Extension;
 using Http.Model;
 using System.Reflection;
 using System.Runtime.Serialization;
@@ -87,7 +88,7 @@ namespace AdminTool.Services
             {
                 if (Table.Map.TryGetValue(mapId, out var map) && !string.IsNullOrWhiteSpace(map?.Name))
                 {
-                    return map.Name;
+                    return map.Name.ToText("ko");
                 }
             }
             catch
@@ -104,7 +105,7 @@ namespace AdminTool.Services
             {
                 if (Table.Spell.TryGetValue((uint)modelId, out var spell) && !string.IsNullOrWhiteSpace(spell?.Name))
                 {
-                    return spell.Name;
+                    return spell.Name.ToText("ko");
                 }
             }
             catch
@@ -120,7 +121,7 @@ namespace AdminTool.Services
             try
             {
                 var item = Table.Item[modelId];
-                return item?.Name ?? $"#{modelId}";
+                return item?.Name.ToText("ko") ?? $"#{modelId}";
             }
             catch
             {
@@ -134,7 +135,7 @@ namespace AdminTool.Services
             {
                 if (Table.Mob.TryGetValue(mobId, out var mob) && !string.IsNullOrWhiteSpace(mob?.Name))
                 {
-                    return mob.Name;
+                    return mob.Name.ToText("ko");
                 }
             }
             catch

@@ -125,7 +125,7 @@ public:
     void                                                    oid(uint32_t value);
     virtual const fb::model::object&                        model() const = 0;
     bool                                                    is(OBJECT_TYPE type) const;
-    virtual const std::string&                              name() const;
+    virtual std::string                                     name() const;
     virtual uint16_t                                        look() const;
     virtual uint8_t                                         color() const;
     virtual OBJECT_TYPE                                     what() const;

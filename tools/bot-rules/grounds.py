@@ -4,7 +4,7 @@ import re
 import struct
 from pathlib import Path
 
-from lua import lua_value
+from lua import lua_value, model
 
 ROOT = Path(__file__).resolve().parents[2]
 JSON = ROOT / 'server' / 'game' / 'json'
@@ -119,8 +119,8 @@ def passages(result):
 
 
 def bundles():
-    mobs = json.loads((JSON / 'mob.json').read_text(encoding='utf-8'))
-    maps = json.loads((JSON / 'map.json').read_text(encoding='utf-8'))
+    mobs = model(JSON / 'mob.json')
+    maps = model(JSON / 'map.json')
     spawns = json.loads((JSON / 'mob_spawn.json').read_text(encoding='utf-8'))
     series = {}
     for key, rows in spawns.items():
@@ -151,7 +151,7 @@ def bundles():
                 used.add(row['mob'])
     used = sorted(used)
     table_drops = json.loads((JSON / 'drop.json').read_text(encoding='utf-8'))
-    items = {item['id']: item for item in json.loads((JSON / 'item.json').read_text(encoding='utf-8')).values()}
+    items = {item['id']: item for item in model(JSON / 'item.json').values()}
     rezens = {}
     for rows in spawns.values():
         for row in rows:

@@ -27,14 +27,14 @@ return {
         if q == nil then
             ::NPC_138_0001::
             local btn = me:dialog(npc,
-                '안녕하세요~ 도삭산 800층까지 오시다니.. 수고 많으셨겠습니다.\n\n800층 까지도 물론 힘들게 오셨겠지만, 801층 부터는 완전히 다른 세계가 펼쳐진답니다.',
+                text('SCRIPT_NPC_138_0C3C14C8', text('MAP_NAME_976')),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_138_0010::
             btn = me:dialog(npc,
-                '가보시면 아시리라 생각합니다만, 원래부터 도삭산에 살고 있던 \'산신\'이라는 인간도 동물도 아닌 생물이 살고 있지요.\n\n신선수행을 하던 인간이 산신이 되었다는 얘기가 있는데, 사실인지는 알 수 없지요..',
+                text('SCRIPT_NPC_138_7B3CFB5F', text('MAP_NAME_976')),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -53,7 +53,7 @@ return {
             end
             ::NPC_138_0012::
             btn = me:dialog(npc,
-                '도삭산 801층 이후에는 책장들이 있는 곳이 있는데, 그중 어딘가 한군데에서 제가 보물지도를 본적이 있습니다. 아마 산신들의 귀중품을 숨겨놓은 곳을 표시해둔 것 같은데, 그때 도망치느라 가져오질 못했습니다.',
+                text('SCRIPT_NPC_138_50516D67', text('MAP_NAME_976')),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -102,7 +102,7 @@ return {
                 me:dialog(npc, text('SCRIPT_NPC_138_00CEBAAB'), { prev = false, next = false })
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_138_B6E65F99'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_138_177902E4', id2item(20157):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -133,13 +133,13 @@ return {
                 return
             end
             q:step(3)
-            me:push_achievement(ACHIEVEMENT_MOUNTAIN_GOD, text('SCRIPT_NPC_138_9F57282D'), 7, 25)
+            me:push_achievement(ACHIEVEMENT_MOUNTAIN_GOD, text('SCRIPT_NPC_138_66CB594D', id2item(10135):name(), id2npc(138):name()), 7, 25)
             return
         end
 
         if step == 3 then
             if not me:has_items(ITEM_NEEDLE, 1) then
-                me:dialog(npc, text('SCRIPT_NPC_138_BEA6B26A'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_138_F5A599C2', id2item(10135):name()), { prev = false, next = false })
                 return
             end
             ::NPC_138_0030::
@@ -165,14 +165,14 @@ return {
                 goto NPC_138_0031
             end
             local sel, list_btn = me:list(npc, text('SCRIPT_NPC_138_0BE5E5D3'), {
-                text('SCRIPT_NPC_138_946C997A'),
-                text('SCRIPT_NPC_138_532A01FA'),
-                text('SCRIPT_NPC_138_1088A1FF'),
-                text('SCRIPT_NPC_138_D05FF52E'),
-                text('SCRIPT_NPC_138_BC095BD2'),
-                text('SCRIPT_NPC_138_2C628DB4'),
-                text('SCRIPT_NPC_138_D62160F0'),
-                '산신의비령을 만들어주십시오' }, { prev = false })
+                text('SCRIPT_NPC_138_97A18AB6', id2item(741):name()),
+                text('SCRIPT_NPC_138_97A18AB6', id2item(737):name()),
+                text('SCRIPT_NPC_138_74B993E1', id2item(743):name()),
+                text('SCRIPT_NPC_138_74B993E1', id2item(739):name()),
+                text('SCRIPT_NPC_138_74B993E1', id2item(742):name()),
+                text('SCRIPT_NPC_138_74B993E1', id2item(738):name()),
+                text('SCRIPT_NPC_138_74B993E1', id2item(744):name()),
+                text('SCRIPT_NPC_138_74B993E1', id2item(740):name()) }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -200,7 +200,7 @@ return {
                 { ['item'] = { [item_name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_138_BEA6B26A'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_138_F5A599C2', id2item(10135):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then

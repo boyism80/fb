@@ -12,7 +12,7 @@ return {
         if q == nil then
             ::NPC_539_0000::
             local button = me:dialog(npc,
-                "요즘 성내에는 이상한 소문이 돌고 있습니다. 황실의 기보인 진황보검이 사라졌다는 소문이죠. 황실전체가 진황보검을 되찾기위해 발칵 뒤집혔다는군요.",
+                text('SCRIPT_NPC_539_D0373136'),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -48,9 +48,9 @@ return {
                 return
             end
             q:step(1)
-            me:push_achievement(511, text('SCRIPT_NPC_539_71E14033'), 7, 20)
+            me:push_achievement(511, text('SCRIPT_NPC_539_CC0A51F1', id2npc(541):name()), 7, 20)
 
-            me:dialog(npc, text('SCRIPT_NPC_539_15A95DA5'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_539_FE654F4D', id2npc(541):name()), { prev = false, next = false })
             return
         end
 
@@ -62,20 +62,20 @@ return {
         local step = q:step()
 
         if step >= 1 and step <= 3 then
-            me:dialog(npc, text('SCRIPT_NPC_539_15A95DA5'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_539_FE654F4D', id2npc(541):name()), { prev = false, next = false })
             return
         end
 
         if step == 4 then
             ::NPC_539_0004::
-            local button = me:dialog(npc, text('SCRIPT_NPC_539_6FF5FA0C'),
+            local button = me:dialog(npc, text('SCRIPT_NPC_539_DF56ADC8', id2item(12417):name(), id2item(12418):name()),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
 
             ::NPC_539_0005::
-            button = me:dialog(npc, text('SCRIPT_NPC_539_DA80A675'),
+            button = me:dialog(npc, text('SCRIPT_NPC_539_D6B3B8AF', id2item(12418):name(), text('MAP_NAME_862')),
                 { prev = true, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -85,7 +85,7 @@ return {
             end
 
             ::NPC_539_0006::
-            button = me:dialog(npc, text('SCRIPT_NPC_539_968CFEF8'), { prev = false, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_539_3F3CA892', id2item(12417):name()), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -98,7 +98,7 @@ return {
         end
 
         if step == 5 then
-            me:dialog(npc, text('SCRIPT_NPC_539_968CFEF8'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_539_3F3CA892', id2item(12417):name()), { prev = false, next = false })
             return
         end
 

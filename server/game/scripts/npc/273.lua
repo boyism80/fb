@@ -8,7 +8,7 @@ return {
         if q == nil then
             ::NPC_273_0001::
             local sel, btn = me:list(npc, text('SCRIPT_NPC_273_9EE3283D'),
-                { "무슨 잃어버린 물건이라도 있습니까?", "난 가던 길이나 가야지..." }, { prev = false })
+                { text('SCRIPT_NPC_273_2F663D5C'), text('SCRIPT_NPC_273_00E62162') }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -27,7 +27,7 @@ return {
             end
 
             ::NPC_273_0011::
-            button = me:dialog(npc, text('SCRIPT_NPC_273_111D023A'),
+            button = me:dialog(npc, text('SCRIPT_NPC_273_8CCE8140', id2item(20209):name()),
                 { prev = true, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -38,7 +38,7 @@ return {
 
             ::NPC_273_0012::
             sel, btn = me:list(npc, text('SCRIPT_NPC_273_856EFCE0'),
-                { "저도 찾는 것을 돕겠습니다.", "그러게 평소에 조심하셨어야죠. 전 이만..." }, { prev = false })
+                { text('SCRIPT_NPC_273_062A37DB'), text('SCRIPT_NPC_273_E6231313') }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -84,7 +84,7 @@ return {
         end
 
         if q:completed() then
-            me:dialog(npc, text('SCRIPT_NPC_273_69076F9A', me:name()),
+            me:dialog(npc, text('SCRIPT_NPC_273_17671FFC', me:name(), id2item(20209):name()),
                 { prev = false, next = false })
             return
         end
@@ -92,18 +92,18 @@ return {
         local step = q:step()
         if step == 4 then
             if not me:has_items("파마의피리", 1) then
-                me:dialog(npc, text('SCRIPT_NPC_273_BE6D4316'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_273_3327B823', id2item(20209):name(), id2item(2143):name()), { prev = false, next = false })
                 return
             end
 
             ::NPC_273_0030::
-            local button = me:dialog(npc, text('SCRIPT_NPC_273_7E6B5E4C'), { prev = false, next = true })
+            local button = me:dialog(npc, text('SCRIPT_NPC_273_B25B8E79', id2item(20209):name()), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
 
             ::NPC_273_0031::
-            button = me:dialog(npc, text('SCRIPT_NPC_273_D34188BC'), { prev = false, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_273_19162417', id2item(2143):name()), { prev = false, next = true })
             if button == DIALOG_RESULT.PREV then
                 goto NPC_273_0030
             end
@@ -115,7 +115,7 @@ return {
                 { ['item'] = { ["마반경"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_273_067AE695'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_273_8852CFC2', id2item(20209):name()), { prev = false, next = false })
                 return
             elseif code == enum.exchange_result.LACK_CAPACITY then
                 me:dialog(npc, text('SCRIPT_NPC_235_E44C598C'), { prev = false, next = false })
@@ -125,10 +125,10 @@ return {
             q:complete()
             me:push_achievement(48, text('SCRIPT_NPC_273_B336E2E1'), 7, 1)
 
-            me:dialog(npc, text('SCRIPT_NPC_273_03AB17B1'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_273_E27F3310', id2item(20209):name()), { prev = false, next = false })
             return
         end
 
-        me:dialog(npc, text('SCRIPT_NPC_273_43F083AA'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_273_974D9E2D', id2item(20209):name()), { prev = false, next = false })
     end
 }

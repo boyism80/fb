@@ -26,7 +26,7 @@ return {
             return
         end
         if me:mkitem('순제의증표', 1) == nil then
-            me:dialog(mob, text('SCRIPT_MOB_1163_F7A93307'), { prev = false, next = false })
+            me:dialog(mob, text('SCRIPT_MOB_1163_5E49A0C5', id2item(20138):name()), { prev = false, next = false })
         end
     end
 

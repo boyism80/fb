@@ -34,14 +34,14 @@ local function run_seollal(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_356_22BC9C12'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_356_453F2116', id2item(14238):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
 
         if not me:has_items("잡초풀", 100) then
-            me:dialog(npc, text('SCRIPT_NPC_356_F1813895'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_356_405B9AC7', id2item(14238):name()), { prev = false, next = false })
             return
         end
 
@@ -49,7 +49,7 @@ local function run_seollal(me, npc)
             { ['item'] = { ["떡국"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_356_F1813895'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_356_405B9AC7', id2item(14238):name()), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
@@ -63,7 +63,7 @@ local function run_seollal(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        me:dialog(npc, text('SCRIPT_NPC_356_CD9C81CB'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_356_D19677CF', text('MAP_NAME_10954')), { prev = false, next = false })
     end
 end
 
@@ -82,7 +82,7 @@ local function run_junghwa(me, npc)
     if button == DIALOG_RESULT.QUIT then
         return
     end
-    button = me:dialog(npc, text('SCRIPT_NPC_356_F35DA4B5'), { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_356_8835AD11', text('MAP_NAME_10932')), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -97,7 +97,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, text('SCRIPT_NPC_356_4AD6424D'), { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_356_85FACB52', id2npc(356):name()), { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end

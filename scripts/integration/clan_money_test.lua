@@ -14,9 +14,9 @@ local OP_WITHDRAW   = 6
 local OP_DESTROY    = 7
 local CONFIRM_YES   = 1
 
-local OPT_VAULT    = "문파자금"
-local OPT_DEPOSIT  = "문파자금 입금"
-local OPT_WITHDRAW = "문파자금 출금"
+local OPT_VAULT    = text("SCRIPT_LIB_CASTLE_NPC_E88556F5")
+local OPT_DEPOSIT  = text("SCRIPT_LIB_CASTLE_NPC_93612AA1")
+local OPT_WITHDRAW = text("SCRIPT_LIB_CLAN_NPC_AF44693F")
 
 local MSG_CREATE_OK     = "축하하오"
 local MSG_DESTROY_OK    = "문파 해체 수속이 처리되었소"

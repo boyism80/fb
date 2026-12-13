@@ -21,14 +21,14 @@ return {
         end
 
         ::NPC_369_0000::
-        local button = me:dialog(npc, text('SCRIPT_NPC_369_4064D6CC'),
+        local button = me:dialog(npc, text('SCRIPT_NPC_369_FCD4A307', id2item(20134):name(), text('MAP_NAME_976'), id2item(20134):name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
         ::NPC_369_0001::
-        button = me:dialog(npc, text('SCRIPT_NPC_369_9631527C'), { prev = true, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_369_96CB4C7C', id2item(20134):name()), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -36,7 +36,7 @@ return {
             goto NPC_369_0000
         end
 
-        button = me:dialog(npc, text('SCRIPT_NPC_369_CE97EAEC'), { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_369_9755DCFC', text('MAP_NAME_976')), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end

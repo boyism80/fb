@@ -11,6 +11,7 @@ using namespace fb::game;
 IMPLEMENT_LUA_EXTENSION(fb::model::object, "fb.model.object")
 {"id",                  builtin::model::object::builtin_id},
 {"name",                builtin::model::object::builtin_name},
+{"named",               builtin::model::object::builtin_named},
 {"look",                builtin::model::object::builtin_look},
 {"color",               builtin::model::object::builtin_color},
 {"appearance",          builtin::model::object::builtin_appearance},
@@ -41,7 +42,21 @@ int builtin::model::object::builtin_name(lua_State* L)
     if (object == nullptr)
         return 0;
 
-    lua->pushstring(object->name);
+    lua->pushstring(fb::model::text(object->name));
+    return 1;
+}
+
+int builtin::model::object::builtin_named(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto object = lua->touserdata<fb::model::object>(1);
+    if (object == nullptr)
+        return 0;
+
+    lua->pushboolean(fb::model::named(object->name, lua->tostring(2)));
     return 1;
 }
 

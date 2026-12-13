@@ -10,7 +10,7 @@ return {
             return
         end
         if q:completed() then
-            me:dialog(npc, text('SCRIPT_NPC_447_D41C12ED'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_447_A95B4E41', text('MAP_NAME_11004')), { prev = false, next = false })
             return
         end
         local step = q:step()
@@ -32,7 +32,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, me:name() .. "님의 체력을 절반으로 깎을테니, 제가 드린 아이템 [웅담]을 사용하여 보세요.",
+            btn = me:dialog(npc, text('SCRIPT_NPC_447_D8A35E63', me:name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -76,7 +76,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_447_D94BE92B'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_447_1E0546C4', id2item(2200):name(), id2item(2201):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -90,7 +90,7 @@ return {
                 return
             end
             q:step(9)
-            me:dialog(npc, text('SCRIPT_NPC_447_106C963E'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_447_2DF67ED9', id2item(2200):name(), id2item(2201):name()), { prev = false, next = false })
             return
         end
 
@@ -100,7 +100,7 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local btn = me:dialog(npc, text('SCRIPT_NPC_447_1F0571BF'),
+                local btn = me:dialog(npc, text('SCRIPT_NPC_447_1448C258', text('MAP_NAME_11004')),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
@@ -117,11 +117,11 @@ return {
                 return
             end
             if not me:has_items("동동주", 1) or not me:has_items("막걸리", 1) then
-                local btn = me:dialog(npc, text('SCRIPT_NPC_447_14CDE572'), { prev = false, next = true })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_447_7D8B72DD', id2item(2200):name(), id2item(2201):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local btn = me:dialog(npc, text('SCRIPT_NPC_447_F7531633'), { prev = false, next = true })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_447_7B35FCC7', id2item(3014):name(), id2item(2200):name(), id2item(2201):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -129,11 +129,11 @@ return {
                     { ['item'] = { ["동동주"] = 1, ["막걸리"] = 1 } }
                 )
                 if code == enum.exchange_result.OK then
-                    me:dialog(npc, text('SCRIPT_NPC_447_FA657F8B'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_447_DB1D06C7', id2item(2200):name(), id2item(2201):name()), { prev = false, next = false })
                 elseif code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_447_54F665FF'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_447_DBF75794', id2item(3014):name()), { prev = false, next = false })
                 elseif code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, text('SCRIPT_NPC_447_71351913'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_447_24BB1400', id2item(2200):name(), id2item(2201):name()), { prev = false, next = false })
                 end
                 return
             end
@@ -141,11 +141,11 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_447_DB5A6563'), { prev = false, next = true })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_447_90B13B46', id2item(2200):name(), id2item(2201):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_447_AE3E8BE1'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_447_4D623112', id2item(2200):name(), id2item(2201):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return

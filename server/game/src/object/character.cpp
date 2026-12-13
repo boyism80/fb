@@ -609,7 +609,7 @@ void character::action(ACTION action, DURATION duration, uint8_t sound)
     }
 }
 
-const std::string& character::name() const
+std::string character::name() const
 {
     return this->_name;
 }

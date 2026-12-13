@@ -129,7 +129,7 @@ return {
     end,
 
     on_heart_deney = function(me)
-        if block_if_siege(me, '[공성전] 머리로 갈 수 없습니다.') then
+        if block_if_siege(me, text('SCRIPT_WARP_CASTLE_95BA95FF')) then
             return
         end
         warp_by_table(me, HEART_DENEY)
@@ -140,7 +140,7 @@ return {
     end,
 
     on_sewer_in = function(me)
-        if block_if_siege(me, '[공성전] 지하수로로 갈 수 없습니다.') then
+        if block_if_siege(me, text('SCRIPT_WARP_CASTLE_7E75C3DE')) then
             return
         end
 
@@ -158,7 +158,7 @@ return {
             if map_now == nil or map_now:model():id() ~= map_before or x_now ~= x_before or y_now ~= y_before then
                 return
             end
-            if block_if_siege(me, '[공성전] 지하수로로 갈 수 없습니다.') then
+            if block_if_siege(me, text('SCRIPT_WARP_CASTLE_7E75C3DE')) then
                 return
             end
             local _, still_ally = owner_or_ally(me)
@@ -201,12 +201,12 @@ return {
     end,
 
     on_palgwae = function(me)
-        if block_if_siege(me, '[공성전] 팔괘방으로 갈 수 없습니다.') then
+        if block_if_siege(me, text('SCRIPT_WARP_CASTLE_835F7944')) then
             return
         end
 
         local map = me:map()
-        local rule = PALGWAE[map and map:model():name()]
+        local rule = PALGWAE[map and map:model():id()]
         local dest = rule and id2map(rule.map) or nil
         if dest == nil then
             return
@@ -221,7 +221,7 @@ return {
     end,
 
     on_forge = function(me)
-        if block_if_siege(me, '[공성전] 대장간으로 갈 수 없습니다.') then
+        if block_if_siege(me, text('SCRIPT_WARP_CASTLE_EFD61022')) then
             return
         end
         warp_by_table(me, FORGE)

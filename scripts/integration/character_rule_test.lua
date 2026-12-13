@@ -3,7 +3,7 @@ local protocol     = require("integration.protocol")
 local script_step  = require("integration.lib.script_step")
 local quest_dialog = require("integration.lib.quest_dialog")
 
-local MSG_MULTIPLIER_RANGE = "배율은 0~100 사이의 숫자여야 합니다."
+local MSG_MULTIPLIER_RANGE = text("SCRIPT_LIB_COMMAND_B6FC389A")
 
 local REVIVE_NPC         = "좌성황"
 local MENU_YES           = 1

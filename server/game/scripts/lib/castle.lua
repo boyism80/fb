@@ -347,7 +347,7 @@ function M.enter_castle(me, npc_obj, totem_name_kr, divine_beast)
             end
 
             local selected = me:pursuit(npc_obj,
-                text('SCRIPT_LIB_CASTLE_7316D917', castle_name, owner_name), { '입장합니다.', '아니오.' })
+                text('SCRIPT_LIB_CASTLE_7316D917', castle_name, owner_name), { text('SCRIPT_LIB_CASTLE_B9B3D0D7'), text('SCRIPT_LIB_CASTLE_11102D9C') })
             if selected ~= 1 then
                 return true
             end
@@ -379,7 +379,7 @@ local function remove_all_by_name(ch, item_name)
     local removed = false
 
     for parts, item in pairs(ch:equipments()) do
-        if item:model():name() == item_name then
+        if item:model():named(item_name) then
             local taken = ch:equipment_off(parts, false)
             if taken ~= nil then
                 taken:destroy()
@@ -395,7 +395,7 @@ local function remove_all_by_name(ch, item_name)
     end
 
     for _, item in pairs(ch:stored_item()) do
-        if item:model():name() == item_name then
+        if item:model():named(item_name) then
             local taken = ch:retrieve_item(item, item:count(), false)
             if taken ~= nil then
                 taken:destroy()
@@ -412,7 +412,7 @@ function M.has_item_named(ch, item_name)
         return true
     end
     for _, item in pairs(ch:equipments()) do
-        if item:model():name() == item_name then
+        if item:model():named(item_name) then
             return true
         end
     end

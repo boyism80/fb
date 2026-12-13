@@ -9,7 +9,7 @@ return {
         if q == nil then
             ::NPC_143_0001::
             local btn = me:dialog(npc,
-                '제가 강에서 배를 타다가 반지를 빠뜨리고 말았어요. 그 반지는 옆나라의 제 정혼자인 왕자가 준 반지라 잃어버리면 그 나라와의 관계까지 위험해질수 있어요.',
+                text('SCRIPT_NPC_143_D6E8C089'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -37,7 +37,7 @@ return {
                 me:dialog(npc, text('SCRIPT_LIB_QUEST_C6060FF7'), { prev = false, next = false })
                 return
             end
-            me:push_achievement(3, text('SCRIPT_NPC_143_97F9AA18'), 7, 1)
+            me:push_achievement(3, text('SCRIPT_NPC_143_546601ED', id2npc(143):name()), 7, 1)
             return
         end
 
@@ -62,7 +62,7 @@ return {
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_143_C438AAFC'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_143_5E49A0C5', id2item(10233):name()), { prev = false, next = false })
             return
         end
         q:complete()

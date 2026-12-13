@@ -12,7 +12,8 @@ return {
         end
 
         ::NPC_53_0002::
-        local selected, button = me:list(npc, text('SCRIPT_NPC_53_191DC358'), { text('SCRIPT_NPC_53_6880859C'), text('SCRIPT_NPC_53_06F299EE') }, { prev = true })
+        local selected, button = me:list(npc, text('SCRIPT_NPC_53_CB3ED0A2', id2item(20241):name()), { text('SCRIPT_NPC_53_6880859C'), text('SCRIPT_NPC_53_06F299EE') },
+            { prev = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -21,7 +22,7 @@ return {
         end
 
         if selected == 1 then
-            local selected2, button2 = me:list(npc, text('SCRIPT_NPC_53_3F5CAFDC'), { text('SCRIPT_NPC_53_B4FC3FA5'), text('SCRIPT_NPC_53_BB1027EF') },
+            local selected2, button2 = me:list(npc, text('SCRIPT_NPC_53_2070D1A4', id2item(20241):name()), { text('SCRIPT_NPC_53_B4FC3FA5'), text('SCRIPT_NPC_53_BB1027EF') },
                 { prev = false })
             if button2 == DIALOG_RESULT.QUIT then
                 return
@@ -54,7 +55,7 @@ return {
                 end
 
                 ::NPC_53_0004::
-                button = me:dialog(npc, text('SCRIPT_NPC_53_4A283A98'), { prev = true, next = true })
+                button = me:dialog(npc, text('SCRIPT_NPC_53_3D0598D1', id2item(4000):name()), { prev = true, next = true })
                 if button == DIALOG_RESULT.QUIT then
                     return
                 end

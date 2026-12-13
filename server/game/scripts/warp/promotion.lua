@@ -2,11 +2,11 @@ local door = require('lib.promotion_door')
 
 return {
     on_east_taegeuk = function(me)
-        door.key_door(me, '동문열쇠', '동문열쇠가 필요합니다.', 1772, 13, 13)
+        door.key_door(me, '동문열쇠', text('SCRIPT_WARP_PROMOTION_4476B58C', id2item(20246):name()), 1772, 13, 13)
     end,
 
     on_west_taegeuk = function(me)
-        door.key_door(me, '서문열쇠', '서문열쇠가 필요합니다.', 1773, 13, 13)
+        door.key_door(me, '서문열쇠', text('SCRIPT_WARP_PROMOTION_4476B58C', id2item(20247):name()), 1773, 13, 13)
     end,
 
     on_soho = function(me)
@@ -34,7 +34,7 @@ return {
     end,
 
     on_confirm = function(me, leader_name)
-        local selected, button = me:list(me, text('SCRIPT_WARP_PROMOTION_03C16A06', leader_name), { '네.', '아니오.' })
+        local selected, button = me:list(me, text('SCRIPT_WARP_PROMOTION_03C16A06', leader_name), { text('SCRIPT_WARP_PROMOTION_30EEF53D'), text('SCRIPT_WARP_PROMOTION_11102D9C') })
         if button == DIALOG_RESULT.QUIT or selected ~= 1 then
             return false
         end

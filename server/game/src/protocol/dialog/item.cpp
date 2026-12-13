@@ -55,8 +55,8 @@ void dialog_item<V>::serialize(fb::stream_writer<big_endian>& writer) const
         writer.write<uint16_t>(item.look);
         writer.write<uint8_t>(item.color);
         writer.write<uint32_t>(value);
-        writer.write<std::string>(item.name);
-        writer.write<std::string>(item.desc);
+        writer.write<std::string>(fb::model::text(item.name));
+        writer.write<std::string>(item.desc.has_value() ? fb::model::text(*item.desc) : std::string{});
     }
 }
 
@@ -81,8 +81,8 @@ void dialog_item<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>&
         writer.write<uint16_t>(item.look);
         writer.write<uint8_t>(item.color);
         writer.write<uint32_t>(value);
-        writer.write<std::string>(item.name);
-        writer.write<std::string>(item.desc);
+        writer.write<std::string>(fb::model::text(item.name));
+        writer.write<std::string>(item.desc.has_value() ? fb::model::text(*item.desc) : std::string{});
     }
 }
 

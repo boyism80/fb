@@ -38,7 +38,7 @@ void fb::game::npc::soliloquy()
     auto  soliloquy_table = table::soliloquy;
     auto& soliloquy       = soliloquy_table[model.id];
     auto  i               = random<uint16_t>(0, soliloquy.size() - 1);
-    this->chat(soliloquy[i].message);
+    this->chat(soliloquy[i].message.has_value() ? fb::model::text(*soliloquy[i].message) : std::string{});
     this->_soliloquy_time = random<uint16_t>(60, 120);
 }
 

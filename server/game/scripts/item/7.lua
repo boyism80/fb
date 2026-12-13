@@ -15,7 +15,7 @@ return {
         if q == nil or q:completed() then
             ::ON_ACTIVATED_7_0000::
             btn = me:dialog(model,
-                '<임무>\n 레벨 5 만들기\n\n<내용>\n 잠시 퀴즈로 머리를 식혔으니, 다시 레벨업의\n세계로!! 레벨 5를 만들어보세요!!\n\n<보상>\n초심자의방패',
+                text('SCRIPT_ITEM_7_C70DE7E4', id2item(14):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -44,7 +44,7 @@ return {
         end
 
         if me:level() >= GOAL_LEVEL then
-            btn = me:dialog(model, text('SCRIPT_ITEM_7_89EA4017'), { prev = false, next = true })
+            btn = me:dialog(model, text('SCRIPT_ITEM_7_F9337504', id2item(14):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -59,7 +59,7 @@ return {
                 return
             end
             q:complete()
-            me:dialog(model, text('SCRIPT_ITEM_7_F3FB104C'), { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_7_8A33C2DD', id2item(14):name(), id2item(8):name()), { prev = false, next = true })
         else
             me:dialog(model, text('SCRIPT_ITEM_7_31DCEFF2'),
                 { prev = false, next = true })

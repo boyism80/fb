@@ -24,7 +24,7 @@ bool fb::model::___promotion::name2class(std::string_view name, fb::model::enum_
     {
         for (const auto& [k2, v2] : v1)
         {
-            if (v2.name == name)
+            if (v2.name.has_value() && fb::model::named(*v2.name, name))
             {
                 cls       = k1;
                 promotion = v2.step;
@@ -44,6 +44,6 @@ bool fb::model::___promotion::class2name(fb::model::enum_value::CLASS cls, uint8
     if ((*this)[cls].contains(promotion) == false)
         return false;
 
-    name = (*this)[cls][promotion].name;
+    name = (*this)[cls][promotion].name.has_value() ? fb::model::text(*(*this)[cls][promotion].name) : std::string{};
     return true;
 }

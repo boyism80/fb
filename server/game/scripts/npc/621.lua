@@ -62,12 +62,12 @@ end
 
 local function run_craft_menu(me, ch)
     local craft_sel, craft_btn = me:list(ch, text('SCRIPT_NPC_621_7C6484EE'), {
-        text('SCRIPT_NPC_621_5D93959C'),
-        text('SCRIPT_NPC_621_565170FE'),
+        id2item(2926):name(),
+        id2item(2927):name(),
         text('SCRIPT_NPC_621_625C1AA0'),
         text('SCRIPT_NPC_621_9FCE9193'),
-        text('SCRIPT_NPC_621_BB899A39'),
-        text('SCRIPT_NPC_621_2BAFE9F3'),
+        id2item(195):name(),
+        id2item(194):name(),
     }, { prev = false })
     if craft_btn == DIALOG_RESULT.QUIT then
         return DIALOG_RESULT.NEXT
@@ -80,13 +80,13 @@ local function run_craft_menu(me, ch)
     elseif craft_sel == 3 then
         local sex_name = (me:gender() == GENDER.MALE) and '남자' or '여자'
         local product = sex_name .. '표범가죽옷'
-        local req_detail = text('SCRIPT_NPC_621_2E77FB72', product, product)
+        local req_detail = text('SCRIPT_NPC_621_9E1812D5', product, product, id2item(3042):name(), id2item(20231):name(), id2item(10166):name())
         return craft_with_rate_intro(me, ch, product, { ['담비가죽'] = 100, ['흑담비가죽'] = 100, ['표범의가죽'] = 100 }, 2500000, 30,
             req_detail)
     elseif craft_sel == 4 then
         local sex_name = (me:gender() == GENDER.MALE) and '남자' or '여자'
         local product = sex_name .. '곰가죽옷'
-        local req_detail = text('SCRIPT_NPC_621_0BCCDE9E', product, product)
+        local req_detail = text('SCRIPT_NPC_621_8FF895E9', product, product, id2item(3042):name(), id2item(20231):name(), id2item(10130):name())
         return craft_with_rate_intro(me, ch, product, { ['담비가죽'] = 100, ['흑담비가죽'] = 30, ['백두곰가죽'] = 100 }, 1000000, 30,
             req_detail)
     elseif craft_sel == 5 then
@@ -106,7 +106,7 @@ return {
                 { '물건팔기', function(me, ch)
                     return npc.show_sell_menu(me, ch)
                 end },
-                { '제작 의뢰', function(me, ch)
+                { text('SCRIPT_NPC_621_9230CB02'), function(me, ch)
                     return run_craft_menu(me, ch)
                 end },
             },

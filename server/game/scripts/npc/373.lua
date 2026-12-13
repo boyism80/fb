@@ -8,10 +8,10 @@ local OPTIONS = {
 
 return {
     on_click = function(me, npc)
-        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_373_38730E46'), {
-            text('SCRIPT_NPC_373_C7B04E54'),
-            text('SCRIPT_NPC_373_0DAFB786'),
-            text('SCRIPT_NPC_373_59148958'),
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_373_BF0E5FE9', text('MAP_NAME_12187')), {
+            text('SCRIPT_NPC_373_66DC5402', id2item(2200):name()),
+            text('SCRIPT_NPC_373_8C919F85', id2item(2203):name()),
+            text('SCRIPT_NPC_373_449B6C52', id2item(2204):name()),
         }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 3 then
             return
@@ -34,6 +34,6 @@ return {
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        me:dialog(npc, text('SCRIPT_NPC_154_C2EBD8C9'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_154_A80EC2E8', text('MAP_NAME_12187')), { prev = false, next = false })
     end
 }

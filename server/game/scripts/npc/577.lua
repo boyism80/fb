@@ -9,7 +9,7 @@ local NORMAL_EXCHANGE_REWARDS = {
 }
 
 local function run_normal_exchange(me, npc)
-    local sel, btn = me:list(npc, text('SCRIPT_NPC_577_B0A4A4FA'), {
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_577_3F8506E7', id2item(9118):name()), {
         text('SCRIPT_NPC_577_1134C201'),
         text('SCRIPT_NPC_577_9D781E51')
     }, { prev = false })
@@ -25,7 +25,7 @@ local function run_normal_exchange(me, npc)
         { ['item'] = { [entry[1]] = entry[2] } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_577_D802BC09'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_577_C6196788', id2item(9118):name(), id2item(9118):name()), { prev = false, next = false })
         return
     elseif code == enum.exchange_result.LACK_CAPACITY then
         me:dialog(npc, text('SCRIPT_NPC_577_168D121F'), { prev = false, next = false })
@@ -58,7 +58,7 @@ local SPECIAL_EXCHANGE_REWARDS = {
 }
 
 local function run_special_exchange(me, npc)
-    local sel, btn = me:list(npc, text('SCRIPT_NPC_577_EEBE776D'), {
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_577_3F8506E7', id2item(9119):name()), {
         text('SCRIPT_NPC_577_1134C201'),
         text('SCRIPT_NPC_577_9D781E51')
     }, { prev = false })
@@ -74,7 +74,7 @@ local function run_special_exchange(me, npc)
         { ['item'] = { [entry[1]] = entry[2] } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_577_3DB0D4AD'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_577_C6196788', id2item(9119):name(), id2item(9119):name()), { prev = false, next = false })
         return
     elseif code == enum.exchange_result.LACK_CAPACITY then
         me:dialog(npc, text('SCRIPT_NPC_577_168D121F'), { prev = false, next = false })

@@ -5,7 +5,7 @@ return {
     on_click = function(me, npc)
         local q = me:quest(quest.QUEST_BEGINNER_PATH)
         if q == nil then
-            me:dialog(npc, text('SCRIPT_NPC_277_EDAD7578'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_277_D83B7C00', id2npc(276):name()), { prev = false, next = false })
             return
         end
 
@@ -21,13 +21,13 @@ return {
         end
 
         if step < 3 then
-            me:dialog(npc, text('SCRIPT_NPC_277_EDAD7578'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_277_D83B7C00', id2npc(276):name()), { prev = false, next = false })
             return
         end
 
         if step == 3 then
             ::NPC_277_0001::
-            local button = me:dialog(npc, text('SCRIPT_NPC_277_69BE02D9', me:name()),
+            local button = me:dialog(npc, text('SCRIPT_NPC_277_B4A689E7', me:name(), id2npc(277):name()),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -54,7 +54,7 @@ return {
             end
 
             ::NPC_277_0012::
-            button = me:dialog(npc, text('SCRIPT_NPC_277_359B7735'), { prev = false, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_277_8F5653B8', id2mob(1):name()), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -71,16 +71,16 @@ return {
             return
         end
 
-        local sel, btn = me:list(npc, text('SCRIPT_NPC_277_5E64EB60'), { text('SCRIPT_NPC_277_477BEE77'), text('SCRIPT_NPC_277_A297F30D') }, { prev = false })
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_277_D322E8E4', id2mob(1):name()), { text('SCRIPT_NPC_277_477BEE77'), text('SCRIPT_NPC_277_A297F30D') }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         if sel == nil or sel == 2 then
-            me:dialog(npc, text('SCRIPT_NPC_277_58D75B59'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_277_D98C459B', id2mob(1):name()), { prev = false, next = false })
             return
         end
 
-        local btn = me:dialog(npc, text('SCRIPT_NPC_277_FE6B83BB'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_277_CFE2A97B', id2mob(1):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

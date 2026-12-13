@@ -3,7 +3,6 @@ using fb.protocol.marketplace;
 using Fb.Model;
 using Http.Extension;
 using Http.Service;
-using Marketplace.Extension;
 using Marketplace.Model;
 using StackExchange.Redis;
 
@@ -195,7 +194,8 @@ namespace Marketplace.Services
                 $"marketplace:expire:{listing.Id}",
                 "MESSAGE_MARKETPLACE_LISTING_EXPIRED_TITLE".ToText(_locale),
                 "MESSAGE_MARKETPLACE_LISTING_EXPIRED_MESSAGE".ToText(_locale),
-                "MESSAGE_MARKETPLACE_LISTING_EXPIRED_MESSAGE_WITH_FEE".ToText(_locale));
+                "MESSAGE_MARKETPLACE_LISTING_EXPIRED_MESSAGE_WITH_FEE".ToText(_locale),
+                _locale);
             await dbContext.MarketplaceParcel.CreateAsync(parcel, transaction);
         }
     }

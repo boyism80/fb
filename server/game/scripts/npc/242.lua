@@ -4,7 +4,7 @@ local npc = require('lib.npc')
 return {
     on_click = function(me, npc_obj)
         npc.shop(me, npc_obj, {
-            greeting = '안녕하세요. 어떻게 오셨나요?',
+            greeting = text('SCRIPT_NPC_242_4F604C01'),
             menu = {
                 { npc.label_buy(), function(me, ch)
                     return npc.show_sell_menu(me, ch)

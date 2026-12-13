@@ -2,7 +2,7 @@
 
 return {
     on_mob_attack = function(me, you)
-        me:chat(text('SCRIPT_MOB_1129_C52BE901'), CHAT_TYPE.NORMAL, true)
+        me:chat(text('SCRIPT_MOB_1129_31AC132C', id2mob(1129):name()), CHAT_TYPE.NORMAL, true)
         return false
     end,
 

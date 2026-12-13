@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 
-from lua import lua_value
+from lua import lua_value, model
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / 'server' / 'game' / 'scripts'
@@ -155,7 +155,7 @@ def formulas(text):
 
 
 def weapon_names():
-    table = json.loads(ITEM_JSON.read_text(encoding='utf-8'))
+    table = model(ITEM_JSON)
     return {int(item['id']): item['name'] for item in table.values() if isinstance(item, dict) and 'id' in item}
 
 
@@ -347,7 +347,7 @@ def teachers():
 
 
 def spells(names):
-    table = json.loads(SPELL_JSON.read_text(encoding='utf-8'))
+    table = model(SPELL_JSON)
     weapons = weapon_names()
     result = {}
     for spell in table.values():

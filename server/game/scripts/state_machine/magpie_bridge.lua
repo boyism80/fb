@@ -32,11 +32,11 @@ local EVENT_MOB_IDS = {
 }
 
 local BAEK_LINES = {
-    '기. 제.',
-    '올 한해도 수해해 주신 조상님이시어',
-    '이제 여기 한잔의 술과 각종 음식으로',
-    '조상님의 덕을 되새기오니',
-    '부디 기꺼운 마음으로 흠향하시옵소서.',
+    text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_E0523A4B'),
+    text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_04477E38'),
+    text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_3A1AE7D5'),
+    text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_FCFC4936'),
+    text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_CC3AF84C'),
 }
 
 local MEET_LINES = {
@@ -465,12 +465,12 @@ local function run_ceremony(sm, map)
             else
                 clear_bridge_characters(map)
                 try_walk(sm, map, gyeonu, DIRECTION.LEFT, {
-                    fail = '아아...',
-                    walk = { '직녀...', '어디에 있소...', '보고싶소...' },
+                    fail = text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_2DC0AF63'),
+                    walk = { text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_87106E32'), text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_FED4983D'), text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_ED6FD3CE') },
                 }, 'gyeonu_failed', 'gyeonu_talk')
                 try_walk(sm, map, jiknyeo, DIRECTION.RIGHT, {
-                    fail = '아아...',
-                    walk = { '견우님..', '어디에 계신가요...', '보고싶어요...' },
+                    fail = text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_2DC0AF63'),
+                    walk = { text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_6E2AD0BA'), text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_D6662893'), text('SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_64BE3267') },
                 }, 'jiknyeo_failed', 'jiknyeo_talk')
             end
         end

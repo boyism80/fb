@@ -4,23 +4,23 @@ local enum = require('lib.enum')
 
 return {
     on_click = function(me, npc)
-        local d = me:dialog(npc, text('SCRIPT_NPC_307_60546BE3'), { prev = false, next = true })
+        local d = me:dialog(npc, text('SCRIPT_NPC_307_86D8B4F8', id2item(36):name()), { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, text('SCRIPT_NPC_307_9BBE0100'), { prev = false, next = true })
+        d = me:dialog(npc, text('SCRIPT_NPC_307_B67913C2', id2item(20174):name()), { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, text('SCRIPT_NPC_307_127516D8'), { prev = false, next = true })
+        d = me:dialog(npc, text('SCRIPT_NPC_307_35AF35A9', id2item(8013):name()), { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
 
-        local sel, btn = me:list(npc, text('SCRIPT_NPC_307_DC7E6D90'), {
-            text('SCRIPT_NPC_307_49F22BEF'),
-            text('SCRIPT_NPC_307_F159D9DB'),
-            text('SCRIPT_NPC_307_040B069B'),
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_307_3B01689F', id2item(20174):name()), {
+            text('SCRIPT_NPC_307_2D8FD87D', id2item(20174):name()),
+            text('SCRIPT_NPC_307_2D8FD87D', id2item(8013):name()),
+            text('SCRIPT_NPC_307_F20DBE57', id2item(20174):name()),
             text('SCRIPT_NPC_307_057C6A7E'),
         }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
@@ -39,10 +39,10 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_307_6A77258D'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_307_B75D700B', id2item(36):name()), { prev = false, next = false })
                 return
             end
-            me:dialog(npc, text('SCRIPT_NPC_307_0C7BA7F0'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_307_5E42132D', id2item(20174):name(), id2item(36):name()), { prev = false, next = false })
             return
         end
 
@@ -55,10 +55,10 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_307_DCFEBF40'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_307_B75D700B', id2item(501):name()), { prev = false, next = false })
                 return
             end
-            me:dialog(npc, text('SCRIPT_NPC_307_7EDD2238'),
+            me:dialog(npc, text('SCRIPT_NPC_307_5E42132D', id2item(8013):name(), id2item(36):name()),
                 { prev = false, next = false })
             return
         end
@@ -76,7 +76,8 @@ return {
                 if b1 == DIALOG_RESULT.QUIT then
                     return
                 end
-                local l2, b2 = me:list(npc, text('SCRIPT_NPC_307_1D0E4853'), { text('SCRIPT_NPC_307_458D6078'), text('SCRIPT_NPC_307_ADAAF0D8'), text('SCRIPT_NPC_307_6D15782A') },
+                local l2, b2 = me:list(npc, text('SCRIPT_NPC_307_1D0E4853'),
+                    { text('SCRIPT_NPC_307_3E1DA7F8', id2npc(159):name()), text('SCRIPT_NPC_307_ADAAF0D8'), text('SCRIPT_NPC_307_6D15782A') },
                     { prev = false })
                 if b2 == DIALOG_RESULT.QUIT then
                     return
@@ -86,7 +87,7 @@ return {
                     return
                 end
                 if me:mkitem("용궁의보물", 1) == nil then
-                    me:dialog(npc, text('SCRIPT_NPC_307_844B43B2'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_307_B75D700B', id2item(14224):name()), { prev = false, next = false })
                     return
                 end
                 if q == nil then
@@ -105,7 +106,7 @@ return {
             if pn >= 3 then
                 if q:step() == 2 and not me:has_items("용궁의보물", 1) then
                     if me:mkitem("용궁의보물", 1) == nil then
-                        me:dialog(npc, text('SCRIPT_NPC_307_844B43B2'), { prev = false, next = false })
+                        me:dialog(npc, text('SCRIPT_NPC_307_B75D700B', id2item(14224):name()), { prev = false, next = false })
                         return
                     end
                     me:dialog(npc, text('SCRIPT_NPC_307_C56B38F5'), { prev = false, next = false })

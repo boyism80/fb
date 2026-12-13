@@ -116,7 +116,7 @@ return {
         end
 
         if q:completed() then
-            me:dialog(npc, me:name() .. " 아닌가? 자네덕에 모든게 해결되어서 좋다고. 하하하!", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_379_633AABF1', me:name()), { prev = false, next = false })
             return
         end
 

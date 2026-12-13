@@ -78,7 +78,7 @@ void listener_impl::on_option_changed(character& me, OPTION option, bool enabled
         break;
 
     case OPTION::PK_PROTECT:
-        sstream << "PK보호      ";
+        sstream << _TEXT(MESSAGE_OPTION_PK_PROTECT);
         break;
 
     case OPTION::VISIBLE_HELMET:

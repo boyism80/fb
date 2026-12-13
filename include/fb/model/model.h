@@ -6334,7 +6334,7 @@ DECLARE_PROMOTION_FIELDS
 public:
     const fb::model::enum_value::CLASS parent;
     const uint8_t step;
-    const std::string name;
+    const std::optional<std::string> name;
 #endif
 
 #ifdef DECLARE_PROMOTION_CUSTOM_CONSTRUCTOR
@@ -6347,7 +6347,7 @@ DECLARE_PROMOTION_CONSTRUCTOR
 #endif
         parent(fb::model::build<fb::model::enum_value::CLASS>(json["parent"])),
         step(fb::model::build<uint8_t>(json["step"])),
-        name(fb::model::build<std::string>(json["name"]))
+        name(fb::model::build<std::optional<std::string>>(json["name"]))
 #ifdef DECLARE_PROMOTION_INITIALIZER
 DECLARE_PROMOTION_INITIALIZER
 #endif
@@ -6583,7 +6583,7 @@ DECLARE_SOLILOQUY_FIELDS
 #else
 public:
     const uint32_t parent;
-    const std::string message;
+    const std::optional<std::string> message;
 #endif
 
 #ifdef DECLARE_SOLILOQUY_CUSTOM_CONSTRUCTOR
@@ -6595,7 +6595,7 @@ public:
 DECLARE_SOLILOQUY_CONSTRUCTOR
 #endif
         parent(fb::model::build<uint32_t>(json["parent"])),
-        message(fb::model::build<std::string>(json["message"]))
+        message(fb::model::build<std::optional<std::string>>(json["message"]))
 #ifdef DECLARE_SOLILOQUY_INITIALIZER
 DECLARE_SOLILOQUY_INITIALIZER
 #endif
@@ -6651,7 +6651,7 @@ public:
     const uint32_t id;
     const std::string name;
     const fb::model::enum_value::SPELL_TYPE type;
-    const std::string message;
+    const std::optional<std::string> message;
     const fb::model::enum_value::ROLE role;
     const bool echo;
 #endif
@@ -6667,7 +6667,7 @@ DECLARE_SPELL_CONSTRUCTOR
         id(fb::model::build<uint32_t>(json["id"])),
         name(fb::model::build<std::string>(json["name"])),
         type(fb::model::build<fb::model::enum_value::SPELL_TYPE>(json["type"])),
-        message(fb::model::build<std::string>(json["message"])),
+        message(fb::model::build<std::optional<std::string>>(json["message"])),
         role(fb::model::build<fb::model::enum_value::ROLE>(json["role"])),
         echo(fb::model::build<bool>(json["echo"]))
 #ifdef DECLARE_SPELL_INITIALIZER
@@ -6692,7 +6692,7 @@ DECLARE_STRING_FIELDS
 public:
     const std::string key;
     const std::string ko;
-    const std::string en;
+    const std::optional<std::string> en;
 #endif
 
 #ifdef DECLARE_STRING_CUSTOM_CONSTRUCTOR
@@ -6705,7 +6705,7 @@ DECLARE_STRING_CONSTRUCTOR
 #endif
         key(fb::model::build<std::string>(json["key"])),
         ko(fb::model::build<std::string>(json["ko"])),
-        en(fb::model::build<std::string>(json["en"]))
+        en(fb::model::build<std::optional<std::string>>(json["en"]))
 #ifdef DECLARE_STRING_INITIALIZER
 DECLARE_STRING_INITIALIZER
 #endif
@@ -6798,7 +6798,7 @@ DECLARE_WORLD_FIELDS
 public:
     const uint16_t parent;
     const uint16_t id;
-    const std::string name;
+    const std::optional<std::string> name;
     const uint32_t group;
     const point<uint16_t> offset;
     const point<uint16_t> offset_new;
@@ -6817,7 +6817,7 @@ DECLARE_WORLD_CONSTRUCTOR
 #endif
         parent(fb::model::build<uint16_t>(json["parent"])),
         id(fb::model::build<uint16_t>(json["id"])),
-        name(fb::model::build<std::string>(json["name"])),
+        name(fb::model::build<std::optional<std::string>>(json["name"])),
         group(fb::model::build<uint32_t>(json["group"])),
         offset(fb::model::build<point<uint16_t>>(json["offset"])),
         offset_new(fb::model::build<point<uint16_t>>(json["offset_new"])),
@@ -6879,7 +6879,7 @@ public:
     const std::optional<uint64_t> storage_fee;
     const bool trade;
     const fb::model::enum_value::ITEM_TYPE type;
-    const std::string desc;
+    const std::optional<std::string> desc;
     const fb::model::enum_value::DEATH_PENALTY death_penalty;
     const uint16_t capacity;
     const std::vector<fb::model::dsl> condition;
@@ -6895,7 +6895,7 @@ public:
         storage_fee(fb::model::build<std::optional<uint64_t>>(json["storage_fee"])),
         trade(fb::model::build<bool>(json["trade"])),
         type(fb::model::build<fb::model::enum_value::ITEM_TYPE>(json["type"])),
-        desc(fb::model::build<std::string>(json["desc"])),
+        desc(fb::model::build<std::optional<std::string>>(json["desc"])),
         death_penalty(fb::model::build<fb::model::enum_value::DEATH_PENALTY>(json["death_penalty"])),
         capacity(fb::model::build<uint16_t>(json["capacity"])),
         condition(fb::model::build<std::vector<fb::model::dsl>>(json["condition"])),

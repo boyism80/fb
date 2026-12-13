@@ -25,7 +25,7 @@ namespace MapEditor.Table
 
         public List<NameEntry> Entries { get; } = new List<NameEntry>();
 
-        public static NameTable Read(XSSFWorkbook workbook, IEnumerable<string> sheets, bool appearance = false)
+        public static NameTable Read(XSSFWorkbook workbook, IEnumerable<string> sheets, IReadOnlyDictionary<string, string> texts, bool appearance = false)
         {
             var table = new NameTable();
             foreach (var name in sheets)
@@ -36,6 +36,9 @@ namespace MapEditor.Table
                     continue;
                 }
 
+                var nameColumn = XlsxFile.Column(sheet, "name");
+                var lookColumn = XlsxFile.Column(sheet, "look");
+                var colorColumn = XlsxFile.Column(sheet, "color");
                 for (int r = XlsxFile.FirstDataRow; r <= sheet.LastRowNum; r++)
                 {
                     var row = sheet.GetRow(r);
@@ -48,10 +51,11 @@ namespace MapEditor.Table
                     var color = 0;
                     if (appearance)
                     {
-                        int.TryParse(XlsxFile.Text(row, 2), out look);
-                        int.TryParse(XlsxFile.Text(row, 3), out color);
+                        int.TryParse(XlsxFile.Text(row, lookColumn), out look);
+                        int.TryParse(XlsxFile.Text(row, colorColumn), out color);
                     }
-                    var entry = new NameEntry { Id = id, Name = XlsxFile.Text(row, 1), Look = look, Color = color };
+                    var key = XlsxFile.Text(row, nameColumn);
+                    var entry = new NameEntry { Id = id, Name = texts.TryGetValue(key, out var text) ? text : key, Look = look, Color = color };
                     table._entries[id] = entry;
                     table.Entries.Add(entry);
                 }

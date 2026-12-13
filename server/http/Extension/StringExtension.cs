@@ -1,6 +1,6 @@
 ﻿using Fb.Model;
 
-namespace Marketplace.Extension;
+namespace Http.Extension;
 
 public static class StringExtension
 {

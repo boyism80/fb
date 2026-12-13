@@ -32,7 +32,7 @@ local function run_junghwa(me, npc)
 end
 
 local function run_dongji(me, npc)
-    local menu1 = me:has_items("팥죽", 1) and "팥죽을 드리러 왔어요." or "팥을 받으러 왔어요."
+    local menu1 = me:has_items("팥죽", 1) and text('SCRIPT_NPC_361_A8219FD5') or text('SCRIPT_NPC_361_CAF1E80B')
     local sel, list_btn = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_4F604C01'), {
         menu1,
         text('SCRIPT_NPC_361_AF429BAF'),
@@ -83,7 +83,7 @@ local function run_dongji(me, npc)
     end
 
     if has_cinnamon then
-        local btn = me:dialog(npc, text('SCRIPT_NPC_361_FB2F2504'),
+        local btn = me:dialog(npc, text('SCRIPT_NPC_361_FD03B403', id2mob(1344):name(), id2mob(1345):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -107,7 +107,7 @@ local function run_dongji(me, npc)
     end
 
     if has_key then
-        me:dialog(npc, text('SCRIPT_NPC_361_26CA55D0'),
+        me:dialog(npc, text('SCRIPT_NPC_361_147ECC08', text('MAP_NAME_10953'), id2item(12461):name()),
             { prev = false, next = false })
         return
     end
@@ -130,16 +130,16 @@ local function run_dongji(me, npc)
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_361_C2499F06'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_361_C83F7648', text('MAP_NAME_10953')),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     if me:mkitem("동지창고열쇠", 1) == nil then
-        me:dialog(npc, text('SCRIPT_NPC_361_3FE8D03B'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_361_B58696A7', id2item(12461):name()), { prev = false, next = false })
         return
     end
-    me:message(text('SCRIPT_NPC_361_79DF074B'), MESSAGE_TYPE.STATE)
+    me:message(text('SCRIPT_NPC_361_9FB0030C', id2item(12461):name()), MESSAGE_TYPE.STATE)
 end
 
 local function run_chilseok(me, npc)
@@ -161,17 +161,17 @@ local function run_chilseok(me, npc)
             return
         end
         btn = me:dialog(npc,
-            text('SCRIPT_NPC_361_378B61DD'),
+            text('SCRIPT_NPC_361_B7DD0C5E', id2mob(1351):name(), text('MAP_NAME_10957'), id2mob(60007):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_361_DC4AB497'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_361_CEAA4824', id2mob(1351):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        me:dialog(npc, text('SCRIPT_NPC_361_70C10D80'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_361_977F29FE', text('MAP_NAME_10954')), { prev = false, next = false })
         return
     end
 
@@ -181,7 +181,7 @@ local function run_chilseok(me, npc)
             return
         end
         local cook_sel, cook_btn = me:list(npc, text('SCRIPT_NPC_361_F4B21AAC'), {
-            text('SCRIPT_NPC_361_F446F03A'),
+            text('SCRIPT_NPC_361_994BB307', id2item(12439):name()),
             text('SCRIPT_NPC_361_1FA84BF5'),
         }, { prev = false })
         if cook_btn == DIALOG_RESULT.QUIT or cook_sel == nil then
@@ -190,10 +190,10 @@ local function run_chilseok(me, npc)
 
         if cook_sel == 1 then
             if not me:has_items("식용호박", 1) then
-                me:dialog(npc, text('SCRIPT_NPC_361_4D536C56'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_361_EB5ABB55', id2item(12411):name(), id2item(12439):name()), { prev = false, next = false })
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_361_4919F01D'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_361_A7218A51', id2item(12411):name(), id2item(12439):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -201,20 +201,20 @@ local function run_chilseok(me, npc)
                 { ['item'] = { ["호박부침"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_361_4D536C56'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_361_EB5ABB55', id2item(12411):name(), id2item(12439):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_361_D00FF1CF'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_361_1AE7A49E', id2item(12439):name()), { prev = false, next = false })
                 return
             end
-            me:dialog(npc, text('SCRIPT_NPC_361_0844C8FB'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_361_006F171F', id2item(12439):name()), { prev = false, next = false })
             return
         end
 
         if cook_sel == 2 then
             if not me:has_items("잉어", 1) then
-                me:dialog(npc, text('SCRIPT_NPC_361_09F6CC78'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_361_7F9B0B15', id2item(12438):name()), { prev = false, next = false })
                 return
             end
             btn = me:dialog(npc, text('SCRIPT_NPC_361_012ADB4A'), { prev = false, next = true })
@@ -233,11 +233,11 @@ local function run_chilseok(me, npc)
                 { ['item'] = { ["잉어구이"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_361_09F6CC78'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_361_7F9B0B15', id2item(12438):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_361_ADA47CF5'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_361_B58696A7', id2item(12438):name()), { prev = false, next = false })
                 return
             end
             me:dialog(npc, text('SCRIPT_NPC_361_C2C6ADE8'), { prev = false, next = false })
@@ -273,7 +273,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, text('SCRIPT_NPC_361_9C5C1223'), { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_361_85FACB52', id2npc(361):name()), { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end

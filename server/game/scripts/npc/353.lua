@@ -5,13 +5,13 @@ local enum = require('lib.enum')
 local function run_material_list(me, npc, q)
     ::NPC_353_0008::
     local btn = me:dialog(npc,
-        "동지집에 연이 있을텐데.. 동지집에 가서 수인이에게 연을 받아주시구요..\n\n칠석집엔 실패가 있을꺼에요.. 칠석집의 제 동생 주연이에게 실패를 받아오시구요..",
+        text('SCRIPT_NPC_353_1BF977E2', text('MAP_NAME_10953'), text('MAP_NAME_10953'), text('MAP_NAME_10941')),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     ::NPC_353_0009::
-    btn = me:dialog(npc, text('SCRIPT_NPC_353_59EF6C5A'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_353_E7B70623', text('MAP_NAME_10942'), text('MAP_NAME_10942')), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -19,7 +19,7 @@ local function run_material_list(me, npc, q)
         goto NPC_353_0008
     end
     ::NPC_353_0010::
-    btn = me:dialog(npc, text('SCRIPT_NPC_353_5CBD445E'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_353_21976573', text('MAP_NAME_10935'), text('MAP_NAME_10938')),
         { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -28,7 +28,7 @@ local function run_material_list(me, npc, q)
         goto NPC_353_0009
     end
     ::NPC_353_0011::
-    btn = me:dialog(npc, text('SCRIPT_NPC_353_6C5D2BB6'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_353_22E47259', text('MAP_NAME_10937'), text('MAP_NAME_10933')),
         { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -61,7 +61,7 @@ local function run_material_list(me, npc, q)
     end
     q:step(1)
     require('lib.festival').stamp_lunar_year(q)
-    me:dialog(npc, text('SCRIPT_NPC_353_DC518F0E'),
+    me:dialog(npc, text('SCRIPT_NPC_353_63AB8BC9', text('MAP_NAME_10942')),
         { prev = false, next = false })
 end
 
@@ -73,9 +73,9 @@ local function run_hand_in(me, npc)
 
     local sel, list_btn = me:list(npc, text('SCRIPT_NPC_353_EC6F4237'), {
         text('SCRIPT_NPC_353_62008B96'),
-        text('SCRIPT_NPC_353_4409F861'),
+        text('SCRIPT_NPC_353_DE5FF7C6', id2item(12426):name()),
         text('SCRIPT_NPC_353_445D5B8F'),
-        text('SCRIPT_NPC_353_6673065C')
+        text('SCRIPT_NPC_353_992192BF', id2item(12428):name())
     }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT then
         return
@@ -86,11 +86,11 @@ local function run_hand_in(me, npc)
 
     if sel == 1 then
         if not me:has_items("연", 1) then
-            me:dialog(npc, text('SCRIPT_NPC_353_A104DC75'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_353_A6955496', text('MAP_NAME_10953')), { prev = false, next = false })
             return
         end
         if not me:has_items("실패", 1) then
-            me:dialog(npc, text('SCRIPT_NPC_353_BC49A84A'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_353_5BA1BA64', text('MAP_NAME_10941')), { prev = false, next = false })
             return
         end
         if not me:rmitem({ ["연"] = 1, ["실패"] = 1 }, ITEM_DELETE_TYPE.GIVE) then
@@ -105,11 +105,11 @@ local function run_hand_in(me, npc)
 
     if sel == 2 then
         if not me:has_items("제기", 1) then
-            me:dialog(npc, text('SCRIPT_NPC_353_168029F3'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_353_CCEB7AB2', text('MAP_NAME_10942')), { prev = false, next = false })
             return
         end
         if not me:has_items("깨진김장독", 1) then
-            me:dialog(npc, text('SCRIPT_NPC_353_76CCE28F'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_353_0BB745E0', id2item(12426):name(), text('MAP_NAME_10935')), { prev = false, next = false })
             return
         end
         if not me:rmitem({ ["제기"] = 1, ["깨진김장독"] = 1 }, ITEM_DELETE_TYPE.GIVE) then
@@ -124,11 +124,11 @@ local function run_hand_in(me, npc)
 
     if sel == 3 then
         if not me:has_items("널", 1) then
-            me:dialog(npc, text('SCRIPT_NPC_353_9AF480FF'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_353_2BE71ABB', text('MAP_NAME_10937')), { prev = false, next = false })
             return
         end
         if not me:has_items("찌그러진냄비", 1) then
-            me:dialog(npc, text('SCRIPT_NPC_353_E20F1937'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_353_32845909', id2item(12427):name(), text('MAP_NAME_10938')), { prev = false, next = false })
             return
         end
         if not me:rmitem({ ["널"] = 1, ["찌그러진냄비"] = 1 }, ITEM_DELETE_TYPE.GIVE) then
@@ -145,7 +145,7 @@ local function run_hand_in(me, npc)
             { ['item'] = { ["중화절부적"] = 1, ["세시마을비서"] = 10 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_353_4A0ED8E6'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_353_30CDF643', id2item(12428):name(), text('MAP_NAME_10933')), { prev = false, next = false })
             return
         elseif code == enum.exchange_result.LACK_CAPACITY then
             me:dialog(npc, text('SCRIPT_NPC_353_77C9B29B'), { prev = false, next = false })
@@ -161,12 +161,12 @@ local function run_hand_in(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local btn = me:dialog(npc, text('SCRIPT_NPC_353_645D3721'),
+        local btn = me:dialog(npc, text('SCRIPT_NPC_353_3528E065', id2item(12429):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local btn = me:dialog(npc, text('SCRIPT_NPC_353_75FFC691'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_353_A595971C', id2item(60027):name(), text('MAP_NAME_10932')), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -177,7 +177,7 @@ end
 return {
     on_click = function(me, npc)
         ::NPC_353_0001::
-        local btn = me:dialog(npc, text('SCRIPT_NPC_353_1FCE7C64'), { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_353_85FACB52', id2npc(353):name()), { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -242,7 +242,7 @@ return {
 
             if q == nil or (q:completed() == false and q:step() < 1) then
                 ::NPC_353_0007::
-                local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_353_2CD3615F'), { text('SCRIPT_NPC_353_FC0E064A'), text('SCRIPT_NPC_353_3188336F') },
+                local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_353_2CDEE4BC', text('MAP_NAME_10932')), { text('SCRIPT_NPC_353_FC0E064A'), text('SCRIPT_NPC_353_3188336F') },
                     { prev = true })
                 if list_btn2 == DIALOG_RESULT.QUIT then
                     return
@@ -263,22 +263,22 @@ return {
                 run_material_list(me, npc, q)
             else
                 local btn = me:dialog(npc,
-                    text('SCRIPT_NPC_353_B127EAD1'),
+                    text('SCRIPT_NPC_353_1BF977E2', text('MAP_NAME_10953'), text('MAP_NAME_10953'), text('MAP_NAME_10941')),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                btn = me:dialog(npc, text('SCRIPT_NPC_353_59EF6C5A'), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_353_E7B70623', text('MAP_NAME_10942'), text('MAP_NAME_10942')), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                btn = me:dialog(npc, text('SCRIPT_NPC_353_5CBD445E'),
+                btn = me:dialog(npc, text('SCRIPT_NPC_353_21976573', text('MAP_NAME_10935'), text('MAP_NAME_10938')),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 btn = me:dialog(npc,
-                    text('SCRIPT_NPC_353_6C5D2BB6'),
+                    text('SCRIPT_NPC_353_22E47259', text('MAP_NAME_10937'), text('MAP_NAME_10933')),
                     { prev = false, next = false })
             end
             return

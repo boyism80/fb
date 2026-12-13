@@ -3,78 +3,76 @@ local server = require('lib.server')
 local M = {}
 
 local REPAIR_PRICE = 50
-local DAMAGED_PREFIX = '[손상]'
 local DAMAGED_REPAIR_RATE = 5
 
-local DRAGON_WEAPON_NAMES = {
-    ['용마제일검'] = true,
-    ['용마제이검'] = true,
-    ['용마제삼검'] = true,
-    ['용마제사검'] = true,
-    ['용마제오검'] = true,
-    ['용마제육검'] = true,
-    ['용마제칠검'] = true,
-    ['용마제팔검'] = true,
-    ['용마제구검'] = true,
-    ['용천제일검'] = true,
-    ['용천제이검'] = true,
-    ['용천제삼검'] = true,
-    ['용천제사검'] = true,
-    ['용천제오검'] = true,
-    ['용천제육검'] = true,
-    ['용천제칠검'] = true,
-    ['용천제팔검'] = true,
-    ['용천제구검'] = true,
-    ['용랑제일봉'] = true,
-    ['용랑제이봉'] = true,
-    ['용랑제삼봉'] = true,
-    ['용랑제사봉'] = true,
-    ['용랑제오봉'] = true,
-    ['용랑제육봉'] = true,
-    ['용랑제칠봉'] = true,
-    ['용랑제팔봉'] = true,
-    ['용랑제구봉'] = true,
-    ['용겸제일봉'] = true,
-    ['용겸제이봉'] = true,
-    ['용겸제삼봉'] = true,
-    ['용겸제사봉'] = true,
-    ['용겸제오봉'] = true,
-    ['용겸제육봉'] = true,
-    ['용겸제칠봉'] = true,
-    ['용겸제팔봉'] = true,
-    ['용겸제구봉'] = true,
-    ['[손상]용마제칠검'] = true,
-    ['[손상]용마제팔검'] = true,
-    ['[손상]용천제칠검'] = true,
-    ['[손상]용천제팔검'] = true,
-    ['[손상]용랑제칠봉'] = true,
-    ['[손상]용랑제팔봉'] = true,
-    ['[손상]용겸제칠봉'] = true,
-    ['[손상]용겸제팔봉'] = true,
+local DRAGON_WEAPON_REPAIR_RATES = {
+    [249] = 1,
+    [250] = 1,
+    [251] = 1,
+    [252] = 1,
+    [253] = 1,
+    [254] = 1,
+    [255] = 1,
+    [256] = 1,
+    [257] = 1,
+    [258] = 1,
+    [259] = 1,
+    [260] = 1,
+    [261] = 1,
+    [262] = 1,
+    [263] = 1,
+    [264] = 1,
+    [265] = 1,
+    [266] = 1,
+    [267] = 1,
+    [268] = 1,
+    [269] = 1,
+    [270] = 1,
+    [271] = 1,
+    [272] = 1,
+    [273] = 1,
+    [274] = 1,
+    [275] = 1,
+    [276] = 1,
+    [277] = 1,
+    [278] = 1,
+    [279] = 1,
+    [280] = 1,
+    [281] = 1,
+    [282] = 1,
+    [283] = 1,
+    [284] = 1,
+    [285] = DAMAGED_REPAIR_RATE,
+    [286] = DAMAGED_REPAIR_RATE,
+    [287] = DAMAGED_REPAIR_RATE,
+    [288] = DAMAGED_REPAIR_RATE,
+    [289] = DAMAGED_REPAIR_RATE,
+    [290] = DAMAGED_REPAIR_RATE,
+    [291] = DAMAGED_REPAIR_RATE,
+    [292] = DAMAGED_REPAIR_RATE,
 }
 
-function M.is_dragon_weapon(name)
-    return DRAGON_WEAPON_NAMES[name] == true
+function M.is_dragon_weapon(model)
+    return DRAGON_WEAPON_REPAIR_RATES[model:id()] ~= nil
 end
 
-function M.repair_price(name)
-    if not M.is_dragon_weapon(name) then
+function M.repair_price(model)
+    local rate = DRAGON_WEAPON_REPAIR_RATES[model:id()]
+    if rate == nil then
         return nil
-    elseif name:sub(1, #DAMAGED_PREFIX) == DAMAGED_PREFIX then
-        return REPAIR_PRICE * DAMAGED_REPAIR_RATE
     else
-        return REPAIR_PRICE
+        return REPAIR_PRICE * rate
     end
 end
 
 function M.has_dragon_weapon(me)
     local weapon = me:weapon()
-    if weapon ~= nil and DRAGON_WEAPON_NAMES[weapon:model():name()] then
+    if weapon ~= nil and M.is_dragon_weapon(weapon:model()) then
         return true
     end
 
     for _, item in pairs(me:items()) do
-        if DRAGON_WEAPON_NAMES[item:model():name()] then
+        if M.is_dragon_weapon(item:model()) then
             return true
         end
     end

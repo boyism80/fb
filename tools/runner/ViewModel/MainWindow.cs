@@ -1502,6 +1502,7 @@ namespace Runner.ViewModel
                 File.WriteAllText(Path.Combine([gatewayDir, $"config_gateway.json"]), gatewayConf.ToString(Formatting.Indented));
 
                 var internalConf = new JObject();
+                internalConf["Locale"] = string.IsNullOrWhiteSpace(Locale) ? "ko" : Locale;
                 internalConf["Database"] = JObject.FromObject(new { AutoMigration = true });
                 internalConf["Logging"] = new JObject();
                 internalConf["Logging"]["LogLevel"] = new JObject();
@@ -1645,6 +1646,7 @@ namespace Runner.ViewModel
                 File.WriteAllText(Path.Combine([WorkingDirectory, "build", "dist", "matchmaking", "appsettings.matchmaking.json"]), matchmakingConf.ToString(Formatting.Indented));
 
                 var adminToolConf = new JObject();
+                adminToolConf["Locale"] = string.IsNullOrWhiteSpace(Locale) ? "ko" : Locale;
                 adminToolConf["DetailedErrors"] = true;
                 adminToolConf["Logging"] = new JObject();
                 adminToolConf["Logging"]["LogLevel"] = new JObject();

@@ -6,14 +6,14 @@ local script_step = require("integration.lib.script_step")
 local qd          = require("integration.lib.quest_dialog")
 
 local F1_OID = 0xFFFFFFFF
-local F1_STORAGE_OPTION = "통합보관함"
+local F1_STORAGE_OPTION = text("SCRIPT_SERVER_17DC6AF9")
 
-local MESSAGE_TRADE_BLOCKED_WHILE_TRADING = "교환 중에는 할 수 없습니다."
-local MESSAGE_TRADE_NOT_ALLOWED_TO_TRADE  = "교환이 불가능한 아이템입니다."
-local MESSAGE_TRADE_CANCELLED_BY_ME       = "내가 교환을 취소했습니다."
-local MESSAGE_TRADE_SUCCESS               = "교환에 성공했습니다."
-local MESSAGE_TRADE_FAILED                = "교환에 실패했습니다."
-local MESSAGE_ITEM_FULL                   = "더 이상 가질 수 없습니다."
+local MESSAGE_TRADE_BLOCKED_WHILE_TRADING = text("MESSAGE_TRADE_BLOCKED_WHILE_TRADING")
+local MESSAGE_TRADE_NOT_ALLOWED_TO_TRADE  = text("MESSAGE_TRADE_NOT_ALLOWED_TO_TRADE")
+local MESSAGE_TRADE_CANCELLED_BY_ME       = text("MESSAGE_TRADE_CANCELLED_BY_ME")
+local MESSAGE_TRADE_SUCCESS               = text("MESSAGE_TRADE_SUCCESS")
+local MESSAGE_TRADE_FAILED                = text("MESSAGE_TRADE_FAILED")
+local MESSAGE_ITEM_FULL                   = text("MESSAGE_ITEM_FULL")
 local MESSAGE_TRADE_PARTNER_BUSY          = "다른 일을 하는 중입니다."
 
 local function progress(bot, message)

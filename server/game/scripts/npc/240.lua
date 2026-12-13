@@ -19,13 +19,13 @@ return {
                 return
             end
             ::NPC_240_0001::
-            local btn = me:dialog(npc, text('SCRIPT_NPC_240_F61E2F7B'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_240_753D79D1', id2item(10266):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_240_0002::
-            btn = me:dialog(npc, text('SCRIPT_NPC_240_E3FDF5FE'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_240_02ED251E', id2item(10266):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -35,7 +35,7 @@ return {
             end
             ::NPC_240_0003::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_240_657EAB27'),
+                text('SCRIPT_NPC_240_51F14AB0', text('MAP_NAME_927')),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -69,13 +69,13 @@ return {
                 return
             end
             ::NPC_240_0005::
-            local btn = me:dialog(npc, text('SCRIPT_NPC_240_F61E2F7B'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_240_753D79D1', id2item(10266):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_240_0006::
-            btn = me:dialog(npc, text('SCRIPT_NPC_240_E3FDF5FE'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_240_02ED251E', id2item(10266):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -85,7 +85,7 @@ return {
             end
             ::NPC_240_0007::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_240_657EAB27'),
+                text('SCRIPT_NPC_240_51F14AB0', text('MAP_NAME_927')),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -103,7 +103,7 @@ return {
         end
 
         if q:step() == 2 and me:has_items('삼전신보탕', 1) then
-            me:dialog(npc, text('SCRIPT_NPC_240_169013B4'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_240_553DB1EF', id2item(10266):name()), { prev = false, next = false })
             return
         end
 
@@ -115,7 +115,7 @@ return {
                 return
             end
             ::NPC_240_0009::
-            local btn = me:dialog(npc, text('SCRIPT_NPC_240_C15BD3E1'), { prev = false, next = true })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_240_0C608850', id2item(10266):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -132,7 +132,7 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_240_03950EFA'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_240_9EA56727', id2item(10266):name()), { prev = false, next = false })
                 return
             end
             if q:step() == 1 then

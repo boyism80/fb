@@ -11,25 +11,25 @@ local QUEST_STATS = {
 
 local function meets_4th_promotion_quest_requirements(me)
     if me:promotion() < 3 then
-        return false, '3차 승급을 한 뒤에 다시 오세요.'
+        return false, text('SCRIPT_NPC_96_32FE413A')
     end
     if me:level() < 99 then
-        return false, '좀더 수련을 쌓고오세요.'
+        return false, text('SCRIPT_NPC_96_80F67033')
     end
     local stats = QUEST_STATS[me:class()]
     if not stats then
-        return false, '아직 준비가 안 되었습니다.'
+        return false, text('SCRIPT_NPC_96_E1B28A41')
     end
     if me:base_hp() < stats.min_hp or me:base_mp() < stats.min_mp then
-        return false, '좀더 수련을 쌓고오세요.'
+        return false, text('SCRIPT_NPC_96_80F67033')
     end
     return true
 end
 
 return {
     on_click = function(me, npc_obj)
-        local selected, button = me:pursuit(npc_obj, '안녕하세요. 어떻게 오셨나요?', {
-            '4차 승급을 원합니다',
+        local selected, button = me:pursuit(npc_obj, text('SCRIPT_NPC_96_4F604C01'), {
+            text('SCRIPT_NPC_96_25580112'),
         })
         if button == DIALOG_RESULT.QUIT or selected ~= 1 then
             return
@@ -51,7 +51,7 @@ return {
             end
             local waived = q:completed() and not me:has_items('반고의심장', 1)
             if not waived and not me:has_items('반고의심장', 1) then
-                me:dialog(npc_obj, text('SCRIPT_LIB_NPC_78D5029D'), { prev = false, next = false })
+                me:dialog(npc_obj, text('SCRIPT_LIB_NPC_0538D891', id2item(20156):name()), { prev = false, next = false })
                 return
             end
             npc.promotion_4th(me, npc_obj, not waived, q)
@@ -69,7 +69,7 @@ return {
             return
         end
         me:dialog(npc_obj,
-            '기본적인 능력은 갖추셨습니다만, 그만한 지위에 오르시려거든 세상을 위한 업적을 세우셔야 합니다.\n\n소문에, 천인(天人)으로 추앙받고 계신 무타님께서 세상에 닥쳐올 재앙에 대항할 인재를 구하신다고 하던데 한 번 찾아가보시는 것이 어떨까요?',
+            text('SCRIPT_NPC_96_79F7E967'),
             { prev = false, next = false })
     end
 }

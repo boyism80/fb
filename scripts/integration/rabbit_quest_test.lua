@@ -149,14 +149,14 @@ test_suite {
 
             -- Continue dialog: select by option text via list_lists index.
             log("debug", "rabbit quest: dialog step 1 (간이 필요하다)")
-            dlg = select_option(bot1, dlg, "나는 네 간이 필요하다", expect_list("하하하"))
+            dlg = select_option(bot1, dlg, text("SCRIPT_MOB_37_E3FBACAE"), expect_list("하하하"))
             if dlg == nil then
                 ctx:unhook("die")
                 return false
             end
 
             log("debug", "rabbit quest: dialog step 2 (간은 어디에)")
-            dlg = select_option(bot1, dlg, "그렇다면 네 간은 지금 어디에 있단 말이냐?", expect_normal("숨겨"))
+            dlg = select_option(bot1, dlg, text("SCRIPT_MOB_37_CCB08A03"), expect_normal("숨겨"))
             if dlg == nil then
                 ctx:unhook("die")
                 return false
@@ -172,7 +172,7 @@ test_suite {
             end
 
             log("debug", "rabbit quest: dialog step 4 (속지 않음)")
-            dlg = select_option(bot1, dlg, "흥, 내가 속을줄 아느냐?", expect_normal("으으윽"))
+            dlg = select_option(bot1, dlg, text("SCRIPT_MOB_37_4357C19D"), expect_normal("으으윽"))
             if dlg == nil then
                 ctx:unhook("die")
                 return false

@@ -15,15 +15,15 @@ local function get_equip_name(me)
 end
 
 local function run_snow_helmet_info(me, npc)
-    local d = me:dialog(npc, text('SCRIPT_NPC_441_E5C942F3'), { prev = false, next = true })
+    local d = me:dialog(npc, text('SCRIPT_NPC_441_F8E0D68C', id2item(4081):name()), { prev = false, next = true })
     if d == DIALOG_RESULT.QUIT then
         return
     end
-    d = me:dialog(npc, text('SCRIPT_NPC_441_4A706AE3'), { prev = false, next = true })
+    d = me:dialog(npc, text('SCRIPT_NPC_441_FE235F03', id2item(4081):name()), { prev = false, next = true })
     if d == DIALOG_RESULT.QUIT then
         return
     end
-    d = me:dialog(npc, text('SCRIPT_NPC_441_BDE6808F'),
+    d = me:dialog(npc, text('SCRIPT_NPC_441_D36A4E2E', id2item(4081):name()),
         { prev = false, next = true })
     if d == DIALOG_RESULT.QUIT then
         return
@@ -33,7 +33,7 @@ local function run_snow_helmet_info(me, npc)
         return
     end
 
-    local sel, btn = me:list(npc, text('SCRIPT_NPC_441_C22C5407'), { text('SCRIPT_NPC_441_E9D3F7BE'), text('SCRIPT_NPC_441_2BB2D1B0') }, { prev = false })
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_441_C22C5407'), { text('SCRIPT_NPC_441_80A03029', id2item(4081):name()), text('SCRIPT_NPC_441_2BB2D1B0') }, { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -45,25 +45,25 @@ local function run_snow_helmet_info(me, npc)
         return
     end
 
-    d = me:dialog(npc, text('SCRIPT_NPC_441_14380015'), { prev = false, next = true })
+    d = me:dialog(npc, text('SCRIPT_NPC_441_7A4A357D', id2item(4081):name(), id2item(10733):name()), { prev = false, next = true })
     if d == DIALOG_RESULT.QUIT then
         return
     end
-    d = me:dialog(npc, text('SCRIPT_NPC_441_F6E7A242'), { prev = false, next = true })
+    d = me:dialog(npc, text('SCRIPT_NPC_441_83A1536E', id2item(10733):name()), { prev = false, next = true })
     if d == DIALOG_RESULT.QUIT then
         return
     end
-    d = me:dialog(npc, text('SCRIPT_NPC_441_809E809B'), { prev = false, next = true })
+    d = me:dialog(npc, text('SCRIPT_NPC_441_01B65A38', id2item(4081):name()), { prev = false, next = true })
     if d == DIALOG_RESULT.QUIT then
         return
     end
-    d = me:dialog(npc, text('SCRIPT_NPC_441_4799B1BB'),
+    d = me:dialog(npc, text('SCRIPT_NPC_441_A8739B86', id2item(10733):name(), id2item(10733):name(), id2item(10733):name()),
         { prev = false, next = true })
     if d == DIALOG_RESULT.QUIT then
         return
     end
 
-    sel, btn = me:list(npc, text('SCRIPT_NPC_441_DC774E0B'), { text('SCRIPT_NPC_441_ED1644E1'), text('SCRIPT_NPC_441_D50FE015') },
+    sel, btn = me:list(npc, text('SCRIPT_NPC_441_AE776D22', id2item(4081):name(), id2item(10733):name()), { text('SCRIPT_NPC_441_ED1644E1'), text('SCRIPT_NPC_441_D50FE015') },
         { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -73,7 +73,7 @@ local function run_snow_helmet_info(me, npc)
         return
     end
     if sel == 1 then
-        me:dialog(npc, text('SCRIPT_NPC_441_21A13A38'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_441_9FF1C68E', id2item(4081):name()), { prev = false, next = false })
     end
 end
 
@@ -85,10 +85,10 @@ return {
         end
 
         local equip = get_equip_name(me)
-        local sel, btn = me:list(npc, text('SCRIPT_NPC_441_6EE95D45'), {
-            text('SCRIPT_NPC_441_B29F8FB5'),
-            "눈꽃" .. equip .. "에 대하여...",
-            text('SCRIPT_NPC_441_536FF2AE'),
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_441_920D5E4C', id2item(10733):name()), {
+            text('SCRIPT_NPC_441_F0C42DCF', id2item(4081):name()),
+            text('SCRIPT_NPC_441_48254540', equip),
+            text('SCRIPT_NPC_441_F0C42DCF', id2item(7031):name()),
         }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return

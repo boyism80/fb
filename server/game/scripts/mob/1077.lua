@@ -43,7 +43,7 @@ return {
         end
 
         sel, list_btn = me:list(mob, text('SCRIPT_MOB_1077_3EABA369'),
-            { '좋다. 또 묻겠다.' }, { prev = false })
+            { text('SCRIPT_MOB_1077_C5416B8F') }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
             return
         end
@@ -79,7 +79,7 @@ return {
         end
 
         sel, list_btn = me:list(mob, text('SCRIPT_MOB_1077_2AF0F167'),
-            { '음 그럴듯 하군.' }, { prev = false })
+            { text('SCRIPT_MOB_1077_0C6F35C8') }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
             return
         end

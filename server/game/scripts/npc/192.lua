@@ -2,6 +2,6 @@
 
 return {
     on_click = function(me, npc)
-        me:dialog(npc, text('SCRIPT_NPC_192_3291D958'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_192_3C1D0B57', id2mob(532):name()), { prev = false, next = false })
     end
 }

@@ -23,7 +23,7 @@ local function pyosin_story(me, npc)
         end
         ::NPC_250_0003::
         sel = me:list(npc, text('SCRIPT_NPC_185_53516881'),
-            { '귀신? 귀신이 나옵니까?', '놀래켜서 죄송합니다. 전 이만...' })
+            { text('SCRIPT_NPC_185_A0D27DDA'), text('SCRIPT_NPC_185_11110A19') })
         if sel == nil then
             return
         end
@@ -62,7 +62,7 @@ local function pyosin_story(me, npc)
         end
         ::NPC_250_0007::
         sel = me:list(npc, text('SCRIPT_NPC_185_8605BA13'),
-            { '예, 표신궁을 탐험하려고 왔습니다.', '어휴, 위험할 것 같아서 안되겠어요.' })
+            { text('SCRIPT_NPC_185_DD973512'), text('SCRIPT_NPC_185_ABF07040') })
         if sel == nil then
             return
         end
@@ -91,7 +91,7 @@ local function pyosin_story(me, npc)
         end
         ::NPC_250_0010::
         sel = me:list(npc, text('SCRIPT_NPC_185_B60542CE'),
-            { '예, 기꺼이 도와드리겠습니다.', '음, 그렇게 위험한 곳에는 가고 싶지 않군요.' })
+            { text('SCRIPT_NPC_185_B25E4FC0'), text('SCRIPT_NPC_185_22D39C14') })
         if sel == nil then
             return
         end
@@ -118,7 +118,7 @@ local function pyosin_story(me, npc)
             return
         end
         q:step(1)
-        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_1903AC8C'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_EBA6F944', id2item(10195):name()), 7, 1)
         me:exchange({}, { money = 5000 })
         return
     end
@@ -184,7 +184,7 @@ local function pyosin_story(me, npc)
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_185_5A7FC72C'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_27BC3EB6', id2item(10201):name()), { prev = false, next = false })
             return
         end
         q:step(2)
@@ -237,7 +237,7 @@ local function pyosin_story(me, npc)
             goto NPC_250_0022
         end
         q:step(3)
-        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_B1872954'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_FA9CC728', id2item(10196):name()), 7, 1)
         return
     end
 
@@ -267,7 +267,7 @@ local function pyosin_story(me, npc)
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_185_BC737393'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_5E49A0C5', id2item(10202):name()), { prev = false, next = false })
             return
         end
         q:step(4)
@@ -285,18 +285,18 @@ local function pyosin_story(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_185_094111D9'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_185_FBA088E6', id2item(10197):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         q:step(5)
-        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_D24546BF'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_EBA6F944', id2item(10197):name()), 7, 1)
         return
     end
 
     if step == 5 then
         if not me:has_items(story_items[3].doc, 1) then
-            me:dialog(npc, text('SCRIPT_NPC_185_52B1CE89'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_E2DE994B', id2item(10197):name()), { prev = false, next = false })
             return
         end
         ::NPC_250_0028::
@@ -329,11 +329,11 @@ local function pyosin_story(me, npc)
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_185_491C1FCE'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_27BC3EB6', id2item(10203):name()), { prev = false, next = false })
             return
         end
         q:step(6)
-        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_7BB04ED5'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_FA9CC728', id2item(10198):name()), 7, 1)
         btn = me:dialog(npc,
             text('SCRIPT_NPC_185_FBD442C4'),
             { prev = false, next = true })
@@ -345,18 +345,18 @@ local function pyosin_story(me, npc)
     end
 
     if step == 6 then
-        btn = me:dialog(npc, text('SCRIPT_NPC_185_A6D0FF00'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_185_DF911FDF', id2item(10198):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         q:step(7)
-        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_7BB04ED5'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_FA9CC728', id2item(10198):name()), 7, 1)
         return
     end
 
     if step == 7 then
         if not me:has_items(story_items[4].doc, 1) then
-            me:dialog(npc, text('SCRIPT_NPC_185_1204E0EB'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_FCD4039A', id2item(10198):name()), { prev = false, next = false })
             return
         end
         ::NPC_250_0033::
@@ -381,11 +381,11 @@ local function pyosin_story(me, npc)
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_185_0FC8BB30'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_5E49A0C5', id2item(10204):name()), { prev = false, next = false })
             return
         end
         q:step(8)
-        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_680B127D'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_FA9CC728', id2item(10199):name()), 7, 1)
         btn = me:dialog(npc, text('SCRIPT_NPC_185_D6A06A6F'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -395,18 +395,18 @@ local function pyosin_story(me, npc)
     end
 
     if step == 8 then
-        btn = me:dialog(npc, text('SCRIPT_NPC_185_8F117351'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_185_A129A6EC', id2item(10199):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         q:step(9)
-        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_680B127D'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_FA9CC728', id2item(10199):name()), 7, 1)
         return
     end
 
     if step == 9 then
         if not me:has_items(story_items[5].doc, 1) then
-            me:dialog(npc, text('SCRIPT_NPC_185_E569BF3E'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_066556A3', id2item(10199):name()), { prev = false, next = false })
             return
         end
         ::NPC_250_0037::
@@ -447,7 +447,7 @@ local function pyosin_story(me, npc)
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_185_95EAB298'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_5E49A0C5', id2item(10205):name()), { prev = false, next = false })
             return
         end
         q:step(10)
@@ -489,7 +489,7 @@ local function pyosin_story(me, npc)
             return
         end
         q:step(11)
-        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_D89775F8'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_EBA6F944', id2item(10200):name()), 7, 1)
         return
     end
 
@@ -536,7 +536,7 @@ local function pyosin_story(me, npc)
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_185_0972BA78'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_27BC3EB6', id2item(10206):name()), { prev = false, next = false })
             return
         end
         q:step(12)
@@ -601,7 +601,7 @@ local function pyosin_story(me, npc)
             return
         end
         if me:mkitem('대장군의일기겉표지', 1) == nil then
-            me:dialog(npc, text('SCRIPT_NPC_185_F5D5386C'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_5E49A0C5', id2item(10207):name()), { prev = false, next = false })
             return
         end
         q:step(13)
@@ -614,7 +614,7 @@ local function pyosin_story(me, npc)
         if not me:has_items('대장군의일기통합본', 1) then
             if not me:has_items('대장군의일기겉표지', 1) then
                 if me:mkitem('대장군의일기겉표지', 1) == nil then
-                    me:dialog(npc, text('SCRIPT_NPC_185_F5D5386C'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_185_5E49A0C5', id2item(10207):name()), { prev = false, next = false })
                     return
                 end
                 me:dialog(npc, text('SCRIPT_NPC_185_3A151910'), { prev = false, next = false })
@@ -673,12 +673,12 @@ local function pyosin_story(me, npc)
             return
         end
         if me:mkitem('금강석조각', 1) == nil then
-            me:dialog(npc, text('SCRIPT_NPC_185_F9F257B7'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_27BC3EB6', id2item(20091):name()), { prev = false, next = false })
             return
         end
 
         q:complete()
-        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_029E8BC2'), 6, 1)
+        me:push_achievement(ACHIEVEMENT_PYOSIN, text('SCRIPT_NPC_185_F76E2EAA', id2npc(185):name()), 6, 1)
         me:exchange({}, { money = 100000 })
         return
     end
@@ -722,7 +722,7 @@ local function pyosin_sell_docs(me, npc)
         return
     end
     local confirm = me:list(npc, text('SCRIPT_NPC_185_5CEBA33D', doc, price),
-        { '예, 팔겠습니다.', '아니오, 좀더 생각해볼게요.' })
+        { text('SCRIPT_NPC_185_F9DFC65C'), text('SCRIPT_NPC_185_5B81A3D0') })
     if confirm == nil then
         return
     end

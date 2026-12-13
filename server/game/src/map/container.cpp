@@ -233,10 +233,10 @@ void map::container::load(const fb::model::map& model)
     if (active && lazy_load == false)
     {
         if (load_data(model.id, binary) == false)
-            throw std::runtime_error(std::format("{} ({})", _TEXT(MESSAGE_ASSET_CANNOT_LOAD_MAP_DATA), model.name));
+            throw std::runtime_error(std::format("{} ({})", _TEXT(MESSAGE_ASSET_CANNOT_LOAD_MAP_DATA), fb::model::text(model.name)));
 
         if (load_block(model.id, blocks) == false)
-            fb::logger::warn("{} ({})", _TEXT(MESSAGE_ASSET_CANNOT_LOAD_MAP_BLOCK), model.name);
+            fb::logger::warn("{} ({})", _TEXT(MESSAGE_ASSET_CANNOT_LOAD_MAP_BLOCK), fb::model::text(model.name));
     }
 
     auto map = std::make_shared<fb::game::map>(this->server, model.id, model, active);
@@ -270,7 +270,7 @@ bool map::container::load_tiles(const std::shared_ptr<fb::game::map>& map)
             return false;
 
         if (load_block(map->model().id, blocks) == false)
-            fb::logger::warn("{} ({})", _TEXT(MESSAGE_ASSET_CANNOT_LOAD_MAP_BLOCK), map->model().name);
+            fb::logger::warn("{} ({})", _TEXT(MESSAGE_ASSET_CANNOT_LOAD_MAP_BLOCK), fb::model::text(map->model().name));
 
         map->load_tiles(binary.data(), binary.size(), blocks);
         loaded_now = true;
@@ -440,7 +440,7 @@ std::shared_ptr<fb::game::map> map::container::name2map(std::string_view name) c
     auto snapshot = this->snapshot();
     for (const auto& map : *snapshot)
     {
-        if (map->model().name == name)
+        if (fb::model::named(map->model().name, name))
             return map;
     }
 

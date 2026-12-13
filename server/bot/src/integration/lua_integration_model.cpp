@@ -26,6 +26,35 @@ int builtin::model::builtin_name2map(lua_State* L)
     return 1;
 }
 
+int builtin::model::builtin_text(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto argc = lua->argc();
+    if (argc < 1)
+        return 0;
+
+    auto args = std::vector<fb::model::text_arg>{};
+    args.reserve(static_cast<size_t>(argc - 1));
+    for (auto i = 2; i <= argc; i++)
+    {
+        if (lua_isboolean(L, i))
+            args.push_back(lua_toboolean(L, i) != 0);
+        else if (lua_isinteger(L, i))
+            args.push_back(static_cast<int64_t>(lua_tointeger(L, i)));
+        else if (lua_isnumber(L, i))
+            args.push_back(static_cast<double>(lua_tonumber(L, i)));
+        else
+            args.push_back(lua->tostring(i));
+    }
+
+    auto key = lua->tostring(1);
+    lua->pushstring(fb::model::format_text(fb::model::text_template(key, fb::model::locale()), args));
+    return 1;
+}
+
 int builtin::model::builtin_id2map(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -67,7 +96,7 @@ int builtin::model::builtin_map_name(lua_State* L)
     if (map == nullptr)
         return 0;
 
-    lua->pushstring(map->name);
+    lua->pushstring(fb::model::text(map->name));
     return 1;
 }
 
@@ -138,7 +167,7 @@ int builtin::model::builtin_promotions(lua_State* L)
             lua.pushinteger(index++);
             lua.new_table();
             lua.pushstring("name");
-            lua.pushstring(promotion.name);
+            lua.pushstring(promotion.name.has_value() ? fb::model::text(*promotion.name) : std::string{});
             lua.settable(-3);
             lua.pushstring("cls");
             lua.pushinteger(static_cast<lua_Integer>(static_cast<uint8_t>(cls)));
@@ -205,7 +234,7 @@ int builtin::model::builtin_equipment_items(lua_State* L)
         lua.pushinteger(index++);
         lua.new_table();
         lua.pushstring("name");
-        lua.pushstring(item.name);
+        lua.pushstring(fb::model::text(item.name));
         lua.settable(-3);
         lua.pushstring("type");
         lua.pushstring(enum_tostring(item.type));
@@ -242,7 +271,7 @@ int builtin::model::builtin_recipes(lua_State* L)
             lua.pushinteger(index++);
             lua.new_table();
             lua.pushstring("name");
-            lua.pushstring(item.name);
+            lua.pushstring(fb::model::text(item.name));
             lua.settable(-3);
             lua.pushstring("count");
             lua.pushinteger(params.count);
@@ -315,6 +344,7 @@ void register_model_globals(fb::lua::root& lua)
     lua.build<fb::model::map, fb::lua::luable>();
     lua.build("name2map", builtin::model::builtin_name2map);
     lua.build("id2map", builtin::model::builtin_id2map);
+    lua.build("text", builtin::model::builtin_text);
 
     using CARDINAL_DIRECTION = fb::model::enum_value::CARDINAL_DIRECTION;
     auto L                   = (lua_State*)lua;

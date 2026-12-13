@@ -78,7 +78,7 @@ return {
                 me:dialog(npc, text('SCRIPT_NPC_495_4DF70804'), { prev = false, next = false })
                 return
             elseif code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_495_C0EC0F9C'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_495_ED4E9BB3', id2item(12444):name()), { prev = false, next = false })
             elseif rank ~= shown_rank then
                 me:message(text('SCRIPT_NPC_495_1B5AC6FA', rank, prize_name), MESSAGE_TYPE.STATE)
             end
@@ -91,9 +91,9 @@ return {
 
         if map_id == MAP_ID_LOBBY then
             if not me:has_items("서바이벌증표", 1) then
-                local sel, list_btn = me:list(npc, text('SCRIPT_NPC_495_1E0E0F89'), {
+                local sel, list_btn = me:list(npc, text('SCRIPT_NPC_495_B546508F', id2item(12444):name()), {
                     text('SCRIPT_NPC_495_B3455A71'),
-                    text('SCRIPT_NPC_495_3B6DAEE8'),
+                    text('SCRIPT_NPC_495_5F265E2B', id2item(12444):name()),
                 }, { prev = false })
                 if list_btn == DIALOG_RESULT.QUIT then
                     return
@@ -110,7 +110,7 @@ return {
                         if not me:has_items("막걸리", 1) then lack[#lack + 1] = "막걸리" end
                         if #lack > 0 then
                             me:dialog(npc,
-                                "저런, " .. me:name() .. "님은 " .. table.concat(lack, ", ") .. " 가 부족하시군요. 어서 구해오세요.",
+                                text('SCRIPT_NPC_495_BE01AF13', me:name(), table.concat(lack, ", ")),
                                 { prev = false, next = false })
                         else
                             me:dialog(npc, text('SCRIPT_NPC_495_108CE110'), { prev = false, next = false })
@@ -120,9 +120,9 @@ return {
                         me:dialog(npc, text('SCRIPT_NPC_495_4D5F553C'), { prev = false, next = false })
                         return
                     end
-                    me:dialog(npc, text('SCRIPT_NPC_495_52FB02F3'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_495_70FCF184', id2item(12444):name()), { prev = false, next = false })
                 else
-                    local btn = me:dialog(npc, text('SCRIPT_NPC_495_A4519090'),
+                    local btn = me:dialog(npc, text('SCRIPT_NPC_495_10A472CD', id2item(12444):name(), id2item(4000):name(), id2item(4001):name(), id2item(2200):name(), id2item(2201):name()),
                         { prev = false, next = true })
                     if btn == DIALOG_RESULT.QUIT then
                         return
@@ -133,7 +133,7 @@ return {
                 return
             end
 
-            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_495_8795B53E'), {
+            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_495_E4543E3A', id2item(12444):name()), {
                 text('SCRIPT_NPC_495_6016143B'),
                 text('SCRIPT_NPC_495_E85EB549'),
                 text('SCRIPT_NPC_495_43AFA02B'),
@@ -155,11 +155,11 @@ return {
                     me:map(run_map, x, y)
                 end
             elseif sel == 3 then
-                local btn = me:dialog(npc, text('SCRIPT_NPC_495_F2E3A4A9'), { prev = false, next = true })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_495_B48F80D7', id2item(12444):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_495_07BC7686'), { text('SCRIPT_NPC_495_642252E7'), text('SCRIPT_NPC_495_E85EB549') }, { prev = false })
+                local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_495_F36394E5', id2item(12444):name()), { text('SCRIPT_NPC_495_642252E7'), text('SCRIPT_NPC_495_E85EB549') }, { prev = false })
                 if list_btn2 == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -200,11 +200,11 @@ return {
                 me:dialog(npc, text('SCRIPT_NPC_495_39BE2FB3'), { prev = false, next = false })
             end
         else
-            local btn = me:dialog(npc, text('SCRIPT_NPC_495_7953D5EA'), { prev = false, next = true })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_495_5DEB44B2', id2npc(495):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_495_5829CDBE'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_495_790AEB6E', text('MAP_NAME_12016')),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -215,7 +215,7 @@ return {
                 return
             end
             local btn = me:dialog(npc,
-                text('SCRIPT_NPC_495_053BDEA2'),
+                text('SCRIPT_NPC_495_A9135267', id2item(12444):name(), id2item(2200):name(), id2item(2201):name(), id2item(4001):name(), id2item(4000):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return

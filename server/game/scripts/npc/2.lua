@@ -82,7 +82,7 @@ local function ranggyuryun_pure_water(me, npc)
         sel = me:list(npc, text('SCRIPT_NPC_2_D2F8727A'), { text('SCRIPT_NPC_2_8695F51E'), text('SCRIPT_NPC_2_671122DF') })
         if sel == nil or sel ~= 1 then return end
         q:step(2)
-        me:push_achievement(ACHIEVEMENT_CLEAR, text('SCRIPT_NPC_2_7682C3C8'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_CLEAR, text('SCRIPT_NPC_2_5DF4753C', id2npc(2):name()), 7, 1)
         me:dialog(npc, text('SCRIPT_NPC_2_AB14499B'), { prev = false, next = false })
         return
     end
@@ -105,34 +105,34 @@ local function ranggyuryun_pure_water(me, npc)
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_2_43EC8614'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_2_5E49A0C5', id2item(10231):name()), { prev = false, next = false })
             return
         end
         q:step(3)
-        me:push_achievement(ACHIEVEMENT_CLEAR, text('SCRIPT_NPC_2_852DE34E'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_CLEAR, text('SCRIPT_NPC_2_1A4EC9BD', id2npc(2):name()), 7, 1)
         ::NPC_2_0030::
         btn = me:dialog(npc, text('SCRIPT_NPC_2_B666BA5D'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_2_EE11A1D5'), { prev = false, next = false })
+        btn = me:dialog(npc, text('SCRIPT_NPC_2_2C6DECDF', id2item(10231):name()), { prev = false, next = false })
         return
     end
 end
 
 local function ranggyuryun_golden_amber(me, npc)
-    local btn = me:dialog(npc, text('SCRIPT_NPC_2_7E35ECB0'), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_2_E1268BA2', id2item(10102):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     if not me:has_items('황금호박별', 1) then
-        me:dialog(npc, text('SCRIPT_NPC_2_37EDE38E'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_2_6C1B0552', id2item(10102):name()), { prev = false, next = false })
     end
 end
 
 return {
     on_click = function(me, npc)
-        local sel, btn = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', { '팔괘', '순수한물', '황금호박무기만들기' })
+        local sel, btn = me:pursuit(npc, text('SCRIPT_NPC_2_4F604C01'), { '팔괘', text('SCRIPT_NPC_2_7C9A21BA'), text('SCRIPT_NPC_2_4893AF57') })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

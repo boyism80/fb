@@ -408,7 +408,7 @@ void listener_impl::on_buff(object& me, buff& buff)
 
 void listener_impl::on_unbuff(object& me, buff& buff)
 {
-    me.send(game_resp::spell_buff(buff.model().name, fb::model::timespan{}));
+    me.send(game_resp::spell_buff(fb::model::text(buff.model().name), fb::model::timespan{}));
 }
 
 void listener_impl::on_sound(object& me, SOUND sound, uint8_t volume)

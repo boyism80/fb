@@ -531,7 +531,7 @@ fb::bot::brain::destination builtin::brain::read_destination(lua_State* L, int i
         auto maps = fb::model::table::map;
         for (auto& [id, model] : maps)
         {
-            if (names.contains(model.name))
+            if (names.contains(fb::model::text(model.name)))
                 result.maps.insert(static_cast<uint16_t>(id));
         }
     }
@@ -1185,7 +1185,7 @@ int builtin::brain::builtin_inventory(lua_State* L)
                 name.pop_back();
             }
         }
-        auto suffix = std::format(" {}개", count);
+        auto suffix = _TEXT(MESSAGE_ITEM_NAME_COUNT, "", count);
         if (name.size() > suffix.size() && name.ends_with(suffix))
             name.resize(name.size() - suffix.size());
         auto model = models->name2item(name);
@@ -1400,7 +1400,7 @@ int builtin::brain::builtin_worn(lua_State* L)
             if (matched == false)
                 continue;
 
-            lua->pushstring(model.name);
+            lua->pushstring(fb::model::text(model.name));
             lua_rawseti(L, -2, name++);
         }
         lua->settable(-3);
@@ -1515,7 +1515,7 @@ int builtin::brain::builtin_items(lua_State* L)
             if (model.look != entry.look || model.color != entry.color)
                 continue;
 
-            lua->pushstring(model.name);
+            lua->pushstring(fb::model::text(model.name));
             lua_rawseti(L, -2, name++);
         }
         lua->settable(-3);
@@ -1995,7 +1995,7 @@ int builtin::brain::builtin_mobs(lua_State* L)
         lua->pushinteger(id.value());
         lua->settable(-3);
         lua->pushstring("name");
-        lua->pushstring(model != nullptr ? model->name : "");
+        lua->pushstring(model != nullptr ? fb::model::text(model->name) : std::string{});
         lua->settable(-3);
         lua->pushstring("x");
         lua->pushinteger(entry.position.x);

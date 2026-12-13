@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using Fb.Model;
+using Http.Extension;
 
 namespace AdminTool.Services
 {
@@ -94,7 +95,7 @@ namespace AdminTool.Services
                     continue;
                 }
 
-                map[pair.Value.Name] = pair.Key;
+                map[pair.Value.Name.ToText("ko")] = pair.Key;
             }
             return map;
         }

@@ -16,14 +16,14 @@ return {
         end
 
         ::NPC_545_0000::
-        local button = me:dialog(npc, text('SCRIPT_NPC_545_C507456D'),
+        local button = me:dialog(npc, text('SCRIPT_NPC_545_E872E7E7', id2item(12416):name(), id2item(10732):name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
         ::NPC_545_0001::
-        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_545_F1513FB9'), {
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_545_3DBFED56', id2item(12416):name()), {
             text('SCRIPT_NPC_545_46843987'),
             text('SCRIPT_NPC_545_379AC56A'),
         }, { prev = true })
@@ -38,7 +38,7 @@ return {
         end
 
         ::NPC_545_0002::
-        button = me:dialog(npc, text('SCRIPT_NPC_545_A226179B'),
+        button = me:dialog(npc, text('SCRIPT_NPC_545_A8F891C0', id2item(12417):name(), id2item(12418):name()),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -48,7 +48,7 @@ return {
         end
 
         ::NPC_545_0003::
-        button = me:dialog(npc, text('SCRIPT_NPC_545_691072A0'),
+        button = me:dialog(npc, text('SCRIPT_NPC_545_13628D36', id2item(12417):name(), id2item(12418):name(), id2item(12418):name()),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -70,7 +70,7 @@ return {
             { ['item'] = { ["진랑검"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_545_196A0B2F'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_545_AA706F8B', id2item(12416):name()), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
@@ -78,7 +78,7 @@ return {
             return
         end
 
-        me:push_achievement(511, text('SCRIPT_NPC_545_F7E22373'), 7, 20)
+        me:push_achievement(511, text('SCRIPT_NPC_545_E014DCC4', id2item(12417):name()), 7, 20)
         q:step(4)
     end
 }

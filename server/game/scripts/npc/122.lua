@@ -96,12 +96,12 @@ return {
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_122_7AAEB1E6'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_122_73BF16CB', id2item(20146):name()), { prev = false, next = false })
             return
         end
         q:complete()
         lighthouse:step(4)
-        me:push_achievement(32, text('SCRIPT_NPC_122_6E1370BA'), 7, 1)
+        me:push_achievement(32, text('SCRIPT_NPC_122_52747DFB', id2npc(174):name()), 7, 1)
         me:dialog(npc, text('SCRIPT_NPC_122_86478D1A'), { prev = false, next = false })
     end
 }

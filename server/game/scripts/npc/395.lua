@@ -7,7 +7,7 @@ return {
 
         ::NPC_395_0000::
         local sel, btn = me:list(npc, text('SCRIPT_NPC_395_6AEC702A'), {
-            text('SCRIPT_NPC_395_0AE7D97E'),
+            text('SCRIPT_NPC_395_F193D112', id2item(10014):name(), id2item(10017):name(), id2item(10180):name()),
             text('SCRIPT_NPC_395_61231FAE'),
         }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
@@ -25,13 +25,13 @@ return {
             local code = me:exchange({ ['item'] = required }, reward)
             if code == enum.exchange_result.LACK_COST then
                 if not me:has_items({ ["동천패"] = 1, ["동지패"] = 1, ["동인패"] = 1 }) then
-                    me:dialog(npc, text('SCRIPT_NPC_395_F14E0803'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_395_19C0E8BF', id2item(10014):name(), id2item(10017):name(), id2item(10180):name()), { prev = false, next = false })
                 else
-                    me:dialog(npc, text('SCRIPT_NPC_395_94687198'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_395_759B266C', id2item(10026):name(), id2item(10011):name()), { prev = false, next = false })
                 end
                 goto NPC_395_0000
             elseif code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_395_171F499D'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_395_B7870060', id2item(10026):name()), { prev = false, next = false })
                 goto NPC_395_0000
             elseif reward == nil then
                 me:dialog(npc, text('SCRIPT_NPC_395_EDD0591A'), { prev = false, next = false })
@@ -39,7 +39,7 @@ return {
                 me:dialog(npc, text('SCRIPT_NPC_395_5788D17B'), { prev = false, next = false })
             end
         elseif sel == 2 then
-            me:dialog(npc, text('SCRIPT_NPC_395_8F1C861F'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_395_4C9DD265', id2npc(7):name()), { prev = false, next = false })
         end
         goto NPC_395_0000
     end

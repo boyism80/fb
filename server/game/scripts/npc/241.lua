@@ -9,7 +9,7 @@ return {
 
         if q == nil then
             ::NPC_241_0001::
-            btn = me:dialog(npc, text('SCRIPT_NPC_241_8C9A2298', me:name()),
+            btn = me:dialog(npc, text('SCRIPT_NPC_241_1E22D98F', me:name(), id2npc(241):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -33,7 +33,7 @@ return {
                 goto NPC_241_0002
             end
             local sel, lb = me:list(npc, text('SCRIPT_NPC_241_16E24C90'),
-                { '제가 도와드리죠. 뱀을 구해 드리면 되는 건가요?', '뱀술말고 다른 술을 만드시면 되지 않나요?' }, { prev = false })
+                { text('SCRIPT_NPC_241_AE7C018D'), text('SCRIPT_NPC_241_7CD993CD') }, { prev = false })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end
@@ -51,16 +51,16 @@ return {
                 return
             end
             q:step(1)
-            me:push_achievement(40, text('SCRIPT_NPC_241_C819E160'), 7, 20)
+            me:push_achievement(40, text('SCRIPT_NPC_241_1D13B644', id2item(2210):name()), 7, 20)
             me:dialog(npc,
-                text('SCRIPT_NPC_241_7D3082AE'),
+                text('SCRIPT_NPC_241_9F07B831', id2item(2210):name(), id2item(2210):name(), id2item(3020):name(), id2item(3049):name()),
                 { prev = false, next = false })
             return
         end
 
         if q:step() == 0 then
             ::NPC_241_0010::
-            btn = me:dialog(npc, text('SCRIPT_NPC_241_8C9A2298', me:name()),
+            btn = me:dialog(npc, text('SCRIPT_NPC_241_1E22D98F', me:name(), id2npc(241):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -83,7 +83,7 @@ return {
                 goto NPC_241_0011
             end
             local sel, lb = me:list(npc, text('SCRIPT_NPC_241_16E24C90'),
-                { '제가 도와드리죠. 뱀을 구해 드리면 되는 건가요?', '뱀술말고 다른 술을 만드시면 되지 않나요?' }, { prev = false })
+                { text('SCRIPT_NPC_241_AE7C018D'), text('SCRIPT_NPC_241_7CD993CD') }, { prev = false })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end
@@ -95,20 +95,20 @@ return {
                 return
             end
             q:step(1)
-            me:push_achievement(40, text('SCRIPT_NPC_241_C819E160'), 7, 20)
+            me:push_achievement(40, text('SCRIPT_NPC_241_1D13B644', id2item(2210):name()), 7, 20)
             me:dialog(npc,
-                text('SCRIPT_NPC_241_7D3082AE'),
+                text('SCRIPT_NPC_241_9F07B831', id2item(2210):name(), id2item(2210):name(), id2item(3020):name(), id2item(3049):name()),
                 { prev = false, next = false })
             return
         end
 
         if q:step() == 1 then
             if not me:has_items({ ['뱀고기'] = 100, ['좋은뱀고기'] = 5 }) then
-                me:dialog(npc, text('SCRIPT_NPC_241_D8D6A246'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_241_A48D0811', id2item(2210):name(), id2item(3020):name(), id2item(3049):name()), { prev = false, next = false })
                 return
             end
             ::NPC_241_0020::
-            btn = me:dialog(npc, text('SCRIPT_NPC_241_1DFE656E'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_241_388F5FBE', id2item(3020):name(), id2item(3049):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -136,16 +136,16 @@ return {
                 return
             end
             q:step(2)
-            me:push_achievement(40, text('SCRIPT_NPC_241_07BC1097'), 7, 20)
+            me:push_achievement(40, text('SCRIPT_NPC_241_93D48087', id2item(2210):name()), 7, 20)
             ::NPC_241_0030::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_241_439CB1AC'),
+                text('SCRIPT_NPC_241_24128EEF', id2item(3020):name(), id2item(10267):name(), id2item(10267):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_241_0031::
-            btn = me:dialog(npc, text('SCRIPT_NPC_241_A0C9808D'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_241_C2F2B06F', id2item(10267):name()),
                 { prev = true, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -159,7 +159,7 @@ return {
         if q:step() == 2 or (q:step() == 3 and not me:has_items('청심사주', 1)) then
             local materials = { ['기린의피'] = 1, ['청심초'] = 5 }
             if not me:has_items(materials) then
-                me:dialog(npc, text('SCRIPT_NPC_241_43F33FD2'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_241_D1B73B28', id2item(10267):name()), { prev = false, next = false })
                 return
             end
             ::NPC_241_0040::
@@ -167,7 +167,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_241_9F6AE2AA'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_241_1B8F03A8', id2npc(186):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -176,20 +176,20 @@ return {
                 { ['item'] = { ['청심사주'] = 2 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_241_43F33FD2'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_241_D1B73B28', id2item(10267):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', text('SCRIPT_NPC_241_C0813BC6')), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', id2item(2210):name()), { prev = false, next = false })
                 return
             end
             if q:step() == 2 then
                 q:step(3)
-                me:push_achievement(40, text('SCRIPT_NPC_241_648F5A21'), 7, 20)
+                me:push_achievement(40, text('SCRIPT_NPC_241_5B572DAF', id2item(2210):name(), id2npc(186):name()), 7, 20)
             end
             return
         end
 
-        me:dialog(npc, text('SCRIPT_NPC_241_CEE02C6B'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_241_5C427495', id2item(2210):name()), { prev = false, next = false })
     end
 }

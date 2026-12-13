@@ -43,7 +43,7 @@ void external_info<V>::serialize(fb::stream_writer<big_endian>& writer) const
         writer.write<std::string>("");
     }
 
-    writer.write<std::string>(table::promotion[this->ch.cls()][this->ch.promotion()].name);
+    writer.write<std::string>(table::promotion[this->ch.cls()][this->ch.promotion()].name.has_value() ? fb::model::text(*table::promotion[this->ch.cls()][this->ch.promotion()].name) : std::string{});
     writer.write<std::string>(this->ch.name());
 
     auto src         = std::static_pointer_cast<fb::game::character_appearance<>>(this->ch.appearance());
@@ -135,7 +135,7 @@ void external_info<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian
         writer.write<std::string>("");
     }
 
-    writer.write<std::string>(table::promotion[this->ch.cls()][this->ch.promotion()].name);
+    writer.write<std::string>(table::promotion[this->ch.cls()][this->ch.promotion()].name.has_value() ? fb::model::text(*table::promotion[this->ch.cls()][this->ch.promotion()].name) : std::string{});
     writer.write<std::string>(this->ch.name());
 
     fb::game::character_appearance<CLIENT_VERSION::v651> appearance;

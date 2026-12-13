@@ -40,7 +40,7 @@ return {
                 return
             end
             local sel, lb = me:list(npc, text('SCRIPT_NPC_215_3BC77452'),
-                { '만리장성이!! 제가 꼭 고치겠습니다!!', '죄송하지만 저에겐 그럴만한 시간이 없습니다.' }, { prev = false })
+                { text('SCRIPT_NPC_215_149A7326'), text('SCRIPT_NPC_215_F029342A') }, { prev = false })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end
@@ -55,7 +55,7 @@ return {
             q:step(1)
             me:push_achievement(21, text('SCRIPT_NPC_215_04C90F89'), 7, 1)
             me:dialog(npc,
-                text('SCRIPT_NPC_215_5CAA9234'),
+                text('SCRIPT_NPC_215_E0632BA0', text('MAP_NAME_22')),
                 { prev = false, next = false })
             return
         end
@@ -76,7 +76,7 @@ return {
                 return
             end
             local sel, lb = me:list(npc, text('SCRIPT_NPC_215_3BC77452'),
-                { '만리장성이!! 제가 꼭 고치겠습니다!!', '죄송하지만 저에겐 그럴만한 시간이 없습니다.' }, { prev = false })
+                { text('SCRIPT_NPC_215_149A7326'), text('SCRIPT_NPC_215_F029342A') }, { prev = false })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end
@@ -86,7 +86,7 @@ return {
             q:step(1)
             me:push_achievement(21, text('SCRIPT_NPC_215_04C90F89'), 7, 1)
             me:dialog(npc,
-                text('SCRIPT_NPC_215_5CAA9234'),
+                text('SCRIPT_NPC_215_E0632BA0', text('MAP_NAME_22')),
                 { prev = false, next = false })
             return
         end

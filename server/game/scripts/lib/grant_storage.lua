@@ -25,7 +25,7 @@ function M.handle(me, npc)
         return true
     end
 
-    local target_sel, btn = me:pursuit(npc, '누구에게 보낼까요?', { '전체 유저', '특정 유저' })
+    local target_sel, btn = me:pursuit(npc, text('SCRIPT_LIB_GRANT_STORAGE_44188DFB'), { text('SCRIPT_LIB_GRANT_STORAGE_02A9B907'), text('SCRIPT_LIB_GRANT_STORAGE_9EF99B06') })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
@@ -59,8 +59,8 @@ function M.handle(me, npc)
     }
 
     ::REWARD_MENU::
-    local reward_sel, reward_btn = me:pursuit(npc, '보상을 추가할까요?', {
-        '아이템', '경험치', '금전', '없음',
+    local reward_sel, reward_btn = me:pursuit(npc, text('SCRIPT_LIB_GRANT_STORAGE_81EAC8AA'), {
+        '아이템', text('SCRIPT_LIB_GRANT_STORAGE_E134585B'), '금전', '없음',
     })
     if reward_btn == DIALOG_RESULT.QUIT then
         return true
@@ -111,7 +111,7 @@ function M.handle(me, npc)
             me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_E6A92C82'), { prev = false, next = true })
             goto REWARD_MENU
         end
-        add_amount(me, npc, attachments, 'exp', count, '경험치')
+        add_amount(me, npc, attachments, 'exp', count, text('SCRIPT_LIB_GRANT_STORAGE_E134585B'))
         goto REWARD_MENU
     elseif reward_sel == 3 then
         local count_raw = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_B7188017'))
@@ -162,7 +162,7 @@ function M.handle(me, npc)
     elseif reason ~= nil then
         me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_5C4CB31A'), { prev = false, next = true })
     else
-        local retry_sel, retry_btn = me:pursuit(npc, '지급 결과를 확인하지 못했습니다. 같은 지급을 다시 보낼까요?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
+        local retry_sel, retry_btn = me:pursuit(npc, text('SCRIPT_LIB_GRANT_STORAGE_4EE1E4DE'), { text('MESSAGE_YES'), text('MESSAGE_NO') })
         if retry_btn ~= DIALOG_RESULT.QUIT and retry_sel == 1 then
             goto SEND
         end

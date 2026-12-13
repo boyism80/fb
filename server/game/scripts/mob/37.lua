@@ -49,10 +49,10 @@ return {
         end
 
         if me:mkitem(ITEM_RABBIT_LIVER, 1) == nil then
-            me:dialog(mob, text('SCRIPT_MOB_37_993E234C'), { prev = false, next = false })
+            me:dialog(mob, text('SCRIPT_MOB_37_27BC3EB6', id2item(20212):name()), { prev = false, next = false })
             return
         end
-        me:push_achievement(ACHIEVEMENT_RABBIT_CAPTURE, text('SCRIPT_MOB_37_1B3A5610'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_RABBIT_CAPTURE, text('SCRIPT_MOB_37_D6F78E85', id2mob(37):name()), 7, 1)
         me:dialog(mob, text('SCRIPT_MOB_37_A89FBD0C'), { prev = false, next = false })
     end,
 }

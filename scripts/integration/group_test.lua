@@ -145,8 +145,8 @@ test_suite {
 
             local member_disbanded = false
             lib.wait.state(bots[1], resp.message, function()
-                for _, text in ipairs(bots[1]:take_messages()) do
-                    if text == "그룹 해체" then
+                for _, message in ipairs(bots[1]:take_messages()) do
+                    if message == text("MESSAGE_GROUP_DISBANDED") then
                         member_disbanded = true
                     end
                 end

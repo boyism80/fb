@@ -21,7 +21,7 @@ return {
     on_click = function(me, npc)
         ::MENU::
         local sel, btn = me:list(npc, text('SCRIPT_NPC_600_33205901'), {
-            text('SCRIPT_NPC_600_AFE07E1C'),
+            text('SCRIPT_NPC_600_4FAF2474', id2item(14019):name()),
             text('SCRIPT_NPC_600_3722C21C'),
             text('SCRIPT_NPC_600_62B66407')
         }, { prev = false })
@@ -35,7 +35,7 @@ return {
         if sel == 1 then
             local price = voucher_price()
             local d = me:dialog(npc,
-                text('SCRIPT_NPC_600_A53859C9', price),
+                text('SCRIPT_NPC_600_5A352E92', price, id2item(14019):name(), id2item(14019):name()),
                 { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
@@ -63,14 +63,14 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_600_2A335D44'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_600_9EA56727', id2item(14019):name()), { prev = false, next = false })
                 return
             end
             goto MENU
         end
 
         if sel == 2 then
-            local d = me:dialog(npc, text('SCRIPT_NPC_600_A228A267'),
+            local d = me:dialog(npc, text('SCRIPT_NPC_600_C8302BBC', id2item(14019):name()),
                 { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
@@ -80,11 +80,11 @@ return {
                 return
             end
             local sel2, btn2 = me:list(npc, text('SCRIPT_NPC_600_A27B94D5'), {
-                text('SCRIPT_NPC_600_E026CFDB'),
-                text('SCRIPT_NPC_600_88280C72'),
-                text('SCRIPT_NPC_600_CD53D9F3'),
-                text('SCRIPT_NPC_600_0AC98305'),
-                text('SCRIPT_NPC_600_559D5D51')
+                text('SCRIPT_NPC_600_06E642AA', id2item(20210):name()),
+                text('SCRIPT_NPC_600_06E642AA', id2item(20098):name()),
+                text('SCRIPT_NPC_600_06E642AA', id2item(20204):name()),
+                text('SCRIPT_NPC_600_06E642AA', id2item(20125):name()),
+                text('SCRIPT_NPC_600_06E642AA', id2item(20167):name())
             }, { prev = true })
             if btn2 == DIALOG_RESULT.QUIT then
                 return
@@ -101,7 +101,7 @@ return {
                 { ['item'] = { [name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_600_4E922FE7'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_600_AF9F43E4', id2item(14019):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then

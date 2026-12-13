@@ -2,7 +2,7 @@
 
 return {
     on_mob_spell_hit = function(me, you, spell)
-        if spell:name() ~= '백열장' then
+        if not spell:named('백열장') then
             me:chat(text('SCRIPT_MOB_1434_09D09433'))
             return false
         end

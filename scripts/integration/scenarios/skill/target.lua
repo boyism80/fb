@@ -63,10 +63,10 @@ local CASES = {
             if packet.text:find("레벨", 1, true) == nil then
                 return nil
             end
-            if packet.text:find("힘", 1, true) == nil then
+            if packet.text:find(text("SCRIPT_NPC_28_EF089EF7"), 1, true) == nil then
                 return nil
             end
-            if packet.text:find("민첩성", 1, true) == nil then
+            if packet.text:find(text("SCRIPT_NPC_28_983FFCFE"), 1, true) == nil then
                 return nil
             end
             if packet.text:find("지능", 1, true) == nil then

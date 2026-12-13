@@ -59,10 +59,10 @@ local function handle_jingogyun_4(me, npc, q_jingo)
     end
     if sel == 1 or sel == 2 then
         run_dialogs(me, npc, {
-            text('SCRIPT_NPC_126_8D15D595'),
-            text('SCRIPT_NPC_126_3DF5DDF6'),
-            text('SCRIPT_NPC_126_9C6B0695'),
-            text('SCRIPT_NPC_126_AE50CA07'),
+            text('SCRIPT_NPC_126_20019620', id2item(234):name()),
+            text('SCRIPT_NPC_126_B01398D3', id2item(14237):name(), id2npc(133):name()),
+            text('SCRIPT_NPC_126_A0FDD9A2', id2npc(133):name()),
+            text('SCRIPT_NPC_126_6C51D2E5', id2npc(133):name()),
         })
         q_jingo:step(5)
     end
@@ -111,9 +111,9 @@ local function handle_jingogyun_2(me, npc, q_jingo)
     end
     if sel == 2 then
         run_dialogs(me, npc, {
-            "음. 폭염왕은 부하 거미들을 시켜서 해바라기씨를 모으고 있어.",
-            "인성초들은 선택받은 해바라기 씨에서 태어나거든. 폭염왕은 그렇게",
-            "모든 해바라기 씨에서 인성초들을 태어나게 만든 다음 바로 자기 부하로 만들고 있어.",
+            text('SCRIPT_NPC_126_C1F1EF57', id2mob(1121):name(), id2item(10176):name()),
+            text('SCRIPT_NPC_126_FCE74475', id2mob(1121):name()),
+            text('SCRIPT_NPC_126_B8F560F7'),
         })
         return true
     end
@@ -176,8 +176,8 @@ local function do_frolic(me, npc)
                     })
                 else
                     run_dialogs(me, npc, {
-                        "와~ 내가 이겼다. 헤헤헤헷\n\n엉덩이가 씰룩거리네. 하하하하. 너무 웃겨!",
-                        "음, 그것봐 내가 이긴다고 했잖아. 음, 재미있었어. 또 놀자!",
+                        text('SCRIPT_NPC_126_5C6D2A13'),
+                        text('SCRIPT_NPC_126_28F12B8F'),
                     })
                 end
             end
@@ -188,9 +188,9 @@ local function do_frolic(me, npc)
         local r = math.random(1, 1000)
         if r <= 2 then
             run_dialogs(me, npc, {
-                "와, 돌순이 이야기보다 재미있을거같아! 이야기해줘!",
-                "우와, 정말 신기하다! 그거 진짜야? 정말이야?",
-                "와, 정말 재미있었어. 살아있으면 그런 이야기도 들을 수 있는거구나! 또 놀자!",
+                text('SCRIPT_NPC_126_402FD4A2', id2npc(133):name()),
+                text('SCRIPT_NPC_126_F590701B'),
+                text('SCRIPT_NPC_126_395C096D'),
             })
             add_smile(me, 3)
         elseif r <= 15 then
@@ -198,9 +198,9 @@ local function do_frolic(me, npc)
             add_smile(me, 2)
         else
             local msgs = {
-                "그건 전에 돌순이에게 들었던 이야기인데?",
-                "별루 재미없다...",
-                "에이, 벌써 다 아는 이야기네...시시해.",
+                text('SCRIPT_NPC_126_CB656332', id2npc(133):name()),
+                text('SCRIPT_NPC_126_1CA72814'),
+                text('SCRIPT_NPC_126_88BCD1B2'),
             }
             me:dialog(npc, msgs[math.random(1, #msgs)], { prev = false, next = false })
         end
@@ -244,7 +244,7 @@ return {
                 me:dialog(npc, text('SCRIPT_NPC_126_BF3B173F'), { prev = false, next = false })
                 return
             end
-            me:dialog(npc, me:name() .. ", 잘 지내?", { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_126_91DE8215', me:name()), { prev = false, next = false })
             return
         end
 
@@ -253,7 +253,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel, btn = me:list(npc, me:name() .. "!!\n우리 친구하자! 어때?", {
+            local sel, btn = me:list(npc, text('SCRIPT_NPC_126_CF93AEC4', me:name()), {
                 text('SCRIPT_NPC_126_3D785F31'),
                 text('SCRIPT_NPC_126_E43E4957'),
             }, { prev = false })
@@ -291,12 +291,12 @@ return {
         if me:has_items("비장의도시락", 1) then
             if not run_dialogs(me, npc, {
                     text('SCRIPT_NPC_126_737B017C'),
-                    text('SCRIPT_NPC_126_EBDBECF0'),
+                    text('SCRIPT_NPC_126_4C8F9761', id2npc(133):name(), id2npc(133):name()),
                 }) then
                 return
             end
             local sel, btn = me:list(npc, text('SCRIPT_NPC_126_FB4579AD'), {
-                text('SCRIPT_NPC_126_A2A61570'),
+                text('SCRIPT_NPC_126_E8FAFE43', id2npc(133):name()),
                 text('SCRIPT_NPC_126_53EF4BF3'),
             }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
@@ -304,9 +304,9 @@ return {
             end
             if sel == 1 then
                 if not run_dialogs(me, npc, {
-                        text('SCRIPT_NPC_126_A802D456'),
-                        text('SCRIPT_NPC_126_CB707110'),
-                        text('SCRIPT_NPC_126_83374A80'),
+                        text('SCRIPT_NPC_126_40EB6E88', id2npc(133):name(), id2npc(133):name()),
+                        text('SCRIPT_NPC_126_67CB3135', id2npc(133):name()),
+                        text('SCRIPT_NPC_126_390F028E', id2npc(133):name()),
                     }) then
                     return
                 end

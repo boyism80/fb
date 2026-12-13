@@ -35,7 +35,7 @@ void map_worlds::serialize(fb::stream_writer<big_endian>& writer) const
         auto& offset = this->use_offset_new ? point.offset_new : point.offset;
         writer.write<uint16_t>(offset.x);
         writer.write<uint16_t>(offset.y);
-        writer.write<std::string, uint8_t>(point.name);
+        writer.write<std::string, uint8_t>(point.name.has_value() ? fb::model::text(*point.name) : std::string{});
         writer.write<uint16_t>(static_cast<uint16_t>(this->id)); // world_value → 0x3F value
         writer.write<uint16_t>(this->id);
         writer.write<uint16_t>(this->index);

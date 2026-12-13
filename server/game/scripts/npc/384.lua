@@ -4,7 +4,7 @@ local SEONPUNG_PRICE = 200000
 
 local function has_spell(me, spell_name)
     for _, spell in pairs(me:spells() or {}) do
-        if spell:model():name() == spell_name then
+        if spell:model():named(spell_name) then
             return true
         end
     end
@@ -14,12 +14,12 @@ end
 return {
     on_click = function(me, npc)
         ::NPC_384_0001::
-        local btn = me:dialog(npc, text('SCRIPT_NPC_384_59C4695A'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_384_13D4F098', id2spell(119):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_384_0002::
-        btn = me:dialog(npc, text('SCRIPT_NPC_384_D5F48C3E'), { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_384_94BC8D88', text('MAP_NAME_12187')), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -27,7 +27,7 @@ return {
             goto NPC_384_0001
         end
         ::NPC_384_0003::
-        btn = me:dialog(npc, text('SCRIPT_NPC_384_0A757BC9'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_384_5700D9B2', id2npc(154):name()),
             { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -36,7 +36,7 @@ return {
             goto NPC_384_0002
         end
         ::NPC_384_0004::
-        btn = me:dialog(npc, text('SCRIPT_NPC_384_5665B65B'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_384_3165C13E', id2npc(154):name(), text('MAP_NAME_12187')),
             { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -46,7 +46,8 @@ return {
         end
 
         ::NPC_384_0005::
-        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_384_59D83A1C'), { text('SCRIPT_NPC_384_1A9B0474'), text('SCRIPT_NPC_384_69FC9C18') }, { prev = true })
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_384_59D83A1C'), { text('SCRIPT_NPC_384_1A9B0474'), text('SCRIPT_NPC_384_7494D63E', id2spell(119):name()) },
+            { prev = true })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -83,14 +84,14 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                me:dialog(npc, text('SCRIPT_NPC_384_3B64EC42'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_384_C36A38B1', id2npc(154):name()), { prev = false, next = false })
             end
             return
         end
 
         if sel == 2 then
             ::NPC_384_0008::
-            btn = me:dialog(npc, text('SCRIPT_NPC_384_81B704C0'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_384_9FE23708', id2spell(119):name(), id2spell(119):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -105,7 +106,7 @@ return {
             end
             if sel2 == 1 then
                 if has_spell(me, "선풍각") == false then
-                    me:dialog(npc, text('SCRIPT_NPC_384_8859F96B'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_384_5BB80511', id2spell(119):name()), { prev = false, next = false })
                     return
                 end
                 if me:consume({ money = SEONPUNG_PRICE }) ~= true then
@@ -113,11 +114,11 @@ return {
                     return
                 end
                 me:rmspell("선풍각")
-                btn = me:dialog(npc, text('SCRIPT_NPC_384_B31CAAA6'), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_384_CF67D5B0', id2spell(119):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                me:dialog(npc, text('SCRIPT_NPC_384_3B64EC42'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_384_C36A38B1', id2npc(154):name()), { prev = false, next = false })
             end
             return
         end

@@ -26,7 +26,7 @@ fb::model::spell* fb::model::___spell::name2spell(std::string_view name) const
 
     for (auto& [k, v] : *this)
     {
-        if (v.name == name)
+        if (fb::model::named(v.name, name))
         {
             auto published = fb::model::table::spell.get();
             if (published.get() == this)

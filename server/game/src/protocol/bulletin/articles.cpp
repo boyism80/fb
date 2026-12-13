@@ -22,7 +22,7 @@ void bulletin_articles::serialize(fb::stream_writer<big_endian>& writer) const
     writer.write<uint8_t>(SUBTYPE_ARTICLE_LIST);
     writer.write<uint8_t>(static_cast<uint8_t>(button_flags));
     writer.write<uint16_t>(bulletin.id);
-    writer.write<std::string>(bulletin.name);
+    writer.write<std::string>(fb::model::text(bulletin.name));
 
     auto count = this->article_list.size();
     writer.write<uint8_t>((uint8_t)count);

@@ -13,7 +13,7 @@ local function slog(fmt, ...)
 end
 
 local WEAPON_NAME = "목도"
-local NOT_READY_MESSAGE = "비바람이 휘몰아치고 있습니다."
+local NOT_READY_MESSAGE = text("MESSAGE_NOT_READY_GAME_SERVER")
 local NEARBY_MOB_CLEAR_RANGE = 3
 local g_suite_slot = 0
 
@@ -303,7 +303,7 @@ local SPECIAL_SPELLS = {
                 end)
             state.packet = packet
 
-            local unavailable = type(packet) == "table" and packet.text == "이곳에서는 사용할 수 없습니다."
+            local unavailable = type(packet) == "table" and packet.text == text("SCRIPT_SPELL_1_7111D7DE")
             if type(packet) ~= "table" or (unavailable == false and skill.is_cast_ready(packet.text, "비영사천문") == false) then
                 slog("비영사천문: cast not ready: p.text=" .. tostring(type(packet) == "table" and packet.text))
                 bot_diag.dump(caster, "비영사천문:cast_not_ready")
@@ -329,7 +329,7 @@ local SPECIAL_SPELLS = {
             end
             if skill.is_cast_ready(packet.text, "공력증강") then
                 return true
-            elseif packet.text == "정신집중에 실패하였습니다." then
+            elseif packet.text == text("SCRIPT_SPELL_4002_CABC4721") then
                 return false
             else
                 return nil

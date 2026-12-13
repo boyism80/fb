@@ -33,7 +33,7 @@ local function on_jungyang_spring(me)
     end
 
     if me:mkitem('약신의물병', 1) == nil then
-        me:dialog(me, text('SCRIPT_MAP_10952_845859B2'), { prev = false, next = false })
+        me:dialog(me, text('SCRIPT_MAP_10952_27BC3EB6', id2item(60058):name()), { prev = false, next = false })
         return
     end
 
@@ -45,7 +45,7 @@ local function on_jungyang_spring(me)
         festival.mark_completed_year(q)
     end
 
-    local btn = me:dialog(me, text('SCRIPT_MAP_10952_70467E94'),
+    local btn = me:dialog(me, text('SCRIPT_MAP_10952_37321D9B', id2item(60058):name()),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return

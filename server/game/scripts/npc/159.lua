@@ -18,7 +18,7 @@ local function run_cidequest_jangdol(me, npc)
         return
     end
     if pn == 1 and me:has_items(ITEM_NEURAEJINDO, 1) then
-        local btn = me:dialog(npc, text('SCRIPT_NPC_159_7218D2DE'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_159_13CE6915', id2item(54):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -26,7 +26,7 @@ local function run_cidequest_jangdol(me, npc)
             return
         end
         q:progress(2)
-        me:dialog(npc, text('SCRIPT_NPC_159_01EE9383'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_159_F3B51235', id2item(36):name()), { prev = false, next = false })
         return
     end
     local list_1, b1 = me:list(npc, text('SCRIPT_NPC_159_A93329DF'), { text('SCRIPT_NPC_159_13DE506D') }, { prev = false })
@@ -44,7 +44,8 @@ local function run_cidequest_jangdol(me, npc)
     if b3 == DIALOG_RESULT.QUIT or list_3 ~= 1 then
         return
     end
-    local list_4, b4 = me:list(npc, text('SCRIPT_NPC_159_A2194762'), { text('SCRIPT_NPC_159_EF989D90'), text('SCRIPT_NPC_159_E5470FEA') }, { prev = false })
+    local list_4, b4 = me:list(npc, text('SCRIPT_NPC_159_A0F8BF04', id2item(54):name()), { text('SCRIPT_NPC_159_EF989D90'), text('SCRIPT_NPC_159_E799D653', id2item(54):name()) },
+        { prev = false })
     if b4 == DIALOG_RESULT.QUIT then
         return
     end
@@ -57,12 +58,12 @@ end
 
 return {
     on_click = function(me, npc)
-        local main_sel, main_btn = me:pursuit(npc, "안녕하세요. 어떻게 오셨나요?", {
+        local main_sel, main_btn = me:pursuit(npc, text('SCRIPT_NPC_159_4F604C01'), {
             npc_lib.label_buy(),
             npc_lib.label_sell(),
             text('SCRIPT_NPC_144_83842B9D'),
-            text('SCRIPT_NPC_159_BB33A9CD'),
-            text('SCRIPT_NPC_159_4D34CB6C'),
+            id2item(10229):name(),
+            id2item(14223):name(),
         })
         if main_btn == DIALOG_RESULT.QUIT then
             return
@@ -80,7 +81,7 @@ return {
                 { ['money'] = 15000 }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_159_6E24A3A2'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_159_CFD39CE5', id2item(14223):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
@@ -97,14 +98,15 @@ return {
         end
 
         local btn
-        local sel = me:list(npc, text('SCRIPT_NPC_159_414E75C5'), { text('SCRIPT_NPC_159_C24513F6'), text('SCRIPT_NPC_159_0A1B40A5') }, { prev = false })
+        local sel = me:list(npc, text('SCRIPT_NPC_159_414E75C5'), { text('SCRIPT_NPC_159_BA0102EF', id2item(20212):name()), text('SCRIPT_NPC_159_CB4B1ECF', id2item(54):name()) },
+            { prev = false })
         if sel == nil then
             return
         end
 
         if sel == 1 then
             ::NPC_159_0001::
-            btn = me:dialog(npc, text('SCRIPT_NPC_159_5AF4A076'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_159_3BCB8BB6', id2npc(144):name(), id2item(20212):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -136,19 +138,19 @@ return {
             return
         end
         if q:completed() or q:step() ~= 1 then
-            me:dialog(npc, text('SCRIPT_NPC_159_7938B7E1'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_159_C5026302', id2item(54):name()), { prev = false, next = false })
             return
         end
         if not me:has_items(ITEM_NEURAEJINDO, 1) then
-            me:dialog(npc, text('SCRIPT_NPC_159_80D14360'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_159_3D53DD30', id2item(54):name()), { prev = false, next = false })
             return
         end
         if not me:rmitem(ITEM_NEURAEJINDO, 1, ITEM_DELETE_TYPE.GIVE) then
-            me:dialog(npc, text('SCRIPT_NPC_159_80D14360'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_159_3D53DD30', id2item(54):name()), { prev = false, next = false })
             return
         end
         q:step(2)
-        me:push_achievement(ACHIEVEMENT_RABBIT_CATCH, text('SCRIPT_NPC_159_66E7894D'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_RABBIT_CATCH, text('SCRIPT_NPC_159_FF236B5F', id2mob(37):name()), 7, 1)
         ::NPC_159_0005::
         btn = me:dialog(npc, text('SCRIPT_NPC_159_7676DDFF'),
             { prev = false, next = true })

@@ -8,6 +8,7 @@ using namespace fb::game;
 IMPLEMENT_LUA_EXTENSION(fb::model::spell, "fb.model.spell")
 {"type",                builtin::model::spell::builtin_type},
 {"name",                builtin::model::spell::builtin_name},
+{"named",               builtin::model::spell::builtin_named},
 {"message",             builtin::model::spell::builtin_message},
 END_LUA_EXTENSION;
 // clang-format on
@@ -36,7 +37,21 @@ int builtin::model::spell::builtin_name(lua_State* L)
     if (spell == nullptr)
         return 0;
 
-    lua->pushstring(spell->name);
+    lua->pushstring(fb::model::text(spell->name));
+    return 1;
+}
+
+int builtin::model::spell::builtin_named(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto spell = lua->touserdata<fb::model::spell>(1);
+    if (spell == nullptr)
+        return 0;
+
+    lua->pushboolean(fb::model::named(spell->name, lua->tostring(2)));
     return 1;
 }
 
@@ -50,6 +65,6 @@ int builtin::model::spell::builtin_message(lua_State* L)
     if (spell == nullptr)
         return 0;
 
-    lua->pushstring(spell->message);
+    lua->pushstring(spell->message.has_value() ? fb::model::text(*spell->message) : std::string{});
     return 1;
 }

@@ -18,7 +18,7 @@ return {
         if step == 1 then
             ::NPC_489_0001::
             local sel, btn = me:list(npc, text('SCRIPT_NPC_489_612B0A34'),
-                { "꼬마야, 그 피리 어디서 났니?", "되게 시끄럽네..." }, { prev = false })
+                { text('SCRIPT_NPC_489_76A08AB9'), text('SCRIPT_NPC_489_7AABD3C9') }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -28,7 +28,7 @@ return {
 
             ::NPC_489_0002::
             sel, btn = me:list(npc, text('SCRIPT_NPC_489_55B3903C'),
-                { "그래, 어디서 났는지 가르쳐줄래?", "그래, 너 가져라. 난 시끄러워서 가야겠다..." }, { prev = true })
+                { text('SCRIPT_NPC_489_D7A727D6'), text('SCRIPT_NPC_489_D60FB062') }, { prev = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

@@ -115,7 +115,7 @@ test_suite {
             if schedules == nil then
                 return fail("the schedule list did not open")
             end
-            if quest_dialog.select_option(bot, schedules, "1차예선 19일 / 2차예선 26일", quest_dialog.is_list) == nil then
+            if quest_dialog.select_option(bot, schedules, text("SCRIPT_NPC_550_11E8DD18"), quest_dialog.is_list) == nil then
                 return fail("choosing the last schedule did not reopen the form")
             end
             if run_step(bot, "verify_madong_param", "madong_last_schedule", "신선|partner|19/26") == false then

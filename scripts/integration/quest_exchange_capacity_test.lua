@@ -17,7 +17,7 @@ end
 local function offer_books(bot)
     local dlg = click(bot, "배전", contains("창힐독본말인가"))
     dlg = dlg and next_dialog(bot, is_list)
-    dlg = dlg and select_option(bot, dlg, "어떻게든 수를 내주세요.", contains("빌려둔 책이 두어권"))
+    dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_32_A59ED37A"), contains("빌려둔 책이 두어권"))
     dlg = dlg and next_dialog(bot, contains("권당 1만전의 벌금"))
     return dlg and next_dialog(bot, is_list)
 end
@@ -48,7 +48,7 @@ test_suite {
             bot:clear_inventory()
 
             local dlg = offer_books(bot)
-            dlg = dlg and select_option(bot, dlg, "음, 대신 물어드릴께요.", contains("수고했네"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_32_A25EFC6F"), contains("수고했네"))
             if dlg == nil then
                 return fail("배전 exchange flow broke")
             end

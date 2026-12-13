@@ -41,13 +41,13 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            me:dialog(npc, text('SCRIPT_NPC_365_8F907F22'),
+            me:dialog(npc, text('SCRIPT_NPC_365_57305B08', id2item(12433):name()),
                 { prev = false, next = false })
             return
         end
 
         if sel == 2 then
-            btn = me:dialog(npc, text('SCRIPT_NPC_365_047AF5F5'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_365_0F39BAEA', id2item(12433):name(), text('MAP_NAME_10955')),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -57,12 +57,12 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            me:dialog(npc, text('SCRIPT_NPC_365_B81CFF24'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_365_167943EE', id2item(12433):name()), { prev = false, next = false })
             return
         end
 
         if sel == 3 then
-            btn = me:dialog(npc, text('SCRIPT_NPC_365_A31A1BA0'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_365_D56F98E4', id2item(12433):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -81,7 +81,7 @@ return {
                 { ['item'] = { ["연등"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_365_89D49C65'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_365_382277B2', id2item(20087):name(), id2item(12433):name()), { prev = false, next = false })
                 return
             elseif code == enum.exchange_result.LACK_CAPACITY then
                 me:dialog(npc, text('SCRIPT_NPC_365_421A1C4F'), { prev = false, next = false })

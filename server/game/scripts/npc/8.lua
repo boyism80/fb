@@ -11,16 +11,16 @@ return {
                 { npc.label_sell(), function(me, ch)
                     return npc.show_buy_menu(me, ch)
                 end },
-                { '금전 맡기기', function(me, ch)
+                { text('SCRIPT_NPC_8_19C060ED'), function(me, ch)
                     return npc.show_hold_money_menu(me, ch)
                 end },
-                { '물건 맡기기', function(me, ch)
+                { text('SCRIPT_NPC_8_31A77264'), function(me, ch)
                     return npc.show_hold_item_menu(me, ch)
                 end },
-                { '금전 찾기', function(me, ch)
+                { text('SCRIPT_NPC_8_8B256164'), function(me, ch)
                     return npc.show_return_money_menu(me, ch)
                 end },
-                { '물건 찾기', function(me, ch)
+                { text('SCRIPT_NPC_8_32F1B860'), function(me, ch)
                     return npc.show_return_item_menu(me, ch)
                 end },
             },

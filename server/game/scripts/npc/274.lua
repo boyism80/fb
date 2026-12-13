@@ -26,7 +26,7 @@ local function run_nation_change(me, npc)
     end
     ::NPC_274_0002::
     local sel4, lb4 = me:list(npc, text('SCRIPT_NPC_274_30B3DFE5', cost_msg, target_name), {
-        target_name .. " 국적을 얻게 해주십시요.",
+        text('SCRIPT_NPC_274_503858BE', target_name),
         text('SCRIPT_NPC_274_3CDFF28F'),
     }, { prev = true })
     if lb4 == DIALOG_RESULT.QUIT then
@@ -79,13 +79,13 @@ local function run_weapon_info_loop(me, npc)
     while true do
         ::NPC_274_0011::
         local weapon_sel, weapon_lb = me:list(npc, text('SCRIPT_NPC_274_CBA658FF'), {
-            text('SCRIPT_NPC_274_A557071D'),
-            text('SCRIPT_NPC_274_03BE7BCA'),
-            text('SCRIPT_NPC_274_8378AC09'),
-            text('SCRIPT_NPC_274_E42CC817'),
-            text('SCRIPT_NPC_274_6E1844CB'),
-            text('SCRIPT_NPC_274_8487AC3B'),
-            text('SCRIPT_NPC_274_B51BC5B8'),
+            text('SCRIPT_NPC_274_38AAAD7F', id2item(74):name()),
+            text('SCRIPT_NPC_274_38AAAD7F', id2item(76):name()),
+            text('SCRIPT_NPC_274_38AAAD7F', id2item(78):name()),
+            text('SCRIPT_NPC_274_38AAAD7F', id2item(80):name()),
+            text('SCRIPT_NPC_274_F9E5589E', id2item(33):name()),
+            text('SCRIPT_NPC_274_F9E5589E', id2item(60009):name()),
+            text('SCRIPT_NPC_274_F9E5589E', id2item(36):name()),
             text('SCRIPT_NPC_274_C0FB3FF1'),
         }, { prev = true })
         if weapon_lb == DIALOG_RESULT.QUIT then
@@ -101,46 +101,46 @@ local function run_weapon_info_loop(me, npc)
 
         if weapon_sel == 1 then
             local r = run_weapon_three_dialogs(me, npc,
-                text('SCRIPT_NPC_274_89D8F16B'),
-                text('SCRIPT_NPC_274_5EB34F3D'),
-                "그대가 만약 강해지고 싶다면 한번 진성검을 만들어보게나...")
+                text('SCRIPT_NPC_274_17862B72', id2item(74):name()),
+                text('SCRIPT_NPC_274_60413A95', id2item(74):name()),
+                text('SCRIPT_NPC_274_6AA7CE79', id2item(74):name()))
             if r == false then
                 return
             end
         elseif weapon_sel == 2 then
             local r = run_weapon_three_dialogs(me, npc,
-                text('SCRIPT_NPC_274_ACD52B9B'),
-                text('SCRIPT_NPC_274_18347E80'),
-                "그대가 만약 강해지고 싶다면 한번 백진도를 만들어보게나...")
+                text('SCRIPT_NPC_274_39F6021B', id2item(76):name(), id2item(74):name()),
+                text('SCRIPT_NPC_274_7AE3F46C', id2item(76):name(), id2item(76):name()),
+                text('SCRIPT_NPC_274_ADA36979', id2item(76):name()))
             if r == false then
                 return
             end
         elseif weapon_sel == 3 then
             local r = run_weapon_three_dialogs(me, npc,
-                text('SCRIPT_NPC_274_19E657CB'),
-                text('SCRIPT_NPC_274_636FA90D'),
-                "그대가 만약 가장 강한 주술사가 되고 싶다면 한번 만들어보게나...")
+                text('SCRIPT_NPC_274_78BCCF65', id2item(78):name()),
+                text('SCRIPT_NPC_274_F93473E5', id2item(78):name(), id2item(78):name()),
+                text('SCRIPT_NPC_274_1E0C11BF'))
             if r == false then
                 return
             end
         elseif weapon_sel == 4 then
             local r = run_weapon_three_dialogs(me, npc,
-                text('SCRIPT_NPC_274_4F550476'),
-                text('SCRIPT_NPC_274_864526F6'),
-                "그대가 만약 가장 강한 도사가 되고 싶다면 한번 만들어보게나...")
+                text('SCRIPT_NPC_274_544464FC', id2item(80):name(), id2item(80):name()),
+                text('SCRIPT_NPC_274_4CB1FFED', id2item(80):name(), id2item(80):name()),
+                text('SCRIPT_NPC_274_4EB32B9D'))
             if r == false then
                 return
             end
         elseif weapon_sel == 5 then
-            me:dialog(npc, text('SCRIPT_NPC_274_273A3E48'),
+            me:dialog(npc, text('SCRIPT_NPC_274_9C0376EC', id2item(33):name(), id2item(33):name()),
                 { prev = false, next = false })
         elseif weapon_sel == 6 then
-            me:dialog(npc, text('SCRIPT_NPC_274_931F95B5'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_274_8A8F2496', id2item(60009):name(), id2item(33):name()), { prev = false, next = false })
         else
             local r = run_weapon_three_dialogs(me, npc,
-                text('SCRIPT_NPC_274_7B80555E'),
+                text('SCRIPT_NPC_274_13ECA30F', id2item(36):name(), id2item(36):name()),
                 text('SCRIPT_NPC_274_81EC541F'),
-                "자네가 귀한 술을 가지고, 그 대장장이를 찾아가기만 한다면, 아마도 만들어 줄 지도 모르지...")
+                text('SCRIPT_NPC_274_B7B72197'))
             if r == false then
                 return
             end
@@ -167,8 +167,8 @@ return {
             return
         end
 
-        local sel2, lb2 = me:list(npc, text('SCRIPT_NPC_274_6361BE84'), {
-            text('SCRIPT_NPC_274_90CC8517'),
+        local sel2, lb2 = me:list(npc, text('SCRIPT_NPC_274_A2726597', id2npc(274):name()), {
+            text('SCRIPT_NPC_274_798D6F50', id2npc(274):name()),
             text('SCRIPT_NPC_274_A4803008'),
         }, { prev = false })
         if lb2 == DIALOG_RESULT.QUIT then

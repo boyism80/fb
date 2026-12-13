@@ -10,14 +10,14 @@ return {
         end
 
         ::NPC_540_0000::
-        local button = me:dialog(npc, text('SCRIPT_NPC_540_89D8D1C0'),
+        local button = me:dialog(npc, text('SCRIPT_NPC_540_CDFC5C54', id2npc(542):name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
         ::NPC_540_0001::
-        button = me:dialog(npc, text('SCRIPT_NPC_540_2E87DE43'),
+        button = me:dialog(npc, text('SCRIPT_NPC_540_7EF603D6', id2npc(542):name()),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -27,7 +27,7 @@ return {
         end
 
         ::NPC_540_0002::
-        button = me:dialog(npc, text('SCRIPT_NPC_540_826F9873'), { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_540_CBC7A600', id2npc(542):name()), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -35,7 +35,7 @@ return {
             goto NPC_540_0001
         end
 
-        me:push_achievement(511, text('SCRIPT_NPC_540_2B1F2701'), 7, 20)
+        me:push_achievement(511, text('SCRIPT_NPC_540_5FE7449E', id2npc(542):name()), 7, 20)
         q:step(6)
     end
 }

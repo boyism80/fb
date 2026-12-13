@@ -8,7 +8,7 @@ local ITEM_HWARYONG_SCALE = '화룡의비늘'
 local function run_dragon_location_info(me, npc)
     local btn
     ::NPC_17_0001::
-    btn = me:dialog(npc, text('SCRIPT_NPC_17_4E667A82'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_17_8C3971BB', id2mob(613):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -29,7 +29,7 @@ local function run_dragon_location_info(me, npc)
         goto NPC_17_0002
     end
     ::NPC_17_0004::
-    btn = me:dialog(npc, text('SCRIPT_NPC_17_AA886673'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_17_B63EA8C2', text('MAP_NAME_22')), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -61,7 +61,7 @@ local function run_dragon_location_info(me, npc)
         goto NPC_17_0006
     end
     ::NPC_17_0008::
-    btn = me:dialog(npc, text('SCRIPT_NPC_17_67CBD3DB'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_17_A5DD420A', id2mob(613):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -77,7 +77,7 @@ local function run_dragon_location_info(me, npc)
         goto NPC_17_0008
     end
     ::NPC_17_0010::
-    btn = me:dialog(npc, text('SCRIPT_NPC_17_C1E1BF10'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_17_7782DF9B', id2mob(613):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -94,12 +94,12 @@ end
 local function run_dragon_scale_info(me, npc)
     local btn
     ::NPC_17_0012::
-    btn = me:dialog(npc, text('SCRIPT_NPC_17_D7AE27EE'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_17_9B0EC42E', id2item(20043):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     ::NPC_17_0013::
-    btn = me:dialog(npc, text('SCRIPT_NPC_17_15CB98C6'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_17_8B54AB95', id2item(20043):name(), id2item(20045):name(), id2item(20044):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -107,7 +107,7 @@ local function run_dragon_scale_info(me, npc)
         goto NPC_17_0012
     end
     ::NPC_17_0014::
-    btn = me:dialog(npc, text('SCRIPT_NPC_17_5B120C97'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_17_7CEF609E', id2item(20044):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -115,7 +115,7 @@ local function run_dragon_scale_info(me, npc)
         goto NPC_17_0013
     end
     ::NPC_17_0015::
-    btn = me:dialog(npc, text('SCRIPT_NPC_17_42CE2D1E'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_17_0D96F11A', id2item(20045):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -131,7 +131,7 @@ local function run_dragon_scale_info(me, npc)
         goto NPC_17_0015
     end
     ::NPC_17_0017::
-    btn = me:dialog(npc, text('SCRIPT_NPC_17_7AC2E6E9'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_17_F9E331BE', id2item(20043):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -154,7 +154,7 @@ local function run_dragon_scale_info(me, npc)
 end
 
 local function run_appraise_dragon_scale(me, npc)
-    local btn = me:dialog(npc, text('SCRIPT_NPC_17_1A66A6C7'), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_17_15C9A203', id2item(20043):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -197,8 +197,8 @@ end
 return {
     on_click = function(me, npc)
         local sel = me:list(npc, text('SCRIPT_NPC_17_2B2C66B8'), {
-            text('SCRIPT_NPC_17_D7B883CF'),
-            text('SCRIPT_NPC_17_5E1935D6'),
+            text('SCRIPT_NPC_17_B8DC274C', id2item(20043):name()),
+            text('SCRIPT_NPC_17_ABDC72BF', id2item(20043):name()),
         }, { prev = false })
         if sel == nil then
             return

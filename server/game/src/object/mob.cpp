@@ -833,7 +833,7 @@ bool mob::portrait() const
     return this->_mimicry.has_value() || this->model().appearance.has_value();
 }
 
-const std::string& mob::name() const
+std::string mob::name() const
 {
     if (this->_custom_name.empty() == false)
         return this->_custom_name;

@@ -63,7 +63,7 @@ void character_collections::sync()
         if (mob == nullptr)
             continue;
 
-        auto* item = ch->server.meta.find_item(mob->name);
+        auto* item = ch->server.meta.find_item(fb::model::text(mob->name));
         if (item == nullptr)
             continue;
 
@@ -105,7 +105,7 @@ async::task<void> character_collections::try_unlock(uint32_t mob_id)
     if (mob == nullptr)
         co_return;
 
-    auto* item = ch->server.meta.find_item(mob->name);
+    auto* item = ch->server.meta.find_item(fb::model::text(mob->name));
     if (item == nullptr)
         co_return;
 
@@ -201,7 +201,7 @@ uint8_t character_collections::unlocked_count(uint8_t group_id) const
         if (mob == nullptr)
             continue;
 
-        auto* item = ch->server.meta.find_item(mob->name);
+        auto* item = ch->server.meta.find_item(fb::model::text(mob->name));
         if (item == nullptr || item->group_id != group_id)
             continue;
 

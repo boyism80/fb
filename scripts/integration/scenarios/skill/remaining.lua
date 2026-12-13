@@ -293,7 +293,7 @@ local function info_popup_case(name, cast_type, place_front)
             if packet.text:find("레벨", 1, true) == nil then
                 return nil
             end
-            if packet.text:find("힘", 1, true) == nil then
+            if packet.text:find(text("SCRIPT_NPC_28_EF089EF7"), 1, true) == nil then
                 return nil
             end
             return true
@@ -463,11 +463,11 @@ local function cast_neutralize(caster, target)
         local packet = caster:request(resp.message,
             protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()),
             function(p)
-                local text = p.text or ""
-                if skill.is_cast_ready(text, "무력화") then
+                local message = p.text or ""
+                if skill.is_cast_ready(message, "무력화") then
                     return true
                 end
-                if text:find("무력화 실패", 1, true) ~= nil then
+                if message:find(text("MESSAGE_SPELL_FAILED", "무력화"), 1, true) ~= nil then
                     return true
                 end
                 return false

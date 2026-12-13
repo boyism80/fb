@@ -13,7 +13,7 @@ return {
 
         if q == nil then
             local sel, btn = me:list(npc, text('SCRIPT_NPC_233_342414FF'),
-                { '저... 무슨 일이라도 있나요?', '아픈 사람이라도 있나? 뭐, 나랑은 상관없지...' }, { prev = false })
+                { text('SCRIPT_NPC_233_8227773B'), text('SCRIPT_NPC_233_9FA6F33C') }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -38,7 +38,7 @@ return {
             end
             ::NPC_233_0003::
             sel, btn = me:list(npc, text('SCRIPT_NPC_233_6D7102E2'),
-                { '그런 가엾은 일이... 제가 도와드리겠습니다!', '그래요? 뭐, 저랑은 상관없는 일이니까 전 이만..' }, { prev = true })
+                { text('SCRIPT_NPC_233_C5A252F4'), text('SCRIPT_NPC_233_41915F37') }, { prev = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -62,7 +62,7 @@ return {
                 return
             end
             ::NPC_233_0005::
-            btn = me:dialog(npc, text('SCRIPT_NPC_233_DB7150F9'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_233_584C3D86', text('MAP_NAME_862')), { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -82,11 +82,11 @@ return {
 
         if q:step() == 1 then
             if not me:has_items('삼전신보탕', 1) then
-                me:dialog(npc, text('SCRIPT_NPC_233_ED07298E'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_233_63F756B7', text('MAP_NAME_862')), { prev = false, next = false })
                 return
             end
             local sel, btn = me:list(npc, text('SCRIPT_NPC_233_B3759947'),
-                { '사례는 필요없습니다. 자, 이 약을 받으세요.', '아무리 가난해도... 수고비 정도는 주시겠죠?' }, { prev = false })
+                { text('SCRIPT_NPC_233_8E8B3B78'), text('SCRIPT_NPC_233_6E1BD2D0') }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -95,10 +95,10 @@ return {
                     { ['item'] = { ['청자다람쥐인형'] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_233_ED07298E'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_233_63F756B7', text('MAP_NAME_862')), { prev = false, next = false })
                     return
                 elseif code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, text('SCRIPT_NPC_233_1BA03B26'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_233_9EA56727', id2item(10265):name()), { prev = false, next = false })
                     return
                 end
                 q:step(2)
@@ -130,7 +130,7 @@ return {
 
         if q:step() == 0 then
             local sel, btn = me:list(npc, text('SCRIPT_NPC_233_342414FF'),
-                { '저... 무슨 일이라도 있나요?', '아픈 사람이라도 있나? 뭐, 나랑은 상관없지...' }, { prev = false })
+                { text('SCRIPT_NPC_233_8227773B'), text('SCRIPT_NPC_233_9FA6F33C') }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -155,7 +155,7 @@ return {
             end
             ::NPC_233_0013::
             sel, btn = me:list(npc, text('SCRIPT_NPC_233_6D7102E2'),
-                { '그런 가엾은 일이... 제가 도와드리겠습니다!', '그래요? 뭐, 저랑은 상관없는 일이니까 전 이만..' }, { prev = true })
+                { text('SCRIPT_NPC_233_C5A252F4'), text('SCRIPT_NPC_233_41915F37') }, { prev = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -174,7 +174,7 @@ return {
                 return
             end
             ::NPC_233_0015::
-            btn = me:dialog(npc, text('SCRIPT_NPC_233_DB7150F9'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_233_584C3D86', text('MAP_NAME_862')), { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

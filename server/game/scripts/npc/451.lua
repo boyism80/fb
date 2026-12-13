@@ -54,7 +54,7 @@ return {
             end
             local sel, btn = me:list(npc,
                 text('SCRIPT_NPC_451_EE0DB9FF'),
-                { "예, 잘 부탁드립니다!", "고맙지만 사양하겠습니다." }, { prev = false })
+                { text('SCRIPT_NPC_451_DACFCCB1'), text('SCRIPT_NPC_451_BAF25DEE') }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -65,7 +65,7 @@ return {
                 end
                 return
             end
-            button = me:dialog(npc, text('SCRIPT_NPC_451_E492E9A6'), { prev = false, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_451_67A7B13D', id2item(20092):name(), id2item(20067):name()), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -74,7 +74,7 @@ return {
                 return
             end
             button = me:dialog(npc,
-                text('SCRIPT_NPC_451_6A882714'),
+                text('SCRIPT_NPC_451_A490E0EC', id2item(20092):name(), id2item(20092):name()),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -101,7 +101,8 @@ return {
         if button == DIALOG_RESULT.QUIT then
             return
         end
-        local sel, btn = me:list(npc, text('SCRIPT_NPC_451_51A0D981'), { text('SCRIPT_NPC_451_A6CC6AA5'), text('SCRIPT_NPC_185_EBCE0BC4') }, { prev = false })
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_451_C113FDEB', id2item(20092):name(), id2item(20067):name()),
+            { text('SCRIPT_NPC_451_A6CC6AA5'), text('SCRIPT_NPC_185_EBCE0BC4') }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -114,7 +115,7 @@ return {
         end
 
         if not me:has_items("금강석", 1) then
-            me:dialog(npc, text('SCRIPT_NPC_451_538ED884'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_451_C51A9AD5', id2item(20092):name()), { prev = false, next = false })
             return
         end
         if not me:has_items("낡은망치", 1) then
@@ -127,16 +128,16 @@ return {
             return
         end
 
-        button = me:dialog(npc, text('SCRIPT_NPC_451_674B642E'), { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_451_33F56360', id2item(20092):name(), id2item(20067):name()), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_451_0002::
         local list_sel, list_btn = me:list(npc, text('SCRIPT_NPC_451_43C15396'), {
-            text('SCRIPT_NPC_451_99F8F1AF'),
-            text('SCRIPT_NPC_451_0DCE76A1'),
-            text('SCRIPT_NPC_451_0D4DEA32'),
-            text('SCRIPT_NPC_451_9960E86D'),
+            text('SCRIPT_NPC_451_753A4F7F', id2item(173):name()),
+            text('SCRIPT_NPC_451_753A4F7F', id2item(172):name()),
+            text('SCRIPT_NPC_451_753A4F7F', id2item(171):name()),
+            text('SCRIPT_NPC_451_753A4F7F', id2item(170):name()),
         }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
             return
@@ -196,7 +197,7 @@ return {
         end
 
         if not me:has_items("금강석", 1) or not me:has_items("낡은망치", 1) then
-            me:dialog(npc, text('SCRIPT_NPC_451_0F470BF3'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_451_2557313D', id2item(20092):name(), id2item(20067):name()), { prev = false, next = false })
             return
         end
         local unequipped = me:equipment_off(EQUIPMENT_PARTS.WEAPON)
@@ -208,7 +209,7 @@ return {
             { ['item'] = { [weapon_new] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_451_E45FBA38'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_451_1A51BB74', id2item(20067):name(), id2item(20092):name()), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then

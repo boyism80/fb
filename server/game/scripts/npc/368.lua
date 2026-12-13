@@ -20,14 +20,14 @@ return {
         end
 
         ::NPC_368_0000::
-        local button = me:dialog(npc, text('SCRIPT_NPC_368_C8E3474F'),
+        local button = me:dialog(npc, text('SCRIPT_NPC_368_1D8A4032', id2item(20134):name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
         ::NPC_368_0001::
-        button = me:dialog(npc, text('SCRIPT_NPC_368_7630F84C'),
+        button = me:dialog(npc, text('SCRIPT_NPC_368_9D287C35', id2item(20134):name(), text('MAP_NAME_976')),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -38,7 +38,7 @@ return {
 
         ::NPC_368_0002::
         button = me:dialog(npc,
-            "자네가 구해온 이 신선의책으로 인해서 이제 도삭산은 점점 질서를 찾아갈 것이네. 내 '도삭산의서'를 줄테니 소중히 간직하고 잘 쓰도록 하게나. 이 책은 도삭산의황금봉, 수정해골등과 함께 어딘가에 쓸 곳이 있을 것이네.",
+            text('SCRIPT_NPC_368_ABC94A5B', id2item(20134):name(), text('MAP_NAME_976'), id2item(20107):name(), text('MAP_NAME_976')),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -56,7 +56,7 @@ return {
             { ['item'] = { ["도삭산의서"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_368_DF76D7F4'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_368_A5637DEF', id2item(20134):name()), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
@@ -69,7 +69,7 @@ return {
             me:map(map, { 14, 14 })
         end
 
-        me:push_achievement(47, text('SCRIPT_NPC_368_4CB7D205'), 6, 25)
+        me:push_achievement(47, text('SCRIPT_NPC_368_1AAF2B6C', text('MAP_NAME_976')), 6, 25)
         q:complete()
     end
 }

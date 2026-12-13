@@ -19,37 +19,37 @@ end
 local function handle_jingogyun_lt1(me, npc)
     local cases = {
         {
-            "특이한 인성초들이 둥글게 모여 앉아 있다.",
-            "서로 마주보고 앉은 인성초들은 가까이 다가가도 공격을 해 오지 않는다.",
-            "조용히 눈빛을 주고받는 모습이 마치 대화라도 나누고 있는 듯 하다.",
+            text('SCRIPT_NPC_476_26020C3E'),
+            text('SCRIPT_NPC_476_ADA9CB5D'),
+            text('SCRIPT_NPC_476_A5E151C6'),
         },
         {
-            "그래그래 화화의 냄새가 진하게 난다.",
-            "어라라... 이건 화화의 기운인데.",
-            "화화의 친구일까?",
-            "글쎄? 화화의 친구일지도 모르지.",
-            "우리가 잘못 느끼는게 아닐까? 우린 바쁘고 힘들잖아. 착각 일지도 몰라.",
-            "맞아맞아. 우린 너무 바쁘고 힘들어. 너무 지쳐서 잘못 느끼고 있는지도 몰라.",
-            "화화는 잘 있을까?",
-            "그래, 난 화화가 잘 있을지 궁금해. 정말 궁금해.",
+            text('SCRIPT_NPC_476_56823405'),
+            text('SCRIPT_NPC_476_15393634'),
+            text('SCRIPT_NPC_476_6F799EA4'),
+            text('SCRIPT_NPC_476_3EC361C8'),
+            text('SCRIPT_NPC_476_C9685174'),
+            text('SCRIPT_NPC_476_6DB73240'),
+            text('SCRIPT_NPC_476_02FFA3E3'),
+            text('SCRIPT_NPC_476_F74C3B9D'),
         },
         {
-            "오늘은 닭이 밝은데?",
-            "정말, 정말 닭이 밝다.",
-            "근데 정말 화화의 친구면 어떻게하지?",
-            "그래, 정말 화화의 친구일지도 모르지.",
-            "화화가 보고 싶다.",
-            "나도, 나도 정말 화화가 보고 싶어.",
-            "달빛이 아름답다. 화화가 좋아하겠네.",
-            "그래그래, 분명 좋아할거야. 화화가 보고 싶다.",
-            "후후후.",
-            "하하하하하. 화화는 기분이 좋아서 웃고 있을거야.",
+            text('SCRIPT_NPC_476_1A54A881'),
+            text('SCRIPT_NPC_476_9C14522A'),
+            text('SCRIPT_NPC_476_F1C784D4'),
+            text('SCRIPT_NPC_476_0E95430A'),
+            text('SCRIPT_NPC_476_B67CBC1A'),
+            text('SCRIPT_NPC_476_09CE4CE1'),
+            text('SCRIPT_NPC_476_E40D569E'),
+            text('SCRIPT_NPC_476_2650BFB5'),
+            text('SCRIPT_NPC_476_B97E2F7C'),
+            text('SCRIPT_NPC_476_D2B4235A'),
         },
         {
-            "화화에게 새 친구가 생겼을까?",
-            "글쎄? 저게 새 친구일지도 모르지.",
-            "아닐지도 모르지.",
-            "그래그래, 아닐 수도 있지.",
+            text('SCRIPT_NPC_476_EDE1EF0F'),
+            text('SCRIPT_NPC_476_4899FC5F'),
+            text('SCRIPT_NPC_476_576080AB'),
+            text('SCRIPT_NPC_476_27EEB7E9'),
         },
     }
     local c = cases[math.random(1, 4)]
@@ -61,9 +61,9 @@ end
 
 local function handle_jingogyun_1(me, npc, q_jingo)
     if not run_dialogs(me, npc, {
-            "앗, 이건 진인랑의 기운이다. 진인랑과 화화의 기운이 동시에 느껴져.",
-            "그럼 우리편이네. 우리편이지? 우리편일거야, 그렇지?",
-            "그래그래, 우리편이야. 틀림없을거야.",
+            text('SCRIPT_NPC_476_42D0CDCE', id2mob(410):name(), id2mob(410):name()),
+            text('SCRIPT_NPC_476_2F2C1BC3'),
+            text('SCRIPT_NPC_476_E88C6955'),
         }) then
         return true
     end
@@ -79,8 +79,8 @@ local function handle_jingogyun_1(me, npc, q_jingo)
             text('SCRIPT_NPC_476_89789D28'),
             text('SCRIPT_NPC_476_DD6BA0AB'),
             text('SCRIPT_NPC_476_CADC4018'),
-            text('SCRIPT_NPC_476_E2A92445'),
-            text('SCRIPT_NPC_476_9BC897D8'),
+            text('SCRIPT_NPC_476_27274A6C', id2npc(133):name()),
+            text('SCRIPT_NPC_476_198D6CA3', id2npc(133):name(), id2npc(133):name()),
             text('SCRIPT_NPC_476_FBF9855A'),
             text('SCRIPT_NPC_476_B7390D98'),
         })
@@ -88,10 +88,10 @@ local function handle_jingogyun_1(me, npc, q_jingo)
     end
     if sel == 1 then
         if not run_dialogs(me, npc, {
-                "우리편이 맞다. 우리편이 맞다.",
-                "그래그래, 참 착하게 생겼다. 참 착하게 생겼다.",
-                "너는 우리편이니까, 우리 부탁을 들어줄거야, 그렇지? 그렇지?",
-                "맞아맞아. 틀림없이 들어줄거야.",
+                text('SCRIPT_NPC_476_6CA36037'),
+                text('SCRIPT_NPC_476_852841EC'),
+                text('SCRIPT_NPC_476_A539FCB5'),
+                text('SCRIPT_NPC_476_E4925B11'),
             }) then
             return true
         end
@@ -124,53 +124,53 @@ local function handle_jingogyun_1(me, npc, q_jingo)
         end
         if sub_sel == 1 then
             run_dialogs(me, npc, {
-                text('SCRIPT_NPC_476_F347FFD5'),
-                text('SCRIPT_NPC_476_30EA8D03'),
+                text('SCRIPT_NPC_476_663A3500', id2npc(125):name()),
+                text('SCRIPT_NPC_476_B0DB8E9B', id2npc(476):name()),
                 text('SCRIPT_NPC_476_7B4BC824'),
                 text('SCRIPT_NPC_476_F325F0E5'),
                 text('SCRIPT_NPC_476_6624FD9B'),
             })
         elseif sub_sel == 2 then
             run_dialogs(me, npc, {
-                "우리? 우리들은 폭염왕에 대항하고 있기 때문이야.",
-                "우리들이야 말로 진정한 인성초. 사람을 공격하고 있는 우리 동족들은 폭염왕에게 지배당하고 있는거야.",
-                "우린 폭염왕의 지배에서 벗어나 힘을 기르고 있어. 그래, 열심히 힘을 모으고 있지.",
-                "언젠가 폭염왕을 쓰러뜨리고 우리의 자유를 되찾을거야. 모두가 행복하게 살 수 있도록 말이야",
-                "그래그래, 달 밝은 밤에 모두 둥글게 모여서 춤을 추는거야.",
-                "그리고 노래를 부르는거지. 우리가 사는 이 섬의 흙속으로 이어져오는 아름다운 노래를 부르는거지.",
-                "닭이 밝구나. 닭이 밝아.",
-                "바다 물결위에 달이 웃는다.",
-                "닭이 밝구나. 닭이 밝아.",
-                "(인성초들의 노래는 아름답긴 했지만, 어딘가 슬픔이 느껴지기도 했다.)",
+                text('SCRIPT_NPC_476_B94AE62E', id2mob(1121):name()),
+                text('SCRIPT_NPC_476_3FC7FC6E', id2mob(1121):name()),
+                text('SCRIPT_NPC_476_FFBC6247', id2mob(1121):name()),
+                text('SCRIPT_NPC_476_05E24D61', id2mob(1121):name()),
+                text('SCRIPT_NPC_476_33DF71D3'),
+                text('SCRIPT_NPC_476_72E5A231'),
+                text('SCRIPT_NPC_476_79068197'),
+                text('SCRIPT_NPC_476_32EAD583'),
+                text('SCRIPT_NPC_476_79068197'),
+                text('SCRIPT_NPC_476_BC4C2010'),
             })
         elseif sub_sel == 3 then
             run_dialogs(me, npc, {
-                "우리는 폭염왕에 대항해야해. 자유를 되찾아야해.",
-                "그래, 맞아. 행복했던 시절로 돌아가야해.",
-                "하지만, 우리는 너무 약하고 숫자도 적어.",
-                "그래서 탄생의 씨앗을 구해다 심고, 새로운 동료를 싹틔우고 있어.",
-                "정말 어려운 일이지. 정말 어려운 일이야.",
-                "제일 힘든건 탄생의 씨앗을 구하는 일이야. 정말 구하기 힘들지.",
-                "진인랑이 폭염왕의 힘을 막아주는 곳에서만 씨를 심을 수 있어",
-                "우리는 씨앗을 돌보느라 돌아다닐 시간이 없고, 진인랑도 폭염왕의 힘을 막느라 돌아다닐 시간이 없지.",
-                "게다가 특별한 씨앗은 살아있는 자의 눈으로 찾을 수가 없어.",
-                "그래, 그래서 화화가 우릴 도와주지. 하지만, 화화도 씨앗을 찾으러 돌아다닐 수가 없어.",
-                "너무 힘들어. 힘들지",
-                "(인성초들이 슬픈 얼굴로 연거푸 한숨을 내쉰다.)",
+                text('SCRIPT_NPC_476_9FA2F5AE', id2mob(1121):name()),
+                text('SCRIPT_NPC_476_19BF0904'),
+                text('SCRIPT_NPC_476_2896CB03'),
+                text('SCRIPT_NPC_476_977D8DB0'),
+                text('SCRIPT_NPC_476_0E719368'),
+                text('SCRIPT_NPC_476_345391F6'),
+                text('SCRIPT_NPC_476_2FE23505', id2mob(410):name(), id2mob(1121):name()),
+                text('SCRIPT_NPC_476_BA5B2321', id2mob(410):name(), id2mob(1121):name()),
+                text('SCRIPT_NPC_476_F63D06BC'),
+                text('SCRIPT_NPC_476_187DB25E'),
+                text('SCRIPT_NPC_476_5B7E7151'),
+                text('SCRIPT_NPC_476_9DD4E825'),
             })
         end
         return true
     end
     if sel == 2 then
         if not run_dialogs(me, npc, {
-                "대단해! 역시 화화와 진인랑의 친구다워!",
-                "그래, 정말 대단해! 정말 대단해! 이런 인간은 참 오랜만이야!",
-                "정말이지 용감한 사람이야. 폭염왕을 쓰러뜨리게 되면 역사에 길이 남을거야.",
-                "우리에게 탄생의 씨앗을 가져다줘. 해바라기 씨앗중에 섞여서 태어나는 씨앗이야.",
-                "그걸 구분해낼 수 있는건 화화 뿐이지.",
-                "귀여운 화화만이 할 수 있는 일이지. 오로지 화화만이 할 수 있는 일이야.",
-                "동료는 많고 많을수록 좋아. 탄생의 씨앗 10개를 구해줘.",
-                "특별한 씨앗 10개! 10개! 10개!",
+                text('SCRIPT_NPC_476_24BD7974', id2mob(410):name()),
+                text('SCRIPT_NPC_476_2A8FF8F0'),
+                text('SCRIPT_NPC_476_3E1FF0CF', id2mob(1121):name()),
+                text('SCRIPT_NPC_476_26040C87'),
+                text('SCRIPT_NPC_476_8C61C789'),
+                text('SCRIPT_NPC_476_37820E55'),
+                text('SCRIPT_NPC_476_0F3E6924'),
+                text('SCRIPT_NPC_476_607C98C3'),
             }) then
             return true
         end
@@ -181,13 +181,13 @@ local function handle_jingogyun_1(me, npc, q_jingo)
     end
     if sel == 3 then
         run_dialogs(me, npc, {
-            "들었어? 도와준다고 했어. 나중에 도와준다고 했다.",
-            "나도 들었어. 나중에 꼭 도와준다고 했어.",
-            "착하다. 화화는 좋은 친구를 사귀었구나.",
-            "그래 착해착해 화화는 착해서 좋은 친구를 만난거야.",
-            "닭이 밝다. 닭이 밝아.",
-            "화화는 달을 좋아하지. 참 좋아해.",
-            "(어느사이 인성초들로부터 소외되어버렸다.)",
+            text('SCRIPT_NPC_476_BACA7802'),
+            text('SCRIPT_NPC_476_7D1B1CE8'),
+            text('SCRIPT_NPC_476_FBBE2A42'),
+            text('SCRIPT_NPC_476_49F29BAA'),
+            text('SCRIPT_NPC_476_B682D8DC'),
+            text('SCRIPT_NPC_476_922660AB'),
+            text('SCRIPT_NPC_476_B7390D98'),
         })
     end
     return true
@@ -196,9 +196,9 @@ end
 local function handle_jingogyun_2(me, npc, q_jingo)
     if not me:has_items("탄생의씨앗", 10) then
         run_dialogs(me, npc, {
-            "탄생의씨앗을 아직 다 구하지 못했어?",
-            "시간은 영원하지 않아. 우리의 시간은 짧고 또 짧지.",
-            "서둘러! 다시 한 번 지옥의 불길이 타오르기 전에... 서둘러야해.",
+            text('SCRIPT_NPC_476_26CDE60B', id2item(14236):name()),
+            text('SCRIPT_NPC_476_3F99ADE3'),
+            text('SCRIPT_NPC_476_0B0312BD'),
         })
         return true
     end
@@ -210,26 +210,26 @@ local function handle_jingogyun_2(me, npc, q_jingo)
         q_jingo:step(3)
     end
     run_dialogs(me, npc, {
-        "씨앗을 가져와주었구나. 대단해! 훌륭해!",
-        "그래, 너무 훌륭하다! 구세주야!",
-        "자, 그럼 어서 이곳에 심도록 하자",
-        "고마워, 이제 곧 우리 동료들이 태어날거야.",
-        "열명의 동료가 태어날거야. 열명이 태어나는거라구.",
-        "우리가 정성을 다하는 일만 남았어.",
-        "아름다웠던 시절로 돌아가는거야.",
+        text('SCRIPT_NPC_476_A3813695'),
+        text('SCRIPT_NPC_476_F8D7D52C'),
+        text('SCRIPT_NPC_476_CFF7E163'),
+        text('SCRIPT_NPC_476_AFEFFC56'),
+        text('SCRIPT_NPC_476_392032BE'),
+        text('SCRIPT_NPC_476_D5CA8BD3'),
+        text('SCRIPT_NPC_476_24162F16'),
     })
     return true
 end
 
 local function handle_jingogyun_6(me, npc, q_jingo)
     if not run_dialogs(me, npc, {
-            "음? 고균의영력을 담은 구슬이라구? 내가 몇 개 가지고 있지",
-            "영혼의 구슬이지. 영웅 고균의 영력을 담아놓은 신비한 구슬...",
-            "굉장히 귀한거야. 이제 이 섬에도 얼마 남지 않았지.",
-            "귀하지 귀해. 이게 없으면 우리 동료들을 싹 틔울 수 없으니까 정말 귀하지.",
-            "하지만, 우리를 도와주었으니까 우리도 도와줘야해.",
-            "무엇이 좋을까? 무엇이 좋을까? 고균의영력을 대신 할 수 있는게 있을까?",
-            "바람의 토템, 바람의 토템이라면 대신 할 수 있지. 있고 말고.",
+            text('SCRIPT_NPC_476_0D3977AC'),
+            text('SCRIPT_NPC_476_30B89EB4'),
+            text('SCRIPT_NPC_476_1F4DBB1F'),
+            text('SCRIPT_NPC_476_9DB48F41'),
+            text('SCRIPT_NPC_476_9F9F6471'),
+            text('SCRIPT_NPC_476_9B362CF9'),
+            text('SCRIPT_NPC_476_FA25C0C5'),
         }) then
         return true
     end
@@ -251,7 +251,7 @@ local function handle_jingogyun_6(me, npc, q_jingo)
         text('SCRIPT_NPC_476_A6A287A6'),
         text('SCRIPT_NPC_476_08A0D553'),
         text('SCRIPT_NPC_476_AC6CF192'),
-        text('SCRIPT_NPC_476_1F22036E'),
+        text('SCRIPT_NPC_476_2F886519', id2mob(1121):name()),
     })
     return true
 end
@@ -273,11 +273,11 @@ local function handle_jingogyun_7(me, npc, q_jingo)
             { ['item'] = { ["영력구슬"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_476_C6FEA7B8'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_476_21D8E391', id2item(20132):name()), { prev = false, next = false })
             return true
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_476_DD3C73CB'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_476_C905F16E', id2item(14237):name()), { prev = false, next = false })
             return true
         end
         run_dialogs(me, npc, {
@@ -307,13 +307,13 @@ end
 
 local function handle_jingogyun_ge8(me, npc)
     run_dialogs(me, npc, {
-        "어서와 어서와 어서와 어서와",
-        "잘 지냈어? 우리는 친구를 돌보느라 많이 바빠.",
-        "바쁘고 보람차지. 아, 그럼그럼, 너무나 보람찬 일이지.",
-        "이제 금방 폭염왕을 물리치고 우리의 고향을 되찾을 수 있을거야.",
-        "그때는 노래하며 춤추자. 노래하고 춤을 추자.",
-        "웃으면서 사는거야. 노래하고 춤추면서 사는거야.",
-        "(자그마한 싹을 둘러싸고 앉아있는 인성초들은 굉장히 기뻐 보인다.)",
+        text('SCRIPT_NPC_476_6EC5EE1A'),
+        text('SCRIPT_NPC_476_F240EC1F'),
+        text('SCRIPT_NPC_476_A80DFBC3'),
+        text('SCRIPT_NPC_476_241049A3', id2mob(1121):name()),
+        text('SCRIPT_NPC_476_EB37FA76'),
+        text('SCRIPT_NPC_476_FD746A40'),
+        text('SCRIPT_NPC_476_31D8BDCC'),
     })
 end
 

@@ -1,10 +1,10 @@
 local M = {}
 
 local RECEIVE_FAILURES = {
-    not_found = '이미 정리된 보상입니다.',
-    already_received = '이미 수령한 보상입니다.',
-    expired = '수령 기간이 지난 보상입니다.',
-    inventory_full = '소지품이 가득 차서 보상을 받을 수 없습니다. 소지품을 비우고 다시 시도해주세요.',
+    not_found = text('SCRIPT_LIB_STORAGE_997D0A7B'),
+    already_received = text('SCRIPT_LIB_STORAGE_ACD9426A'),
+    expired = text('SCRIPT_LIB_STORAGE_0F2D3B9E'),
+    inventory_full = text('SCRIPT_LIB_STORAGE_8889DD2D'),
 }
 
 function M.handle(me, npc)
@@ -45,10 +45,10 @@ function M.handle(me, npc)
         end
 
         if #lines == 0 then
-            return '\n\n보상: 없음'
+            return text('SCRIPT_LIB_STORAGE_1FB587BB')
         end
 
-        return '\n\n보상:\n' .. table.concat(lines, '\n')
+        return text('SCRIPT_LIB_STORAGE_F0B130DE', table.concat(lines, '\n'))
     end
 
     local function build_detail_message(entry)
@@ -62,7 +62,7 @@ function M.handle(me, npc)
 
         if has_attachments(entry) then
             reward_text = build_reward_text(entry)
-            local received_text = entry.received and '수령 완료' or '수령 가능'
+            local received_text = entry.received and text('SCRIPT_LIB_STORAGE_09472201') or text('SCRIPT_LIB_STORAGE_9C0F34DD')
             status_text = text('SCRIPT_LIB_STORAGE_99CCADD1', received_text)
         end
 
@@ -87,7 +87,7 @@ function M.handle(me, npc)
         table.insert(entry_list, entry.title ~= nil and entry.title ~= '' and entry.title or entry.message)
     end
 
-    local entry_index, button = me:pursuit(npc, '통합보관함', entry_list)
+    local entry_index, button = me:pursuit(npc, text('SCRIPT_LIB_STORAGE_17DC6AF9'), entry_list)
     if entry_index == nil or button == DIALOG_RESULT.QUIT then
         return true
     end
@@ -98,7 +98,7 @@ function M.handle(me, npc)
     end
 
     ::ENTRY_DETAIL::
-    local detail_header = current_entry.title ~= nil and current_entry.title ~= '' and current_entry.title or '보관함 보상'
+    local detail_header = current_entry.title ~= nil and current_entry.title ~= '' and current_entry.title or text('SCRIPT_LIB_STORAGE_3726C3CA')
     local detail_message = build_detail_message(current_entry)
 
     if not has_attachments(current_entry) then
@@ -128,7 +128,7 @@ function M.handle(me, npc)
     end
 
     ::RECEIVE_CONFIRM::
-    local receive_selected, receive_button = me:pursuit(npc, '보상을 수령하시겠습니까?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
+    local receive_selected, receive_button = me:pursuit(npc, text('SCRIPT_LIB_STORAGE_0B648F81'), { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if receive_button == DIALOG_RESULT.QUIT then
         return true
     end
@@ -146,7 +146,7 @@ function M.handle(me, npc)
             goto STORAGE_LIST
         end
     else
-        local failure = RECEIVE_FAILURES[reason] or '보상을 수령하지 못했습니다. 잠시 후 다시 시도해주세요.'
+        local failure = RECEIVE_FAILURES[reason] or text('SCRIPT_LIB_STORAGE_96BAE6A7')
         local button = me:dialog(npc, failure, { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return false

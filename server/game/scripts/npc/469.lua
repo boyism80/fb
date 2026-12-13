@@ -3,10 +3,10 @@ local quest = require('lib.quest')
 local enum = require('lib.enum')
 local function do_sub9_receive_wine(me, npc)
     if not me:has_items("특제원숭이술", 1) then
-        me:dialog(npc, text('SCRIPT_NPC_469_9CE97D56'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_469_0A9E002A', id2item(12094):name()), { prev = false, next = false })
         return true
     end
-    local b = me:dialog(npc, text('SCRIPT_NPC_469_F0EB02F5'),
+    local b = me:dialog(npc, text('SCRIPT_NPC_469_AE2D7C5A', id2npc(471):name()),
         { prev = false, next = true })
     if b == DIALOG_RESULT.QUIT then
         return false
@@ -81,7 +81,7 @@ end
 
 local function do_sub7_complete(me, npc)
     if not me:has_items("건강한아기원숭이", 1) then
-        me:dialog(npc, text('SCRIPT_NPC_469_30EDF889'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_469_C262C346', id2item(12091):name()), { prev = false, next = false })
         return true
     end
     local b = me:dialog(npc, text('SCRIPT_NPC_469_5E4FCFFF'), { prev = false, next = true })
@@ -99,7 +99,7 @@ local function do_sub7_complete(me, npc)
         me:dialog(npc, text('SCRIPT_NPC_463_11DE086F'), { prev = false, next = false })
         return true
     elseif code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_469_C4B8736A'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_469_51EBE817', id2item(3000):name()), { prev = false, next = false })
         return true
     end
     local q7 = me:quest(quest.QUEST_SKULL_NECKLACE_7)
@@ -144,7 +144,7 @@ return {
             local s = main_q:step()
             if s == 23 then
                 ::NPC_469_0001::
-                local b = me:dialog(npc, text('SCRIPT_NPC_469_83A93FD0'), { prev = false, next = true })
+                local b = me:dialog(npc, text('SCRIPT_NPC_469_3DEC71DD', id2npc(474):name()), { prev = false, next = true })
                 if b == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -167,7 +167,7 @@ return {
                     goto NPC_469_0002
                 end
                 ::NPC_469_0004::
-                b = me:dialog(npc, text('SCRIPT_NPC_469_E767F5AE'),
+                b = me:dialog(npc, text('SCRIPT_NPC_469_1B6F606F', id2item(14005):name()),
                     { prev = true, next = true })
                 if b == DIALOG_RESULT.QUIT then
                     return
@@ -176,7 +176,7 @@ return {
                     goto NPC_469_0003
                 end
                 ::NPC_469_0005::
-                b = me:dialog(npc, text('SCRIPT_NPC_469_47805C6A'),
+                b = me:dialog(npc, text('SCRIPT_NPC_469_A44F9223', id2npc(474):name()),
                     { prev = true, next = true })
                 if b == DIALOG_RESULT.QUIT then
                     return
@@ -188,12 +188,12 @@ return {
                 return
             end
             if s == 24 then
-                me:dialog(npc, text('SCRIPT_NPC_469_AAA3858A'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_469_A7E5C2DA', id2npc(474):name()), { prev = false, next = false })
                 return
             end
             if s == 26 then
                 if not me:has_items("마른갈대", 1) then
-                    me:dialog(npc, text('SCRIPT_NPC_463_1A6F33DF'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_463_85631015', id2item(14005):name()), { prev = false, next = false })
                     return
                 end
                 local b = me:dialog(npc, text('SCRIPT_NPC_463_ABAC38D9'), { prev = false, next = true })

@@ -5,7 +5,7 @@ local festival = require('lib.festival')
 local WINE = '국화주'
 local RESET_X = 52
 local RESET_Y = 247
-local CHAT = '국화주 한 병 주면 안 잡아먹지!!'
+local CHAT = text('SCRIPT_MOB_60024_9914C1E4', id2item(60057):name())
 local CHAT_CHANCE = 30
 
 local function handle_hit(me, you)

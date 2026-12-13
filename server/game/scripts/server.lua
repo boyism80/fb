@@ -11,12 +11,12 @@ return {
         local npc = id2npc(0)
 
         ::F1_MENU::
-        local menu = { '통합보관함', '거래소', '매치메이킹' }
+        local menu = { text('SCRIPT_SERVER_17DC6AF9'), text('SCRIPT_SERVER_0142DA33'), text('SCRIPT_SERVER_FFFD22F0') }
         if me:role() >= ROLE.ADMIN then
-            table.insert(menu, '아이템 지급')
+            table.insert(menu, text('SCRIPT_SERVER_5FB20737'))
         end
 
-        local selected, button = me:pursuit(npc, '안녕하세요. 무엇을 도와드릴까요?', menu)
+        local selected, button = me:pursuit(npc, text('SCRIPT_SERVER_B4DE106F'), menu)
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -72,7 +72,7 @@ return {
 
         if selected == 2 then
             selected, button = me:list(me, text('SCRIPT_SERVER_22E4B55D'),
-                { text('SCRIPT_SERVER_81DAF41B'), text('SCRIPT_SERVER_64BEFA62'), text('SCRIPT_SERVER_5ECCC7A1'), text('SCRIPT_SERVER_43CD8AA6') })
+                { id2item(20080):name(), text('SCRIPT_SERVER_64BEFA62'), id2item(20082):name(), id2item(20108):name() })
             if selected == nil then
                 return
             end
@@ -111,14 +111,14 @@ return {
                 me:dialog(nil, text('SCRIPT_SERVER_4C80733B'), { prev = false, next = true })
                 me:dialog(nil, text('SCRIPT_SERVER_B0767E91'), { prev = false, next = true })
             elseif selected == 2 then
-                me:dialog(nil, text('SCRIPT_SERVER_2C9C1B39'), { prev = false, next = true })
-                me:dialog(nil, text('SCRIPT_SERVER_66DA6CCF'), { prev = false, next = true })
+                me:dialog(nil, text('SCRIPT_SERVER_5AE8E7E1', text('MAP_NAME_1763')), { prev = false, next = true })
+                me:dialog(nil, text('SCRIPT_SERVER_D8AD5041', id2mob(1048):name()), { prev = false, next = true })
             elseif selected == 3 then
                 me:dialog(nil, text('SCRIPT_SERVER_8EDD661B'), { prev = false, next = true })
                 me:dialog(nil, text('SCRIPT_SERVER_DC711B58'), { prev = false, next = true })
                 me:dialog(nil, text('SCRIPT_SERVER_1D7EB3FF'), { prev = false, next = true })
             elseif selected == 4 then
-                me:dialog(nil, text('SCRIPT_SERVER_DBA4F0F8'), { prev = false, next = true })
+                me:dialog(nil, text('SCRIPT_SERVER_71469085', text('MAP_NAME_1763')), { prev = false, next = true })
                 me:dialog(nil, text('SCRIPT_SERVER_F02747DD'))
                 me:dialog(nil, text('SCRIPT_SERVER_92B864F4'), { prev = false, next = true })
             end

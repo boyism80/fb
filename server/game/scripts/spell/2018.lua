@@ -13,7 +13,7 @@ return {
         local hp = me:hp() // 2
         local mp = 180
         local damage = me:hp() + math.min(20000, me:mp())
-        local message = text('SCRIPT_SPELL_2018_7975696E')
+        local message = sp:name()
 
         local delay = 30
         local front = me:front(OBJECT_TYPE.LIFE)

@@ -10,6 +10,7 @@ module.exports = {
         const adminToolConf = conf["admin-tool"]
         const appLabels = { app: "admin-tool" }
         const config = {
+            "Locale": conf.locale ?? "ko",
             "Logging": {
                 "LogLevel": {
                     "Default": "Information",

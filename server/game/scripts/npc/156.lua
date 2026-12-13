@@ -8,24 +8,24 @@ local ICE_SWORD_COST = 100
 local ICE_SWORD_SUCCESS_CHANCE = 8
 
 local AMBER_HELMET_COLORS = {
-    { list_text = text('SCRIPT_NPC_156_07EF4220'), color = '황호박' },
-    { list_text = text('SCRIPT_NPC_156_8734CE85'), color = '적호박' },
-    { list_text = text('SCRIPT_NPC_156_22250D25'), color = '녹호박' },
-    { list_text = text('SCRIPT_NPC_156_75343B2E'), color = '청호박' },
-    { list_text = text('SCRIPT_NPC_156_DF3416B3'), color = '회호박' },
-    { list_text = text('SCRIPT_NPC_156_2403D857'), color = '갈호박' },
-    { list_text = text('SCRIPT_NPC_156_9EC29F4B'), color = '자호박' },
+    { list_text = text('SCRIPT_NPC_156_5D6C268E', id2item(10091):name()), color = '황호박' },
+    { list_text = text('SCRIPT_NPC_156_5D6C268E', id2item(10088):name()), color = '적호박' },
+    { list_text = text('SCRIPT_NPC_156_5D6C268E', id2item(10081):name()), color = '녹호박' },
+    { list_text = text('SCRIPT_NPC_156_5D6C268E', id2item(10089):name()), color = '청호박' },
+    { list_text = text('SCRIPT_NPC_156_5D6C268E', id2item(10092):name()), color = '회호박' },
+    { list_text = text('SCRIPT_NPC_156_5D6C268E', id2item(10082):name()), color = '갈호박' },
+    { list_text = text('SCRIPT_NPC_156_5D6C268E', id2item(10083):name()), color = '자호박' },
 }
 
 local LIGHT_AMBER_HELMET_COLORS = {
-    { list_text = text('SCRIPT_NPC_156_5DFFC9F5'), color = '연녹호박' },
-    { list_text = text('SCRIPT_NPC_156_C2FDF679'), color = '연청호박' },
-    { list_text = text('SCRIPT_NPC_156_EEE665FA'), color = '연갈호박' },
-    { list_text = text('SCRIPT_NPC_156_FF74B2C8'), color = '연자호박' },
+    { list_text = text('SCRIPT_NPC_156_CBF424A9', id2item(10085):name()), color = '연녹호박' },
+    { list_text = text('SCRIPT_NPC_156_CBF424A9', id2item(10087):name()), color = '연청호박' },
+    { list_text = text('SCRIPT_NPC_156_CBF424A9', id2item(10084):name()), color = '연갈호박' },
+    { list_text = text('SCRIPT_NPC_156_CBF424A9', id2item(10086):name()), color = '연자호박' },
 }
 
 local GOLD_AMBER_HELMET_COLORS = {
-    { list_text = text('SCRIPT_NPC_156_E2061894'), color = '황금호박' },
+    { list_text = text('SCRIPT_NPC_156_5D6C268E', id2item(10090):name()), color = '황금호박' },
 }
 
 local ITEM_IRON_DUST = '쇠가루'
@@ -34,7 +34,7 @@ local HELMET_IRON_DUST_COUNT = 2
 local function run_ice_sword(me, npc)
     ::NPC_156_0002::
     local sel, btn = me:list(npc, text('SCRIPT_NPC_156_B99BD819'), {
-        text('SCRIPT_NPC_156_3F65EE48'),
+        text('SCRIPT_NPC_156_B8DC274C', id2item(29):name()),
         text('SCRIPT_NPC_156_7FA64585'),
         text('SCRIPT_NPC_156_FD1F4D9E'),
     }, { prev = true })
@@ -48,17 +48,17 @@ local function run_ice_sword(me, npc)
         return false
     end
     if sel == 1 then
-        me:dialog(npc, text('SCRIPT_NPC_156_61087482'),
+        me:dialog(npc, text('SCRIPT_NPC_156_4658108E', id2item(29):name()),
             { prev = false, next = false })
         return true
     end
     if sel == 2 then
         if not me:has_items(ITEM_ICE, ICE_SWORD_COST) then
-            me:dialog(npc, text('SCRIPT_NPC_156_2C28319F'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_156_68B5481F', id2item(29):name()), { prev = false, next = false })
             return true
         end
         btn = me:dialog(npc,
-            text('SCRIPT_NPC_156_05D34400'),
+            text('SCRIPT_NPC_156_314D2808', id2item(29):name()),
             { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return false
@@ -71,11 +71,11 @@ local function run_ice_sword(me, npc)
         end
         local code = me:exchange(cost, reward)
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_156_2C28319F'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_156_68B5481F', id2item(29):name()), { prev = false, next = false })
             return true
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_156_3AB24812'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_156_D1E90125', id2item(29):name()), { prev = false, next = false })
             return true
         end
         if reward == nil then
@@ -103,7 +103,7 @@ local function run_spirit_summon_shark_weapon(me, npc)
     end
     local step = q:step()
     if step == 1 then
-        local sel = me:list(npc, ' ', { text('SCRIPT_NPC_156_4A357C2E') }, { prev = false })
+        local sel = me:list(npc, ' ', { text('SCRIPT_NPC_156_1BA394E7', id2mob(1092):name()) }, { prev = false })
         if sel == nil or sel ~= 1 then
             return
         end
@@ -111,7 +111,7 @@ local function run_spirit_summon_shark_weapon(me, npc)
         if sel == nil or sel ~= 1 then
             return
         end
-        sel = me:list(npc, text('SCRIPT_NPC_156_4BFF0AA5'), { text('SCRIPT_NPC_156_AF8FA0F3') }, { prev = false })
+        sel = me:list(npc, text('SCRIPT_NPC_156_FEAD47E4', id2mob(1092):name()), { text('SCRIPT_NPC_156_AF8FA0F3') }, { prev = false })
         if sel == nil or sel ~= 1 then
             return
         end
@@ -133,7 +133,7 @@ local function run_spirit_summon_shark_weapon(me, npc)
             return
         end
         q:step(2)
-        me:push_achievement(24, text('SCRIPT_NPC_156_07904026'), 7, 1)
+        me:push_achievement(24, text('SCRIPT_NPC_156_5DF4753C', id2npc(156):name()), 7, 1)
         local btn = me:dialog(npc, text('SCRIPT_NPC_156_CBC8E851'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -149,7 +149,7 @@ local function run_spirit_summon_shark_weapon(me, npc)
             return
         end
         q:step(3)
-        me:push_achievement(24, text('SCRIPT_NPC_156_D306E6F4'), 7, 1)
+        me:push_achievement(24, text('SCRIPT_NPC_156_1A4EC9BD', id2npc(156):name()), 7, 1)
         ::NPC_156_0010::
         local btn = me:dialog(npc, text('SCRIPT_NPC_156_0DE2C386'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
@@ -172,7 +172,7 @@ local function run_spirit_summon_shark_weapon(me, npc)
             goto NPC_156_0011
         end
         ::NPC_156_0013::
-        btn = me:dialog(npc, text('SCRIPT_NPC_156_CDBEE7E5'), { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_156_AED31D9B', id2mob(1092):name(), id2mob(1092):name()), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -219,7 +219,7 @@ local function run_amber_helmet_craft(me, npc, colors, has_prev)
         { ['item'] = { [helmet_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        return me:dialog(npc, text('SCRIPT_NPC_156_7D398B04', gem_name, helmet_name),
+        return me:dialog(npc, text('SCRIPT_NPC_156_D17371DA', gem_name, helmet_name, id2item(20001):name()),
             { prev = false, next = false })
     end
     if code == enum.exchange_result.LACK_CAPACITY then
@@ -231,12 +231,12 @@ end
 return {
     on_click = function(me, npc)
         ::NPC_156_0001::
-        local sel, btn = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', {
-            text('SCRIPT_NPC_156_3C3EE5DE'),
+        local sel, btn = me:pursuit(npc, text('SCRIPT_NPC_156_4F604C01'), {
+            text('SCRIPT_NPC_156_64215976', id2item(29):name()),
             text('SCRIPT_NPC_156_A8E51F16'),
             text('SCRIPT_NPC_156_2889844F'),
             text('SCRIPT_NPC_156_ADB5A52F'),
-            text('SCRIPT_NPC_156_2F2F828E'),
+            text('SCRIPT_NPC_156_64215976', id2item(1330):name()),
         })
         if btn == DIALOG_RESULT.QUIT then
             return

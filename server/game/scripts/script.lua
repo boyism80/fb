@@ -220,18 +220,18 @@ return {
             log('pursuit', name, btn)
         end
 
-        if not pause('0x2F buy: Select 목검 row or QUIT. (v651 NEW=merchant, OLD=name list)') then return end
+        if not pause(text('SCRIPT_SCRIPT_2DE18A4B')) then return end
         do
             local acorn = id2item(3014)
             local sword = id2item(18)
             if acorn == nil or sword == nil then
-                me:chat(text('SCRIPT_SCRIPT_C6B37E66'))
+                me:chat(text('SCRIPT_SCRIPT_456D617E', id2item(3014):name()))
             else
                 local BUY = {
                     { model = acorn, price = 100, count = 0 },
                     { model = sword, price = 500, count = 1, percent = 80 },
                 }
-                local idx, count = me:buy(me, 'buy: pick 목검 (expect 2)', BUY)
+                local idx, count = me:buy(me, text('SCRIPT_SCRIPT_33E49F52'), BUY)
                 if type(idx) == 'number' and BUY[idx] ~= nil then
                     local row = BUY[idx]
                     log('buy', idx, string.format('%s price=%d count=%d percent=%s client_count=%s',
@@ -283,7 +283,7 @@ return {
         local acorn = id2item(3014)
         local sword = id2item(18)
         if acorn == nil or sword == nil then
-            me:chat(text('SCRIPT_SCRIPT_3AA5FA72'))
+            me:chat(text('SCRIPT_SCRIPT_302CC533', id2item(3014):name()))
             return
         end
 

@@ -5,12 +5,12 @@ local SPAWN_X, SPAWN_Y = 10, 9
 return {
     on_click = function(me, npc)
         ::NPC_147_0001::
-        local btn = me:dialog(npc, text('SCRIPT_NPC_147_497A2ABE'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_147_817CF5E6', id2mob(1051):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_147_0010::
-        btn = me:dialog(npc, text('SCRIPT_NPC_147_EC1B25A7'), { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_147_F0E5471F', id2mob(1051):name()), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -18,7 +18,7 @@ return {
             goto NPC_147_0001
         end
         ::NPC_147_0011::
-        btn = me:dialog(npc, text('SCRIPT_NPC_147_1B4E2016'), { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_147_B265E69E', id2mob(1051):name()), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -26,7 +26,7 @@ return {
             goto NPC_147_0010
         end
         ::NPC_147_0012::
-        btn = me:dialog(npc, text('SCRIPT_NPC_147_05CD664A'), { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_147_48FF5067', id2mob(1051):name(), id2mob(1051):name(), id2item(20017):name()), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -34,7 +34,7 @@ return {
             goto NPC_147_0011
         end
         ::NPC_147_0013::
-        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_147_6E12858C'), { text('MESSAGE_YES_CASUAL'), text('MESSAGE_NO') }, { prev = false })
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_147_0A6BF16C', id2item(20017):name()), { text('MESSAGE_YES_CASUAL'), text('MESSAGE_NO') }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -46,18 +46,18 @@ return {
         end
         local required_table = { ['현철'] = 1, ['오독산'] = 1 }
         if not me:has_items(required_table) then
-            me:dialog(npc, text('SCRIPT_NPC_147_74F0F04B'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_147_00C3DE74', id2item(20017):name()), { prev = false, next = false })
             return
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_147_7A7D508E'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_147_C408F4B4', id2item(20017):name(), id2mob(1051):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         if not me:rmitem(required_table, ITEM_DELETE_TYPE.GIVE) then
-            me:dialog(npc, text('SCRIPT_NPC_147_74F0F04B'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_147_00C3DE74', id2item(20017):name()), { prev = false, next = false })
             return
         end
         me:spawn_mob(MOB_NAME, SPAWN_X, SPAWN_Y, false)
-        me:dialog(npc, text('SCRIPT_NPC_147_FAC920ED'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_147_B37189B8', id2mob(1051):name()), { prev = false, next = false })
     end
 }

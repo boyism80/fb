@@ -46,7 +46,7 @@ local function run_ice_wash(me, npc)
         return nil
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        btn = me:dialog(npc, text('SCRIPT_NPC_57_B47DD12C'), { prev = false, next = false })
+        btn = me:dialog(npc, text('SCRIPT_NPC_57_F790317A', id2item(10042):name()), { prev = false, next = false })
         return nil
     end
     if reward ~= nil then
@@ -75,7 +75,7 @@ local function run_ice_split(me, npc)
         end
         return nil
     end
-    local msg = '1개의 얼음을 쪼개면 작은얼음 10개가 됩니다.\n작은얼음은 100개까지 소지 가능하므로, 최대 10개의 얼음을 쪼개드릴 수 있겠네요.\n몇 개의 얼음을 쪼개시겠어요?'
+    local msg = text('SCRIPT_NPC_57_500F0E7B')
     local raw = me:input(npc, msg)
     if raw == nil then
         return nil
@@ -111,7 +111,7 @@ end
 return {
     on_click = function(me, npc)
         ::NPC_57_START::
-        local sel, list_btn = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', { '얼음세척', '얼음을 쪼개주세요' })
+        local sel, list_btn = me:pursuit(npc, text('SCRIPT_NPC_57_4F604C01'), { text('SCRIPT_NPC_57_51ABA83B'), text('SCRIPT_NPC_57_61A43539') })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end

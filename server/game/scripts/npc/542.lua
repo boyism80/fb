@@ -23,7 +23,7 @@ return {
             end
 
             ::NPC_542_0001::
-            button = me:dialog(npc, text('SCRIPT_NPC_542_ABB11339'), { prev = true, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_542_D7CA0115', id2item(12418):name()), { prev = true, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -33,7 +33,7 @@ return {
 
             ::NPC_542_0002::
             button = me:dialog(npc,
-                "음.. 혈황검이란 것이 중국황실의 보물인 진황보검의 반쪽이란 말이지. 나야 원래 재물에 관심이 없으니 혈황검에 대한 소식을 듣게 되면 자네에게 알려주겠네.",
+                text('SCRIPT_NPC_542_EF453AF0', id2item(12418):name()),
                 { prev = true, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -68,13 +68,13 @@ return {
             end
 
             ::NPC_542_0005::
-            button = me:dialog(npc, text('SCRIPT_NPC_542_BE765A97'), { prev = false, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_542_02A6A230', id2item(12418):name()), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
 
             ::NPC_542_0006::
-            button = me:dialog(npc, text('SCRIPT_NPC_542_F646F408'),
+            button = me:dialog(npc, text('SCRIPT_NPC_542_D153DDD9', id2mob(540):name()),
                 { prev = true, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -84,7 +84,7 @@ return {
             end
 
             ::NPC_542_0007::
-            button = me:dialog(npc, text('SCRIPT_NPC_542_CD5BFBD2'),
+            button = me:dialog(npc, text('SCRIPT_NPC_542_F25EA945', id2item(10032):name(), id2mob(540):name()),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -101,16 +101,16 @@ return {
         if step == 7 then
             if not me:has_items("강시의손톱", 100) then
                 button = me:dialog(npc,
-                    text('SCRIPT_NPC_542_CD5BFBD2'),
+                    text('SCRIPT_NPC_542_F25EA945', id2item(10032):name(), id2mob(540):name()),
                     { prev = false, next = false })
                 return
             end
 
             if not me:rmitem({ ["강시의손톱"] = 100 }, ITEM_DELETE_TYPE.GIVE) then
                 if not me:has_items("강시의손톱", 100) then
-                    me:dialog(npc, text('SCRIPT_NPC_542_2399AAB9'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_542_B061ACC3', id2item(10032):name()), { prev = false, next = false })
                 else
-                    me:dialog(npc, text('SCRIPT_NPC_542_C8D248DF'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_542_A5637DEF', id2item(10032):name()), { prev = false, next = false })
                 end
                 return
             end
@@ -125,7 +125,7 @@ return {
             end
 
             ::NPC_542_0009::
-            button = me:dialog(npc, text('SCRIPT_NPC_542_252AD529'), { prev = true, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_542_BDACDDE2', id2mob(540):name(), id2mob(540):name()), { prev = true, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -156,7 +156,7 @@ return {
                 return
             end
             ::NPC_542_0019::
-            button = me:dialog(npc, text('SCRIPT_NPC_542_252AD529'), { prev = true, next = false })
+            button = me:dialog(npc, text('SCRIPT_NPC_542_BDACDDE2', id2mob(540):name(), id2mob(540):name()), { prev = true, next = false })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -170,7 +170,7 @@ return {
             { ['item'] = { ["혈황검"] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_542_0B4C537B'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_542_A5637DEF', id2item(20111):name()), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
@@ -178,11 +178,11 @@ return {
             return
         end
 
-        me:push_achievement(511, text('SCRIPT_NPC_542_9CD254E4'), 7, 20)
+        me:push_achievement(511, text('SCRIPT_NPC_542_E014DCC4', id2item(12418):name()), 7, 20)
         q:step(9)
 
         ::NPC_542_0011::
-        button = me:dialog(npc, text('SCRIPT_NPC_542_498DB3CD'),
+        button = me:dialog(npc, text('SCRIPT_NPC_542_8F631C10', id2mob(540):name(), id2mob(540):name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return

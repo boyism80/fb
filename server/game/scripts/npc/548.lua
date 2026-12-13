@@ -14,7 +14,7 @@ local function run_junghwa(me, npc)
         return
     end
 
-    local button = me:dialog(npc, text('SCRIPT_NPC_548_9393D2D9'),
+    local button = me:dialog(npc, text('SCRIPT_NPC_548_EDA6E098', text('MAP_NAME_10932')),
         { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
@@ -69,7 +69,7 @@ local function run_dongji(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_548_125E76F2'), { prev = false, next = false })
+        btn = me:dialog(npc, text('SCRIPT_NPC_548_83400A9B', text('MAP_NAME_10941')), { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -131,7 +131,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, text('SCRIPT_NPC_548_37CCA52D'), { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_548_85FACB52', id2npc(548):name()), { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return
         end

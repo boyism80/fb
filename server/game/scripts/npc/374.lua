@@ -3,7 +3,7 @@ local enum = require('lib.enum')
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, text('SCRIPT_NPC_374_AA88FC16'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_374_D8AEC8D2', text('MAP_NAME_12187')), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -21,23 +21,23 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_374_8B2AA47B'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_374_3C20A8AA', text('MAP_NAME_12187')),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_374_5632C8CE'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_374_7B77F636', id2item(5063):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            me:dialog(npc, text('SCRIPT_NPC_374_01FBB4CA'),
+            me:dialog(npc, text('SCRIPT_NPC_374_BF23B34D', id2item(5063):name()),
                 { prev = false, next = false })
             return
         end
 
         if sel == 2 then
-            btn = me:dialog(npc, text('SCRIPT_NPC_374_CE1BFB81'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_374_13E1D4E1', id2item(5063):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -58,30 +58,30 @@ return {
                     me:dialog(npc, text('SCRIPT_NPC_374_82B8E18C'), { prev = false, next = false })
                     return
                 end
-                btn = me:dialog(npc, text('SCRIPT_NPC_374_7EAE3109'), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_374_EEEC55F9', id2mob(430):name(), id2mob(532):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 btn = me:dialog(npc,
-                    text('SCRIPT_NPC_374_75CE0ADD'),
+                    text('SCRIPT_NPC_374_000FB02F', id2item(5063):name()),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                btn = me:dialog(npc, text('SCRIPT_NPC_374_B528667A'), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_374_E67DDA2F', id2item(3101):name(), id2item(2200):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 if not me:has_items("구기자", 5) then
-                    me:dialog(npc, text('SCRIPT_NPC_374_3011E6A1'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_A323CBD8', id2item(3101):name(), text('MAP_NAME_861')), { prev = false, next = false })
                     return
                 end
                 if not me:has_items("동동주", 3) then
-                    me:dialog(npc, text('SCRIPT_NPC_374_3DECBF68'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_85A54354', id2item(2200):name(), text('MAP_NAME_12191')), { prev = false, next = false })
                     return
                 end
                 if me:money() < 200 then
-                    me:dialog(npc, text('SCRIPT_NPC_374_19329CCA'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_87E04396', text('MAP_NAME_12187')), { prev = false, next = false })
                     return
                 end
                 local code = me:exchange({ ['item'] = { ["구기자"] = 5, ["동동주"] = 3 }, ['money'] = 200 },
@@ -103,20 +103,20 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                btn = me:dialog(npc, text('SCRIPT_NPC_374_B66DB4C8'), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_374_0A414E8D', id2item(3101):name(), id2item(2204):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 if not me:has_items("구기자", 10) then
-                    me:dialog(npc, text('SCRIPT_NPC_374_3011E6A1'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_A323CBD8', id2item(3101):name(), text('MAP_NAME_861')), { prev = false, next = false })
                     return
                 end
                 if not me:has_items("백세주", 5) then
-                    me:dialog(npc, text('SCRIPT_NPC_374_A3062A5E'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_85A54354', id2item(2204):name(), text('MAP_NAME_12191')), { prev = false, next = false })
                     return
                 end
                 if me:money() < 1000 then
-                    me:dialog(npc, text('SCRIPT_NPC_374_19329CCA'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_87E04396', text('MAP_NAME_12187')), { prev = false, next = false })
                     return
                 end
                 local code = me:exchange({ ['item'] = { ["구기자"] = 10, ["백세주"] = 5 }, ['money'] = 1000 },
@@ -138,20 +138,20 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                btn = me:dialog(npc, text('SCRIPT_NPC_374_B0E4BF32'), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_374_74E007F3', id2item(3101):name(), id2item(2204):name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 if not me:has_items("구기자", 20) then
-                    me:dialog(npc, text('SCRIPT_NPC_374_3011E6A1'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_A323CBD8', id2item(3101):name(), text('MAP_NAME_861')), { prev = false, next = false })
                     return
                 end
                 if not me:has_items("백세주", 10) then
-                    me:dialog(npc, text('SCRIPT_NPC_374_A3062A5E'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_85A54354', id2item(2204):name(), text('MAP_NAME_12191')), { prev = false, next = false })
                     return
                 end
                 if me:money() < 5000 then
-                    me:dialog(npc, text('SCRIPT_NPC_374_19329CCA'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_87E04396', text('MAP_NAME_12187')), { prev = false, next = false })
                     return
                 end
                 local code = me:exchange({ ['item'] = { ["구기자"] = 20, ["백세주"] = 10 }, ['money'] = 5000 },
@@ -169,18 +169,18 @@ return {
                     return
                 end
                 btn = me:dialog(npc,
-                    text('SCRIPT_NPC_374_25A9EEB9'),
+                    text('SCRIPT_NPC_374_F4FEF63E', id2item(5063):name(), id2item(5063):name(), id2item(5063):name()),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 btn = me:dialog(npc,
-                    text('SCRIPT_NPC_374_4F849AB7'),
+                    text('SCRIPT_NPC_374_BB1F5215', id2item(5063):name()),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                btn = me:dialog(npc, text('SCRIPT_NPC_374_067855E2'),
+                btn = me:dialog(npc, text('SCRIPT_NPC_374_A07921EC', id2item(5063):name(), id2item(5063):name()),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
@@ -189,11 +189,11 @@ return {
                     { ['item'] = { ["소림오행진"] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_374_19329CCA'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_87E04396', text('MAP_NAME_12187')), { prev = false, next = false })
                     return
                 end
                 if code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, text('SCRIPT_NPC_374_A5A748F1'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_27BC3EB6', id2item(5063):name()), { prev = false, next = false })
                     return
                 end
             elseif sel2 == 5 then
@@ -204,18 +204,18 @@ return {
                     return
                 end
                 btn = me:dialog(npc,
-                    text('SCRIPT_NPC_374_75D16BBF'),
+                    text('SCRIPT_NPC_374_5E7DC144', id2item(5063):name()),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 btn = me:dialog(npc,
-                    text('SCRIPT_NPC_374_665ED72F'),
+                    text('SCRIPT_NPC_374_63558A7F', id2item(5064):name()),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                btn = me:dialog(npc, text('SCRIPT_NPC_374_1200F70E'),
+                btn = me:dialog(npc, text('SCRIPT_NPC_374_624B583F', id2item(5064):name()),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
@@ -224,11 +224,11 @@ return {
                     { ['item'] = { ["진소림오행진"] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_374_19329CCA'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_87E04396', text('MAP_NAME_12187')), { prev = false, next = false })
                     return
                 end
                 if code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, text('SCRIPT_NPC_374_94C35551'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_27BC3EB6', id2item(5064):name()), { prev = false, next = false })
                     return
                 end
             else

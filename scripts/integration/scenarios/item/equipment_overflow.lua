@@ -1,7 +1,7 @@
 local resp     = require("integration.response")
 local protocol = require("integration.protocol")
 
-local MESSAGE_EXCEPTION_INVENTORY_OVERFLOW = "소지품이 꽉 찼습니다."
+local MESSAGE_EXCEPTION_INVENTORY_OVERFLOW = text("MESSAGE_EXCEPTION_INVENTORY_OVERFLOW")
 
 function run_overflow(ctx)
     local bot = ctx:bot(0)

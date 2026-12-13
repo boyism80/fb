@@ -7,14 +7,14 @@ return {
         local q = me:quest(quest.QUEST_CROCODILE_BLOOD)
         if q == nil then
             ::NPC_155_0001::
-            local button = me:dialog(npc, text('SCRIPT_NPC_155_F70478B9'),
+            local button = me:dialog(npc, text('SCRIPT_NPC_155_2D57066E', id2npc(186):name(), text('MAP_NAME_670')),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
 
             ::NPC_155_0010::
-            button = me:dialog(npc, text('SCRIPT_NPC_155_088938A1'),
+            button = me:dialog(npc, text('SCRIPT_NPC_155_4EC98651', text('MAP_NAME_670')),
                 { prev = true, next = true })
             if button == DIALOG_RESULT.PREV then
                 goto NPC_155_0001
@@ -54,7 +54,7 @@ return {
             end
 
             if selected == 2 then
-                me:dialog(npc, text('SCRIPT_NPC_155_25A8C831'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_155_7A35B3FF', text('MAP_NAME_670')), { prev = false, next = false })
                 return
             end
 
@@ -73,7 +73,7 @@ return {
                 me:dialog(npc, text('SCRIPT_LIB_QUEST_C6060FF7'), { prev = false, next = false })
                 return
             end
-            me:push_achievement(155, text('SCRIPT_NPC_155_C781B83A'), 7, 8)
+            me:push_achievement(155, text('SCRIPT_NPC_155_E86164A5', id2item(10235):name()), 7, 8)
 
             ::NPC_155_0020::
             button = me:dialog(npc, text('SCRIPT_NPC_155_3AA5CB8A'), { prev = false, next = true })
@@ -82,7 +82,7 @@ return {
             end
 
             ::NPC_155_0021::
-            button = me:dialog(npc, text('SCRIPT_NPC_155_4AB741BE'),
+            button = me:dialog(npc, text('SCRIPT_NPC_155_25E1C0B0', text('MAP_NAME_670')),
                 { prev = true, next = true })
             if button == DIALOG_RESULT.PREV then
                 goto NPC_155_0020
@@ -92,7 +92,7 @@ return {
             end
 
             ::NPC_155_0022::
-            button = me:dialog(npc, text('SCRIPT_NPC_155_A3E7183B'),
+            button = me:dialog(npc, text('SCRIPT_NPC_155_1EB399AA', id2item(10235):name()),
                 { prev = true, next = true })
             if button == DIALOG_RESULT.PREV then
                 goto NPC_155_0021
@@ -111,14 +111,14 @@ return {
             end
         else
             if q:completed() then
-                me:dialog(npc, text('SCRIPT_NPC_155_61CE6C0F'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_155_64CD0029', text('MAP_NAME_670')), { prev = false, next = false })
                 return
             end
 
             local items = me:items('악어의피')
             ::NPC_155_0030::
             if #items < 3 then
-                local button = me:dialog(npc, text('SCRIPT_NPC_155_F6788EE4'),
+                local button = me:dialog(npc, text('SCRIPT_NPC_155_1FA52F92', id2item(10235):name()),
                     { prev = false, next = true })
                 if button == DIALOG_RESULT.QUIT then
                     return
@@ -142,10 +142,10 @@ return {
                     me:dialog(npc, text('SCRIPT_NPC_155_30B6A9DE'), { prev = false, next = false })
                     return
                 end
-                me:push_achievement(155, text('SCRIPT_NPC_155_DF4E96DE'), 6, 8)
+                me:push_achievement(155, text('SCRIPT_NPC_155_1A4EC9BD', id2npc(155):name()), 6, 8)
                 q:complete()
 
-                local button = me:dialog(npc, text('SCRIPT_NPC_155_38464B23'),
+                local button = me:dialog(npc, text('SCRIPT_NPC_155_813559ED', text('MAP_NAME_670')),
                     { prev = false, next = false })
                 if button == DIALOG_RESULT.QUIT then
                     return

@@ -28,7 +28,7 @@ return {
 
         ::NPC_105_0001::
         btn = me:dialog(npc,
-            '환상의 섬에 가 본적이 있는가? 요즘 다들 한번 가 보자고 난리던데, 다녀온 사람들은 여행하기 딱 좋은 곳이라고 하더군.\n\n특히 전망대에서 내려다보는 풍경이 좋다고 하더구만!',
+            text('SCRIPT_NPC_105_B8B9C133'),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return

@@ -41,7 +41,7 @@ return {
             return
         end
         if sel == 1 then
-            run_schedule_dialog(me, npc, text('SCRIPT_NPC_196_60FBFB84'), text('SCRIPT_NPC_194_0224D9B6'))
+            run_schedule_dialog(me, npc, text('SCRIPT_NPC_196_6B8BF219', text('MAP_NAME_1596')), text('MAP_NAME_1596'))
             return
         end
         if sel ~= 2 then
@@ -82,7 +82,7 @@ return {
             return
         end
         if not me:has_items('고구려-고균도승선권', 1) then
-            me:dialog(npc, text('SCRIPT_NPC_194_BA02C16E'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_194_C1087BCC', id2item(20136):name()), { prev = false, next = false })
             return
         end
         local map = id2map(1747)
@@ -91,7 +91,7 @@ return {
         end
 
         me:dialog(npc, text('SCRIPT_NPC_194_F104C5ED'), { prev = false, next = true })
-        me:dialog(npc, text('SCRIPT_NPC_194_0BD62565'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_194_AB609256', text('MAP_NAME_1596')), { prev = false, next = false })
 
         if ferry_boat.docked() == false then
             me:dialog(npc, text('SCRIPT_NPC_194_2F3606D0'), { prev = false, next = false })

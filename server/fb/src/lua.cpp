@@ -915,6 +915,9 @@ root::~root()
 
 context* root::get(lua_State* ctx)
 {
+    if (ctx == static_cast<lua_State*>(*this))
+        return this;
+
     auto it = this->busy.find(ctx);
     if (it == this->busy.end())
         return nullptr;

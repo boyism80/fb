@@ -82,7 +82,7 @@ return {
             return
         end
         if not me:has_items('고구려-일본승선권', 1) then
-            me:dialog(npc, text('SCRIPT_NPC_194_BA02C16E'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_194_C1087BCC', id2item(20136):name()), { prev = false, next = false })
             return
         end
         local map = id2map(6491)

@@ -28,7 +28,8 @@ return {
         end
 
         sel, list_btn = me:list(mob, text('SCRIPT_MOB_1089_E1170250'),
-            { "그래, 네가 반란을 꾀한 사실을", "용왕님은 다 알고 계신다.", "또, 다른 장군들을 반란에", "끌어 들인 사실도 알고 계신다", "용왕님 앞으로 가서 모든걸 털어놓도록 해라." },
+            { text('SCRIPT_MOB_1089_90DE7D3E'), text('SCRIPT_MOB_1089_5E5B35E4'), text('SCRIPT_MOB_1089_2E60A593'), text('SCRIPT_MOB_1089_10CBB203'), text(
+            'SCRIPT_MOB_1089_44F3A243') },
             { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 5 then
             return
@@ -42,12 +43,12 @@ return {
         end
 
         sel, list_btn = me:list(mob, text('SCRIPT_MOB_1089_E90A7B08'),
-            { "흥! 그 말을 내가 어떻게 믿으라는 소리냐?", "또, 용왕님께는 뭐라 말하고?" }, { prev = false })
+            { text('SCRIPT_MOB_1089_2E876680'), text('SCRIPT_MOB_1089_710C6BB5') }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 2 then
             return
         end
 
-        sel, list_btn = me:list(mob, text('SCRIPT_MOB_1089_C08BE60A'), { "..." }, { prev = false })
+        sel, list_btn = me:list(mob, text('SCRIPT_MOB_1089_899BC5F2', id2item(10226):name()), { "..." }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
             return
         end
@@ -58,23 +59,23 @@ return {
             return
         end
 
-        sel, list_btn = me:list(mob, text('SCRIPT_MOB_1089_26FA284D'), { "..." }, { prev = false })
+        sel, list_btn = me:list(mob, text('SCRIPT_MOB_1089_B8F9AFF6', id2item(10226):name()), { "..." }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
             return
         end
 
         sel, list_btn = me:list(mob, text('SCRIPT_MOB_1089_8E27C7E1'),
-            { "알겠다. 내통문서도 받았으니 우선 이것을", "용왕님께 전해주겠다.", "네 어미를 돌보고 반드시 용왕님을 찾아 오너라" }, { prev = false })
+            { text('SCRIPT_MOB_1089_427FA047', id2item(10226):name()), text('SCRIPT_MOB_1089_D373CD3C'), text('SCRIPT_MOB_1089_8337D86E') }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 3 then
             return
         end
 
         if not me:has_items("내통문서", 1) then
             if me:mkitem("내통문서", 1) == nil then
-                me:dialog(mob, text('SCRIPT_MOB_1089_F785F829'), { prev = false, next = false })
+                me:dialog(mob, text('SCRIPT_MOB_1089_5E49A0C5', id2item(10226):name()), { prev = false, next = false })
                 return
             end
-            me:push_achievement(19, text('SCRIPT_MOB_1089_B5DFD906'), 7, 1)
+            me:push_achievement(19, text('SCRIPT_MOB_1089_B079EA8C', id2item(10226):name()), 7, 1)
         end
         q:progress(1)
     end,

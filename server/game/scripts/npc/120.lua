@@ -18,13 +18,13 @@ return {
         end
 
         if q == nil then
-            local btn = me:dialog(npc, text('SCRIPT_NPC_120_453415DD'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_120_8BB0A4EB', id2item(82):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
 
-            local selected = me:list(npc, text('SCRIPT_NPC_120_FBFFBF56'), { text('SCRIPT_NPC_120_693179F3'), text('SCRIPT_NPC_120_D4B46C31') })
+            local selected = me:list(npc, text('SCRIPT_NPC_120_EE610A43', id2item(82):name()), { text('SCRIPT_NPC_120_693179F3'), text('SCRIPT_NPC_120_D4B46C31') })
             if selected == nil or selected ~= 1 then
                 return
             end
@@ -39,12 +39,12 @@ return {
         end
 
         if q:completed() then
-            me:dialog(npc, text('SCRIPT_NPC_120_67CE1DA1'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_120_3FF652D1', id2item(82):name()), { prev = false, next = false })
             return
         end
 
         if not me:has_items('태존도', 1) then
-            me:dialog(npc, text('SCRIPT_NPC_120_180626D1'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_120_839FB821', id2item(82):name()), { prev = false, next = false })
             return
         end
 
@@ -57,15 +57,15 @@ return {
             { ['item'] = { ['선장의일기4'] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_120_180626D1'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_120_839FB821', id2item(82):name()), { prev = false, next = false })
             return
         elseif code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_120_FB83239E'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_120_C829F920', id2item(20147):name()), { prev = false, next = false })
             return
         end
         q:complete()
         lighthouse:step(5)
-        me:push_achievement(32, text('SCRIPT_NPC_120_8F59F05C'), 7, 1)
+        me:push_achievement(32, text('SCRIPT_NPC_120_EC3C4C42', id2npc(174):name()), 7, 1)
         me:dialog(npc, text('SCRIPT_NPC_120_2A2A9BF1'), { prev = false, next = false })
     end
 }

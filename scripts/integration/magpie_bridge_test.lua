@@ -10,7 +10,7 @@ local BRIDGE_ID = 10957
 local BRIDGE_POS = { 88, 15 }
 local BLOCK_POS = { 70, 13 }
 local HOUSE_IDS = { [10958] = true, [10959] = true }
-local GOSA_LAST = "부디 기꺼운 마음으로 흠향하시옵소서."
+local GOSA_LAST = text("SCRIPT_STATE_MACHINE_MAGPIE_BRIDGE_CC3AF84C")
 local BLESSING = "견우직녀축복"
 local CLOCK_WAIT_MS = 1500
 local POLL_MS = 1000

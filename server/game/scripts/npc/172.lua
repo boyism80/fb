@@ -84,7 +84,7 @@ local function run_intro_and_accept(me, npc)
     end
     ::NPC_172_0010::
     sel, btn = me:list(npc, text('SCRIPT_NPC_172_76E51F93'),
-        { '예, 절대 안 열어보고 그대로 가져다 드리지요.', '에이, 그게 뭐길래... 그냥 열어보면 안되나요?' }, { prev = true })
+        { text('SCRIPT_NPC_172_4C06AC36'), text('SCRIPT_NPC_172_9A11F841') }, { prev = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -105,7 +105,7 @@ local function run_intro_and_accept(me, npc)
     end
 
     if me:mkitem(ITEM_OLD_SAFE, 1) == nil then
-        me:dialog(npc, text('SCRIPT_NPC_172_6EB6D07E'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_172_9226DBDF', id2item(20097):name()), { prev = false, next = false })
         return
     end
 
@@ -114,7 +114,7 @@ local function run_intro_and_accept(me, npc)
         return
     end
     q:step(1)
-    me:push_achievement(ACHIEVEMENT_ACCEPT, text('SCRIPT_NPC_172_555F9F7A'), 7, 1)
+    me:push_achievement(ACHIEVEMENT_ACCEPT, text('SCRIPT_NPC_172_5DF4753C', id2npc(172):name()), 7, 1)
 end
 
 local function run_turn_in(me, npc)
@@ -126,13 +126,13 @@ local function run_turn_in(me, npc)
         if q then
             q:complete()
         end
-        me:push_achievement(ACHIEVEMENT_DONE, text('SCRIPT_NPC_172_E7D86294'), 6, 1)
-        me:dialog(npc, text('SCRIPT_NPC_172_FC9DBDB9'),
+        me:push_achievement(ACHIEVEMENT_DONE, text('SCRIPT_NPC_172_1A4EC9BD', id2npc(172):name()), 6, 1)
+        me:dialog(npc, text('SCRIPT_NPC_172_E7C2B05C', id2item(103):name()),
             { prev = false, next = false })
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_172_79E033E8'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_172_A610E2C4', id2item(103):name()), { prev = false, next = false })
         return
     end
     if me:has_items(ITEM_OLD_LETTER, 1) then
@@ -165,7 +165,7 @@ local function run_turn_in(me, npc)
     end
     if me:has_items(ITEM_OLD_SAFE, 1) == false then
         if me:mkitem(ITEM_OLD_SAFE, 1) == nil then
-            me:dialog(npc, text('SCRIPT_NPC_172_6EB6D07E'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_172_9226DBDF', id2item(20097):name()), { prev = false, next = false })
         else
             me:dialog(npc, text('SCRIPT_NPC_172_BB6E8BF1'), { prev = false, next = false })
         end
@@ -184,7 +184,7 @@ local function run_cursed_forgiveness(me, npc)
         return
     end
     local sel, btn = me:list(npc, text('SCRIPT_NPC_172_D238467B'),
-        { '......', '죄송합니다. 호기심에 그만...' }, { prev = false })
+        { '......', text('SCRIPT_NPC_172_0552DDCC') }, { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -209,7 +209,7 @@ local function run_cursed_forgiveness(me, npc)
     end
     ::NPC_172_0018::
     sel, btn = me:list(npc, text('SCRIPT_NPC_172_4A3857D3'),
-        { '예! 물론입니다. 아무렇게도 말하지 않겠어요.', '그건 좀...' }, { prev = true })
+        { text('SCRIPT_NPC_172_E7D5FAB6'), text('SCRIPT_NPC_172_97908E50') }, { prev = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -222,13 +222,13 @@ local function run_cursed_forgiveness(me, npc)
     end
 
     if me:mkitem(ITEM_BLACK_DAGGER, 1) == nil then
-        me:dialog(npc, text('SCRIPT_NPC_172_79E033E8'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_172_A610E2C4', id2item(103):name()), { prev = false, next = false })
         return
     end
     q:complete()
-    me:push_achievement(ACHIEVEMENT_DONE, text('SCRIPT_NPC_172_E7D86294'), 6, 1)
+    me:push_achievement(ACHIEVEMENT_DONE, text('SCRIPT_NPC_172_1A4EC9BD', id2npc(172):name()), 6, 1)
     ::NPC_172_0019::
-    btn = me:dialog(npc, text('SCRIPT_NPC_172_3015E4EE'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_172_721D4456', id2item(103):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end

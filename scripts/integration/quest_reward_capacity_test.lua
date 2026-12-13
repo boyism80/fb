@@ -48,7 +48,7 @@ test_suite {
 
             bot:fill_inventory("목도")
             local dlg = click(bot, "조염", contains("책 한권 드릴테니"))
-            dlg = dlg and select_option(bot, dlg, "예, 주세요.", contains("소지품이 가득 차서"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_117_337268FA"), contains("소지품이 가득 차서"))
             if dlg == nil then
                 return fail("조염 full inventory flow broke")
             end
@@ -62,7 +62,7 @@ test_suite {
             if dlg == nil then
                 return fail("조염 does not offer the free book again after a full-inventory failure")
             end
-            dlg = select_option(bot, dlg, "예, 주세요.", contains("재밌게 읽게나"))
+            dlg = select_option(bot, dlg, text("SCRIPT_NPC_117_337268FA"), contains("재밌게 읽게나"))
             if dlg == nil then
                 return fail("조염 free book flow broke")
             end
@@ -95,7 +95,7 @@ test_suite {
             bot:level(30)
             bot:fill_inventory("목도")
             local dlg = offer_axe(bot)
-            dlg = dlg and select_option(bot, dlg, "예, 빌려주세요.", contains("소지품이 가득 차서"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_180_CAFB1B2B"), contains("소지품이 가득 차서"))
             if dlg == nil then
                 return fail("나무꾼 full inventory flow broke")
             end
@@ -109,7 +109,7 @@ test_suite {
             if dlg == nil then
                 return fail("나무꾼 does not offer the free axe again after a full-inventory failure")
             end
-            dlg = select_option(bot, dlg, "예, 빌려주세요.", contains("도끼가 있으니 잘 쓰시오"))
+            dlg = select_option(bot, dlg, text("SCRIPT_NPC_180_CAFB1B2B"), contains("도끼가 있으니 잘 쓰시오"))
             if dlg == nil then
                 return fail("나무꾼 free axe flow broke")
             end
@@ -121,7 +121,7 @@ test_suite {
 
             -- The second axe is paid; declining keeps everything unchanged.
             dlg = click(bot, "나무꾼", contains("다시 빌리려면 1만전"))
-            if dlg == nil or choose(bot, dlg, "필요없어요.") == false then
+            if dlg == nil or choose(bot, dlg, text("SCRIPT_NPC_180_82F3798A")) == false then
                 return fail("나무꾼 re-issue offer missing")
             end
             if check(bot, "verify_items", "axe_declined_items", "쇠도끼=1") == false then

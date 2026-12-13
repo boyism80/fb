@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 
-from lua import lua_value, script
+from lua import lua_value, script, model
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / 'server' / 'game' / 'scripts'
@@ -70,7 +70,7 @@ def main():
     parser.add_argument('--brain', default=str(BRAIN))
     args = parser.parse_args()
 
-    table = json.loads(ITEM_JSON.read_text(encoding='utf-8'))
+    table = model(ITEM_JSON)
     result = {}
     for item in table.values():
         path = SCRIPTS / 'item' / f"{item['id']}.lua"

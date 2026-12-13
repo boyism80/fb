@@ -3,7 +3,7 @@ local quest = require('lib.quest')
 local enum = require('lib.enum')
 local function do_sub4_return_baby(me, npc)
     if not me:has_items("아기원숭이", 1) then
-        me:dialog(npc, text('SCRIPT_NPC_467_1D1D627B'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_467_0A9E002A', id2item(12098):name()), { prev = false, next = false })
         return true
     end
     ::NPC_467_0040::
@@ -117,7 +117,7 @@ local function do_sub5_turnin(me, npc)
         return true
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_467_39D35D5C'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_467_27BC3EB6', id2item(10123):name()), { prev = false, next = false })
         return true
     end
     local q5 = me:quest(quest.QUEST_SKULL_NECKLACE_5)
@@ -155,7 +155,7 @@ return {
         local main_q = me:quest(quest.QUEST_SKULL_NECKLACE)
         if main_q and main_q:step() == 29 then
             if not me:has_items("마른갈대", 1) then
-                me:dialog(npc, text('SCRIPT_NPC_463_1A6F33DF'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_463_85631015', id2item(14005):name()), { prev = false, next = false })
                 return
             end
             local b = me:dialog(npc, text('SCRIPT_NPC_463_ABAC38D9'), { prev = false, next = true })

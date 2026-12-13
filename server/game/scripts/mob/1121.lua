@@ -8,7 +8,7 @@ return {
 
 
     on_mob_die = function(me)
-        me:chat(text('SCRIPT_MOB_1121_1E31E8F8'), CHAT_TYPE.NORMAL, false)
+        me:chat(text('SCRIPT_MOB_1121_951DDE5F', id2mob(1121):name()), CHAT_TYPE.NORMAL, false)
     end
 
     -- on_mob_attack = function(me, you)

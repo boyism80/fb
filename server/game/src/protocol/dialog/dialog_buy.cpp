@@ -51,7 +51,7 @@ void dialog_buy<V>::serialize(fb::stream_writer<big_endian>& writer) const
     writer.write<uint16_t>((uint16_t)this->entries.size());
     for (auto& entry : this->entries)
     {
-        writer.write<std::string>(entry.model.name);
+        writer.write<std::string>(fb::model::text(entry.model.name));
         writer.write<std::string>(std::to_string(entry.price));
     }
 }
@@ -83,7 +83,7 @@ void dialog_buy<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& 
         writer.write<uint8_t>(entry.model.color);
         writer.write<uint32_t>(entry.price);
         writer.write<uint8_t>(entry.count);
-        writer.write<std::string>(entry.model.name);
+        writer.write<std::string>(fb::model::text(entry.model.name));
         writer.write<uint8_t>(percent);
     }
 }

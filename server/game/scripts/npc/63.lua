@@ -6,7 +6,7 @@ local HAIR_STYLE_TIERS = {
 }
 
 local DYE_OPTIONS = {
-    { '원래 색깔로 돌려주세요.', 100 },
+    { text('SCRIPT_NPC_63_4B0EB67B'), 100 },
     { '녹색', 100 },
     { '감청색', 100 },
     { '회갈색', 100 },
@@ -15,15 +15,15 @@ local DYE_OPTIONS = {
     { '연보라색', 100 },
     { '보라색', 100 },
     { '바다색', 100 },
-    { '흰색(500전)', 500 },
-    { '귤색(500전)', 500 },
-    { '짙은곤색(500전)', 500 },
-    { '회색(500전)', 500 },
-    { '오렌지색(500전)', 500 },
-    { '갈색(500전)', 500 },
-    { '연갈색(500전)', 500 },
-    { '짙은회색(500전)', 500 },
-    { '밝은회색(500전)', 500 },
+    { text('SCRIPT_NPC_63_690F5FC3'), 500 },
+    { text('SCRIPT_NPC_63_12883737'), 500 },
+    { text('SCRIPT_NPC_63_01FA165A'), 500 },
+    { text('SCRIPT_NPC_63_60D2B70C'), 500 },
+    { text('SCRIPT_NPC_63_87AE57CE'), 500 },
+    { text('SCRIPT_NPC_63_E5890D2C'), 500 },
+    { text('SCRIPT_NPC_63_A4C94B6E'), 500 },
+    { text('SCRIPT_NPC_63_D9F9985A'), 500 },
+    { text('SCRIPT_NPC_63_2C8674A4'), 500 },
 }
 
 local function hair_tier_menu()
@@ -51,7 +51,7 @@ local function do_hair_style(me, npc)
             ['hair'] = face,
             ['hair_color'] = hair_color,
         }
-        local msg = '이 모습으로 바꾸시겠습니까?\n\n비용은 ' .. label .. ' 입니다.'
+        local msg = text('SCRIPT_NPC_63_B44B3063', label)
         local sel = me:list(appearance, msg, { text('SCRIPT_NPC_63_8155837F'), text('SCRIPT_NPC_63_BD8B9138') }, { prev = false })
         if sel == nil then
             return
@@ -117,7 +117,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local index, button = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', {
+        local index, button = me:pursuit(npc, text('SCRIPT_NPC_63_4F604C01'), {
             text('SCRIPT_NPC_63_F17CD7B6'),
             text('SCRIPT_NPC_63_983DE26E'),
         })

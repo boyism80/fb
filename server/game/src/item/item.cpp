@@ -82,11 +82,10 @@ std::string item::tip_message() const
     auto&             model = this->model();
 
     sstream << _TEXT(MESSAGE_ITEM_PRICE) << model.price;
-    const std::string& desc = model.desc;
-    if (desc.empty() == false)
+    if (model.desc.has_value())
         sstream << std::endl
                 << std::endl
-                << desc;
+                << fb::model::text(*model.desc);
 
     return sstream.str();
 }
@@ -97,11 +96,11 @@ std::string item::inven_name() const
     auto  count = this->_count - this->_trade_count;
     if (model.attr(ITEM_ATTRIBUTE::BUNDLE) && count > 1)
     {
-        return _TEXT(MESSAGE_ITEM_NAME_COUNT, model.name, count);
+        return _TEXT(MESSAGE_ITEM_NAME_COUNT, fb::model::text(model.name), count);
     }
     else
     {
-        return model.name;
+        return fb::model::text(model.name);
     }
 }
 
@@ -111,11 +110,11 @@ std::string item::trade_name() const
 
     if (model.attr(ITEM_ATTRIBUTE::BUNDLE) && this->_trade_count > 1)
     {
-        return _TEXT(MESSAGE_ITEM_NAME_COUNT, model.name, this->_trade_count);
+        return _TEXT(MESSAGE_ITEM_NAME_COUNT, fb::model::text(model.name), this->_trade_count);
     }
     else
     {
-        return model.name;
+        return fb::model::text(model.name);
     }
 }
 

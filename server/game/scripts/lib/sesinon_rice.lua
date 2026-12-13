@@ -40,7 +40,7 @@ end
 local function count_rice_in_zone(map, zone)
     local n = 0
     for _, item in pairs(map:objects(OBJECT_TYPE.ITEM)) do
-        if item:name() == ITEM_NAME then
+        if item:model():named(ITEM_NAME) then
             local x, y = item:position()
             if in_zone(x, y, zone) then
                 n = n + 1
@@ -95,7 +95,7 @@ function M.on_tick()
         end
     else
         for _, item in pairs(map:objects(OBJECT_TYPE.ITEM)) do
-            if item:name() == ITEM_NAME then
+            if item:model():named(ITEM_NAME) then
                 item:destroy()
             end
         end

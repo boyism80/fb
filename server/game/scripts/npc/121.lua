@@ -19,7 +19,7 @@ return {
 
         if q == nil then
             local selected = me:list(npc, text('SCRIPT_NPC_121_78AF8FFB'),
-                { '네, 구해드리지요.', '아니오, 바빠서..' })
+                { text('SCRIPT_NPC_121_8313A286'), text('SCRIPT_NPC_121_6F6C8895') })
             if selected == nil or selected ~= 1 then
                 return
             end
@@ -55,12 +55,12 @@ return {
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_121_0379505B'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_121_C829F920', id2item(20145):name()), { prev = false, next = false })
             return
         end
         q:complete()
         lighthouse:step(3)
-        me:push_achievement(32, text('SCRIPT_NPC_121_C54536EF'), 7, 1)
+        me:push_achievement(32, text('SCRIPT_NPC_121_3B483D8A', id2npc(174):name()), 7, 1)
         me:dialog(npc, text('SCRIPT_NPC_121_5E81B8FA'), { prev = false, next = false })
     end
 }

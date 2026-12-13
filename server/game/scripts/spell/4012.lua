@@ -20,7 +20,7 @@ return {
         local percent = 0.5 + ((me:int() / 255) * 0.5)
         local success = spell.boolean_random(percent)
         if not success then
-            return me:message(text('SCRIPT_SPELL_4012_DA82A6ED'))
+            return me:message(text('MESSAGE_SPELL_FAILED', sp:name()))
         end
 
         you:effect(effect)

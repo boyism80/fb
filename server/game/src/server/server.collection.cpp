@@ -14,7 +14,7 @@ const fb::model::mob* server::collection_mob(uint32_t mob_id) const
     if (mob == nullptr)
         return nullptr;
 
-    if (this->meta.find_item(mob->name) == nullptr)
+    if (this->meta.find_item(fb::model::text(mob->name)) == nullptr)
         return nullptr;
 
     return mob;

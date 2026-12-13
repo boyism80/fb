@@ -40,7 +40,7 @@ return {
             end
 
             sel = me:list(npc, text('SCRIPT_NPC_216_5F2B405A'),
-                { '네, 해보죠.', '죄송합니다만, 힘들겠습니다.' }, { prev = false })
+                { text('SCRIPT_NPC_216_941547EA'), text('SCRIPT_NPC_216_696D51FF') }, { prev = false })
             if sel == nil then
                 return
             end
@@ -56,37 +56,37 @@ return {
             q:progress(0)
 
             me:dialog(npc,
-                text('SCRIPT_NPC_216_EC901F94'),
+                text('SCRIPT_NPC_216_C5193FDB', id2spell(6009):name(), id2spell(6009):name()),
                 { prev = false, next = false })
             return
         end
 
         if q:completed() then
-            local sel = me:list(npc, text('SCRIPT_NPC_216_495F7E01'), { text('SCRIPT_NPC_216_067DD638') })
+            local sel = me:list(npc, text('SCRIPT_NPC_216_1F2B4683', id2spell(6009):name()), { text('SCRIPT_NPC_216_067DD638') })
             if sel == nil or sel ~= 1 then
                 return
             end
             q:resume()
             q:progress(0)
             me:erase_achievement(22)
-            me:dialog(npc, text('SCRIPT_NPC_216_2732DB1B'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_216_1C51C12E', id2spell(6009):name()), { prev = false, next = false })
             return
         end
 
         local progress = q:progress()
         if progress <= 0 then
-            me:dialog(npc, text('SCRIPT_NPC_216_F941AEDB'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_216_53881A6D', id2spell(6009):name()), { prev = false, next = false })
             return
         end
 
         local money = progress * REWARD_PER_BAG
-        local selected = me:list(npc, text('SCRIPT_NPC_216_B034FD0B', progress, money),
-            { '좋습니다.', '지금은 싫습니다.' })
+        local selected = me:list(npc, text('SCRIPT_NPC_216_D6C50984', progress, money, id2spell(6009):name()),
+            { text('SCRIPT_NPC_216_EF989D90'), text('SCRIPT_NPC_216_4F1145B7') })
         if selected == nil or selected ~= 1 then
             return
         end
 
-        selected = me:list(npc, text('SCRIPT_NPC_216_030523A2'), { text('MESSAGE_YES_CASUAL'), text('SCRIPT_NPC_216_630AC696') })
+        selected = me:list(npc, text('SCRIPT_NPC_216_EEF412EA', id2spell(6009):name()), { text('MESSAGE_YES_CASUAL'), text('SCRIPT_NPC_216_630AC696') })
         if selected == nil then
             return
         end
@@ -106,11 +106,11 @@ return {
         if current - paid == 0 then
             me:erase_achievement(22)
         else
-            me:push_achievement(22, text('SCRIPT_LIB_QUEST_42AFBA77', current - paid), 6, 1)
+            me:push_achievement(22, text('SCRIPT_LIB_QUEST_CC382176', current - paid, id2spell(6009):name()), 6, 1)
         end
 
         if selected == 1 then
-            local btn = me:dialog(npc, text('SCRIPT_NPC_216_331587C5'), { prev = false, next = false })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_216_50FB1DDC', id2spell(6009):name()), { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

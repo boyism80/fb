@@ -21,23 +21,23 @@ local function accept_ghost(bot)
     local dlg = click(bot, "안도", contains("이글거리는 기운"))
     dlg = dlg and next_dialog(bot, contains("지나가던 스님께"))
     dlg = dlg and next_dialog(bot, is_list)
-    dlg = dlg and select_option(bot, dlg, "제가 좀 도와 드리죠.", contains("그래 주겠는가? 고맙네."))
+    dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_181_6A0BB324"), contains(text("SCRIPT_NPC_181_33BD501B")))
     return dlg and next_dialog(bot, contains("이 부적을 가지고"))
 end
 
 local function pyosin_step12(bot, final)
     local dlg = click(bot, "표신궁역사가", is_list)
-    dlg = dlg and select_option(bot, dlg, "표신궁에 관한 이야기를 한다.", contains("여섯번째 일기"))
+    dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_185_6CB264E6"), contains("여섯번째 일기"))
     dlg = dlg and next_dialog(bot, contains("대장군이 천하통일"))
     dlg = dlg and next_dialog(bot, contains("......"))
-    dlg = dlg and next_dialog(bot, contains("......혹시!?"))
+    dlg = dlg and next_dialog(bot, contains(text("SCRIPT_NPC_185_4DC65F09")))
     dlg = dlg and next_dialog(bot, contains("큰일이오"))
     return dlg and next_dialog(bot, contains(final))
 end
 
 local function pyosin_story(bot, expect)
     local dlg = click(bot, "표신궁역사가", is_list)
-    return dlg and select_option(bot, dlg, "표신궁에 관한 이야기를 한다.", expect)
+    return dlg and select_option(bot, dlg, text("SCRIPT_NPC_185_6CB264E6"), expect)
 end
 
 local function beginner_path(bot, final)

@@ -16,7 +16,7 @@ return {
                 return
             end
             ::NPC_77_0002::
-            btn = me:dialog(npc, text('SCRIPT_NPC_77_C7348947'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_77_100368B0', id2npc(2):name()), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_77_0001
             end
@@ -47,12 +47,12 @@ return {
         end
 
         if q:completed() then
-            me:dialog(npc, me:name() .. '덕분에 용궁의 물이 깨끗해졌어요.', { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_77_98EF2E41', me:name()), { prev = false, next = false })
             return
         end
 
         if q:step() == 1 or q:step() == 2 then
-            me:dialog(npc, text('SCRIPT_NPC_77_BC2BF3D8'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_77_5269F1D7', id2npc(2):name()), { prev = false, next = false })
             return
         end
 
@@ -75,7 +75,7 @@ return {
                 return
             end
             ::NPC_77_0006::
-            btn = me:dialog(npc, text('SCRIPT_NPC_77_C1EDC34C'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_77_C969E835', id2item(20137):name(), id2item(20137):name()), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_77_0005
             end
@@ -83,7 +83,7 @@ return {
                 return
             end
             ::NPC_77_0007::
-            btn = me:dialog(npc, text('SCRIPT_NPC_77_092A1F5D'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_77_407F084C', id2item(20137):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_77_0006
             end
@@ -94,7 +94,7 @@ return {
                 return
             end
             q:step(4)
-            me:push_achievement(ACHIEVEMENT_CLEAR, text('SCRIPT_NPC_77_E7249789'), 7, 1)
+            me:push_achievement(ACHIEVEMENT_CLEAR, text('SCRIPT_NPC_77_5DF4753C', id2npc(77):name()), 7, 1)
             return
         end
 
@@ -103,11 +103,11 @@ return {
                 { ['item'] = { ['정화의방패'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_77_E3923F11'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_77_406C809D', id2item(20137):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_77_99168FBD'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_77_5E49A0C5', id2item(1015):name()), { prev = false, next = false })
                 return
             end
             q:step(5)

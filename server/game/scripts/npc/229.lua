@@ -12,7 +12,8 @@ local WARP_Y_MIN, WARP_Y_MAX = 35, 38
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, text('SCRIPT_NPC_229_E16B050D'), { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_229_5F1C0906', id2item(20054):name(), id2item(20055):name(), id2item(20060):name(), id2item(20053):name()),
+            { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

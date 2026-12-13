@@ -12,11 +12,11 @@ local NPC_BAEK = 502
 local ACHIEVEMENT_GOSA = 561
 
 local LINES = {
-    '기. 제.',
-    '모든 부정한 것들을 물리치고',
-    '정한 마음가짐과 행동을 하오니',
-    '부디 천신께서도 굽어살피시어',
-    '모든 액으로부터 수호하시옵소서.',
+    text('SCRIPT_LIB_YUDU_GOSA_E0523A4B'),
+    text('SCRIPT_LIB_YUDU_GOSA_193B247C'),
+    text('SCRIPT_LIB_YUDU_GOSA_F1D7B434'),
+    text('SCRIPT_LIB_YUDU_GOSA_872B94E9'),
+    text('SCRIPT_LIB_YUDU_GOSA_D2129124'),
 }
 
 local LINE_INTERVAL_MS = 5000
@@ -81,14 +81,14 @@ end
 
 local function reward_refusal()
     if not festival.is('유두') then
-        return '지금은 칠성당 관련 이벤트 기간이 아닙니다.'
+        return text('SCRIPT_LIB_YUDU_GOSA_202DA898', text('MAP_NAME_10954'))
     end
     local t = datetime()
     if t == nil or not festival.is_triple_hour(t.hour or 0) then
-        return '지금은 제를 올리는 시간이 아닙니다...'
+        return text('SCRIPT_LIB_YUDU_GOSA_4A7D66F7')
     end
     if property(PROP_RUNNING) then
-        return '이 앞으로 나오지 마십시오.'
+        return text('SCRIPT_LIB_YUDU_GOSA_26BA14D3')
     end
     return nil
 end
@@ -131,7 +131,7 @@ function M.try_reward(me, npc)
     local q = me:quest(quest.QUEST_YUDU_GOSA) or me:start_quest(quest.QUEST_YUDU_GOSA)
     if q ~= nil then
         q:inc_progress(1)
-        me:push_achievement(ACHIEVEMENT_GOSA, text('SCRIPT_LIB_YUDU_GOSA_347B9A8F', q:progress()), 7, 1)
+        me:push_achievement(ACHIEVEMENT_GOSA, text('SCRIPT_LIB_YUDU_GOSA_477D48A7', q:progress(), id2npc(502):name()), 7, 1)
     end
 
     local village = id2map(10932)

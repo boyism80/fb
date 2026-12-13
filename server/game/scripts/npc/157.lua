@@ -29,7 +29,7 @@ local function do_jungki(me, npc)
         if d_btn == DIALOG_RESULT.PREV then
             goto NPC_157_0000
         end
-        if me:dialog(npc, text('SCRIPT_NPC_157_6D3164E3'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+        if me:dialog(npc, text('SCRIPT_NPC_157_3F7BD155', id2item(3072):name()), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
             return
         end
         if q then
@@ -40,11 +40,11 @@ local function do_jungki(me, npc)
     end
 
     local steps = {
-        { step_in = 5, item = '복어의심장', count = 30, next_msg = '그럼 이젠 문어의심장을 30개 모아오게나.', reward = '용궁의정기1', legend = '무달의 부탁을 들어주자. [2/5]' },
-        { step_in = 6, item = '문어의심장', count = 30, next_msg = '그럼 이젠 해마의심장을 30개 모아오게나.', reward = '용궁의정기2', legend = '무달의 부탁을 들어주자. [3/5]' },
-        { step_in = 7, item = '해마의심장', count = 30, next_msg = '그럼 이젠 인어의심장을 30개 모아오게나.', reward = '용궁의정기3', legend = '무달의 부탁을 들어주자. [4/5]' },
-        { step_in = 8, item = '인어의심장', count = 30, next_msg = '그럼 이젠 상어의심장을 30개 모아오게나.', reward = '용궁의정기4', legend = '무달의 부탁을 들어주자. [5/5]' },
-        { step_in = 9, item = '상어의심장', count = 30, next_msg = nil, reward = '용궁의정기5', legend = '무달의 부탁을 들어주었다.' },
+        { step_in = 5, item = '복어의심장', count = 30, next_msg = text('SCRIPT_NPC_157_950BE250', id2item(10121):name()), reward = '용궁의정기1', legend = text('SCRIPT_NPC_157_B81AF367') },
+        { step_in = 6, item = '문어의심장', count = 30, next_msg = text('SCRIPT_NPC_157_950BE250', id2item(10177):name()), reward = '용궁의정기2', legend = text('SCRIPT_NPC_157_07693461') },
+        { step_in = 7, item = '해마의심장', count = 30, next_msg = text('SCRIPT_NPC_157_950BE250', id2item(3059):name()), reward = '용궁의정기3', legend = text('SCRIPT_NPC_157_ADED027C') },
+        { step_in = 8, item = '인어의심장', count = 30, next_msg = text('SCRIPT_NPC_157_950BE250', id2item(3066):name()), reward = '용궁의정기4', legend = text('SCRIPT_NPC_157_51091703') },
+        { step_in = 9, item = '상어의심장', count = 30, next_msg = nil, reward = '용궁의정기5', legend = text('SCRIPT_NPC_157_BFF6BFBC') },
     }
     for _, s in ipairs(steps) do
         if step == s.step_in then
@@ -137,7 +137,8 @@ end
 
 return {
     on_click = function(me, npc)
-        local selected, button = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', { '정기모으기', '무한 복장', '일반 복장' })
+        local selected, button = me:pursuit(npc, text('SCRIPT_NPC_157_4F604C01'),
+            { text('SCRIPT_NPC_157_44498C1E'), text('SCRIPT_NPC_157_924540E1'), text('SCRIPT_NPC_157_A82A4FF9') })
         if button == DIALOG_RESULT.QUIT then
             return
         end

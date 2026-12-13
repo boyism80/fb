@@ -1,11 +1,11 @@
 -- mob: 계피귀신
 
 local LINES = {
-    "으아앙~!",
-    "때리지 마세요~!",
-    "계피 가져가면 아파요 으아앙~!",
-    "엉엉~! 살려주세요~!",
-    "왜 그러는거에요....!",
+    text('SCRIPT_MOB_1345_82185846'),
+    text('SCRIPT_MOB_1345_4EB93FD8'),
+    text('SCRIPT_MOB_1345_6368C11D'),
+    text('SCRIPT_MOB_1345_A5E4454E'),
+    text('SCRIPT_MOB_1345_44373159'),
 }
 
 return {

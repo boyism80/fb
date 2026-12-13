@@ -51,7 +51,7 @@ return {
                 return
             end
             q:step(1)
-            me:push_achievement(32, text('SCRIPT_NPC_174_57DE1E74'), 7, 1)
+            me:push_achievement(32, text('SCRIPT_NPC_174_704534AE', id2npc(174):name()), 7, 1)
             return
         end
 
@@ -95,7 +95,7 @@ return {
                 return
             end
             q:step(1)
-            me:push_achievement(32, text('SCRIPT_NPC_174_57DE1E74'), 7, 1)
+            me:push_achievement(32, text('SCRIPT_NPC_174_704534AE', id2npc(174):name()), 7, 1)
             return
         end
 
@@ -144,7 +144,7 @@ return {
                 return
             end
             q:complete()
-            me:push_achievement(32, text('SCRIPT_NPC_174_25DC2590'), 6, 1)
+            me:push_achievement(32, text('SCRIPT_NPC_174_A0F190B9', id2item(107):name()), 6, 1)
             return
         end
     end

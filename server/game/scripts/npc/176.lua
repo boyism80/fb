@@ -26,7 +26,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel = me:list(npc, text('SCRIPT_NPC_176_0BCD2707'), { text('SCRIPT_NPC_176_CDF4C338'), text('SCRIPT_NPC_176_6391AFFC') },
+            local sel = me:list(npc, text('SCRIPT_NPC_176_0BCD2707'), { text('SCRIPT_NPC_176_5C523AA2', text('MAP_NAME_12187')), text('SCRIPT_NPC_176_6391AFFC') },
                 { prev = false })
             if sel == nil then
                 return
@@ -39,7 +39,7 @@ return {
                 return
             end
             ::NPC_176_0010::
-            btn = me:dialog(npc, text('SCRIPT_NPC_176_C7650B63'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_176_CA15F96E', text('MAP_NAME_12187'), text('MAP_NAME_12187')),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_176_0001
@@ -48,7 +48,7 @@ return {
                 return
             end
             ::NPC_176_0011::
-            btn = me:dialog(npc, text('SCRIPT_NPC_176_034D99D6'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_176_4500A3AC', text('MAP_NAME_12187')),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_176_0010
@@ -71,7 +71,7 @@ return {
             end
             if sel2 == 1 then
                 ::NPC_176_0020::
-                btn = me:dialog(npc, text('SCRIPT_NPC_176_52438B02'),
+                btn = me:dialog(npc, text('SCRIPT_NPC_176_1B0EB409', text('MAP_NAME_12187')),
                     { prev = true, next = true })
                 if btn == DIALOG_RESULT.PREV then
                     goto NPC_176_0012
@@ -123,20 +123,20 @@ return {
                 return
             end
             q:step(2)
-            me:push_achievement(26, text('SCRIPT_NPC_176_E48A9832'), 7, 1)
+            me:push_achievement(26, text('SCRIPT_NPC_176_46948906', id2npc(176):name()), 7, 1)
             me:dialog(npc, text('SCRIPT_NPC_176_08A85141'), { prev = false, next = false })
             return
         end
 
         if me:spell('백열장') then
             q:step(3)
-            me:push_achievement(26, text('SCRIPT_NPC_176_552147D8'), 7, 1)
-            me:dialog(npc, text('SCRIPT_NPC_176_EA171231'), { prev = false, next = false })
+            me:push_achievement(26, text('SCRIPT_NPC_176_5560AFFB', text('MAP_NAME_12187')), 7, 1)
+            me:dialog(npc, text('SCRIPT_NPC_176_4BF9FB5B', id2npc(175):name()), { prev = false, next = false })
             return
         end
 
         if not me:has_items('고구려비단', 1) then
-            me:dialog(npc, text('SCRIPT_NPC_176_287F2AD1'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_176_AB1C100A', id2item(20086):name()), { prev = false, next = false })
             return
         end
         ::NPC_176_0040::
@@ -170,6 +170,6 @@ return {
             return
         end
         q:step(3)
-        me:push_achievement(26, text('SCRIPT_NPC_176_552147D8'), 7, 1)
+        me:push_achievement(26, text('SCRIPT_NPC_176_5560AFFB', text('MAP_NAME_12187')), 7, 1)
     end
 }

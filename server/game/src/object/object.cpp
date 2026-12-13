@@ -68,9 +68,9 @@ bool object::is(OBJECT_TYPE type) const
     return ENUM_IN(mine, type);
 }
 
-const std::string& object::name() const
+std::string object::name() const
 {
-    return this->model().name;
+    return fb::model::text(this->model().name);
 }
 
 uint16_t object::look() const

@@ -1,11 +1,11 @@
 -- mob: 후추귀신
 
 local LINES = {
-    "계피를 빼앗아가겠당~!!",
-    "아무도 나를 방해 못해~!",
-    "크크큭...!! 계피조아~!",
-    "계피는 내가 가져가마~!",
-    "고약은 못만들지...!!",
+    text('SCRIPT_MOB_1344_83C3990B'),
+    text('SCRIPT_MOB_1344_59B4C862'),
+    text('SCRIPT_MOB_1344_A99F5B5A'),
+    text('SCRIPT_MOB_1344_CAE7EE1F'),
+    text('SCRIPT_MOB_1344_A0DA065C'),
 }
 
 return {

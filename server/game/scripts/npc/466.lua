@@ -109,7 +109,7 @@ return {
         local main_q = me:quest(quest.QUEST_SKULL_NECKLACE)
         if main_q and main_q:step() == 34 then
             if not me:has_items("마른갈대", 1) then
-                me:dialog(npc, text('SCRIPT_NPC_463_1A6F33DF'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_463_85631015', id2item(14005):name()), { prev = false, next = false })
                 return
             end
             local b = me:dialog(npc, text('SCRIPT_NPC_463_ABAC38D9'), { prev = false, next = true })

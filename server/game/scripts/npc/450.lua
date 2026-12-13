@@ -37,7 +37,7 @@ local function do_exchange(me, npc, need_count, reward_name)
         { ['item'] = { [reward_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_450_F3EB1B09'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_450_BE695C5E', id2item(14245):name()), { prev = false, next = false })
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
@@ -45,7 +45,7 @@ local function do_exchange(me, npc, need_count, reward_name)
         return
     end
     set_cooldown(me)
-    me:dialog(npc, text('SCRIPT_NPC_450_1E6C0905', reward_name),
+    me:dialog(npc, text('SCRIPT_NPC_450_895AF5F6', reward_name, id2item(14245):name()),
         { prev = false, next = false })
 end
 
@@ -57,12 +57,12 @@ return {
             local rem = next_ts - now_ts
             local hour = math.floor(rem / 3600)
             local min = math.floor((rem % 3600) / 60)
-            me:dialog(npc, text('SCRIPT_NPC_450_08FE4083', hour, min),
+            me:dialog(npc, text('SCRIPT_NPC_450_3840A3A9', hour, min, id2item(14245):name()),
                 { prev = false, next = false })
             return
         end
 
-        local btn = me:dialog(npc, text('SCRIPT_NPC_450_F00A1643', me:name()),
+        local btn = me:dialog(npc, text('SCRIPT_NPC_450_86DC6786', me:name(), id2npc(450):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -92,7 +92,7 @@ return {
         end
 
         ::NPC_450_0020::
-        btn = me:dialog(npc, text('SCRIPT_NPC_450_4123E86E'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_450_36C194E0', id2item(20027):name(), id2item(20023):name(), id2item(20025):name()),
             { prev = true, next = true })
         if btn == DIALOG_RESULT.PREV then
             goto NPC_450_0011
@@ -126,7 +126,7 @@ return {
         end
 
         ::NPC_450_0030::
-        btn = me:dialog(npc, text('SCRIPT_NPC_450_845F9ACA'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_450_E6B484E9', id2item(14245):name(), id2item(14245):name()),
             { prev = true, next = true })
         if btn == DIALOG_RESULT.PREV then
             goto NPC_450_0021
@@ -136,12 +136,12 @@ return {
         end
 
         local opts = {
-            text('SCRIPT_NPC_450_6E288D83'),
-            text('SCRIPT_NPC_450_9FB81B5B'),
-            text('SCRIPT_NPC_450_2E0237A7'),
-            text('SCRIPT_NPC_450_6F1A068A'),
+            text('SCRIPT_NPC_450_F99CC43B', id2item(20027):name(), id2item(14245):name()),
+            text('SCRIPT_NPC_450_A9405AD9', id2item(20023):name(), id2item(14245):name()),
+            text('SCRIPT_NPC_450_F2ABA6E8', id2item(20025):name(), id2item(14245):name()),
+            text('SCRIPT_NPC_450_0C9391D5', id2item(14245):name()),
         }
-        sel, list_btn = me:list(npc, text('SCRIPT_NPC_450_5BB3368C'), opts, { prev = false })
+        sel, list_btn = me:list(npc, text('SCRIPT_NPC_450_3E1750A4', id2item(14245):name()), opts, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -164,17 +164,17 @@ return {
         if sel == 4 then
             local map = me:map()
             local map_name = (map and map:model()) and map:model():name() or "이곳"
-            local btn = me:dialog(npc, text('SCRIPT_NPC_450_736548ED', map_name),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_450_5D747AF7', map_name, id2item(14245):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_450_52D92851'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_450_B6657F89', id2item(14245):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            me:dialog(npc, text('SCRIPT_NPC_450_9A6DD28B'),
+            me:dialog(npc, text('SCRIPT_NPC_450_D21E54CC', id2item(14245):name()),
                 { prev = false, next = false })
             return
         end

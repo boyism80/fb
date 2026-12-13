@@ -4,8 +4,8 @@ local quest = require('lib.quest')
 return {
     on_mob_attack = function(me, you)
         local lines = {
-            '반고: 가소롭군..',
-            '반고: 진흑룡소환!!',
+            text('SCRIPT_MOB_1162_4754CEC8'),
+            text('SCRIPT_MOB_1162_AD44F5D4'),
         }
         me:chat(lines[math.random(#lines)], CHAT_TYPE.NORMAL, false)
         return false
@@ -29,7 +29,7 @@ return {
             return
         end
         if me:mkitem('반고의심장', 1) == nil then
-            me:dialog(mob, text('SCRIPT_MOB_1162_2CB1DEEA'), { prev = false, next = false })
+            me:dialog(mob, text('SCRIPT_MOB_1162_27BC3EB6', id2item(20156):name()), { prev = false, next = false })
         end
     end
 }

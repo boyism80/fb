@@ -11,7 +11,7 @@ local function run_seotdal(me, npc)
 
     local w, d, b = festival.seotdal_flags(q)
     if b == 1 or me:has_items('설화의이슬', 1) then
-        me:dialog(npc, text('SCRIPT_NPC_358_76EA2292'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_358_D3834D5C', id2item(60064):name()), { prev = false, next = false })
         return true
     end
 
@@ -19,7 +19,7 @@ local function run_seotdal(me, npc)
         return false
     end
 
-    local btn = me:dialog(npc, text('SCRIPT_NPC_358_71203E9E'), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_358_B2D3E67D', id2item(60061):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
@@ -27,7 +27,7 @@ local function run_seotdal(me, npc)
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_358_1B56DC80'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_358_9C4F7335', id2item(60064):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
@@ -36,11 +36,11 @@ local function run_seotdal(me, npc)
         { ['item'] = { ['설화의이슬'] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_358_3070523D'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_358_C3365A4C', id2item(60061):name()), { prev = false, next = false })
         return true
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_358_135CC4C9'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_358_1AE7A49E', id2item(60064):name()), { prev = false, next = false })
         return true
     end
 
@@ -70,7 +70,7 @@ local function run_jungyang(me, npc)
         return
     end
 
-    btn = me:dialog(npc, text('SCRIPT_NPC_358_0CAE8C59'), { prev = false, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_358_FDA0B726', text('MAP_NAME_10933'), id2item(60057):name()), { prev = false, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -97,7 +97,7 @@ local function run_jungyang(me, npc)
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_358_DAC1FDEF'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_358_B58696A7', id2item(60057):name()), { prev = false, next = false })
         return
     end
 
@@ -106,7 +106,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, text('SCRIPT_NPC_358_C541BAF2'), { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_358_85FACB52', id2npc(358):name()), { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -115,7 +115,7 @@ return {
             if run_seotdal(me, npc) then
                 return
             end
-            me:dialog(npc, text('SCRIPT_NPC_358_A64C5BD0'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_358_5A286904', id2item(60061):name()), { prev = false, next = false })
             return
         end
 

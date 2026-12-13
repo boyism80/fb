@@ -36,7 +36,7 @@ local function run_rabbit_liver_quest(me, npc)
             goto NPC_144_0001
         end
         ::NPC_144_0003::
-        btn = me:dialog(npc, me:name() .. '님.. 용왕님을 위해서 토끼의 간을 구해다 주실 수 없겠습니까?', { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_144_1809CB2F', me:name()), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -53,14 +53,14 @@ local function run_rabbit_liver_quest(me, npc)
             return
         end
         q:step(1)
-        me:push_achievement(ACHIEVEMENT_RABBIT_HINT, text('SCRIPT_NPC_144_C3A05290'), 7, 1)
+        me:push_achievement(ACHIEVEMENT_RABBIT_HINT, text('SCRIPT_NPC_144_89DF71DE', id2mob(37):name()), 7, 1)
         ::NPC_144_0005::
-        btn = me:dialog(npc, me:name() .. '님 정말 감사합니다.. 제발 토끼의 간을 구해 주세요.', { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_144_3D3D627A', me:name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_144_0006::
-        btn = me:dialog(npc, text('SCRIPT_NPC_144_8B544866'), { prev = true, next = false })
+        btn = me:dialog(npc, text('SCRIPT_NPC_144_6281A396', id2npc(159):name()), { prev = true, next = false })
         if btn == DIALOG_RESULT.PREV then
             goto NPC_144_0005
         end
@@ -68,17 +68,17 @@ local function run_rabbit_liver_quest(me, npc)
     end
 
     if q:completed() then
-        me:dialog(npc, me:name() .. '님, 저번엔 정말 감사했습니다.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_144_A8A55D51', me:name()), { prev = false, next = false })
         return
     end
 
     if q:step() ~= 2 or not me:has_items(RABBIT_LIVER_ITEM, 1) then
-        me:dialog(npc, text('SCRIPT_NPC_144_3D996405'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_144_F43D0EE4', id2item(20212):name()), { prev = false, next = false })
         return
     end
 
     ::NPC_144_0007::
-    btn = me:dialog(npc, text('SCRIPT_NPC_144_E075C8DB'), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_144_F4CEDBB7', id2item(20212):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -94,14 +94,14 @@ local function run_rabbit_liver_quest(me, npc)
         return
     end
     q:complete()
-    me:push_achievement(ACHIEVEMENT_RABBIT_HINT, text('SCRIPT_NPC_144_2BC6CE28'), 6, 1)
+    me:push_achievement(ACHIEVEMENT_RABBIT_HINT, text('SCRIPT_NPC_144_1A4EC9BD', id2npc(144):name()), 6, 1)
     ::NPC_144_0009::
     btn = me:dialog(npc, text('SCRIPT_NPC_144_47ACDF7F'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     ::NPC_144_0010::
-    btn = me:dialog(npc, me:name() .. '님은 저희 용궁의 은인이십니다. 감사의 의미에서 투구를 하나 드리겠습니다.', { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_144_2A4B14A0', me:name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -125,7 +125,7 @@ local function run_shark_weapon_quest(me, npc)
     local btn
     if q == nil then
         ::NPC_144_0020::
-        btn = me:dialog(npc, text('SCRIPT_NPC_144_787319A1'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_144_31C929C9', id2mob(1092):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -149,7 +149,7 @@ local function run_shark_weapon_quest(me, npc)
         if q then
             q:step(1)
         end
-        me:push_achievement(24, text('SCRIPT_NPC_144_FCFAD523'), 7, 1)
+        me:push_achievement(24, text('SCRIPT_NPC_144_8454D596', id2mob(1092):name()), 7, 1)
         btn = me:dialog(npc, text('SCRIPT_NPC_144_D6E157A1'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -183,7 +183,7 @@ local function run_shark_weapon_quest(me, npc)
         if btn == DIALOG_RESULT.PREV then
             goto NPC_144_0030
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_144_186BEB89'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_144_60656E92', id2item(10238):name(), id2item(20053):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -194,7 +194,7 @@ local function run_shark_weapon_quest(me, npc)
         if q then
             q:step(12)
         end
-        me:push_achievement(24, text('SCRIPT_NPC_144_F616E177'), 7, 1)
+        me:push_achievement(24, text('SCRIPT_NPC_144_B2361445', id2mob(1092):name()), 7, 1)
         return
     end
 
@@ -207,7 +207,7 @@ local function run_shark_weapon_quest(me, npc)
             end
         end
         if not ok then
-            me:dialog(npc, text('SCRIPT_NPC_144_762F3CCF'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_144_32B6EDE2', id2item(10238):name(), id2item(20053):name()), { prev = false, next = false })
             return
         end
         local cost = { ['item'] = {} }
@@ -230,14 +230,14 @@ local function run_shark_weapon_quest(me, npc)
             if q then
                 q:step(13)
             end
-            me:push_achievement(24, text('SCRIPT_NPC_144_E051BD4D'), 6, 1)
+            me:push_achievement(24, text('SCRIPT_NPC_144_625B8977', id2mob(1092):name()), 6, 1)
             ::NPC_144_0040::
             btn = me:dialog(npc, text('SCRIPT_NPC_144_1A0060D8'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_144_0041::
-            btn = me:dialog(npc, text('SCRIPT_NPC_144_2B2A1DCF'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_144_8400B85D', id2item(57):name()), { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -252,13 +252,13 @@ local function run_shark_weapon_quest(me, npc)
     end
 
     if step >= 13 then
-        me:dialog(npc, text('SCRIPT_NPC_144_0D6C59C0'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_144_01023DA2', id2item(57):name()), { prev = false, next = false })
     end
 end
 
 return {
     on_click = function(me, npc)
-        local sel = me:list(npc, text('SCRIPT_NPC_144_2D4F56B1'), { text('SCRIPT_NPC_144_83842B9D'), text('SCRIPT_NPC_144_99201E3B') }, { prev = false })
+        local sel = me:list(npc, text('SCRIPT_NPC_144_2D4F56B1'), { text('SCRIPT_NPC_144_83842B9D'), text('SCRIPT_NPC_144_36E63D17', id2mob(1092):name()) }, { prev = false })
         if sel == nil then
             return
         end

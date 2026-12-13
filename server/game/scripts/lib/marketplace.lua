@@ -2,7 +2,8 @@ local M = {}
 
 function M.handle(me, npc)
     ::MARKETPLACE_MENU::
-    local marketplace_selected, button = me:pursuit(npc, '거래소 메뉴', { '검색', '등록', '취소' })
+    local marketplace_selected, button = me:pursuit(npc, text('SCRIPT_LIB_MARKETPLACE_D61F20DB'),
+        { '검색', text('SCRIPT_LIB_MARKETPLACE_1AC11E9B'), text('SCRIPT_LIB_MARKETPLACE_19B2D19B') })
     if button == DIALOG_RESULT.QUIT then
         return true
     end
@@ -120,7 +121,7 @@ function M.search(me, npc)
         return true
     end
 
-    local msg = '검색 결과입니다. 그림도 있고, 옆에 가격도 함께 드리니 잘 생각하시고 골라주세요.'
+    local msg = text('SCRIPT_LIB_MARKETPLACE_94F7659F')
     local selected_listing = nil
     local client_count = nil
 
@@ -180,7 +181,7 @@ function M.search(me, npc)
                 table.insert(listing_list, display_text)
             end
 
-            local selected_display, button = me:pursuit(npc, '같은 아이템이 여러 개 있습니다. 선택해주세요.', listing_list)
+            local selected_display, button = me:pursuit(npc, text('SCRIPT_LIB_MARKETPLACE_E00F2327'), listing_list)
             if selected_display == nil or button == DIALOG_RESULT.QUIT then
                 return false
             end
@@ -276,7 +277,7 @@ function M.search(me, npc)
             local total_price = selected_listing.price * purchase_count
             confirm_text = text('SCRIPT_LIB_MARKETPLACE_DECB2530', confirm_text, item_name, purchase_count, total_price)
         end
-        confirm_text = confirm_text .. '정말 구매하시겠습니까?'
+        confirm_text = text('SCRIPT_LIB_MARKETPLACE_5093C820', confirm_text)
 
         local confirm_selected, confirm_button = me:pursuit(npc, confirm_text, { text('MESSAGE_YES'), text('MESSAGE_NO') })
         if confirm_button == DIALOG_RESULT.QUIT then
@@ -338,7 +339,7 @@ function M.list(me, npc)
         return true
     end
 
-    local slot_index = me:slot(npc, '무엇을 등록하시겠습니까?', slots)
+    local slot_index = me:slot(npc, text('SCRIPT_LIB_MARKETPLACE_7300623A'), slots)
     if slot_index == nil then
         return
     end
@@ -485,7 +486,7 @@ function M.cancel(me, npc)
         return true
     end
 
-    local selected = me:item(npc, '취소할 물품을 선택해주세요.', item_list)
+    local selected = me:item(npc, text('SCRIPT_LIB_MARKETPLACE_EFA342B0'), item_list)
     if selected == nil then
         return false
     end
@@ -517,7 +518,7 @@ function M.cancel(me, npc)
             table.insert(listing_list, display_text)
         end
 
-        local cancel_selected, cancel_button = me:pursuit(npc, '같은 아이템이 여러 개 있습니다. 선택해주세요.', listing_list)
+        local cancel_selected, cancel_button = me:pursuit(npc, text('SCRIPT_LIB_MARKETPLACE_E00F2327'), listing_list)
         if cancel_selected == nil or cancel_button == DIALOG_RESULT.QUIT then
             return false
         end
@@ -528,7 +529,7 @@ function M.cancel(me, npc)
         end
     end
 
-    local confirm_selected, confirm_button = me:pursuit(npc, '수수료를 반환받지 못합니다. 정말 취소하시겠습니까?', { text('MESSAGE_YES'), text('MESSAGE_NO') })
+    local confirm_selected, confirm_button = me:pursuit(npc, text('SCRIPT_LIB_MARKETPLACE_1D593F91'), { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if confirm_button == DIALOG_RESULT.QUIT then
         return false
     end

@@ -248,8 +248,8 @@ atlas::atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj) :
         for (auto& entry : entries)
         {
             auto model = mobs->find(entry.mob);
-            if (model != nullptr && seen.insert(model->name).second)
-                this->_habitats[model->name].push_back(map);
+            if (model != nullptr && seen.insert(fb::model::text(model->name)).second)
+                this->_habitats[fb::model::text(model->name)].push_back(map);
         }
     }
 
@@ -263,11 +263,11 @@ atlas::atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj) :
             auto model = npcs->find(entry.npc);
             if (model != nullptr)
             {
-                this->_dwellers[model->name].push_back(dweller{
+                this->_dwellers[fb::model::text(model->name)].push_back(dweller{
                     order,
                     static_cast<uint16_t>(map),
                     position{entry.position.x, entry.position.y},
-                    model->name
+                    fb::model::text(model->name)
                 });
             }
             order++;

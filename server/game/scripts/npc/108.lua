@@ -33,7 +33,7 @@ return {
             end
             ::NPC_108_0011::
             btn = me:dialog(npc,
-                '그나저나 말이지, 내 아들놈이 약초를 구해준게 기특해서 내가 선물을 하나 주려고 하는데 말이야, 아아 물론 구하기는 ' .. me:name() .. '씨가 구했지만서도, 아들놈도 고생을 했다고.', { prev = true, next = true })
+                text('SCRIPT_NPC_108_2BECEB7C', me:name()), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0010
             end
@@ -41,7 +41,7 @@ return {
                 return
             end
             ::NPC_108_0012::
-            btn = me:dialog(npc, text('SCRIPT_NPC_108_5BC5A905'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_B7EE0006', text('MAP_NAME_976'), id2item(10184):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0011
@@ -51,7 +51,7 @@ return {
             end
             ::NPC_108_0013::
             btn = me:dialog(npc,
-                '내가 건강이 나빠진것도 도삭산의 흉한 기운 때문인듯 한데, 아들놈한테 방울 하나쯤 주고 싶구만.\n\n내 직접 가진 못하고, 어떻게든 구했으면 좋겠는데...',
+                text('SCRIPT_NPC_108_C01D6FDE', text('MAP_NAME_976')),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0012
@@ -59,7 +59,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel = me:list(npc, me:name() .. '씨가 하나 구해주시지 않겠소?', { '제가 구해드리겠습니다.', '저는 좀 바빠서..' }, { prev = false })
+            local sel = me:list(npc, text('SCRIPT_NPC_108_9EC21437', me:name()), { text('SCRIPT_NPC_108_7E0E4AE6'), text('SCRIPT_NPC_108_21752834') }, { prev = false })
             if sel == nil then
                 return
             end
@@ -71,15 +71,15 @@ return {
                 return
             end
             q:step(3)
-            me:push_achievement(9, text('SCRIPT_NPC_108_9F2B0995'), 7, 1)
+            me:push_achievement(9, text('SCRIPT_NPC_108_96C2C521', id2npc(108):name()), 7, 1)
             ::NPC_108_0015::
-            btn = me:dialog(npc, text('SCRIPT_NPC_108_AF8F5997'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_BBF50C73', id2item(10184):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_108_0016::
-            btn = me:dialog(npc, me:name() .. '씨는 내 생명의 은인이니 292층으로 가는 지름길로 보내주지.', { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_CFE59F97', me:name()), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0015
             end
@@ -99,8 +99,8 @@ return {
         if q:step() == 3 then
             local btn
             if not me:has_items('인어의방울', 1) then
-                local warp_sel, warp_btn = me:list(npc, text('SCRIPT_NPC_108_6DCBC361'),
-                    { '네, 보내주십시오.', '나중에 가겠습니다.' })
+                local warp_sel, warp_btn = me:list(npc, text('SCRIPT_NPC_108_4FF3D9D6', id2item(10184):name()),
+                    { text('SCRIPT_NPC_108_C67C946B'), text('SCRIPT_NPC_108_DDEA43C2') })
                 if warp_btn ~= DIALOG_RESULT.QUIT and warp_sel == 1 then
                     local map = id2map(1091)
                     if map ~= nil then
@@ -115,7 +115,7 @@ return {
                 return
             end
             ::NPC_108_0021::
-            btn = me:dialog(npc, text('SCRIPT_NPC_108_B8558B38'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_91E21459', id2item(10185):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0020
@@ -124,15 +124,15 @@ return {
                 return
             end
             ::NPC_108_0022::
-            btn = me:dialog(npc, text('SCRIPT_NPC_108_39DFF14C'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_D3A2151F', id2item(10185):name()), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_108_0021
             end
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel = me:list(npc, me:name() .. '씨, 인어의거울도 좀 구해다 주실수 없겠소?',
-                { '네, 구하는 김에 거울도 구하지요.', '갑자기 바쁜 일이 생겨서...' }, { prev = false })
+            local sel = me:list(npc, text('SCRIPT_NPC_108_D23FC7EA', me:name(), id2item(10185):name()),
+                { text('SCRIPT_NPC_108_56E154AA'), text('SCRIPT_NPC_108_0A57AA2C') }, { prev = false })
             if sel == nil then
                 return
             end
@@ -147,7 +147,7 @@ return {
                 return
             end
             q:step(4)
-            btn = me:dialog(npc, text('SCRIPT_NPC_108_312151CD'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_108_B25ACF20', id2item(10185):name(), id2mob(586):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -164,8 +164,8 @@ return {
         if q:step() == 4 then
             local btn
             if not me:has_items('인어의거울', 1) then
-                local warp_sel, warp_btn = me:list(npc, text('SCRIPT_NPC_108_E328450E'),
-                    { '네, 보내주십시오.', '나중에 가겠습니다.' })
+                local warp_sel, warp_btn = me:list(npc, text('SCRIPT_NPC_108_4FF3D9D6', id2item(10185):name()),
+                    { text('SCRIPT_NPC_108_C67C946B'), text('SCRIPT_NPC_108_DDEA43C2') })
                 if warp_btn ~= DIALOG_RESULT.QUIT and warp_sel == 1 then
                     local map = id2map(1091)
                     if map ~= nil then
@@ -181,7 +181,7 @@ return {
             end
             ::NPC_108_0031::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_108_BF5DDBAE'),
+                text('SCRIPT_NPC_108_5206DF46', id2item(2136):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -193,19 +193,19 @@ return {
                 { ['item'] = { ['봉마의목걸이'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_108_3784FB97'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_108_6A419106', id2item(10185):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_108_1BF31946'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_108_5E49A0C5', id2item(2136):name()), { prev = false, next = false })
                 return
             end
             q:step(5)
-            me:push_achievement(9, text('SCRIPT_NPC_108_0120C4BA'), 7, 1)
+            me:push_achievement(9, text('SCRIPT_NPC_108_CF5FB4F0', text('MAP_NAME_976')), 7, 1)
             me:dialog(npc, text('SCRIPT_NPC_108_44ECAA5C'), { prev = false, next = false })
             return
         end
 
-        me:dialog(npc, me:name() .. '씨군, 요세 잘 지내나? 당신 덕분에 감사한일이 정말 많소.', { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_108_A4A61734', me:name()), { prev = false, next = false })
     end
 }

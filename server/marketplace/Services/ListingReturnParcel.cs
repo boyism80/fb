@@ -1,6 +1,5 @@
 using Fb.Model;
 using Http.Extension;
-using Marketplace.Extension;
 using Marketplace.Model;
 
 namespace Marketplace.Services;
@@ -13,14 +12,14 @@ public static class ListingReturnParcel
         return (ulong)(totalPrice * Fb.Model.ConstValue.Marketplace.ListingFee);
     }
 
-    public static MarketplaceParcel WithFeeRefund(MarketplaceListing listing, string externalRef, string title, string message, string messageWithFee)
+    public static MarketplaceParcel WithFeeRefund(MarketplaceListing listing, string externalRef, string title, string message, string messageWithFee, string locale)
     {
         var registrationFee = RegistrationFee(listing);
 
         var itemName = "unknown item name";
         if (Table.Item.TryGetValue(listing.ItemModel, out var model))
         {
-            itemName = model.Name;
+            itemName = model.Name.ToText(locale);
         }
 
         var attachments = new List<Fb.Model.Dsl>

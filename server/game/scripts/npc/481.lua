@@ -31,7 +31,7 @@ return {
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_480_901E039E'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_480_F7CB305D', id2item(8012):name()), { prev = false, next = false })
             return
         end
         if reward ~= nil then

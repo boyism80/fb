@@ -46,7 +46,7 @@ return {
         attacker:sound(105)
         attacker:buff('마기지체저주', 30, me)
         if attacker:is(OBJECT_TYPE.CHARACTER) then
-            attacker:message(text('SCRIPT_SPELL_3056_7A1C0748', me:name()))
+            attacker:message(text('MESSAGE_SPELL_INFLICT', me:name(), sp:name()))
         end
     end,
 }

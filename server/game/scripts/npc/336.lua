@@ -11,7 +11,7 @@ local DOTOL_PRICE = 1000
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, text('SCRIPT_NPC_336_8F4FEF97'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_336_7B0B2586', id2npc(336):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -27,7 +27,7 @@ return {
             end
             ::NPC_336_0002::
             btn = me:dialog(npc,
-                "매달 1일부터 24일간 24개의 도톨을 종류별로 판매하고 있고,\n\n만약 놓치신 색도톨이 있다면 25일부터 26일 2일동안은 5만전을 주시면 원하는 색상의 도톨 한개를 구입하실 수 있습니다.",
+                text('SCRIPT_NPC_336_092BF957'),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -53,7 +53,7 @@ return {
                 return
             end
             local sel, list_btn = me:list(npc,
-                text('SCRIPT_NPC_336_2A503E5D', item_name, item_name), { "예", "아니오" },
+                text('SCRIPT_NPC_336_2A503E5D', item_name, item_name), { text('SCRIPT_NPC_336_A842629A'), text('SCRIPT_NPC_336_CFEF357D') },
                 { prev = false })
             if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
                 return
@@ -106,7 +106,7 @@ return {
             end
         end
         if not has_all then
-            local btn = me:dialog(npc, text('SCRIPT_NPC_336_C3245E0C'),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_336_4FB5EE89', id2item(221):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -114,7 +114,7 @@ return {
             me:dialog(npc, text('SCRIPT_NPC_336_A0E2891F'), { prev = false, next = false })
             return
         end
-        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_336_590C0894'), { text('MESSAGE_YES'), text('MESSAGE_NO') },
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_336_DA768347', id2item(221):name()), { text('MESSAGE_YES'), text('MESSAGE_NO') },
             { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
             return
@@ -131,10 +131,10 @@ return {
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_336_7ADDD225'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_336_5E49A0C5', id2item(221):name()), { prev = false, next = false })
             return
         end
-        local btn = me:dialog(npc, text('SCRIPT_NPC_336_E21FD13B'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_336_A33E4166', id2item(221):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

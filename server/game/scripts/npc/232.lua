@@ -20,7 +20,7 @@ return {
         if q:step() == 1 then
             ::NPC_232_0000::
             local sel, lb = me:list(npc, text('SCRIPT_NPC_232_401224D7'),
-                { '황비연이라는 사람을 찾고 있습니다.', '아무 것도 아닙니다.' }, { prev = false })
+                { text('SCRIPT_NPC_232_39F53FD7'), text('SCRIPT_NPC_232_49DAA39A') }, { prev = false })
             if lb == DIALOG_RESULT.QUIT or sel ~= 1 then
                 return
             end
@@ -91,7 +91,7 @@ return {
                 return
             end
             ::NPC_232_0020::
-            btn = me:dialog(npc, text('SCRIPT_NPC_232_FC283A4A'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_232_4DA10BDB', id2item(20252):name(), text('MAP_NAME_976')),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -108,22 +108,22 @@ return {
                 return
             end
             if me:mkitem('노비문서', 1) == nil then
-                me:dialog(npc, text('SCRIPT_NPC_232_30486781'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_232_51EBE817', id2item(20252):name()), { prev = false, next = false })
                 return
             end
             q:step(2)
-            me:push_achievement(39, text('SCRIPT_NPC_232_A76580E2'), 7, 16)
+            me:push_achievement(39, text('SCRIPT_NPC_232_5BAC8558', text('MAP_NAME_976'), id2item(20252):name()), 7, 16)
             return
         end
 
         if q:step() == 2 then
-            me:dialog(npc, text('SCRIPT_NPC_232_3E11C2A6'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_232_5650E66B', text('MAP_NAME_976')), { prev = false, next = false })
             return
         end
 
         if q:step() == 3 then
             if not me:has_items('보패', 1) then
-                me:dialog(npc, text('SCRIPT_NPC_232_3E11C2A6'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_232_5650E66B', text('MAP_NAME_976')), { prev = false, next = false })
                 return
             end
             ::NPC_232_0023::
@@ -140,7 +140,7 @@ return {
                 goto NPC_232_0023
             end
             ::NPC_232_0025::
-            sel, lb = me:list(npc, text('SCRIPT_NPC_232_7FFBB5E5'), { text('SCRIPT_NPC_232_FB7B7787') }, { prev = true })
+            sel, lb = me:list(npc, text('SCRIPT_NPC_232_85564D70', id2npc(107):name()), { text('SCRIPT_NPC_232_FB7B7787') }, { prev = true })
             if lb == DIALOG_RESULT.PREV then
                 goto NPC_232_0024
             end
@@ -183,7 +183,7 @@ return {
             end
             ::NPC_232_0030::
             sel, lb = me:list(npc, text('SCRIPT_NPC_232_E800EA09'),
-                { '앞으로 좋은 일을 더 많이 하시면 되지 않겠습니까?' }, { prev = true })
+                { text('SCRIPT_NPC_232_A8F4C05F') }, { prev = true })
             if lb == DIALOG_RESULT.PREV then
                 goto NPC_232_0029
             end
@@ -234,11 +234,11 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_232_5FC44A8B'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_232_51EBE817', id2item(20254):name()), { prev = false, next = false })
                 return
             end
             q:step(4)
-            me:push_achievement(39, text('SCRIPT_NPC_232_63CACF6F'), 7, 16)
+            me:push_achievement(39, text('SCRIPT_NPC_232_1672F968', id2item(20254):name()), 7, 16)
             return
         end
 

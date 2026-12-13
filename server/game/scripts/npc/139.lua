@@ -13,7 +13,7 @@ local SUCCESS_RATES = { 85, 70, 50, 40, 25 }
 return {
     on_click = function(me, npc)
         ::NPC_139_0000::
-        local sel, btn = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', { '하급 용무기 각성' })
+        local sel, btn = me:pursuit(npc, text('SCRIPT_NPC_139_4F604C01'), { text('SCRIPT_NPC_139_E0B59765') })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -23,7 +23,7 @@ return {
 
         ::NPC_139_0001::
         local d = me:dialog(npc,
-            '흐음.. 자네는 전설의 무기인 용무기를\n각성시키고자 하는가?\n\n그렇다면 잘 찾아왔네.\n\n허나, 7등급 이상의 상급 용무기를 각성시키려 한다면 전설의 대장장이로 일컬어지는 백의장인을 찾아야 한다네.\n\n나에게 하급 용무기 각성을 가르쳐주신 위대한 분이시지.',
+            text('SCRIPT_NPC_139_E148D697', id2npc(140):name()),
             { prev = true, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
@@ -34,7 +34,7 @@ return {
 
         ::NPC_139_0002::
         d = me:dialog(npc,
-            '용무기는 각성을 통해 한 단계씩 성장하게 된다는 사실을 자네는 이미 알고 있는 듯 하군.\n\n하지만 이는 무척 시도하기 쉽지 않은 일이라네.\n\n만약 실패할 경우 그 귀한 용무기가 부숴저버릴수도 있으니..',
+            text('SCRIPT_NPC_139_B6D925A1'),
             { prev = true, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
@@ -45,7 +45,7 @@ return {
 
         ::NPC_139_0003::
         d = me:dialog(npc,
-            '7등급 이상의 완숙한 용무기들은 각성이 실패해도 부숴지는 일은 없네만, 손상을 입어 더이상 각성이 불가능한 상태가 되어버리지.\n손상된 용무기는 신수성에서의 수리비도 5배나 더 비싸진다네.\n\n게다가 각성을 위해서는 특별한 재료를 필요로 하지.\n용무기는 지극히 높은 온도에서 제련을 통해 발현된 용의 기운을 타고 각성하게 되는데, 충분한 온도를 내기 위해선 \'은나무가지\'가 필요하다네.',
+            text('SCRIPT_NPC_139_E702632C', id2item(20046):name()),
             { prev = true, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
@@ -57,7 +57,7 @@ return {
         ::NPC_139_0004::
         local confirm_sel, confirm_btn = me:list(npc,
             text('SCRIPT_NPC_139_CC66311C'),
-            { '예, 진인사재천명! 하늘에 뜻에 맡기겠습니다.', '아니요, 내 귀한 용무기를 시험에 들게할 순 없죠.' }, { prev = true })
+            { text('SCRIPT_NPC_139_D63A86A1'), text('SCRIPT_NPC_139_9BEE45B1') }, { prev = true })
         if confirm_btn == DIALOG_RESULT.QUIT then
             return
         end

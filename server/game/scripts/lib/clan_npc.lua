@@ -104,7 +104,7 @@ local function clan_info(me, npc, clan)
         local lines = {
             text('SCRIPT_LIB_CLAN_NPC_A7F13A96', clan:name()),
             text('SCRIPT_LIB_CLAN_NPC_C98BA812', title ~= nil and title or '없음'),
-            text('SCRIPT_LIB_CLAN_NPC_1955F7D3', master_name ~= nil and master_name or '알 수 없음'),
+            text('SCRIPT_LIB_CLAN_NPC_1955F7D3', master_name ~= nil and master_name or text('SCRIPT_LIB_CLAN_NPC_8916B639')),
             text('SCRIPT_LIB_CLAN_NPC_1E17CF05', #members),
         }
 
@@ -139,7 +139,8 @@ end
 
 local function clan_operation(me, npc, clan)
     local selected = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_5CC03B98'),
-        { '문파칭호 부여', '문원 등용', '문원 축출', '직책 변경', '문파 공지', '문파자금 출금', '문파 해체' })
+        { text('SCRIPT_LIB_CLAN_NPC_2CB50E9C'), text('SCRIPT_LIB_CLAN_NPC_AC907C1D'), text('SCRIPT_LIB_CLAN_NPC_5B1CC967'), text('SCRIPT_LIB_CLAN_NPC_6EB51765'), text(
+        'SCRIPT_LIB_CLAN_NPC_C22A0CCC'), text('SCRIPT_LIB_CLAN_NPC_AF44693F'), text('SCRIPT_LIB_CLAN_NPC_016C9C2E') })
     if selected == nil then
         return
     end
@@ -175,7 +176,7 @@ local function clan_operation(me, npc, clan)
         me:dialog(npc, text('SCRIPT_LIB_CLAN_NPC_4C12E9CC', found:name()), { immediate = true })
 
         local yes_or_no = found:menu(npc, text('SCRIPT_LIB_CLAN_NPC_D2050551', clan:name()),
-            { '네, 가입하겠습니다.', '아니오, 안할래요.' })
+            { text('SCRIPT_LIB_CLAN_NPC_746A2183'), text('SCRIPT_LIB_CLAN_NPC_DDCC4C5D') })
         if yes_or_no == 1 then
             clan = me:clan()
             if clan == nil then
@@ -241,7 +242,7 @@ local function clan_operation(me, npc, clan)
         clan_fund.withdraw(me, npc, clan)
     elseif selected == 7 then
         local yes_or_no = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_4B08505D', clan:name()),
-            { '예, 해체하겠습니다.', '아니오' })
+            { text('SCRIPT_LIB_CLAN_NPC_3C2DDAAC'), text('SCRIPT_LIB_CLAN_NPC_CFEF357D') })
         if yes_or_no ~= 1 then
             return
         end
@@ -256,7 +257,8 @@ local function clan_operation(me, npc, clan)
 end
 
 local function clan_diplomacy(me, npc, clan)
-    local selected = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_1D96F846'), { text('SCRIPT_LIB_CLAN_NPC_DC134D35'), '동맹 파기 ( 同盟破棄 )', '선전포고 ( 宣戰布告 )', '종전 ( 終戰 )' })
+    local selected = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_1D96F846'),
+        { text('SCRIPT_LIB_CLAN_NPC_DC134D35'), text('SCRIPT_LIB_CLAN_NPC_947CFDD1'), text('SCRIPT_LIB_CLAN_NPC_73937B0C'), text('SCRIPT_LIB_CLAN_NPC_5D9855C0') })
     if selected == nil then
         return
     end
@@ -275,7 +277,7 @@ local function clan_diplomacy(me, npc, clan)
             return
         end
 
-        local found, target_clan = find_target_clan(me, npc, '동맹 선언을 하실 상대 문파장의 이름을 말씀해 주시오.\n상대 문파의 문파장과 함께 와야 한다오.')
+        local found, target_clan = find_target_clan(me, npc, text('SCRIPT_LIB_CLAN_NPC_D079A06A'))
         if found == nil then
             return
         end
@@ -292,7 +294,7 @@ local function clan_diplomacy(me, npc, clan)
             text('SCRIPT_LIB_CLAN_NPC_8A3A80E7', clan_name, target_clan:name()),
             function(c, target) return c:request_ally(me, target) end)
     elseif selected == 2 then
-        local found, target_clan = find_target_clan(me, npc, '동맹파기 선언을 하실 상대 문파장의 이름을 말씀해 주시오.\n상대 문파의 문파장과 함께 와야 한다오.')
+        local found, target_clan = find_target_clan(me, npc, text('SCRIPT_LIB_CLAN_NPC_A4613866'))
         if found == nil then
             return
         end
@@ -309,7 +311,7 @@ local function clan_diplomacy(me, npc, clan)
             text('SCRIPT_LIB_CLAN_NPC_E6BA3F19', clan_name, target_clan:name()),
             function(c, target) return c:break_ally(me, target) end)
     elseif selected == 3 then
-        local found, target_clan = find_target_clan(me, npc, '선전포고 선언을 하실 상대 문파장의 이름을 말씀해 주시오.\n상대 문파의 문파장과 함께 와야 한다오.')
+        local found, target_clan = find_target_clan(me, npc, text('SCRIPT_LIB_CLAN_NPC_3533C9C3'))
         if found == nil then
             return
         end
@@ -321,7 +323,7 @@ local function clan_diplomacy(me, npc, clan)
             text('SCRIPT_LIB_CLAN_NPC_CD504664', clan_name, target_clan:name()),
             function(c, target) return c:declare_enemy(me, target) end)
     elseif selected == 4 then
-        local found, target_clan = find_target_clan(me, npc, '종전 협약을 하실 상대 문파장의 이름을 말씀해 주시오.\n상대 문파의 문파장과 함께 와야 한다오.')
+        local found, target_clan = find_target_clan(me, npc, text('SCRIPT_LIB_CLAN_NPC_B2208AA5'))
         if found == nil then
             return
         end

@@ -84,7 +84,7 @@ namespace Internal.Services
 
                 var message = new Response.Broadcast
                 {
-                    Message = MaintenanceService.StartNotice(schedule, remain),
+                    Message = _maintenanceService.StartNotice(schedule, remain),
                     Type = (byte)MessageType.Notify,
                     Host = MaintenanceService.NoticeHost,
                     Error = 0

@@ -1,7 +1,7 @@
 local resp     = require("integration.response")
 local protocol = require("integration.protocol")
 
-local MESSAGE_GROUP_DISBANDED = "그룹 해체"
+local MESSAGE_GROUP_DISBANDED = text("MESSAGE_GROUP_DISBANDED")
 
 local M = {}
 

@@ -52,9 +52,9 @@ return {
                 end
             end
             q:step(1)
-            me:push_achievement(ACHIEVEMENT_WATER, text('SCRIPT_NPC_76_844FF37A'), 7, 1)
+            me:push_achievement(ACHIEVEMENT_WATER, text('SCRIPT_NPC_76_5DF4753C', id2npc(76):name()), 7, 1)
             ::NPC_76_0005::
-            btn = me:dialog(npc, me:name() .. '님 정말 감사합니다. 부탁드릴 재료는 [게등껍질][게집게][문어다리][해마꼬리]랍니다.',
+            btn = me:dialog(npc, text('SCRIPT_NPC_76_01ED957D', me:name(), id2item(20069):name(), id2item(20071):name(), id2item(20070):name(), id2item(10001):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -72,7 +72,7 @@ return {
 
         local materials = { ['게등껍질'] = 1, ['게집게'] = 1, ['문어다리'] = 1, ['해마꼬리'] = 1 }
         if not me:has_items(materials) then
-            me:dialog(npc, text('SCRIPT_NPC_76_4C0ECCBA'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_76_53FAFC3F', id2item(20069):name(), id2item(20071):name(), id2item(20070):name(), id2item(10001):name()), { prev = false, next = false })
             return
         end
 
@@ -85,15 +85,15 @@ return {
             { ['item'] = { ['인어반지'] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_76_4C0ECCBA'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_76_53FAFC3F', id2item(20069):name(), id2item(20071):name(), id2item(20070):name(), id2item(10001):name()), { prev = false, next = false })
             return
         elseif code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_76_8281397D'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_76_5E49A0C5', id2item(1674):name()), { prev = false, next = false })
             return
         end
         q:complete()
-        me:push_achievement(ACHIEVEMENT_WATER, text('SCRIPT_NPC_76_B5BA46E9'), 7, 1)
-        btn = me:dialog(npc, text('SCRIPT_NPC_76_06A6D9EF'), { prev = false, next = true })
+        me:push_achievement(ACHIEVEMENT_WATER, text('SCRIPT_NPC_76_1A4EC9BD', id2npc(76):name()), 7, 1)
+        btn = me:dialog(npc, text('SCRIPT_NPC_76_9FE3A4C7', id2item(1674):name(), id2mob(1089):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.PREV then
             goto NPC_76_0007
         end

@@ -108,7 +108,7 @@ async::task<void> clan::container::join_member(character& inviter, std::string_v
 
     auto target_world = this->_server.characters.world(target_name_str);
     if (target_world.has_value() && target_world.value() != inviter.world())
-        throw std::runtime_error("다른 월드 플레이어를 문파에 초대할 수 없습니다.");
+        throw std::runtime_error(_TEXT(MESSAGE_CLAN_CROSS_WORLD_INVITE));
 
     auto current_thread = this->_server.threads.current();
     if (current_thread != nullptr)
@@ -165,7 +165,7 @@ async::task<void> clan::container::kick_member(character& kicker, std::string_vi
 
     auto target_world = this->_server.characters.world(target_name_str);
     if (target_world.has_value() && target_world.value() != kicker.world())
-        throw std::runtime_error("다른 월드 플레이어를 문파에서 추방할 수 없습니다.");
+        throw std::runtime_error(_TEXT(MESSAGE_CLAN_CROSS_WORLD_KICK));
 
     auto current_thread = this->_server.threads.current();
     if (current_thread != nullptr)
@@ -197,7 +197,7 @@ async::task<void> clan::container::change_role(character& changer, std::string_v
 
     auto target_world = this->_server.characters.world(target_name_str);
     if (target_world.has_value() && target_world.value() != changer.world())
-        throw std::runtime_error("다른 월드 플레이어의 문파 직책을 변경할 수 없습니다.");
+        throw std::runtime_error(_TEXT(MESSAGE_CLAN_CROSS_WORLD_TITLE));
 
     auto current_thread = this->_server.threads.current();
     if (current_thread != nullptr)
@@ -279,7 +279,7 @@ async::task<void> clan::container::request_ally(character& requester, uint32_t t
             {
                 auto member_world = this->_server.characters.world(name);
                 if (member_world.has_value() && member_world.value() != requester.world())
-                    throw std::runtime_error("다른 월드 문파와는 동맹할 수 없습니다.");
+                    throw std::runtime_error(_TEXT(MESSAGE_CLAN_CROSS_WORLD_ALLY));
             }
 
             if (target_guard->value()->allied_clan_id().has_value())
@@ -353,7 +353,7 @@ async::task<void> clan::container::declare_enemy(character& requester, uint32_t 
             {
                 auto member_world = this->_server.characters.world(name);
                 if (member_world.has_value() && member_world.value() != requester.world())
-                    throw std::runtime_error("다른 월드 문파와는 적대할 수 없습니다.");
+                    throw std::runtime_error(_TEXT(MESSAGE_CLAN_CROSS_WORLD_ENEMY));
             }
         }
     }

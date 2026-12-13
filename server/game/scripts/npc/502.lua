@@ -40,7 +40,7 @@ local function run_seollal(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_502_294CA3AE'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_BB05EB2A', text('MAP_NAME_10932'), text('MAP_NAME_10932')),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -129,7 +129,7 @@ local function give_chilseok_reward(me, npc)
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_502_1360CCD2'),
+    btn = me:dialog(npc, text('SCRIPT_NPC_502_FE6DBD4C', id2item(12440):name()),
         { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -200,12 +200,12 @@ local function run_chilseok(me, npc)
             return
         end
 
-        local btn = me:dialog(npc, text('SCRIPT_NPC_502_283F9DE8'),
+        local btn = me:dialog(npc, text('SCRIPT_NPC_502_C00D5174', id2mob(1351):name(), text('MAP_NAME_10957')),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_502_41DAFC2D'), {
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_502_F57F8226', text('MAP_NAME_10957')), {
             text('SCRIPT_NPC_502_75A2F853'),
             text('SCRIPT_NPC_502_CCEC3C01'),
         }, { prev = false })
@@ -218,19 +218,16 @@ local function run_chilseok(me, npc)
         end
 
         local house_map_id = MAP_ID_JINGNYEO_HOUSE
-        local enter_key = 'SCRIPT_NPC_502_0B634064'
-        local leave_key = 'SCRIPT_NPC_502_E1855173'
         if me:gender() == GENDER.MALE then
             house_map_id = MAP_ID_GYEONU_HOUSE
-            enter_key = 'SCRIPT_NPC_502_F433857F'
-            leave_key = 'SCRIPT_NPC_502_35FA2459'
         end
 
-        btn = me:dialog(npc, text(enter_key), { prev = false, next = true })
+        local house_name = id2map(house_map_id):model():name()
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_5EBB1AA8', house_name), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, text(leave_key), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_4C3F1EEA', house_name), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -241,7 +238,7 @@ local function run_chilseok(me, npc)
             return
         end
         if not received_scrolls(me, magpie_bridge.round_key()) then
-            btn = me:dialog(npc, text('SCRIPT_NPC_502_DE85893D'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_502_B5AA92C3', id2item(4000):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -262,7 +259,7 @@ local function run_chilseok(me, npc)
             if q ~= nil then
                 local scroll = id2item(ITEM_ID_YELLOW_SCROLL)
                 if scroll == nil or me:mkitem(scroll:name(), 3) == nil then
-                    me:dialog(npc, text('SCRIPT_NPC_502_4B3D139D'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_502_B58696A7', id2item(4000):name()), { prev = false, next = false })
                     return
                 end
                 q:param(round)
@@ -287,7 +284,7 @@ return {
         elseif festival.is('유두') then
             yudu_gosa.try_reward(me, npc)
         else
-            me:dialog(npc, text('SCRIPT_NPC_502_7934EC73'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_502_202DA898', text('MAP_NAME_10954')), { prev = false, next = false })
         end
     end
 }

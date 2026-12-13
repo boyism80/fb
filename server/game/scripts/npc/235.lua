@@ -39,7 +39,7 @@ local function bokgeon_sell_doll(me, npc)
             { ['money'] = 100000 }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_235_CD858F46'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_235_EB42A914', id2item(10265):name()), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
@@ -76,13 +76,13 @@ local function bokgeon_find_toys(me, npc)
             return
         end
         ::NPC_235_0018::
-        btn = me:dialog(npc, text('SCRIPT_NPC_235_5EAB1FEA'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_235_4DEDC364', text('MAP_NAME_14500')), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_235_0019::
         sel, btn = me:list(npc, text('SCRIPT_NPC_235_E70561E4'),
-            { '장난감은 내가 찾아 줄 테니 여기서 기다리렴.', '그래, 열심히 찾으렴' }, { prev = true })
+            { text('SCRIPT_NPC_235_C9971FE2'), text('SCRIPT_NPC_235_28571EE4') }, { prev = true })
         if btn == DIALOG_RESULT.PREV then
             goto NPC_235_0018
         end
@@ -90,7 +90,7 @@ local function bokgeon_find_toys(me, npc)
             return
         end
         ::NPC_235_0021::
-        btn = me:dialog(npc, text('SCRIPT_NPC_235_E54CE630'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_235_1F38C8C9', id2item(10262):name(), id2item(10263):name(), id2item(10264):name()),
             { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -99,7 +99,7 @@ local function bokgeon_find_toys(me, npc)
             goto NPC_235_0019
         end
         ::NPC_235_0022::
-        btn = me:dialog(npc, text('SCRIPT_NPC_235_3D9EAF64'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_235_EE71C536', id2item(10262):name(), text('MAP_NAME_14500'), id2item(10263):name(), id2item(10264):name(), text('MAP_NAME_926')),
             { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -116,7 +116,7 @@ local function bokgeon_find_toys(me, npc)
             me:dialog(npc, text('SCRIPT_LIB_QUEST_C6060FF7'), { prev = false, next = false })
             return
         end
-        me:push_achievement(37, text('SCRIPT_NPC_235_CCAB0A72'), 7, 1)
+        me:push_achievement(37, text('SCRIPT_NPC_235_0E2C1F82', id2npc(235):name()), 7, 1)
         return
     end
 
@@ -128,11 +128,11 @@ local function bokgeon_find_toys(me, npc)
     local materials = { ['상아주사위'] = 1, ['오색폭죽'] = 1, ['청옥팽이'] = 1 }
     if me:has_items(materials) then
         ::NPC_235_0030::
-        local btn = me:dialog(npc, text('SCRIPT_NPC_235_0BBD5671'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_235_7FF309AD', id2item(10262):name(), id2item(10263):name(), id2item(10264):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_235_CB20DE6D'),
+        btn = me:dialog(npc, text('SCRIPT_NPC_235_C4A7B3B8', id2item(4026):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -145,14 +145,15 @@ local function bokgeon_find_toys(me, npc)
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_235_86292ADD'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_235_27BC3EB6', id2item(4026):name()), { prev = false, next = false })
             return
         end
         q:complete()
         me:erase_achievement(37)
         return
     else
-        me:dialog(npc, text('SCRIPT_NPC_235_79D104E3'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_235_3E60E142', id2item(10262):name(), text('MAP_NAME_14500'), id2item(10263):name(), id2item(10264):name(), text('MAP_NAME_926')),
+            { prev = false, next = false })
     end
 end
 
@@ -195,7 +196,7 @@ return {
         end
 
         local sel = me:list(npc, text('SCRIPT_NPC_235_BE93897A'), {
-            text('SCRIPT_NPC_235_FA98225B'),
+            id2item(10265):name(),
             text('SCRIPT_NPC_235_62E7F5B3')
         })
         if sel == nil then

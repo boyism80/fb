@@ -3,12 +3,12 @@ local enum = require('lib.enum')
 local TICKET_NAME = "교환권"
 
 local REWARDS = {
-    { count = 25, name = "인어반지", label = "인어반지 (25개)" },
-    { count = 50, name = "진주반지", label = "진주반지 (50개)" },
-    { count = 100, name = "주홍투구", label = "주홍투구 (100개)" },
-    { count = 1250, name = "정화의방패", label = "정화의방패 (1250개)" },
-    { count = 1500, name = "용왕의반지", label = "용왕의반지 (1500개)" },
-    { count = 2000, name = "용왕의투구", label = "용왕의투구 (2000개)" },
+    { count = 25, name = "인어반지", label = text('SCRIPT_NPC_350_52D1BAC8', id2item(1674):name()) },
+    { count = 50, name = "진주반지", label = text('SCRIPT_NPC_350_7D134C11', id2item(1676):name()) },
+    { count = 100, name = "주홍투구", label = text('SCRIPT_NPC_350_4A4C1ED8', id2item(1339):name()) },
+    { count = 1250, name = "정화의방패", label = text('SCRIPT_NPC_350_606AB1ED', id2item(1015):name()) },
+    { count = 1500, name = "용왕의반지", label = text('SCRIPT_NPC_350_D527C55E', id2item(1675):name()) },
+    { count = 2000, name = "용왕의투구", label = text('SCRIPT_NPC_350_7EA1021C', id2item(1338):name()) },
 }
 
 local function do_exchange(me, npc, need_count, reward_name)

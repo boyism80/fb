@@ -13,7 +13,7 @@ return {
         if button == DIALOG_RESULT.QUIT then
             return
         end
-        button = me:dialog(npc, text('SCRIPT_NPC_497_FFAB5F8D'),
+        button = me:dialog(npc, text('SCRIPT_NPC_497_51E566CF', text('MAP_NAME_10932'), id2item(20196):name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -45,7 +45,7 @@ return {
         end
 
         if sel == 2 then
-            me:dialog(npc, text('SCRIPT_NPC_497_319F969D'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_497_E891452E', id2item(20196):name()), { prev = false, next = false })
             return
         end
 

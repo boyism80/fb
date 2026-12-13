@@ -13,7 +13,7 @@ return {
             return
         end
 
-        me:chat(text('SCRIPT_MOB_1033_59D15EBD'))
+        me:chat(text('SCRIPT_MOB_1033_50CF9671', id2item(20169):name()))
         sleep(1000);
 
         if not assert_alive(me) then
@@ -25,7 +25,7 @@ return {
         if not assert_alive(me) then
             return
         end
-        me:chat(text('SCRIPT_MOB_1033_DB8827A2'))
+        me:chat(text('SCRIPT_MOB_1033_C2F8B8F9', id2mob(1095):name()))
         sleep(1000);
 
         if not assert_alive(me) then
@@ -37,7 +37,7 @@ return {
         end
 
         sleep(1000);
-        me:chat(text('SCRIPT_MOB_1033_8AA6798F'), 0x03)
+        me:chat(text('SCRIPT_MOB_1033_9DAFC797', id2spell(7013):name()), 0x03)
 
         sleep(1000);
     end,
@@ -71,20 +71,20 @@ return {
             if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
                 return
             end
-            btn = me:dialog(mob, text('SCRIPT_MOB_1033_B9481B66'), { prev = false, next = true })
+            btn = me:dialog(mob, text('SCRIPT_MOB_1033_F527DF12', id2item(20169):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(mob, text('SCRIPT_MOB_1033_E2BFC6F1'), { prev = false, next = true })
+            btn = me:dialog(mob, text('SCRIPT_MOB_1033_0BA98D7F', id2item(20169):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             if not me:has_items("여의주", 1) then
                 if me:mkitem("여의주", 1) == nil then
-                    me:dialog(mob, text('SCRIPT_MOB_1033_2C3FAFE0'), { prev = false, next = false })
+                    me:dialog(mob, text('SCRIPT_MOB_1033_5E49A0C5', id2item(20169):name()), { prev = false, next = false })
                     return
                 end
-                me:push_achievement(19, text('SCRIPT_MOB_1033_51CD7CCC'), 7, 1)
+                me:push_achievement(19, text('SCRIPT_MOB_1033_B85D8F7D', id2mob(1095):name()), 7, 1)
             end
             q:progress(1)
             return
@@ -102,11 +102,11 @@ return {
         if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
             return
         end
-        local btn = me:dialog(mob, text('SCRIPT_MOB_1033_B9481B66'), { prev = false, next = true })
+        local btn = me:dialog(mob, text('SCRIPT_MOB_1033_F527DF12', id2item(20169):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(mob, text('SCRIPT_MOB_1033_E2BFC6F1'), { prev = false, next = true })
+        btn = me:dialog(mob, text('SCRIPT_MOB_1033_0BA98D7F', id2item(20169):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -115,7 +115,7 @@ return {
             return
         end
         q:progress(2)
-        me:push_achievement(19, text('SCRIPT_MOB_1033_1C451072'), 7, 1)
+        me:push_achievement(19, text('SCRIPT_MOB_1033_F7E25439', id2mob(1095):name()), 7, 1)
         me:dialog(mob, text('SCRIPT_MOB_1033_E2072B07'), { prev = false, next = true })
     end
 

@@ -9,8 +9,8 @@ return {
 
     on_mob_die = function(me)
         local lines = {
-            '콰롸롸롸~',
-            '크오오~~ 인간이 감히 나를~!!',
+            text('SCRIPT_MOB_1105_87118FEA'),
+            text('SCRIPT_MOB_1105_4481FD70'),
         }
         me:chat(lines[math.random(#lines)], CHAT_TYPE.NORMAL, true)
     end

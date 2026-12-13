@@ -18,7 +18,7 @@ return {
             end
         elseif minute >= 20 and minute <= 40 then
             -- Arrival window is time-gated: do not allow QUIT to skip disembark.
-            me:dialog(npc, text('SCRIPT_NPC_195_AAF8B8E2'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_195_AE958DAA', text('MAP_NAME_1596')), { prev = false, next = false })
             local map = id2map(1746)
             if map ~= nil then
                 me:map(map, { 14, 240 })

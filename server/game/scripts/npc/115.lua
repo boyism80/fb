@@ -35,7 +35,7 @@ local function cultural_property_quest(me, npc)
         end
         ::NPC_115_0001::
         local button = me:dialog(npc,
-            '외부와 교류를 시작하면서 가장 힘든 게 뭔지 아나? 내부의 적과 싸우는 것이야. 요즘 우리의 소중한 문화재를 파내서 팔아먹는 비류배들이 있어서 말이야, 막을 방법이 없어 골치가 아프다~ 휴우~',
+            text('SCRIPT_NPC_115_6AD4D4CF'),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -44,7 +44,7 @@ local function cultural_property_quest(me, npc)
         ::NPC_115_0002::
         local selected, list_btn = me:list(npc,
             text('SCRIPT_NPC_115_090A07F0'),
-            { '네, 구해 보겠습니다.', '글쎄요...' }, { prev = true })
+            { text('SCRIPT_NPC_115_94610EAA'), text('SCRIPT_NPC_115_3BB636CC') }, { prev = true })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -77,7 +77,7 @@ local function cultural_property_quest(me, npc)
                 return
             end
         elseif not me:has_items('선장의일기5', 1) then
-            local button = me:dialog(npc, text('SCRIPT_NPC_115_47F10C58'), { prev = false, next = true })
+            local button = me:dialog(npc, text('SCRIPT_NPC_115_6AE874F9', id2item(20148):name()), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -96,7 +96,7 @@ local function cultural_property_quest(me, npc)
 
     if selected == 1 then
         local totem_sel = me:list(npc, text('SCRIPT_NPC_115_A5B2AADF'),
-            { text('SCRIPT_NPC_115_846D4486'), text('SCRIPT_NPC_115_769D21EB'), text('SCRIPT_NPC_115_30A7113C'), text('SCRIPT_NPC_115_D7228761') })
+            { id2item(20127):name(), id2item(20132):name(), id2item(20105):name(), id2item(20229):name() })
         if totem_sel == nil or totem_sel < 1 or totem_sel > #totem_names then
             return
         end
@@ -141,7 +141,7 @@ local function cultural_property_quest(me, npc)
             if lighthouse ~= nil and not lighthouse:completed() then
                 lighthouse:step(6)
             end
-            me:push_achievement(32, text('SCRIPT_NPC_115_8C489B8B'), 7, 1)
+            me:push_achievement(32, text('SCRIPT_NPC_115_FEA1D08E', id2npc(174):name()), 7, 1)
         end
         me:dialog(npc, text('SCRIPT_NPC_115_04EBAA5A'), { prev = false, next = false })
         return
@@ -150,7 +150,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local selected, button = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', { '문화재보호공무원', '환상의섬에 나타난 괴물' })
+        local selected, button = me:pursuit(npc, text('SCRIPT_NPC_115_4F604C01'), { text('SCRIPT_NPC_115_901D0C51'), text('SCRIPT_NPC_115_AEBC047B') })
         if button == DIALOG_RESULT.QUIT then
             return
         end

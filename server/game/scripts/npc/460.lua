@@ -9,8 +9,8 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_460_69F6A2FD'), {
-                text('SCRIPT_NPC_460_C67F0C75'),
+            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_460_A608A2E6', id2item(60053):name()), {
+                id2item(10610):name(),
                 text('SCRIPT_NPC_460_BD3B8055'),
             }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
@@ -21,13 +21,13 @@ return {
                     { ['item'] = { ["당근케이크"] = 10 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_460_47FECCCF'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_460_57984CE1', id2item(60053):name(), id2item(60053):name()), { prev = false, next = false })
                     return
                 elseif code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, text('SCRIPT_NPC_460_FD4A3E95'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_460_CED7909D', id2item(10610):name()), { prev = false, next = false })
                     return
                 end
-                me:dialog(npc, text('SCRIPT_NPC_460_006AA111'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_460_0C85B5A2', id2item(10610):name()), { prev = false, next = false })
             end
             return
         end
@@ -36,16 +36,16 @@ return {
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_460_BCDE9291'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_460_7C95A5D1', id2item(60054):name(), id2item(60053):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
 
-        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_460_E8861946'), {
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_460_6680C96E', id2item(60053):name()), {
             text('SCRIPT_NPC_460_767CCFF2'),
-            text('SCRIPT_NPC_460_C67F0C75'),
+            id2item(10610):name(),
             text('SCRIPT_NPC_460_365505CF'),
-            text('SCRIPT_NPC_460_4BAC5A5A'),
+            id2item(12442):name(),
             text('SCRIPT_NPC_460_ACC8FB1D'),
         }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then

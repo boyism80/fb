@@ -6,7 +6,7 @@ local M = {}
 M.functions = {
     ['명령어'] = {
         ['privilege'] = ROLE.USER,
-        ['usage'] = '- 사용 가능한 명령어 목록 표시',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_25FCB2D4'),
         ['command'] = function(me, args)
             local user_role = me:role()
             local available_commands = {}
@@ -65,7 +65,7 @@ M.functions = {
 
     ['주사위'] = {
         ['privilege'] = ROLE.USER,
-        ['usage'] = '- 1부터 100까지 주사위를 굴립니다',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_FEE96355'),
         ['command'] = function(me, args)
             me:chat(text('SCRIPT_LIB_COMMAND_D3050767', math.random(1, 100)))
             return true
@@ -74,7 +74,7 @@ M.functions = {
 
     ['관리자'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 관리자 권한 부여',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_1F2DAD85'),
         ['command'] = function(me, args)
             me:mkspell('강제이동(좌)')
             me:mkspell('강제이동(하)')
@@ -87,7 +87,7 @@ M.functions = {
 
     ['관전'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<이름> - 대상 캐릭터 관전',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_16064696'),
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
@@ -113,7 +113,7 @@ M.functions = {
 
     ['관전해제'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 관전 종료',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_E84C2DB8'),
         ['command'] = function(me, args)
             if me:spectate() ~= true then
                 me:message(text('SCRIPT_LIB_COMMAND_8158C5C5'))
@@ -127,7 +127,7 @@ M.functions = {
 
     ['권한변경'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<유저이름> <직책> - 권한 변경',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_7FF4A83E'),
         ['command'] = function(me, args)
             local name, role = table.unpack(args)
             if not name or not role then
@@ -165,7 +165,7 @@ M.functions = {
 
     ['경험치'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<경험치> - 경험치 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_AAEF7117'),
         ['command'] = function(me, args)
             local exp = table.unpack(args)
             if not exp then
@@ -181,7 +181,7 @@ M.functions = {
 
     ['맵이동'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<맵이름> [x] [y] [slot] - 맵 이동',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_CFB82611'),
         ['command'] = function(me, args)
             local name, x, y, slot = table.unpack(args)
             if not name then
@@ -233,7 +233,7 @@ M.functions = {
 
     ['사운드'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<사운드ID> - 사운드 재생',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_ADEC2981'),
         ['command'] = function(me, args)
             local sound = table.unpack(args)
             if not sound then
@@ -252,7 +252,7 @@ M.functions = {
 
     ['액션'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<액션ID> - 액션 실행',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_AEC1944D'),
         ['command'] = function(me, args)
             local action = table.unpack(args)
             if not action then
@@ -271,7 +271,7 @@ M.functions = {
 
     ['날씨'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<날씨값> - 날씨 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_595ACD29'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -290,7 +290,7 @@ M.functions = {
 
     ['날씨갱신'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 현재와 다른 날씨가 나올 때까지 스케줄 재추첨',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_09964E91'),
         ['command'] = function(me, args)
             local names = {
                 [0] = '맑음',
@@ -312,7 +312,7 @@ M.functions = {
 
     ['밝기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<밝기값> - 밝기 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_9CA1C61A'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -331,7 +331,7 @@ M.functions = {
 
     ['타이머'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<시간(초)> [증가|감소] | 제거 - 타이머 설정/제거 (기본: 감소)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_BE1464FA'),
         ['command'] = function(me, args)
             local time_arg = args[1]
             local mode_arg = args[2]
@@ -371,7 +371,7 @@ M.functions = {
 
     ['스크립트타이머'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '시작|중지 [맵ID] [밀리초] - map:set_timer 스모크 (기본: 현재맵, 1000ms)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_46DCE883'),
         ['command'] = function(me, args)
             local action = args[1]
             if action ~= '시작' and action ~= '중지' then
@@ -426,12 +426,12 @@ M.functions = {
 
     ['현재시간'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[YYYY-MM-DD HH:MM:SS [음력]] - 현재 서버 시간 조회/설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_EAC58B5A'),
         ['command'] = function(me, args)
             if #args == 0 then
                 local dt = datetime()
                 if dt.lunar_year ~= nil then
-                    local leap = dt.lunar_leap and ' (윤)' or ''
+                    local leap = dt.lunar_leap and text('SCRIPT_LIB_COMMAND_CBBDE047') or ''
                     me:message(text('SCRIPT_LIB_COMMAND_CD1D8A21', dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.lunar_year, dt.lunar_month, dt.lunar_day, leap),
                         MESSAGE_TYPE.BROWN)
                 else
@@ -484,7 +484,7 @@ M.functions = {
 
     ['현재시간초기화'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 현재 서버 시간 보정 초기화',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_6B4F834A'),
         ['command'] = function(me, args)
             local success, error_message = now("reset")
             if success then
@@ -498,7 +498,7 @@ M.functions = {
 
     ['시간가속'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<timespan> - 시간 앞으로 이동 (예: 10.12:30:00 / 12:30:00)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_5632547D'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -518,7 +518,7 @@ M.functions = {
 
     ['시간역전'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<timespan> - 시간 뒤로 이동 (예: 10.12:30:00 / 12:30:00)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_00FCFA62'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -538,7 +538,7 @@ M.functions = {
 
     ['공성시작'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<신수> - 신수성 공성 시작 (주작/현무/청룡/백호)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_75E74677'),
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
@@ -564,7 +564,7 @@ M.functions = {
 
     ['공성종료'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 진행 중인 신수성 공성전 종료',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_24393853'),
         ['command'] = function(me, args)
             local requested, failed = siege.end_active_sieges()
             if #requested == 0 and #failed == 0 then
@@ -583,7 +583,7 @@ M.functions = {
 
     ['공성준비'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 공성 참가용 문파장 문파 준비',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_1C62B053'),
         ['command'] = function(me, args)
             local clan = me:clan()
             if clan == nil or clan:role(me:name()) ~= CLAN_ROLE.MASTER then
@@ -610,7 +610,7 @@ M.functions = {
 
     ['타이틀'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<타이틀> - 타이틀 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_37803514'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -626,7 +626,7 @@ M.functions = {
 
     ['이펙트'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<이펙트ID> - 이펙트 실행',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_6536776E'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -645,7 +645,7 @@ M.functions = {
 
     ['변신'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<변신ID> - 변신 (mob.json raw look, +0x7FFF 보정)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_6532A511'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -671,7 +671,7 @@ M.functions = {
 
     ['랜덤의태'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 랜덤 의태',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_2AFF2D28'),
         ['command'] = function(me, args)
             me:mimic({
                 hair = math.random(1, 102),
@@ -689,7 +689,7 @@ M.functions = {
 
     ['변신해제'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 변신 해제',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_A513E949'),
         ['command'] = function(me, args)
             me:mimic(nil)
             return true
@@ -698,7 +698,7 @@ M.functions = {
 
     ['마법배우기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<마법이름> - 마법 학습',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_90F94DAA'),
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
@@ -712,7 +712,7 @@ M.functions = {
 
     ['마법지우기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[슬롯] - 마법 삭제',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_5F52ACC3'),
         ['command'] = function(me, args)
             if #args == 0 then
                 me:rmspell()
@@ -731,7 +731,7 @@ M.functions = {
 
     ['몬스터생성'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<몬스터이름> [x] [y] [마릿수] - 몬스터 생성',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_8AD13E91'),
         ['command'] = function(me, args)
             local name, x, y, count_arg = table.unpack(args)
             if not name then
@@ -774,7 +774,7 @@ M.functions = {
 
     ['몬스터범위생성'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<몬스터이름> <거리> - 범위 내 몬스터 생성',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_A39FBA33'),
         ['command'] = function(me, args)
             local name, distance = table.unpack(args)
 
@@ -829,7 +829,7 @@ M.functions = {
 
     ['몬스터제거'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 맵 내 모든 몬스터 제거',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_E9EC0077'),
         ['command'] = function(me, args)
             local map = me:map()
             if map == nil then
@@ -850,7 +850,7 @@ M.functions = {
 
     ['몬스터범위제거'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<거리> - 시전자 주변 범위 내 몬스터 제거',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_6F0E3BCE'),
         ['command'] = function(me, args)
             local distance = tonumber(table.unpack(args))
             if distance == nil or distance < 0 then
@@ -894,7 +894,7 @@ M.functions = {
 
     ['아이템범위제거'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<거리> - 시전자 주변 범위 내 드롭 아이템 제거',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_80CF297D'),
         ['command'] = function(me, args)
             local distance = tonumber(table.unpack(args))
             if distance == nil or distance < 0 then
@@ -933,7 +933,7 @@ M.functions = {
 
     ['직업바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<직업이름> - 직업 변경',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_136DAA66'),
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
@@ -954,7 +954,7 @@ M.functions = {
 
     ['레벨바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<레벨> - 레벨 설정 (0~255)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_B2C7AED6'),
         ['command'] = function(me, args)
             local level = table.unpack(args)
             if not level then
@@ -970,7 +970,7 @@ M.functions = {
 
     ['힘바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<힘값> - 힘 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_FA023470'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -986,7 +986,7 @@ M.functions = {
 
     ['민첩바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<민첩값> - 민첩 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_D205CA3F'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1002,7 +1002,7 @@ M.functions = {
 
     ['지력바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<지력값> - 지력 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_0D7B5679'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1018,7 +1018,7 @@ M.functions = {
 
     ['스탯바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<힘> <민첩> <지력> - 스탯 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_B17CB02F'),
         ['command'] = function(me, args)
             local str, dex, int = table.unpack(args)
             if not str or not dex or not int then
@@ -1034,7 +1034,7 @@ M.functions = {
 
     ['체력바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<체력값> - 체력 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_5ACDE59A'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1055,7 +1055,7 @@ M.functions = {
 
     ['마력바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<마력값> - 마력 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_3AC0FDB8'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1075,7 +1075,7 @@ M.functions = {
 
     ['현재체력'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<체력값> - 현재 체력 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_FC191BFE'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1094,7 +1094,7 @@ M.functions = {
 
     ['죽이기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<이름> - 접속 중인 캐릭터를 사망 처리',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_2F0D2BCB'),
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
@@ -1113,7 +1113,7 @@ M.functions = {
 
     ['현재마력'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<마력값> - 현재 마력 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_3313EF34'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1132,7 +1132,7 @@ M.functions = {
 
     ['자연회복'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[켜기|끄기] - 자연회복 조회/설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_C87373FE'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if value == nil then
@@ -1156,7 +1156,7 @@ M.functions = {
 
     ['아이템생성'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<아이템이름> [개수] [유효시간(초)] - 아이템 생성',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_47E88FF9'),
         ['command'] = function(me, args)
             local name = args[1]
             if not name then
@@ -1191,7 +1191,7 @@ M.functions = {
 
     ['월드맵'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<월드맵이름> - 월드맵 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_97340126'),
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
@@ -1205,7 +1205,7 @@ M.functions = {
 
     ['스크립트'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[파일] [함수] [인자...] - Lua 스크립트 함수 실행 (기본: scripts/script.lua func)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_DBF04C62'),
         ['command'] = function(me, args)
             local script_file = args[1] or 'scripts/script.lua'
             local func_name = args[2] or 'func'
@@ -1219,7 +1219,7 @@ M.functions = {
 
     ['천상미궁셔플'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[seed] - 천상미궁/PK천상미궁 워프 셔플 (seed 생략 시 무작위, PK천상미궁은 seed + 1 사용)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_EBC9B064'),
         ['command'] = function(me, args)
             local value = args[1]
             if value ~= nil then
@@ -1227,7 +1227,7 @@ M.functions = {
             end
             sky_maze.shuffle(sky_maze.NORMAL, value)
             sky_maze.shuffle(sky_maze.PK, value ~= nil and value + 1 or nil)
-            local msg = "천상미궁 / PK천상미궁 워프 셔플 적용되었습니다."
+            local msg = text('SCRIPT_LIB_COMMAND_D26DEA3A')
             if value ~= nil then
                 msg = msg .. " (seed=" .. tostring(value) .. ")"
             end
@@ -1238,7 +1238,7 @@ M.functions = {
 
     ['천상미궁루트'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 서 있는 천상미궁 칸에서 천상미궁비밀방까지의 루트를 메시지로 출력',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_AC45DCEB', text('MAP_NAME_2700')),
         ['command'] = function(me, args)
             sky_maze.print_route(me, sky_maze.NORMAL)
             return true
@@ -1247,7 +1247,7 @@ M.functions = {
 
     ['머리바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<머리ID> - 머리 변경',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_EF1C67A0'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1263,7 +1263,7 @@ M.functions = {
 
     ['얼굴바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<얼굴ID> - 얼굴 변경 (6.51 NEW UI)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_CC0A7224'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1279,7 +1279,7 @@ M.functions = {
 
     ['탈것바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<탈것ID> - 탈것 ID 변경 (6.51 NEW UI)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_2F3BC286'),
         ['command'] = function(me, args)
             if me:client_version() ~= 651 or me:ui_mode() ~= 1 then
                 me:message(text('SCRIPT_LIB_COMMAND_BF7F69D5'))
@@ -1305,7 +1305,7 @@ M.functions = {
 
     ['머리염색'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<색상ID> - 머리 염색',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_415CCFA3'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1321,7 +1321,7 @@ M.functions = {
 
     ['갑옷염색'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<색상ID> - 갑옷 염색',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_DAFAD990'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1338,7 +1338,7 @@ M.functions = {
 
     ['무기염색'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<색상ID> - 무기 염색',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_E2ACEBF2'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1355,7 +1355,7 @@ M.functions = {
 
     ['방패염색'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<색상ID> - 방패 염색',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_20F5D8E4'),
         ['command'] = function(me, args)
             local value = table.unpack(args)
             if not value then
@@ -1372,7 +1372,7 @@ M.functions = {
 
     ['맵타일'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[타일ID] - 맵 타일 정보/설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_8A971E44'),
         ['command'] = function(me, args)
             local map = me:map()
             if map == nil then
@@ -1413,7 +1413,7 @@ M.functions = {
 
     ['서버저장'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 서버 저장',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_B1E56BEF'),
         ['command'] = function(me, args)
             save()
             return true
@@ -1422,7 +1422,7 @@ M.functions = {
 
     ['랜덤이동'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 랜덤 맵 이동',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_A54F62A9'),
         ['command'] = function(me, args)
             local maps = maps()
             if not maps or #maps == 0 then
@@ -1439,7 +1439,7 @@ M.functions = {
 
     ['엔피씨생성'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<NPC이름> [맵이름] [x] [y] - NPC 생성',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_D18A1B6D'),
         ['command'] = function(me, args)
             local name, map_name, x, y = table.unpack(args)
             if not name then
@@ -1477,7 +1477,7 @@ M.functions = {
 
     ['엔피씨제거'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- NPC 제거',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_02028D1C'),
         ['command'] = function(me, args)
             local front = me:front(OBJECT_TYPE.NPC)
             if front == nil then
@@ -1491,7 +1491,7 @@ M.functions = {
 
     ['내구도'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<퍼센트> - 장비 내구도 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_2DEC5432'),
         ['command'] = function(me, args)
             local percent = table.unpack(args)
             if not percent then
@@ -1521,7 +1521,7 @@ M.functions = {
 
     ['sleep'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<시간(ms)> - 대기',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_C2A6054C'),
         ['command'] = function(me, args)
             local time = table.unpack(args)
             if not time then
@@ -1541,7 +1541,7 @@ M.functions = {
 
     ['광고'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<너비> <높이> <URL> [시간] - 광고 표시',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_E94BF562'),
         ['command'] = function(me, args)
             local width, height, url, time = table.unpack(args)
             if not width or not height or not url then
@@ -1571,7 +1571,7 @@ M.functions = {
 
     ['웹'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<타입> <URL> - 웹 페이지 열기',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_1C81FB9A'),
         ['command'] = function(me, args)
             local type, url, message = table.unpack(args)
             if not type or not url then
@@ -1592,7 +1592,7 @@ M.functions = {
 
     ['도감'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<group_id> <slot> [onoff] - S2C 0x12 type2. 도감 탭을 연 뒤 그룹의 slot을 해금(1)/잠금(0). onoff 생략=해금',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_8E509419'),
         ['command'] = function(me, args)
             local group_id = tonumber(args[1])
             local slot = tonumber(args[2])
@@ -1616,7 +1616,7 @@ M.functions = {
 
     ['도감채우기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 모든 도감 항목 해금',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_E467EE3D'),
         ['command'] = function(me, args)
             local added = me:collection_unlock_all()
             me:message(text('SCRIPT_LIB_COMMAND_50A2D98D', added or 0))
@@ -1626,7 +1626,7 @@ M.functions = {
 
     ['unknown_4f'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- S2C 0x4F UI 윈도우 오픈 (5.65+). 클라가 0x54 phase5로 응답',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_2C264EC8'),
         ['command'] = function(me, args)
             me:unknown_4f()
             return true
@@ -1635,7 +1635,7 @@ M.functions = {
 
     ['notice'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[flag] [텍스트] - S2C 0x58 공지 텍스트창 (6.51 NEW). flag 0이면 창 닫기',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_0B508686'),
         ['command'] = function(me, args)
             local flag = 1
             local from = 1
@@ -1656,7 +1656,7 @@ M.functions = {
 
     ['group_portrait'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[subtype] [count] - S2C 0x63 그룹 초상 리스트 (6.51 NEW). 생략 시 subtype2·count0(빈 리스트)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_4D93789C'),
         ['command'] = function(me, args)
             local subtype, count = table.unpack(args)
             me:group_portrait(tonumber(subtype) or 2, tonumber(count) or 0)
@@ -1666,7 +1666,7 @@ M.functions = {
 
     ['web_map_markers'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[x y 이름]... - S2C 0x70 웹맵 마커. 생략 시 마커 없음. x/y 0이면 현재 좌표, 이름 생략 시 자신',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_8B0E4331'),
         ['command'] = function(me, args)
             local values = {}
             local i = 1
@@ -1683,7 +1683,7 @@ M.functions = {
 
     ['web_map'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- S2C 0x70 현재 맵의 다른 캐릭터 마커 (C2S 0x7C 응답과 동일)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_88D5438D'),
         ['command'] = function(me, args)
             me:web_map()
             return true
@@ -1692,7 +1692,7 @@ M.functions = {
 
     ['browser'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- S2C 0x62 NEW UI 오픈 (6.51). 게이트웨이 C2S 0x62와 별개',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_D4F48D16'),
         ['command'] = function(me, args)
             me:browser()
             return true
@@ -1701,7 +1701,7 @@ M.functions = {
 
     ['move_confirm_noscroll'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[direction] [x] [y] [vx] [vy] [walk_slot] - 이동 ACK(노스크롤, 0x26). 생략 시 현재 위치',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_1F4F5062'),
         ['command'] = function(me, args)
             local dir, x, y, vx, vy, slot = table.unpack(args)
             if dir or x or y or vx or vy or slot then
@@ -1716,7 +1716,7 @@ M.functions = {
 
     ['UI화면'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[0=인벤토리 2=스킬 4=상태 6=게시판 7=세부상태 8=업적] - UI 화면 전환 (cmd 0x3E)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_DB2230B2'),
         ['command'] = function(me, args)
             local screen = tonumber(table.unpack(args)) or 0
             me:ui(screen)
@@ -1726,7 +1726,7 @@ M.functions = {
 
     ['아이템던지기확인'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[inventory_slot] - item throw confirm (cmd 0x4E), client shows "정말 던지겠습니까?"',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_97B39EB7'),
         ['command'] = function(me, args)
             local slot = tonumber(table.unpack(args)) or 0
             me:item_throw_confirm(slot)
@@ -1746,7 +1746,7 @@ M.functions = {
 
     ['c2s_relay'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[payload] - 클라이언트가 C2S로 재전송 (0x4B). 생략 시 miss(0x0C)+자기 oid',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_5F0EDA2C'),
         ['command'] = function(me, args)
             if args and #args > 0 then
                 me:c2s_relay(table.concat(args, ' '))
@@ -1759,7 +1759,7 @@ M.functions = {
 
     ['user_info'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[type] [s1]..[s8] - USERINFO UI (0x4D). 생략 시 type=0 빈 폼. type=2면 유효 콤보 기본값',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_2C7162A6'),
         ['command'] = function(me, args)
             local type_val = tonumber(args and args[1]) or 0
             if args and #args > 1 then
@@ -1777,7 +1777,7 @@ M.functions = {
 
     ['popup_message'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[text] [p0] [p1] [p2] [p3] - 긴 타이머 팝업 (0x35). 생략 시 기본 문구/크기',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_9FFD4877'),
         ['command'] = function(me, args)
             local text = args and args[1]
             local p0, p1, p2, p3 = tonumber(args and args[2]), tonumber(args and args[3]), tonumber(args and args[4]),
@@ -1793,7 +1793,7 @@ M.functions = {
 
     ['popup_input'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[text] [p0] [p1] [p2] [p3] - 편집 팝업 입력 (S2C 0x1B). 닫으면 텍스트 반환 (yield)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_C7BDB760'),
         ['command'] = function(me, args)
             local text = args and args[1]
             local p0, p1, p2, p3 = tonumber(args and args[2]), tonumber(args and args[3]), tonumber(args and args[4]),
@@ -1824,7 +1824,7 @@ M.functions = {
 
     ['메일쓰기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<받는사람> <제목> <내용> - 메일 전송',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_C3881A2A'),
         ['command'] = function(me, args)
             local to, title, contents = table.unpack(args)
             if not to or not title or not contents then
@@ -1838,7 +1838,7 @@ M.functions = {
 
     ['시스템메일'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<제목> <내용> [만료일] - 시스템 메일 전송',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_EB302DB4'),
         ['command'] = function(me, args)
             local title, contents = args[1], args[2]
             if not title or not contents then
@@ -1865,7 +1865,7 @@ M.functions = {
 
     ['밴'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<유저이름> <사유> [기간(일)] - 유저 밴',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_F2392444'),
         ['command'] = function(me, args)
             local name, reason, days = table.unpack(args)
             if not name or not reason then
@@ -1900,7 +1900,7 @@ M.functions = {
 
     ['밴해제'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<유저이름> - 유저 밴 해제',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_00390C15'),
         ['command'] = function(me, args)
             local name = table.unpack(args)
             if not name then
@@ -1920,7 +1920,7 @@ M.functions = {
 
     ['쿨타임초기화'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 스킬 쿨타임 초기화',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_6E23C3A2'),
         ['command'] = function(me, args)
             for slot, spell in pairs(me:spells()) do
                 spell:delay(0)
@@ -1931,7 +1931,7 @@ M.functions = {
 
     ['금전'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<금액> - 금전 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_60A5966D'),
         ['command'] = function(me, args)
             local money = table.unpack(args)
             if not money then
@@ -1947,7 +1947,7 @@ M.functions = {
 
     ['성전환'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 성별 변경',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_14217155'),
         ['command'] = function(me, args)
             if me:gender() == GENDER.MALE then
                 me:gender(GENDER.FEMALE)
@@ -1960,7 +1960,7 @@ M.functions = {
 
     ['성별바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<성별> - 성별 변경',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_64FC6E08'),
         ['command'] = function(me, args)
             local gender = table.unpack(args)
             if not gender then
@@ -1980,7 +1980,7 @@ M.functions = {
 
     ['업적'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<ID> <텍스트> <아이콘> <색상> - 업적 추가',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_A3FB0949'),
         ['command'] = function(me, args)
             local id, text, icon, color = table.unpack(args)
             if not id or not text or not icon or not color then
@@ -2015,7 +2015,7 @@ M.functions = {
 
     ['업적초기화'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 업적 초기화',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_78C29A24'),
         ['command'] = function(me, args)
             local achievements = me:achievements()
             for _, achievement in pairs(achievements) do
@@ -2027,7 +2027,7 @@ M.functions = {
 
     ['버프해제'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 모든 버프 해제',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_1E5FBB0B'),
         ['command'] = function(me, args)
             for _, buff in pairs(me:buffs()) do
                 me:unbuff(buff)
@@ -2038,7 +2038,7 @@ M.functions = {
 
     ['아이템삭제'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 맵의 모든 아이템 삭제',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_55C1D1E4'),
         ['command'] = function(me, args)
             local map = me:map()
             if map == nil then
@@ -2055,7 +2055,7 @@ M.functions = {
 
     ['아이템초기화'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 인벤토리 아이템 초기화',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_55EFC97D'),
         ['command'] = function(me, args)
             for slot, item in pairs(me:items()) do
                 me:rmitem(slot, item:count())
@@ -2066,7 +2066,7 @@ M.functions = {
 
     ['리스폰'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[전역여부] - 몬스터 강제 리스폰',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_54478C16'),
         ['command'] = function(me, args)
             local global = table.unpack(args)
             if global == nil then
@@ -2085,7 +2085,7 @@ M.functions = {
 
     ['퀘스트완료'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<ID> - 퀘스트 완료',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_C6A9C3E8'),
         ['command'] = function(me, args)
             local id = table.unpack(args)
             if not id then
@@ -2108,7 +2108,7 @@ M.functions = {
 
     ['퀘스트설정'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<ID> <스텝> <진행도> <파라미터> - 퀘스트 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_1C99B0FF'),
         ['command'] = function(me, args)
             local id, step, progress, param = table.unpack(args)
             if not id then
@@ -2151,7 +2151,7 @@ M.functions = {
 
     ['퀘스트제거'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<ID> - 퀘스트 제거',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_7DD29022'),
         ['command'] = function(me, args)
             local id = table.unpack(args)
             if not id then
@@ -2168,7 +2168,7 @@ M.functions = {
 
     ['퀘스트진행'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<ID> <진행도> - 퀘스트 진행도 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_F285CADD'),
         ['command'] = function(me, args)
             local id = args[1]
             local value = args[2]
@@ -2193,7 +2193,7 @@ M.functions = {
 
     ['신수바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<신수> - 신수 변경 (청룡, 주작, 백호, 현무)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_D9C1B62F'),
         ['command'] = function(me, args)
             local divine_beast_name = table.unpack(args)
             if not divine_beast_name then
@@ -2228,7 +2228,7 @@ M.functions = {
 
     ['국적바꾸기'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<국적> - 국적 변경 (고구려, 부여)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_6682D7D2'),
         ['command'] = function(me, args)
             local nation_name = table.unpack(args)
             if not nation_name then
@@ -2259,7 +2259,7 @@ M.functions = {
 
     ['인품설정'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<값> - 인품 설정 (-32768 ~ 32767)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_6AF446CC'),
         ['command'] = function(me, args)
             local value = tonumber(table.unpack(args))
             if not me:reputation(value) then
@@ -2274,7 +2274,7 @@ M.functions = {
 
     ['평가권설정'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<개수> - 인품 평가권 설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_73610806'),
         ['command'] = function(me, args)
             local max = CONST.REPUTATION.MAX_EVALUATION
             local value = tonumber(table.unpack(args))
@@ -2290,7 +2290,7 @@ M.functions = {
 
     ['서버종료'] = {
         ['privilege'] = ROLE.SUPERADMIN,
-        ['usage'] = '[지연시간] - 서버 종료',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_F5245A07'),
         ['command'] = function(me, args)
             local delay = table.unpack(args)
             if delay == nil then
@@ -2347,7 +2347,7 @@ M.functions = {
 
     ['크래시'] = {
         ['privilege'] = ROLE.OWNER,
-        ['usage'] = '- 프로세스 강제 크래시',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_D5422BD7'),
         ['command'] = function(me, args)
             me:message(text('SCRIPT_LIB_COMMAND_3DCDA6F1'), MESSAGE_TYPE.NOTIFY)
             crash()
@@ -2357,7 +2357,7 @@ M.functions = {
 
     ['경험치배율'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[배율] - 경험치 배율 조회/설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_C37F17F7'),
         ['command'] = function(me, args)
             if #args == 0 then
                 local multiplier = exp_multiplier()
@@ -2382,7 +2382,7 @@ M.functions = {
 
     ['드롭률배율'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[배율] - 드롭률 배율 조회/설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_B0B54192'),
         ['command'] = function(me, args)
             if #args == 0 then
                 local multiplier = drop_rate_multiplier()
@@ -2407,7 +2407,7 @@ M.functions = {
 
     ['테이블패치'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- json/xlsx 데이터 테이블 패치',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_1925D067'),
         ['command'] = function(me, args)
             local ok, err = reload_table()
             if ok then
@@ -2421,7 +2421,7 @@ M.functions = {
 
     ['HTTP지연'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[서비스] [밀리초] - HTTP 응답 지연 조회/설정, 서비스 지정 시 해당 서비스만 (0이면 전체 값 사용) (테스트용)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_31DEB8B8'),
         ['command'] = function(me, args)
             local service = nil
             local value_arg = args[1]
@@ -2455,7 +2455,7 @@ M.functions = {
 
     ['HTTP장애'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '<서비스|POST 경로> [on|lost|off] - on: 요청 미전송(접속 불가), lost: 요청 처리 후 응답 유실. 둘 다 HTTP 지연 후 실패. 경로 지정이 서비스 지정보다 우선 (테스트용)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_325C0B6D'),
         ['command'] = function(me, args)
             if #args == 0 then
                 me:message(text('SCRIPT_LIB_COMMAND_9880FE97'))
@@ -2485,7 +2485,7 @@ M.functions = {
 
     ['거래소초기화'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '- 거래소에 등록된 모든 물품을 등록 취소하고 등록 수수료와 함께 판매자의 통합보관함으로 돌려보냅니다.',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_6071BD1D'),
         ['command'] = function(me, args)
             local err, count = me:marketplace_clear()
             if err ~= nil then
@@ -2499,7 +2499,7 @@ M.functions = {
 
     ['HTTP보류'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[on <경로>|send|off] - on: 해당 경로 POST를 보내지 않고 실패 처리한 뒤 보관, send: 보관한 요청을 늦게 전송, off: 보관한 요청 폐기 (테스트용)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_2CB9E1F7'),
         ['command'] = function(me, args)
             local count = nil
             if #args == 0 then
@@ -2523,7 +2523,7 @@ M.functions = {
 
     ['정산타이머'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[on|off] - 미정산 요청 정산 타이머 조회/설정, off면 로그인 정산만 동작 (테스트용)',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_7A1536C1'),
         ['command'] = function(me, args)
             if #args >= 1 then
                 local arg = string.lower(tostring(args[1]))
@@ -2545,7 +2545,7 @@ M.functions = {
 
     ['이속'] = {
         ['privilege'] = ROLE.ADMIN,
-        ['usage'] = '[0-5] (6.51 GM은 0-10) - 기본 이속(base_speed) 조회/설정',
+        ['usage'] = text('SCRIPT_LIB_COMMAND_AC494219'),
         ['command'] = function(me, args)
             if #args == 0 then
                 me:message(text('SCRIPT_LIB_COMMAND_0039C5E3', me:base_speed(), me:buff_speed(), me:speed()), MESSAGE_TYPE.BROWN)

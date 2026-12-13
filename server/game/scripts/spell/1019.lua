@@ -14,7 +14,7 @@ return {
         local effect = 97
         local sound = 100
         local damage = me:hp() * 3
-        local message = text('SCRIPT_SPELL_1019_06400512')
+        local message = sp:name()
         local delay = 30
         if me:is(OBJECT_TYPE.CHARACTER) then
             local error = me:assert(STATE.GHOST, STATE.RIDING)

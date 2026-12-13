@@ -6,13 +6,13 @@ local script_step = require("integration.lib.script_step")
 local F1_OID = 0xFFFFFFFF
 local DIALOG_CLOSE_OID = 0xFFFFFFFD
 
-local OPT_STORAGE = "통합보관함"
-local OPT_MARKET = "거래소"
+local OPT_STORAGE = text("SCRIPT_SERVER_17DC6AF9")
+local OPT_MARKET = text("SCRIPT_SERVER_0142DA33")
 local OPT_SEARCH = "검색"
-local OPT_REGISTER = "등록"
-local OPT_CANCEL = "취소"
-local OPT_YES = "예"
-local OPT_NO = "아니오"
+local OPT_REGISTER = text("SCRIPT_LIB_MARKETPLACE_1AC11E9B")
+local OPT_CANCEL = text("SCRIPT_LIB_MARKETPLACE_19B2D19B")
+local OPT_YES = text("MESSAGE_YES")
+local OPT_NO = text("MESSAGE_NO")
 
 local DIALOG_NEXT = 2
 
@@ -64,11 +64,11 @@ local MSG_MIX_FAILED = "실패하였습니다"
 local MSG_INVENTORY_OVERFLOW = "소지품이 꽉 찼습니다"
 local MSG_MARKET_UNAVAILABLE = "거래소에 연결하지 못했습니다"
 
-local STORAGE_CANCEL_TITLE = "거래소 등록 취소"
-local STORAGE_CLEAR_TITLE = "거래소 등록 취소(운영)"
-local STORAGE_PURCHASE_TITLE = "거래소 구매"
-local STORAGE_SALE_TITLE = "거래소 판매"
-local STORAGE_PURCHASE_RECOVERY_TITLE = "거래소 구매 복구"
+local STORAGE_CANCEL_TITLE = text("MESSAGE_MARKETPLACE_LISTING_CANCELLED_TITLE")
+local STORAGE_CLEAR_TITLE = text("MESSAGE_MARKETPLACE_LISTING_CLEARED_TITLE")
+local STORAGE_PURCHASE_TITLE = text("MESSAGE_MARKETPLACE_PURCHASE_TITLE")
+local STORAGE_SALE_TITLE = text("MESSAGE_MARKETPLACE_SALE_TITLE")
+local STORAGE_PURCHASE_RECOVERY_TITLE = text("MESSAGE_MARKETPLACE_PURCHASE_RECOVERY_TITLE")
 
 local PURCHASE_PATH = "/marketplace/purchase"
 local SEARCH_PATH = "/marketplace/search"

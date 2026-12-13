@@ -21,7 +21,7 @@ return {
         end
 
         local sel, list_btn = me:list(npc, text('SCRIPT_NPC_408_1CFCE176', REQUIRED_CIGARETTES),
-            { "준다", "주지 않는다" }, { prev = false })
+            { "준다", text('SCRIPT_NPC_408_C0929689') }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end

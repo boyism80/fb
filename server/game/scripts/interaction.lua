@@ -662,7 +662,7 @@ return {
         end
 
         if first_login then
-            me:push_achievement(0, make_baram_birth_label() .. " 생", 0, 47)
+            me:push_achievement(0, text('SCRIPT_INTERACTION_91F15376', make_baram_birth_label()), 0, 47)
         end
         if me:birthday() ~= nil then
             return

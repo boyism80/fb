@@ -403,7 +403,7 @@ local function run_change_face(me, npc)
             portrait['shield'] = model:dress()
         end
         index, button = me:list(portrait, text('SCRIPT_NPC_28_A6551123'),
-            { '선택', '이전 모습으로', '다음 모습으로', '수술 포기' }, { prev = false })
+            { text('SCRIPT_NPC_28_08109E41'), text('SCRIPT_NPC_28_C1898CE9'), text('SCRIPT_NPC_28_75C2B442'), text('SCRIPT_NPC_28_F69FC27A') }, { prev = false })
         if index == nil then
             return false
         end
@@ -456,7 +456,7 @@ local function run_change_gender(me, npc)
 
     local index, list_btn = me:list(npc,
         text('SCRIPT_NPC_28_67815AA8'),
-        { '예', '아니오. 그럼 나중에...' })
+        { text('SCRIPT_NPC_28_A842629A'), text('SCRIPT_NPC_28_605565D9') })
     if list_btn == DIALOG_RESULT.QUIT then
         return false
     end
@@ -558,14 +558,15 @@ return {
             if not run_init_dialogs(me, npc) then
                 return
             end
-            local index, button = me:pursuit(npc, '그래도 버티고 서서 도대체 원하는 것이 뭐냐?', {
-                '힘올리기', '지력올리기', '민첩올리기', '체력사기', '마력사기', '성형', '성전환',
+            local index, button = me:pursuit(npc, text('SCRIPT_NPC_28_50705BD0'), {
+                text('SCRIPT_NPC_28_11B100EB'), text('SCRIPT_NPC_28_0582137E'), text('SCRIPT_NPC_28_D35F13AB'), text('SCRIPT_NPC_28_F6884288'), text('SCRIPT_NPC_28_EAA1AF4D'), text(
+            'SCRIPT_NPC_28_30AD1572'), text('SCRIPT_NPC_28_99C28B8B'),
             })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
             if index == 1 then
-                if not run_buy_stat(me, npc, 'str', '힘') then
+                if not run_buy_stat(me, npc, 'str', text('SCRIPT_NPC_28_EF089EF7')) then
                     return
                 end
             elseif index == 2 then
@@ -573,7 +574,7 @@ return {
                     return
                 end
             elseif index == 3 then
-                if not run_buy_stat(me, npc, 'dex', '민첩성') then
+                if not run_buy_stat(me, npc, 'dex', text('SCRIPT_NPC_28_983FFCFE')) then
                     return
                 end
             elseif index == 4 then

@@ -22,7 +22,7 @@ end
 
 local function ask_for_help(bot)
     local dlg = open_butterfly_menu(bot)
-    dlg = dlg and select_option(bot, dlg, "나비를 잡아왔어요.", contains("집안에만"))
+    dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_359_3E088014"), contains("집안에만"))
     dlg = dlg and next_dialog(bot, contains("놀러가지도 못하고"))
     dlg = dlg and next_dialog(bot, contains("손님이 계신데"))
     dlg = dlg and next_dialog(bot, contains("나비를 좀 잡아주시겠어요"))
@@ -67,7 +67,7 @@ test_suite {
             end
 
             local dlg = ask_for_help(bot)
-            dlg = dlg and select_option(bot, dlg, "나비 잡을시간 없는데..", contains("어쩔 수 없죠"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_359_136C7137"), contains("어쩔 수 없죠"))
             dlg = dlg and next_dialog(bot, contains("만들어 둔거라도"))
             if dlg == nil then
                 return fail("the first refusal did not offer hwamyeon")
@@ -82,7 +82,7 @@ test_suite {
             end
 
             dlg = ask_for_help(bot)
-            dlg = dlg and select_option(bot, dlg, "나비 잡을시간 없는데..", contains("어쩔 수 없죠"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_359_136C7137"), contains("어쩔 수 없죠"))
             if dlg == nil then
                 return fail("the second refusal did not answer")
             end
@@ -102,7 +102,7 @@ test_suite {
             end
 
             local dlg = open_butterfly_menu(bot)
-            dlg = dlg and select_option(bot, dlg, "나비를 잡아왔어요.", contains("집안에만"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_359_3E088014"), contains("집안에만"))
             if dlg == nil then
                 return fail("an empty jar was taken as caught butterflies")
             end
@@ -126,7 +126,7 @@ test_suite {
 
             local dlg = click(bot, "오선릉", contains("저는 오선릉입니다"))
             dlg = dlg and next_dialog(bot, is_list)
-            dlg = dlg and select_option(bot, dlg, "나비채를 좀 주세요!", contains("찾아볼께요"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_362_8166952A", text('ITEM_NAME_246')), contains("찾아볼께요"))
             dlg = dlg and next_dialog(bot, contains("10마리"))
             dlg = dlg and next_dialog(bot, contains("흔들면"))
             if dlg == nil then

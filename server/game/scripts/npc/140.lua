@@ -31,20 +31,20 @@ local DRAGON_WEAPON_LINES = {
 }
 
 local AMBER_COLORS = {
-    { list_text = text('SCRIPT_NPC_140_78C37A28'), color = '황호박' },
-    { list_text = text('SCRIPT_NPC_140_7EFD67A9'), color = '적호박' },
-    { list_text = text('SCRIPT_NPC_140_690B3797'), color = '녹호박' },
-    { list_text = text('SCRIPT_NPC_140_C4800DC6'), color = '청호박' },
-    { list_text = text('SCRIPT_NPC_140_1375D6D4'), color = '회호박' },
-    { list_text = text('SCRIPT_NPC_140_D24E7D34'), color = '갈호박' },
-    { list_text = text('SCRIPT_NPC_140_5AE85443'), color = '자호박' },
+    { list_text = text('SCRIPT_NPC_140_5D6C268E', id2item(10103):name()), color = '황호박' },
+    { list_text = text('SCRIPT_NPC_140_5D6C268E', id2item(10100):name()), color = '적호박' },
+    { list_text = text('SCRIPT_NPC_140_5D6C268E', id2item(10093):name()), color = '녹호박' },
+    { list_text = text('SCRIPT_NPC_140_5D6C268E', id2item(10101):name()), color = '청호박' },
+    { list_text = text('SCRIPT_NPC_140_5D6C268E', id2item(10104):name()), color = '회호박' },
+    { list_text = text('SCRIPT_NPC_140_5D6C268E', id2item(10094):name()), color = '갈호박' },
+    { list_text = text('SCRIPT_NPC_140_5D6C268E', id2item(10095):name()), color = '자호박' },
 }
 
 local LIGHT_AMBER_COLORS = {
-    { list_text = text('SCRIPT_NPC_140_4A89DC46'), color = '연녹호박' },
-    { list_text = text('SCRIPT_NPC_140_5F4BEB3F'), color = '연청호박' },
-    { list_text = text('SCRIPT_NPC_140_38A83812'), color = '연갈호박' },
-    { list_text = text('SCRIPT_NPC_140_61881B6E'), color = '연자호박' },
+    { list_text = text('SCRIPT_NPC_140_5D6C268E', id2item(10097):name()), color = '연녹호박' },
+    { list_text = text('SCRIPT_NPC_140_5D6C268E', id2item(10099):name()), color = '연청호박' },
+    { list_text = text('SCRIPT_NPC_140_5D6C268E', id2item(10096):name()), color = '연갈호박' },
+    { list_text = text('SCRIPT_NPC_140_5D6C268E', id2item(10098):name()), color = '연자호박' },
 }
 
 local WEAPON_NAMES = { '별검', '별도', '별봉', '별곤' }
@@ -61,7 +61,7 @@ local function run_dragon_weapon_awaken(me, npc)
         return false
     end
     ::NPC_140_0002::
-    btn = me:dialog(npc, text('SCRIPT_NPC_140_2E9AF5A4'), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_140_57CC28BE', id2npc(139):name()), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return false
     end
@@ -162,7 +162,7 @@ local function run_amber_weapon_craft(me, npc, colors)
     local color_name = colors[color_sel].color
     local weapon_opts = {}
     for _, w in ipairs(WEAPON_NAMES) do
-        weapon_opts[#weapon_opts + 1] = color_name .. w .. '입니다.'
+        weapon_opts[#weapon_opts + 1] = text('SCRIPT_NPC_140_9F1387DA', color_name, w)
     end
     local weapon_sel, weapon_btn = me:list(npc, text('SCRIPT_NPC_140_9542EAB7', text('SCRIPT_NPC_140_F3A88C8F', color_name)),
         weapon_opts, { prev = false })
@@ -178,7 +178,7 @@ local function run_amber_weapon_craft(me, npc, colors)
         { ['item'] = { [result_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_140_BE74C3DB', color_name), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_140_F79D2248', color_name, id2item(10162):name()), { prev = false, next = false })
         return DIALOG_RESULT.NEXT
     end
     if code == enum.exchange_result.LACK_CAPACITY then

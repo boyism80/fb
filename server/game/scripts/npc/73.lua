@@ -9,7 +9,7 @@ return {
 
         ::NPC_73_0001::
         if not me:has_items("방송쿠폰", 1) then
-            local btn = me:dialog(npc, text('SCRIPT_NPC_73_CE1AF767'), { prev = false, next = false })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_73_24FDCA28', id2item(20235):name()), { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

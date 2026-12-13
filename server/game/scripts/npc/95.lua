@@ -18,7 +18,7 @@ return {
             end
             ::NPC_95_0002::
             btn = me:dialog(npc,
-                "천기를 살펴본 바로, 이 모든 현상들이 귀결되는 지점이 바로 '반고'의 신전이네. 반고 부활의 조짐일세. 이런 일을 행할 수 있는 이는 오제 뿐이리라네. 신선 세계 일에 관여치 않던 오제가 반고 부활의 의식을 진행하고 있는 것이지. 이 세상은 반고로부터 기인해 존재하게 되었지만, 반고와 현세는 공존할 수 없다네.",
+                text('SCRIPT_NPC_95_F51DFA6C'),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -28,7 +28,7 @@ return {
             end
             ::NPC_95_0003::
             btn = me:dialog(npc,
-                '반고의 부활로 인해 새로운 천지가 열리게 될 것이세. 바꾸어 말하자면 곧 현세의 종말을 뜻하는 것일세. 갈수록 더러워지고 추악해지는 인간세상을 정화하려는 신의 분노라고나 할까. 이미 상당히 진행되어 반고의 신격 주변의 생물들은 태고의 본체로 돌아가고 있다네.',
+                text('SCRIPT_NPC_95_C6DFB850'),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -83,7 +83,7 @@ return {
             end
             ::NPC_95_0008::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_95_31A97C7B'),
+                text('SCRIPT_NPC_95_4EC75F1D', text('MAP_NAME_862')),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -94,12 +94,12 @@ return {
 
             q:step(1)
             me:push_achievement(7, text('SCRIPT_NPC_95_5DE2B557'), 7, 16)
-            me:dialog(npc, text('SCRIPT_NPC_95_2302F363'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_95_4DCB2591', text('MAP_NAME_862')), { prev = false, next = false })
         end
 
         if step == 1 then
             if not me:rmitem('소호의증표', 1, ITEM_DELETE_TYPE.GIVE) then
-                me:dialog(npc, text('SCRIPT_NPC_95_2302F363'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_95_4DCB2591', text('MAP_NAME_862')), { prev = false, next = false })
                 return
             end
 
@@ -124,13 +124,13 @@ return {
 
         if step == 2 then
             if not me:rmitem('전욱의증표', 1, ITEM_DELETE_TYPE.GIVE) then
-                me:dialog(npc, text('SCRIPT_NPC_95_18AF7534'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_95_000029C7', text('MAP_NAME_22')), { prev = false, next = false })
                 return
             end
 
             q:step(3)
             ::NPC_95_0011::
-            btn = me:dialog(npc, text('SCRIPT_NPC_95_EFCBAC3F'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_95_1511245F', text('MAP_NAME_14')),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -149,7 +149,7 @@ return {
 
         if step == 3 then
             if not me:rmitem('제곡의증표', 1, ITEM_DELETE_TYPE.GIVE) then
-                me:dialog(npc, text('SCRIPT_NPC_95_574ACADD'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_95_638BB007', text('MAP_NAME_14')), { prev = false, next = false })
                 return
             end
 
@@ -182,7 +182,7 @@ return {
             q:step(5)
             ::NPC_95_0015::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_95_6446D383'),
+                text('SCRIPT_NPC_95_7EE14D50', text('MAP_NAME_927')),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -201,7 +201,7 @@ return {
 
         if step == 5 then
             if not me:rmitem('순제의증표', 1, ITEM_DELETE_TYPE.GIVE) then
-                me:dialog(npc, text('SCRIPT_NPC_95_DA6DB7BF'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_95_44E64526', text('MAP_NAME_927')), { prev = false, next = false })
                 return
             end
 
@@ -236,7 +236,7 @@ return {
             end
             ::NPC_95_0020::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_95_7EF1E703'),
+                text('SCRIPT_NPC_95_6AE3EAC9', text('MAP_NAME_927')),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -258,7 +258,7 @@ return {
 
         if step == 6 then
             if not me:has_items('반고의심장', 1) then
-                me:dialog(npc, text('SCRIPT_NPC_95_3592666D'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_95_A3460D30', text('MAP_NAME_927')), { prev = false, next = false })
                 return
             end
 
@@ -272,7 +272,7 @@ return {
             end
             ::NPC_95_0023::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_95_B55DC88E'),
+                text('SCRIPT_NPC_95_301F6CB8', id2npc(96):name()),
                 { prev = true, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return

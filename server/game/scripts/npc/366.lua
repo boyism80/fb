@@ -30,11 +30,11 @@ local REWARD_NAME = "칠지도"
 
 return {
     on_click = function(me, npc)
-        local d = me:dialog(npc, text('SCRIPT_NPC_366_B0AEBA88'), { prev = false, next = true })
+        local d = me:dialog(npc, text('SCRIPT_NPC_366_21D56B9B', id2npc(366):name()), { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, text('SCRIPT_NPC_366_8A8469E6'),
+        d = me:dialog(npc, text('SCRIPT_NPC_366_055C6C09', id2item(221):name()),
             { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
@@ -59,7 +59,7 @@ return {
             me:dialog(npc, text('SCRIPT_NPC_366_0783A9A4'), { prev = false, next = false })
             return
         elseif code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_366_11804104'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_366_3887CF32', id2item(221):name()), { prev = false, next = false })
             return
         end
 
@@ -67,7 +67,7 @@ return {
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, text('SCRIPT_NPC_366_DAE8D471'),
+        d = me:dialog(npc, text('SCRIPT_NPC_366_ADB15CD1', id2item(221):name()),
             { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return

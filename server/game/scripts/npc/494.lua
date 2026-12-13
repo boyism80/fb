@@ -13,7 +13,7 @@ return {
         end
 
         local sel, btn = me:list(npc, text('SCRIPT_NPC_491_41FDCBF9', item_name),
-            { "네. 하나만 주세요.", "아니요. 필요 없어요." })
+            { text('SCRIPT_NPC_494_47E1686A'), text('SCRIPT_NPC_494_FD183A85') })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

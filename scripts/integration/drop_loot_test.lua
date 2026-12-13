@@ -6,8 +6,8 @@ local script_step = require("integration.lib.script_step")
 local UNTRADEABLE_DROP_ITEM   = "귀신퇴치부적"
 local UNTRADEABLE_DROP_WEAPON = "철또"
 
-local MESSAGE_ITEM_FULL                 = "더 이상 가질 수 없습니다."
-local MESSAGE_ITEM_DEATH_PENALTY_WARMTH = "죽은 자의 온기가 남아있습니다."
+local MESSAGE_ITEM_FULL                 = text("MESSAGE_ITEM_FULL")
+local MESSAGE_ITEM_DEATH_PENALTY_WARMTH = text("MESSAGE_ITEM_DEATH_PENALTY_WARMTH")
 
 local DEFAULT_INTERVAL = 100
 
@@ -196,7 +196,7 @@ test_suite {
             bot2:request(resp.message,
                 protocol.item_active(mokdo_slot),
                 function(packet)
-                    return string.find(packet.text, "w:무기  :", 1, true) == 1
+                    return string.find(packet.text, text("MESSAGE_EQUIPMENT_PART_WEAPON"), 1, true) == 1
                 end)
 
             local pos = bot2:position()
@@ -259,7 +259,7 @@ test_suite {
             victim:request(resp.message,
                 protocol.item_active(weapon_slot),
                 function(packet)
-                    return string.find(packet.text, "w:무기  :", 1, true) == 1
+                    return string.find(packet.text, text("MESSAGE_EQUIPMENT_PART_WEAPON"), 1, true) == 1
                 end)
 
             local pos = victim:position()

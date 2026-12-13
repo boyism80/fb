@@ -56,7 +56,7 @@ fb::model::item* fb::model::___item::name2item(std::string_view name) const
 
     for (auto& [k, v] : *this)
     {
-        if (v.name == name)
+        if (fb::model::named(v.name, name))
         {
             auto published = fb::model::table::item.get();
             if (published.get() == this)
@@ -98,7 +98,7 @@ std::vector<fb::model::item*> fb::model::___item::name2item_prefix(std::string_v
         auto built = std::make_shared<sorted_map>();
         for (auto& [k, v] : *this)
         {
-            (*built)[v.name] = &v;
+            (*built)[fb::model::text(v.name)] = &v;
         }
 
         sorted_items = built;

@@ -1562,7 +1562,7 @@ function M.weapon_damage(me, mp, message, damage)
     me:mp_down(mp)
 
     local weapon = me:weapon()
-    if weapon ~= nil and weapon:model():name() == message then
+    if weapon ~= nil and weapon:model():named(message) then
         me:message(text('SCRIPT_LIB_SPELL_56777066', message))
         me:weapon_damage(damage)
         return true

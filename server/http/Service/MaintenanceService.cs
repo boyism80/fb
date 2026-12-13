@@ -1,3 +1,4 @@
+using Http.Extension;
 using Http.Model;
 using Http.Redis;
 using Newtonsoft.Json;
@@ -19,11 +20,13 @@ namespace Http.Service
 
         private readonly RedisService _redisService;
         private readonly ILogger<MaintenanceService> _logger;
+        private readonly string _locale;
 
-        public MaintenanceService(RedisService redisService, ILogger<MaintenanceService> logger)
+        public MaintenanceService(RedisService redisService, ILogger<MaintenanceService> logger, IConfiguration configuration)
         {
             _redisService = redisService;
             _logger = logger;
+            _locale = configuration["Locale"] ?? "ko";
         }
 
         public async Task<List<MaintenanceInfo>> GetActiveMaintenances(DateTime? checkTime = null)
@@ -251,13 +254,20 @@ namespace Http.Service
 
         public static string NoticeClaimKey(string scheduleId, DateTime start, int minutes) => $"{NoticeKeyPrefix}{scheduleId}:{start.Ticks}:{minutes}";
 
-        public static string StartNotice(MaintenanceSchedule schedule, TimeSpan remain)
+        public string StartNotice(MaintenanceSchedule schedule, TimeSpan remain)
         {
             var remainMinutes = (int)Math.Ceiling(remain.TotalMinutes);
-            var when = remainMinutes >= 60 && remainMinutes % 60 == 0 ? $"{remainMinutes / 60}시간" : $"{remainMinutes}분";
-            return string.IsNullOrWhiteSpace(schedule.Title)
-                ? $"{when} 뒤 점검이 시작됩니다."
-                : $"{when} 뒤 점검이 시작됩니다. ({schedule.Title})";
+            var hours = remainMinutes >= 60 && remainMinutes % 60 == 0;
+            var amount = hours ? remainMinutes / 60 : remainMinutes;
+            var titled = string.IsNullOrWhiteSpace(schedule.Title) == false;
+            var key = (hours, titled) switch
+            {
+                (true, true) => "MESSAGE_MAINTENANCE_NOTICE_HOURS_TITLED",
+                (true, false) => "MESSAGE_MAINTENANCE_NOTICE_HOURS",
+                (false, true) => "MESSAGE_MAINTENANCE_NOTICE_MINUTES_TITLED",
+                (false, false) => "MESSAGE_MAINTENANCE_NOTICE_MINUTES"
+            };
+            return string.Format(key.ToText(_locale).ToCSharpFormat(), amount, schedule.Title);
         }
 
         public HashSet<string> NoticeRoutes(MaintenanceSchedule schedule)
@@ -316,16 +326,19 @@ namespace Http.Service
             var beforeRoutes = NoticeRoutes(before);
             var afterRoutes = after == null ? new HashSet<string>() : NoticeRoutes(after);
             var unchanged = after != null && FindNextStart(after, now, start.Value - now) == start;
-            var title = string.IsNullOrWhiteSpace((after ?? before).Title) ? string.Empty : $" ({(after ?? before).Title})";
+            var title = (after ?? before).Title;
+            var titled = string.IsNullOrWhiteSpace(title) == false;
+            var cancelled = string.Format((titled ? "MESSAGE_MAINTENANCE_NOTICE_CANCELLED_TITLED" : "MESSAGE_MAINTENANCE_NOTICE_CANCELLED").ToText(_locale).ToCSharpFormat(), title);
+            var changed = string.Format((titled ? "MESSAGE_MAINTENANCE_NOTICE_CHANGED_TITLED" : "MESSAGE_MAINTENANCE_NOTICE_CHANGED").ToText(_locale).ToCSharpFormat(), title);
             foreach (var route in beforeRoutes)
             {
                 if (afterRoutes.Contains(route) == false)
                 {
-                    result.Add((route, $"예고한 점검이 취소되었습니다.{title}"));
+                    result.Add((route, cancelled));
                 }
                 else if (unchanged == false)
                 {
-                    result.Add((route, $"예고한 점검 시작 시각이 변경되었습니다.{title}"));
+                    result.Add((route, changed));
                 }
             }
 

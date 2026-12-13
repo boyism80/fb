@@ -3,9 +3,9 @@ local protocol    = require("integration.protocol")
 local bot_diag    = require("integration.lib.bot_diag")
 local script_step = require("integration.lib.script_step")
 
-local MESSAGE_DOOR_CLOSE   = "문을 닫았습니다."
-local MESSAGE_DOOR_OPEN    = "문을 열었습니다."
-local MESSAGE_DOOR_BLOCKED = "문 사이에 누군가 있습니다."
+local MESSAGE_DOOR_CLOSE   = text("MESSAGE_DOOR_CLOSE")
+local MESSAGE_DOOR_OPEN    = text("MESSAGE_DOOR_OPEN")
+local MESSAGE_DOOR_BLOCKED = text("SCRIPT_INTERACTION_F6A95D5E")
 
 local MAP_NAME = "국내성"
 local OPENER_X = 109

@@ -30,7 +30,7 @@ return {
             me:dialog(mob, text('SCRIPT_MOB_1000_653D2B25'), { prev = false, next = false })
             return
         end
-        me:push_achievement(19, text('SCRIPT_MOB_1000_04302EB4'), 7, 1)
+        me:push_achievement(19, text('SCRIPT_MOB_1000_23240E56', id2mob(1000):name()), 7, 1)
     end,
 
     -- on_mob_spell_hit = function(me, you, spell)

@@ -30,7 +30,7 @@ fb::model::mob* fb::model::___mob::name2mob(std::string_view name) const
 
     for (auto& [k, v] : *this)
     {
-        if (v.name == name)
+        if (fb::model::named(v.name, name))
         {
             auto published = fb::model::table::mob.get();
             if (published.get() == this)

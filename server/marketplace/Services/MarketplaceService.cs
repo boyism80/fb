@@ -424,7 +424,8 @@ public class MarketplaceService
                     $"marketplace:clear:{listing.Id}",
                     "MESSAGE_MARKETPLACE_LISTING_CLEARED_TITLE".ToText(_locale),
                     "MESSAGE_MARKETPLACE_LISTING_CLEARED_MESSAGE".ToText(_locale),
-                    "MESSAGE_MARKETPLACE_LISTING_CLEARED_MESSAGE_WITH_FEE".ToText(_locale));
+                    "MESSAGE_MARKETPLACE_LISTING_CLEARED_MESSAGE_WITH_FEE".ToText(_locale),
+                    _locale);
                 await _dbContext.MarketplaceParcel.CreateAsync(parcel, transaction);
             }
 
@@ -592,7 +593,7 @@ public class MarketplaceService
             var itemName = "unknown item name";
             if (Table.Item.TryGetValue(listing.ItemModel, out var itemModel))
             {
-                itemName = itemModel.Name;
+                itemName = itemModel.Name.ToText(_locale);
             }
 
             var saleParcel = new MarketplaceParcel
@@ -750,7 +751,7 @@ public class MarketplaceService
         List<uint> itemModelIds = null;
         if (!string.IsNullOrEmpty(option.ItemName))
         {
-            itemModelIds = Table.Item.NameToItemModelIds(option.ItemName);
+            itemModelIds = Table.Item.NameToItemModelIds(option.ItemName, _locale);
             if (itemModelIds.Count == 0)
             {
                 return new MarketplaceSearchResult();

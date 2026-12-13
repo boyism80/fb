@@ -28,13 +28,13 @@ return {
             return
         end
 
-        button = me:dialog(npc, text('SCRIPT_NPC_407_9300328A'),
+        button = me:dialog(npc, text('SCRIPT_NPC_407_2404A304', id2item(243):name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
-        local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_407_AB835DDD', button_str, prefix), {
+        local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_407_3CC993CE', button_str, prefix, id2item(243):name()), {
             text('SCRIPT_NPC_407_E945989A'),
             text('SCRIPT_NPC_407_7F876440'),
         }, { prev = false })
@@ -55,9 +55,9 @@ return {
             if not me:has_items(button_str, 2) then
                 me:dialog(npc, text('SCRIPT_NPC_407_9CBD2494', button_str), { prev = false, next = false })
             elseif not me:has_items("검정깃발", 1) then
-                me:dialog(npc, text('SCRIPT_NPC_407_717EC92C'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_407_1117AE59', id2item(243):name()), { prev = false, next = false })
             else
-                me:dialog(npc, text('SCRIPT_NPC_407_01D6B9D3', button_str), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_407_EE7AA45E', button_str, id2item(243):name()), { prev = false, next = false })
             end
             return
         end

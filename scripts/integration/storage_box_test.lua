@@ -3,12 +3,12 @@ local protocol = require("integration.protocol")
 
 local F1_OID           = 0xFFFFFFFF
 local DIALOG_CLOSE_OID = 0xFFFFFFFD
-local OPT_STORAGE      = "통합보관함"
-local OPT_GRANT        = "아이템 지급"
-local OPT_TARGET_USER  = "특정 유저"
+local OPT_STORAGE      = text("SCRIPT_SERVER_17DC6AF9")
+local OPT_GRANT        = text("SCRIPT_SERVER_5FB20737")
+local OPT_TARGET_USER  = text("SCRIPT_LIB_GRANT_STORAGE_9EF99B06")
 local OPT_REWARD_ITEM  = "아이템"
-local OPT_REWARD_NONE  = "없음"
-local OPT_YES          = "예"
+local OPT_REWARD_NONE  = text("MESSAGE_EQUIP_NONE")
+local OPT_YES          = text("MESSAGE_YES")
 
 -- NORMAL dialog resumes with request.action (not button).
 -- Must match fb::model::enum_value::DIALOG_RESULT.
@@ -22,12 +22,12 @@ local MQ_WAIT_MS         = 2000
 local SYSTEM_PATH        = "/storage/system"
 local ARCHIVE_WAIT_STEPS = 2
 
-local MSG_GRANT_NEED_REWARD = "보상이 하나 이상 필요합니다."
-local MSG_GRANT_OK          = "지급이 완료되었습니다."
+local MSG_GRANT_NEED_REWARD = text("SCRIPT_LIB_GRANT_STORAGE_BEB52FA4")
+local MSG_GRANT_OK          = text("SCRIPT_LIB_GRANT_STORAGE_D59E46F3")
 local MSG_GRANT_RETRY       = "같은 지급을 다시 보낼까요"
-local MSG_RECEIVE_OK        = "보상이 지급되었습니다."
+local MSG_RECEIVE_OK        = text("SCRIPT_LIB_STORAGE_D38900FA")
 local MSG_RECEIVE_FULL      = "소지품이 가득 차서 보상을 받을 수 없습니다"
-local MSG_STATUS_AVAILABLE  = "수령 가능"
+local MSG_STATUS_AVAILABLE  = text("SCRIPT_LIB_STORAGE_9C0F34DD")
 
 local TITLE   = nil
 local MESSAGE = nil

@@ -18,11 +18,11 @@ return {
 
         ::NPC_569_0002::
         local sel, btn = me:list(npc, text('SCRIPT_NPC_569_841EAB90', MATERIAL, MATERIAL), {
-            text('SCRIPT_NPC_569_7D173B1D'),
-            text('SCRIPT_NPC_569_E6E4767F'),
-            text('SCRIPT_NPC_569_135ADB7D'),
-            text('SCRIPT_NPC_569_B9B6B83E'),
-            text('SCRIPT_NPC_569_69A8069D'),
+            id2item(5049):name(),
+            id2item(5050):name(),
+            id2item(5051):name(),
+            id2item(5052):name(),
+            id2item(5053):name(),
         }, { prev = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -44,8 +44,8 @@ return {
 
         ::NPC_569_0004::
         local confirm, confirm_btn = me:list(npc,
-            "내게 " .. MATERIAL .. "을 " .. need_count .. "개 준다면 " .. reward_name .. "를 만들어주지... 어떻게 하겠는가?",
-            { "만들어주세요.", "아니요...괜찮습니다." }, { prev = true })
+            text('SCRIPT_NPC_569_FE129676', MATERIAL, need_count, reward_name),
+            { text('SCRIPT_NPC_569_2BFB52C7'), text('SCRIPT_NPC_569_C74D529C') }, { prev = true })
         if confirm_btn == DIALOG_RESULT.QUIT then
             return
         end

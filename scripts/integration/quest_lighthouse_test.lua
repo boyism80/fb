@@ -36,7 +36,7 @@ end
 local function accept_jinbaekrang(bot)
     local dlg = click(bot, "진백랑", contains("대륙의 기운이"))
     dlg = dlg and next_dialog(bot, is_list)
-    dlg = dlg and select_option(bot, dlg, "네, 도와드리지요.", contains("서복이란"))
+    dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_174_37096927"), contains("서복이란"))
     dlg = dlg and next_dialog(bot, contains("죽었다는 사실은"))
     dlg = dlg and prev_dialog(bot, contains("서복이란"))
     dlg = dlg and next_dialog(bot, contains("죽었다는 사실은"))
@@ -49,9 +49,9 @@ local function accept_jinbaekrang(bot)
 end
 
 local function hand_in_totem(bot, totem)
-    local dlg = open_pursuit(bot, "준준", "문화재보호공무원", is_list)
-    dlg = dlg and select_option(bot, dlg, "토템을 하나 찾아왔습니다", is_list)
-    dlg = dlg and select_option(bot, dlg, totem, contains("수고했네. 계속 힘내주게."))
+    local dlg = open_pursuit(bot, "준준", text("SCRIPT_NPC_115_901D0C51"), is_list)
+    dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_115_7FAE6495"), is_list)
+    dlg = dlg and select_option(bot, dlg, totem, contains(text("SCRIPT_NPC_115_04EBAA5A")))
     if dlg == nil then
         return false
     end
@@ -60,8 +60,8 @@ local function hand_in_totem(bot, totem)
 end
 
 local function claim_totem_reward(bot, expect)
-    local dlg = open_pursuit(bot, "준준", "문화재보호공무원", is_list)
-    dlg = dlg and select_option(bot, dlg, "보상을 요구한다.", expect)
+    local dlg = open_pursuit(bot, "준준", text("SCRIPT_NPC_115_901D0C51"), is_list)
+    dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_115_DD846FD9"), expect)
     if dlg == nil then
         return false
     end
@@ -102,7 +102,7 @@ test_suite {
             -- 진백랑: refusing does not start the quest.
             local dlg = click(bot, "진백랑", contains("대륙의 기운이"))
             dlg = dlg and next_dialog(bot, is_list)
-            if dlg == nil or choose(bot, dlg, "아니오.. 싫습니다.") == false then
+            if dlg == nil or choose(bot, dlg, text("SCRIPT_NPC_174_ED494B6A")) == false then
                 return fail("진백랑 refusal flow broke")
             end
             if check(bot, "verify_quest", "refused", QUEST_LIGHTHOUSE, "none") == false then
@@ -141,7 +141,7 @@ test_suite {
             -- 진진 refusal keeps the lunch box and the sub-quest unstarted.
             bot:create_item("초보도시락", 1)
             dlg = click(bot, "진진", contains("그 도시락을 나에게"))
-            if dlg == nil or choose(bot, dlg, "주기 싫은데요.") == false then
+            if dlg == nil or choose(bot, dlg, text("SCRIPT_NPC_118_C474687F")) == false then
                 return fail("진진 refusal flow broke")
             end
             if check(bot, "verify_quest", "jinjin_refused", QUEST_JINJIN, "none") == false
@@ -156,7 +156,7 @@ test_suite {
                 bot:create_item("목도", 1)
             end
             dlg = click(bot, "진진", contains("그 도시락을 나에게"))
-            dlg = dlg and select_option(bot, dlg, "네, 그러지요.", contains("소지품이 가득 차서"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_118_87A57286"), contains("소지품이 가득 차서"))
             if dlg == nil then
                 return fail("진진 full inventory flow broke")
             end
@@ -172,7 +172,7 @@ test_suite {
             if dlg == nil then
                 return fail("진진 does not offer the trade again after a full-inventory failure")
             end
-            dlg = select_option(bot, dlg, "네, 그러지요.", contains("고맙소!"))
+            dlg = select_option(bot, dlg, text("SCRIPT_NPC_118_87A57286"), contains("고맙소!"))
             if dlg == nil then
                 return fail("진진 trade flow broke")
             end
@@ -185,14 +185,14 @@ test_suite {
 
             -- 퉁퉁대감: refuse, accept, short hand-in, then 10 호박.
             dlg = click(bot, "퉁퉁대감", is_list)
-            if dlg == nil or choose(bot, dlg, "아니오, 바빠서..") == false then
+            if dlg == nil or choose(bot, dlg, text("SCRIPT_NPC_121_6F6C8895")) == false then
                 return fail("퉁퉁대감 refusal flow broke")
             end
             if check(bot, "verify_quest", "tungtung_refused", QUEST_TUNGTUNG, "none") == false then
                 return fail("퉁퉁대감 refusal started the sub-quest")
             end
             dlg = click(bot, "퉁퉁대감", is_list)
-            dlg = dlg and select_option(bot, dlg, "네, 구해드리지요.", contains("호박 열 개 일세"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_121_8313A286"), contains("호박 열 개 일세"))
             if dlg == nil then
                 return fail("퉁퉁대감 accept flow broke")
             end
@@ -230,7 +230,7 @@ test_suite {
             -- 통통대감: accept, no 망치, then 망치.
             dlg = click(bot, "통통대감", contains("무기 수집가"))
             dlg = dlg and next_dialog(bot, is_list)
-            dlg = dlg and select_option(bot, dlg, "네, 구해드리겠습니다.", contains("이 일기같은건"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_122_CC8593E6"), contains("이 일기같은건"))
             if dlg == nil then
                 return fail("통통대감 accept flow broke")
             end
@@ -255,7 +255,7 @@ test_suite {
             -- 탕탕대감: accept, no 태존도, then 태존도.
             dlg = click(bot, "탕탕대감", contains("태존도에 대해"))
             dlg = dlg and next_dialog(bot, is_list)
-            dlg = dlg and select_option(bot, dlg, "네, 구해다 드리겠습니다.", contains("나름대로 보답은"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_120_693179F3"), contains("나름대로 보답은"))
             if dlg == nil then
                 return fail("탕탕대감 accept flow broke")
             end
@@ -278,9 +278,9 @@ test_suite {
             end
 
             -- 준준: accept the totem request.
-            dlg = open_pursuit(bot, "준준", "문화재보호공무원", contains("내부의 적과"))
+            dlg = open_pursuit(bot, "준준", text("SCRIPT_NPC_115_901D0C51"), contains("내부의 적과"))
             dlg = dlg and next_dialog(bot, is_list)
-            dlg = dlg and select_option(bot, dlg, "네, 구해 보겠습니다.", contains("토템들을 좀 찾아다"))
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_115_94610EAA"), contains("토템들을 좀 찾아다"))
             if dlg == nil then
                 return fail("준준 accept flow broke")
             end
@@ -293,8 +293,8 @@ test_suite {
             if claim_totem_reward(bot, contains("적어도 5번은")) == false then
                 return fail("준준 rewarded before any totem")
             end
-            dlg = open_pursuit(bot, "준준", "문화재보호공무원", is_list)
-            dlg = dlg and select_option(bot, dlg, "토템을 하나 찾아왔습니다", is_list)
+            dlg = open_pursuit(bot, "준준", text("SCRIPT_NPC_115_901D0C51"), is_list)
+            dlg = dlg and select_option(bot, dlg, text("SCRIPT_NPC_115_7FAE6495"), is_list)
             dlg = dlg and select_option(bot, dlg, "번개의토템", contains("없는데?"))
             if dlg == nil then
                 return fail("준준 accepted a missing totem")
@@ -322,7 +322,7 @@ test_suite {
             if hand_in(5) == false then
                 return fail("totem hand-in flow broke")
             end
-            if claim_totem_reward(bot, contains("수고했네. 계속 힘내주게.")) == false then
+            if claim_totem_reward(bot, contains(text("SCRIPT_NPC_115_04EBAA5A"))) == false then
                 return fail("준준 did not reward 5 totems")
             end
             if check(bot, "verify_quest", "junjun_1", QUEST_JUNJUN, "1") == false
@@ -335,14 +335,14 @@ test_suite {
             end
 
             -- 10 totems: 반룡곤. 15 totems: 가시나무봉, completion and chain step 6.
-            if hand_in(5) == false or claim_totem_reward(bot, contains("수고했네. 계속 힘내주게.")) == false then
+            if hand_in(5) == false or claim_totem_reward(bot, contains(text("SCRIPT_NPC_115_04EBAA5A"))) == false then
                 return fail("10 totem flow broke")
             end
             if check(bot, "verify_quest", "junjun_2", QUEST_JUNJUN, "2") == false
                 or check(bot, "verify_items", "junjun_2_items", "반룡곤=1") == false then
                 return fail("10 totems did not give 반룡곤")
             end
-            if hand_in(5) == false or claim_totem_reward(bot, contains("수고했네. 계속 힘내주게.")) == false then
+            if hand_in(5) == false or claim_totem_reward(bot, contains(text("SCRIPT_NPC_115_04EBAA5A"))) == false then
                 return fail("15 totem flow broke")
             end
             if check(bot, "verify_quest", "junjun_done", QUEST_JUNJUN, "3:done") == false
@@ -351,7 +351,7 @@ test_suite {
                     "가시나무봉=1,번개의토템=0,바람의토템=0,대지의토템=0,화염의토템=0") == false then
                 return fail("15 totems did not complete 준준 and set step 6")
             end
-            dlg = open_pursuit(bot, "준준", "문화재보호공무원", contains("일은 정말 힘들군"))
+            dlg = open_pursuit(bot, "준준", text("SCRIPT_NPC_115_901D0C51"), contains("일은 정말 힘들군"))
             if dlg == nil then
                 return fail("준준 still runs the quest after completion")
             end

@@ -4,14 +4,14 @@ local enum = require('lib.enum')
 return {
     on_click = function(me, npc)
         ::NPC_622_0001::
-        local button = me:dialog(npc, text('SCRIPT_NPC_622_345D9721'),
+        local button = me:dialog(npc, text('SCRIPT_NPC_622_A076C8D2', text('MAP_NAME_46000')),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_622_0002::
         button = me:dialog(npc,
-            "하지만 최근들어 정령들이 암흑의 기운으로 폭주하고 난 뒤로... 사람들을 가차없이 공격하기에, 나는 그들이 기거하는 동굴의 앞에서 이렇게 정령들을 관찰하고 있소.",
+            text('SCRIPT_NPC_622_E087D0FB'),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -30,18 +30,18 @@ return {
 
         local STONES = { "일요지석", "월요지석", "화요지석", "수요지석", "목요지석", "금요지석", "토요지석" }
         local RECIPES_7 = {
-            { main = "일요지석", product = "일광방패", desc = "일광방패는 해의 기운이 담긴 극양의 방패로서, 체력을 보강해주는 강력한 방패라고 말 할 수 있소.\n\n또한 일요의 기운이 담겨있으므로 [일요지석] 100개와, 이를 보강해줄 다른 지석 100개가 필요하오." },
-            { main = "월요지석", product = "월광방패", desc = "월광방패는 달의 기운이 담긴 극음의 방패로서, 마력을 보강해주는 강력한 방패라고 말 할 수 있소.\n\n또한 월요의 기운이 담겨있으므로 [월요지석] 100개와, 이를 보강해줄 다른 지석 100개가 필요하오." },
-            { main = "화요지석", product = "화분천검", desc = "화분천검은 불의 기운이 담긴 검으로써, 전사를 위한 무기라고 말 할 수 있소.\n\n또한 화요의 기운이 담겨있으므로 [화요지석] 100개와, 이를 보강해줄 다른 지석 100개가 필요하오." },
-            { main = "수요지석", product = "수류곡도", desc = "수류곡도는 물의 기운이 담긴 도이므로, 도적을 위한 무기라고 말 할 수 있소.\n\n또한 수요의 기운이 담겨있으므로 [수요지석] 100개와, 이를 보강해줄 다른 지석 100개가 필요하오." },
-            { main = "목요지석", product = "목근정곤", desc = "목근정곤은 나무의 기운이 담긴 곤봉으로써, 도사를 위한 무기라고 말 할 수 있소.\n\n또한 목요의 기운이 담겨있으므로 [목요지석] 100개와, 이를 보강해줄 다른 지석 100개가 필요하오." },
-            { main = "금요지석", product = "금기련봉", desc = "금기련봉은 쇠의 기운이 담긴 봉으로써, 주술사를 위한 무기라고 말 할 수 있소.\n\n또한 금요의 기운이 담겨있으므로 [금요지석] 100개와, 이를 보강해줄 다른 지석 100개가 필요하오." },
-            { main = "토요지석", product = "토선투구", desc = "토선투구는 흙의 기운이 담긴 투구으로써, 모든 직업을 위한 투구라고 말 할 수 있소.\n\n또한 토요의 기운이 담겨있으므로 [토요지석] 100개와, 이를 보강해줄 다른 지석 100개가 필요하오." },
+            { main = "일요지석", product = "일광방패", desc = text('SCRIPT_NPC_622_6C0DFB43', id2item(1012):name(), id2item(20170):name()) },
+            { main = "월요지석", product = "월광방패", desc = text('SCRIPT_NPC_622_4F5604B7', id2item(1013):name(), id2item(10146):name()) },
+            { main = "화요지석", product = "화분천검", desc = text('SCRIPT_NPC_622_5EB9EB20', id2item(192):name(), id2item(10168):name()) },
+            { main = "수요지석", product = "수류곡도", desc = text('SCRIPT_NPC_622_FDE624A6', id2item(191):name(), id2item(10132):name()) },
+            { main = "목요지석", product = "목근정곤", desc = text('SCRIPT_NPC_622_ADFBDFA0', id2item(189):name(), id2item(20113):name()) },
+            { main = "금요지석", product = "금기련봉", desc = text('SCRIPT_NPC_622_C0E501BE', id2item(190):name(), id2item(10041):name()) },
+            { main = "토요지석", product = "토선투구", desc = text('SCRIPT_NPC_622_6D636D98', id2item(4082):name(), id2item(10165):name()) },
         }
 
         ::NPC_622_0004::
         local sel, btn = me:list(npc, text('SCRIPT_NPC_622_30F8567A'), {
-            "일광방패", "월광방패", "화분천검", "수류곡도", "목근정곤", "금기련봉", "토선투구", "칠요구륜", "팔세지도", "팔요천의옷",
+            "일광방패", "월광방패", "화분천검", "수류곡도", "목근정곤", "금기련봉", "토선투구", "칠요구륜", "팔세지도", text('SCRIPT_NPC_622_06FD74DE'),
         }, { prev = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -58,7 +58,7 @@ return {
                 return
             end
             local sub_sel, sub_btn = me:list(npc,
-                "[" .. r.product .. "]를 만들기 위해서는 [" .. r.main .. "] 100개와, 다른 지석 100개가 필요하오. 무엇을 주시겠소?", STONES,
+                text('SCRIPT_NPC_622_B96A23F8', r.product, r.main), STONES,
                 { prev = true })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
@@ -72,7 +72,7 @@ return {
                 return
             end
             d = me:dialog(npc,
-                "그렇군... [" .. r.main .. "]과 [" .. other .. "]으로 [" .. r.product .. "]를 만들어 보겠소. 다만 성공 확률은 삼할이 채 되지 않으니 실패하더라도 양해해 주시오...",
+                text('SCRIPT_NPC_622_2BC96466', r.main, other, r.product),
                 { prev = false, next = false })
             if d == DIALOG_RESULT.QUIT then
                 return
@@ -108,14 +108,14 @@ return {
         if sel == 8 then
             ::NPC_622_0020::
             local d = me:dialog(npc,
-                text('SCRIPT_NPC_622_2629A16A'),
+                text('SCRIPT_NPC_622_26597ACE', id2item(5065):name()),
                 { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
             local sub_sel, sub_btn = me:list(npc,
-                text('SCRIPT_NPC_622_03222280'),
-                { "만들겠습니다.", "아니오... 다시 생각해볼게요." }, { prev = true })
+                text('SCRIPT_NPC_622_612CB5EE', id2item(5065):name()),
+                { text('SCRIPT_NPC_622_3BEF0A94'), text('SCRIPT_NPC_622_6EBDCB16') }, { prev = true })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -146,13 +146,13 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_622_87ACFC88'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_67EEB2BD', id2item(5065):name()), { prev = false, next = false })
                 return
             end
             if reward == nil then
-                me:dialog(npc, text('SCRIPT_NPC_622_942DAC17'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_F4483609', id2item(5065):name()), { prev = false, next = false })
             else
-                me:dialog(npc, text('SCRIPT_NPC_622_74B5174D'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_FC501C0C', id2item(5065):name()), { prev = false, next = false })
             end
             return
         end
@@ -160,14 +160,14 @@ return {
         if sel == 9 then
             ::NPC_622_0030::
             local d = me:dialog(npc,
-                text('SCRIPT_NPC_622_7898DD96'),
+                text('SCRIPT_NPC_622_5BFE4BF5', id2item(1006):name(), id2item(10167):name()),
                 { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
             local sub_sel, sub_btn = me:list(npc,
-                text('SCRIPT_NPC_622_2D62FFAE'),
-                { "만들겠습니다.", "아니오... 다시 생각해볼게요." }, { prev = true })
+                text('SCRIPT_NPC_622_C9523EA5', id2item(1006):name(), id2item(10167):name()),
+                { text('SCRIPT_NPC_622_3BEF0A94'), text('SCRIPT_NPC_622_6EBDCB16') }, { prev = true })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -189,7 +189,7 @@ return {
             local code = me:exchange({ ['item'] = cost_pal }, reward)
             if code == enum.exchange_result.LACK_COST then
                 if not me:has_items("팔요지석", 100) then
-                    me:dialog(npc, text('SCRIPT_NPC_622_1FB19B86'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_622_385A6FC2', id2item(10167):name()), { prev = false, next = false })
                 else
                     for _, name in ipairs(STONES) do
                         if not me:has_items(name, 100) then
@@ -202,13 +202,13 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_622_425426AA'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_4616171E', id2item(1006):name()), { prev = false, next = false })
                 return
             end
             if reward == nil then
-                me:dialog(npc, text('SCRIPT_NPC_622_DC185D78'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_20601C9C', id2item(1006):name()), { prev = false, next = false })
             else
-                me:dialog(npc, text('SCRIPT_NPC_622_8EC84B1E'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_FC501C0C', id2item(1006):name()), { prev = false, next = false })
             end
             return
         end
@@ -221,7 +221,8 @@ return {
             end
             ::NPC_622_0041::
             d = me:dialog(npc,
-                text('SCRIPT_NPC_622_DB525380'),
+                text('SCRIPT_NPC_622_4185142A', id2item(1012):name(), id2item(1013):name(), id2item(192):name(), id2item(191):name(), id2item(189):name(), id2item(190):name(),
+                    id2item(4082):name(), id2item(5065):name(), id2item(1006):name()),
                 { prev = true, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
@@ -231,7 +232,7 @@ return {
             end
             ::NPC_622_0042::
             d = me:dialog(npc,
-                text('SCRIPT_NPC_622_948C8549'),
+                text('SCRIPT_NPC_622_C5EAAE20', id2item(2934):name(), id2item(2935):name()),
                 { prev = true, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
@@ -257,7 +258,7 @@ return {
                 goto NPC_622_0043
             end
             local sub_sel, sub_btn = me:list(npc, text('SCRIPT_NPC_622_A0F40447'),
-                { "만들겠습니다.", "아니오... 다시 생각해볼게요." }, { prev = true })
+                { text('SCRIPT_NPC_622_3BEF0A94'), text('SCRIPT_NPC_622_6EBDCB16') }, { prev = true })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
             end

@@ -3,15 +3,15 @@ local enum = require('lib.enum')
 local TICKET_NAME = "교환권"
 
 local REWARDS = {
-    { count = 2, name = "건괘", label = "건괘 (2개)" },
-    { count = 2, name = "곤괘", label = "곤괘 (2개)" },
-    { count = 3, name = "감괘", label = "감괘 (3개)" },
-    { count = 3, name = "진괘", label = "진괘 (3개)" },
-    { count = 4, name = "리괘", label = "리괘 (4개)" },
-    { count = 4, name = "선괘", label = "선괘 (4개)" },
-    { count = 4, name = "태괘", label = "태괘 (4개)" },
-    { count = 16, name = "간괘", label = "간괘 (16개)" },
-    { count = 10, name = "용의비늘", label = "용의비늘 (10개)" },
+    { count = 2, name = "건괘", label = text('SCRIPT_NPC_348_38456C40') },
+    { count = 2, name = "곤괘", label = text('SCRIPT_NPC_348_D06800A2') },
+    { count = 3, name = "감괘", label = text('SCRIPT_NPC_348_800681E5') },
+    { count = 3, name = "진괘", label = text('SCRIPT_NPC_348_D748FE58') },
+    { count = 4, name = "리괘", label = text('SCRIPT_NPC_348_2E4F4BE0') },
+    { count = 4, name = "선괘", label = text('SCRIPT_NPC_348_10F1ECA1') },
+    { count = 4, name = "태괘", label = text('SCRIPT_NPC_348_B304F37A') },
+    { count = 16, name = "간괘", label = text('SCRIPT_NPC_348_04058058') },
+    { count = 10, name = "용의비늘", label = text('SCRIPT_NPC_348_434FFA77', id2item(20043):name()) },
 }
 
 local function do_exchange(me, npc, need_count, reward_name, reward_count)

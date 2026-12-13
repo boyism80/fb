@@ -3,18 +3,18 @@ local enum = require('lib.enum')
 local function yeondeung_list()
     local opts = {}
     -- sel=1: 연등 -> 연등1; sel=2..31: 연등(n) -> 연등(n+1); sel=32: cancel
-    opts[1] = "연등 2개를 연등1로 교환 해 주세요."
+    opts[1] = text('SCRIPT_NPC_364_1D9466AD', id2item(3518):name())
     for i = 1, 30 do
         opts[i + 1] = text('SCRIPT_NPC_364_806AAF28', i, i + 1)
     end
-    opts[32] = "아뇨 됐습니다..."
+    opts[32] = text('SCRIPT_NPC_364_5ED5258E')
     return opts
 end
 
 return {
     on_click = function(me, npc)
         ::NPC_364_0001::
-        local btn = me:dialog(npc, text('SCRIPT_NPC_364_8D97F2CA'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_364_19C2B5CE', text('MAP_NAME_10948')), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

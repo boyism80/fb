@@ -17,7 +17,7 @@ return {
         end
 
         ::NPC_462_0001::
-        button = me:dialog(npc, text('SCRIPT_NPC_462_188276A8'), { prev = true, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_462_D4091CDE', text('MAP_NAME_862')), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -26,11 +26,11 @@ return {
         end
 
         local sel, list_btn = me:list(npc, text('SCRIPT_NPC_462_46D14ABB'), {
-            text('SCRIPT_NPC_462_DEA09024'),
-            text('SCRIPT_NPC_462_74099055'),
-            text('SCRIPT_NPC_462_375D35E3'),
-            text('SCRIPT_NPC_462_39D0D640'),
-            text('SCRIPT_NPC_462_5D855935'),
+            text('MAP_NAME_1495'),
+            text('MAP_NAME_1496'),
+            text('MAP_NAME_1497'),
+            text('MAP_NAME_1498'),
+            text('MAP_NAME_1499'),
         }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 5 then
             return

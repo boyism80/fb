@@ -32,7 +32,7 @@ return {
 
         if q:step() == 0 then
             if next_time > 0 and nt < next_time then
-                me:dialog(npc, (next_time - nt) .. '초 후에 다시 오세요.', { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_209_EC286809', (next_time - nt)), { prev = false, next = false })
                 return
             end
             ::NPC_209_0001::
@@ -43,7 +43,7 @@ return {
             end
             ::NPC_209_0010::
             btn = me:dialog(npc,
-                '북방대초원에는 백현목,자현목,노송의가지,천년묵은가지와 같이 신성한 기운이 깃든 나무 가지들을 구할 수 있는데, 매일 매일 제를 지내야 하다 보니 많은 양의 나무 가지가 필요합니다.',
+                text('SCRIPT_NPC_209_DC784825', id2item(20027):name(), id2item(20023):name(), id2item(20025):name(), id2item(20026):name()),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_209_0001
@@ -79,7 +79,7 @@ return {
             end
             local item = HOLYTREE_ITEMS[list2]
             local confirm = me:list(npc, text('SCRIPT_NPC_209_7D3EAF7A', item.name),
-                { '네. 드릴께요.', '아니요. 제가 쓸데가 있어서요.' }, { prev = false })
+                { text('SCRIPT_NPC_209_1512BAC5'), text('SCRIPT_NPC_209_E5F2974E') }, { prev = false })
             if confirm == nil then
                 return
             end

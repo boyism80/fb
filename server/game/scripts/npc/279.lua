@@ -5,7 +5,7 @@ return {
     on_click = function(me, npc)
         local q = me:quest(quest.QUEST_BEGINNER_PATH)
         if q and (q:step() == 7 or q:completed()) then
-            me:dialog(npc, text('SCRIPT_NPC_279_FAB9EBD9'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_279_5722390A', id2item(4000):name()), { prev = false, next = false })
             return
         end
 
@@ -34,7 +34,7 @@ return {
         end
 
         ::NPC_279_0004::
-        button = me:dialog(npc, text('SCRIPT_NPC_279_A9FF8AE1'), { prev = true, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_279_EB6FA696', id2item(4000):name()), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -43,7 +43,7 @@ return {
         end
 
         ::NPC_279_0005::
-        button = me:dialog(npc, text('SCRIPT_NPC_279_FD50BF1D'), { prev = true, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_279_24B7CF1F', id2item(4000):name()), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -61,7 +61,7 @@ return {
         end
 
         if me:mkitem("노란비서", 20) == nil then
-            me:dialog(npc, text('SCRIPT_NPC_279_FEDD1155'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_279_51EBE817', id2item(4000):name()), { prev = false, next = false })
             return
         end
 
@@ -75,6 +75,6 @@ return {
         q:step(7)
         me:add_exp(300)
 
-        me:dialog(npc, text('SCRIPT_NPC_279_93B28321'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_279_75A0F9B5', id2item(4000):name()), { prev = false, next = false })
     end
 }

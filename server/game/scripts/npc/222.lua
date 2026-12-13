@@ -2,7 +2,7 @@
 
 local function marriage_npc(me, npc)
     local m = me:marriage()
-    local selected, button = me:pursuit(npc, '안녕하세요. 어떻게 오셨나요?', { '결혼을 하려고 왔습니다', '이혼을 하려고 왔습니다' })
+    local selected, button = me:pursuit(npc, text('SCRIPT_NPC_222_4F604C01'), { text('SCRIPT_NPC_222_3A43D4C0'), text('SCRIPT_NPC_222_A5E191C4') })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -70,7 +70,7 @@ local function marriage_npc(me, npc)
         end
 
         me:dialog(npc, text('SCRIPT_NPC_222_82BE116B', found:name()), { immediate = true })
-        local yes_or_no = found:menu(npc, text('SCRIPT_NPC_222_CCA62295', me:name()), { '예', '아뇨' })
+        local yes_or_no = found:menu(npc, text('SCRIPT_NPC_222_CCA62295', me:name()), { text('SCRIPT_NPC_222_A842629A'), text('SCRIPT_NPC_222_8152FF36') })
         if yes_or_no == 1 then
             local err = me:marry(found)
             if err ~= nil then
@@ -107,7 +107,7 @@ local function marriage_npc(me, npc)
         end
 
         me:dialog(npc, text('SCRIPT_NPC_222_82BE116B', spouse:name()), { immediate = true })
-        local yes_or_no = spouse:menu(npc, text('SCRIPT_NPC_222_F40DEF32', me:name()), { '예', '아뇨' })
+        local yes_or_no = spouse:menu(npc, text('SCRIPT_NPC_222_F40DEF32', me:name()), { text('SCRIPT_NPC_222_A842629A'), text('SCRIPT_NPC_222_8152FF36') })
         if yes_or_no == 1 then
             local err = me:divorce()
             if err ~= nil then

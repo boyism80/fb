@@ -3,17 +3,18 @@ local enum = require('lib.enum')
 
 return {
     on_click = function(me, npc)
-        local sel, btn = me:pursuit(npc, "안녕하세요. 어떻게 오셨나요?", { '홍성초를 가져왔어요.', '산타양말' })
+        local sel, btn = me:pursuit(npc, text('SCRIPT_NPC_458_4F604C01'), { text('SCRIPT_NPC_458_A0FF05A4', id2item(20232):name()), '산타양말' })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
 
         if sel == 1 then
-            local d = me:dialog(npc, text('SCRIPT_NPC_458_FC8FB433'), { prev = false, next = true })
+            local d = me:dialog(npc, text('SCRIPT_NPC_458_41E189F7', id2item(20232):name()), { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
-            local sub, sub_btn = me:list(npc, text('SCRIPT_NPC_458_5620C094'), { text('SCRIPT_NPC_458_ED3AB8AA'), text('SCRIPT_NPC_458_FA8AE33A') }, { prev = false })
+            local sub, sub_btn = me:list(npc, text('SCRIPT_NPC_458_5620C094'), { text('SCRIPT_NPC_458_A0FF05A4', id2item(20232):name()), text('SCRIPT_NPC_458_FA8AE33A') },
+                { prev = false })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -22,11 +23,11 @@ return {
                     { ['item'] = { ["빨간양말"] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_458_8D6D941A'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_458_C454A2E9', id2item(20232):name()), { prev = false, next = false })
                     return
                 end
                 if code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, text('SCRIPT_NPC_458_CFE89F9F'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_458_B75D700B', id2item(14235):name()), { prev = false, next = false })
                     return
                 end
                 me:dialog(npc, text('SCRIPT_NPC_458_96810FF2'), { prev = false, next = false })
@@ -37,14 +38,14 @@ return {
         end
 
         if sel == 2 then
-            local d = me:dialog(npc, text('SCRIPT_NPC_458_AE7223B1'),
+            local d = me:dialog(npc, text('SCRIPT_NPC_458_E5BB071E', id2item(14235):name(), id2item(14235):name()),
                 { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
             local sub, sub_btn = me:list(npc, text('SCRIPT_NPC_458_5620C094'), {
-                text('SCRIPT_NPC_458_7B5C44E0'),
-                text('SCRIPT_NPC_458_4E923700'),
+                text('SCRIPT_NPC_458_FBFB73DE', id2item(14235):name()),
+                text('SCRIPT_NPC_458_02BDF92E', id2item(14235):name()),
             }, { prev = false })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return

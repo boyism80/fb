@@ -3,11 +3,11 @@
 return {
     on_click = function(me, npc)
         ::NPC_499_MENU::
-        local sel, list_btn = me:pursuit(npc, "안녕하세요. 어떻게 오셨나요?", {
-            '설명듣기',
-            '남북무한대전 참가',
-            '남북무한대전 현황',
-            '상품수령',
+        local sel, list_btn = me:pursuit(npc, text('SCRIPT_NPC_499_4F604C01'), {
+            text('SCRIPT_NPC_499_F2C4E7C6'),
+            text('SCRIPT_NPC_499_256B24DE'),
+            text('SCRIPT_NPC_499_558AB3DC'),
+            text('SCRIPT_NPC_499_209C3EC3'),
         })
         if list_btn == DIALOG_RESULT.QUIT then
             return
@@ -43,7 +43,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, "[" .. me:name() .. "]님에게 행운이 있으시기를 바랍니다.", { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_499_1C1D23FA', me:name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

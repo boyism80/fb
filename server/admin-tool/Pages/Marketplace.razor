@@ -244,7 +244,7 @@
     private static string GetItemName(uint itemModel)
     {
         var item = Table.Item?.GetValueOrDefault(itemModel);
-        return item != null ? $"{item.Name} ({itemModel})" : itemModel.ToString();
+        return item != null ? $"{item.Name.ToText("ko")} ({itemModel})" : itemModel.ToString();
     }
 
     private static string FormatStatus(byte status) => status switch

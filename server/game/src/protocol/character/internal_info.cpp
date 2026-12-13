@@ -101,7 +101,7 @@ void internal_info<V>::serialize_header(fb::stream_writer<big_endian>& writer) c
     }
 
     writer.template write<uint32_t>(fb::game::encode_client_amount(remained));
-    writer.template write<std::string>(table::promotion[this->ch.cls()][this->ch.promotion()].name);
+    writer.template write<std::string>(table::promotion[this->ch.cls()][this->ch.promotion()].name.has_value() ? fb::model::text(*table::promotion[this->ch.cls()][this->ch.promotion()].name) : std::string{});
 }
 
 template <CLIENT_VERSION V>

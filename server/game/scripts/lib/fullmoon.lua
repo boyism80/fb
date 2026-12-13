@@ -28,7 +28,7 @@ end
 
 local function find_moon(map)
     for _, npc in pairs(map:objects(OBJECT_TYPE.NPC)) do
-        if npc:name() == NPC_NAME then
+        if npc:model():named(NPC_NAME) then
             return npc
         end
     end

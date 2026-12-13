@@ -115,7 +115,7 @@ const fb::model::item* builtin::game_bot::find_item_by_name(std::string_view nam
     auto item_table = fb::model::table::item;
     for (auto& [_, item] : item_table)
     {
-        if (item.name == name_str)
+        if (fb::model::named(item.name, name_str))
             return &item;
     }
     return nullptr;

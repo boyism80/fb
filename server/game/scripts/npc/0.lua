@@ -7,7 +7,7 @@ local function main(me, npc)
 end
 
 local function sample_group(me, npc)
-    local selected = me:menu(npc, '선택', { '그룹 초대/추방', '그룹 메시지' })
+    local selected = me:menu(npc, text('SCRIPT_NPC_0_08109E41'), { text('SCRIPT_NPC_0_259693A6'), text('SCRIPT_NPC_0_15013D54') })
     if selected == nil then
         return
     end
@@ -73,7 +73,8 @@ local function sample_clan(me, npc)
         local clan_name = clan:name()
         ::NPC_0_0001::
         local selected, list_btn = me:list(npc, text('SCRIPT_NPC_0_08A77E48', clan_name),
-            { '문파 칭호 바꾸기', '문파 해체', '문파 가입', '문파 탈퇴', '문파 추방', '문파 직책 변경', '문파 메시지' }, { prev = false })
+            { text('SCRIPT_NPC_0_393855D9'), text('SCRIPT_NPC_0_016C9C2E'), text('SCRIPT_NPC_0_5F2B1412'), text('SCRIPT_NPC_0_76EBF3C6'), text('SCRIPT_NPC_0_F577D980'), text(
+            'SCRIPT_NPC_0_C13DE0A5'), text('SCRIPT_NPC_0_5BBE15B7') }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -248,7 +249,7 @@ local function sample_map(me, npc)
 end
 
 local function sample_cc(me, npc)
-    local selected = me:menu(npc, '선택', { '방향역전', '암흑', '채팅금지', '듣기금지' })
+    local selected = me:menu(npc, text('SCRIPT_NPC_0_08109E41'), { text('SCRIPT_NPC_0_7D32B0C4'), '암흑', text('SCRIPT_NPC_0_0C11CA5E'), text('SCRIPT_NPC_0_58B257CB') })
     if selected == nil then
         return
     end
@@ -286,7 +287,7 @@ local function sample_quest(me, npc)
             return
         end
         q:param('다람쥐')
-        me:dialog(npc, text('SCRIPT_NPC_0_D90B7D60'))
+        me:dialog(npc, text('SCRIPT_NPC_0_5FE70BB2', id2mob(1):name()))
         return
     end
 
@@ -304,7 +305,7 @@ local function sample_quest(me, npc)
             q:param('토끼')
             me:dialog(npc, text('SCRIPT_NPC_0_71A35A69'))
         else
-            me:dialog(npc, text('SCRIPT_NPC_0_356141EA', progress, goal))
+            me:dialog(npc, text('SCRIPT_NPC_0_FC2125F2', progress, goal, id2mob(1):name()))
         end
     elseif step == 1 then
         local progress = q:progress()
@@ -312,7 +313,7 @@ local function sample_quest(me, npc)
         if progress >= goal then
             q:inc_step(1)
             q:param('삽사리')
-            me:dialog(npc, text('SCRIPT_NPC_0_00EE1820'))
+            me:dialog(npc, text('SCRIPT_NPC_0_EAE29F2D', id2mob(4):name()))
         else
             me:dialog(npc, text('SCRIPT_NPC_0_3633DBEB', progress, goal))
         end
@@ -328,13 +329,13 @@ local function sample_quest(me, npc)
             q:complete()
             me:dialog(npc, text('SCRIPT_NPC_0_2C2BD832'))
         else
-            me:dialog(npc, text('SCRIPT_NPC_0_4FA57D02', progress, goal))
+            me:dialog(npc, text('SCRIPT_NPC_0_FC2125F2', progress, goal, id2mob(4):name()))
         end
     end
 end
 
 local function sample_menu(me, npc)
-    local selected = me:menu(npc, '안녕하세요. 무엇을 도와드릴까요?', { 'group', 'clan', 'whisper', 'send_mail', 'map', 'cc', 'q' })
+    local selected = me:menu(npc, text('SCRIPT_NPC_0_B4DE106F'), { 'group', 'clan', 'whisper', 'send_mail', 'map', 'cc', 'q' })
     if selected == nil then
         return
     end

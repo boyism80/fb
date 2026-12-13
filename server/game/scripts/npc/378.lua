@@ -22,23 +22,23 @@ return {
                     return
                 end
                 me:dialog(npc,
-                    "아휴, 참... 신용만점, 정직만점을 자랑하는 내 인생이 큰오점을 남기게 생겼네...아이구...\n\n(어쩐지 못미덥고 거짓말쟁이같은 상인의 푸념은 끝이 없다.)",
+                    text('SCRIPT_NPC_378_2C043ED5'),
                     { prev = false, next = false })
                 return
             end
             local btn = me:dialog(npc,
-                "음? 요술놀이 구슬 특가 판매전? 아, 물론 하려고 했지. 그래, 하려고 했어\n그런데 건물이 다 세워지고 짐을 옮겨놓자마자 괴물들이 들이닥쳤지 뭔가? 북새통에 다 흩어지고 그나마 건진건 목숨밖에 없어.",
+                text('SCRIPT_NPC_378_68B46C4B'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             btn = me:dialog(npc,
-                "그래, 마침 좋은 기회군. 자네, 안에 들어가서 괴물들 좀 해치워주지 않겠나?\n대신 괴물들이 갖고 있는 요술놀이 구슬 부속품들을 가져오면, 내가 저렴하게 조립해주지",
+                text('SCRIPT_NPC_378_BD1901BF'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_378_C06F993C'),
+            btn = me:dialog(npc, text('SCRIPT_NPC_378_710D6C7A', id2item(20166):name(), id2item(20182):name(), id2item(20154):name(), id2item(20101):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -111,12 +111,12 @@ return {
                         { ['item'] = { ["요술놀이구슬"] = 1 } }
                     )
                     if code == enum.exchange_result.LACK_COST then
-                        me:dialog(npc, text('SCRIPT_NPC_378_F864B52B'),
+                        me:dialog(npc, text('SCRIPT_NPC_378_D30023CD', id2item(20166):name(), id2item(20154):name(), id2item(20182):name()),
                             { prev = false, next = false })
                         return
                     end
                     if code == enum.exchange_result.LACK_CAPACITY then
-                        me:dialog(npc, text('SCRIPT_NPC_378_45CA981C'), { prev = false, next = false })
+                        me:dialog(npc, text('SCRIPT_NPC_378_643D6CE1', id2item(20165):name()), { prev = false, next = false })
                         return
                     end
                     if q then
@@ -161,7 +161,7 @@ return {
                     { ['money'] = SELL_PRICE }
                 )
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_378_BFC07328'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_378_B528587B', id2item(20165):name()), { prev = false, next = false })
                     return
                 end
                 if code == enum.exchange_result.LACK_CAPACITY then
@@ -185,12 +185,12 @@ return {
                 { ['item'] = { ["요술놀이구슬"] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_378_F864B52B'),
+                me:dialog(npc, text('SCRIPT_NPC_378_D30023CD', id2item(20166):name(), id2item(20154):name(), id2item(20182):name()),
                     { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_378_45CA981C'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_378_643D6CE1', id2item(20165):name()), { prev = false, next = false })
                 return
             end
             me:dialog(npc,

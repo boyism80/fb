@@ -36,7 +36,7 @@ return {
 
         if step == 1 then
             local sel, list_btn = me:list(npc, text('SCRIPT_NPC_549_8DED0728'),
-                { "올라오는 길에 살펴보니,", "다른 비슷한 늑대인간이 있던데요." }, { prev = false })
+                { text('SCRIPT_NPC_549_E085A967'), text('SCRIPT_NPC_549_10668F8D') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -48,7 +48,7 @@ return {
 
         if step == 2 then
             local sel, list_btn = me:list(npc, text('SCRIPT_NPC_549_F4FA8ECE'),
-                { "당신은 어떻게 저와 얘기를 나눌 수 있죠?" }, { prev = false })
+                { text('SCRIPT_NPC_549_D4155556') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -60,7 +60,7 @@ return {
 
         if step == 3 then
             local sel, list_btn = me:list(npc, text('SCRIPT_NPC_549_6052BD26'),
-                { "그런 일이..." }, { prev = false })
+                { text('SCRIPT_NPC_549_CF0168C0') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -72,7 +72,7 @@ return {
 
         if step == 4 then
             local sel, list_btn = me:list(npc, text('SCRIPT_NPC_549_95C9902D'),
-                { "저런, 안타까운 일이로군요." }, { prev = false })
+                { text('SCRIPT_NPC_549_FC8030EE') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -84,7 +84,7 @@ return {
 
         if step == 5 then
             local sel, list_btn = me:list(npc, text('SCRIPT_NPC_549_4B9DF026'),
-                { "음의기운... 양의기운...", "어려운 말이로군요." }, { prev = false })
+                { text('SCRIPT_NPC_549_E4B1C717'), text('SCRIPT_NPC_549_99110A01') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -96,7 +96,7 @@ return {
 
         if step == 6 then
             local sel, list_btn = me:list(npc, text('SCRIPT_NPC_549_2B1C8ADA'),
-                { "그런 불행한 일이..." }, { prev = false })
+                { text('SCRIPT_NPC_549_FE3D780F') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -108,7 +108,7 @@ return {
 
         if step == 7 then
             local sel, list_btn = me:list(npc,
-                "그런데... 최근들어 저주받은 자, 망령된 자들이 저주의 기운을 더욱 강화 시키고 있다네. 조금이나마 저주가 덜어진다면 바랄게 없겠지.", { "제가 도와드릴 일이라도?" },
+                text('SCRIPT_NPC_549_D8A1D77E'), { text('SCRIPT_NPC_549_0A78A91C') },
                 { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
@@ -120,8 +120,8 @@ return {
         end
 
         if step == 8 then
-            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_549_A2177AF6'),
-                { "신궁에서 보았던 자 들이로군요..." }, { prev = false })
+            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_549_5C57E9B3', id2mob(1141):name(), id2mob(1129):name()),
+                { text('SCRIPT_NPC_549_F4E8639E') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -134,7 +134,7 @@ return {
         if step == 9 then
             local sel, list_btn = me:list(npc,
                 text('SCRIPT_NPC_549_B3353E23'),
-                { "알겠습니다. 무엇을 가져오면 될까요?" }, { prev = false })
+                { text('SCRIPT_NPC_549_41436CDC') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -146,7 +146,7 @@ return {
 
         if step == 10 then
             local btn = me:dialog(npc,
-                text('SCRIPT_NPC_549_5E31AF37'),
+                text('SCRIPT_NPC_549_F56EEC80', id2mob(1141):name(), id2item(20054):name(), id2mob(1129):name(), id2item(20055):name(), id2item(20053):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return

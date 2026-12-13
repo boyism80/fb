@@ -4,17 +4,17 @@ local enum = require('lib.enum')
 
 local function sell_black_flag(me, npc_obj)
     ::NPC_218_0001::
-    if me:dialog(npc_obj, text('SCRIPT_NPC_218_F8D901E6'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+    if me:dialog(npc_obj, text('SCRIPT_NPC_218_400DB4BD', id2item(243):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
         return
     end
-    local button = me:dialog(npc_obj, text('SCRIPT_NPC_218_A5F3932D'), { prev = true, next = true })
+    local button = me:dialog(npc_obj, text('SCRIPT_NPC_218_97F8DA86', id2item(243):name()), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
     if button == DIALOG_RESULT.PREV then
         goto NPC_218_0001
     end
-    local selected, list_button = me:list(npc_obj, text('SCRIPT_NPC_218_2CAA50A6'), { text('SCRIPT_NPC_218_3D5FC912'), text('SCRIPT_NPC_218_EB1E9113') })
+    local selected, list_button = me:list(npc_obj, text('SCRIPT_NPC_218_B095578B', id2item(243):name()), { text('SCRIPT_NPC_218_3D5FC912'), text('SCRIPT_NPC_218_EB1E9113') })
     if list_button == DIALOG_RESULT.QUIT then
         return
     end
@@ -30,13 +30,13 @@ local function sell_black_flag(me, npc_obj)
         me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_82119633'), { prev = false, next = true })
         return
     end
-    me:dialog(npc_obj, text('SCRIPT_NPC_218_0253148B'), { prev = false, next = false })
+    me:dialog(npc_obj, text('SCRIPT_NPC_218_48CD3D8F', id2item(243):name()), { prev = false, next = false })
 end
 
 return {
     on_click = function(me, npc_obj)
         npc.shop(me, npc_obj, {
-            greeting = '안녕하세요. 어떻게 오셨나요?',
+            greeting = text('SCRIPT_NPC_218_4F604C01'),
             menu = {
                 { npc.label_buy(), function(me, ch)
                     return npc.show_sell_menu(me, ch)

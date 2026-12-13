@@ -9,7 +9,7 @@ return {
         end
 
         ::NPC_49_0002::
-        button = me:dialog(npc, text('SCRIPT_NPC_49_1C58D3BD'),
+        button = me:dialog(npc, text('SCRIPT_NPC_49_6E67ACE6', id2item(10056):name()),
             { prev = true, next = false })
         if button == DIALOG_RESULT.QUIT then
             return

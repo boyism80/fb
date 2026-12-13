@@ -4,6 +4,7 @@
 #include <fb/game/server.h>
 #include <fb/logger.h>
 #include <fb/model/script_download.h>
+#include <macro.h>
 
 #include <exception>
 #include <filesystem>
@@ -81,7 +82,7 @@ async::task<void> reload_scripts::handle(const internal_resp::ReloadScripts& mes
 
         this->server.characters.foreach_enqueue(
             [](auto& ch) -> async::task<void> {
-                ch->message("스크립트 패치가 완료되었습니다.", MESSAGE_TYPE::NOTIFY);
+                ch->message(_TEXT(MESSAGE_ASSET_SCRIPTS_PATCHED), MESSAGE_TYPE::NOTIFY);
                 co_return;
             },
             [](const auto& ch) {

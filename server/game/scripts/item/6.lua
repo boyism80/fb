@@ -22,7 +22,7 @@ return {
 
         ::ON_ACTIVATED_6_0000::
         btn = me:dialog(model,
-            '<임무>\n 잠깐 퀴즈~!!\n\n<내용>\n 레벨을 올리시느라 힘드셨죠? 그럼 잠시\n쉬어가는 의미에서.. 퀴즈를 풀어보는 것이\n어떨까요?\n\n<보상>\n 초심자의반지, 경험치 400 (레벨5미만)',
+            text('SCRIPT_ITEM_6_EE730A75', id2item(13):name()),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -42,30 +42,30 @@ return {
             return
         end
         if sel1 ~= 3 then
-            quiz_wrong_and_exit(me, model, '틀렸습니다!! \'i\'는\n소지품창의 단축키, \'o\'는\n문을 열 때의 단축키 입니다.')
+            quiz_wrong_and_exit(me, model, text('SCRIPT_ITEM_6_B7DCC532'))
             return
         end
         me:dialog(model, text('SCRIPT_ITEM_6_1BF5A774'),
             { prev = false, next = true })
 
         local sel2, list_btn2 = me:list(model, text('SCRIPT_ITEM_6_5AB45C30'),
-            { '1) 주몽', '2) 주몽지엠', '3) 주몽GM' }, { prev = false })
+            { text('SCRIPT_ITEM_6_BAB7EC53'), text('SCRIPT_ITEM_6_4632F3F3'), text('SCRIPT_ITEM_6_E811496A') }, { prev = false })
         if list_btn2 == DIALOG_RESULT.QUIT then
             return
         end
         if sel2 ~= 3 then
-            quiz_wrong_and_exit(me, model, '틀렸습니다!! 바람의나라\n운영자는 아이디 뒤에 영문자\n\'GM\'이 붙습니다.')
+            quiz_wrong_and_exit(me, model, text('SCRIPT_ITEM_6_E819B2A1'))
             return
         end
         me:dialog(model, text('SCRIPT_ITEM_6_F4B4B813'), { prev = false, next = true })
 
         local sel3, list_btn3 = me:list(model, text('SCRIPT_ITEM_6_706E833F'),
-            { '1) 친절하게 알려준다', '2) 반만 알려준다', '3) 알려주지 않는다' }, { prev = false })
+            { text('SCRIPT_ITEM_6_0672AAE7'), text('SCRIPT_ITEM_6_D7C5F82C'), text('SCRIPT_ITEM_6_89FF3977') }, { prev = false })
         if list_btn3 == DIALOG_RESULT.QUIT then
             return
         end
         if sel3 ~= 3 then
-            quiz_wrong_and_exit(me, model, '틀렸습니다!! 바람의나라\n운영자는 절대로 비밀번호를\n묻지 않습니다. 따라서\n절대로 알려주면 안됩니다.')
+            quiz_wrong_and_exit(me, model, text('SCRIPT_ITEM_6_44A473FC'))
             return
         end
         me:dialog(model, text('SCRIPT_ITEM_6_923CF315'), { prev = false, next = true })
@@ -76,12 +76,12 @@ return {
             return
         end
         if sel4 ~= 1 then
-            quiz_wrong_and_exit(me, model, '틀렸습니다!! F2는\n순위리스트, F10은 설정의\n단축키입니다.')
+            quiz_wrong_and_exit(me, model, text('SCRIPT_ITEM_6_E08CDA36'))
             return
         end
 
         me:dialog(model, text('SCRIPT_ITEM_6_BCE1EE68'), { prev = false, next = true })
-        me:dialog(model, text('SCRIPT_ITEM_6_DB2D6BCA'), { prev = false, next = true })
+        me:dialog(model, text('SCRIPT_ITEM_6_F9337504', id2item(13):name()), { prev = false, next = true })
 
         local give_exp = (me:level() < 5)
         local code = me:exchange({ ['item'] = { ['낙랑의두루마리6'] = 1 } },
@@ -95,9 +95,9 @@ return {
             return
         end
         if give_exp then
-            me:dialog(model, text('SCRIPT_ITEM_6_850ADC30'), { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_6_68D627EE', id2item(13):name(), id2item(7):name()), { prev = false, next = true })
         else
-            me:dialog(model, text('SCRIPT_ITEM_6_1F9A53B8'), { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_6_8A33C2DD', id2item(13):name(), id2item(7):name()), { prev = false, next = true })
         end
     end,
 

@@ -165,7 +165,7 @@ public:
     void                                         hidden(bool enabled);
     appearance_ptr                               appearance() const override;
     bool                                         portrait() const override;
-    const std::string&                           name() const override;
+    std::string                                  name() const override;
     void                                         custom_name(std::string_view value);
     const std::optional<character_appearance<>>& mimicry() const;
     void                                         mimicry(std::optional<character_appearance<>> value);

@@ -118,7 +118,7 @@ return {
         end
 
         if main_step == 3 then
-            local b = me:dialog(npc, text('SCRIPT_NPC_474_230DD029'),
+            local b = me:dialog(npc, text('SCRIPT_NPC_474_4F820EE7', id2npc(465):name(), id2item(12092):name()),
                 { prev = false, next = true })
             if b == DIALOG_RESULT.QUIT then
                 return
@@ -128,7 +128,7 @@ return {
         end
 
         if main_step == 4 then
-            me:dialog(npc, text('SCRIPT_NPC_474_DB170C44'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_474_051110AF', id2item(12092):name()), { prev = false, next = false })
             return
         end
 
@@ -211,7 +211,7 @@ return {
             if b == DIALOG_RESULT.QUIT then
                 return
             end
-            b = me:dialog(npc, text('SCRIPT_NPC_474_EB1FFAC9'), { prev = false, next = true })
+            b = me:dialog(npc, text('SCRIPT_NPC_474_FF0FC10C', id2npc(463):name()), { prev = false, next = true })
             if b == DIALOG_RESULT.QUIT then
                 return
             end
@@ -224,7 +224,7 @@ return {
         end
 
         if main_step == 12 then
-            me:dialog(npc, text('SCRIPT_NPC_474_859FEA20'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_474_92284F74', id2npc(463):name()), { prev = false, next = false })
             return
         end
 
@@ -234,7 +234,7 @@ return {
                 return
             end
             ::NPC_474_0060::
-            local b = me:dialog(npc, text('SCRIPT_NPC_474_00A539B9'), { prev = false, next = true })
+            local b = me:dialog(npc, text('SCRIPT_NPC_474_D4BEEBF2', id2npc(474):name()), { prev = false, next = true })
             if b == DIALOG_RESULT.QUIT then
                 return
             end
@@ -278,7 +278,7 @@ return {
             if b == DIALOG_RESULT.QUIT then
                 return
             end
-            b = me:dialog(npc, text('SCRIPT_NPC_474_23664334'), { prev = false, next = true })
+            b = me:dialog(npc, text('SCRIPT_NPC_474_5B6125DC', id2item(1019):name()), { prev = false, next = true })
             if b == DIALOG_RESULT.QUIT then
                 return
             end
@@ -287,7 +287,7 @@ return {
         end
 
         if main_step == 18 then
-            me:dialog(npc, text('SCRIPT_NPC_474_1AE648EC'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_474_330EDC14', id2item(1019):name(), id2npc(470):name()), { prev = false, next = false })
             return
         end
 
@@ -350,13 +350,13 @@ return {
 
         if main_step == 24 then
             ::NPC_474_0120::
-            local b = me:dialog(npc, text('SCRIPT_NPC_474_1745E2F2'),
+            local b = me:dialog(npc, text('SCRIPT_NPC_474_91042308', id2item(14005):name()),
                 { prev = false, next = true })
             if b == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_474_0121::
-            b = me:dialog(npc, text('SCRIPT_NPC_474_6D635AAD'),
+            b = me:dialog(npc, text('SCRIPT_NPC_474_DE5379E4', id2item(14005):name()),
                 { prev = true, next = true })
             if b == DIALOG_RESULT.QUIT then
                 return
@@ -374,7 +374,7 @@ return {
 
         if main_step == 25 then
             if not me:has_items("마른갈대", 1) then
-                me:dialog(npc, text('SCRIPT_NPC_463_1A6F33DF'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_463_85631015', id2item(14005):name()), { prev = false, next = false })
                 return
             end
             local b = me:dialog(npc, text('SCRIPT_NPC_463_ABAC38D9'), { prev = false, next = true })
@@ -395,7 +395,7 @@ return {
             if b == DIALOG_RESULT.QUIT then
                 return
             end
-            b = me:dialog(npc, text('SCRIPT_NPC_474_687B7546'),
+            b = me:dialog(npc, text('SCRIPT_NPC_474_206A10CA', id2npc(474):name(), id2npc(474):name()),
                 { prev = false, next = true })
             if b == DIALOG_RESULT.QUIT then
                 return

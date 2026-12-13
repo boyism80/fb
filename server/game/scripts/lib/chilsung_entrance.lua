@@ -25,13 +25,13 @@ local function enterable()
 end
 
 local function enter_chilsung(me)
-    me:message(text('SCRIPT_LIB_CHILSUNG_ENTRANCE_7F821AD9'), MESSAGE_TYPE.STATE)
+    me:message(text('SCRIPT_LIB_CHILSUNG_ENTRANCE_557BB2B5', text('MAP_NAME_10954')), MESSAGE_TYPE.STATE)
     return me:map(10954, math.random(7, 10), 13)
 end
 
 local function try_offerings(me, festival_name, offerings, intro)
     if not enterable() then
-        me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_10A8808B'), { prev = false, next = false })
+        me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_026E969B', text('MAP_NAME_10954')), { prev = false, next = false })
         push_back(me)
         return
     end
@@ -61,7 +61,7 @@ local function try_offerings(me, festival_name, offerings, intro)
     end
 
     if not festival.is(festival_name) or not enterable() then
-        me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_10A8808B'), { prev = false, next = false })
+        me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_026E969B', text('MAP_NAME_10954')), { prev = false, next = false })
         push_back(me)
         return
     end
@@ -93,11 +93,11 @@ function M.try_enter(me)
     if festival.is('설날') then
         enter_chilsung(me)
     elseif festival.is('칠석') then
-        try_offerings(me, '칠석', OFFERINGS_CHILSEOK, '고사에 바칠 음식은 가지고 오셨나요? 벼, 호박부침, 잉어구이를 가지고 오셔야 합니다.')
+        try_offerings(me, '칠석', OFFERINGS_CHILSEOK, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_659D6E04', id2item(12439):name(), id2item(12438):name()))
     elseif festival.is('유두') then
-        try_offerings(me, '유두', OFFERINGS_YUDU, '고사를 지내시려면 유두벼, 유두콩, 유두조를 구해오셔야 돼요..')
+        try_offerings(me, '유두', OFFERINGS_YUDU, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_20ED0C94', id2item(21003):name(), id2item(21004):name(), id2item(21005):name()))
     else
-        me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_10A8808B'), { prev = false, next = false })
+        me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_026E969B', text('MAP_NAME_10954')), { prev = false, next = false })
         push_back(me)
     end
 end

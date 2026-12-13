@@ -9,28 +9,28 @@ local REQUIRED_FANGS = {
 
 local DESTINATIONS = {
     {
-        option = '용왕용마가 사는 곳으로...',
+        option = text('SCRIPT_NPC_98_A41A00C9', id2mob(1115):name()),
         map = 666,
         mob = 1115,
-        confirm = '좋아.. 그럼 용왕용마가 사는 곳으로 데려다 주지..'
+        confirm = text('SCRIPT_NPC_98_7CD787F4', id2mob(1115):name())
     },
     {
-        option = '용왕용천이 사는 곳으로...',
+        option = text('SCRIPT_NPC_98_22F4E174', id2mob(1116):name()),
         map = 667,
         mob = 1116,
-        confirm = '좋아.. 그럼 용왕용천이 사는 곳으로 데려다 주지..'
+        confirm = text('SCRIPT_NPC_98_5E5F4AD6', id2mob(1116):name())
     },
     {
-        option = '용왕용랑이 사는 곳으로...',
+        option = text('SCRIPT_NPC_98_22F4E174', id2mob(1114):name()),
         map = 668,
         mob = 1114,
-        confirm = '좋아.. 그럼 용왕용랑이 사는 곳으로 데려다 주지..'
+        confirm = text('SCRIPT_NPC_98_5E5F4AD6', id2mob(1114):name())
     },
     {
-        option = '용왕용겸이 사는 곳으로...',
+        option = text('SCRIPT_NPC_98_22F4E174', id2mob(1113):name()),
         map = 669,
         mob = 1113,
-        confirm = '좋아.. 그럼 용왕용겸이 사는 곳으로 데려다 주지..'
+        confirm = text('SCRIPT_NPC_98_5E5F4AD6', id2mob(1113):name())
     }
 }
 
@@ -61,7 +61,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0001::
-    local selected, button = me:pursuit(npc, '안녕하신가? 여긴 무슨일로 찾아 오셨는가?', { '용왕굴이 어디 인가요?', '그냥 인사하러 왔어요...!!' })
+    local selected, button = me:pursuit(npc, text('SCRIPT_NPC_98_16FDE6F2'), { text('SCRIPT_NPC_98_9C0F8E5E'), text('SCRIPT_NPC_98_5816608D') })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -243,7 +243,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0021::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_BDC3D0F5'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_8FE29D4C', id2mob(1115):name()), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -252,7 +252,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0022::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_E1EAE31C'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_CDE02217', id2mob(1116):name()), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -261,7 +261,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0023::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_F26A572C'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_DBD13047', id2mob(1114):name()), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -270,7 +270,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0024::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_722BAED4'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_A0567FBE', id2mob(1113):name()), { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end

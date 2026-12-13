@@ -9,6 +9,7 @@ struct object
 {
     static int builtin_id(lua_State* L);
     static int builtin_name(lua_State* L);
+    static int builtin_named(lua_State* L);
     static int builtin_look(lua_State* L);
     static int builtin_color(lua_State* L);
     static int builtin_appearance(lua_State* L);
@@ -68,6 +69,7 @@ struct map
 {
     static int builtin_id(lua_State* L);
     static int builtin_name(lua_State* L);
+    static int builtin_named(lua_State* L);
     static int builtin_root(lua_State* L);
     static int builtin_cardinal(lua_State* L);
     static int builtin_revive(lua_State* L);
@@ -83,6 +85,7 @@ struct spell
 {
     static int builtin_type(lua_State* L);
     static int builtin_name(lua_State* L);
+    static int builtin_named(lua_State* L);
     static int builtin_message(lua_State* L);
 };
 

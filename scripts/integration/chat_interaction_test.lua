@@ -3,7 +3,7 @@ local resp         = require("integration.response")
 local protocol     = require("integration.protocol")
 local quest_dialog = require("integration.lib.quest_dialog")
 
-local CANNOT_PICKUP_TEXT = "더 이상 가질 수 없습니다."
+local CANNOT_PICKUP_TEXT = text("MESSAGE_ITEM_CANNOT_PICKUP_ANYMORE")
 
 local g_npcs = {}
 
@@ -154,7 +154,7 @@ local function test_scenario_2(ctx, index)
             if packet.oid ~= npc.oid then
                 return false
             end
-            return string.find(packet.text, "고칠 물건이 없습니다.", 1, true) ~= nil
+            return string.find(packet.text, text("MESSAGE_NOT_ANY_REPAIRABLE"), 1, true) ~= nil
         end)
     log("debug", string.format("Chat[%d]: %s", index, "scenario 2: got expected no-repair response"))
 
@@ -219,7 +219,7 @@ local function test_scenario_3(ctx, index)
                 return p.oid == npc.oid
             end)
         log("debug", string.format("Chat[%d]: %s", index, "scenario 3: revive response: " .. tostring(packet.text)))
-        if string.find(packet.text, "너의 정성에 감복하여 살려줄터이니 잠시 기다려라....", 1, true) ~= nil then
+        if string.find(packet.text, text("SCRIPT_LIB_NPC_B5E757F8"), 1, true) ~= nil then
             break
         end
     end
@@ -265,14 +265,14 @@ local function test_scenario_4(ctx, index)
     log("debug", string.format("Chat[%d]: %s", index, "scenario 4: click dialog received (pursuit)"))
 
     log("debug", string.format("Chat[%d]: %s", index, "scenario 4: select 물건 사기 (expect category pursuit)"))
-    bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, "물건 사기"),
+    bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, text("SCRIPT_NPC_159_44C4B767")),
         function(packet)
             return packet.type == "pursuit"
         end)
     log("debug", string.format("Chat[%d]: %s", index, "scenario 4: category pursuit done"))
 
     log("debug", string.format("Chat[%d]: %s", index, "scenario 4: select category (expect item)"))
-    bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, "전사용 갑주류"),
+    bot:request_dialog(protocol.dialog("PURSUIT", 0, "", 0, 0, text("SCRIPT_NPC_15_7C80A08A")),
         function(packet)
             return packet.type == "item"
         end)

@@ -392,7 +392,7 @@ local function promote_class(bot, option, step, expected)
         end) == nil then
         return fail(bot, step .. " ask")
     end
-    if bot:request_dialog_ext(protocol.dialog("PURSUIT", 0, "", 0, 0, "네, 모든 준비가 끝났습니다."), has_text("승급을 마쳤습니다")) == nil then
+    if bot:request_dialog_ext(protocol.dialog("PURSUIT", 0, "", 0, 0, text("SCRIPT_LIB_NPC_52A03F38")), has_text("승급을 마쳤습니다")) == nil then
         return fail(bot, step .. " done")
     end
     qd.press(bot, "NEXT")
@@ -423,7 +423,7 @@ local function rank1(ctx)
         return fail(bot, "palgu explain")
     end
     local listed = qd.next_dialog(bot, is_list("바꾸시겠어요"))
-    if qd.select_option(bot, listed, "네", has_text("다 가져오셨군요")) == nil then
+    if qd.select_option(bot, listed, text("MESSAGE_YES_CASUAL"), has_text("다 가져오셨군요")) == nil then
         return fail(bot, "palgu accept")
     end
     if qd.next_dialog(bot, has_text("만들어 드렸습니다")) == nil then
@@ -468,11 +468,11 @@ local function rank3(ctx)
     if arrive(bot, "천성현의방", 10, 10, SAGE, "sage") ~= true then
         return false
     end
-    local asked = qd.open_pursuit(bot, "천성현", "3차 승급을 원합니다", is_list("이야기를 좀 들어"))
+    local asked = qd.open_pursuit(bot, "천성현", text("SCRIPT_NPC_90_A955EB53"), is_list("이야기를 좀 들어"))
     if asked == nil then
         return fail(bot, "sage pursuit")
     end
-    if qd.select_option(bot, asked, "네, 이야기 하세요.", has_text("길림성이란")) == nil then
+    if qd.select_option(bot, asked, text("SCRIPT_NPC_90_BE27D8BF"), has_text("길림성이란")) == nil then
         return fail(bot, "sage listen")
     end
     if qd.next_dialog(bot, has_text("신전이 각 방위")) == nil then
@@ -485,7 +485,7 @@ local function rank3(ctx)
         return fail(bot, "sage beasts")
     end
     local survey = qd.next_dialog(bot, is_list("조사해"))
-    if qd.select_option(bot, survey, "네, 제가 조사하겠습니다.", has_text("증표를 드리겠습니다")) == nil then
+    if qd.select_option(bot, survey, text("SCRIPT_NPC_90_2AD532EC"), has_text("증표를 드리겠습니다")) == nil then
         return fail(bot, "sage accept")
     end
     if chain(bot, { "잃어버리셔선", "제단을 찾아가", "현무의 제단", "성공하시길" }, "sage send") ~= true then
@@ -556,7 +556,7 @@ local function rank3(ctx)
     if arrive(bot, "천성현의방", 10, 10, SAGE, "sage return") ~= true then
         return false
     end
-    if qd.open_pursuit(bot, "천성현", "3차 승급을 원합니다", has_text("신수의 부탁")) == nil then
+    if qd.open_pursuit(bot, "천성현", text("SCRIPT_NPC_90_A955EB53"), has_text("신수의 부탁")) == nil then
         return fail(bot, "sage books")
     end
     if chain(bot, {
@@ -605,7 +605,7 @@ local function turn_in(bot, door)
             return fail(bot, "sunje tale")
         end
         local choice = qd.next_dialog(bot, is_list("어떻게 하겠나"))
-        if qd.select_option(bot, choice, "이 땅이 아직 건재한데, 포기하긴 이릅니다.", has_text("기개가 대단")) == nil then
+        if qd.select_option(bot, choice, text("SCRIPT_NPC_95_CC2FE20B"), has_text("기개가 대단")) == nil then
             return fail(bot, "sunje choice")
         end
         if chain(bot, { "곧장 나에게" }, "sunje send") ~= true then
@@ -645,7 +645,7 @@ local function rank4(ctx)
     if arrive(bot, "천성현의방", 8, 8, SAGE, "cheonsung") ~= true then
         return false
     end
-    if qd.open_pursuit(bot, "천성랑", "4차 승급을 원합니다", has_text("무타")) == nil then
+    if qd.open_pursuit(bot, "천성랑", text("SCRIPT_NPC_96_25580112"), has_text("무타")) == nil then
         return fail(bot, "cheonsung start")
     end
     qd.press(bot, "NEXT")
@@ -666,7 +666,7 @@ local function rank4(ctx)
         return fail(bot, "muta doom")
     end
     local vow = qd.next_dialog(bot, is_list("정녕 이대로"))
-    if qd.select_option(bot, vow, "제가 오제의 음모를 막아보겠습니다.", has_text("그래보겠는가")) == nil then
+    if qd.select_option(bot, vow, text("SCRIPT_NPC_95_A53B525B"), has_text("그래보겠는가")) == nil then
         return fail(bot, "muta vow")
     end
     if chain(bot, { "한단계 더 높은", "제물을 찾아내기", "오제란 소호", "소호를 물리치고" }, "muta send") ~= true then
@@ -689,8 +689,8 @@ local function rank4(ctx)
     if arrive(bot, "천성현의방", 8, 8, SAGE, "cheonsung return") ~= true then
         return false
     end
-    local ready = qd.open_pursuit(bot, "천성랑", "4차 승급을 원합니다", is_list("승급을 원하시나요"))
-    if qd.select_option(bot, ready, "예", has_text("승급을 마쳤습니다")) == nil then
+    local ready = qd.open_pursuit(bot, "천성랑", text("SCRIPT_NPC_96_25580112"), is_list("승급을 원하시나요"))
+    if qd.select_option(bot, ready, text("MESSAGE_YES"), has_text("승급을 마쳤습니다")) == nil then
         return fail(bot, "rank4 done")
     end
     qd.press(bot, "NEXT")

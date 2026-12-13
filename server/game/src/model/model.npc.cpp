@@ -27,7 +27,7 @@ fb::model::npc* fb::model::___npc::name2npc(std::string_view name) const
 
     for (auto& npc : *this)
     {
-        if (npc.second.name == name)
+        if (fb::model::named(npc.second.name, name))
         {
             auto published = fb::model::table::npc.get();
             if (published.get() == this)

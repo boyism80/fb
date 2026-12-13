@@ -74,7 +74,7 @@ end
 local function count_crop_in_zone(map, item_name, zone)
     local n = 0
     for _, item in pairs(map:objects(OBJECT_TYPE.ITEM)) do
-        if item:name() == item_name then
+        if item:model():named(item_name) then
             local x, y = item:position()
             if in_zone(x, y, zone) then
                 n = n + 1
@@ -129,13 +129,12 @@ function M.on_tick()
             end
         end
     else
-        local crop_names = {}
-        for _, crop in ipairs(CROPS) do
-            crop_names[crop.name] = true
-        end
         for _, item in pairs(map:objects(OBJECT_TYPE.ITEM)) do
-            if crop_names[item:name()] then
-                item:destroy()
+            for _, crop in ipairs(CROPS) do
+                if item:model():named(crop.name) then
+                    item:destroy()
+                    break
+                end
             end
         end
     end

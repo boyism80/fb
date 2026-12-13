@@ -2,10 +2,10 @@ local lib      = require("integration.lib")
 local resp     = require("integration.response")
 local protocol = require("integration.protocol")
 
-local MESSAGE_ITEM_CANNOT_GIVE            = "줄 수 없습니다."
-local MESSAGE_ITEM_TARGET_INVENTORY_FULL  = "상대방의 인벤토리가 가득 찼습니다."
-local MESSAGE_MONEY_TARGET_CANNOT_RECEIVE = "상대방이 돈을 받을 수 없습니다."
-local MESSAGE_EXCEPTION_GHOST             = "귀신은 할 수 없습니다."
+local MESSAGE_ITEM_CANNOT_GIVE            = text("MESSAGE_ITEM_CANNOT_GIVE")
+local MESSAGE_ITEM_TARGET_INVENTORY_FULL  = text("MESSAGE_ITEM_TARGET_INVENTORY_FULL")
+local MESSAGE_MONEY_TARGET_CANNOT_RECEIVE = text("MESSAGE_MONEY_TARGET_CANNOT_RECEIVE")
+local MESSAGE_EXCEPTION_GHOST             = text("MESSAGE_EXCEPTION_GHOST")
 
 local DEFAULT_INTERVAL = 100
 

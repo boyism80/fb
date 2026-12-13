@@ -35,7 +35,7 @@ return {
         end
 
         ::NPC_555_0012::
-        button = me:dialog(npc, text('SCRIPT_NPC_279_A9FF8AE1'), { prev = true, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_279_EB6FA696', id2item(4000):name()), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -44,7 +44,7 @@ return {
         end
 
         ::NPC_555_0013::
-        button = me:dialog(npc, text('SCRIPT_NPC_279_FD50BF1D'), { prev = true, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_279_24B7CF1F', id2item(4000):name()), { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -62,7 +62,7 @@ return {
         end
 
         if me:mkitem("노란비서", 20) == nil then
-            me:dialog(npc, text('SCRIPT_NPC_279_FEDD1155'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_279_51EBE817', id2item(4000):name()), { prev = false, next = false })
             return
         end
 

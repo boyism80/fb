@@ -61,7 +61,7 @@ return {
         if q == nil or q:completed() then
             ::ON_ACTIVATED_4_0000::
             btn = me:dialog(model,
-                '<임무>\n 사냥터 찾아가기\n\n<내용>\n 이제, 목도를 사용할 곳을 찾아가봅시다!!\n본격적인 사냥을~~ 일단 주막에서 나오셔서,\n화면의 왼쪽 위의 조그만 사각형 버튼을\n누르시면 미니맵이 나옵니다.(단축키 *), 이것을\n참고하셔서 \'왕초보사냥터\'로 찾아오세요.\n\n<보상>\n 노란비서, 경험치 100 (레벨5미만)',
+                text('SCRIPT_ITEM_4_0B82597F', id2item(4000):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -94,7 +94,7 @@ return {
         if not HUNTING_MAPS[map_name] then
             ::ON_ACTIVATED_4_0002::
             btn = me:dialog(model,
-                '일단 주막에서 나오셔서,\n화면의 왼쪽 위의 조그만\n사각형 버튼을 누르시면\n미니맵이 나옵니다.(단축키\n*), 이것을 참고하셔서\n\'왕초보사냥터\'로 찾아오세요.',
+                text('SCRIPT_ITEM_4_7A5B69C3'),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -114,7 +114,7 @@ return {
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(model, text('SCRIPT_ITEM_4_C09E5522'), { prev = true, next = true })
+        btn = me:dialog(model, text('SCRIPT_ITEM_4_F9337504', id2item(4000):name()), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -136,9 +136,9 @@ return {
 
         q:complete()
         if give_exp then
-            me:dialog(model, text('SCRIPT_ITEM_4_EBB4BAE5'), { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_4_DC0C759A', id2item(4000):name(), id2item(5):name()), { prev = false, next = true })
         else
-            me:dialog(model, text('SCRIPT_ITEM_4_EF0A3A7A'), { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_4_8A33C2DD', id2item(4000):name(), id2item(5):name()), { prev = false, next = true })
         end
     end,
 

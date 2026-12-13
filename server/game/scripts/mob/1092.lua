@@ -25,12 +25,12 @@ return {
         local step = q:step()
         if step == 12 and q:progress() == 0 then
             local sel, list_btn = me:list(mob, text('SCRIPT_MOB_1092_29D0F14E'),
-                { "닥쳐라", "어서 나를 따라서 용왕님을 뵈러 가자." }, { prev = false })
+                { text('SCRIPT_MOB_1092_F99A1813'), text('SCRIPT_MOB_1092_DC2002F5') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 2 then
                 return
             end
             q:progress(1)
-            me:push_achievement(19, text('SCRIPT_MOB_1092_BDDF3206'), 7, 1)
+            me:push_achievement(19, text('SCRIPT_MOB_1092_47F6C259', id2mob(1092):name()), 7, 1)
             return
         end
 
@@ -46,27 +46,28 @@ return {
 
         if bribed then
             q:progress(1)
-            me:push_achievement(19, text('SCRIPT_MOB_1092_F98880F3'), 7, 1)
+            me:push_achievement(19, text('SCRIPT_MOB_1092_42D17507', id2mob(1092):name()), 7, 1)
             return
         end
 
-        local sel, list_btn = me:list(mob, text('SCRIPT_MOB_1092_6D3D9704'), { text('SCRIPT_MOB_1092_4E3D5DF4'), text('SCRIPT_MOB_1092_5B88C654') },
+        local sel, list_btn = me:list(mob, text('SCRIPT_MOB_1092_DAE90026', id2item(14223):name()),
+            { text('SCRIPT_MOB_1092_4E3D5DF4'), text('SCRIPT_MOB_1092_7D979F33', id2item(14223):name()) },
             { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end
         if sel == 1 then
             if me:mkitem("금은보화", 1) == nil then
-                me:dialog(mob, text('SCRIPT_MOB_1092_4E5579FB'), { prev = false, next = false })
+                me:dialog(mob, text('SCRIPT_MOB_1092_5E49A0C5', id2item(14223):name()), { prev = false, next = false })
                 return
             end
             quest.set_shark_bribe_state(q, anger_end, true)
             q:progress(2)
-            me:push_achievement(19, text('SCRIPT_MOB_1092_E0388605'), 7, 1)
+            me:push_achievement(19, text('SCRIPT_MOB_1092_41689CF4', id2mob(1092):name()), 7, 1)
             me:dialog(mob, text('SCRIPT_MOB_1092_FBB2AA54'), { prev = false, next = true })
         else
             q:progress(1)
-            me:push_achievement(19, text('SCRIPT_MOB_1092_F98880F3'), 7, 1)
+            me:push_achievement(19, text('SCRIPT_MOB_1092_42D17507', id2mob(1092):name()), 7, 1)
         end
     end,
 

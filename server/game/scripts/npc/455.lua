@@ -2,13 +2,13 @@
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, text('SCRIPT_NPC_455_1AFAF153', me:name()),
+        local button = me:dialog(npc, text('SCRIPT_NPC_455_99B45C6E', me:name(), id2mob(60018):name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
         button = me:dialog(npc,
-            " 내가 천도복숭아를 먹고, 일격을 가할만한 힘이 [1500 마력]만큼 모이게 되면,\n [강력한 참격]을 사악한 악령에게 가하고, 대상에게 10의 데미지를 가하게 된다네.",
+            text('SCRIPT_NPC_455_471F796E', id2item(10732):name()),
             { prev = false, next = false })
         if button == DIALOG_RESULT.QUIT then
             return

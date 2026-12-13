@@ -6,7 +6,7 @@ return {
         you:effect(0x89)
         you:sound(0x08)
         if you:is(OBJECT_TYPE.CHARACTER) then
-            you:message(text('SCRIPT_SPELL_7013_0F24F43B', me:name()))
+            you:message(text('MESSAGE_SPELL_INFLICT', me:name(), spell:name()))
         end
 
         me:action(0x03)

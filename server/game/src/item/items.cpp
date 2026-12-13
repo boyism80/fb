@@ -390,7 +390,7 @@ void items::write_item_log(std::string_view event, const fb::game::item& item, u
     log_data["character_id"]   = static_cast<Json::Int64>(owner->id);
     log_data["character_name"] = UTF8(owner->name(), PLATFORM::WINDOWS);
     log_data["item_id"]        = static_cast<Json::Int64>(model.id);
-    log_data["item_name"]      = UTF8(model.name, PLATFORM::WINDOWS);
+    log_data["item_name"]      = UTF8(fb::model::text(model.name), PLATFORM::WINDOWS);
     log_data["count"]          = static_cast<Json::Int64>(count);
     log_data["index"]          = index;
     if (attr.has_value())
@@ -445,7 +445,7 @@ async::task<items::item_storage> items::store(uint8_t index, uint16_t count)
     log_data["character_id"]   = static_cast<Json::Int64>(owner->id);
     log_data["character_name"] = UTF8(owner->name(), PLATFORM::WINDOWS);
     log_data["item_id"]        = static_cast<Json::Int64>(model.id);
-    log_data["item_name"]      = UTF8(model.name, PLATFORM::WINDOWS);
+    log_data["item_name"]      = UTF8(fb::model::text(model.name), PLATFORM::WINDOWS);
     log_data["count"]          = static_cast<Json::Int64>(count);
     if (deleted->uid() != 0)
         log_data["item_uid"] = static_cast<Json::UInt64>(deleted->uid());
@@ -498,7 +498,7 @@ async::task<items::item_ptr> items::retrieve(size_t index, uint16_t count, bool 
 
     auto& model     = stored->model();
     auto  item_id   = model.id;
-    auto  item_name = model.name;
+    auto  item_name = fb::model::text(model.name);
 
     auto exists = to_inventory && model.attr(ITEM_ATTRIBUTE::BUNDLE) ? this->find(model) : nullptr;
     if (exists != nullptr)
@@ -1024,7 +1024,7 @@ std::shared_ptr<item> items::find(std::string_view name) const
             continue;
 
         auto& model = item->model();
-        if (model.name == name)
+        if (fb::model::named(model.name, name))
             return std::static_pointer_cast<fb::game::item>(item);
     }
 
@@ -1448,7 +1448,7 @@ async::task<void> items::remove_expired()
             if (expired == nullptr)
                 continue;
 
-            owner->message(std::format("{} 아이템이 만료되었습니다.", expired->model().name));
+            owner->message(_TEXT(MESSAGE_ITEM_EXPIRED, fb::model::text(expired->model().name)));
             co_await expired->destroy();
             continue;
         }
@@ -1487,13 +1487,13 @@ async::task<void> items::remove_expired()
             continue;
 
         auto& model = expired->model();
-        owner->message(std::format("{} 아이템이 만료되었습니다.", model.name));
+        owner->message(_TEXT(MESSAGE_ITEM_EXPIRED, fb::model::text(model.name)));
 
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(owner->id);
         log_data["character_name"] = UTF8(owner->name(), PLATFORM::WINDOWS);
         log_data["item_id"]        = static_cast<Json::Int64>(model.id);
-        log_data["item_name"]      = UTF8(model.name, PLATFORM::WINDOWS);
+        log_data["item_name"]      = UTF8(fb::model::text(model.name), PLATFORM::WINDOWS);
         log_data["count"]          = static_cast<Json::Int64>(expired->count());
         if (expired->uid() != 0)
             log_data["item_uid"] = static_cast<Json::UInt64>(expired->uid());

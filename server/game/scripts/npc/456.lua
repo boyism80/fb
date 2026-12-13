@@ -8,7 +8,7 @@ local function hunt_event_open()
 end
 
 local function run_hunt_event_entry(me, npc)
-    local btn = me:dialog(npc, text('SCRIPT_NPC_456_D80DCD28'), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_456_7536A3D7', text('MAP_NAME_14401')), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -21,7 +21,7 @@ local function run_hunt_event_entry(me, npc)
         return
     end
 
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_456_EDC0D1FD'), { text('MESSAGE_YES'), text('MESSAGE_NO') }, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_456_BDFA0A32', text('MAP_NAME_14401'), id2item(4000):name()), { text('MESSAGE_YES'), text('MESSAGE_NO') }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -31,7 +31,7 @@ local function run_hunt_event_entry(me, npc)
     end
 
     if not me:has_items("노란비서", 1) then
-        me:dialog(npc, text('SCRIPT_NPC_338_09BB0FBC'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_338_181E6719', id2item(4000):name()), { prev = false, next = false })
         return
     end
     local event_map = id2map(14405)

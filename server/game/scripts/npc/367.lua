@@ -89,10 +89,10 @@ local function run_bead_exchange(me, npc)
 
     ::NPC_367_0021::
     sel, list_btn = me:list(npc, text('SCRIPT_NPC_367_274B7913'), {
-        text('SCRIPT_NPC_367_783E7761'),
-        text('SCRIPT_NPC_367_BE4A71CE'),
-        text('SCRIPT_NPC_367_A1F7C1BF'),
-        text('SCRIPT_NPC_367_B52CC451')
+        text('SCRIPT_NPC_367_5D6C268E', id2item(10034):name()),
+        text('SCRIPT_NPC_367_5D6C268E', id2item(20172):name()),
+        text('SCRIPT_NPC_367_5D6C268E', id2item(20200):name()),
+        text('SCRIPT_NPC_367_5D6C268E', id2item(20099):name())
     }, { prev = true })
     if list_btn == DIALOG_RESULT.QUIT then
         return

@@ -40,7 +40,7 @@ std::string fb::game::equipment::trade_name() const
     std::stringstream sstream;
     auto&             model      = this->model();
     float             percentage = this->_durability / float(model.durability) * 100;
-    sstream << model.name << '(' << std::fixed << std::setprecision(1) << percentage << "%)";
+    sstream << fb::model::text(model.name) << '(' << std::fixed << std::setprecision(1) << percentage << "%)";
 
     return sstream.str();
 }
@@ -250,16 +250,16 @@ std::string fb::game::equipment::tip_message() const
         break;
 
     default:
-        sstream << table::promotion[cls][0].name << _TEXT(MESSAGE_EQUIPMENT_CLASS_SUFFIX);
+        sstream << (table::promotion[cls][0].name.has_value() ? fb::model::text(*table::promotion[cls][0].name) : std::string{}) << _TEXT(MESSAGE_EQUIPMENT_CLASS_SUFFIX);
         break;
     }
 
     sstream << _TEXT(MESSAGE_EQUIPMENT_LEVEL_REQUIRE, level);
 
-    if (model.desc.empty() == false)
+    if (model.desc.has_value())
         sstream << std::endl
                 << std::endl
-                << model.desc;
+                << fb::model::text(*model.desc);
 
     return sstream.str();
 }
