@@ -11,6 +11,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <utility>
 
 using namespace fb::login::handler::protocol;
@@ -118,7 +119,7 @@ async::task<bool> change_password<V>::handle(fb::socket<fb::login::session>& ses
         {
             try
             {
-                co_await session.send(response::message(lock_message->first, lock_message->second));
+                std::ignore = co_await session.send(response::message(lock_message->first, lock_message->second));
             }
             catch (std::exception&)
             {

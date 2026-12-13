@@ -167,7 +167,7 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
         {
             try
             {
-                co_await session.send(response::message(lock_message->first, lock_message->second));
+                std::ignore = co_await session.send(response::message(lock_message->first, lock_message->second));
             }
             catch (std::exception&)
             {

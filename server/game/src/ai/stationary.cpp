@@ -2,6 +2,8 @@
 
 #include <fb/game/mob.h>
 
+#include <tuple>
+
 using namespace fb::game;
 
 async::task<bool> stationary_ai::execute(mob& mob_obj, const datetime& now)
@@ -11,7 +13,7 @@ async::task<bool> stationary_ai::execute(mob& mob_obj, const datetime& now)
         co_return true;
 
     if (co_await super::attack_adjacent(mob_obj, target) == false)
-        co_await super::attack_adjacent(mob_obj, this->find_adjacent_target(mob_obj, now));
+        std::ignore = co_await super::attack_adjacent(mob_obj, this->find_adjacent_target(mob_obj, now));
 
     co_return true;
 }

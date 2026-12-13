@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <limits>
 #include <memory>
+#include <tuple>
 #include <vector>
 
 using namespace fb::game;
@@ -82,7 +83,7 @@ async::task<bool> ai::execute(mob& mob_obj, const datetime& now)
         else
         {
             if (co_await mob_obj.move_step(owner->position()) == false)
-                co_await mob_obj.move(DIRECTION(random(0, 3))); // Random move if can't step towards owner
+                std::ignore = co_await mob_obj.move(DIRECTION(random(0, 3))); // Random move if can't step towards owner
         }
     }
 
@@ -236,7 +237,7 @@ async::task<void> ai::chase(mob& mob_obj, std::shared_ptr<life> target, const da
     if (co_await this->attack_adjacent(mob_obj, this->find_adjacent_target(mob_obj, now)))
         co_return;
 
-    co_await mob_obj.move(DIRECTION(random(0, 3)));
+    std::ignore = co_await mob_obj.move(DIRECTION(random(0, 3)));
 }
 
 std::shared_ptr<life> ai::find_target_in_sight(mob& mob_obj, const datetime& now)

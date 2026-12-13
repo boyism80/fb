@@ -4747,7 +4747,7 @@ int builtin::character::builtin_save(lua_State* L)
 
     auto builder  = lua->new_co_builder(ch);
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
-        co_await ch.server.save(ch);
+        std::ignore = co_await ch.server.save(ch);
         co_return;
     };
 

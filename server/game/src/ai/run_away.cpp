@@ -5,6 +5,7 @@
 #include <random.h>
 
 #include <cstdlib>
+#include <tuple>
 
 using namespace fb::game;
 
@@ -17,7 +18,7 @@ async::task<bool> run_away_ai::execute(mob& mob_obj, const datetime& now)
     auto target = super::select_target(mob_obj, now);
     if (target == nullptr)
     {
-        co_await mob_obj.move(DIRECTION(random(0, 3)));
+        std::ignore = co_await mob_obj.move(DIRECTION(random(0, 3)));
         co_return true;
     }
 

@@ -89,13 +89,14 @@ void listener_impl::send_update_appearance(object& obj, character& to, const cha
 
 void listener_impl::send_update_appearance(object& obj, const fb::model::appearance& appearance)
 {
-    auto app = character_appearance<>(appearance.gender,
+    auto armor = appearance.armor.has_value() ? std::optional<uint8_t>(static_cast<uint8_t>(appearance.armor.value())) : std::nullopt;
+    auto app   = character_appearance<>(appearance.gender,
                                       std::optional<STATE>(appearance.state),
                                       appearance.hair,
                                       appearance.hair_color,
                                       appearance.weapon,
                                       appearance.weapon_color,
-                                      appearance.armor,
+                                      armor,
                                       appearance.armor_color,
                                       appearance.shield,
                                       appearance.shield_color,
@@ -105,13 +106,14 @@ void listener_impl::send_update_appearance(object& obj, const fb::model::appeara
 
 void listener_impl::send_update_appearance(object& obj, character& to, const fb::model::appearance& appearance)
 {
-    auto app = character_appearance<>(appearance.gender,
+    auto armor = appearance.armor.has_value() ? std::optional<uint8_t>(static_cast<uint8_t>(appearance.armor.value())) : std::nullopt;
+    auto app   = character_appearance<>(appearance.gender,
                                       std::optional<STATE>(appearance.state),
                                       appearance.hair,
                                       appearance.hair_color,
                                       appearance.weapon,
                                       appearance.weapon_color,
-                                      appearance.armor,
+                                      armor,
                                       appearance.armor_color,
                                       appearance.shield,
                                       appearance.shield_color,

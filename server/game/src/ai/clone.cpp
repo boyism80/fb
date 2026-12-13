@@ -5,6 +5,7 @@
 #include <random.h>
 
 #include <cstdlib>
+#include <tuple>
 
 using namespace fb::game;
 
@@ -21,11 +22,11 @@ async::task<bool> clone_ai::execute(mob& mob_obj, const datetime& now)
     if (mob_obj.near_target(owner, direction) == false)
     {
         if (co_await mob_obj.move_step(owner->position()) == false)
-            co_await mob_obj.move(DIRECTION(random(0, 3)));
+            std::ignore = co_await mob_obj.move(DIRECTION(random(0, 3)));
     }
     else
     {
-        co_await mob_obj.move(DIRECTION(random(0, 3)));
+        std::ignore = co_await mob_obj.move(DIRECTION(random(0, 3)));
     }
 
     co_return true;

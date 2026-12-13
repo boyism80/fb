@@ -113,7 +113,7 @@ async::task<bool> fb::game::server::on_disconnected(fb::socket<character>& socke
         try
         {
             if (this->running())
-                co_await this->save(ch);
+                std::ignore = co_await this->save(ch);
 
             saved = true;
         }

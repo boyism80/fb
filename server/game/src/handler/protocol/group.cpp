@@ -5,6 +5,7 @@
 #include <exception>
 #include <optional>
 #include <string>
+#include <tuple>
 
 namespace game_reqs = fb::protocol::game::request;
 
@@ -23,7 +24,7 @@ async::task<bool> group<V>::handle(fb::socket<character>& session, game_reqs::gr
     auto error = std::optional<std::string>{};
     try
     {
-        co_await this->server.groups.handle_action(*me, request.name);
+        std::ignore = co_await this->server.groups.handle_action(*me, request.name);
     }
     catch (std::exception& e)
     {
