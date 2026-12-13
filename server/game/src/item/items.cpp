@@ -1011,7 +1011,7 @@ std::shared_ptr<auxiliary> items::auxiliary(EQUIPMENT_POSITION position) const
     return this->_auxiliaries[static_cast<int>(position)];
 }
 
-std::shared_ptr<item> items::find(std::string_view name) const
+std::shared_ptr<item> items::find(std::string_view name, std::string_view loc) const
 {
     auto owner = this->_owner.lock();
     if (owner == nullptr)
@@ -1024,7 +1024,7 @@ std::shared_ptr<item> items::find(std::string_view name) const
             continue;
 
         auto& model = item->model();
-        if (fb::model::named(model.name, name))
+        if (fb::model::named(model.name, name, loc))
             return std::static_pointer_cast<fb::game::item>(item);
     }
 

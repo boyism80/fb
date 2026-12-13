@@ -221,11 +221,14 @@ local function revive_ghost(me, npc_obj)
         return
     end
 
-    me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_04909DF7'), { prev = false, next = true })
+    local button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_04909DF7'), { prev = false, next = true })
     if me:revive() ~= true then
         return
     end
     npc_obj:chat(text('SCRIPT_LIB_CASTLE_NPC_62E68D5C'))
+    if button == DIALOG_RESULT.QUIT then
+        return
+    end
     me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_62E68D5C'), { prev = false, next = false })
 end
 

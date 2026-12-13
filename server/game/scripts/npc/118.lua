@@ -175,7 +175,7 @@ return {
         local q = me:quest(quest.QUEST_JINJIN)
         local lighthouse = me:quest(quest.QUEST_LIGHTHOUSE)
 
-        if q ~= nil and lighthouse ~= nil and not lighthouse:completed() and npc_lib.reissue_quest_item(me, npc, '선장의일기1', { ['초보도시락'] = 1 }, '초보도시락을') then
+        if q ~= nil and lighthouse ~= nil and not lighthouse:completed() and npc_lib.reissue_quest_item(me, npc, '선장의일기1', { ['초보도시락'] = 1 }, id2item(3057):name()) then
             return
         end
 

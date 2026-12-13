@@ -57,7 +57,7 @@ return {
             me:dialog(npc, text('SCRIPT_NPC_147_00C3DE74', id2item(20017):name()), { prev = false, next = false })
             return
         end
-        me:spawn_mob(MOB_NAME, SPAWN_X, SPAWN_Y, false)
+        me:spawn_mob(MOB_NAME, SPAWN_X, SPAWN_Y, { owned = false })
         me:dialog(npc, text('SCRIPT_NPC_147_B37189B8', id2mob(1051):name()), { prev = false, next = false })
     end
 }

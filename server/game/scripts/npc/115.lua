@@ -73,7 +73,7 @@ local function cultural_property_quest(me, npc)
     if q:step() >= 1 and lighthouse ~= nil and not lighthouse:completed() then
         local cost = diary_totem_cost(me, totem_names)
         if cost ~= nil then
-            if npc_lib.reissue_quest_item(me, npc, '선장의일기5', cost, '토템 다섯 개를') then
+            if npc_lib.reissue_quest_item(me, npc, '선장의일기5', cost, text('SCRIPT_NPC_115_010951B5')) then
                 return
             end
         elseif not me:has_items('선장의일기5', 1) then
@@ -102,11 +102,11 @@ local function cultural_property_quest(me, npc)
         end
         local item_name = totem_names[totem_sel]
         if not me:has_items(item_name, 1) then
-            me:dialog(npc, text('SCRIPT_NPC_115_B367BFED', item_name), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_115_B367BFED', name2item(item_name):name()), { prev = false, next = false })
             return
         end
         if not me:rmitem(item_name, 1, ITEM_DELETE_TYPE.GIVE) then
-            me:dialog(npc, text('SCRIPT_NPC_115_B367BFED', item_name), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_115_B367BFED', name2item(item_name):name()), { prev = false, next = false })
             return
         end
         q:inc_progress(1)
@@ -131,7 +131,7 @@ local function cultural_property_quest(me, npc)
         end
         local reward_name = reward_items[next_tier]
         if me:mkitem(reward_name, 1) == nil then
-            me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', reward_name),
+            me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', name2item(reward_name):name()),
                 { prev = false, next = false })
             return
         end

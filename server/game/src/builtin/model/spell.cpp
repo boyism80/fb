@@ -51,7 +51,7 @@ int builtin::model::spell::builtin_named(lua_State* L)
     if (spell == nullptr)
         return 0;
 
-    lua->pushboolean(fb::model::named(spell->name, lua->tostring(2)));
+    lua->pushboolean(fb::model::named(spell->name, lua->tostring(2), lua->tostring(3, "locale", "ko")));
     return 1;
 }
 

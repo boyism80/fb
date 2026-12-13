@@ -107,13 +107,13 @@ function M.on_king_kill(killer, mobs, weapon_name)
     end
 
     if killer:mkitem(weapon_name, 1) == nil then
-        local delivered = killer:send_storage_box(killer:name(), '용왕 처치 보상',
-            text('SCRIPT_LIB_DRAGON_WEAPON_7E278F3E', weapon_name), { item = { [weapon_name] = 1 } })
+        local delivered = killer:send_storage_box(killer:name(), text('SCRIPT_LIB_DRAGON_WEAPON_D6DBEECD'),
+            text('SCRIPT_LIB_DRAGON_WEAPON_7E278F3E', name2item(weapon_name):name()), { item = { [weapon_name] = 1 } })
         if delivered then
-            killer:message(text('SCRIPT_LIB_DRAGON_WEAPON_7E278F3E', weapon_name))
+            killer:message(text('SCRIPT_LIB_DRAGON_WEAPON_7E278F3E', name2item(weapon_name):name()))
         else
             log(string.format('dragon_weapon: storage delivery failed name=%s weapon=%s', killer:name(), weapon_name))
-            killer:message(text('SCRIPT_LIB_NPC_27BC3EB6', weapon_name))
+            killer:message(text('SCRIPT_LIB_NPC_27BC3EB6', name2item(weapon_name):name()))
         end
     end
 

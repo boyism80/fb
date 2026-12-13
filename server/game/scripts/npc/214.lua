@@ -3,10 +3,10 @@
 local enum = require('lib.enum')
 
 local EXCHANGES = {
-    { key = '보물열쇠1', item = '현철장갑', clothes = '장갑' },
-    { key = '보물열쇠2', item = '속삭임팔찌', clothes = '팔찌' },
-    { key = '보물열쇠3', item = '진마반지', clothes = '반지' },
-    { key = '보물열쇠4', item = '선류', clothes = '선류' },
+    { key = '보물열쇠1', item = '현철장갑' },
+    { key = '보물열쇠2', item = '속삭임팔찌' },
+    { key = '보물열쇠3', item = '진마반지' },
+    { key = '보물열쇠4', item = '선류' },
 }
 
 return {
@@ -34,7 +34,7 @@ return {
 
         local key_options = {}
         for i = 1, 4 do
-            key_options[i] = text('SCRIPT_NPC_209_8AA4FD58', EXCHANGES[i].key)
+            key_options[i] = text('SCRIPT_NPC_209_8AA4FD58', name2item(EXCHANGES[i].key):name())
         end
         local key_opt = me:list(npc, text('SCRIPT_NPC_214_E2086CA8'), key_options, { prev = false })
         if key_opt == nil then
@@ -46,15 +46,15 @@ return {
             { ['item'] = { [ex.item] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_214_83D7FCF8', ex.key), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_214_83D7FCF8', name2item(ex.key):name()), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', ex.item), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', name2item(ex.item):name()), { prev = false, next = false })
             return
         end
         me:dialog(npc,
-            text('SCRIPT_NPC_214_452F34B7', ex.key, ex.clothes),
+            text('SCRIPT_NPC_214_452F34B7', name2item(ex.key):name(), name2item(ex.item):name()),
             { prev = false, next = false })
     end
 }

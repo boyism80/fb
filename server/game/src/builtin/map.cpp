@@ -1085,10 +1085,11 @@ int builtin::map::builtin_spawn_mob(lua_State* L)
     if (map.expired())
         return 0;
 
-    const fb::model::mob* model = nullptr;
+    auto                  option = lua->is_table(3) ? 4 : 5;
+    const fb::model::mob* model  = nullptr;
     if (lua->is_string(2))
     {
-        model = table::mob->name2mob(lua->tostring(2));
+        model = table::mob->name2mob(lua->tostring(2), lua->tostring(option, "locale", "ko"));
     }
     else if (lua->is_number(2))
     {
@@ -1105,10 +1106,8 @@ int builtin::map::builtin_spawn_mob(lua_State* L)
         return 1;
     }
 
-    auto     argc   = lua->argc();
-    uint16_t x      = 0;
-    uint16_t y      = 0;
-    auto     offset = 3;
+    uint16_t x = 0;
+    uint16_t y = 0;
     if (lua->is_table(3))
     {
         lua->rawgeti(3, 1);
@@ -1118,13 +1117,11 @@ int builtin::map::builtin_spawn_mob(lua_State* L)
         lua->rawgeti(3, 2);
         y = static_cast<uint16_t>(lua->tointeger(-1));
         lua->remove(-1);
-        offset = 4;
     }
     else if (lua->is_number(3) && lua->is_number(4))
     {
-        x      = static_cast<uint16_t>(lua->tointeger(3));
-        y      = static_cast<uint16_t>(lua->tointeger(4));
-        offset = 5;
+        x = static_cast<uint16_t>(lua->tointeger(3));
+        y = static_cast<uint16_t>(lua->tointeger(4));
     }
     else
     {
@@ -1132,14 +1129,8 @@ int builtin::map::builtin_spawn_mob(lua_State* L)
         return 1;
     }
 
-    auto direction = DIRECTION::BOTTOM;
-    if (argc >= offset && lua->is_number(offset))
-        direction = static_cast<DIRECTION>(lua->tointeger(offset));
-
-    auto notify     = true;
-    auto notify_idx = (argc >= offset && lua->is_number(offset)) ? offset + 1 : offset;
-    if (argc >= notify_idx)
-        notify = lua->toboolean(notify_idx, true);
+    auto direction = lua->toenum(option, "direction", DIRECTION::BOTTOM);
+    auto notify    = lua->toboolean(option, "notify", true);
 
     auto server   = &static_cast<fb::game::server&>(lua->executor);
     auto mob_ptr  = std::make_shared<std::shared_ptr<fb::game::mob>>();
@@ -1188,17 +1179,17 @@ int builtin::map::builtin_mkitem(lua_State* L)
     if (map.expired())
         return 0;
 
-    auto name  = lua->tostring(2);
-    auto model = table::item->name2item(name);
+    auto option = lua->is_table(3) ? 4 : 5;
+    auto name   = lua->tostring(2);
+    auto model  = table::item->name2item(name, lua->tostring(option, "locale", "ko"));
     if (model == nullptr)
     {
         lua->pushnil();
         return 1;
     }
 
-    uint16_t x          = 0;
-    uint16_t y          = 0;
-    auto     option_idx = 0;
+    uint16_t x = 0;
+    uint16_t y = 0;
     if (lua->is_table(3))
     {
         lua->rawgeti(3, 1);
@@ -1207,13 +1198,11 @@ int builtin::map::builtin_mkitem(lua_State* L)
         lua->rawgeti(3, 2);
         y = static_cast<uint16_t>(lua->tointeger(-1));
         lua->remove(-1);
-        option_idx = 4;
     }
     else if (lua->is_number(3) && lua->is_number(4))
     {
-        x          = static_cast<uint16_t>(lua->tointeger(3));
-        y          = static_cast<uint16_t>(lua->tointeger(4));
-        option_idx = 5;
+        x = static_cast<uint16_t>(lua->tointeger(3));
+        y = static_cast<uint16_t>(lua->tointeger(4));
     }
     else
     {
@@ -1221,15 +1210,7 @@ int builtin::map::builtin_mkitem(lua_State* L)
         return 1;
     }
 
-    auto lifetime = true;
-    if (lua->argc() >= option_idx && lua->is_table(option_idx))
-    {
-        ::lua_getfield(*lua, option_idx, "lifetime");
-        if (lua->is_nil(-1) == false)
-            lifetime = lua->toboolean(-1);
-
-        lua->remove(-1);
-    }
+    auto lifetime = lua->toboolean(option, "lifetime", true);
 
     auto item_holder = std::make_shared<std::shared_ptr<fb::game::item>>();
     auto builder     = lua->new_co_builder(map);

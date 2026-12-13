@@ -711,7 +711,7 @@ function M.king_dialog(me, npc, opts)
                 return
             end
 
-            me:dialog(npc, text('SCRIPT_LIB_QUEST_30071CFD'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_LIB_QUEST_30071CFD'), { prev = false, next = true })
             me:sound(69)
             me:effect(13)
             me:buff('왕의저주', opts.curse_sec)
@@ -719,7 +719,10 @@ function M.king_dialog(me, npc, opts)
             quest:step(0)
             quest:param('')
             quest:progress(0)
-            me:dialog(npc, text('SCRIPT_LIB_QUEST_32F06E69'), { prev = false, next = true })
+            if btn == DIALOG_RESULT.QUIT then
+                return
+            end
+            me:dialog(npc, text('SCRIPT_LIB_QUEST_32F06E69'), { prev = false, next = false })
             return
         end
 

@@ -190,7 +190,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_355_AC5142D4'), { prev = false, next = false })
+            btn = me:dialog(npc, text('SCRIPT_NPC_355_AC5142D4'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

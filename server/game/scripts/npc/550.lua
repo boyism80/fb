@@ -1,6 +1,12 @@
 -- npc: 마동참가신청
 local quest = require('lib.quest')
 local CLASS_OPTIONS = { "검신", "패왕", "마신", "신선" }
+local CLASS_LABELS = {
+    ["검신"] = text('SCRIPT_NPC_550_8280270E'),
+    ["패왕"] = text('SCRIPT_NPC_550_77B0A8C9'),
+    ["마신"] = text('SCRIPT_NPC_550_9C4A4B62'),
+    ["신선"] = text('SCRIPT_NPC_550_8EA94DD0'),
+}
 local SCHEDULE_OPTIONS = {
     { label = text('SCRIPT_NPC_550_8D33F839'), value = "18/25" },
     { label = text('SCRIPT_NPC_550_8FA710C4'), value = "18/26" },
@@ -21,7 +27,7 @@ local function build_param(class_name, partner, schedule)
 end
 
 local function run_form(me, npc, class_name, partner, schedule)
-    local class_display = (class_name == "" and "" or class_name)
+    local class_display = (class_name == "" and "" or CLASS_LABELS[class_name] or class_name)
     local partner_display = (partner == "" and "" or partner)
     local schedule_display = (schedule == "" and "" or schedule)
 
@@ -29,7 +35,7 @@ local function run_form(me, npc, class_name, partner, schedule)
         text('SCRIPT_NPC_550_7563F52E', class_display),
         text('SCRIPT_NPC_550_4A9613B0', partner_display),
         text('SCRIPT_NPC_550_FA3D7E72', schedule_display),
-        "제출하기",
+        text('SCRIPT_NPC_550_749C9EBF'),
     }
     local sel, btn = me:list(npc,
         text('SCRIPT_NPC_550_CEA6DD88'), labels,
@@ -42,7 +48,11 @@ local function run_form(me, npc, class_name, partner, schedule)
     end
 
     if sel == 1 then
-        local sub, sub_btn = me:list(npc, text('SCRIPT_NPC_550_B29BF9FE'), CLASS_OPTIONS,
+        local class_options = {}
+        for i, name in ipairs(CLASS_OPTIONS) do
+            class_options[i] = CLASS_LABELS[name]
+        end
+        local sub, sub_btn = me:list(npc, text('SCRIPT_NPC_550_B29BF9FE'), class_options,
             { prev = false })
         if sub_btn == DIALOG_RESULT.QUIT then
             return
@@ -106,7 +116,9 @@ local function run_form(me, npc, class_name, partner, schedule)
 
     if sel == 4 then
         if class_name == "" or partner == "" or schedule == "" then
-            me:dialog(npc, text('SCRIPT_NPC_550_1D0299D1'), { prev = false, next = false })
+            if me:dialog(npc, text('SCRIPT_NPC_550_1D0299D1'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
             run_form(me, npc, class_name, partner, schedule)
             return
         end
@@ -140,7 +152,7 @@ return {
         local q = me:quest(quest.QUEST_MADONG_APPLY)
         if q ~= nil and q:step() == 1 then
             local class_name, partner, schedule = parse_param(q:param())
-            me:dialog(npc, text('SCRIPT_NPC_550_0BA5AE7B', class_name, partner, schedule),
+            me:dialog(npc, text('SCRIPT_NPC_550_0BA5AE7B', CLASS_LABELS[class_name] or class_name, partner, schedule),
                 { prev = false, next = false })
             return
         end

@@ -435,12 +435,12 @@ async::task<void> map::container::cleanup()
     co_return;
 }
 
-std::shared_ptr<fb::game::map> map::container::name2map(std::string_view name) const
+std::shared_ptr<fb::game::map> map::container::name2map(std::string_view name, std::string_view loc) const
 {
     auto snapshot = this->snapshot();
     for (const auto& map : *snapshot)
     {
-        if (fb::model::named(map->model().name, name))
+        if (fb::model::named(map->model().name, name, loc))
             return map;
     }
 

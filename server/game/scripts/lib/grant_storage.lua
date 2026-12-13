@@ -60,7 +60,7 @@ function M.handle(me, npc)
 
     ::REWARD_MENU::
     local reward_sel, reward_btn = me:pursuit(npc, text('SCRIPT_LIB_GRANT_STORAGE_81EAC8AA'), {
-        '아이템', text('SCRIPT_LIB_GRANT_STORAGE_E134585B'), '금전', '없음',
+        text('SCRIPT_LIB_GRANT_STORAGE_B62250FE'), text('SCRIPT_LIB_GRANT_STORAGE_E134585B'), text('SCRIPT_LIB_GRANT_STORAGE_3F79D51B'), text('SCRIPT_LIB_GRANT_STORAGE_D58FA73A'),
     })
     if reward_btn == DIALOG_RESULT.QUIT then
         return true
@@ -69,19 +69,25 @@ function M.handle(me, npc)
     if reward_sel == 1 then
         local item_name = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_2D7E61DE'))
         if item_name == nil or item_name == '' then
-            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_FFBAD8EA'), { prev = false, next = true })
+            if me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_FFBAD8EA'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
             goto REWARD_MENU
         end
-        local item_model = name2item(item_name)
+        local item_model = name2item(item_name, { locale = locale() })
         if item_model == nil then
-            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_0015914F'), { prev = false, next = true })
+            if me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_0015914F'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
             goto REWARD_MENU
         end
 
         local count_raw = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_185FD02A'))
         local count = parse_positive_number(count_raw)
         if count == nil then
-            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_86C8F839'), { prev = false, next = true })
+            if me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_86C8F839'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
             goto REWARD_MENU
         end
 
@@ -96,19 +102,27 @@ function M.handle(me, npc)
         if fits then
             attachments['item'][item_name] = total
         elseif reason == 'slots' then
-            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_4D891DB5', limit), { prev = false, next = true })
+            if me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_4D891DB5', limit), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
         elseif reason == 'capacity' then
-            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_88BBD062', item_name, item_model:capacity()),
-                { prev = false, next = true })
+            if me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_88BBD062', item_name, item_model:capacity()),
+                    { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
         else
-            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_86C8F839'), { prev = false, next = true })
+            if me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_86C8F839'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
         end
         goto REWARD_MENU
     elseif reward_sel == 2 then
         local count_raw = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_C8CA4545'))
         local count = parse_positive_number(count_raw)
         if count == nil then
-            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_E6A92C82'), { prev = false, next = true })
+            if me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_E6A92C82'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
             goto REWARD_MENU
         end
         add_amount(me, npc, attachments, 'exp', count, text('SCRIPT_LIB_GRANT_STORAGE_E134585B'))
@@ -117,10 +131,12 @@ function M.handle(me, npc)
         local count_raw = me:input(npc, text('SCRIPT_LIB_GRANT_STORAGE_B7188017'))
         local count = parse_positive_number(count_raw)
         if count == nil then
-            me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_195E193E'), { prev = false, next = true })
+            if me:dialog(npc, text('SCRIPT_LIB_GRANT_STORAGE_195E193E'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
             goto REWARD_MENU
         end
-        add_amount(me, npc, attachments, 'money', count, '금전')
+        add_amount(me, npc, attachments, 'money', count, text('SCRIPT_LIB_GRANT_STORAGE_3F79D51B'))
         goto REWARD_MENU
     elseif reward_sel ~= 4 then
         return true

@@ -7,8 +7,8 @@ local function do_sub7_cure(me, npc)
         return true
     end
     local b = me:dialog(npc, text('SCRIPT_NPC_463_9D5D5D78'),
-        { prev = false, next = false })
-    if b ~= 1 then
+        { prev = false, next = true })
+    if b == DIALOG_RESULT.QUIT then
         return false
     end
     b = me:dialog(npc, text('SCRIPT_NPC_463_665CAA4B', id2npc(463):name()), { prev = true, next = true })
@@ -43,8 +43,8 @@ local function do_sub7_cure(me, npc)
 end
 
 local function do_sub1_start(me, npc)
-    local b = me:dialog(npc, text('SCRIPT_NPC_463_F1D26922'), { prev = false, next = false })
-    if b ~= 1 then
+    local b = me:dialog(npc, text('SCRIPT_NPC_463_F1D26922'), { prev = false, next = true })
+    if b == DIALOG_RESULT.QUIT then
         return false
     end
     b = me:dialog(npc, text('SCRIPT_NPC_463_6B7C29DD'), { prev = true, next = true })
@@ -83,7 +83,10 @@ local function do_sub1_start(me, npc)
     if btn == DIALOG_RESULT.PREV then
         goto NPC_463_0012
     end
-    if btn == DIALOG_RESULT.QUIT or sel ~= 1 then
+    if btn == DIALOG_RESULT.QUIT then
+        return true
+    end
+    if sel ~= 1 then
         me:dialog(npc, text('SCRIPT_NPC_463_2A58BA5B'), { prev = false, next = false })
         return true
     end
@@ -127,8 +130,8 @@ local function do_sub1_turnin(me, npc)
         me:dialog(npc, text('SCRIPT_NPC_463_F8811AC8'), { prev = false, next = false })
         return true
     end
-    local b = me:dialog(npc, text('SCRIPT_NPC_463_D1BBF89D'), { prev = false, next = false })
-    if b ~= 1 then
+    local b = me:dialog(npc, text('SCRIPT_NPC_463_D1BBF89D'), { prev = false, next = true })
+    if b == DIALOG_RESULT.QUIT then
         return false
     end
     b = me:dialog(npc, text('SCRIPT_NPC_463_81D2309D'), { prev = true, next = true })
@@ -168,9 +171,8 @@ return {
         local q1 = me:quest(quest.QUEST_SKULL_NECKLACE_1)
 
         if q7 and q7:step() == 1 then
-            if do_sub7_cure(me, npc) then
-                return
-            end
+            do_sub7_cure(me, npc)
+            return
         end
 
         if q1 == nil or q1:step() == 0 then

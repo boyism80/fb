@@ -59,7 +59,7 @@ local function run_ice_sword(me, npc)
         end
         btn = me:dialog(npc,
             text('SCRIPT_NPC_156_314D2808', id2item(29):name()),
-            { prev = false, next = false })
+            { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return false
         end

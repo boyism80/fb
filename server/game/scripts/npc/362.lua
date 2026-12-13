@@ -134,7 +134,7 @@ local function run_junghwa(me, npc)
     if me:has_items("연", 1) and me:has_items("깨진김장독", 1) and me:has_items("찌그러진냄비", 1) and me:has_items("널", 1) and me:has_items("실패", 1) then
         local reward_name = OSEONREUNG_REWARDS[math.random(1, 6)]
         local button = me:dialog(npc,
-            text('SCRIPT_NPC_362_CD4517E5', reward_name, id2item(12426):name(), id2item(12427):name()),
+            text('SCRIPT_NPC_362_CD4517E5', name2item(reward_name):name(), id2item(12426):name(), id2item(12427):name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -146,7 +146,7 @@ local function run_junghwa(me, npc)
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_362_643D6CE1', reward_name),
+            me:dialog(npc, text('SCRIPT_NPC_362_643D6CE1', name2item(reward_name):name()),
                 { prev = false, next = false })
             return
         end

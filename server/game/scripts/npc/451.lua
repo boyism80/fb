@@ -42,7 +42,7 @@ return {
             if button == DIALOG_RESULT.QUIT then
                 return
             end
-            button = me:dialog(npc, text('SCRIPT_NPC_451_81A98D81', weapon_name),
+            button = me:dialog(npc, text('SCRIPT_NPC_451_81A98D81', name2item(weapon_name):name()),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -217,7 +217,7 @@ return {
             return
         end
 
-        button = me:dialog(npc, text('SCRIPT_NPC_451_0600134B', weapon_cur, weapon_new),
+        button = me:dialog(npc, text('SCRIPT_NPC_451_0600134B', name2item(weapon_cur):name(), name2item(weapon_new):name()),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return

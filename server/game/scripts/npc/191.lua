@@ -63,7 +63,9 @@ return {
 
         local step = q:step()
         if q:completed() or step > 1 then
-            me:dialog(npc, text('SCRIPT_NPC_191_2BAAC1D5'), { prev = false, next = false })
+            if me:dialog(npc, text('SCRIPT_NPC_191_2BAAC1D5'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+                return
+            end
         end
 
         if step == 1 then
@@ -89,7 +91,7 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', REWARD_400),
+                me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', name2item(REWARD_400):name()),
                     { prev = false, next = false })
                 return
             end

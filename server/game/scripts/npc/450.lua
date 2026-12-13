@@ -45,7 +45,7 @@ local function do_exchange(me, npc, need_count, reward_name)
         return
     end
     set_cooldown(me)
-    me:dialog(npc, text('SCRIPT_NPC_450_895AF5F6', reward_name, id2item(14245):name()),
+    me:dialog(npc, text('SCRIPT_NPC_450_895AF5F6', name2item(reward_name):name(), id2item(14245):name()),
         { prev = false, next = false })
 end
 
@@ -163,7 +163,7 @@ return {
         end
         if sel == 4 then
             local map = me:map()
-            local map_name = (map and map:model()) and map:model():name() or "이곳"
+            local map_name = (map and map:model()) and map:model():name() or text('SCRIPT_NPC_450_84F91335')
             local btn = me:dialog(npc, text('SCRIPT_NPC_450_5D747AF7', map_name, id2item(14245):name()),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then

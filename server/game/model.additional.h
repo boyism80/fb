@@ -273,17 +273,17 @@ public:                                                \
 #define DECLARE_MOB_CONTAINER_EXTENSION \
                                         \
 public:                                 \
-    fb::model::mob* name2mob(std::string_view name) const;
+    fb::model::mob* name2mob(std::string_view name, std::string_view loc = "ko") const;
 
 #define DECLARE_NPC_CONTAINER_EXTENSION \
                                         \
 public:                                 \
-    fb::model::npc* name2npc(std::string_view name) const;
+    fb::model::npc* name2npc(std::string_view name, std::string_view loc = "ko") const;
 
-#define DECLARE_ITEM_CONTAINER_EXTENSION                                  \
-                                                                          \
-public:                                                                   \
-    fb::model::item*              name2item(std::string_view name) const; \
+#define DECLARE_ITEM_CONTAINER_EXTENSION                                                               \
+                                                                                                       \
+public:                                                                                                \
+    fb::model::item*              name2item(std::string_view name, std::string_view loc = "ko") const; \
     std::vector<fb::model::item*> name2item_prefix(std::string_view prefix) const;
 
 #define DECLARE_MAP_INHERIT : public fb::lua::luable
@@ -299,7 +299,7 @@ public:                       \
 #define DECLARE_MAP_CONTAINER_EXTENSION \
                                         \
 public:                                 \
-    fb::model::map* name2map(std::string_view name) const;
+    fb::model::map* name2map(std::string_view name, std::string_view loc = "ko") const;
 
 #define DECLARE_DOOR_EXTENSION                                                             \
                                                                                            \
@@ -315,7 +315,7 @@ public:                                                                         
 #define DECLARE_SPELL_CONTAINER_EXTENSION \
                                           \
 public:                                   \
-    fb::model::spell* name2spell(std::string_view name) const;
+    fb::model::spell* name2spell(std::string_view name, std::string_view loc = "ko") const;
 
 #define DECLARE_SPELL_EXTENSION \
                                 \

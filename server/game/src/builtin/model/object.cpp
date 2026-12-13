@@ -56,7 +56,7 @@ int builtin::model::object::builtin_named(lua_State* L)
     if (object == nullptr)
         return 0;
 
-    lua->pushboolean(fb::model::named(object->name, lua->tostring(2)));
+    lua->pushboolean(fb::model::named(object->name, lua->tostring(2), lua->tostring(3, "locale", "ko")));
     return 1;
 }
 

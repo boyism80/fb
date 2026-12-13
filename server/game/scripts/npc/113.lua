@@ -17,7 +17,7 @@ return {
             if sel == 1 then
             elseif sel == 2 then
                 local btn = me:dialog(npc, text('SCRIPT_NPC_113_6EBBF71E'),
-                    { prev = false, next = false })
+                    { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -67,7 +67,7 @@ return {
             ::NPC_113_0002::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_113_076F35B8'),
-                { prev = true, next = false })
+                { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -162,7 +162,7 @@ return {
             ::NPC_113_0009::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_113_076F35B8'),
-                { prev = true, next = false })
+                { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -299,13 +299,13 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', armor_name),
+                me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', name2item(armor_name):name()),
                     { prev = false, next = false })
                 return
             end
             q:step(3)
             me:push_achievement(42, text('SCRIPT_NPC_113_4A0B86BD'), 7, 16)
-            me:dialog(npc, text('SCRIPT_NPC_113_F3F458B6', armor_name, armor_name),
+            me:dialog(npc, text('SCRIPT_NPC_113_F3F458B6', name2item(armor_name):name(), name2item(armor_name):name()),
                 { prev = false, next = false })
             return
         end

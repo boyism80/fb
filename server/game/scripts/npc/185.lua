@@ -718,10 +718,10 @@ local function pyosin_sell_docs(me, npc)
     local doc = item.name
     local price = item.price
     if not me:has_items(doc, 1) then
-        me:dialog(npc, text('SCRIPT_NPC_185_2C0F5665', doc), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_185_2C0F5665', name2item(doc):name()), { prev = false, next = false })
         return
     end
-    local confirm = me:list(npc, text('SCRIPT_NPC_185_5CEBA33D', doc, price),
+    local confirm = me:list(npc, text('SCRIPT_NPC_185_5CEBA33D', name2item(doc):name(), price),
         { text('SCRIPT_NPC_185_F9DFC65C'), text('SCRIPT_NPC_185_5B81A3D0') })
     if confirm == nil then
         return
@@ -733,7 +733,7 @@ local function pyosin_sell_docs(me, npc)
         { ['money'] = price }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_185_2C0F5665', doc), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_185_2C0F5665', name2item(doc):name()), { prev = false, next = false })
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then

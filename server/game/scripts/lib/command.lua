@@ -189,7 +189,7 @@ M.functions = {
                 return true
             end
 
-            local map = name2map(name)
+            local map = name2map(name, { locale = locale() })
             if map == nil then
                 me:message(text('SCRIPT_LIB_COMMAND_418BA517', name))
                 return true
@@ -293,10 +293,10 @@ M.functions = {
         ['usage'] = text('SCRIPT_LIB_COMMAND_09964E91'),
         ['command'] = function(me, args)
             local names = {
-                [0] = '맑음',
-                [1] = '비',
-                [2] = '눈',
-                [3] = '새',
+                [0] = text('SCRIPT_LIB_COMMAND_9A7F95E7'),
+                [1] = text('SCRIPT_LIB_COMMAND_D3B0E1A3'),
+                [2] = text('SCRIPT_LIB_COMMAND_374A4989'),
+                [3] = text('SCRIPT_LIB_COMMAND_81A0AE3B'),
             }
             local before, after = weather_reroll()
             local before_name = names[before] or tostring(before)
@@ -705,7 +705,7 @@ M.functions = {
                 me:message(text('SCRIPT_LIB_COMMAND_E6218FDE'))
                 return true
             end
-            me:mkspell(name)
+            me:mkspell(name, { locale = locale() })
             return true
         end,
     },
@@ -766,7 +766,7 @@ M.functions = {
             end
 
             for i = 1, count do
-                me:spawn_mob(name, x, y, false)
+                me:spawn_mob(name, x, y, { owned = false, locale = locale() })
             end
             return true
         end,
@@ -804,7 +804,7 @@ M.functions = {
                             local target_y = player_y + dy
 
                             if target_x >= 0 and target_y >= 0 and target_x < 1000 and target_y < 1000 then
-                                local mob = me:spawn_mob(name, target_x, target_y, false, false)
+                                local mob = me:spawn_mob(name, target_x, target_y, { owned = false, notify = false, locale = locale() })
                                 if mob then
                                     spawned_count = spawned_count + 1
                                     table.insert(oids, mob:oid())
@@ -1182,7 +1182,7 @@ M.functions = {
                 end
             end
 
-            if me:mkitem(name, count, true, expire_sec) == nil then
+            if me:mkitem(name, count, { expire = expire_sec, locale = locale() }) == nil then
                 me:message(text('SCRIPT_LIB_COMMAND_26D60F89'))
             end
             return true
@@ -1198,7 +1198,7 @@ M.functions = {
                 me:message(text('SCRIPT_LIB_COMMAND_6647BE78'))
                 return true
             end
-            me:world_map(name)
+            me:world_map(name, { locale = locale() })
             return true
         end,
     },
@@ -1451,7 +1451,7 @@ M.functions = {
             if map_name == nil then
                 map = me:map()
             else
-                map = name2map(map_name)
+                map = name2map(map_name, { locale = locale() })
                 if not map then
                     me:message(text('SCRIPT_LIB_COMMAND_418BA517', map_name))
                     return true
@@ -1470,7 +1470,7 @@ M.functions = {
             end
 
             local direction = me:direction()
-            mknpc(name, map, x, y, direction)
+            mknpc(name, map, x, y, { direction = direction, locale = locale() })
             return true
         end,
     },

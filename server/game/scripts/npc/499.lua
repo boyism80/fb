@@ -71,12 +71,14 @@ return {
             local ns_start = property("ns_start")
             if ns_start == 2 then
                 local winner = property("ns_winner_team")
-                local btn = me:dialog(npc, text('SCRIPT_NPC_499_93288C6B'), { prev = false, next = false })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_499_93288C6B'), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
             else
-                me:dialog(npc, text('SCRIPT_NPC_499_FBDA8088'), { prev = false, next = false })
+                if me:dialog(npc, text('SCRIPT_NPC_499_FBDA8088'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
             end
             goto NPC_499_MENU
         end

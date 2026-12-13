@@ -723,6 +723,7 @@ int builtin::character::builtin_item(lua_State* L)
         auto index    = lua->is_number(2) ? std::optional<uint8_t>(static_cast<uint8_t>(lua->tointeger(2))) : std::nullopt;
         auto name     = index.has_value() == false && lua->is_string(2) ? lua->tostring(2) : std::string{};
         auto model    = index.has_value() == false && name.empty() ? lua->touserdata<fb::model::item>(2) : nullptr;
+        auto loc      = lua->tostring(3, "locale", "ko");
         auto found    = std::make_shared<std::shared_ptr<fb::game::item>>();
         auto builder  = lua->new_co_builder(ch);
         builder.yield = [=](fb::game::character& ch) -> async::task<void> {
@@ -731,7 +732,7 @@ int builtin::character::builtin_item(lua_State* L)
             else if (model != nullptr)
                 *found = ch.items.find(*model);
             else
-                *found = ch.items.find(name);
+                *found = ch.items.find(name, loc);
 
             co_return;
         };
@@ -754,6 +755,7 @@ int builtin::character::builtin_item(lua_State* L)
         return 0;
 
     auto message = lua->tostring(3);
+    auto loc     = lua->tostring(5, "locale", "ko");
     auto items   = fb::game::dialog::item_pairs();
     if (lua->rawlen(4) > 0)
     {
@@ -769,7 +771,7 @@ int builtin::character::builtin_item(lua_State* L)
                 lua_gettable(L, -2);
                 if (lua->is_string(-1))
                 {
-                    item = table::item->name2item(lua->tostring(-1));
+                    item = table::item->name2item(lua->tostring(-1), loc);
                 }
                 else if (lua->is_userdata<fb::model::item>(-1))
                 {
@@ -907,6 +909,8 @@ int builtin::character::builtin_items(lua_State* L)
     if (lua->argc() >= 2 && lua->is_string(2))
         filter_name = lua->tostring(2);
 
+    auto loc = lua->tostring(3, "locale", "ko");
+
     auto buffer   = std::make_shared<std::vector<std::pair<uint8_t, std::shared_ptr<fb::game::item>>>>();
     auto builder  = lua->new_co_builder(ch);
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
@@ -915,7 +919,7 @@ int builtin::character::builtin_items(lua_State* L)
             if (ch.items[i] == nullptr)
                 continue;
 
-            if (filter_name.has_value() && fb::model::named(ch.items[i]->model().name, *filter_name) == false)
+            if (filter_name.has_value() && fb::model::named(ch.items[i]->model().name, *filter_name, loc) == false)
                 continue;
 
             buffer->push_back({i, ch.items[i]->shared_from_this_as<fb::game::item>()});
@@ -942,8 +946,9 @@ int builtin::character::builtin_items(lua_State* L)
 /**
  * Returns true if the character has at least the required count of each item.
  * Accepts either:
- *   - me:has_items(item_name, count) for a single item, or
- *   - me:has_items({['name1'] = 1, ['name2'] = 5}) for multiple items.
+ *   - me:has_items(item_name, count[, option]) for a single item, or
+ *   - me:has_items({['name1'] = 1, ['name2'] = 5}[, option]) for multiple items.
+ * option: { locale = 'ko' }
  */
 int builtin::character::builtin_has_items(lua_State* L)
 {
@@ -956,6 +961,7 @@ int builtin::character::builtin_has_items(lua_State* L)
         return 0;
 
     auto required = std::vector<std::pair<std::string, uint16_t>>();
+    auto loc      = lua->tostring(lua->is_table(2) ? 3 : 4, "locale", "ko");
 
     if (lua->is_string(2) && lua->is_number(3))
     {
@@ -1005,7 +1011,7 @@ int builtin::character::builtin_has_items(lua_State* L)
     auto required_models = std::vector<std::pair<const fb::model::item*, uint16_t>>();
     for (const auto& [name, min_count] : required)
     {
-        auto model = table::item->name2item(name);
+        auto model = table::item->name2item(name, loc);
         if (model == nullptr)
         {
             lua->pushboolean(false);
@@ -1159,11 +1165,12 @@ int builtin::character::builtin_mkitem(lua_State* L)
     if (ch.expired())
         return 0;
 
-    auto store = lua->toboolean(4, true);
+    auto store = lua->toboolean(argc, "store", true);
     if (store == false)
         return builtin::object::builtin_mkitem(L);
 
-    auto expire_seconds = lua->is_number(5) ? static_cast<int64_t>(lua->tointeger(5)) : 0;
+    auto loc            = lua->tostring(argc, "locale", "ko");
+    auto expire_seconds = static_cast<int64_t>(lua->tointeger(argc, "expire", 0));
     auto id_to_count    = std::unordered_map<uint32_t, uint16_t>();
     auto single_item    = !lua->is_table(2);
 
@@ -1177,7 +1184,7 @@ int builtin::character::builtin_mkitem(lua_State* L)
             {
                 auto name  = lua->tostring(-2);
                 auto count = lua->tointeger<uint16_t>(-1);
-                auto model = table::item->name2item(name);
+                auto model = table::item->name2item(name, loc);
                 if (model == nullptr)
                 {
                     fb::logger::warn("mkitem: unknown item name '{}'", name);
@@ -1219,7 +1226,7 @@ int builtin::character::builtin_mkitem(lua_State* L)
             return 1;
         }
 
-        auto model = table::item->name2item(name);
+        auto model = table::item->name2item(name, loc);
         if (model == nullptr)
         {
             lua->pushnil();
@@ -1318,8 +1325,9 @@ int builtin::character::builtin_rmitem(lua_State* L)
     auto count       = uint16_t{1};
     auto delete_attr = ITEM_DELETE_TYPE::REMOVED;
     auto valid       = true;
+    auto loc         = lua->tostring(lua->argc(), "locale", "ko");
 
-    /* Table form: me:rmitem({['name1'] = count, ['name2'] = count, ...}, optional ITEM_DELETE_TYPE). All-or-nothing:
+    /* Table form: me:rmitem({['name1'] = count, ['name2'] = count, ...}, optional ITEM_DELETE_TYPE, optional { locale }). All-or-nothing:
      * remove only if character has all required counts. Returns success (boolean). */
     if (lua->is_table(2))
     {
@@ -1331,7 +1339,7 @@ int builtin::character::builtin_rmitem(lua_State* L)
             {
                 auto name  = lua->tostring(-2);
                 auto count = lua->tointeger<uint16_t>(-1);
-                auto model = table::item->name2item(name);
+                auto model = table::item->name2item(name, loc);
                 if (model == nullptr)
                 {
                     fb::logger::warn("rmitem: unknown item name '{}'", name);
@@ -1373,7 +1381,7 @@ int builtin::character::builtin_rmitem(lua_State* L)
         }
         else if (lua->is_string(2))
         {
-            auto model = table::item->name2item(lua->tostring(2));
+            auto model = table::item->name2item(lua->tostring(2), loc);
             if (model != nullptr)
                 to_remove[model->id] = count;
         }
@@ -1475,7 +1483,7 @@ int builtin::character::builtin_rename_weapon(lua_State* L)
         {
             *reason = "long";
         }
-        else if (fb::assert_korean(cp949) == false || fb::model::table::blocked_word->contains_substring(name) || table::item->name2item(name) != nullptr)
+        else if (fb::assert_korean(cp949) == false || fb::model::table::blocked_word->contains_substring(name) || table::item->name2item(name, fb::model::locale()) != nullptr)
         {
             *reason = "name";
         }
@@ -1622,7 +1630,7 @@ int builtin::character::builtin_hold_lock(lua_State* L)
 }
 
 // Index 0 means the argument is absent. boolean_result pushes ok as true instead of the exchange_result code.
-int builtin::character::exchange(lua_State* L, int cost_index, int reward_index, int delete_type_index, bool boolean_result)
+int builtin::character::exchange(lua_State* L, int cost_index, int reward_index, int option_index, bool boolean_result)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -1659,6 +1667,7 @@ int builtin::character::exchange(lua_State* L, int cost_index, int reward_index,
     auto cost_instances = item_counts();
     auto invalid_cost   = false;
     auto invalid_reward = false;
+    auto loc            = lua->tostring(option_index, "locale", "ko");
 
     auto read_items = [&](int index, const char* kind, std::unordered_map<uint32_t, uint16_t>& items, item_counts* instances, bool& invalid) {
         lua->pushstring("item");
@@ -1677,11 +1686,20 @@ int builtin::character::exchange(lua_State* L, int cost_index, int reward_index,
                     else if (count.value() > 0)
                         instances->push_back({item, count.value()});
                 }
+                else if (lua->is_userdata<fb::model::item>(-2) && lua->is_number(-1))
+                {
+                    auto model = lua->touserdata<fb::model::item>(-2);
+                    auto count = lua->tointeger<uint16_t>(-1);
+                    if (model == nullptr || count.has_value() == false)
+                        invalid = true;
+                    else if (count.value() > 0)
+                        items[model->id] += count.value();
+                }
                 else if (lua->is_string(-2) && lua->is_number(-1))
                 {
                     auto name  = lua->tostring(-2);
                     auto count = lua->tointeger<uint16_t>(-1);
-                    auto model = table::item->name2item(name);
+                    auto model = table::item->name2item(name, loc);
                     if (model == nullptr)
                     {
                         fb::logger::warn("exchange: unknown {} item name '{}'", kind, name);
@@ -1748,7 +1766,7 @@ int builtin::character::exchange(lua_State* L, int cost_index, int reward_index,
             lua->pushnil();
             while (lua->next(-2))
             {
-                auto model = lua->is_string(-1) ? table::spell->name2spell(lua->tostring(-1)) : nullptr;
+                auto model = lua->is_string(-1) ? table::spell->name2spell(lua->tostring(-1), loc) : nullptr;
                 if (model == nullptr)
                 {
                     fb::logger::warn("exchange: unknown reward spell '{}'", lua->tostring(-1));
@@ -1766,7 +1784,7 @@ int builtin::character::exchange(lua_State* L, int cost_index, int reward_index,
         lua->pop(1);
     }
 
-    auto delete_type = delete_type_index != 0 ? lua->toenum(delete_type_index, ITEM_DELETE_TYPE::GIVE) : ITEM_DELETE_TYPE::GIVE;
+    auto delete_type = lua->toenum(option_index, "delete_type", ITEM_DELETE_TYPE::GIVE);
     auto result      = std::make_shared<exchange_result>(exchange_result::ok);
     auto builder     = lua->new_co_builder(ch);
     builder.yield    = [=](fb::game::character& ch) -> async::task<void> {
@@ -2780,13 +2798,14 @@ int builtin::character::builtin_stored_item(lua_State* L)
     {
         // Search by name
         auto name = lua->tostring(2);
+        auto loc  = lua->tostring(3, "locale", "ko");
 
         auto stored_item = std::make_shared<std::shared_ptr<fb::game::item>>();
         auto builder     = lua->new_co_builder(ch);
         builder.yield    = [=](fb::game::character& ch) -> async::task<void> {
             const auto& stored_items = ch.items.stored();
-            auto        found        = std::find_if(stored_items.cbegin(), stored_items.cend(), [&name](const std::shared_ptr<fb::game::item>& item) {
-                return fb::model::named(item->model().name, name);
+            auto        found        = std::find_if(stored_items.cbegin(), stored_items.cend(), [&name, &loc](const std::shared_ptr<fb::game::item>& item) {
+                return fb::model::named(item->model().name, name, loc);
             });
 
             if (found != stored_items.cend())
@@ -3761,53 +3780,35 @@ int builtin::character::builtin_spawn_mob(lua_State* L)
     if (ch.expired())
         return 0;
 
-    auto name  = lua->tostring(2);
-    auto owned = true;
-    auto model = table::mob->name2mob(name);
+    auto option = lua->is_table(3) ? 4 : 5;
+    auto name   = lua->tostring(2);
+    auto owned  = lua->toboolean(option, "owned", true);
+    auto notify = lua->toboolean(option, "notify", true);
+    auto model  = table::mob->name2mob(name, lua->tostring(option, "locale", "ko"));
     if (model == nullptr)
     {
         lua->pushnil();
         return 1;
     }
 
-    uint16_t x, y;
-    uint16_t offset = 3;
-    if (argc >= 3)
+    uint16_t x = 0;
+    uint16_t y = 0;
+    if (lua->is_table(3))
     {
-        if (lua->is_table(3))
-        {
-            if (argc >= 4)
-            {
-                owned   = lua->toboolean(4);
-                offset += 1;
-            }
+        lua->rawgeti(3, 1);
+        x = (uint16_t)lua->tointeger(-1);
+        lua->remove(-1);
 
-            lua->rawgeti(3, 1);
-            x = (uint16_t)lua->tointeger(-1);
-            lua->remove(-1);
-
-            lua->rawgeti(3, 2);
-            y = (uint16_t)lua->tointeger(-1);
-            lua->remove(-1);
-
-            offset += 1;
-        }
-        else
-        {
-            if (argc >= 5)
-            {
-                owned   = lua->toboolean(5);
-                offset += 1;
-            }
-
-            x = (uint16_t)lua->tointeger(3);
-            y = (uint16_t)lua->tointeger(4);
-
-            offset += 2;
-        }
+        lua->rawgeti(3, 2);
+        y = (uint16_t)lua->tointeger(-1);
+        lua->remove(-1);
+    }
+    else if (argc >= 4)
+    {
+        x = (uint16_t)lua->tointeger(3);
+        y = (uint16_t)lua->tointeger(4);
     }
 
-    auto notify   = lua->toboolean(offset, true);
     auto coords   = std::make_shared<std::pair<uint16_t, uint16_t>>(x, y);
     auto mob_ptr  = std::make_shared<std::shared_ptr<fb::game::mob>>();
     auto builder  = lua->new_co_builder(ch);
@@ -3849,17 +3850,18 @@ int builtin::character::builtin_spawn_clone(lua_State* L)
     if (ch.expired())
         return 0;
 
-    auto name  = lua->tostring(2);
-    auto model = table::mob->name2mob(name);
+    auto option = lua->is_table(3) ? 4 : 5;
+    auto name   = lua->tostring(2);
+    auto notify = lua->toboolean(option, "notify", true);
+    auto model  = table::mob->name2mob(name, lua->tostring(option, "locale", "ko"));
     if (model == nullptr)
     {
         lua->pushnil();
         return 1;
     }
 
-    uint16_t x      = 0;
-    uint16_t y      = 0;
-    auto     notify = true;
+    uint16_t x = 0;
+    uint16_t y = 0;
     if (argc >= 3 && lua->is_table(3))
     {
         lua->rawgeti(3, 1);
@@ -3869,16 +3871,11 @@ int builtin::character::builtin_spawn_clone(lua_State* L)
         lua->rawgeti(3, 2);
         y = (uint16_t)lua->tointeger(-1);
         lua->remove(-1);
-
-        if (argc >= 4)
-            notify = lua->toboolean(4, true);
     }
     else if (argc >= 4)
     {
         x = (uint16_t)lua->tointeger(3);
         y = (uint16_t)lua->tointeger(4);
-        if (argc >= 5)
-            notify = lua->toboolean(5, true);
     }
     else
     {
@@ -4565,7 +4562,7 @@ int builtin::character::builtin_mkspell(lua_State* L)
         return 0;
 
     auto name  = lua->tostring(2);
-    auto model = table::spell->name2spell(name);
+    auto model = table::spell->name2spell(name, lua->tostring(3, "locale", "ko"));
     if (model == nullptr)
         return 0;
 
@@ -4638,6 +4635,7 @@ int builtin::character::builtin_rmspell(lua_State* L)
     else if (lua->is_string(2))
     {
         auto spell_name = lua->tostring(2);
+        auto loc        = lua->tostring(3, "locale", "ko");
         auto builder    = lua->new_co_builder(ch);
         builder.yield   = [=](fb::game::character& ch) -> async::task<void> {
             auto slot = uint8_t{0xFF};
@@ -4647,7 +4645,7 @@ int builtin::character::builtin_rmspell(lua_State* L)
                 if (spell == nullptr)
                     continue;
 
-                if (fb::model::named(spell->model().name, spell_name))
+                if (fb::model::named(spell->model().name, spell_name, loc))
                 {
                     slot = i;
                     break;
@@ -4708,12 +4706,13 @@ int builtin::character::builtin_world_map(lua_State* L)
         return 0;
 
     auto name        = lua->tostring(2);
+    auto loc         = lua->tostring(3, "locale", "ko");
     auto world_table = table::world;
     for (auto& [id, world] : world_table)
     {
         for (auto& [index, point] : world)
         {
-            if (point.name.has_value() && fb::model::named(point.name.value(), name))
+            if (point.name.has_value() && fb::model::named(point.name.value(), name, loc))
             {
                 auto builder  = lua->new_co_builder(ch);
                 builder.yield = [=](fb::game::character& ch) -> async::task<void> {
@@ -5687,7 +5686,7 @@ int builtin::character::builtin_delay(lua_State* L)
     }
     else if (lua->is_string(2))
     {
-        model = table::spell->name2spell(lua->tostring(2));
+        model = table::spell->name2spell(lua->tostring(2), lua->tostring(lua->argc(), "locale", "ko"));
     }
 
     if (model == nullptr)
@@ -6639,6 +6638,7 @@ int fb::game::builtin::character::builtin_buy(lua_State* L)
 
     auto entries = fb::game::dialog::buy_entries();
     auto choices = std::vector<std::string>{};
+    auto loc     = lua->tostring(5, "locale", "ko");
     auto size    = lua->rawlen(4);
     for (int i = 0; i < size; i++)
     {
@@ -6661,7 +6661,7 @@ int fb::game::builtin::character::builtin_buy(lua_State* L)
             if (lua->is_userdata<fb::model::item>(-1))
                 item_model = lua->touserdata<fb::model::item>(-1).get();
             else if (lua->is_string(-1))
-                item_model = table::item->name2item(lua->tostring(-1));
+                item_model = table::item->name2item(lua->tostring(-1), loc);
         }
 
         lua_pop(L, 1);
@@ -7431,7 +7431,7 @@ std::optional<fb::game::dialog::speaker> builtin::character::read_speaker(lua_St
     return speaker;
 }
 
-std::optional<builtin::character::storage_rejection> builtin::character::read_storage_box(lua_State* L, int index, std::vector<fb::model::dsl>& attachments)
+std::optional<builtin::character::storage_rejection> builtin::character::read_storage_box(lua_State* L, int index, std::string_view loc, std::vector<fb::model::dsl>& attachments)
 {
     auto lua       = fb::lua::get(L);
     auto rejection = std::optional<storage_rejection>{};
@@ -7462,7 +7462,7 @@ std::optional<builtin::character::storage_rejection> builtin::character::read_st
                 {
                     auto name  = lua->tostring(-2);
                     auto count = lua->tointeger(-1);
-                    auto model = table::item->name2item(name);
+                    auto model = table::item->name2item(name, loc);
                     if (model == nullptr)
                     {
                         fb::logger::warn("storage_box: unknown item name '{}'", name);
@@ -7539,7 +7539,7 @@ int builtin::character::builtin_send_storage_box(lua_State* L)
     auto title       = lua->tostring(3);
     auto message     = lua->tostring(4);
     auto attachments = std::vector<fb::model::dsl>{};
-    auto rejection   = read_storage_box(L, 5, attachments);
+    auto rejection   = read_storage_box(L, 5, lua->tostring(argc, "locale", "ko"), attachments);
     if ((user_name.has_value() && user_name->empty()) || title.empty() || message.empty())
         rejection = storage_rejection{"invalid", 0};
 
@@ -7634,7 +7634,7 @@ int builtin::character::builtin_check_storage_box(lua_State* L)
         return 0;
 
     auto attachments = std::vector<fb::model::dsl>{};
-    auto rejection   = read_storage_box(L, 2, attachments);
+    auto rejection   = read_storage_box(L, 2, lua->tostring(3, "locale", "ko"), attachments);
     if (rejection.has_value())
     {
         lua->pushboolean(false);

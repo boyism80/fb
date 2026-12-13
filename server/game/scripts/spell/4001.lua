@@ -54,7 +54,7 @@ return {
             y = y + 1
             direction = DIRECTION.TOP
         end
-        local mob = me:spawn_mob(message, x, y, true, true)
+        local mob = me:spawn_mob(message, x, y, { locale = locale() })
         if mob == nil then
             return me:message(text('SCRIPT_SPELL_4001_516A8965'))
         end

@@ -31,16 +31,16 @@ return {
                 return
             end
 
-            if me:dialog(npc, text('SCRIPT_NPC_90_A61F11FE'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_A61F11FE'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
-            if me:dialog(npc, text('SCRIPT_NPC_90_CB72E2DD'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_CB72E2DD'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
-            if me:dialog(npc, text('SCRIPT_NPC_90_748D5DF2'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_748D5DF2'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
-            if me:dialog(npc, text('SCRIPT_NPC_90_5A3A3A3D', text('MAP_NAME_1763')), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_5A3A3A3D', text('MAP_NAME_1763')), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
 
@@ -49,7 +49,7 @@ return {
                 return
             end
 
-            if me:dialog(npc, text('SCRIPT_NPC_90_B7CD1F49'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_B7CD1F49'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
 
@@ -84,7 +84,7 @@ return {
 
         if q:completed() then
             if me:promotion() < 3 then
-                npc_lib.reissue_quest_item(me, npc, '천성현의증표', { ['암흑왕의봉인'] = 1 }, '암흑왕의봉인을')
+                npc_lib.reissue_quest_item(me, npc, '천성현의증표', { ['암흑왕의봉인'] = 1 }, id2item(20159):name())
             end
             return
         end
@@ -118,7 +118,7 @@ return {
                 text('SCRIPT_NPC_90_1D23375A'),
             }
             for _, msg in ipairs(dialogs) do
-                if me:dialog(npc, msg, { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+                if me:dialog(npc, msg, { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                     return
                 end
             end

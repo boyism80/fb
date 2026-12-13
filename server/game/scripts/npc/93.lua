@@ -26,6 +26,6 @@ return {
         end
         local x, y = npc:position()
         npc:destroy()
-        me:spawn_mob('파괴왕', x, y, false)
+        me:spawn_mob('파괴왕', x, y, { owned = false })
     end
 }

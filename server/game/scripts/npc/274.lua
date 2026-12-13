@@ -7,18 +7,18 @@ local function run_nation_change(me, npc)
     local nation = me:nation()
     local target_name, target_nation, cost
     if nation == NATION.GOGURYEO then
-        target_name = "부여"
+        target_name = text('SCRIPT_NPC_274_D71A8794')
         target_nation = NATION.BUYEO
         cost = 300000
     elseif nation == NATION.BUYEO then
-        target_name = "고구려"
+        target_name = text('SCRIPT_NPC_274_0EE1F40A')
         target_nation = NATION.GOGURYEO
         cost = 30000
     else
         me:dialog(npc, text('SCRIPT_NPC_274_D30B8525'), { prev = false, next = false })
         return true
     end
-    local cost_msg = (cost == 300000) and "삼십만전" or "삼만전"
+    local cost_msg = (cost == 300000) and text('SCRIPT_NPC_274_7153DBD0') or text('SCRIPT_NPC_274_C8AA6708')
     ::NPC_274_0001::
     local btn = me:dialog(npc, text('SCRIPT_NPC_274_A8E13B5D'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
@@ -132,10 +132,14 @@ local function run_weapon_info_loop(me, npc)
                 return
             end
         elseif weapon_sel == 5 then
-            me:dialog(npc, text('SCRIPT_NPC_274_9C0376EC', id2item(33):name(), id2item(33):name()),
-                { prev = false, next = false })
+            if me:dialog(npc, text('SCRIPT_NPC_274_9C0376EC', id2item(33):name(), id2item(33):name()),
+                    { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
         elseif weapon_sel == 6 then
-            me:dialog(npc, text('SCRIPT_NPC_274_8A8F2496', id2item(60009):name(), id2item(33):name()), { prev = false, next = false })
+            if me:dialog(npc, text('SCRIPT_NPC_274_8A8F2496', id2item(60009):name(), id2item(33):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
         else
             local r = run_weapon_three_dialogs(me, npc,
                 text('SCRIPT_NPC_274_13ECA30F', id2item(36):name(), id2item(36):name()),

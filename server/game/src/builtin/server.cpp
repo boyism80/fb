@@ -451,7 +451,7 @@ int builtin::server::builtin_name2mob(lua_State* L)
         return 0;
 
     auto name = lua->tostring(1);
-    auto mob  = table::mob->name2mob(name);
+    auto mob  = table::mob->name2mob(name, lua->tostring(2, "locale", "ko"));
 
     if (mob == nullptr)
     {
@@ -472,7 +472,7 @@ int builtin::server::builtin_name2spell(lua_State* L)
         return 0;
 
     auto name  = lua->tostring(1);
-    auto spell = table::spell->name2spell(name);
+    auto spell = table::spell->name2spell(name, lua->tostring(2, "locale", "ko"));
 
     if (spell == nullptr)
     {
@@ -493,7 +493,7 @@ int builtin::server::builtin_name2npc(lua_State* L)
         return 0;
 
     auto name = lua->tostring(1);
-    auto npc  = table::npc->name2npc(name);
+    auto npc  = table::npc->name2npc(name, lua->tostring(2, "locale", "ko"));
 
     if (npc == nullptr)
     {
@@ -515,7 +515,7 @@ int builtin::server::builtin_name2map(lua_State* L)
 
     auto& srv   = static_cast<fb::game::server&>(lua->executor);
     auto  name  = lua->tostring(1);
-    auto  model = table::map->name2map(name);
+    auto  model = table::map->name2map(name, lua->tostring(2, "locale", "ko"));
     if (model == nullptr)
     {
         lua->pushnil();
@@ -528,6 +528,16 @@ int builtin::server::builtin_name2map(lua_State* L)
     else
         lua->pushobject(map);
 
+    return 1;
+}
+
+int builtin::server::builtin_locale(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    lua->pushstring(fb::model::locale());
     return 1;
 }
 
@@ -585,7 +595,7 @@ int builtin::server::builtin_name2item(lua_State* L)
         return 0;
 
     auto name = lua->tostring(1);
-    auto item = table::item->name2item(name);
+    auto item = table::item->name2item(name, lua->tostring(2, "locale", "ko"));
 
     if (item == nullptr)
     {
@@ -898,7 +908,7 @@ int builtin::server::builtin_pursuit_sell_price(lua_State* L)
         return 0;
 
     auto pursuit = lua->tointeger(1);
-    auto item    = table::item->name2item(lua->tostring(2));
+    auto item    = lua->is_userdata<fb::model::item>(2) ? lua->touserdata<fb::model::item>(2).get() : table::item->name2item(lua->tostring(2), lua->tostring(3, "locale", "ko"));
     if (item == nullptr)
         return 0;
 
@@ -1180,10 +1190,12 @@ int builtin::server::builtin_mknpc(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-    auto& srv   = static_cast<fb::game::server&>(lua->executor);
-    auto  argc  = lua->argc();
-    auto  name  = lua->tostring(1);
-    auto  model = table::npc->name2npc(name);
+    auto& srv    = static_cast<fb::game::server&>(lua->executor);
+    auto  argc   = lua->argc();
+    auto  option = lua->is_table(3) ? 4 : 5;
+    auto  loc    = lua->tostring(option, "locale", "ko");
+    auto  name   = lua->tostring(1);
+    auto  model  = table::npc->name2npc(name, loc);
     if (model == nullptr)
         return 0;
 
@@ -1191,7 +1203,7 @@ int builtin::server::builtin_mknpc(lua_State* L)
     if (lua->is_string(2))
     {
         auto name      = lua->tostring(2);
-        auto map_model = table::map->name2map(name);
+        auto map_model = table::map->name2map(name, loc);
         if (map_model == nullptr)
             return 0;
 
@@ -1222,17 +1234,15 @@ int builtin::server::builtin_mknpc(lua_State* L)
         return 0;
     }
 
-    uint16_t x = 0, y = 0;
-    auto     direction = DIRECTION::BOTTOM;
+    uint16_t x         = 0;
+    uint16_t y         = 0;
+    auto     direction = lua->toenum(option, "direction", DIRECTION::BOTTOM);
     if (argc < 3)
     {
         x = y = 0;
     }
     else if (lua->is_table(3))
     {
-        if (argc >= 4)
-            direction = static_cast<DIRECTION>(lua->tointeger(4));
-
         lua->rawgeti(3, 1);
         x = (uint16_t)lua->tointeger(-1);
         lua->remove(-1);
@@ -1243,9 +1253,6 @@ int builtin::server::builtin_mknpc(lua_State* L)
     }
     else
     {
-        if (argc >= 5)
-            direction = static_cast<DIRECTION>(lua->tointeger(5));
-
         x = (uint16_t)lua->tointeger(3);
         y = (uint16_t)lua->tointeger(4);
     }

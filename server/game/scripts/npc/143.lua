@@ -32,6 +32,9 @@ return {
                 return
             end
             btn = me:dialog(npc, text('SCRIPT_NPC_143_3DD2ADE7'), { prev = false, next = true })
+            if btn == DIALOG_RESULT.QUIT then
+                return
+            end
             local q = me:start_quest(quest.QUEST_PRINCESS_RING)
             if q == nil then
                 me:dialog(npc, text('SCRIPT_LIB_QUEST_C6060FF7'), { prev = false, next = false })

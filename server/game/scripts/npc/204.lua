@@ -90,8 +90,12 @@ return {
             return
         end
 
-        me:dialog(npc, text('SCRIPT_NPC_194_F104C5ED'), { prev = false, next = true })
-        me:dialog(npc, text('SCRIPT_NPC_204_83A4C42B'), { prev = false, next = false })
+        if me:dialog(npc, text('SCRIPT_NPC_194_F104C5ED'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
+        if me:dialog(npc, text('SCRIPT_NPC_204_83A4C42B'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
 
         if ferry_boat.docked() == false then
             me:dialog(npc, text('SCRIPT_NPC_194_2F3606D0'), { prev = false, next = false })

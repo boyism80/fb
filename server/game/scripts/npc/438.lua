@@ -20,7 +20,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local sel, btn = me:list(npc, text('SCRIPT_NPC_438_E7DB9EAC', REWARD_NAME, id2item(10734):name()),
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_438_E7DB9EAC', name2item(REWARD_NAME):name(), id2item(10734):name()),
             { text('SCRIPT_NPC_438_88CF80A9'), text('SCRIPT_NPC_438_0CEE416A') }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -42,7 +42,7 @@ return {
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, text('SCRIPT_NPC_438_F1FE66BE', REWARD_NAME, id2item(10734):name()),
+        d = me:dialog(npc, text('SCRIPT_NPC_438_F1FE66BE', name2item(REWARD_NAME):name(), id2item(10734):name()),
             { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
@@ -80,6 +80,6 @@ return {
         if not do_craft(me, npc) then
             return
         end
-        me:dialog(npc, text('SCRIPT_NPC_438_DCC894CB', REWARD_NAME), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_438_DCC894CB', name2item(REWARD_NAME):name()), { prev = false, next = false })
     end
 }

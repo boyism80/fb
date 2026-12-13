@@ -17,20 +17,21 @@ local function do_craft(me, npc)
         return false
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_345_41956E2D', REWARD_NAME), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_345_41956E2D', name2item(REWARD_NAME):name()), { prev = false, next = false })
         return true
     end
     if reward == nil then
         me:dialog(npc, text('SCRIPT_NPC_434_E60B28BD'), { prev = false, next = false })
     else
-        me:dialog(npc, text('SCRIPT_NPC_439_64305F70', REWARD_NAME), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_439_64305F70', name2item(REWARD_NAME):name()), { prev = false, next = false })
     end
     return true
 end
 
 return {
     on_click = function(me, npc)
-        local sel, btn = me:list(npc, text('SCRIPT_NPC_434_100187B1', REWARD_NAME, id2item(10733):name()), { text('SCRIPT_NPC_434_88CF80A9'), text('SCRIPT_NPC_434_0CEE416A') },
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_434_100187B1', name2item(REWARD_NAME):name(), id2item(10733):name()),
+            { text('SCRIPT_NPC_434_88CF80A9'), text('SCRIPT_NPC_434_0CEE416A') },
             { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -47,12 +48,12 @@ return {
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, text('SCRIPT_NPC_440_82604D77', REWARD_NAME, id2item(10733):name()),
+        d = me:dialog(npc, text('SCRIPT_NPC_440_82604D77', name2item(REWARD_NAME):name(), id2item(10733):name()),
             { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, text('SCRIPT_NPC_440_4BF99D73', REWARD_NAME, id2item(10733):name()),
+        d = me:dialog(npc, text('SCRIPT_NPC_440_4BF99D73', name2item(REWARD_NAME):name(), id2item(10733):name()),
             { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
@@ -70,7 +71,7 @@ return {
             return
         end
 
-        d = me:dialog(npc, text('SCRIPT_NPC_439_261494DB', REWARD_NAME, id2item(10733):name()), { prev = false, next = true })
+        d = me:dialog(npc, text('SCRIPT_NPC_439_261494DB', name2item(REWARD_NAME):name(), id2item(10733):name()), { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end

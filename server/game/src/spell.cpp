@@ -76,7 +76,7 @@ std::shared_ptr<fb::game::life> spells::owner() const
     return this->_owner.lock();
 }
 
-std::shared_ptr<fb::game::spell> fb::game::spells::find(std::string_view name) const
+std::shared_ptr<fb::game::spell> fb::game::spells::find(std::string_view name, std::string_view loc) const
 {
     auto owner = this->_owner.lock();
     if (owner == nullptr)
@@ -88,7 +88,7 @@ std::shared_ptr<fb::game::spell> fb::game::spells::find(std::string_view name) c
         if (spell == nullptr)
             continue;
 
-        if (fb::model::named(spell->model().name, name))
+        if (fb::model::named(spell->model().name, name, loc))
             return spell;
     }
 

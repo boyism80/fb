@@ -35,15 +35,23 @@ return {
         end
         local code = me:exchange({ ['item'] = required }, reward)
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, opt.need_msg, { prev = false, next = false })
+            if me:dialog(npc, opt.need_msg, { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
             goto NPC_398_0000
         elseif code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_395_B7870060', id2item(10026):name()), { prev = false, next = false })
+            if me:dialog(npc, text('SCRIPT_NPC_395_B7870060', id2item(10026):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
             goto NPC_398_0000
         elseif reward == nil then
-            me:dialog(npc, text('SCRIPT_NPC_395_EDD0591A'), { prev = false, next = false })
+            if me:dialog(npc, text('SCRIPT_NPC_395_EDD0591A'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
         else
-            me:dialog(npc, text('SCRIPT_NPC_395_5788D17B'), { prev = false, next = false })
+            if me:dialog(npc, text('SCRIPT_NPC_395_5788D17B'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
         end
         goto NPC_398_0000
     end

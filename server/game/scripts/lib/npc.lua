@@ -76,13 +76,75 @@ function M.appreciate(me, npc)
     return true
 end
 
+local function pick_typed(me, npc, name, models)
+    local option = { locale = locale() }
+    local found = {}
+    local seen = {}
+    for _, model in ipairs(models) do
+        if seen[model:id()] == nil and model:named(name, option) then
+            seen[model:id()] = true
+            table.insert(found, model)
+        end
+    end
+
+    if #found == 0 then
+        return name2item(name, option), false
+    elseif #found == 1 then
+        return found[1], true
+    else
+        local labels = {}
+        for _, model in ipairs(found) do
+            table.insert(labels, text('SCRIPT_LIB_NPC_PICK_ITEM_LABEL', model:name(), model:id()))
+        end
+        local sel = me:list(npc, text('SCRIPT_LIB_NPC_PICK_ITEM'), labels)
+        if sel == nil or found[sel] == nil then
+            return false, false
+        end
+        return found[sel], true
+    end
+end
+
+local function held_models(me)
+    local models = {}
+    for _, item in pairs(me:items()) do
+        table.insert(models, item:model())
+    end
+    return models
+end
+
+local function stored_models(me)
+    local models = {}
+    for _, item in ipairs(me:stored_item()) do
+        table.insert(models, item:model())
+    end
+    return models
+end
+
+local function sold_models(npc)
+    local models = {}
+    for _, sell in pairs(npc:model():sell()) do
+        for _, pair in pairs(pursuit_sell(sell)) do
+            table.insert(models, pair[1])
+        end
+    end
+    return models
+end
+
+local function bought_models(npc)
+    local models = {}
+    for _, pair in pairs(pursuit_buy(npc:model():buy())) do
+        table.insert(models, pair[1])
+    end
+    return models
+end
+
 function M.store_item_count(me, npc, name)
-    local model = name2item(name)
-    if model == nil then
+    local model, owned = pick_typed(me, npc, name, stored_models(me))
+    if not model then
         return true
     end
 
-    local item = me:stored_item(model)
+    local item = owned and me:stored_item(model) or nil
     if item == nil then
         npc:chat(text('MESSAGE_NO_ITEM_DEPOSITED'))
         return true
@@ -118,8 +180,8 @@ function M.store_item_list(me, npc)
 end
 
 function M.rename_weapon(me, npc, from, to)
-    local model = name2item(from)
-    if model == nil then
+    local model, owned = pick_typed(me, npc, from, held_models(me))
+    if not model then
         return true
     end
 
@@ -128,7 +190,7 @@ function M.rename_weapon(me, npc, from, to)
         return true
     end
 
-    local weapon = me:item(from)
+    local weapon = owned and me:item(model) or nil
     if weapon == nil then
         npc:chat(text('SCRIPT_LIB_NPC_48E05C71', model:name()))
         return true
@@ -252,7 +314,7 @@ local function repair_entries(me, name)
     local owned = 0
     for _, items in ipairs({ me:items(), me:equipments() }) do
         for _, item in pairs(items) do
-            if name == nil or item:model():named(name) then
+            if name == nil or item:model():named(name, { locale = locale() }) then
                 owned = owned + 1
                 local price = repair_price(item)
                 if price ~= nil then
@@ -267,7 +329,7 @@ end
 function M.repair(me, npc, name)
     local model = nil
     if name ~= nil then
-        model = name2item(name)
+        model = name2item(name, { locale = locale() })
         if model == nil or not model:attr(ITEM_ATTRIBUTE.EQUIPMENT) then
             npc:chat(text('MESSAGE_REPAIR_INVALID_NAME'))
             return true
@@ -299,13 +361,16 @@ function M.repair(me, npc, name)
 end
 
 function M.store_item(me, npc, name, count)
-    local model = name2item(name)
+    local model, owned = pick_typed(me, npc, name, held_models(me))
+    if model == false then
+        return true
+    end
     if model == nil then
         npc:chat(text('SCRIPT_LIB_NPC_300710BE'))
         return true
     end
 
-    local item = me:item(name)
+    local item = owned and me:item(model) or nil
     if item == nil then
         npc:chat(text('MESSAGE_HAVE_NO_ITEM'))
         return true
@@ -348,13 +413,16 @@ function M.store_item(me, npc, name, count)
 end
 
 function M.retrieve_item(me, npc, name, count)
-    local model = name2item(name)
+    local model, owned = pick_typed(me, npc, name, stored_models(me))
+    if model == false then
+        return true
+    end
     if model == nil then
         npc:chat(text('SCRIPT_LIB_NPC_31F21E42'))
         return true
     end
 
-    local item = me:stored_item(name)
+    local item = owned and me:stored_item(model) or nil
     if item == nil then
         npc:chat(text('MESSAGE_NOT_DEPOSITED_THIS_ITEM'))
         return true
@@ -405,16 +473,16 @@ function M.sell(me, npc, model, count, pursuit)
     local name = model:name()
     local price = nil
     if pursuit ~= nil then
-        price = pursuit_sell_price(pursuit, name)
+        price = pursuit_sell_price(pursuit, model)
     else
-        price = npc:model():sell_price(name)
+        price = npc:model():sell_price(model)
     end
     if price == nil then
         return false, text('SCRIPT_LIB_NPC_D302CB76')
     end
 
     price = price * count
-    local code = me:exchange({ money = price }, { item = { [name] = count } })
+    local code = me:exchange({ money = price }, { item = { [model] = count } })
     if code == enum.exchange_result.LACK_COST then
         return false, text('SCRIPT_LIB_NPC_B89A5CCB')
     elseif code ~= enum.exchange_result.OK then
@@ -429,13 +497,13 @@ end
 
 function M.buy(me, npc, model, count, item)
     local name = model:name()
-    local price = npc:model():buy_price(name)
+    local price = npc:model():buy_price(model)
     if price == nil then
         return false, text('SCRIPT_LIB_NPC_60240BDC')
     end
 
     price = price * count
-    local code = me:exchange({ item = { [item or name] = count } }, { money = price }, ITEM_DELETE_TYPE.SELL)
+    local code = me:exchange({ item = { [item or model] = count } }, { money = price }, { delete_type = ITEM_DELETE_TYPE.SELL })
     if code == enum.exchange_result.LACK_CAPACITY then
         return false, text('SCRIPT_LIB_NPC_5C53F0FB')
     elseif code ~= enum.exchange_result.OK then
@@ -453,8 +521,8 @@ function M.sell_item(me, npc, name, count)
         return true
     end
 
-    local model = name2item(name)
-    if model == nil then
+    local model = pick_typed(me, npc, name, sold_models(npc))
+    if not model then
         return true
     end
 
@@ -468,13 +536,13 @@ function M.buy_item(me, npc, name, count)
         return true
     end
 
-    local model = name2item(name)
-    if model == nil then
+    local model = pick_typed(me, npc, name, held_models(me))
+    if not model then
         return true
     end
 
     if count == nil then
-        count = M.count_item_by_name(me, name)
+        count = M.count_item(me, model)
         if count == 0 then
             npc:chat(text('SCRIPT_LIB_NPC_F1A9EB98'))
             return false
@@ -539,7 +607,12 @@ function M.buy_item_list(me, npc)
 end
 
 function M.sell_item_price(me, npc, name)
-    local price = npc:model():sell_price(name)
+    local model = pick_typed(me, npc, name, sold_models(npc))
+    if model == false then
+        return false
+    end
+
+    local price = model and npc:model():sell_price(model) or nil
     if price == nil then
         npc:chat(text('MESSAGE_ITEM_NOT_SELL'))
         return false
@@ -550,7 +623,12 @@ function M.sell_item_price(me, npc, name)
 end
 
 function M.buy_item_price(me, npc, name)
-    local price = npc:model():buy_price(name)
+    local model = pick_typed(me, npc, name, bought_models(npc))
+    if model == false then
+        return false
+    end
+
+    local price = model and npc:model():buy_price(model) or nil
     if price == nil then
         npc:chat(text('MESSAGE_ITEM_NOT_BUY'))
         return false
@@ -558,6 +636,16 @@ function M.buy_item_price(me, npc, name)
 
     npc:chat(text('SCRIPT_LIB_NPC_6F7D8B96', name, price))
     return false
+end
+
+function M.count_item(me, model)
+    local total = 0
+    for _, item in pairs(me:items()) do
+        if item:model():id() == model:id() then
+            total = total + item:count()
+        end
+    end
+    return total
 end
 
 function M.count_item_by_name(me, item_name)
@@ -578,7 +666,7 @@ function M.reissue_quest_item(me, npc, name, cost, cost_text)
         return false
     end
     local sel, btn = me:list(npc,
-        text('SCRIPT_LIB_NPC_97706BFB', name, cost_text),
+        text('SCRIPT_LIB_NPC_7FEC77F2', name2item(name):name(), cost_text),
         { text('SCRIPT_LIB_NPC_1F985540'), text('SCRIPT_LIB_NPC_11102D9C') })
     if btn == DIALOG_RESULT.QUIT then
         return true
@@ -588,11 +676,11 @@ function M.reissue_quest_item(me, npc, name, cost, cost_text)
     end
     local code = me:exchange({ ['item'] = cost }, { ['item'] = { [name] = 1 } })
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_LIB_NPC_89E1EB15', cost_text), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_84FE9C39', cost_text), { prev = false, next = false })
         return true
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', name), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', name2item(name):name()), { prev = false, next = false })
         return true
     end
     me:dialog(npc, text('SCRIPT_LIB_NPC_7B2A90F1'), { prev = false, next = false })
@@ -1088,11 +1176,17 @@ function M.show_rename_weapon_menu(me, npc)
     elseif reason == 'money' then
         return me:dialog(npc, text('MESSAGE_MARKETPLACE_INSUFFICIENT_MONEY'), { prev = false, next = true })
     elseif reason == 'short' then
-        me:dialog(npc, text('MESSAGE_WEAWPON_NAME_TOO_SHORT'), { prev = false, next = true })
+        if me:dialog(npc, text('MESSAGE_WEAWPON_NAME_TOO_SHORT'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
     elseif reason == 'long' then
-        me:dialog(npc, text('MESSAGE_WEAPON_NAME_TOO_LONG'), { prev = false, next = true })
+        if me:dialog(npc, text('MESSAGE_WEAPON_NAME_TOO_LONG'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
     else
-        me:dialog(npc, text('SCRIPT_LIB_NPC_0AF0F218', name), { prev = false, next = true })
+        if me:dialog(npc, text('SCRIPT_LIB_NPC_0AF0F218', name), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
     end
     goto NPC_RENAME_WEAPON_DIALOG_002
 end
@@ -1130,7 +1224,11 @@ function M.basic_class(me, npc, class, spells)
             end
 
             table.sort(preview, function(a, b) return spells[a].level < spells[b].level end)
-            local selected, button = me:pursuit(npc, text('SCRIPT_LIB_NPC_FC893ACD'), preview)
+            local labels = {}
+            for i, name in ipairs(preview) do
+                labels[i] = name2spell(name):name()
+            end
+            local selected, button = me:pursuit(npc, text('SCRIPT_LIB_NPC_FC893ACD'), labels)
             if selected == nil or button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -1140,7 +1238,7 @@ function M.basic_class(me, npc, class, spells)
                 return
             end
             local spell = spells[name]
-            if me:dialog(npc, text('SCRIPT_LIB_NPC_SPELL_DESC', name, spell.desc), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_LIB_NPC_SPELL_DESC', name2spell(name):name(), spell.desc), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
 
@@ -1149,13 +1247,13 @@ function M.basic_class(me, npc, class, spells)
                 local mat_name = m['name']
                 local count = m['count']
                 if mat_name == '금전' then
-                    table.insert(material, text('SCRIPT_LIB_NPC_2DA587A3', mat_name, count))
+                    table.insert(material, text('SCRIPT_LIB_NPC_2DA587A3', name2item(mat_name):name(), count))
                 else
-                    table.insert(material, text('MESSAGE_ITEM_NAME_COUNT', mat_name, count))
+                    table.insert(material, text('MESSAGE_ITEM_NAME_COUNT', name2item(mat_name):name(), count))
                 end
             end
 
-            if me:dialog(npc, text('SCRIPT_LIB_NPC_471C8FF1', name, table.concat(material, ', ')), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_LIB_NPC_471C8FF1', name2spell(name):name(), table.concat(material, ', ')), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
             goto NPC_BASIC_CLASS_000
@@ -1175,7 +1273,11 @@ function M.basic_class(me, npc, class, spells)
             end
 
             table.sort(preview, function(a, b) return spells[a].level < spells[b].level end)
-            local selected, button = me:pursuit(npc, text('SCRIPT_LIB_NPC_0D4E713A'), preview)
+            local labels = {}
+            for i, name in ipairs(preview) do
+                labels[i] = name2spell(name):name()
+            end
+            local selected, button = me:pursuit(npc, text('SCRIPT_LIB_NPC_0D4E713A'), labels)
             if selected == nil or button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -1185,21 +1287,21 @@ function M.basic_class(me, npc, class, spells)
                 return
             end
             local spell = spells[name]
-            if me:dialog(npc, text('SCRIPT_LIB_NPC_SPELL_DESC', name, spell.desc), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_LIB_NPC_SPELL_DESC', name2spell(name):name(), spell.desc), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
 
             local material = {}
             for _, m in pairs(spell.material) do
                 if m.name == '금전' then
-                    table.insert(material, text('SCRIPT_LIB_NPC_2DA587A3', m.name, m.count))
+                    table.insert(material, text('SCRIPT_LIB_NPC_2DA587A3', name2item(m.name):name(), m.count))
                 else
-                    table.insert(material, text('MESSAGE_ITEM_NAME_COUNT', m.name, m.count))
+                    table.insert(material, text('MESSAGE_ITEM_NAME_COUNT', name2item(m.name):name(), m.count))
                 end
             end
 
             local confirm, confirm_btn = me:pursuit(npc,
-                text('SCRIPT_LIB_NPC_4D11C9CE', name, table.concat(material, ', ')),
+                text('SCRIPT_LIB_NPC_4D11C9CE', name2spell(name):name(), table.concat(material, ', ')),
                 { text('MESSAGE_YES'), text('MESSAGE_NO') })
             if confirm_btn == DIALOG_RESULT.QUIT then
                 return
@@ -1468,7 +1570,11 @@ function M.promotion_skills(me, npc, class)
         me:dialog(npc, text('SCRIPT_LIB_NPC_6BF96CD4'), { prev = false, next = true })
         return
     end
-    local selected, skill_btn = me:pursuit(npc, text('SCRIPT_LIB_NPC_EEFA9A20'), spells)
+    local labels = {}
+    for i, name in ipairs(spells) do
+        labels[i] = name2spell(name):name()
+    end
+    local selected, skill_btn = me:pursuit(npc, text('SCRIPT_LIB_NPC_EEFA9A20'), labels)
     if selected == nil or skill_btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -1476,7 +1582,7 @@ function M.promotion_skills(me, npc, class)
     if spell_name == nil then
         return
     end
-    if me:dialog(npc, text('SCRIPT_LIB_NPC_D1754B16', spell_name), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+    if me:dialog(npc, text('SCRIPT_LIB_NPC_D1754B16', name2spell(spell_name):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
         return
     end
     if promotion_has_spell(me, spell_name) then
@@ -1489,7 +1595,7 @@ function M.promotion_skills(me, npc, class)
     elseif code == enum.exchange_result.LACK_COST then
         me:dialog(npc, text('SCRIPT_LIB_NPC_851FF6BD'), { prev = false, next = true })
     else
-        me:dialog(npc, text('SCRIPT_LIB_NPC_539943F8', spell_name), { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_539943F8', name2spell(spell_name):name()), { prev = false, next = true })
     end
 end
 
@@ -1543,10 +1649,10 @@ local PROMOTION_WEAPONS = {
 local PROMOTION_WEAPON_GOLD = 5000000
 
 local CLASS_NAME_FALLBACK = {
-    [CLASS.WARRIOR] = '전사',
-    [CLASS.ROGUE]   = '도적',
-    [CLASS.MAGE]    = '주술사',
-    [CLASS.POET]    = '도사',
+    [CLASS.WARRIOR] = text('PROMOTION_NAME_WARRIOR_0'),
+    [CLASS.ROGUE]   = text('PROMOTION_NAME_ROGUE_0'),
+    [CLASS.MAGE]    = text('PROMOTION_NAME_MAGE_0'),
+    [CLASS.POET]    = text('PROMOTION_NAME_POET_0'),
 }
 
 local function owns_named_item(me, item_name, part)
@@ -1576,7 +1682,7 @@ function M.promotion_weapon(me, npc, class)
         return
     end
     if owns_named_item(me, weapon_name, EQUIPMENT_PARTS.WEAPON) then
-        me:dialog(npc, text('SCRIPT_LIB_NPC_714CC8AC', weapon_name), { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_714CC8AC', name2item(weapon_name):name()), { prev = false, next = true })
         return
     end
     local selected, button = me:pursuit(npc,
@@ -1586,7 +1692,7 @@ function M.promotion_weapon(me, npc, class)
         return
     end
     if owns_named_item(me, weapon_name, EQUIPMENT_PARTS.WEAPON) then
-        me:dialog(npc, text('SCRIPT_LIB_NPC_714CC8AC', weapon_name), { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_714CC8AC', name2item(weapon_name):name()), { prev = false, next = true })
         return
     end
     if me:promotion() < 4 then
@@ -1599,7 +1705,7 @@ function M.promotion_weapon(me, npc, class)
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', weapon_name), { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_1AE7A49E', name2item(weapon_name):name()), { prev = false, next = true })
         return
     end
     me:dialog(npc, text('SCRIPT_LIB_NPC_FA2320A8'), { prev = false, next = true })
@@ -1644,7 +1750,7 @@ end
 function M.promotion_master(me, npc, class)
     local class_name = class2name(me:class(), me:promotion())
     if not class_name then
-        class_name = CLASS_NAME_FALLBACK[class] or '평민'
+        class_name = CLASS_NAME_FALLBACK[class] or text('PROMOTION_NAME_NONE_0')
     end
     local sel, btn = me:pursuit(npc, text('SCRIPT_LIB_NPC_4F604C01'), {
         text('SCRIPT_LIB_NPC_EA9F6A28', class_name),
@@ -1764,17 +1870,17 @@ function M.yut_game(me, npc)
     local function yut_result()
         local r = math.random(1, 16)
         if r == 1 then
-            return '도', false
+            return text('SCRIPT_LIB_NPC_DE8B6C78'), false
         elseif r >= 2 and r <= 4 then
-            return '개', false
+            return text('SCRIPT_LIB_NPC_11600C9A'), false
         elseif r >= 5 and r <= 10 then
-            return '걸', false
+            return text('SCRIPT_LIB_NPC_E7560FC6'), false
         elseif r >= 11 and r <= 14 then
-            return '윷', true
+            return text('SCRIPT_LIB_NPC_72FC4BA3'), true
         elseif r == 15 then
-            return '모', true
+            return text('SCRIPT_LIB_NPC_8F4DC1B6'), true
         else
-            return '빽도', false
+            return text('SCRIPT_LIB_NPC_4D71AE41'), false
         end
     end
 

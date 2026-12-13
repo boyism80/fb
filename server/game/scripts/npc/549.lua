@@ -187,6 +187,6 @@ return {
         local x, y = npc:position()
         me:dialog(npc, text('SCRIPT_NPC_549_3F8E1352'), { prev = false, next = false })
         npc:destroy()
-        me:spawn_mob("만월늑대인간", x, y, false)
+        me:spawn_mob("만월늑대인간", x, y, { owned = false })
     end
 }

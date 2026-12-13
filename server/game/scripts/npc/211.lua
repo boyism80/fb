@@ -53,6 +53,9 @@ return {
                 return
             end
             btn = me:dialog(npc, text('SCRIPT_NPC_211_F0F1CD6B'), { prev = false, next = true })
+            if btn == DIALOG_RESULT.QUIT then
+                return
+            end
             if me:level() < MIN_LEVEL then
                 me:dialog(npc, text('SCRIPT_NPC_211_A83B4988'), { prev = false, next = false })
                 return
@@ -95,7 +98,7 @@ return {
                 { ['money'] = t.money }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_211_BACF3816', t.item, t.count),
+                me:dialog(npc, text('SCRIPT_NPC_211_BACF3816', name2item(t.item):name(), t.count),
                     { prev = false, next = false })
                 return
             elseif code == enum.exchange_result.LACK_CAPACITY then
@@ -105,7 +108,7 @@ return {
             q:step(step + 1)
             me:push_achievement(ACHIEVEMENT_OXYGEN, t.next_legend, 7, 1)
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_211_E7F6E6CB', t.next_name, t.next_name, t.next_count), { prev = false, next = true })
+                text('SCRIPT_NPC_211_E7F6E6CB', name2mob(t.next_name):name(), name2mob(t.next_name):name(), t.next_count), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

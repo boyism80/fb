@@ -360,13 +360,13 @@ local function make_baram_birth_label()
 
     local season
     if baram_month == 12 or baram_month == 1 or baram_month == 2 then
-        season = "겨울"
+        season = text('SCRIPT_INTERACTION_CC89F131')
     elseif baram_month >= 3 and baram_month <= 5 then
-        season = "봄"
+        season = text('SCRIPT_INTERACTION_AE74B19E')
     elseif baram_month >= 6 and baram_month <= 8 then
-        season = "여름"
+        season = text('SCRIPT_INTERACTION_BCD8E1C6')
     else
-        season = "가을"
+        season = text('SCRIPT_INTERACTION_801E290B')
     end
 
     return text('SCRIPT_INTERACTION_6A81CBBA', baram_year, season)

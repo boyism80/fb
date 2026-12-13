@@ -3,7 +3,7 @@ local enum = require('lib.enum')
 
 return {
     on_click = function(me, npc)
-        local selected, button = me:pursuit(npc, text('SCRIPT_NPC_189_4F604C01'), { '방송쿠폰', text('SCRIPT_NPC_189_7BF37F7F', id2item(638):name()) })
+        local selected, button = me:pursuit(npc, text('SCRIPT_NPC_189_4F604C01'), { id2item(20235):name(), text('SCRIPT_NPC_189_7BF37F7F', id2item(638):name()) })
         if button == DIALOG_RESULT.QUIT then
             return
         end

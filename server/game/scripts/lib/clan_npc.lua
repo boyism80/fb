@@ -103,7 +103,7 @@ local function clan_info(me, npc, clan)
 
         local lines = {
             text('SCRIPT_LIB_CLAN_NPC_A7F13A96', clan:name()),
-            text('SCRIPT_LIB_CLAN_NPC_C98BA812', title ~= nil and title or '없음'),
+            text('SCRIPT_LIB_CLAN_NPC_C98BA812', title ~= nil and title or text('SCRIPT_LIB_CLAN_NPC_D58FA73A')),
             text('SCRIPT_LIB_CLAN_NPC_1955F7D3', master_name ~= nil and master_name or text('SCRIPT_LIB_CLAN_NPC_8916B639')),
             text('SCRIPT_LIB_CLAN_NPC_1E17CF05', #members),
         }
@@ -140,7 +140,7 @@ end
 local function clan_operation(me, npc, clan)
     local selected = me:list(npc, text('SCRIPT_LIB_CLAN_NPC_5CC03B98'),
         { text('SCRIPT_LIB_CLAN_NPC_2CB50E9C'), text('SCRIPT_LIB_CLAN_NPC_AC907C1D'), text('SCRIPT_LIB_CLAN_NPC_5B1CC967'), text('SCRIPT_LIB_CLAN_NPC_6EB51765'), text(
-        'SCRIPT_LIB_CLAN_NPC_C22A0CCC'), text('SCRIPT_LIB_CLAN_NPC_AF44693F'), text('SCRIPT_LIB_CLAN_NPC_016C9C2E') })
+            'SCRIPT_LIB_CLAN_NPC_C22A0CCC'), text('SCRIPT_LIB_CLAN_NPC_AF44693F'), text('SCRIPT_LIB_CLAN_NPC_016C9C2E') })
     if selected == nil then
         return
     end

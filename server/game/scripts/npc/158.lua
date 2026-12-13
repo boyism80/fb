@@ -14,12 +14,16 @@ return {
         if index == 1 then
             local q = me:quest(quest.QUEST_SHARK_WEAPON)
             if q == nil then
-                me:dialog(npc, text('SCRIPT_NPC_157_5975E405'), { prev = false, next = false })
+                if me:dialog(npc, text('SCRIPT_NPC_157_5975E405'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
                 goto NPC_158_0001
             end
             local step = q:step()
             if step < 3 then
-                me:dialog(npc, text('SCRIPT_NPC_157_5975E405'), { prev = false, next = false })
+                if me:dialog(npc, text('SCRIPT_NPC_157_5975E405'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
                 goto NPC_158_0001
             end
             if step == 3 then
@@ -47,7 +51,9 @@ return {
                 goto NPC_158_0001
             end
             if step >= 4 and step <= 9 then
-                me:dialog(npc, text('SCRIPT_NPC_158_AE8F3930'), { prev = false, next = false })
+                if me:dialog(npc, text('SCRIPT_NPC_158_AE8F3930'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
                 goto NPC_158_0001
             end
             if step == 10 then
@@ -69,22 +75,30 @@ return {
                     { ['item'] = { ['무기제조법'] = 1 } }
                 )
                 if ex_code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_158_AE8F3930'), { prev = false, next = false })
+                    if me:dialog(npc, text('SCRIPT_NPC_158_AE8F3930'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                        return
+                    end
                     goto NPC_158_0001
                 end
                 if ex_code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, text('SCRIPT_NPC_158_8332087A', id2item(10227):name()), { prev = false, next = false })
+                    if me:dialog(npc, text('SCRIPT_NPC_158_8332087A', id2item(10227):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                        return
+                    end
                     goto NPC_158_0001
                 end
                 if q then
                     q:step(11)
                 end
                 me:push_achievement(24, text('SCRIPT_NPC_158_D621A798', id2item(10227):name()), 7, 11)
-                me:dialog(npc, text('SCRIPT_NPC_158_331E24F2', id2mob(1092):name()), { prev = false, next = false })
+                if me:dialog(npc, text('SCRIPT_NPC_158_331E24F2', id2mob(1092):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
                 goto NPC_158_0001
             end
             if step >= 11 then
-                me:dialog(npc, '......', { prev = false, next = false })
+                if me:dialog(npc, '......', { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
             end
             goto NPC_158_0001
         end
@@ -124,7 +138,7 @@ return {
             end
 
             ::NPC_158_0010::
-            if me:dialog(npc, text('SCRIPT_NPC_157_0395B76D', price), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_157_0395B76D', price), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
 

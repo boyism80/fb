@@ -5,7 +5,7 @@ local enum = require('lib.enum')
 local ACHIEVEMENT_700 = 15
 local REQUIRED_ITEM = { ['나무가면'] = 50 }
 local REWARD_ITEMS = { '진비투구', '경비투구', '법비모', '격비모' }
-local REWARD_CLASSES = { '전사', '도적', '주술사', '도사' }
+local REWARD_CLASSES = { text('PROMOTION_NAME_WARRIOR_0'), text('PROMOTION_NAME_ROGUE_0'), text('PROMOTION_NAME_MAGE_0'), text('PROMOTION_NAME_POET_0') }
 
 return {
     on_click = function(me, npc)
@@ -103,13 +103,13 @@ return {
                     return
                 end
                 if code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', item_name),
+                    me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', name2item(item_name):name()),
                         { prev = false, next = false })
                     return
                 end
                 q:complete()
                 me:push_achievement(ACHIEVEMENT_700, text('SCRIPT_NPC_190_804186A4', text('MAP_NAME_976')), 7, 1)
-                btn = me:dialog(npc, text('SCRIPT_NPC_190_87CB6207', item_name, class_name), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_190_87CB6207', name2item(item_name):name(), class_name), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end

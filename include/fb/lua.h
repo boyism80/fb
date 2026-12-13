@@ -414,8 +414,10 @@ public:
     std::string               metatable(int offset);
     std::string               basetable(std::string_view metaname);
     std::string               tostring(int offset, std::string_view default_value = "");
+    std::string               tostring(int offset, const char* field, std::string_view default_value);
     fb::thread_switch_awaiter switching();
     int                       tointeger(int offset, int default_value = 0);
+    int                       tointeger(int offset, const char* field, int default_value);
     lua_Integer               tonumber(int offset, lua_Integer default_value = 0);
     uint64_t                  touint64(int offset, uint64_t default_value = 0);
     int64_t                   toint64(int offset, int64_t default_value = 0);
@@ -444,7 +446,14 @@ public:
             return static_cast<T>(lua_tointeger(*this, offset));
     }
 
+    template <typename T>
+    T toenum(int offset, const char* field, T default_value)
+    {
+        return static_cast<T>(this->tointeger(offset, field, static_cast<int>(default_value)));
+    }
+
     bool toboolean(int offset, bool default_value = false);
+    bool toboolean(int offset, const char* field, bool default_value);
 
     template <typename T>
     bool is_userdata(int offset)

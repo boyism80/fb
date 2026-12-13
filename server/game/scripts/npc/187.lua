@@ -14,7 +14,7 @@ return {
 
         ::NPC_187_0002::
         local list = me:list(npc, text('SCRIPT_NPC_187_4CF0C773'),
-            { '감자', '고구마', '늑대고기', text('SCRIPT_NPC_187_6CD511DA') })
+            { id2item(3044):name(), id2item(3045):name(), id2item(3081):name(), text('SCRIPT_NPC_187_6CD511DA') })
         if list == nil then
             return
         end
@@ -27,7 +27,7 @@ return {
 
         local item_name = GRILL_ITEMS[list]
         ::NPC_187_0003::
-        btn = me:dialog(npc, text('SCRIPT_NPC_187_F9C31825', item_name), { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_187_F9C31825', name2item(item_name):name()), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -46,7 +46,7 @@ return {
             { ['item'] = { ['구운' .. item_name] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_187_319B680B', item_name), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_187_319B680B', name2item(item_name):name()), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then

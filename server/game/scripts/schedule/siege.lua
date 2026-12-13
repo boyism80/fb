@@ -57,7 +57,7 @@ local function start_siege(divine_beast, siege_key)
 
     local castle = castle(divine_beast)
     if castle == nil then
-        return false, text('SCRIPT_SCHEDULE_SIEGE_DB55FA95', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_DB55FA95', name2mob(info.name):name())
     end
 
     local started, active, remaining = castle:start_siege(siege_key or (now() * 1000 + math.random(0, 999)))
@@ -70,9 +70,9 @@ local function start_siege(divine_beast, siege_key)
     end
 
     if active then
-        return false, text('SCRIPT_SCHEDULE_SIEGE_5FE735C4', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_5FE735C4', name2mob(info.name):name())
     end
-    return false, text('SCRIPT_SCHEDULE_SIEGE_775E2C5D', info.name)
+    return false, text('SCRIPT_SCHEDULE_SIEGE_775E2C5D', name2mob(info.name):name())
 end
 
 local function start_scheduled_siege(divine_beast)
@@ -99,16 +99,16 @@ local function end_siege(divine_beast)
 
     local map = active_heart_map(info)
     if map == nil then
-        return false, text('SCRIPT_SCHEDULE_SIEGE_3CDC37D1', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_3CDC37D1', name2mob(info.name):name())
     end
 
     local castle = castle(divine_beast)
     if castle == nil then
-        return false, text('SCRIPT_SCHEDULE_SIEGE_DB55FA95', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_DB55FA95', name2mob(info.name):name())
     end
 
     if castle:siege_pending() == false then
-        return false, text('SCRIPT_SCHEDULE_SIEGE_ADDA2566', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_ADDA2566', name2mob(info.name):name())
     end
 
     local occupant = map:at(THRONE_X, THRONE_Y, OBJECT_TYPE.CHARACTER)
@@ -116,9 +116,9 @@ local function end_siege(divine_beast)
 
     local result = castle:end_siege(winner_clan and winner_clan:id() or nil)
     if result == 'not_active' then
-        return false, text('SCRIPT_SCHEDULE_SIEGE_ADDA2566', info.name)
+        return false, text('SCRIPT_SCHEDULE_SIEGE_ADDA2566', name2mob(info.name):name())
     elseif result == 'save_failed' then
-        return false, text('SCRIPT_SCHEDULE_SIEGE_F5CE8C2F', info.name), true
+        return false, text('SCRIPT_SCHEDULE_SIEGE_F5CE8C2F', name2mob(info.name):name()), true
     end
 
     return true, info.name
@@ -128,11 +128,11 @@ local function on_siege_ended(info, previous_owner, owner)
     if owner ~= 0 and owner ~= previous_owner then
         local winner = id2clan(owner)
         local winner_name = winner and winner:name() or ''
-        broadcast(text('SCRIPT_SCHEDULE_SIEGE_A46675DB', winner_name, info.name), MESSAGE_TYPE.WORLD)
+        broadcast(text('SCRIPT_SCHEDULE_SIEGE_A46675DB', winner_name, name2mob(info.name):name()), MESSAGE_TYPE.WORLD)
     elseif owner ~= 0 then
         local owner_clan = id2clan(owner)
         local owner_name = owner_clan and owner_clan:name() or ''
-        broadcast(text('SCRIPT_SCHEDULE_SIEGE_659C4BDF', info.name, owner_name), MESSAGE_TYPE.WORLD)
+        broadcast(text('SCRIPT_SCHEDULE_SIEGE_659C4BDF', name2mob(info.name):name(), owner_name), MESSAGE_TYPE.WORLD)
     end
 
     castle_lib.evict_castle_maps(info.name)
@@ -151,7 +151,7 @@ local function react_to_state(sm)
             local seen_owner = sm:get('owner_' .. key)
             if seen_round ~= nil then
                 if round ~= seen_round then
-                    broadcast(text('SCRIPT_SCHEDULE_SIEGE_46F714AB', info.name), MESSAGE_TYPE.WORLD)
+                    broadcast(text('SCRIPT_SCHEDULE_SIEGE_46F714AB', name2mob(info.name):name()), MESSAGE_TYPE.WORLD)
                     seen_pending = 1
                 end
                 if seen_pending == 1 and pending == 0 then

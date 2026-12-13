@@ -189,7 +189,7 @@ function M.print_route(me, maze)
         local route = find_secret_route(pos)
         route[#route + 1] = 26
 
-        local dir_names = { "북", "동", "남", "서" }
+        local dir_names = { text('SCRIPT_LIB_SKY_MAZE_33926A6B'), text('SCRIPT_LIB_SKY_MAZE_F8DC4933'), text('SCRIPT_LIB_SKY_MAZE_FD3F3922'), text('SCRIPT_LIB_SKY_MAZE_19701515') }
         for i = 1, #route - 1 do
             local dir_str = ""
             if route[i + 1] <= 25 then

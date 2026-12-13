@@ -374,7 +374,7 @@ local function hello(me, npc)
     end
 
     local dirs = { DIRECTION.TOP, DIRECTION.RIGHT, DIRECTION.BOTTOM, DIRECTION.LEFT }
-    if inst:spawn_mob(dest.mob, 10, 10, dirs[math.random(1, 4)]) == nil then
+    if inst:spawn_mob(dest.mob, 10, 10, { direction = dirs[math.random(1, 4)] }) == nil then
         inst:destroy()
         me:dialog(npc, text('SCRIPT_NPC_98_ABC5985A'), { prev = false, next = false })
         return

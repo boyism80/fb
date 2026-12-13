@@ -126,6 +126,7 @@ async::task<void> fb::game::server::init_lua()
         lua.build("name2npc", builtin::server::builtin_name2npc);
         lua.build("name2map", builtin::server::builtin_name2map);
         lua.build("name2ch", builtin::server::builtin_name2ch);
+        lua.build("locale", builtin::server::builtin_locale);
         lua.build("id2mob", builtin::server::builtin_id2mob);
         lua.build("id2spell", builtin::server::builtin_id2spell);
         lua.build("id2item", builtin::server::builtin_id2item);

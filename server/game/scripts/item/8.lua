@@ -7,9 +7,9 @@ local CLASS_MAP_BY_NATION = {
     [NATION.BUYEO] = { 12, 19, 13, 18 },
 }
 
-local CLASS_NAMES = { '전사', '주술사', '도적', '도사' }
+local CLASS_NAMES = { text('PROMOTION_NAME_WARRIOR_0'), text('PROMOTION_NAME_MAGE_0'), text('PROMOTION_NAME_ROGUE_0'), text('PROMOTION_NAME_POET_0') }
 
-local CLASS_MASTERS = { '예백', '처연', '마서', '선후' }
+local CLASS_MASTERS = { id2npc(22):name(), id2npc(24):name(), id2npc(20):name(), id2npc(26):name() }
 
 local WARP_X_MIN, WARP_X_MAX = 3, 8
 
@@ -77,7 +77,8 @@ return {
 
         local sel, list_btn = me:list(model,
             text('SCRIPT_ITEM_8_56E25ACC'),
-            { '전사', '주술사', '도적', '도사', text('SCRIPT_ITEM_8_D02106B2') }, { prev = false })
+            { text('PROMOTION_NAME_WARRIOR_0'), text('PROMOTION_NAME_MAGE_0'), text('PROMOTION_NAME_ROGUE_0'), text('PROMOTION_NAME_POET_0'), text('SCRIPT_ITEM_8_D02106B2') },
+            { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end

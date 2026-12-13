@@ -88,17 +88,19 @@ return {
             local take_name = take_model:name()
             local reward_name = reward_model:name()
             if not me:has_items(take_name, 1) then
-                me:dialog(nil, text('SCRIPT_SERVER_9EC3B333'), { prev = false, next = true })
+                me:dialog(nil, text('SCRIPT_SERVER_9EC3B333'), { prev = false, next = false })
                 me:map(id2map(1763), 0, 0)
                 return
             end
 
-            me:dialog(nil, text('SCRIPT_SERVER_EBE49057'), { prev = false, next = true })
+            if me:dialog(nil, text('SCRIPT_SERVER_EBE49057'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
             local code = me:exchange({ ['item'] = { [take_name] = 1 } },
                 { ['item'] = { [reward_name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(nil, text('SCRIPT_SERVER_9EC3B333'), { prev = false, next = true })
+                me:dialog(nil, text('SCRIPT_SERVER_9EC3B333'), { prev = false, next = false })
                 me:map(id2map(1763), 0, 0)
                 return
             end
@@ -106,21 +108,35 @@ return {
                 return
             end
             if selected == 1 then
-                me:dialog(nil, text('SCRIPT_SERVER_D2051782'),
-                    { prev = false, next = true })
-                me:dialog(nil, text('SCRIPT_SERVER_4C80733B'), { prev = false, next = true })
-                me:dialog(nil, text('SCRIPT_SERVER_B0767E91'), { prev = false, next = true })
+                if me:dialog(nil, text('SCRIPT_SERVER_D2051782'),
+                        { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
+                if me:dialog(nil, text('SCRIPT_SERVER_4C80733B'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
+                me:dialog(nil, text('SCRIPT_SERVER_B0767E91'), { prev = false, next = false })
             elseif selected == 2 then
-                me:dialog(nil, text('SCRIPT_SERVER_5AE8E7E1', text('MAP_NAME_1763')), { prev = false, next = true })
-                me:dialog(nil, text('SCRIPT_SERVER_D8AD5041', id2mob(1048):name()), { prev = false, next = true })
+                if me:dialog(nil, text('SCRIPT_SERVER_5AE8E7E1', text('MAP_NAME_1763')), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
+                me:dialog(nil, text('SCRIPT_SERVER_D8AD5041', id2mob(1048):name()), { prev = false, next = false })
             elseif selected == 3 then
-                me:dialog(nil, text('SCRIPT_SERVER_8EDD661B'), { prev = false, next = true })
-                me:dialog(nil, text('SCRIPT_SERVER_DC711B58'), { prev = false, next = true })
-                me:dialog(nil, text('SCRIPT_SERVER_1D7EB3FF'), { prev = false, next = true })
+                if me:dialog(nil, text('SCRIPT_SERVER_8EDD661B'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
+                if me:dialog(nil, text('SCRIPT_SERVER_DC711B58'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
+                me:dialog(nil, text('SCRIPT_SERVER_1D7EB3FF'), { prev = false, next = false })
             elseif selected == 4 then
-                me:dialog(nil, text('SCRIPT_SERVER_71469085', text('MAP_NAME_1763')), { prev = false, next = true })
-                me:dialog(nil, text('SCRIPT_SERVER_F02747DD'))
-                me:dialog(nil, text('SCRIPT_SERVER_92B864F4'), { prev = false, next = true })
+                if me:dialog(nil, text('SCRIPT_SERVER_71469085', text('MAP_NAME_1763')), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
+                if me:dialog(nil, text('SCRIPT_SERVER_F02747DD'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
+                me:dialog(nil, text('SCRIPT_SERVER_92B864F4'), { prev = false, next = false })
             end
         end
     end

@@ -71,14 +71,14 @@ return {
             ::NPC_209_0020::
             local options = {}
             for i, t in ipairs(HOLYTREE_ITEMS) do
-                options[i] = text('SCRIPT_NPC_209_8AA4FD58', t.name)
+                options[i] = text('SCRIPT_NPC_209_8AA4FD58', name2item(t.name):name())
             end
             local list2 = me:list(npc, text('SCRIPT_NPC_209_D067E57E'), options, { prev = false })
             if list2 == nil or list2 < 1 or list2 > #HOLYTREE_ITEMS then
                 return
             end
             local item = HOLYTREE_ITEMS[list2]
-            local confirm = me:list(npc, text('SCRIPT_NPC_209_7D3EAF7A', item.name),
+            local confirm = me:list(npc, text('SCRIPT_NPC_209_7D3EAF7A', name2item(item.name):name()),
                 { text('SCRIPT_NPC_209_1512BAC5'), text('SCRIPT_NPC_209_E5F2974E') }, { prev = false })
             if confirm == nil then
                 return
@@ -95,7 +95,7 @@ return {
                 { ['exp'] = item.exp }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_209_C0B8F0B6', item.name), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_209_C0B8F0B6', name2item(item.name):name()), { prev = false, next = false })
                 return
             end
 

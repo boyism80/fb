@@ -433,7 +433,7 @@ int builtin::object::builtin_buff(lua_State* L)
     }
     else if (lua->is_string(2))
     {
-        model = table::spell->name2spell(lua->tostring(2));
+        model = table::spell->name2spell(lua->tostring(2), lua->tostring(lua->argc(), "locale", "ko"));
     }
     else
     {
@@ -487,6 +487,7 @@ int builtin::object::builtin_unbuff(lua_State* L)
 
     auto mode     = unbuff_mode::NONE;
     auto name     = std::string();
+    auto loc      = lua->tostring(3, "locale", "ko");
     auto spell_id = uint32_t(0);
     auto result   = std::make_shared<bool>(false);
     auto builder  = lua->new_co_builder(obj);
@@ -518,7 +519,7 @@ int builtin::object::builtin_unbuff(lua_State* L)
     builder.yield = [=](fb::game::object& obj) -> async::task<void> {
         if (mode == unbuff_mode::BY_NAME)
         {
-            auto model = table::spell->name2spell(name);
+            auto model = table::spell->name2spell(name, loc);
             if (model == nullptr)
                 *result = false;
             else
@@ -564,6 +565,7 @@ int builtin::object::builtin_isbuff(lua_State* L)
 
     auto checks = std::vector<buff_check>();
     auto argc   = lua->argc();
+    auto loc    = lua->tostring(argc, "locale", "ko");
     for (int i = 1; i < argc; i++)
     {
         if (lua->is_string(i + 1))
@@ -595,7 +597,7 @@ int builtin::object::builtin_isbuff(lua_State* L)
         {
             if (check.type == buff_check::type_t::NAME)
             {
-                auto model = table::spell->name2spell(check.name);
+                auto model = table::spell->name2spell(check.name, loc);
                 if (model != nullptr && obj.buffs.contains(*model))
                 {
                     *found = true;
@@ -805,7 +807,7 @@ int builtin::object::builtin_map(lua_State* L)
     }
     else if (lua->is_string(2))
     {
-        map = srv.maps.name2map(lua->tostring(2));
+        map = srv.maps.name2map(lua->tostring(2), lua->tostring(lua->argc(), "locale", "ko"));
     }
 
     if (map == nullptr)
@@ -906,7 +908,7 @@ int builtin::object::builtin_mkitem(lua_State* L)
         return 0;
 
     auto name  = lua->tostring(2);
-    auto model = table::item->name2item(name);
+    auto model = table::item->name2item(name, lua->tostring(lua->argc(), "locale", "ko"));
     if (model == nullptr)
     {
         lua->pushnil();

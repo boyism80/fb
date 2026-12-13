@@ -21,6 +21,7 @@ struct server
     static int builtin_name2spell(lua_State* L);
     static int builtin_name2npc(lua_State* L);
     static int builtin_name2map(lua_State* L);
+    static int builtin_locale(lua_State* L);
     static int builtin_name2ch(lua_State* L);
     static int builtin_name2item(lua_State* L);
     static int builtin_id2mob(lua_State* L);

@@ -33,7 +33,7 @@ return {
             text('SCRIPT_NPC_278_903D02A7'),
             text('SCRIPT_NPC_278_F6FCBD4B'),
             text('SCRIPT_NPC_278_6E3CD0DA'),
-            "그만",
+            text('SCRIPT_NPC_278_A5C180E7'),
         }
         local answers = {
             text('SCRIPT_NPC_278_B5BD75B2'),
@@ -68,9 +68,9 @@ return {
             if button == DIALOG_RESULT.QUIT then
                 return
             end
-            button = me:dialog(npc, text('SCRIPT_NPC_278_C55CB426'), { prev = false, next = false })
+            button = me:dialog(npc, text('SCRIPT_NPC_278_C55CB426'), { prev = false, next = true })
         else
-            button = me:dialog(npc, answers[sel], { prev = false, next = false })
+            button = me:dialog(npc, answers[sel], { prev = false, next = true })
         end
         if button == DIALOG_RESULT.QUIT then
             return

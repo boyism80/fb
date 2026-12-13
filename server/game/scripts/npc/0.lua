@@ -74,7 +74,7 @@ local function sample_clan(me, npc)
         ::NPC_0_0001::
         local selected, list_btn = me:list(npc, text('SCRIPT_NPC_0_08A77E48', clan_name),
             { text('SCRIPT_NPC_0_393855D9'), text('SCRIPT_NPC_0_016C9C2E'), text('SCRIPT_NPC_0_5F2B1412'), text('SCRIPT_NPC_0_76EBF3C6'), text('SCRIPT_NPC_0_F577D980'), text(
-            'SCRIPT_NPC_0_C13DE0A5'), text('SCRIPT_NPC_0_5BBE15B7') }, { prev = false })
+                'SCRIPT_NPC_0_C13DE0A5'), text('SCRIPT_NPC_0_5BBE15B7') }, { prev = false })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -249,7 +249,8 @@ local function sample_map(me, npc)
 end
 
 local function sample_cc(me, npc)
-    local selected = me:menu(npc, text('SCRIPT_NPC_0_08109E41'), { text('SCRIPT_NPC_0_7D32B0C4'), '암흑', text('SCRIPT_NPC_0_0C11CA5E'), text('SCRIPT_NPC_0_58B257CB') })
+    local selected = me:menu(npc, text('SCRIPT_NPC_0_08109E41'),
+        { text('SCRIPT_NPC_0_7D32B0C4'), text('SCRIPT_NPC_0_B62F0A9A'), text('SCRIPT_NPC_0_0C11CA5E'), text('SCRIPT_NPC_0_58B257CB') })
     if selected == nil then
         return
     end
@@ -430,7 +431,7 @@ return {
         local birthday = me:input(npc, text('SCRIPT_NPC_0_3D511B79'),
             { top = text('SCRIPT_NPC_0_260C3E57'), bottom = text('SCRIPT_LIB_NPC_D6951045'), maxlen = 6, prev = true })
         if birthday == DIALOG_RESULT.QUIT then
-            goto NPC_0_0008
+            return
         end
         if birthday == DIALOG_RESULT.PREV then
             goto NPC_0_0007

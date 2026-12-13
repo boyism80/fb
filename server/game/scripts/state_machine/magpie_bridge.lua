@@ -87,7 +87,7 @@ local function walk_without_support()
 end
 
 local function spawn_event_mob(map, mob_id, x, y, direction)
-    local mob = map:spawn_mob(mob_id, x, y, direction)
+    local mob = map:spawn_mob(mob_id, x, y, { direction = direction })
     if mob ~= nil then
         return mob
     end
@@ -97,13 +97,13 @@ local function spawn_event_mob(map, mob_id, x, y, direction)
         return nil
     end
 
-    mob = map:spawn_mob(name, x, y, direction)
+    mob = map:spawn_mob(name, x, y, { direction = direction })
     if mob ~= nil then
         return mob
     end
 
     for _, ch in pairs(map:objects(OBJECT_TYPE.CHARACTER)) do
-        mob = ch:spawn_mob(name, x, y, false, true)
+        mob = ch:spawn_mob(name, x, y, { owned = false })
         if mob ~= nil then
             if direction ~= nil then
                 mob:direction(direction)

@@ -122,9 +122,9 @@ local function give_chilseok_reward(me, npc)
         return
     end
     if reward_id == ITEM_ID_NEEDLE then
-        btn = me:dialog(npc, text('SCRIPT_NPC_502_3E503EB3'), { prev = false, next = false })
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_3E503EB3'), { prev = false, next = true })
     else
-        btn = me:dialog(npc, text('SCRIPT_NPC_502_BC41E493'), { prev = false, next = false })
+        btn = me:dialog(npc, text('SCRIPT_NPC_502_BC41E493'), { prev = false, next = true })
     end
     if btn == DIALOG_RESULT.QUIT then
         return

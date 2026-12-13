@@ -50,7 +50,9 @@ return {
             return
         end
 
-        me:dialog(model, text('SCRIPT_ITEM_2_1703B66C'), { prev = false, next = true })
+        if me:dialog(model, text('SCRIPT_ITEM_2_1703B66C'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
 
         local give_exp = (me:level() < 5)
         local code = me:exchange({ ['item'] = { ['낙랑의두루마리2'] = 1 } },

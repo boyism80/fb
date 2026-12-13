@@ -61,9 +61,13 @@ return {
         end
 
         if me:gender() == GENDER.MALE then
-            me:dialog(model, text('SCRIPT_ITEM_3_F9337504', id2item(10):name()), { prev = false, next = true })
+            if me:dialog(model, text('SCRIPT_ITEM_3_F9337504', id2item(10):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
         else
-            me:dialog(model, text('SCRIPT_ITEM_3_F9337504', id2item(11):name()), { prev = false, next = true })
+            if me:dialog(model, text('SCRIPT_ITEM_3_F9337504', id2item(11):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
         end
 
         local armor_name = (me:gender() == GENDER.MALE) and '초심자의남자갑주' or '초심자의여자갑주'

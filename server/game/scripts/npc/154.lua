@@ -89,7 +89,7 @@ return {
                 text('SCRIPT_NPC_154_964F51B0', id2spell(119):name(), id2spell(119):name()),
             }
             for i, msg in ipairs(dialogs) do
-                local d = me:dialog(npc, msg, { prev = false, next = false })
+                local d = me:dialog(npc, msg, { prev = false, next = true })
                 if d == DIALOG_RESULT.QUIT then
                     return
                 end

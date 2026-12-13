@@ -20,7 +20,7 @@ local YANG_RECIPES = {
 local function craft_fragment(me, npc_obj, fragment_name, recipes, menu_prompt)
     local labels = {}
     for i = 1, #recipes do
-        labels[i] = text('SCRIPT_NPC_377_573B23B8', recipes[i].reward)
+        labels[i] = text('SCRIPT_NPC_377_573B23B8', name2item(recipes[i].reward):name())
     end
 
     local selected = me:list(npc_obj, menu_prompt, labels)
@@ -49,7 +49,7 @@ local function craft_fragment(me, npc_obj, fragment_name, recipes, menu_prompt)
             return
         end
     elseif code == enum.exchange_result.LACK_CAPACITY then
-        local btn = me:dialog(npc_obj, text('SCRIPT_NPC_345_41956E2D', recipe.reward),
+        local btn = me:dialog(npc_obj, text('SCRIPT_NPC_345_41956E2D', name2item(recipe.reward):name()),
             { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return

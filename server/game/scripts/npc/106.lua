@@ -97,7 +97,7 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', REWARD_500),
+                me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', name2item(REWARD_500):name()),
                     { prev = false, next = false })
                 return
             end

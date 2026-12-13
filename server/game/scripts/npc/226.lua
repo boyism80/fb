@@ -6,7 +6,7 @@ local DIVINE_BEAST_ID = DIVINE_BEAST.WHITE_TIGER
 
 return {
     on_click = function(me, npc)
-        local selected, button = me:pursuit(npc, text('SCRIPT_NPC_226_4F604C01'), { text('SCRIPT_NPC_226_E0882914', TOTEM) })
+        local selected, button = me:pursuit(npc, text('SCRIPT_NPC_226_4F604C01'), { text('SCRIPT_NPC_226_E0882914', name2mob(TOTEM):name()) })
         if button == DIALOG_RESULT.QUIT or selected ~= 1 then
             return
         end

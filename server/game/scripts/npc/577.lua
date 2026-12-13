@@ -31,7 +31,7 @@ local function run_normal_exchange(me, npc)
         me:dialog(npc, text('SCRIPT_NPC_577_168D121F'), { prev = false, next = false })
         return
     end
-    me:dialog(npc, text('SCRIPT_NPC_577_077E6096', entry[1]), { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_577_077E6096', name2item(entry[1]):name()), { prev = false, next = false })
 end
 
 local SPECIAL_EXCHANGE_REWARDS = {
@@ -80,7 +80,7 @@ local function run_special_exchange(me, npc)
         me:dialog(npc, text('SCRIPT_NPC_577_168D121F'), { prev = false, next = false })
         return
     end
-    me:dialog(npc, text('SCRIPT_NPC_577_4CA6F40F', entry[1]), { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_577_4CA6F40F', name2item(entry[1]):name()), { prev = false, next = false })
 end
 
 return {

@@ -216,7 +216,7 @@ public:
     async::task<void>                 invoke_init_script_wait(const std::shared_ptr<fb::game::map>& map);
     void                              spawn_npc(const fb::model::npc_spawn& spawn);
     async::task<void>                 cleanup();
-    std::shared_ptr<fb::game::map>    name2map(std::string_view name) const;
+    std::shared_ptr<fb::game::map>    name2map(std::string_view name, std::string_view loc) const;
     std::shared_ptr<fb::game::map>    clone(const std::shared_ptr<fb::game::map>& source);
     std::shared_ptr<fb::game::map>    create_instance(const std::shared_ptr<fb::game::map>& source, uint32_t slot);
     std::shared_ptr<fb::game::map>    choice_entry(character& ch, const std::shared_ptr<fb::game::map>& dest);

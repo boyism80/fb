@@ -55,7 +55,7 @@ local function reward_seolbim_wearers(map)
             if ch:mkitem(item, 1) ~= nil then
                 ch:effect(131)
                 ch:sound(112)
-                ch:message(text('SCRIPT_LIB_CASTLE_NPC_9FB0030C', item), MESSAGE_TYPE.STATE)
+                ch:message(text('SCRIPT_LIB_CASTLE_NPC_9FB0030C', name2item(item):name()), MESSAGE_TYPE.STATE)
             end
         end
     end

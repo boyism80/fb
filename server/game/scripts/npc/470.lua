@@ -21,7 +21,10 @@ local function do_sub8_start(me, npc)
     if btn == DIALOG_RESULT.PREV then
         goto NPC_470_0008
     end
-    if btn == DIALOG_RESULT.QUIT or sel ~= 1 then
+    if btn == DIALOG_RESULT.QUIT then
+        return true
+    end
+    if sel ~= 1 then
         me:dialog(npc, text('SCRIPT_NPC_463_2A58BA5B'), { prev = false, next = false })
         return true
     end

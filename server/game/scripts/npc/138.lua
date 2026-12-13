@@ -12,8 +12,10 @@ local CLOTH_ITEMS = {
     '산신의수령', '산신의정령', '산신의인령', '산신의비령',
 }
 
-local CLOTH_CLASS = { '전사', '도적', '주술사', '도사', '전사', '도적', '주술사', '도사' }
-local CLOTH_GENDER = { '남자', '남자', '남자', '남자', '여자', '여자', '여자', '여자' }
+local CLOTH_CLASS = { text('PROMOTION_NAME_WARRIOR_0'), text('PROMOTION_NAME_ROGUE_0'), text('PROMOTION_NAME_MAGE_0'), text('PROMOTION_NAME_POET_0'), text(
+'PROMOTION_NAME_WARRIOR_0'), text('PROMOTION_NAME_ROGUE_0'), text('PROMOTION_NAME_MAGE_0'), text('PROMOTION_NAME_POET_0') }
+local CLOTH_GENDER = { text('SCRIPT_NPC_138_A29C7FB4'), text('SCRIPT_NPC_138_A29C7FB4'), text('SCRIPT_NPC_138_A29C7FB4'), text('SCRIPT_NPC_138_A29C7FB4'), text(
+'SCRIPT_NPC_138_E75D4BA8'), text('SCRIPT_NPC_138_E75D4BA8'), text('SCRIPT_NPC_138_E75D4BA8'), text('SCRIPT_NPC_138_E75D4BA8') }
 
 return {
     on_click = function(me, npc)
@@ -183,7 +185,7 @@ return {
             local class_name = CLOTH_CLASS[sel]
             local gender = CLOTH_GENDER[sel]
             ::NPC_138_0040::
-            btn = me:dialog(npc, text('SCRIPT_NPC_138_A751664A', item_name, gender, class_name),
+            btn = me:dialog(npc, text('SCRIPT_NPC_138_A751664A', name2item(item_name):name(), gender, class_name),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -204,7 +206,7 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', item_name),
+                me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', name2item(item_name):name()),
                     { prev = false, next = false })
                 return
             end

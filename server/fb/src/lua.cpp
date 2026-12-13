@@ -432,6 +432,39 @@ std::string context::tostring(int offset, std::string_view default_value)
     return CP949(x, PLATFORM::WINDOWS);
 }
 
+std::string context::tostring(int offset, const char* field, std::string_view default_value)
+{
+    if (offset < 1 || this->argc() < offset || lua_type(*this, offset) != LUA_TTABLE)
+        return std::string(default_value);
+
+    lua_getfield(*this, offset, field);
+    auto value = this->tostring(-1, default_value);
+    lua_pop(*this, 1);
+    return value;
+}
+
+int context::tointeger(int offset, const char* field, int default_value)
+{
+    if (offset < 1 || this->argc() < offset || lua_type(*this, offset) != LUA_TTABLE)
+        return default_value;
+
+    lua_getfield(*this, offset, field);
+    auto value = this->tointeger(-1, default_value);
+    lua_pop(*this, 1);
+    return value;
+}
+
+bool context::toboolean(int offset, const char* field, bool default_value)
+{
+    if (offset < 1 || this->argc() < offset || lua_type(*this, offset) != LUA_TTABLE)
+        return default_value;
+
+    lua_getfield(*this, offset, field);
+    auto value = this->toboolean(-1, default_value);
+    lua_pop(*this, 1);
+    return value;
+}
+
 int context::tointeger(int offset, int default_value)
 {
     if (this->argc() < offset)

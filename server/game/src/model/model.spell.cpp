@@ -7,13 +7,13 @@
 #include <string_view>
 #include <unordered_map>
 
-fb::model::spell* fb::model::___spell::name2spell(std::string_view name) const
+fb::model::spell* fb::model::___spell::name2spell(std::string_view name, std::string_view loc) const
 {
     static auto cache_owner = std::weak_ptr<const ___spell>{};
     static auto cache       = std::unordered_map<std::string, fb::model::spell*>{};
     static auto cache_mutex = std::shared_mutex{};
 
-    auto name_str = std::string(name);
+    auto name_str = std::string(loc) + '\n' + std::string(name);
     {
         auto lock = std::shared_lock(cache_mutex);
         if (cache_owner.lock().get() == this)
@@ -26,7 +26,7 @@ fb::model::spell* fb::model::___spell::name2spell(std::string_view name) const
 
     for (auto& [k, v] : *this)
     {
-        if (fb::model::named(v.name, name))
+        if (fb::model::named(v.name, name, loc))
         {
             auto published = fb::model::table::spell.get();
             if (published.get() == this)

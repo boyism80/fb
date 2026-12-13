@@ -31,7 +31,10 @@ return {
             end
             local sel = me:list(npc, text('SCRIPT_NPC_183_44174D8F'), { text('SCRIPT_NPC_183_C160C39C'), text('SCRIPT_NPC_183_CC46D3B8') },
                 { prev = false })
-            if sel == nil or sel ~= 1 then
+            if sel == nil then
+                return
+            end
+            if sel ~= 1 then
                 me:dialog(npc, text('SCRIPT_NPC_183_3AB47C9C'), { prev = false, next = false })
                 return
             end

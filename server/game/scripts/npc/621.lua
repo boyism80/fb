@@ -3,13 +3,13 @@ local npc = require('lib.npc')
 local enum = require('lib.enum')
 
 local function do_craft(me, ch, need_items, money_needed, product_name, rate_percent)
-    local req_msg = text('SCRIPT_NPC_621_8B158CE9', product_name, rate_percent)
+    local req_msg = text('SCRIPT_NPC_621_8B158CE9', name2item(product_name):name(), rate_percent)
     local btn = me:dialog(ch, req_msg, { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return nil
     end
 
-    btn = me:dialog(ch, text('SCRIPT_NPC_621_0B6B6976'), { prev = true, next = false })
+    btn = me:dialog(ch, text('SCRIPT_NPC_621_0B6B6976'), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return nil
     end
@@ -39,7 +39,7 @@ local function do_craft(me, ch, need_items, money_needed, product_name, rate_per
         return me:dialog(ch, text('SCRIPT_NPC_621_C93F8494'), { prev = false, next = false })
     end
     return me:dialog(ch,
-        text('SCRIPT_NPC_621_7B1A9DF8', product_name, product_name),
+        text('SCRIPT_NPC_621_7B1A9DF8', name2item(product_name):name(), name2item(product_name):name()),
         { prev = false, next = false })
 end
 
@@ -49,7 +49,7 @@ local function craft_with_rate_intro(me, ch, product, need_items, money_needed, 
         return nil
     end
 
-    btn = me:dialog(ch, text('SCRIPT_NPC_621_BF4048E8', rate_percent), { prev = true, next = false })
+    btn = me:dialog(ch, text('SCRIPT_NPC_621_BF4048E8', rate_percent), { prev = true, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return nil
     end
@@ -80,13 +80,13 @@ local function run_craft_menu(me, ch)
     elseif craft_sel == 3 then
         local sex_name = (me:gender() == GENDER.MALE) and '남자' or '여자'
         local product = sex_name .. '표범가죽옷'
-        local req_detail = text('SCRIPT_NPC_621_9E1812D5', product, product, id2item(3042):name(), id2item(20231):name(), id2item(10166):name())
+        local req_detail = text('SCRIPT_NPC_621_9E1812D5', name2item(product):name(), name2item(product):name(), id2item(3042):name(), id2item(20231):name(), id2item(10166):name())
         return craft_with_rate_intro(me, ch, product, { ['담비가죽'] = 100, ['흑담비가죽'] = 100, ['표범의가죽'] = 100 }, 2500000, 30,
             req_detail)
     elseif craft_sel == 4 then
         local sex_name = (me:gender() == GENDER.MALE) and '남자' or '여자'
         local product = sex_name .. '곰가죽옷'
-        local req_detail = text('SCRIPT_NPC_621_8FF895E9', product, product, id2item(3042):name(), id2item(20231):name(), id2item(10130):name())
+        local req_detail = text('SCRIPT_NPC_621_8FF895E9', name2item(product):name(), name2item(product):name(), id2item(3042):name(), id2item(20231):name(), id2item(10130):name())
         return craft_with_rate_intro(me, ch, product, { ['담비가죽'] = 100, ['흑담비가죽'] = 30, ['백두곰가죽'] = 100 }, 1000000, 30,
             req_detail)
     elseif craft_sel == 5 then

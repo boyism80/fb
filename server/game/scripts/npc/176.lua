@@ -162,7 +162,7 @@ return {
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        local code = me:exchange({ ['item'] = { ['고구려비단'] = 1 } }, { ['spell'] = { '백열장' } }, ITEM_DELETE_TYPE.GIVE)
+        local code = me:exchange({ ['item'] = { ['고구려비단'] = 1 } }, { ['spell'] = { '백열장' } }, { delete_type = ITEM_DELETE_TYPE.GIVE })
         if code == enum.exchange_result.LACK_CAPACITY then
             me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_0171BD4A'), { prev = false, next = false })
             return

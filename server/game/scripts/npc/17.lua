@@ -175,7 +175,7 @@ local function run_appraise_dragon_scale(me, npc)
         reward
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_17_C819AE65', ITEM_DRAGON_SCALE),
+        me:dialog(npc, text('SCRIPT_NPC_17_C819AE65', name2item(ITEM_DRAGON_SCALE):name()),
             { prev = false, next = false })
         return
     end

@@ -484,10 +484,11 @@ int builtin::life::builtin_spell(lua_State* L)
     else if (lua->is_string(2))
     {
         auto name     = lua->tostring(2);
+        auto loc      = lua->tostring(3, "locale", "ko");
         auto spell    = std::make_shared<std::shared_ptr<fb::game::spell>>();
         auto builder  = lua->new_co_builder(obj);
         builder.yield = [=](fb::game::life& obj) -> async::task<void> {
-            *spell = obj.spells.find(name);
+            *spell = obj.spells.find(name, loc);
             co_return;
         };
 
@@ -580,16 +581,16 @@ int builtin::life::builtin_cast(lua_State* L)
         return 0;
 
     auto you = fb::actor::ref<fb::game::object>();
-    if (argc == 2)
-        you = obj;
-    else if (lua->is_userdata<fb::game::object>(offset))
+    if (lua->is_userdata<fb::game::object>(offset))
         you = lua->toref<fb::game::object>(offset++);
+    else
+        you = obj;
 
     if (you.expired())
         return 0;
 
     auto name  = lua->tostring(offset++);
-    auto spell = table::spell->name2spell(name);
+    auto spell = table::spell->name2spell(name, lua->tostring(offset, "locale", "ko"));
     if (spell == nullptr)
         return 0;
 

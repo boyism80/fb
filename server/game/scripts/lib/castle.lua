@@ -295,7 +295,7 @@ function M.enter_castle(me, npc_obj, totem_name_kr, divine_beast)
         return true
     end
 
-    local castle_name = totem_name_kr .. '의성'
+    local castle_name = id2map(M.MAP_IDS_BY_TOTEM[totem_name_kr].castle):name()
     local castle_obj = castle(divine_beast)
     local siege_active = castle_obj and castle_obj:siege_active()
 

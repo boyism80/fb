@@ -92,7 +92,11 @@ return {
         end
 
         local line = DRAGON_LOW_LINES[type_sel]
-        local grade_sel, grade_btn = me:list(npc, text('SCRIPT_NPC_139_149BA4BE'), line.check_items, { prev = false })
+        local grade_options = {}
+        for i, name in ipairs(line.check_items) do
+            grade_options[i] = name2item(name):name()
+        end
+        local grade_sel, grade_btn = me:list(npc, text('SCRIPT_NPC_139_149BA4BE'), grade_options, { prev = false })
         if grade_btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -116,20 +120,20 @@ return {
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_139_C8BFB727', success_item),
+            me:dialog(npc, text('SCRIPT_NPC_139_C8BFB727', name2item(success_item):name()),
                 { prev = false, next = false })
             return
         end
         if reward ~= nil then
-            broadcast(text('SCRIPT_NPC_139_2E78A5A7', me:name(), check_item), MESSAGE_TYPE.WORLD,
+            broadcast(text('SCRIPT_NPC_139_2E78A5A7', me:name(), name2item(check_item):name()), MESSAGE_TYPE.WORLD,
                 BROADCAST_TYPE.WORLD)
-            local btn = me:dialog(npc, text('SCRIPT_NPC_139_2222A515', success_item),
+            local btn = me:dialog(npc, text('SCRIPT_NPC_139_2222A515', name2item(success_item):name()),
                 { prev = false, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
         else
-            broadcast(text('SCRIPT_NPC_139_EA802DB4', me:name(), check_item), MESSAGE_TYPE.WORLD,
+            broadcast(text('SCRIPT_NPC_139_EA802DB4', me:name(), name2item(check_item):name()), MESSAGE_TYPE.WORLD,
                 BROADCAST_TYPE.WORLD)
             me:dialog(npc, text('SCRIPT_NPC_139_7F0133A5'), { prev = false, next = false })
         end

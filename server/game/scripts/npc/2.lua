@@ -132,7 +132,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local sel, btn = me:pursuit(npc, text('SCRIPT_NPC_2_4F604C01'), { '팔괘', text('SCRIPT_NPC_2_7C9A21BA'), text('SCRIPT_NPC_2_4893AF57') })
+        local sel, btn = me:pursuit(npc, text('SCRIPT_NPC_2_4F604C01'), { id2item(20042):name(), text('SCRIPT_NPC_2_7C9A21BA'), text('SCRIPT_NPC_2_4893AF57') })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

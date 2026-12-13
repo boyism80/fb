@@ -4,9 +4,11 @@ local enum = require('lib.enum')
 
 local function quiz_wrong_and_exit(me, model, wrong_msg)
 
-    me:dialog(model, wrong_msg, { prev = false, next = true })
+    if me:dialog(model, wrong_msg, { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+        return
+    end
 
-    me:dialog(model, text('SCRIPT_ITEM_6_0A809849'), { prev = false, next = true })
+    me:dialog(model, text('SCRIPT_ITEM_6_0A809849'), { prev = false, next = false })
 
 end
 
@@ -45,8 +47,10 @@ return {
             quiz_wrong_and_exit(me, model, text('SCRIPT_ITEM_6_B7DCC532'))
             return
         end
-        me:dialog(model, text('SCRIPT_ITEM_6_1BF5A774'),
-            { prev = false, next = true })
+        if me:dialog(model, text('SCRIPT_ITEM_6_1BF5A774'),
+                { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
 
         local sel2, list_btn2 = me:list(model, text('SCRIPT_ITEM_6_5AB45C30'),
             { text('SCRIPT_ITEM_6_BAB7EC53'), text('SCRIPT_ITEM_6_4632F3F3'), text('SCRIPT_ITEM_6_E811496A') }, { prev = false })
@@ -57,7 +61,9 @@ return {
             quiz_wrong_and_exit(me, model, text('SCRIPT_ITEM_6_E819B2A1'))
             return
         end
-        me:dialog(model, text('SCRIPT_ITEM_6_F4B4B813'), { prev = false, next = true })
+        if me:dialog(model, text('SCRIPT_ITEM_6_F4B4B813'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
 
         local sel3, list_btn3 = me:list(model, text('SCRIPT_ITEM_6_706E833F'),
             { text('SCRIPT_ITEM_6_0672AAE7'), text('SCRIPT_ITEM_6_D7C5F82C'), text('SCRIPT_ITEM_6_89FF3977') }, { prev = false })
@@ -68,7 +74,9 @@ return {
             quiz_wrong_and_exit(me, model, text('SCRIPT_ITEM_6_44A473FC'))
             return
         end
-        me:dialog(model, text('SCRIPT_ITEM_6_923CF315'), { prev = false, next = true })
+        if me:dialog(model, text('SCRIPT_ITEM_6_923CF315'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
 
         local sel4, list_btn4 = me:list(model, text('SCRIPT_ITEM_6_7E26DFC2'),
             { '1) F1', '2) F2', '3) F10' }, { prev = false })
@@ -80,8 +88,12 @@ return {
             return
         end
 
-        me:dialog(model, text('SCRIPT_ITEM_6_BCE1EE68'), { prev = false, next = true })
-        me:dialog(model, text('SCRIPT_ITEM_6_F9337504', id2item(13):name()), { prev = false, next = true })
+        if me:dialog(model, text('SCRIPT_ITEM_6_BCE1EE68'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
+        if me:dialog(model, text('SCRIPT_ITEM_6_F9337504', id2item(13):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
 
         local give_exp = (me:level() < 5)
         local code = me:exchange({ ['item'] = { ['낙랑의두루마리6'] = 1 } },

@@ -48,7 +48,7 @@ int builtin::model::npc::builtin_sell_price(lua_State* L)
     if (npc == nullptr)
         return 0;
 
-    auto item = table::item->name2item(lua->tostring(2));
+    auto item = lua->is_userdata<fb::model::item>(2) ? lua->touserdata<fb::model::item>(2).get() : table::item->name2item(lua->tostring(2), lua->tostring(3, "locale", "ko"));
     if (item == nullptr)
         return 0;
 
@@ -70,7 +70,7 @@ int builtin::model::npc::builtin_buy_price(lua_State* L)
     if (npc == nullptr)
         return 0;
 
-    auto item = table::item->name2item(lua->tostring(2));
+    auto item = lua->is_userdata<fb::model::item>(2) ? lua->touserdata<fb::model::item>(2).get() : table::item->name2item(lua->tostring(2), lua->tostring(3, "locale", "ko"));
     if (item == nullptr)
         return 0;
 

@@ -104,7 +104,11 @@ local function run_dragon_weapon_awaken(me, npc)
     end
     local line = DRAGON_WEAPON_LINES[type_sel]
     ::NPC_140_0006::
-    local grade_sel, grade_btn = me:list(npc, text('SCRIPT_NPC_140_F6330CB7'), line.options, { prev = true })
+    local grade_options = {}
+    for i, name in ipairs(line.options) do
+        grade_options[i] = name2item(name):name()
+    end
+    local grade_sel, grade_btn = me:list(npc, text('SCRIPT_NPC_140_F6330CB7'), grade_options, { prev = true })
     if grade_btn == DIALOG_RESULT.QUIT then
         return false
     end
@@ -138,10 +142,10 @@ local function run_dragon_weapon_awaken(me, npc)
     me:hp(me:maxhp(), false)
     me:update()
     if roll <= rate then
-        broadcast(text('SCRIPT_NPC_139_2E78A5A7', me:name(), check_item), MESSAGE_TYPE.WORLD, BROADCAST_TYPE.WORLD)
-        me:dialog(npc, text('SCRIPT_NPC_140_B3EB71DC', success_item), { prev = false, next = false })
+        broadcast(text('SCRIPT_NPC_139_2E78A5A7', me:name(), name2item(check_item):name()), MESSAGE_TYPE.WORLD, BROADCAST_TYPE.WORLD)
+        me:dialog(npc, text('SCRIPT_NPC_140_B3EB71DC', name2item(success_item):name()), { prev = false, next = false })
     else
-        broadcast(text('SCRIPT_NPC_139_EA802DB4', me:name(), check_item), MESSAGE_TYPE.WORLD, BROADCAST_TYPE.WORLD)
+        broadcast(text('SCRIPT_NPC_139_EA802DB4', me:name(), name2item(check_item):name()), MESSAGE_TYPE.WORLD, BROADCAST_TYPE.WORLD)
         me:dialog(npc, text('SCRIPT_NPC_140_20A25D24'), { prev = false, next = false })
     end
     return true
@@ -162,9 +166,9 @@ local function run_amber_weapon_craft(me, npc, colors)
     local color_name = colors[color_sel].color
     local weapon_opts = {}
     for _, w in ipairs(WEAPON_NAMES) do
-        weapon_opts[#weapon_opts + 1] = text('SCRIPT_NPC_140_9F1387DA', color_name, w)
+        weapon_opts[#weapon_opts + 1] = name2item(color_name .. w):name()
     end
-    local weapon_sel, weapon_btn = me:list(npc, text('SCRIPT_NPC_140_9542EAB7', text('SCRIPT_NPC_140_F3A88C8F', color_name)),
+    local weapon_sel, weapon_btn = me:list(npc, text('SCRIPT_NPC_140_9542EAB7', name2item(color_name .. '별'):name()),
         weapon_opts, { prev = false })
     if weapon_btn == DIALOG_RESULT.PREV then
         return DIALOG_RESULT.PREV
@@ -178,14 +182,14 @@ local function run_amber_weapon_craft(me, npc, colors)
         { ['item'] = { [result_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_140_F79D2248', color_name, id2item(10162):name()), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_140_0202253E', name2item(star_item):name(), id2item(10162):name()), { prev = false, next = false })
         return DIALOG_RESULT.NEXT
     end
     if code == enum.exchange_result.LACK_CAPACITY then
         me:dialog(npc, text('SCRIPT_NPC_140_D1E90125', result_name), { prev = false, next = false })
         return DIALOG_RESULT.NEXT
     end
-    me:dialog(npc, text('SCRIPT_NPC_140_A4A78BEF', text('SCRIPT_NPC_140_F3A88C8F', color_name), color_name, WEAPON_NAMES[weapon_sel]),
+    me:dialog(npc, text('SCRIPT_NPC_140_A9E80003', name2item(star_item):name(), name2item(result_name):name()),
         { prev = false, next = false })
     return DIALOG_RESULT.NEXT
 end

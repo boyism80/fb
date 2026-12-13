@@ -52,11 +52,11 @@ local function do_jungki(me, npc)
                 { ['item'] = { [s.reward] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_157_968D4A7D', s.item), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_157_968D4A7D', name2item(s.item):name()), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_140_D1E90125', s.reward),
+                me:dialog(npc, text('SCRIPT_NPC_140_D1E90125', name2item(s.reward):name()),
                     { prev = false, next = false })
                 return
             end

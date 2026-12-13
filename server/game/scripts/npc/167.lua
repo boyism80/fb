@@ -6,7 +6,7 @@ local function try_craft_weapon(me, npc, materials, price, reward_name)
     for _, m in ipairs(materials) do
         materials_table[m[1]] = m[2]
     end
-    local btn = me:dialog(npc, text('SCRIPT_NPC_167_BA11436B'), { prev = false, next = false })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_167_BA11436B'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return false
     end

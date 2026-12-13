@@ -49,12 +49,12 @@ return {
             if button == DIALOG_RESULT.QUIT then
                 return
             end
-            button = me:dialog(npc, text('SCRIPT_NPC_394_9113D911'), { prev = false, next = false })
+            button = me:dialog(npc, text('SCRIPT_NPC_394_9113D911'), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
         elseif sel == 2 then
-            local button = me:dialog(npc, text('SCRIPT_NPC_394_5166A98F'), { prev = false, next = false })
+            local button = me:dialog(npc, text('SCRIPT_NPC_394_5166A98F'), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end

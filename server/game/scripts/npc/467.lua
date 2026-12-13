@@ -50,7 +50,10 @@ local function do_sub5_start(me, npc)
     if btn == DIALOG_RESULT.PREV then
         goto NPC_467_0010
     end
-    if btn == DIALOG_RESULT.QUIT or sel ~= 1 then
+    if btn == DIALOG_RESULT.QUIT then
+        return true
+    end
+    if sel ~= 1 then
         me:dialog(npc, text('SCRIPT_NPC_463_2A58BA5B'), { prev = false, next = false })
         return true
     end
@@ -133,9 +136,8 @@ return {
         local q5 = me:quest(quest.QUEST_SKULL_NECKLACE_5)
 
         if q4 and q4:step() == 1 then
-            if do_sub4_return_baby(me, npc) then
-                return
-            end
+            do_sub4_return_baby(me, npc)
+            return
         end
 
         if q5 == nil or q5:step() == 0 then

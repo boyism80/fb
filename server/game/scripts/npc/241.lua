@@ -128,7 +128,7 @@ return {
                 return
             end
             local code = me:exchange({ ['item'] = { ['뱀고기'] = 100, ['좋은뱀고기'] = 5 } }, { ['spell'] = { '청심초' } },
-                ITEM_DELETE_TYPE.GIVE)
+                { delete_type = ITEM_DELETE_TYPE.GIVE })
             if code == enum.exchange_result.LACK_CAPACITY then
                 me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_0171BD4A'), { prev = false, next = false })
                 return

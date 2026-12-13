@@ -50,11 +50,11 @@ return {
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', item_result),
+            me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', name2item(item_result):name()),
                 { prev = false, next = false })
             return
         end
-        me:dialog(npc, text('SCRIPT_NPC_177_390EDCD9', item_tainted, id2mob(1121):name()),
+        me:dialog(npc, text('SCRIPT_NPC_177_390EDCD9', name2item(item_tainted):name(), id2mob(1121):name()),
             { prev = false, next = false })
     end
 }

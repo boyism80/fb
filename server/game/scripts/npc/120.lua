@@ -8,7 +8,7 @@ return {
         local q = me:quest(quest.QUEST_TANGTANG)
         local lighthouse = me:quest(quest.QUEST_LIGHTHOUSE)
 
-        if q ~= nil and q:completed() and lighthouse ~= nil and not lighthouse:completed() and npc_lib.reissue_quest_item(me, npc, '선장의일기4', { ['태존도'] = 1 }, '태존도를') then
+        if q ~= nil and q:completed() and lighthouse ~= nil and not lighthouse:completed() and npc_lib.reissue_quest_item(me, npc, '선장의일기4', { ['태존도'] = 1 }, id2item(82):name()) then
             return
         end
 

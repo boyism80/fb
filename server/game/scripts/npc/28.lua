@@ -226,7 +226,7 @@ local function run_buy_hp(me, npc)
     local tier = hp_tier_for(profile, base_hp)
     local step = me:input(npc, text('SCRIPT_NPC_28_C81298AA', tier.hp),
         { top = text('SCRIPT_NPC_28_E38583A0'), bottom = text('SCRIPT_NPC_28_038F0BF0') })
-    if step == nil then
+    if type(step) ~= 'string' then
         return false
     end
     local step_num = math.tointeger(tonumber(step))
@@ -315,7 +315,7 @@ local function run_buy_mp(me, npc)
     local tier = mp_tier_for(profile, base_mp)
     local step = me:input(npc, text('SCRIPT_NPC_28_850FF549', tier.mp),
         { top = text('SCRIPT_NPC_28_E38583A0'), bottom = text('SCRIPT_NPC_28_038F0BF0') })
-    if step == nil then
+    if type(step) ~= 'string' then
         return false
     end
     local step_num = math.tointeger(tonumber(step))
@@ -409,7 +409,7 @@ local function run_change_face(me, npc)
         end
 
         if index == 1 then
-            if me:dialog(npc, text('SCRIPT_NPC_28_1F896F5B'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_28_1F896F5B'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return false
             end
             if me:consume({ money = 1000000 }) ~= true then
@@ -465,7 +465,7 @@ local function run_change_gender(me, npc)
     end
 
     button = me:dialog(npc, text('SCRIPT_NPC_28_52E16715'),
-        { prev = false, next = false })
+        { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -507,7 +507,7 @@ local function run_change_gender(me, npc)
         return false
     end
 
-    button = me:dialog(npc, text('SCRIPT_NPC_28_6FF8C597'), { prev = false, next = false })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_6FF8C597'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -515,11 +515,11 @@ local function run_change_gender(me, npc)
     local gender = me:gender()
     local gender_from, gender_to
     if gender == GENDER.MALE then
-        gender_from = '남자'
-        gender_to = '여자'
+        gender_from = text('SCRIPT_NPC_28_A29C7FB4')
+        gender_to = text('SCRIPT_NPC_28_E75D4BA8')
     else
-        gender_from = '여자'
-        gender_to = '남자'
+        gender_from = text('SCRIPT_NPC_28_E75D4BA8')
+        gender_to = text('SCRIPT_NPC_28_A29C7FB4')
     end
     index, list_btn = me:list(npc, text('SCRIPT_NPC_28_582691B4', gender_to), { text('MESSAGE_YES'), text('MESSAGE_NO') })
     if list_btn == DIALOG_RESULT.QUIT then
@@ -560,7 +560,7 @@ return {
             end
             local index, button = me:pursuit(npc, text('SCRIPT_NPC_28_50705BD0'), {
                 text('SCRIPT_NPC_28_11B100EB'), text('SCRIPT_NPC_28_0582137E'), text('SCRIPT_NPC_28_D35F13AB'), text('SCRIPT_NPC_28_F6884288'), text('SCRIPT_NPC_28_EAA1AF4D'), text(
-            'SCRIPT_NPC_28_30AD1572'), text('SCRIPT_NPC_28_99C28B8B'),
+                'SCRIPT_NPC_28_30AD1572'), text('SCRIPT_NPC_28_99C28B8B'),
             })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -570,7 +570,7 @@ return {
                     return
                 end
             elseif index == 2 then
-                if not run_buy_stat(me, npc, 'int', '지력') then
+                if not run_buy_stat(me, npc, 'int', text('SCRIPT_NPC_28_B08EB696')) then
                     return
                 end
             elseif index == 3 then

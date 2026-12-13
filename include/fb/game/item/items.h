@@ -138,7 +138,7 @@ public:
     helmet_ptr                                      helmet() const;
     ring_ptr                                        ring(EQUIPMENT_POSITION position) const;
     auxiliary_ptr                                   auxiliary(EQUIPMENT_POSITION position) const;
-    item_ptr                                        find(std::string_view name) const;
+    item_ptr                                        find(std::string_view name, std::string_view loc) const;
     item_ptr                                        find(const fb::model::item& model) const;
     item_ptr                                        find(uint64_t uid) const;
     bool                                            has(const fb::model::item& model, uint16_t count) const;

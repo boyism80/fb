@@ -29,7 +29,7 @@ return {
 
         sel, list_btn = me:list(mob, text('SCRIPT_MOB_1089_E1170250'),
             { text('SCRIPT_MOB_1089_90DE7D3E'), text('SCRIPT_MOB_1089_5E5B35E4'), text('SCRIPT_MOB_1089_2E60A593'), text('SCRIPT_MOB_1089_10CBB203'), text(
-            'SCRIPT_MOB_1089_44F3A243') },
+                'SCRIPT_MOB_1089_44F3A243') },
             { prev = false })
         if list_btn == DIALOG_RESULT.QUIT or sel < 1 or sel > 5 then
             return

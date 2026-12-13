@@ -80,7 +80,7 @@ return {
             elseif code == enum.exchange_result.LACK_COST then
                 me:dialog(npc, text('SCRIPT_NPC_495_ED4E9BB3', id2item(12444):name()), { prev = false, next = false })
             elseif rank ~= shown_rank then
-                me:message(text('SCRIPT_NPC_495_1B5AC6FA', rank, prize_name), MESSAGE_TYPE.STATE)
+                me:message(text('SCRIPT_NPC_495_1B5AC6FA', rank, name2item(prize_name):name()), MESSAGE_TYPE.STATE)
             end
             local exit_map = id2map(14)
             if exit_map then
@@ -122,7 +122,8 @@ return {
                     end
                     me:dialog(npc, text('SCRIPT_NPC_495_70FCF184', id2item(12444):name()), { prev = false, next = false })
                 else
-                    local btn = me:dialog(npc, text('SCRIPT_NPC_495_10A472CD', id2item(12444):name(), id2item(4000):name(), id2item(4001):name(), id2item(2200):name(), id2item(2201):name()),
+                    local btn = me:dialog(npc,
+                        text('SCRIPT_NPC_495_10A472CD', id2item(12444):name(), id2item(4000):name(), id2item(4001):name(), id2item(2200):name(), id2item(2201):name()),
                         { prev = false, next = true })
                     if btn == DIALOG_RESULT.QUIT then
                         return
@@ -159,7 +160,8 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_495_F36394E5', id2item(12444):name()), { text('SCRIPT_NPC_495_642252E7'), text('SCRIPT_NPC_495_E85EB549') }, { prev = false })
+                local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_495_F36394E5', id2item(12444):name()), { text('SCRIPT_NPC_495_642252E7'), text('SCRIPT_NPC_495_E85EB549') },
+                    { prev = false })
                 if list_btn2 == DIALOG_RESULT.QUIT then
                     return
                 end

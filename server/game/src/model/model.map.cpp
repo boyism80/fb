@@ -40,13 +40,13 @@ std::optional<fb::model::point16_t> fb::model::map::spawn_position() const
     }
 }
 
-fb::model::map* fb::model::___map::name2map(std::string_view name) const
+fb::model::map* fb::model::___map::name2map(std::string_view name, std::string_view loc) const
 {
     static auto cache_owner = std::weak_ptr<const ___map>{};
     static auto cache       = std::unordered_map<std::string, fb::model::map*>{};
     static auto cache_mutex = std::shared_mutex{};
 
-    auto name_str = std::string(name);
+    auto name_str = std::string(loc) + '\n' + std::string(name);
     {
         auto lock = std::shared_lock(cache_mutex);
         if (cache_owner.lock().get() == this)
@@ -59,7 +59,7 @@ fb::model::map* fb::model::___map::name2map(std::string_view name) const
 
     for (auto& [k, v] : *this)
     {
-        if (fb::model::named(v.name, name))
+        if (fb::model::named(v.name, name, loc))
         {
             auto published = fb::model::table::map.get();
             if (published.get() == this)

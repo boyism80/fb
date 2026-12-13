@@ -3,7 +3,7 @@ local M = {}
 function M.handle(me, npc)
     ::MARKETPLACE_MENU::
     local marketplace_selected, button = me:pursuit(npc, text('SCRIPT_LIB_MARKETPLACE_D61F20DB'),
-        { '검색', text('SCRIPT_LIB_MARKETPLACE_1AC11E9B'), text('SCRIPT_LIB_MARKETPLACE_19B2D19B') })
+        { text('SCRIPT_LIB_MARKETPLACE_4F5A3F69'), text('SCRIPT_LIB_MARKETPLACE_1AC11E9B'), text('SCRIPT_LIB_MARKETPLACE_19B2D19B') })
     if button == DIALOG_RESULT.QUIT then
         return true
     end
@@ -159,7 +159,7 @@ function M.search(me, npc)
             local listing_list = {}
             for _, listing in ipairs(candidates) do
                 local item_model = id2item(listing.item_data.model)
-                local item_name = '알 수 없는 아이템'
+                local item_name = text('SCRIPT_LIB_MARKETPLACE_2428D781')
                 if item_model ~= nil then
                     item_name = item_model:name()
                 end
@@ -270,7 +270,7 @@ function M.search(me, npc)
             confirm_text = confirm_text .. '\n'
         end
         if show_total_confirm then
-            local item_name = '아이템'
+            local item_name = text('SCRIPT_LIB_MARKETPLACE_B62250FE')
             if selected_model ~= nil then
                 item_name = selected_model:name()
             end
@@ -509,7 +509,7 @@ function M.cancel(me, npc)
         local listing_list = {}
         for i, listing in ipairs(candidates) do
             local item_model = id2item(listing.item_data.model)
-            local item_name = '알 수 없는 아이템'
+            local item_name = text('SCRIPT_LIB_MARKETPLACE_2428D781')
             if item_model ~= nil then
                 item_name = item_model:name()
             end

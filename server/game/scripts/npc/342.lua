@@ -30,15 +30,21 @@ return {
             { ['item'] = { [ex.item] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, insufficient_msg, { prev = false, next = false })
+            if me:dialog(npc, insufficient_msg, { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
             goto NPC_342_0000
         end
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_NPC_342_4EB32E8F'), { prev = false, next = false })
+            if me:dialog(npc, text('SCRIPT_NPC_342_4EB32E8F'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
             goto NPC_342_0000
         end
 
-        me:dialog(npc, ex.msg, { prev = false, next = false })
+        if me:dialog(npc, ex.msg, { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            return
+        end
         goto NPC_342_0000
     end
 }

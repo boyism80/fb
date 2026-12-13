@@ -16,6 +16,10 @@ local KIMCHI_MENU = {
     "파김치",
     "열무김치",
 }
+local KIMCHI_LABELS = {}
+for i, name in ipairs(KIMCHI_MENU) do
+    KIMCHI_LABELS[i] = name2item(name):name()
+end
 
 -- Entries without materials are not depositable yet (pickup works once slotted).
 local KIMCHI = {
@@ -148,7 +152,7 @@ local function run_pickup(me, npc, q)
         return
     end
 
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_354_955A4161'), KIMCHI_MENU, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_354_955A4161'), KIMCHI_LABELS, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel == nil then
         return
     end
@@ -158,7 +162,7 @@ local function run_pickup(me, npc, q)
         return
     end
 
-    btn = me:dialog(npc, text('SCRIPT_NPC_354_1F8E9298', kimchi.name), { prev = false, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_354_1F8E9298', name2item(kimchi.name):name()), { prev = false, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -170,7 +174,7 @@ local function run_pickup(me, npc, q)
     end
 
     if now() < ready then
-        me:dialog(npc, text('SCRIPT_NPC_354_CEAE193F', kimchi.name), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_354_CEAE193F', name2item(kimchi.name):name()), { prev = false, next = false })
         return
     end
 
@@ -195,7 +199,7 @@ local function run_deposit(me, npc, q)
         return
     end
 
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_354_0FD3F4B6'), KIMCHI_MENU, { prev = false })
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_354_0FD3F4B6'), KIMCHI_LABELS, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT or sel == nil then
         return
     end
@@ -208,7 +212,7 @@ local function run_deposit(me, npc, q)
 
     local slots = parse_ferment_slots(q)
     if slots[sel] ~= nil then
-        me:dialog(npc, text('SCRIPT_NPC_354_F165E920', kimchi.name), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_354_F165E920', name2item(kimchi.name):name()), { prev = false, next = false })
         return
     end
 
@@ -242,7 +246,7 @@ local function run_deposit(me, npc, q)
         return
     end
 
-    btn = me:dialog(npc, text('SCRIPT_NPC_354_9B1DCA99', kimchi.name), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_354_9B1DCA99', name2item(kimchi.name):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -252,7 +256,7 @@ local function run_deposit(me, npc, q)
         return
     end
 
-    local btn = me:dialog(npc, text('SCRIPT_NPC_354_CEAE193F', kimchi.name),
+    local btn = me:dialog(npc, text('SCRIPT_NPC_354_CEAE193F', name2item(kimchi.name):name()),
         { prev = false, next = false })
     if btn == DIALOG_RESULT.QUIT then
         return

@@ -29,6 +29,10 @@ return {
         end
 
         local STONES = { "일요지석", "월요지석", "화요지석", "수요지석", "목요지석", "금요지석", "토요지석" }
+        local STONE_LABELS = {}
+        for i, name in ipairs(STONES) do
+            STONE_LABELS[i] = name2item(name):name()
+        end
         local RECIPES_7 = {
             { main = "일요지석", product = "일광방패", desc = text('SCRIPT_NPC_622_6C0DFB43', id2item(1012):name(), id2item(20170):name()) },
             { main = "월요지석", product = "월광방패", desc = text('SCRIPT_NPC_622_4F5604B7', id2item(1013):name(), id2item(10146):name()) },
@@ -41,7 +45,8 @@ return {
 
         ::NPC_622_0004::
         local sel, btn = me:list(npc, text('SCRIPT_NPC_622_30F8567A'), {
-            "일광방패", "월광방패", "화분천검", "수류곡도", "목근정곤", "금기련봉", "토선투구", "칠요구륜", "팔세지도", text('SCRIPT_NPC_622_06FD74DE'),
+            id2item(1012):name(), id2item(1013):name(), id2item(192):name(), id2item(191):name(), id2item(189):name(), id2item(190):name(), id2item(4082):name(), id2item(5065):name(),
+            id2item(1006):name(), text('SCRIPT_NPC_622_06FD74DE'),
         }, { prev = true })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -58,7 +63,7 @@ return {
                 return
             end
             local sub_sel, sub_btn = me:list(npc,
-                text('SCRIPT_NPC_622_B96A23F8', r.product, r.main), STONES,
+                text('SCRIPT_NPC_622_B96A23F8', name2item(r.product):name(), name2item(r.main):name()), STONE_LABELS,
                 { prev = true })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
@@ -72,8 +77,8 @@ return {
                 return
             end
             d = me:dialog(npc,
-                text('SCRIPT_NPC_622_2BC96466', r.main, other, r.product),
-                { prev = false, next = false })
+                text('SCRIPT_NPC_622_2BC96466', name2item(r.main):name(), name2item(other):name(), name2item(r.product):name()),
+                { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
@@ -85,22 +90,22 @@ return {
             local code = me:exchange({ ['item'] = cost_7 }, reward)
             if code == enum.exchange_result.LACK_COST then
                 if not me:has_items(r.main, 100) then
-                    me:dialog(npc, text('SCRIPT_NPC_16_1E1D578B', r.main), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_16_1E1D578B', name2item(r.main):name()), { prev = false, next = false })
                 elseif not me:has_items(other, 100) then
-                    me:dialog(npc, text('SCRIPT_NPC_16_1E1D578B', other), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_16_1E1D578B', name2item(other):name()), { prev = false, next = false })
                 else
-                    me:dialog(npc, text('SCRIPT_NPC_622_53219B08', r.main, other), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_622_53219B08', name2item(r.main):name(), name2item(other):name()), { prev = false, next = false })
                 end
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_622_4616171E', r.product), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_4616171E', name2item(r.product):name()), { prev = false, next = false })
                 return
             end
             if reward == nil then
-                me:dialog(npc, text('SCRIPT_NPC_622_20601C9C', r.product), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_20601C9C', name2item(r.product):name()), { prev = false, next = false })
             else
-                me:dialog(npc, text('SCRIPT_NPC_622_E9E4ABD1', r.product), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_E9E4ABD1', name2item(r.product):name()), { prev = false, next = false })
             end
             return
         end
@@ -138,7 +143,7 @@ return {
             if code == enum.exchange_result.LACK_COST then
                 for _, name in ipairs(STONES) do
                     if not me:has_items(name, 100) then
-                        me:dialog(npc, text('SCRIPT_NPC_622_385A6FC2', name), { prev = false, next = false })
+                        me:dialog(npc, text('SCRIPT_NPC_622_385A6FC2', name2item(name):name()), { prev = false, next = false })
                         return
                     end
                 end
@@ -193,7 +198,7 @@ return {
                 else
                     for _, name in ipairs(STONES) do
                         if not me:has_items(name, 100) then
-                            me:dialog(npc, text('SCRIPT_NPC_622_385A6FC2', name), { prev = false, next = false })
+                            me:dialog(npc, text('SCRIPT_NPC_622_385A6FC2', name2item(name):name()), { prev = false, next = false })
                             return
                         end
                     end
@@ -283,7 +288,7 @@ return {
             if code == enum.exchange_result.LACK_COST then
                 for _, name in ipairs(need_nine) do
                     if not me:has_items(name, 1) then
-                        me:dialog(npc, text('SCRIPT_NPC_622_21B65D1D', name), { prev = false, next = false })
+                        me:dialog(npc, text('SCRIPT_NPC_622_21B65D1D', name2item(name):name()), { prev = false, next = false })
                         return
                     end
                 end
@@ -291,7 +296,7 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_622_4616171E', product), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_622_4616171E', name2item(product):name()), { prev = false, next = false })
                 return
             end
             if reward == nil then

@@ -105,7 +105,7 @@ local function run_bead_exchange(me, npc)
     end
     local bead_item = BEAD_OPTIONS[sel][1]
     local reward_item = BEAD_OPTIONS[sel][2]
-    local prompt = text('SCRIPT_NPC_367_23C6B946', bead_item, reward_item)
+    local prompt = text('SCRIPT_NPC_367_23C6B946', name2item(bead_item):name(), name2item(reward_item):name())
     local var = me:input(npc, prompt)
     if var == nil or var == "" then
         return
@@ -115,7 +115,7 @@ local function run_bead_exchange(me, npc)
         return
     end
     if not me:has_items(bead_item, count) then
-        local btn = me:dialog(npc, text('SCRIPT_NPC_367_08F1DA3F', bead_item, bead_item),
+        local btn = me:dialog(npc, text('SCRIPT_NPC_367_08F1DA3F', name2item(bead_item):name(), name2item(bead_item):name()),
             { prev = false, next = false })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -137,11 +137,11 @@ local function run_bead_exchange(me, npc)
         reward
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_367_08F1DA3F', bead_item, bead_item), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_367_08F1DA3F', name2item(bead_item):name(), name2item(bead_item):name()), { prev = false, next = false })
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_367_35E82228', reward_item),
+        me:dialog(npc, text('SCRIPT_NPC_367_35E82228', name2item(reward_item):name()),
             { prev = false, next = false })
         return
     end

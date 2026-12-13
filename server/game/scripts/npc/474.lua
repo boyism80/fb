@@ -65,7 +65,10 @@ return {
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_474_0008
             end
-            if btn == DIALOG_RESULT.QUIT or sel ~= 1 then
+            if btn == DIALOG_RESULT.QUIT then
+                return
+            end
+            if sel ~= 1 then
                 me:dialog(npc, text('SCRIPT_NPC_463_2A58BA5B'), { prev = false, next = false })
                 return
             end

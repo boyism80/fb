@@ -112,7 +112,7 @@ function M.try_reward(me, npc)
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
-    btn = me:dialog(npc, text('SCRIPT_LIB_YUDU_GOSA_98A05761', reward), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_LIB_YUDU_GOSA_98A05761', name2item(reward):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
@@ -126,7 +126,7 @@ function M.try_reward(me, npc)
         me:dialog(npc, text('SCRIPT_LIB_YUDU_GOSA_B60DD3DF'), { prev = false, next = false })
         return true
     end
-    me:message(text('SCRIPT_LIB_CASTLE_NPC_9FB0030C', reward), MESSAGE_TYPE.STATE)
+    me:message(text('SCRIPT_LIB_CASTLE_NPC_9FB0030C', name2item(reward):name()), MESSAGE_TYPE.STATE)
 
     local q = me:quest(quest.QUEST_YUDU_GOSA) or me:start_quest(quest.QUEST_YUDU_GOSA)
     if q ~= nil then

@@ -222,7 +222,7 @@ function M.sync(map_id)
     end
 
     if boat == nil then
-        mknpc(NPC_NAME, map, tx, ty, dir)
+        mknpc(NPC_NAME, map, tx, ty, { direction = dir })
         return
     end
 

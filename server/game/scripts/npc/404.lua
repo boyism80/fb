@@ -25,21 +25,33 @@ return {
             local code = me:exchange({ ['item'] = required }, reward)
             if code == enum.exchange_result.LACK_COST then
                 if not me:has_items({ ["금천패"] = 1, ["금지패"] = 1, ["금인패"] = 1 }) then
-                    me:dialog(npc, text('SCRIPT_NPC_404_19C0E8BF', id2item(10016):name(), id2item(10019):name(), id2item(10182):name()), { prev = false, next = false })
+                    if me:dialog(npc, text('SCRIPT_NPC_404_19C0E8BF', id2item(10016):name(), id2item(10019):name(), id2item(10182):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                        return
+                    end
                 else
-                    me:dialog(npc, text('SCRIPT_NPC_404_759B266C', id2item(10028):name(), id2item(10013):name()), { prev = false, next = false })
+                    if me:dialog(npc, text('SCRIPT_NPC_404_759B266C', id2item(10028):name(), id2item(10013):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                        return
+                    end
                 end
                 goto NPC_404_0000
             elseif code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_400_B7870060', id2item(10028):name()), { prev = false, next = false })
+                if me:dialog(npc, text('SCRIPT_NPC_400_B7870060', id2item(10028):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
                 goto NPC_404_0000
             elseif reward == nil then
-                me:dialog(npc, text('SCRIPT_NPC_395_EDD0591A'), { prev = false, next = false })
+                if me:dialog(npc, text('SCRIPT_NPC_395_EDD0591A'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
             else
-                me:dialog(npc, text('SCRIPT_NPC_395_5788D17B'), { prev = false, next = false })
+                if me:dialog(npc, text('SCRIPT_NPC_395_5788D17B'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                    return
+                end
             end
         elseif sel == 2 then
-            me:dialog(npc, text('SCRIPT_NPC_395_4C9DD265', id2npc(7):name()), { prev = false, next = false })
+            if me:dialog(npc, text('SCRIPT_NPC_395_4C9DD265', id2npc(7):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+                return
+            end
         end
         goto NPC_404_0000
     end

@@ -80,7 +80,7 @@ return {
             end
 
             if me:mkitem(reward_name, reward_count) == nil then
-                me:dialog(npc, text('SCRIPT_NPC_110_F790317A', reward_name),
+                me:dialog(npc, text('SCRIPT_NPC_110_F790317A', name2item(reward_name):name()),
                     { prev = false, next = false })
                 return
             end

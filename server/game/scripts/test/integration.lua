@@ -417,7 +417,7 @@ return {
         end
 
         local x, y   = me:position()
-        local target = me:spawn_mob('다람쥐', x, y, false)
+        local target = me:spawn_mob('다람쥐', x, y, { owned = false })
         if target == nil then
             return report(me, false, step, 'spawn failed')
         end
@@ -467,7 +467,7 @@ return {
 
     verify_buff_refused = function(me, step)
         local x, y   = me:position()
-        local target = me:spawn_mob('다람쥐', x, y, false)
+        local target = me:spawn_mob('다람쥐', x, y, { owned = false })
         if target == nil then
             return report(me, false, step, 'spawn failed')
         end
@@ -491,7 +491,7 @@ return {
 
     verify_clamp = function(me, step)
         local x, y   = me:position()
-        local target = me:spawn_mob('다람쥐', x, y, false)
+        local target = me:spawn_mob('다람쥐', x, y, { owned = false })
         if target == nil then
             return report(me, false, step, 'spawn failed')
         end
@@ -515,29 +515,29 @@ return {
         local ok   = false
 
         if case == 'self' then
-            local b = me:spawn_mob('다람쥐', x, y, false)
+            local b = me:spawn_mob('다람쥐', x, y, { owned = false })
             ok = (b:parts(b) == false)
             b:destroy()
         elseif case == 'already_linked' then
-            local a = me:spawn_mob('다람쥐', x, y, false)
-            local b = me:spawn_mob('다람쥐', x, y, false)
-            local p = me:spawn_mob('토끼', x, y, false)
+            local a = me:spawn_mob('다람쥐', x, y, { owned = false })
+            local b = me:spawn_mob('다람쥐', x, y, { owned = false })
+            local p = me:spawn_mob('토끼', x, y, { owned = false })
             a:parts(p)
             ok = (b:parts(p) == false)
             a:destroy()
             b:destroy()
         elseif case == 'nested' then
-            local a = me:spawn_mob('다람쥐', x, y, false)
-            local b = me:spawn_mob('다람쥐', x, y, false)
-            local p = me:spawn_mob('토끼', x, y, false)
+            local a = me:spawn_mob('다람쥐', x, y, { owned = false })
+            local b = me:spawn_mob('다람쥐', x, y, { owned = false })
+            local p = me:spawn_mob('토끼', x, y, { owned = false })
             a:parts(p)
             ok = (b:parts(a) == false)
             a:destroy()
             b:destroy()
         elseif case == 'part_as_body' then
-            local a = me:spawn_mob('다람쥐', x, y, false)
-            local p = me:spawn_mob('토끼', x, y, false)
-            local q = me:spawn_mob('토끼', x, y, false)
+            local a = me:spawn_mob('다람쥐', x, y, { owned = false })
+            local p = me:spawn_mob('토끼', x, y, { owned = false })
+            local q = me:spawn_mob('토끼', x, y, { owned = false })
             a:parts(p)
             ok = (p:parts(q) == false)
             a:destroy()
@@ -1118,7 +1118,7 @@ return {
         local mismatches = {}
         for _, case in ipairs(cases) do
             me:cover(case.cover)
-            local mob = map:spawn_mob(mob_name, x + case.dx, y, case.direction)
+            local mob = map:spawn_mob(mob_name, x + case.dx, y, { direction = case.direction })
             if mob == nil then
                 me:cover(false)
                 return report(me, false, step, 'cannot spawn ' .. tostring(mob_name))
@@ -2012,7 +2012,7 @@ return {
     end,
 
     make_items = function(me, step, name, count, seconds)
-        local item = me:mkitem(name, tonumber(count), true, tonumber(seconds))
+        local item = me:mkitem(name, tonumber(count), { expire = tonumber(seconds) })
         report(me, item ~= nil, step)
     end,
 
@@ -2126,7 +2126,7 @@ return {
     kill_spawned = function(me, step, mob_name, count)
         local x, y = me:position()
         for _ = 1, tonumber(count) do
-            local spawned = me:spawn_mob(mob_name, x, y, false)
+            local spawned = me:spawn_mob(mob_name, x, y, { owned = false })
             if spawned == nil then
                 return report(me, false, step, 'spawn failed')
             end

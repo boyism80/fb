@@ -13,7 +13,7 @@ return {
 
         if sel == 1 then
             local button = me:dialog(npc, text('SCRIPT_NPC_402_FB79E8CD'),
-                { prev = false, next = false })
+                { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -26,7 +26,7 @@ return {
                 text('SCRIPT_NPC_402_D93CA1C8'),
             }
             local msg = messages[math.random(1, #messages)]
-            local button = me:dialog(npc, msg, { prev = false, next = false })
+            local button = me:dialog(npc, msg, { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end

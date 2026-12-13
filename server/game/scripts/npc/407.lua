@@ -22,8 +22,9 @@ return {
 
         local prefix = POTION_PREFIXES[sel]
         local button_str = prefix .. "호박단추"
+        local reward_name = prefix .. "비약(소)"
 
-        button = me:dialog(npc, text('SCRIPT_NPC_407_B2498AFA', prefix, button_str), { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_407_E46AFAC3', name2item(reward_name):name(), name2item(name2item(button_str):name()):name()), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -34,7 +35,7 @@ return {
             return
         end
 
-        local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_407_3CC993CE', button_str, prefix, id2item(243):name()), {
+        local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_407_21D0ECBF', name2item(name2item(button_str):name()):name(), name2item(reward_name):name(), id2item(243):name()), {
             text('SCRIPT_NPC_407_E945989A'),
             text('SCRIPT_NPC_407_7F876440'),
         }, { prev = false })
@@ -47,17 +48,16 @@ return {
             return
         end
 
-        local reward_name = prefix .. "비약(소)"
         local code = me:exchange({ ['item'] = { [button_str] = 2, ["검정깃발"] = 1 } },
             { ['item'] = { [reward_name] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
             if not me:has_items(button_str, 2) then
-                me:dialog(npc, text('SCRIPT_NPC_407_9CBD2494', button_str), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_407_9CBD2494', name2item(button_str):name()), { prev = false, next = false })
             elseif not me:has_items("검정깃발", 1) then
                 me:dialog(npc, text('SCRIPT_NPC_407_1117AE59', id2item(243):name()), { prev = false, next = false })
             else
-                me:dialog(npc, text('SCRIPT_NPC_407_EE7AA45E', button_str, id2item(243):name()), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_407_EE7AA45E', name2item(button_str):name(), id2item(243):name()), { prev = false, next = false })
             end
             return
         end

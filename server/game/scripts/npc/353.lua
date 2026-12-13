@@ -97,8 +97,9 @@ local function run_hand_in(me, npc)
             return
         end
         -- Items already taken: dialogs must not abort the holiday screen.
-        me:dialog(npc, text('SCRIPT_NPC_353_6212EB7E'), { prev = false, next = true })
-        me:dialog(npc, text('SCRIPT_NPC_353_2FB311AD'), { prev = false, next = false })
+        if me:dialog(npc, text('SCRIPT_NPC_353_6212EB7E'), { prev = false, next = true }) ~= DIALOG_RESULT.QUIT then
+            me:dialog(npc, text('SCRIPT_NPC_353_2FB311AD'), { prev = false, next = false })
+        end
         me:holyday_screen(1, 2, { 6, 8 })
         return
     end
@@ -116,8 +117,9 @@ local function run_hand_in(me, npc)
             return
         end
         -- Items already taken: dialogs must not abort the holiday screen.
-        me:dialog(npc, text('SCRIPT_NPC_353_76F5E12A'), { prev = false, next = true })
-        me:dialog(npc, text('SCRIPT_NPC_353_B1A8F464'), { prev = false, next = false })
+        if me:dialog(npc, text('SCRIPT_NPC_353_76F5E12A'), { prev = false, next = true }) ~= DIALOG_RESULT.QUIT then
+            me:dialog(npc, text('SCRIPT_NPC_353_B1A8F464'), { prev = false, next = false })
+        end
         me:holyday_screen(0, 2, { 9, 7 })
         return
     end
@@ -256,7 +258,7 @@ return {
                     end
                     return
                 end
-                btn = me:dialog(npc, text('SCRIPT_NPC_353_7FC3D8C6'), { prev = false, next = false })
+                btn = me:dialog(npc, text('SCRIPT_NPC_353_7FC3D8C6'), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
