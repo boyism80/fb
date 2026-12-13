@@ -85,6 +85,9 @@ return {
         bench.equal(errand.goods({ { name = "가죽도포", count = 80 } }, keep, none, {})[1].value, 104000, "lesson already known")
         keep = errand.keep({ { names = { "무장" }, level = 10, materials = { ["가죽도포"] = 60 } } }, {}, 9, nil)
         bench.equal(errand.goods({ { name = "가죽도포", count = 80 } }, keep, none, {})[1].value, 104000, "lesson above my level")
+        local meat = errand.goods({ { name = "산돼지고기", count = 54 }, { name = "동동주", count = 3 } }, {}, none, {})
+        bench.equal(#meat, 1, "food that only mends health is sold, the drink stays")
+        bench.equal(meat[1].value, 10800, "all the meat")
     end },
     { "gear better than what is worn is not sold", function()
         local stats = { ["가죽남자갑옷"] = { type = "ARMOR", defense = 5 }, ["누더기"] = { type = "ARMOR", defense = 1 }, ["비단옷"] = { type = "ARMOR", defense = 9 } }

@@ -223,7 +223,7 @@ function M.goods(bag, keep, stats, worn)
         local model = stats(item.name)
         local value = M.score(model)
         local base  = model ~= nil and worn[model.type] or nil
-        if buyer ~= nil and listed[name] == nil and supplies[name] == nil and movers[name] == nil and left > 0 and
+        if buyer ~= nil and listed[name] == nil and sip(name, math.huge) <= 0 and movers[name] == nil and left > 0 and
             (value ~= nil and base ~= nil and value > base) == false then
             listed[name]      = true
             found[#found + 1] = { name = name, value = buyer.price * left, npcs = buyer.npcs }
