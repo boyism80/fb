@@ -606,7 +606,21 @@ function M.advance(crew, me, order)
     local steps       = way.steps
     local here        = me.y * map.width + me.x
     local best, least = nil, steps[here]
-    if least == nil or least <= count then
+    if least == nil then
+        for _, exit in ipairs(map.exits) do
+            if exit.x == me.x and exit.y == me.y and exit.dest == crew.bound.map then
+                return nil, crew.now + crew.pace
+            end
+        end
+        for direction = 1, 4 do
+            local tx, _, key = walk(map, me.x, me.y, direction)
+            if tx ~= nil and crew.taken[key] == nil and steps[key] ~= nil and (least == nil or steps[key] < least) then
+                best, least = direction, steps[key]
+            end
+        end
+        return best, crew.now + crew.pace
+    end
+    if least <= count then
         return nil, crew.now + crew.pace
     end
     local bar = me.bar

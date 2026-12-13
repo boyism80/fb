@@ -2,6 +2,7 @@ local bench   = require("test.bench")
 local danger  = require("crew.danger")
 local field   = require("crew.field")
 local legs    = require("crew.legs")
+local state   = require("crew.state")
 local tactics = require("crew.tactics")
 local combat  = require("crew.data.combat")
 
@@ -825,6 +826,52 @@ return {
         bench.equal(direction ~= 4, true, "the door step loses the mob at the edge")
         bench.equal(crew.blast.rise, 3, "a step takes the one below in")
         bench.equal(direction, 3, "down to take it in")
+    end },
+    { "a member that landed on the way back steps off it onto the floor before walking on", function()
+        local function landed(spots)
+            local crew  = bench.crew(21, 21, nil, { { 0, 10, false, 7 }, { 20, 10 } })
+            local lead  = bench.join(crew, "lead", "warrior4", spots[1][1], spots[1][2])
+            local mend  = bench.join(crew, "mend", "poet4", spots[2][1], spots[2][2])
+            local more  = bench.join(crew, "more", "poet4", spots[3][1], spots[3][2])
+            crew.onward = { map = 7 }
+            crew.route  = function(map)
+                return map
+            end
+            bench.ready(crew)
+            return crew, lead, mend, more
+        end
+        local crew, lead = landed({ { 20, 10 }, { 17, 10 }, { 16, 10 } })
+        bench.equal(crew.advance, true, "advance")
+        bench.equal(field.onto(crew.field, 7).steps[10 * 21 + 20], nil, "the way back is no floor")
+        bench.equal(legs.run(crew, lead, crew.orders.lead), 4, "the lead steps off toward the door")
+        local mend
+        crew, lead, mend = landed({ { 15, 10 }, { 20, 10 }, { 14, 11 } })
+        bench.equal(legs.run(crew, mend, crew.orders.mend), 4, "a healer the lead sees steps off too")
+        crew, lead = landed({ { 20, 10 }, { 19, 10 }, { 16, 10 } })
+        bench.equal(legs.advance(crew, lead, crew.orders.lead) ~= nil, true, "around a mate on the nearest tile")
+        local more
+        crew, lead, mend, more = landed({ { 20, 10 }, { 19, 10 }, { 20, 9 } })
+        bench.mob(crew, 1, 20, 11, { damage = 100 })
+        crew.prey = {}
+        state.occupy(crew)
+        bench.equal(legs.advance(crew, lead, crew.orders.lead), nil, "held in by two mates and a mob")
+        bench.equal(legs.run(crew, mend, crew.orders.mend) ~= nil or legs.run(crew, more, crew.orders.more) ~= nil, true, "a mate walks on and opens a tile")
+        crew, lead = landed({ { 20, 10 }, { 17, 10 }, { 16, 10 } })
+        bench.mob(crew, 1, 19, 10, { damage = 100 })
+        bench.mob(crew, 2, 20, 9, { damage = 100 })
+        bench.mob(crew, 3, 20, 11, { damage = 100 })
+        crew.prey = {}
+        state.occupy(crew)
+        bench.equal(legs.advance(crew, lead, crew.orders.lead), nil, "waits while every tile beside is held")
+        crew.mobs[2] = nil
+        state.occupy(crew)
+        bench.equal(legs.advance(crew, lead, crew.orders.lead), 1, "and steps off once one opens")
+        crew, lead = landed({ { 20, 10 }, { 17, 10 }, { 16, 10 } })
+        bench.mob(crew, 1, 19, 10, { damage = 100 })
+        bench.ready(crew)
+        bench.equal(crew.advance, false, "a hunted mob beside is fought, not walked past")
+        crew, lead = landed({ { 0, 10 }, { 1, 10 }, { 1, 9 } })
+        bench.equal(legs.advance(crew, lead, crew.orders.lead), nil, "one standing on the door onward waits to be carried over")
     end },
     { "with a floor onward and no mob the crew walks to its door and waits there", function()
         local crew, lead, mend = onward()
