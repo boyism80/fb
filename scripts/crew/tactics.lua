@@ -2398,7 +2398,7 @@ function M.service(crew)
     local parted = crew.parted
     local kept   = parted ~= nil and parted.since == crew.entered and parted.why or nil
     crew.leaving = nil
-    if crew.lead == nil or crew.advance == true or crew.passing == true or field.leave(crew.field) == nil or M.lost(crew) then
+    if crew.lead == nil or crew.advance == true or field.leave(crew.field) == nil or M.lost(crew) then
         return
     end
     local why = nil

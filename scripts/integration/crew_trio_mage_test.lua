@@ -12,7 +12,7 @@ test_suite {
         {
             parallel = {
                 [0] = { function(ctx)
-                    return cases.forced_hunt(ctx, { "warrior99", "poet99", "mage99" }, "부여비밀세작의집", WATCH, 14, nil, nil, nil, { { "동동주" }, { "동동주" }, { "동동주" } })
+                    return cases.forced_hunt(ctx, { "warrior99", "poet99", "mage99" }, "부여비밀세작의집", WATCH, 14, nil, nil, { { "동동주" }, { "동동주" }, { "동동주" } })
                 end },
             },
         },

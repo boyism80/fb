@@ -13,17 +13,16 @@ local traffic  = require("crew.traffic")
 
 local M = {}
 
-M.given   = {}
-M.queues  = {}
-M.waits   = {
+M.given  = {}
+M.queues = {}
+M.waits  = {
     gathered = function(brain, bot)
         return require("crew.online").gathered(brain, bot)
     end,
 }
-M.balked  = {}
-M.towns   = {}
-M.refused = {}
-M.issued  = {}
+M.balked = {}
+M.towns  = {}
+M.issued = {}
 
 function M.click(oid)
     return require("integration.protocol").click(oid)
@@ -488,18 +487,13 @@ local function plan(brain, bot, seen, tried)
             visited[table.concat(order.npcs, ",")] = true
         end
     end
-    local goods, beyond = {}, {}
-    local refused       = M.refused[bot:name()] or {}
+    local goods = {}
     for _, good in ipairs(errand.goods(brain:inventory(bot), keep, stats, errand.worn(brain:worn(bot), stats))) do
-        if open("sell", good.name, good.npcs) then
-            if visited[table.concat(good.npcs, ",")] == true or town(brain, bot, seen.level or 0, good.npcs) then
-                goods[#goods + 1] = good
-            elseif refused[good.name] == nil then
-                beyond[#beyond + 1] = good
-            end
+        if open("sell", good.name, good.npcs) and (visited[table.concat(good.npcs, ",")] == true or town(brain, bot, seen.level or 0, good.npcs)) then
+            goods[#goods + 1] = good
         end
     end
-    return errand.plan(goods, wanted), beyond
+    return errand.plan(goods, wanted)
 end
 
 function M.unsupplied(servicing, floor, ghost, grouped, mobs, shops)
@@ -526,8 +520,7 @@ function M.due(brain, bot)
     if seen.ghost == true or seen.dialog == true or #brain:prey(bot) > 0 then
         return false, false
     end
-    local batch, beyond = plan(brain, bot, seen, {})
-    require("crew.haul").note(brain, bot, seen, beyond, #batch == 0)
+    local batch = plan(brain, bot, seen, {})
     return #batch > 0, #batch == 0
 end
 
@@ -925,10 +918,6 @@ function issuers.revive()
     }, "all"
 end
 
-function issuers.haul(_, _, decision)
-    return { { kind = "walk", maps = { decision.gate }, danger = { shunned = fields }, source = "haul" } }
-end
-
 function issuers.reclaim(_, _, decision)
     return {
         { kind = "walk", spot = decision.fallen, source = "reclaim" },
@@ -1086,10 +1075,6 @@ function M.run(brain, bot)
                         M.given[name] = given
                     end
                     given.items[key] = true
-                    if order.source == "sell" and order.state == "failed" then
-                        M.refused[name]             = M.refused[name] or {}
-                        M.refused[name][order.item] = true
-                    end
                 end
                 if order.state ~= "waiting" and order.state ~= "stopped" then
                     tried[key] = true

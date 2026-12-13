@@ -3,7 +3,6 @@ local activity = require("crew.activity")
 local errand   = require("crew.errand")
 local trip     = require("crew.trip")
 local traffic  = require("crew.traffic")
-local haul     = require("crew.haul")
 local post     = require("crew.post")
 local body     = require("crew.body")
 local chooser  = require("crew.ground")
@@ -445,8 +444,7 @@ local function apportion(brain, bot, seen, mine, mates, others, lead, here)
 end
 
 local function decided(brain, bot)
-    local owner = bot:name()
-    haul.read(brain, bot)
+    local owner       = bot:name()
     local unplanned   = online.plans[owner] == nil and brain:recall(bot, "ground") ~= nil
     local ready, held = false, false
     local trading     = false
@@ -474,10 +472,7 @@ local function decided(brain, bot)
     local mine          = post.build(seen, owner, bot:int(), { map = here, x = spot[1], y = spot[2] }, brain:worn(bot), others > 0, {
         corpse    = seen.ghost ~= true and death ~= nil and death.left > 0 and { map = death.map, x = death.x, y = death.y, fell = death.fell } or nil,
         servicing = brain:recall(bot, "servicing"),
-        wares     = brain:recall(bot, "wares"),
-        haul      = brain:recall(bot, "haul"),
         course    = brain:recall(bot, "course"),
-        balk      = brain:recall(bot, "balk"),
         looted    = brain:recall(bot, "looted"),
         shared    = brain:recall(bot, "shared"),
         gift      = brain:recall(bot, "gift"),
@@ -562,7 +557,7 @@ local function decided(brain, bot)
         brain:remember(bot, "leg", nil)
         brain:remember(bot, "servicing", { at = seen.now, leave = true, lapped = true })
         if brain:recall(bot, "course") ~= nil then
-            haul.share(brain, bot, "course", nil)
+            post.share(brain, bot, "course", nil)
         end
         log("debug", string.format("[brain:lap] bot=%s ground=%s", owner, tostring(lapped.name)))
         brain:remember(bot, "dealt", nil)
@@ -590,10 +585,6 @@ local function decided(brain, bot)
     end
     if due then
         return task("PREPARE", "trip")
-    end
-    local hauling = haul.step(brain, bot)
-    if hauling ~= nil then
-        return hauling
     end
     local servicing = brain:recall(bot, "servicing")
     if idle and brain:recall(bot, "supplied") ~= servicing.at then

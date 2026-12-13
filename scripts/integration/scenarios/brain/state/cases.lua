@@ -757,7 +757,7 @@ function M.gathering(ctx, names, floor, ground, watch, town)
     return passed
 end
 
-function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares, kits, fall)
+function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits, fall)
     local bundle = bundle_named(ground_name)
     if bundle == nil then
         log("fatal", string.format("[brain:forced] unknown ground %s", tostring(ground_name)))
@@ -781,22 +781,9 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares
             ctx:bot(slot):set_current_hp_mp(seen.max_hp, seen.max_mp)
         end
         option.set_option(ctx:bot(slot), "GROUP", true, "그룹허가")
-        for _, ware in ipairs(wares ~= nil and wares[index] or {}) do
-            ctx:bot(slot):create_item(ware, 1)
-        end
         for _, kit in ipairs(kits ~= nil and kits[index] or {}) do
             ctx:bot(slot):create_item(kit, 1)
         end
-    end
-    local function sold()
-        for index = 1, #names do
-            for _, ware in ipairs(wares ~= nil and wares[index] or {}) do
-                if ctx:bot(index - 1):item_count(ware) > 0 then
-                    return false
-                end
-            end
-        end
-        return true
     end
     for index = 2, #names do
         if ctx:bot(0):invite_group(ctx:bot(index - 1)) == false then
@@ -832,7 +819,6 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares
                 commit = free ~= true and ground_name or nil,
                 solo = free ~= true and ground_name or nil,
                 crewing = crewing,
-                hauling = wares ~= nil and "always" or nil,
                 traced = true,
                 ledger = { since = unit.since },
             },
@@ -846,7 +832,7 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares
             ctx:bot(index - 1):chat("ready")
         end
     end
-    local engaged = wares ~= nil or expect.within(ctx, TIMEOUT * 4, function()
+    local engaged = expect.within(ctx, TIMEOUT * 4, function()
         live.sample(unit, minds)
         if on_bundle(ctx:bot(0), bundle) == false then
             return false
@@ -866,7 +852,7 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares
     local left    = nil
     local first   = nil
     local grave   = nil
-    while watched < (watch or GROUP_WATCH) and left == nil and (grave == nil or grave.back == nil) and (wares == nil or stayed == 0 or sold() == false) do
+    while watched < (watch or GROUP_WATCH) and left == nil and (grave == nil or grave.back == nil) do
         local spots = {}
         for index = 1, #names do
             spots[index] = ctx:bot(index - 1):map()
@@ -936,7 +922,7 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, wares
         ctx:sleep(1000)
         watched = watched + 1000
     end
-    local passed = engaged and stayed > 0 and fought > 0 and pinned > 0 and left == nil and sold() and (fall == nil or (grave ~= nil and grave.back ~= nil))
+    local passed = engaged and stayed > 0 and fought > 0 and pinned > 0 and left == nil and (fall == nil or (grave ~= nil and grave.back ~= nil))
     if fall ~= nil then
         log("debug", string.format("[brain:grave] first=%s map=%s fell=%s entered=%s back=%s", tostring(first), tostring(grave ~= nil and grave.map or nil),
             tostring(grave ~= nil and grave.at // 1000 or nil), tostring(grave ~= nil and grave.entered ~= nil and grave.entered // 1000 or nil),

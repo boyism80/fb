@@ -43,7 +43,6 @@ M.cooling  = {}
 M.delays   = {}
 M.weapons  = {}
 M.last     = {}
-M.hauls    = {}
 M.stale    = {}
 M.unraised = {}
 M.asked    = {}
@@ -265,35 +264,7 @@ local function course(brain, bot, crew, map)
     local plan                                    = M.plans[bot:name()]
     local gate                                    = M.gates[bot:name()]
     crew.onward, crew.route, crew.plan, crew.gate = nil, nil, nil, nil
-    crew.passing, crew.beyond                     = nil, nil
     crew.last                                     = plan ~= nil and M.owns(brain, bot) == false
-    local haul                                    = M.hauls[bot:name()]
-    if haul ~= nil and M.owns(brain, bot) == false and (haul.set[map] == true or haul.gate == map) then
-        local inside = { [haul.gate] = true, [haul.stop] = true }
-        local maps   = {}
-        for _, floor in ipairs(haul.floors) do
-            inside[floor]   = true
-            maps[#maps + 1] = floor
-        end
-        maps[#maps + 1] = haul.stop
-        crew.plan, crew.passing, crew.beyond, crew.last = { name = "haul", floors = haul.floors }, true, haul.stop, false
-        if haul.gate == map then
-            local first = haul.floors[1]
-            crew.gate   = true
-            crew.onward = { map = first, target = first }
-            crew.route  = function(target)
-                return target == first and first or nil
-            end
-            return inside
-        end
-        local reach = links(brain)
-        crew.route  = function(target)
-            return lap.hop(reach, maps, map, target)
-        end
-        local hop   = crew.route(haul.stop)
-        crew.onward = hop ~= nil and { map = hop, target = haul.stop } or nil
-        return inside
-    end
     if plan == nil or M.owns(brain, bot) then
         return {}
     end
@@ -508,17 +479,12 @@ local function muster(brain, bot, crew, me, seen, map, now)
     local absent               = 0
     local changed              = crew.orders[me.name] == nil
     local inside               = course(brain, bot, crew, map)
-    local caller               = me.name
-    for _, other in ipairs(listed) do
-        caller = other < caller and other or caller
-    end
-    crew.called  = nil
-    crew.self    = me.name
-    crew.chief   = head(seen.group)
-    crew.heard   = {}
-    crew.ordered = nil
-    local open   = M.plans[me.name]
-    local lead   = open ~= nil and open.open == true and crew.chief or nil
+    crew.self                  = me.name
+    crew.chief                 = head(seen.group)
+    crew.heard                 = {}
+    crew.ordered               = nil
+    local open                 = M.plans[me.name]
+    local lead                 = open ~= nil and open.open == true and crew.chief or nil
     if lead == me.name then
         M.settle(brain, bot)
     end
@@ -526,9 +492,6 @@ local function muster(brain, bot, crew, me, seen, map, now)
         local profile = entry.profile
         if entry.name == lead and entry.name ~= me.name and type(profile) == "table" and lap.course(open, nil, profile.course, false, false) ~= nil then
             adopt(me.name, profile.course)
-        end
-        if entry.name == caller and crew.gate == true and crew.passing ~= true and type(profile) == "table" and type(profile.haul) == "table" then
-            crew.called = true
         end
         if entry.name ~= me.name and entry.map == map and type(profile) == "table" and type(profile.self) == "table" then
             changed = changed or crew.members[entry.name] == nil
@@ -546,7 +509,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
             present[entry.name] = true
             beside[entry.name]  = now
         elseif entry.name ~= me.name and inside[entry.map] == true and type(profile) == "table" and type(profile.self) == "table" and
-            profile.self.ghost ~= true and (profile.task == nil or profile.task == "CREW" or entry.map == crew.beyond) then
+            profile.self.ghost ~= true and (profile.task == nil or profile.task == "CREW") then
             changed = changed or crew.members[entry.name] == nil
             mate(crew, entry, now, map)
             crew.members[entry.name].claim     = nil
@@ -902,9 +865,8 @@ local function claimed(name, map, crewing)
         return true
     end
     local floors = M.floors[name]
-    local haul   = M.hauls[name]
     return crewing ~= "never" and M.lapped[name] == nil and
-        ((floors ~= nil and floors[map] == true) or M.gates[name] == map or (haul ~= nil and (haul.set[map] == true or haul.gate == map)))
+        ((floors ~= nil and floors[map] == true) or M.gates[name] == map)
 end
 
 function M.entrances(brain, bot)
@@ -974,7 +936,7 @@ function M.settle(brain, bot)
     end
     if others == 0 then
         if kept ~= nil then
-            require("crew.haul").share(brain, bot, "course", nil)
+            require("crew.post").share(brain, bot, "course", nil)
         end
     else
         local posted, known = nil, 0
@@ -988,7 +950,7 @@ function M.settle(brain, bot)
         end
         local plan, keep = lap.course(mine, kept, posted, lead == name, known >= others and mine ~= nil and mine.team == others + 1)
         if lead == name and keep ~= kept then
-            require("crew.haul").share(brain, bot, "course", keep)
+            require("crew.post").share(brain, bot, "course", keep)
             log("debug", string.format("[crew:course] bot=%s ground=%s floors=%s", name, tostring(keep ~= nil and keep.name), keep ~= nil and table.concat(keep.floors, ",") or "-"))
         end
         if plan ~= nil then
@@ -1073,7 +1035,7 @@ function M.yield(crew, me)
         return (order.retreat ~= true or field.leave(crew.field) == nil) and "ALONE" or nil
     end
     local fighting = crew.prey ~= nil and next(crew.prey) ~= nil
-    if (crew.absent or 0) > 0 or crew.called == true or (crew.gate == true and crew.advance ~= true and fighting == false) then
+    if (crew.absent or 0) > 0 or (crew.gate == true and crew.advance ~= true and fighting == false) then
         return "APART"
     end
     if me.short == true and field.leave(crew.field) == nil then
@@ -1377,7 +1339,7 @@ function M.run(brain, bot)
             if parting ~= nil and parting.leaving == "lap" then
                 M.lapped[name] = { name = M.plans[name].name, maps = M.plans[name].floors }
                 if brain:recall(bot, "course") ~= nil then
-                    require("crew.haul").share(brain, bot, "course", nil)
+                    require("crew.post").share(brain, bot, "course", nil)
                 end
             elseif parting ~= nil and parting.leaving ~= nil then
                 brain:remember(bot, "servicing", { at = parting.at, leave = true })
@@ -1595,8 +1557,7 @@ function M.run(brain, bot)
                 parting       = {
                     leaving = leaving,
                     at = now,
-                    leg = bound ~= nil and crew.gate ~= true and crew.passing ~= true and
-                        lap.leg(crew.plan, map, brain:recall(bot, "leg"), bound.target or bound.map, now) or nil
+                    leg = bound ~= nil and crew.gate ~= true and lap.leg(crew.plan, map, brain:recall(bot, "leg"), bound.target or bound.map, now) or nil
                 }
                 brain:step(bot, direction - 1)
                 legs_free = now + crew.pace
