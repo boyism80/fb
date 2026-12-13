@@ -236,18 +236,13 @@ void dialog_list<V>::deserialize(fb::stream_reader<big_endian>& reader)
     case list_type::INPUT_PASSWORD_NO_MSG:
     case list_type::EMAIL:
     {
-        this->oid = reader.read<uint32_t>();
-        this->seq = reader.read<uint16_t>();
-        if (reader.readable_size() > 2)
+        this->oid    = reader.read<uint32_t>();
+        this->seq    = reader.read<uint16_t>();
+        this->action = static_cast<uint8_t>(reader.read<uint16_t>());
+        if (this->action == 0x02)
         {
-            reader.read<uint16_t>();
-            this->action = reader.read<uint8_t>();
-            if (this->action == 0x02 && reader.readable_size() > 0)
-                this->message = reader.read<std::string, uint8_t>();
-        }
-        else
-        {
-            this->action = static_cast<uint8_t>(reader.read<uint16_t>());
+            reader.read<uint8_t>();
+            this->message = reader.read<std::string, uint8_t>();
         }
 
         break;
@@ -300,18 +295,13 @@ void dialog_list<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian
     case list_type::INPUT_PASSWORD_NO_MSG:
     case list_type::EMAIL:
     {
-        this->oid = reader.read<uint32_t>();
-        this->seq = reader.read<uint16_t>();
-        if (reader.readable_size() > 2)
+        this->oid    = reader.read<uint32_t>();
+        this->seq    = reader.read<uint16_t>();
+        this->action = static_cast<uint8_t>(reader.read<uint16_t>());
+        if (this->action == 0x02)
         {
-            reader.read<uint16_t>();
-            this->action = reader.read<uint8_t>();
-            if (this->action == 0x02 && reader.readable_size() > 0)
-                this->message = reader.read<std::string, uint8_t>();
-        }
-        else
-        {
-            this->action = static_cast<uint8_t>(reader.read<uint16_t>());
+            reader.read<uint8_t>();
+            this->message = reader.read<std::string, uint8_t>();
         }
 
         break;
@@ -324,7 +314,7 @@ void dialog_list<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian
         this->oid = reader.read<uint32_t>();
         this->seq = reader.read<uint16_t>();
         auto code = reader.read<uint16_t>();
-        if (reader.readable_size() >= 2)
+        if (code == static_cast<uint16_t>(DIALOG_RESULT::NEXT))
         {
             reader.read<uint8_t>();
             this->index  = reader.read<uint8_t>();
@@ -481,15 +471,11 @@ void dialog_list<V>::serialize(fb::stream_writer<big_endian>& writer) const
     case list_type::EMAIL:
         writer.write<uint32_t>(this->oid);
         writer.write<uint16_t>(this->seq);
+        writer.write<uint16_t>(this->action);
         if (this->action == 0x02)
         {
-            writer.write<uint16_t>(0);
             writer.write<uint8_t>(0x02);
             writer.write<std::string, uint8_t>(this->message);
-        }
-        else
-        {
-            writer.write<uint16_t>(this->action);
         }
 
         break;

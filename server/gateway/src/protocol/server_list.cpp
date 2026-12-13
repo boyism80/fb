@@ -113,18 +113,14 @@ void server_list::deserialize(fb::stream_reader<big_endian>& reader)
     auto entries = fb::stream_reader<big_endian>(formats);
     auto count   = entries.read<uint8_t>();
     this->servers.clear();
-    for (uint8_t i = 0; i < count && entries.readable_size() > 0; i++)
+    for (uint8_t i = 0; i < count; i++)
     {
         entries.read<uint8_t>();
         auto ip   = entries.read<uint32_t>();
         auto port = entries.read<uint16_t>();
         auto text = std::string();
-        while (entries.readable_size() > 0)
+        for (auto value = entries.read<uint8_t>(); value != 0; value = entries.read<uint8_t>())
         {
-            auto value = entries.read<uint8_t>();
-            if (value == 0)
-                break;
-
             text.push_back(static_cast<char>(value));
         }
 

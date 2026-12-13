@@ -20,6 +20,9 @@ async::task<bool> item_combine<V>::handle(fb::socket<character>& session, game_r
     if (request.indices.size() > CONTAINER_CAPACITY - 1)
         co_return false;
 
+    if (request.indices.empty())
+        co_return true;
+
     std::ignore = co_await ch->items.combine(request.indices);
     co_return true;
 }

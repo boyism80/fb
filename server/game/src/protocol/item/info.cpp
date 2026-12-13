@@ -61,12 +61,9 @@ void item_info<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>&
     this->filler1  = reader.read<uint8_t>();
     this->filler2  = reader.read<uint8_t>();
     this->slot     = reader.read<uint8_t>() - 1;
-    if (reader.readable_size() >= 3)
-    {
-        reader.read<uint8_t>();
-        reader.read<uint8_t>();
-        reader.read<uint8_t>();
-    }
+    reader.read<uint8_t>();
+    reader.read<uint8_t>();
+    reader.read<uint8_t>();
 }
 #endif
 

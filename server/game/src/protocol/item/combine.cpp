@@ -23,6 +23,8 @@ void item_combine<V>::serialize(fb::stream_writer<big_endian>& writer) const
     {
         writer.write<uint8_t>(index + 1);
     }
+
+    writer.write<uint8_t>(0x00);
 }
 #else
 template <CLIENT_VERSION V>
@@ -40,12 +42,15 @@ template <>
 void item_combine<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& reader)
 {
     header::deserialize(reader);
-    auto count = reader.read<uint8_t>();
+    auto count  = reader.read<uint8_t>();
+    auto extras = static_cast<int>(reader.readable_size()) - count - 1;
+    if (extras != 0 && extras != count)
+        return;
+
     for (int i = 0; i < count; i++)
     {
         this->indices.push_back(reader.read<uint8_t>() - 1);
-        auto remaining = static_cast<uint32_t>(count - 1 - i);
-        if (reader.readable_size() > remaining)
+        if (extras == count)
             reader.read<uint8_t>();
     }
 }

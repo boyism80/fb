@@ -24,7 +24,7 @@ public:
     FB_PROTOCOL_VERSION_TAGS(V);
 
 #ifndef BOT
-    uint8_t unused = 0; // optional; real client often omits (opcode-only)
+    uint8_t unused = 0;
 #else
     const uint8_t unused = 0;
 #endif

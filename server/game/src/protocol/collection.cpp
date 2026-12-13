@@ -53,13 +53,9 @@ void collection<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>
 {
     header::deserialize(reader);
     reader.read<uint8_t>(); // constant 0x00
-    this->action = 0;
     this->slot   = 0;
-    if (reader.readable_size() == 0)
-        return;
-
     this->action = reader.read<uint8_t>();
-    if (this->action == 1 && reader.readable_size() > 0)
+    if (this->action == 1)
         this->slot = reader.read<uint8_t>();
 }
 #endif

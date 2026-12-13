@@ -24,9 +24,7 @@ template <CLIENT_VERSION V>
 void browser<V>::deserialize(fb::stream_reader<big_endian>& reader)
 {
     header::deserialize(reader);
-    this->type = 0;
-    if (reader.readable_size() > 0)
-        this->type = reader.read<uint8_t>();
+    this->type = reader.read<uint8_t>();
 }
 #endif
 

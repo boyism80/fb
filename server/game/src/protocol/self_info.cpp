@@ -32,9 +32,7 @@ void self_info<V>::deserialize(fb::stream_reader<big_endian>& reader)
 void self_info<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& reader)
 {
     header::deserialize(reader);
-    this->party = false;
-    if (reader.readable_size() > 0)
-        this->party = reader.read<uint8_t>() != 0;
+    this->party = reader.read<uint8_t>() != 0;
 }
 #endif
 

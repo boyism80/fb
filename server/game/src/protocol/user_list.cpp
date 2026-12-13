@@ -21,9 +21,7 @@ template <CLIENT_VERSION V>
 void user_list<V>::deserialize(fb::stream_reader<big_endian>& reader)
 {
     header::deserialize(reader);
-    // Optional filler; real client often omits it (opcode-only).
-    if (reader.readable_size() > 0)
-        this->unused = reader.read<uint8_t>();
+    this->unused = reader.read<uint8_t>();
 }
 #endif
 

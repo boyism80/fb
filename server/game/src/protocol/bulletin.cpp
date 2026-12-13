@@ -56,16 +56,14 @@ void bulletin<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& 
     case BULLETIN_ACTION::ARTICLES:
         this->section = reader.read<uint16_t>();
         this->offset  = reader.read<uint16_t>();
-        if (reader.readable_size() > 0)
-            reader.read<uint8_t>();
+        reader.read<uint8_t>();
 
         break;
 
     case BULLETIN_ACTION::ARTICLE:
         this->section = reader.read<uint16_t>();
         this->article = reader.read<uint16_t>();
-        if (reader.readable_size() > 0)
-            reader.read<uint8_t>();
+        reader.read<uint8_t>();
 
         break;
 
@@ -116,6 +114,46 @@ void bulletin<V>::serialize(fb::stream_writer<big_endian>& writer) const
     case BULLETIN_ACTION::ARTICLE:
         writer.write<uint16_t>(this->section);
         writer.write<uint16_t>(this->article);
+        break;
+
+    case BULLETIN_ACTION::WRITE:
+        writer.write<uint16_t>(this->section);
+        writer.write<std::string, uint8_t>(this->title);
+        writer.write<std::string, uint16_t>(this->contents);
+        break;
+
+    case BULLETIN_ACTION::DELETE:
+        writer.write<uint16_t>(this->section);
+        writer.write<uint16_t>(this->article);
+        break;
+
+    case BULLETIN_ACTION::SEND_MAIL:
+        writer.write<uint16_t>(this->section);
+        writer.write<std::string>(this->user);
+        writer.write<std::string>(this->title);
+        writer.write<std::string, uint16_t>(this->contents);
+        break;
+    }
+}
+
+template <>
+void bulletin<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writer) const
+{
+    header::serialize(writer);
+    writer.write<uint8_t>(opcode);
+    writer.write<uint8_t>((uint8_t)this->action);
+    switch (this->action)
+    {
+    case BULLETIN_ACTION::ARTICLES:
+        writer.write<uint16_t>(this->section);
+        writer.write<uint16_t>(this->offset);
+        writer.write<uint8_t>(0);
+        break;
+
+    case BULLETIN_ACTION::ARTICLE:
+        writer.write<uint16_t>(this->section);
+        writer.write<uint16_t>(this->article);
+        writer.write<uint8_t>(0);
         break;
 
     case BULLETIN_ACTION::WRITE:

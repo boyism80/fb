@@ -51,14 +51,10 @@ game_bot::game_bot(bot_controller<game_bot>& bot_controller, uint32_t id, const 
     this->encryption(enc_type, enc_key.get());
     this->_transfer_buffer = params;
 
-    // Transfer header: from (u8) + required CLIENT_VERSION (u16)
-    if (reader.readable_size() >= sizeof(uint8_t) + sizeof(uint16_t))
-    {
-        std::ignore = reader.read<uint8_t>();
-        auto packed = reader.read<uint16_t>();
-        if (fb::protocol::is_supported(packed))
-            this->profile(client_profile{.version = static_cast<fb::protocol::CLIENT_VERSION>(packed)});
-    }
+    std::ignore = reader.read<uint8_t>();
+    auto packed = reader.read<uint16_t>();
+    if (fb::protocol::is_supported(packed))
+        this->profile(client_profile{.version = static_cast<fb::protocol::CLIENT_VERSION>(packed)});
 }
 
 game_bot::~game_bot()

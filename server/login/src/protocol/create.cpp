@@ -21,13 +21,7 @@ void create<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& re
     header::deserialize(reader);
     this->id = reader.read<std::string, uint8_t>();
     this->pw = reader.read<std::string, uint8_t>();
-    if (reader.readable_size() > 0)
-        reader.read<std::string, uint8_t>();
-
-    while (reader.readable_size() > 0)
-    {
-        reader.read<uint8_t>();
-    }
+    reader.read<std::string, uint8_t>();
 }
 #else
 template <CLIENT_VERSION V>
@@ -43,6 +37,16 @@ void create<V>::serialize(fb::stream_writer<big_endian>& writer) const
     writer.write<uint8_t>(opcode);
     writer.write<std::string, uint8_t>(this->id);
     writer.write<std::string, uint8_t>(this->pw);
+}
+
+template <>
+void create<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writer) const
+{
+    header::serialize(writer);
+    writer.write<uint8_t>(opcode);
+    writer.write<std::string, uint8_t>(this->id);
+    writer.write<std::string, uint8_t>(this->pw);
+    writer.write<std::string, uint8_t>("");
 }
 #endif
 

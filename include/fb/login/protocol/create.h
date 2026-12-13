@@ -50,6 +50,9 @@ public:
 #ifndef BOT
 template <>
 void create<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& reader);
+#else
+template <>
+void create<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writer) const;
 #endif
 
 } // namespace fb::protocol::login::request

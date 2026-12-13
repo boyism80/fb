@@ -504,12 +504,6 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
         co_return false;
     }
 
-    if (request.ticket.has_value() == false)
-    {
-        fb::logger::warn("Login rejected: transfer ticket is missing ({})", request.name);
-        co_return false;
-    }
-
     auto& ticket       = request.ticket.value();
     auto  expected_tag = fb::transfer_ticket::sign(this->world(request), fb::config<uint8_t>("id"), ticket.signed_bytes.data(), ticket.signed_bytes.size());
     if (fb::constant_time_equal(expected_tag.data(), ticket.tag.data(), fb::transfer_ticket::TAG_SIZE) == false)

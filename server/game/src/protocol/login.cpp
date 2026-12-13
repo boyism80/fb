@@ -122,23 +122,16 @@ void login<V>::deserialize(fb::stream_reader<big_endian>& reader)
     else
         this->ui_mode = CLIENT_UI_MODE::OLD;
 
-    if (reader.readable_size() >= fb::transfer_ticket::SIZE)
-    {
-        auto ticket   = ticket_param{};
-        ticket.expire = reader.read<uint32_t>();
-        ticket.nonce  = reader.read<uint64_t>();
+    auto ticket   = ticket_param{};
+    ticket.expire = reader.read<uint32_t>();
+    ticket.nonce  = reader.read<uint64_t>();
 
-        auto end = reader.seek();
-        ticket.signed_bytes.resize(end - begin);
-        reader.seek(begin);
-        reader.read(ticket.signed_bytes.data(), ticket.signed_bytes.size());
-        reader.read(ticket.tag.data(), ticket.tag.size());
-        this->ticket = std::move(ticket);
-    }
-    else
-    {
-        this->ticket = std::nullopt;
-    }
+    auto end = reader.seek();
+    ticket.signed_bytes.resize(end - begin);
+    reader.seek(begin);
+    reader.read(ticket.signed_bytes.data(), ticket.signed_bytes.size());
+    reader.read(ticket.tag.data(), ticket.tag.size());
+    this->ticket = std::move(ticket);
 }
 
 template class login<CLIENT_VERSION::v550>;

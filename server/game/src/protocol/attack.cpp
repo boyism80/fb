@@ -15,9 +15,6 @@ void attack<V>::deserialize(fb::stream_reader<big_endian>& reader)
 void attack<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& reader)
 {
     header::deserialize(reader);
-    if (reader.readable_size() == 0)
-        return;
-
     this->kind = reader.read<uint8_t>();
     if (this->kind == 2 || this->kind == 3)
     {

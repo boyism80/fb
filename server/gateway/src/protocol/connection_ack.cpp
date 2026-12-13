@@ -26,25 +26,10 @@ void connection_ack<V>::deserialize(fb::stream_reader<big_endian>& reader)
 template <>
 void connection_ack<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& reader)
 {
-    constexpr size_t max_name_len = 6;
-    char             buf[max_name_len]{};
-    size_t           n = reader.readable_size();
-    if (n > max_name_len)
-        n = max_name_len;
-
-    if (n > 0)
-        reader.read(buf, n);
-
-    size_t len = 0;
-    while (len < n && buf[len] != '\0')
+    this->client_name.clear();
+    for (auto value = reader.read<uint8_t>(); value != 0; value = reader.read<uint8_t>())
     {
-        ++len;
-    }
-
-    this->client_name.assign(buf, len);
-    while (reader.readable_size() > 0)
-    {
-        reader.read<uint8_t>();
+        this->client_name.push_back(static_cast<char>(value));
     }
 }
 #else
