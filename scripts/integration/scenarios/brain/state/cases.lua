@@ -545,9 +545,13 @@ function M.arena(ctx, names, hub, mob, count, watch, crewing, ground, fall, onwa
     local peak    = 0
     local watched = 0
     local outs    = {}
-    local risen   = {}
-    local herd    = {}
-    local herded  = 0
+    local floors  = { [hub] = true }
+    for _, floor in ipairs((bundle_named(ground) or {}).floors or {}) do
+        floors[floor.map] = true
+    end
+    local risen  = {}
+    local herd   = {}
+    local herded = 0
     local function remaining()
         local alive = 0
         for _, mob in ipairs(minds[1]:mobs(ctx:bot(0)) or {}) do
@@ -617,10 +621,10 @@ function M.arena(ctx, names, hub, mob, count, watch, crewing, ground, fall, onwa
         local away = {}
         passed     = deaths == 1 and risen[fall.index] ~= nil and felled > 0
         for index = 1, #names do
-            away[index] = outs[index] ~= nil and tostring(outs[index] // 1000) or "-"
-            passed      = passed and outs[index] == nil
+            away[index] = tostring(ctx:bot(index - 1):map())
+            passed      = passed and floors[ctx:bot(index - 1):map()] == true
         end
-        log("debug", string.format("[crew:arena] fall index=%d at=%ds raised_at=%s out_at=%s", fall.index, fall.at // 1000,
+        log("debug", string.format("[crew:arena] fall index=%d at=%ds raised_at=%s ended_at=%s", fall.index, fall.at // 1000,
             risen[fall.index] ~= nil and tostring(risen[fall.index] // 1000) or "-", table.concat(away, ",")))
     end
     if onward == true then
