@@ -29,18 +29,14 @@ local function free()
 end
 
 return {
-    { "my corpse is the nearest tile to the recorded one where what I carried lies", function()
-        local death = { map = 1, x = 8, y = 19, left = 100, items = { ["홍주"] = 3 } }
-        local found = loot.corpse(death, { { oid = 1, x = 8, y = 18, names = { "홍주" } } })
-        bench.equal(found.x .. "," .. found.y, "8,18", "moved to the drop")
-        bench.equal(death.y, 19, "the record is kept")
-        found = loot.corpse(death, { { oid = 1, x = 8, y = 15, names = { "홍주" } }, { oid = 2, x = 8, y = 17, names = { "홍주" } }, { oid = 3, x = 8, y = 19, names = { "동동주" } } })
-        bench.equal(found.x .. "," .. found.y, "8,17", "the nearest of mine")
-        found = loot.corpse(death, { { oid = 1, x = 8, y = 18, names = { "동동주" } } })
-        bench.equal(found.x .. "," .. found.y, "8,19", "nothing of mine in sight")
-        found = loot.corpse(death, { { oid = 1, x = 8, y = 18, names = { "홍주" } }, { oid = 2, x = 8, y = 19, names = { "홍주" } } })
-        bench.equal(found.x .. "," .. found.y, "8,19", "the recorded tile first")
-        bench.equal(loot.corpse(nil, {}), nil, "no death")
+    { "only what lies on the tile I fell on is my own pile, the same thing elsewhere is plain loot", function()
+        local fallen = { map = 1, x = 8, y = 19, left = 100, items = { ["홍주"] = 3 } }
+        local seen   = { { oid = 1, x = 8, y = 19, names = { "홍주" } }, { oid = 2, x = 8, y = 17, names = { "홍주" } } }
+        local found  = loot.piles(seen, {}, function()
+            return 0
+        end, {}, fallen)
+        bench.equal(#found, 1, "the one elsewhere has no room and is no pile")
+        bench.equal(found[1].x .. "," .. found[1].y .. "," .. tostring(found[1].own), "8,19,true", "mine on the tile I fell on")
     end },
     { "a pile is worth taking when something in it sells or is kept and the bag has room for all of it", function()
         bench.equal(loot.worth({ "호박" }, {}, free), true, "sells")

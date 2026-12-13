@@ -517,4 +517,33 @@ return {
         bench.equal(dares(0.02, 700, 70), false, "a blow that shortens its life is not taken")
         bench.equal(dares(0.5, 700, 1000, true), true, "a mob whose way in a crewmate shuts never comes: not waited for")
     end },
+    { "a tile that cuts the lead off from ground it could step to costs the member on it, open ground costs nothing", function()
+        local walls = {}
+        for x = 0, 20 do
+            walls[#walls + 1] = { x, 9 }
+            walls[#walls + 1] = { x, 11 }
+        end
+        local crew = bench.crew(21, 21, walls)
+        bench.join(crew, "lead", "warrior4", 10, 10)
+        bench.join(crew, "mend", "poet4", 8, 10)
+        bench.mob(crew, 1, 12, 10)
+        bench.ready(crew)
+        local rooms = crew.rooms.mend
+        bench.equal((rooms[10 * 21 + 8] or 0) > 0, true, "two back in a corridor cuts off what lies behind")
+        bench.equal((rooms[10 * 21 + 9] or 0) > (rooms[10 * 21 + 8] or 0), true, "nearer the lead cuts off more")
+        local open = bench.crew(21, 21, {})
+        bench.join(open, "lead", "warrior4", 10, 10)
+        bench.join(open, "mend", "poet4", 8, 10)
+        bench.mob(open, 1, 12, 10)
+        bench.ready(open)
+        bench.equal(next(open.rooms.mend), nil, "no tile cuts anything off in the open")
+        local ring = bench.crew(21, 21, {})
+        bench.join(ring, "lead", "warrior4", 10, 10)
+        bench.join(ring, "mend", "poet4", 10, 9)
+        bench.join(ring, "more", "poet4", 10, 11)
+        bench.join(ring, "next", "poet4", 9, 10)
+        bench.mob(ring, 1, 11, 10)
+        bench.ready(ring)
+        bench.equal((ring.rooms.mend[9 * 21 + 10] or 0) > 0, true, "the last free side of a ringed lead is cut off by the mate on it")
+    end },
 }

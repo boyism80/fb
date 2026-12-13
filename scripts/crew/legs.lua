@@ -1192,15 +1192,29 @@ local function plugs(crew, x, y)
     return false
 end
 
-local function closer(crew, me, lead, safe)
+local function roomier(crew, me, lead, reach, safe, rooms)
+    local map         = crew.field
+    local best, least = nil, rooms[me.y * map.width + me.x] or 0
+    for direction = 1, 4 do
+        local tx, ty, key = walk(map, me.x, me.y, direction)
+        if tx ~= nil and crew.taken[key] == nil and (rooms[key] or 0) < least and abs(lead.x - tx) <= reach.x and abs(lead.y - ty) <= reach.y and
+            abs(lead.x - tx) + abs(lead.y - ty) > 1 and field.sees(map, tx, ty, lead.x, lead.y) and plugs(crew, tx, ty) == false and safe(tx, ty) then
+            best, least = direction, rooms[key] or 0
+        end
+    end
+    return best
+end
+
+local function closer(crew, me, lead, safe, rooms)
     local map         = crew.field
     local steps       = heeled(crew, me, lead)
     local bound       = 1 - crew.bents[me.name].free
     local best, least = nil, steps[me.y * map.width + me.x] or huge
+    local held        = rooms ~= nil and rooms[me.y * map.width + me.x] or 0
     for direction = 1, 4 do
         local tx, ty, key = walk(map, me.x, me.y, direction)
         if tx ~= nil and crew.taken[key] == nil and steps[key] ~= nil and (least - steps[key]) * bound > 0 and abs(lead.x - tx) + abs(lead.y - ty) > 1 and
-            plugs(crew, tx, ty) == false and (safe == nil or safe(tx, ty)) then
+            (rooms == nil or (rooms[key] or 0) <= held) and plugs(crew, tx, ty) == false and (safe == nil or safe(tx, ty)) then
             best, least = direction, steps[key]
         end
     end
@@ -1257,11 +1271,13 @@ function M.follow(crew, me, order)
         me.cornered = nil
         return toward, now + crew.pace
     end
+    local rooms = mate and lead.name == crew.lead and (crew.rooms or {})[me.name] or {}
     if fine and near and plugs(crew, me.x, me.y) == false then
         me.cornered = nil
-        local step  = mate and closer(crew, me, lead, function(x, y)
+        local function safe(x, y)
             return beside(crew, x, y) == nil and danger.at(view, x, y) >= danger.at(view, me.x, me.y) and M.holds(crew, view, me, x, y, now + crew.pace)
-        end) or nil
+        end
+        local step = mate and (roomier(crew, me, lead, reach, safe, rooms) or closer(crew, me, lead, safe, rooms)) or nil
         if step ~= nil then
             return step, now + crew.pace
         end
@@ -1281,7 +1297,7 @@ function M.follow(crew, me, order)
         end
         local dx, dy = abs(lead.x - x), abs(lead.y - y)
         if dx + dy <= 1 then
-            return -worth
+            return -(1 + crew.brave * (rooms[y * map.width + x] or 0)) * worth
         end
         if mate == false then
             local kept = dx <= reach.x and dy <= reach.y and field.sees(map, x, y, lead.x, lead.y)
@@ -1291,9 +1307,9 @@ function M.follow(crew, me, order)
         local x0, x1, y0, y1 = field.screen(map, x, y)
         local edge           = math.min(lead.x - x0, x1 - lead.x, lead.y - y0, y1 - lead.y)
         if edge < 0 or (aura and (dx > reach.x or dy > reach.y or field.sees(map, x, y, lead.x, lead.y) == false)) then
-            return -crew.brave * (2 + (far / range) ^ 2) * worth
+            return -crew.brave * (2 + (aura and 1 or 0) + (far / range) ^ 2) * worth
         end
-        return -(math.min(far, range) / (range + 1) + crew.brave * bound * (1 - (math.min(edge, combat.adjacent) / combat.adjacent) ^ 2)) * worth
+        return -(math.min(far, range) / (range + 1) + crew.brave * (bound * (1 - (math.min(edge, combat.adjacent) / combat.adjacent) ^ 2) + (rooms[y * map.width + x] or 0))) * worth
     end, order.exposed, order)
     me.cornered            = (blows or 0) > 0 and danger.threat(view, me.x, me.y, 2) or nil
     if direction == nil then

@@ -364,7 +364,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
     local taken      = brain:recall(bot, "looted")
     me.looted        = type(taken) == "number" and taken or 0
     local lying      = brain:items(bot)
-    local death      = loot.corpse(brain:death(bot), lying)
+    local death      = brain:death(bot)
     local fallen     = death ~= nil and death.map == map and death or nil
     if fallen ~= nil and me.dead == false then
         local left = fallen.left > 0 and (me.x ~= fallen.x or me.y ~= fallen.y)

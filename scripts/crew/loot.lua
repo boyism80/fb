@@ -51,32 +51,6 @@ function M.price(names)
     return total
 end
 
-function M.corpse(death, seen)
-    if death == nil then
-        return nil
-    end
-    local best, far = nil, nil
-    for _, item in ipairs(seen) do
-        local away = math.abs(item.x - death.x) + math.abs(item.y - death.y)
-        local mine = false
-        for _, name in ipairs(item.names) do
-            mine = mine or (death.items or {})[name] ~= nil
-        end
-        if mine and (far == nil or away < far) then
-            best, far = item, away
-        end
-    end
-    if best == nil then
-        return death
-    end
-    local found = {}
-    for key, value in pairs(death) do
-        found[key] = value
-    end
-    found.x, found.y = best.x, best.y
-    return found
-end
-
 function M.piles(seen, keep, room, barred, fallen)
     local found, tiles = {}, {}
     for _, item in ipairs(seen) do

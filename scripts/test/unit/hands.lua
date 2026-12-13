@@ -963,13 +963,49 @@ return {
         bench.mob(crew, 2, 10, 15)
         bench.ready(crew)
         bench.equal(tactics.aggro(crew, 1), nil, "nobody yet")
-        tactics.deal(crew, 1, mend, 500)
+        tactics.deal(crew, 1, mend, 50000000)
         bench.equal(tactics.aggro(crew, 1), "mend", "the one that dealt")
         bench.equal(hands.wield(crew, lead, crew.orders.lead).prey, 2, "the striker draws the other one")
         bench.equal(crew.mobs[2].dealt.lead > 0, true, "and what it dealt is kept")
-        tactics.deal(crew, 1, lead, 600)
+        tactics.deal(crew, 1, lead, 60000000)
         bench.equal(tactics.aggro(crew, 1), "lead", "the most damage holds it")
         bench.equal(hands.wield(crew, lead, crew.orders.lead), nil, "nothing left to draw")
+    end },
+    { "a striker draws a mob a mate holds only when the draw makes it the one that dealt most, and none that already aims at it", function()
+        local crew, lead, mend = trio()
+        local tactics = require("crew.tactics")
+        lead.spells["백열장"] = true
+        bench.mob(crew, 1, 15, 10)
+        bench.ready(crew)
+        tactics.deal(crew, 1, mend, 1)
+        local action = hands.wield(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.prey, 1, "one draw takes it from the mate")
+        crew.mobs[1].dealt = { mend = 50000000 }
+        bench.equal(hands.wield(crew, lead, crew.orders.lead), nil, "the mate dealt more than a draw adds: no draw")
+        crew.mobs[1].dealt = nil
+        crew.mobs[1].aims  = "lead"
+        bench.equal(hands.wield(crew, lead, crew.orders.lead), nil, "it already aims at the striker: no draw")
+    end },
+    { "a striker does not draw a mob it sees across a wall when the walk round is longer than a screen", function()
+        local walls = {}
+        for y = 0, 39 do
+            if y ~= 39 then
+                walls[#walls + 1] = { 12, y }
+            end
+        end
+        local function drawn(blocks)
+            local crew = bench.crew(25, 40, blocks)
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+            bench.join(crew, "mend", "poet4", 10, 13)
+            lead.spells["백열장"] = true
+            tactics.assign(crew)
+            bench.mob(crew, 1, 14, 11)
+            bench.ready(crew)
+            local action = hands.wield(crew, lead, crew.orders.lead)
+            return action ~= nil and action.spell == "백열장"
+        end
+        bench.equal(drawn(walls), false, "no draw across the wall")
+        bench.equal(drawn({}), true, "drawn once the way is open")
     end },
     { "healers lay the aura in turn: one at a time, the next only once the first is off and cooling", function()
         local crew, lead, mend, more = trio()

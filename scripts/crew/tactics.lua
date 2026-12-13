@@ -2029,6 +2029,19 @@ function M.deal(crew, oid, me, damage)
     end
 end
 
+function M.lured(crew, mob, me, damage)
+    if mob.aims == me.name or M.aggro(crew, mob.oid) == me.name then
+        return false
+    end
+    local mine = ((mob.dealt or {})[me.name] or 0) + M.amount(damage, me)
+    for name, amount in pairs(mob.dealt or {}) do
+        if name ~= me.name and amount >= mine then
+            return false
+        end
+    end
+    return true
+end
+
 function M.aggro(crew, oid)
     local top, most = nil, nil
     for name, amount in pairs((crew.mobs[oid] or {}).dealt or {}) do
@@ -3015,6 +3028,81 @@ function M.stance(crew)
     end
 end
 
+local function severed(ways, width, steps, root, depth)
+    local total = 0
+    for _, level in pairs(steps) do
+        total = total + (level <= depth and 1 or 0)
+    end
+    local loss = {}
+    if total <= 1 then
+        return loss
+    end
+    local disc, low, size, parent = { [root] = 1 }, { [root] = 1 }, { [root] = 1 }, {}
+    local stack, turn, top, clock = { root }, { 0 }, 1, 1
+    local shift, bits             = { -width, 1, width, -1 }, { 2, 4, 8, 16 }
+    while top > 0 do
+        local at   = stack[top]
+        local side = turn[top] + 1
+        turn[top]  = side
+        if side <= 4 then
+            local to = at + shift[side]
+            if ways[at] & bits[side] ~= 0 and steps[to] ~= nil then
+                if disc[to] == nil then
+                    clock                                   = clock + 1
+                    disc[to], low[to], size[to], parent[to] = clock, clock, steps[to] <= depth and 1 or 0, at
+                    top                                     = top + 1
+                    stack[top], turn[top]                   = to, 0
+                elseif to ~= parent[at] and disc[to] < low[at] then
+                    low[at] = disc[to]
+                end
+            end
+        else
+            top      = top - 1
+            local up = parent[at]
+            if up ~= nil then
+                size[up] = size[up] + size[at]
+                low[up]  = math.min(low[up], low[at])
+                if up ~= root and low[at] >= disc[up] and size[at] > 0 then
+                    loss[up] = (loss[up] or 0) + size[at] / (total - 1)
+                end
+            end
+        end
+    end
+    return loss
+end
+
+function M.rooms(crew)
+    crew.rooms = {}
+    local lead = crew.members[crew.lead or ""]
+    if lead == nil or state.present(lead) == false or next(crew.mobs) == nil then
+        return
+    end
+    local map    = crew.field
+    local width  = map.width
+    local stands = {}
+    for name, member in pairs(crew.members) do
+        if member ~= lead and state.present(member) then
+            stands[name] = member.y * width + member.x
+        end
+    end
+    for name in pairs(stands) do
+        local reach = (crew.orders[name] or {}).reach
+        if reach ~= nil then
+            local shut = {}
+            for _, mob in pairs(crew.mobs) do
+                shut[mob.y * width + mob.x] = true
+            end
+            for other, key in pairs(stands) do
+                if other ~= name then
+                    shut[key] = true
+                end
+            end
+            local depth      = math.max(reach.x, reach.y)
+            crew.rooms[name] = severed(map.sides, width, field.flow(map, lead.x, lead.y, depth + 1, nil, shut), lead.y * width + lead.x, depth)
+        end
+    end
+end
+
 function M.review(crew)
     if crew.assigned ~= true then
         M.assign(crew)
@@ -3022,6 +3110,7 @@ function M.review(crew)
     end
     M.measure(crew)
     M.stance(crew)
+    M.rooms(crew)
     M.command(crew)
     M.orders(crew)
 end

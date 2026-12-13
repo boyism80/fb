@@ -252,6 +252,15 @@ function M.pays(crew, me, order, strike, prey, wide, aim)
     return dealt / spent >= other / crew.beat
 end
 
+local function walked(crew, me, mob)
+    local trail = me.strides
+    if trail == nil or trail.x ~= me.x or trail.y ~= me.y or trail.field ~= crew.field then
+        trail      = { x = me.x, y = me.y, field = crew.field, steps = field.flow(crew.field, me.x, me.y, combat.sight.x + combat.sight.y) }
+        me.strides = trail
+    end
+    return trail.steps[mob.y * crew.field.width + mob.x] ~= nil
+end
+
 function M.burst(crew, me, order)
     local now         = crew.now
     local blast       = crew.blast
@@ -284,8 +293,8 @@ function M.burst(crew, me, order)
         local pick, near = nil, nil
         for _, mob in pairs(crew.mobs) do
             local gap = abs(mob.x - me.x) + abs(mob.y - me.y)
-            if tactics.aggro(crew, mob.oid) == nil and abs(mob.x - me.x) <= combat.sight.x and abs(mob.y - me.y) <= combat.sight.y and
-                field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
+            if tactics.lured(crew, mob, me, draw.damage) and abs(mob.x - me.x) <= combat.sight.x and abs(mob.y - me.y) <= combat.sight.y and
+                field.sees(crew.field, me.x, me.y, mob.x, mob.y) and walked(crew, me, mob) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
                 pick, near = mob, gap
             end
         end
@@ -497,8 +506,8 @@ function M.wield(crew, me, order)
         local pick, near = nil, nil
         for _, mob in pairs(crew.mobs) do
             local gap = abs(mob.x - me.x) + abs(mob.y - me.y)
-            if gap > 1 and tactics.hunted(crew, mob) and tactics.aggro(crew, mob.oid) == nil and abs(mob.x - me.x) <= combat.sight.x and abs(mob.y - me.y) <= combat.sight.y and
-                field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
+            if gap > 1 and tactics.hunted(crew, mob) and tactics.lured(crew, mob, me, draw.damage) and abs(mob.x - me.x) <= combat.sight.x and abs(mob.y - me.y) <= combat.sight.y and
+                field.sees(crew.field, me.x, me.y, mob.x, mob.y) and walked(crew, me, mob) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
                 pick, near = mob, gap
             end
         end

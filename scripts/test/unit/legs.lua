@@ -1653,4 +1653,23 @@ return {
         bench.equal(me.perch, nil, "the tile is given up as they wake")
         bench.equal((legs.run(crew, me, crew.orders.b)) ~= nil, true, "and it steps away")
     end },
+    { "a healer behind the lead in a corridor steps back to leave it room, and holds its place in the open", function()
+        local field = require("crew.field")
+        local function stepped(walls)
+            local crew = bench.crew(21, 21, walls)
+            bench.join(crew, "lead", "warrior4", 10, 10)
+            local mend = bench.join(crew, "mend", "poet4", 8, 10)
+            bench.mob(crew, 1, 13, 10)
+            bench.ready(crew)
+            local step = legs.run(crew, mend, crew.orders.mend)
+            return step ~= nil and mend.x + field.DX[step] or mend.x
+        end
+        local walls = {}
+        for x = 0, 20 do
+            walls[#walls + 1] = { x, 9 }
+            walls[#walls + 1] = { x, 11 }
+        end
+        bench.equal(stepped(walls), 7, "one step back in the corridor")
+        bench.equal(stepped({}) >= 8, true, "no step back in the open")
+    end },
 }
