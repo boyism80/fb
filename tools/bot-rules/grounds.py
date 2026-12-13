@@ -47,6 +47,7 @@ def map_area(key):
 
 def floor(key, rows, mobs, maps):
     counts = {}
+    flows = {}
     supply = 0.0
     for row in rows:
         mob = mobs.get(str(row['mob']))
@@ -56,6 +57,7 @@ def floor(key, rows, mobs, maps):
         rezen = milliseconds(row.get('rezen'))
         if rezen > 0:
             supply += row['count'] * 1000.0 / rezen
+            flows[row['mob']] = flows.get(row['mob'], 0.0) + row['count'] / rezen
     if not counts:
         return None
 
@@ -64,7 +66,8 @@ def floor(key, rows, mobs, maps):
     return {
         'map': int(key),
         'name': maps[key]['name'],
-        'mobs': [{'id': mob, 'count': count} for mob, count in sorted(counts.items())],
+        'mobs': [{'id': mob, 'count': count, 'rezen': round(count / flows[mob]) if mob in flows else 0}
+                 for mob, count in sorted(counts.items())],
         'exp': sum(mobs[str(mob)].get('exp', 0) * count for mob, count in counts.items()),
         'rank': max((mob['damage']['max'] for mob in hitting), default=0),
         'supply': round(supply, 4),

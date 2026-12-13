@@ -221,7 +221,7 @@ local function facts(floor)
             key[#key + 1] = entry.count
             local mob = hunting.mobs[entry.id]
             if mob ~= nil and (mob.exp or 0) > 0 and (mob.hp or 0) > 0 then
-                found.mobs[#found.mobs + 1] = { mob = mob, count = entry.count }
+                found.mobs[#found.mobs + 1] = { mob = mob, count = entry.count, rezen = entry.rezen or 0 }
                 found.crowd                 = found.crowd + entry.count
                 if HITS[mob.attack] == true then
                     found.hits   = found.hits + entry.count
@@ -271,7 +271,7 @@ local function weigh(crew, floor)
             exp = exp + math.min(entry.mob.exp, made.member.cap or entry.mob.exp)
         end
         time            = time + entry.count * (kill + step)
-        mobs[#mobs + 1] = { gain = entry.count * exp / #crew.bodies, rezen = (entry.mob.rezen or 0) / 1000 }
+        mobs[#mobs + 1] = { gain = entry.count * exp / #crew.bodies, rezen = entry.rezen / 1000 }
     end
     return { time = time, mobs = mobs }
 end
