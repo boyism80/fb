@@ -111,6 +111,8 @@ private:
     boost::asio::io_context&              _context;
     options                               _options;
     std::map<uint32_t, agent_entry>       _agents;
+    std::map<std::string, Json::Value>    _board;
+    std::string                           _board_run;
     std::map<std::string, lease>          _leases;
     std::vector<suite_entry>              _catalog;
     Json::Value                           _files{Json::arrayValue};
@@ -149,6 +151,9 @@ private:
     void        handle(agent_entry& agent, const Json::Value& message);
     void        drop(agent_entry& agent);
     void        relay_occupied(const agent_entry& agent, const Json::Value& maps);
+    void        relay_gone(const agent_entry& agent);
+    void        pin(const agent_entry& agent, const Json::Value& message);
+    void        brief(const agent_entry& agent);
     void        relay(const agent_entry& agent, Json::Value message);
     void        broadcast();
     void        save_leases() const;

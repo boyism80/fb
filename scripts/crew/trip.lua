@@ -559,6 +559,7 @@ function M.failed(name, source)
 end
 
 local REPLY_WAIT   = 3000
+M.reply            = REPLY_WAIT
 local DIALOG_CLOSE = 0xFFFFFFFD
 
 local function synced(bot)
@@ -674,6 +675,18 @@ function acts.invite(brain, bot, order)
     else
         return "failed", answered and "REFUSED" or "UNANSWERED"
     end
+end
+
+function acts.await(brain, bot, order)
+    synced(bot)
+    if string.find(brain:observe(bot).group or "", order.name, 1, true) ~= nil then
+        return "done"
+    end
+    local pact = brain:pact(bot)
+    if pact == nil or pact.name ~= order.name then
+        return "failed", "VOID"
+    end
+    return "waiting"
 end
 
 function acts.leave(brain, bot, order)
@@ -929,6 +942,10 @@ end
 
 function issuers.crew(_, _, decision)
     return { { kind = "invite", name = decision.name, source = "crew" } }
+end
+
+function issuers.join(_, _, decision)
+    return { { kind = "await", name = decision.name, source = "join" } }
 end
 
 function issuers.share(_, _, decision)

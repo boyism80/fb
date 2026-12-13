@@ -158,6 +158,64 @@ public:
         fb::lua::value profile;
     };
 
+    struct seeker
+    {
+        std::string                                  name;
+        std::string                                  cls;
+        uint8_t                                      promotion = 0;
+        uint32_t                                     level     = 0;
+        uint32_t                                     max_hp    = 0;
+        uint32_t                                     max_mp    = 0;
+        int32_t                                      defense   = 0;
+        int32_t                                      hit       = 0;
+        int32_t                                      dam       = 0;
+        int32_t                                      wit       = 0;
+        double                                       sip       = 0;
+        uint16_t                                     map       = 0;
+        uint16_t                                     x         = 0;
+        uint16_t                                     y         = 0;
+        bool                                         armed     = false;
+        std::string                                  weapon;
+        std::vector<std::pair<std::string, uint8_t>> spells;
+        std::vector<std::string>                     buffs;
+
+        bool operator== (const seeker&) const = default;
+    };
+
+    struct advert
+    {
+        std::vector<seeker>     members;
+        uint64_t                revision = 0;
+        std::optional<uint32_t> source;
+    };
+
+    enum class PACT
+    {
+        PROPOSED,
+        AGREED,
+    };
+
+    struct pact
+    {
+        std::string                           name;
+        PACT                                  state   = PACT::PROPOSED;
+        uint32_t                              size    = 1;
+        bool                                  invites = false;
+        std::chrono::steady_clock::time_point since;
+    };
+
+    struct suitor
+    {
+        std::string name;
+        uint32_t    size = 1;
+    };
+
+    struct rebuff
+    {
+        std::string name;
+        std::string verb;
+    };
+
     struct answer
     {
         uint16_t    index = 0;
@@ -246,12 +304,19 @@ private:
     std::unordered_map<uint64_t, std::shared_ptr<async::task_completion_source<bool>>>  _loops;
     boost::asio::thread_pool                                                            _workers{std::max(1u, std::thread::hardware_concurrency())};
     inline static std::mutex                                                            _ledger_mutex;
+    static void                                                                         parley(Json::Value message);
+    static void                                                                         bargain(const Json::Value& message, std::vector<Json::Value>& replies);
     inline static std::unordered_map<std::string, std::pair<uint16_t, double>>          _occupancy;
     inline static std::unordered_map<uint16_t, std::unordered_map<std::string, double>> _occupants;
     inline static std::unordered_map<uint32_t, std::unordered_map<uint16_t, double>>    _foreign_occupants;
     inline static std::unordered_map<std::string, listing>                              _roster;
     inline static std::unordered_map<std::string, direction>                            _directions;
     inline static std::unordered_map<std::string, presence>                             _presences;
+    inline static std::unordered_map<std::string, advert>                               _adverts;
+    inline static std::unordered_map<std::string, pact>                                 _pacts;
+    inline static std::unordered_map<std::string, suitor>                               _suitors;
+    inline static std::unordered_map<std::string, rebuff>                               _rebuffs;
+    inline static uint64_t                                                              _advertised = 0;
     inline static std::function<void(const Json::Value&)>                               _publish;
 
 public:
@@ -290,6 +355,15 @@ public:
     static std::optional<direction>                      directed(const std::string& name);
     static void                                          present(const std::string& name, std::optional<presence> at, bool told = false);
     static std::vector<std::pair<std::string, presence>> presences(const std::string& except);
+    static void                                          seek(const std::string& name, std::optional<std::vector<seeker>> members, std::optional<uint32_t> source = std::nullopt);
+    static std::vector<std::pair<std::string, advert>>   seekers(const std::string& except);
+    static void                                          court(const std::string& name, const std::string& target, uint32_t size);
+    static void                                          respond(const std::string& name, const std::string& target, const std::string& verb, uint32_t size);
+    static void                                          settle(const std::string& name);
+    static void                                          forsake(const std::string& name);
+    static std::optional<pact>                           bound(const std::string& name);
+    static std::optional<suitor>                         courted(const std::string& name);
+    static std::optional<rebuff>                         rebuffed(const std::string& name);
     static void                                          publish(std::function<void(const Json::Value&)> send);
     static void                                          hear(const Json::Value& message);
     void                                                 measure(uint32_t bot, const std::string& action, std::chrono::milliseconds elapsed);

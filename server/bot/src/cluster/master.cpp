@@ -1148,8 +1148,11 @@ void master::handle(agent_entry& agent, const Json::Value& message)
     }
     else if (type == "traffic")
     {
-        if (current)
-            this->relay(agent, message);
+        if (current == false)
+            return;
+
+        this->pin(agent, message);
+        this->relay(agent, message);
     }
     else if (type == "sync")
     {
@@ -1169,6 +1172,9 @@ void master::handle(agent_entry& agent, const Json::Value& message)
     {
         if (current == false)
             return;
+
+        if (type == "suite_started")
+            this->brief(agent);
 
         auto name = message["name"].asString();
         for (auto& suite : this->_run->suites)
@@ -1199,6 +1205,7 @@ void master::handle(agent_entry& agent, const Json::Value& message)
             return;
 
         this->relay_occupied(agent, Json::objectValue);
+        this->relay_gone(agent);
 
         auto& run  = this->_run.value();
         agent.busy = false;
@@ -1239,6 +1246,7 @@ void master::drop(agent_entry& agent)
     if (agent.busy && this->_run.has_value())
     {
         this->relay_occupied(agent, Json::objectValue);
+        this->relay_gone(agent);
         auto& run = this->_run.value();
         for (auto& suite : run.suites)
         {
@@ -1265,6 +1273,54 @@ void master::relay_occupied(const agent_entry& agent, const Json::Value& maps)
     auto relayed    = Json::Value{};
     relayed["type"] = "occupied";
     relayed["maps"] = maps.isObject() ? maps : Json::Value{Json::objectValue};
+    this->relay(agent, relayed);
+}
+
+void master::pin(const agent_entry& agent, const Json::Value& message)
+{
+    if (message["kind"].asString() != "seek")
+        return;
+
+    if (this->_board_run != this->_run->id)
+    {
+        this->_board.clear();
+        this->_board_run = this->_run->id;
+    }
+
+    auto name = message["name"].asString();
+    if (message.isMember("members") == false)
+    {
+        this->_board.erase(name);
+        return;
+    }
+
+    auto pinned    = message;
+    pinned["from"] = agent.id;
+    pinned.removeMember("run_id");
+    this->_board.insert_or_assign(name, std::move(pinned));
+}
+
+void master::brief(const agent_entry& agent)
+{
+    if (agent.link == nullptr || this->_board_run != this->_run->id)
+        return;
+
+    for (auto& [name, pinned] : this->_board)
+    {
+        if (pinned["from"].asUInt() != agent.id)
+            agent.link->send(pinned);
+    }
+}
+
+void master::relay_gone(const agent_entry& agent)
+{
+    std::erase_if(this->_board, [&agent](const auto& pair) {
+        return pair.second["from"].asUInt() == agent.id;
+    });
+
+    auto relayed    = Json::Value{};
+    relayed["type"] = "traffic";
+    relayed["kind"] = "gone";
     this->relay(agent, relayed);
 }
 

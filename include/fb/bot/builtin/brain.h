@@ -32,6 +32,15 @@ struct brain
     static int builtin_directed(lua_State* L);
     static int builtin_present(lua_State* L);
     static int builtin_presences(lua_State* L);
+    static int builtin_seek(lua_State* L);
+    static int builtin_seekers(lua_State* L);
+    static int builtin_court(lua_State* L);
+    static int builtin_answer(lua_State* L);
+    static int builtin_settle(lua_State* L);
+    static int builtin_forsake(lua_State* L);
+    static int builtin_pact(lua_State* L);
+    static int builtin_suitor(lua_State* L);
+    static int builtin_rebuff(lua_State* L);
     static int builtin_region(lua_State* L);
     static int builtin_walk(lua_State* L);
     static int builtin_remember(lua_State* L);

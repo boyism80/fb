@@ -567,11 +567,15 @@ void brain::occupy(const std::string& name, uint16_t map, double rate)
 
 void brain::vacate(const std::string& name)
 {
-    auto lock = std::lock_guard(_ledger_mutex);
-    brain::evict(name);
-    _roster.erase(name);
-    _directions.erase(name);
-    _presences.erase(name);
+    {
+        auto lock = std::lock_guard(_ledger_mutex);
+        brain::evict(name);
+        _roster.erase(name);
+        _directions.erase(name);
+        _presences.erase(name);
+    }
+    brain::forsake(name);
+    brain::seek(name, std::nullopt);
 }
 
 void brain::post(const std::string& name, uint16_t map, uint32_t oid, fb::lua::value profile)
@@ -700,6 +704,315 @@ std::vector<std::pair<std::string, brain::presence>> brain::presences(const std:
     return result;
 }
 
+void brain::seek(const std::string& name, std::optional<std::vector<seeker>> members, std::optional<uint32_t> source)
+{
+    auto message = Json::Value{};
+    {
+        auto lock  = std::lock_guard(_ledger_mutex);
+        auto found = _adverts.find(name);
+        auto same  = members.has_value() ? found != _adverts.end() && found->second.members == members.value() : found == _adverts.end();
+        if (same)
+            return;
+
+        if (members.has_value())
+            _adverts.insert_or_assign(name, advert{members.value(), ++_advertised, source});
+        else
+            _adverts.erase(found);
+
+        if (source.has_value() || _publish == nullptr)
+            return;
+
+        message["type"] = "traffic";
+        message["kind"] = "seek";
+        message["name"] = UTF8(name, PLATFORM::WINDOWS);
+        if (members.has_value())
+        {
+            message["members"] = Json::arrayValue;
+            for (auto& member : members.value())
+            {
+                auto entry         = Json::Value{};
+                entry["name"]      = UTF8(member.name, PLATFORM::WINDOWS);
+                entry["class"]     = member.cls;
+                entry["promotion"] = member.promotion;
+                entry["level"]     = member.level;
+                entry["max_hp"]    = member.max_hp;
+                entry["max_mp"]    = member.max_mp;
+                entry["defense"]   = member.defense;
+                entry["hit"]       = member.hit;
+                entry["dam"]       = member.dam;
+                entry["wit"]       = member.wit;
+                entry["sip"]       = member.sip;
+                entry["map"]       = member.map;
+                entry["x"]         = member.x;
+                entry["y"]         = member.y;
+                entry["armed"]     = member.armed;
+                entry["weapon"]    = UTF8(member.weapon, PLATFORM::WINDOWS);
+                entry["spells"]    = Json::arrayValue;
+                entry["buffs"]     = Json::arrayValue;
+                for (auto& [spell, slot] : member.spells)
+                {
+                    auto learned    = Json::Value{};
+                    learned["name"] = UTF8(spell, PLATFORM::WINDOWS);
+                    learned["slot"] = slot;
+                    entry["spells"].append(learned);
+                }
+                for (auto& buff : member.buffs)
+                    entry["buffs"].append(UTF8(buff, PLATFORM::WINDOWS));
+                message["members"].append(entry);
+            }
+        }
+    }
+    _publish(message);
+}
+
+std::vector<std::pair<std::string, brain::advert>> brain::seekers(const std::string& except)
+{
+    auto lock   = std::lock_guard(_ledger_mutex);
+    auto result = std::vector<std::pair<std::string, advert>>{};
+    for (auto& [name, entry] : _adverts)
+    {
+        if (name != except)
+            result.emplace_back(name, entry);
+    }
+    return result;
+}
+
+void brain::bargain(const Json::Value& message, std::vector<Json::Value>& replies)
+{
+    auto verb  = message["verb"].asString();
+    auto from  = CP949(message["suitor"].asString(), PLATFORM::WINDOWS);
+    auto to    = CP949(message["to"].asString(), PLATFORM::WINDOWS);
+    auto size  = message["size"].asUInt();
+    auto reply = [&](const char* word, const std::string& target) {
+        auto sent      = Json::Value{};
+        sent["type"]   = "traffic";
+        sent["kind"]   = "pact";
+        sent["verb"]   = word;
+        sent["suitor"] = UTF8(to, PLATFORM::WINDOWS);
+        sent["to"]     = UTF8(target, PLATFORM::WINDOWS);
+        sent["size"]   = 1;
+        replies.push_back(std::move(sent));
+    };
+
+    auto mine = _pacts.find(to);
+    if (verb == "propose")
+    {
+        auto posted = _adverts.find(to);
+        if (posted == _adverts.end() || posted->second.source.has_value())
+        {
+            reply("decline", from);
+            return;
+        }
+
+        if (mine != _pacts.end())
+        {
+            if (mine->second.state == PACT::AGREED)
+            {
+                reply("busy", from);
+                return;
+            }
+
+            if (mine->second.name == from)
+            {
+                if (from < to)
+                {
+                    _pacts.erase(mine);
+                    _suitors.insert_or_assign(to, suitor{from, size});
+                }
+                return;
+            }
+
+            if (to < from)
+            {
+                reply("busy", from);
+                return;
+            }
+
+            reply("cancel", mine->second.name);
+            _pacts.erase(mine);
+        }
+
+        auto waiting = _suitors.find(to);
+        if (waiting != _suitors.end() && waiting->second.name != from)
+        {
+            reply("busy", from);
+            return;
+        }
+
+        _suitors.insert_or_assign(to, suitor{from, size});
+    }
+    else if (verb == "accept")
+    {
+        if (mine == _pacts.end() || mine->second.state != PACT::PROPOSED || mine->second.name != from)
+        {
+            reply("cancel", from);
+            return;
+        }
+
+        mine->second.state   = PACT::AGREED;
+        mine->second.invites = (size > 1 && mine->second.size == 1) == false;
+        mine->second.since   = std::chrono::steady_clock::now();
+    }
+    else if (verb == "decline" || verb == "busy")
+    {
+        if (mine == _pacts.end() || mine->second.state != PACT::PROPOSED || mine->second.name != from)
+            return;
+
+        _pacts.erase(mine);
+        _rebuffs.insert_or_assign(to, rebuff{from, verb});
+    }
+    else if (verb == "cancel")
+    {
+        auto waiting = _suitors.find(to);
+        if (waiting != _suitors.end() && waiting->second.name == from)
+            _suitors.erase(waiting);
+        if (mine != _pacts.end() && mine->second.name == from)
+            _pacts.erase(mine);
+    }
+}
+
+void brain::parley(Json::Value message)
+{
+    auto pending = std::vector<Json::Value>{std::move(message)};
+    auto distant = std::vector<Json::Value>{};
+    auto send    = std::function<void(const Json::Value&)>{};
+    {
+        auto lock = std::lock_guard(_ledger_mutex);
+        send      = _publish;
+        while (pending.empty() == false)
+        {
+            auto next = std::move(pending.back());
+            pending.pop_back();
+
+            auto found = _adverts.find(CP949(next["to"].asString(), PLATFORM::WINDOWS));
+            if (found != _adverts.end() && found->second.source.has_value())
+                distant.push_back(std::move(next));
+            else
+                brain::bargain(next, pending);
+        }
+    }
+
+    if (send == nullptr)
+        return;
+
+    for (auto& next : distant)
+    {
+        send(next);
+    }
+}
+
+void brain::court(const std::string& name, const std::string& target, uint32_t size)
+{
+    {
+        auto lock = std::lock_guard(_ledger_mutex);
+        _pacts.insert_or_assign(name, pact{target, PACT::PROPOSED, size, false, std::chrono::steady_clock::now()});
+    }
+
+    auto message      = Json::Value{};
+    message["type"]   = "traffic";
+    message["kind"]   = "pact";
+    message["verb"]   = "propose";
+    message["suitor"] = UTF8(name, PLATFORM::WINDOWS);
+    message["to"]     = UTF8(target, PLATFORM::WINDOWS);
+    message["size"]   = size;
+    brain::parley(std::move(message));
+}
+
+void brain::respond(const std::string& name, const std::string& target, const std::string& verb, uint32_t size)
+{
+    {
+        auto lock  = std::lock_guard(_ledger_mutex);
+        auto found = _suitors.find(name);
+        if (found == _suitors.end() || found->second.name != target)
+            return;
+
+        if (verb == "accept")
+            _pacts.insert_or_assign(name, pact{target, PACT::AGREED, size, size > 1 && found->second.size == 1, std::chrono::steady_clock::now()});
+        _suitors.erase(found);
+    }
+
+    auto message      = Json::Value{};
+    message["type"]   = "traffic";
+    message["kind"]   = "pact";
+    message["verb"]   = verb;
+    message["suitor"] = UTF8(name, PLATFORM::WINDOWS);
+    message["to"]     = UTF8(target, PLATFORM::WINDOWS);
+    message["size"]   = size;
+    brain::parley(std::move(message));
+}
+
+void brain::settle(const std::string& name)
+{
+    auto lock = std::lock_guard(_ledger_mutex);
+    _pacts.erase(name);
+}
+
+void brain::forsake(const std::string& name)
+{
+    auto targets = std::vector<std::pair<std::string, const char*>>{};
+    {
+        auto lock = std::lock_guard(_ledger_mutex);
+        auto mine = _pacts.find(name);
+        if (mine != _pacts.end())
+        {
+            targets.emplace_back(mine->second.name, "cancel");
+            _pacts.erase(mine);
+        }
+
+        auto waiting = _suitors.find(name);
+        if (waiting != _suitors.end())
+        {
+            targets.emplace_back(waiting->second.name, "decline");
+            _suitors.erase(waiting);
+        }
+        _rebuffs.erase(name);
+    }
+
+    for (auto& [target, verb] : targets)
+    {
+        auto message      = Json::Value{};
+        message["type"]   = "traffic";
+        message["kind"]   = "pact";
+        message["verb"]   = verb;
+        message["suitor"] = UTF8(name, PLATFORM::WINDOWS);
+        message["to"]     = UTF8(target, PLATFORM::WINDOWS);
+        message["size"]   = 1;
+        brain::parley(std::move(message));
+    }
+}
+
+std::optional<brain::pact> brain::bound(const std::string& name)
+{
+    auto lock  = std::lock_guard(_ledger_mutex);
+    auto found = _pacts.find(name);
+    if (found == _pacts.end())
+        return std::nullopt;
+
+    return found->second;
+}
+
+std::optional<brain::suitor> brain::courted(const std::string& name)
+{
+    auto lock  = std::lock_guard(_ledger_mutex);
+    auto found = _suitors.find(name);
+    if (found == _suitors.end())
+        return std::nullopt;
+
+    return found->second;
+}
+
+std::optional<brain::rebuff> brain::rebuffed(const std::string& name)
+{
+    auto lock  = std::lock_guard(_ledger_mutex);
+    auto found = _rebuffs.find(name);
+    if (found == _rebuffs.end())
+        return std::nullopt;
+
+    auto result = found->second;
+    _rebuffs.erase(found);
+    return result;
+}
+
 void brain::publish(std::function<void(const Json::Value&)> send)
 {
     auto lock = std::lock_guard(_ledger_mutex);
@@ -732,6 +1045,59 @@ void brain::hear(const Json::Value& message)
             moves.steps.emplace_back(static_cast<uint16_t>(step["x"].asUInt()), static_cast<uint16_t>(step["y"].asUInt()));
         }
         brain::direct(name, std::move(moves), true);
+    }
+    else if (message["kind"].asString() == "seek")
+    {
+        if (message.isMember("members") == false)
+        {
+            brain::seek(name, std::nullopt, message["from"].asUInt());
+            return;
+        }
+
+        auto members = std::vector<seeker>{};
+        for (auto& entry : message["members"])
+        {
+            auto& member   = members.emplace_back(seeker{CP949(entry["name"].asString(), PLATFORM::WINDOWS),
+                                                       entry["class"].asString(),
+                                                       static_cast<uint8_t>(entry["promotion"].asUInt()),
+                                                       entry["level"].asUInt(),
+                                                       entry["max_hp"].asUInt(),
+                                                       entry["max_mp"].asUInt()});
+            member.defense = entry["defense"].asInt();
+            member.hit     = entry["hit"].asInt();
+            member.dam     = entry["dam"].asInt();
+            member.wit     = entry["wit"].asInt();
+            member.sip     = entry["sip"].asDouble();
+            member.map     = static_cast<uint16_t>(entry["map"].asUInt());
+            member.x       = static_cast<uint16_t>(entry["x"].asUInt());
+            member.y       = static_cast<uint16_t>(entry["y"].asUInt());
+            member.armed   = entry["armed"].asBool();
+            member.weapon  = CP949(entry["weapon"].asString(), PLATFORM::WINDOWS);
+            for (auto& learned : entry["spells"])
+                member.spells.emplace_back(CP949(learned["name"].asString(), PLATFORM::WINDOWS), static_cast<uint8_t>(learned["slot"].asUInt()));
+            for (auto& buff : entry["buffs"])
+                member.buffs.push_back(CP949(buff.asString(), PLATFORM::WINDOWS));
+        }
+        brain::seek(name, std::move(members), message["from"].asUInt());
+    }
+    else if (message["kind"].asString() == "pact")
+    {
+        auto replies = std::vector<Json::Value>{};
+        {
+            auto lock = std::lock_guard(_ledger_mutex);
+            brain::bargain(message, replies);
+        }
+        for (auto& reply : replies)
+        {
+            brain::parley(std::move(reply));
+        }
+    }
+    else if (message["kind"].asString() == "gone")
+    {
+        auto lock = std::lock_guard(_ledger_mutex);
+        std::erase_if(_adverts, [&message](const auto& pair) {
+            return pair.second.source == message["from"].asUInt();
+        });
     }
     else if (message["kind"].asString() == "presence")
     {

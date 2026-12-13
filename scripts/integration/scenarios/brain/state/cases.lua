@@ -329,6 +329,83 @@ function M.pairing(ctx, names, form)
     return formed
 end
 
+function M.afar(ctx, name, form)
+    if stage(ctx, 0) == nil then
+        log("fatal", string.format("[crew:afar] %s FAILED stage", name))
+        return false
+    end
+    dress(ctx, 0, profiled(name))
+    option.set_option(ctx:bot(0), "GROUP", true, "그룹허가")
+    local mind = brain.new()
+    ctx:bot(0):brain(mind, { seed = 1, persona = { hunt = 1 }, memory = { traced = true } })
+    local began  = os.time()
+    local formed = expect.within(ctx, form, function()
+        return next(members(mind:observe(ctx:bot(0)).group)) ~= nil
+    end)
+    local took   = os.time() - began
+    expect.release(ctx, 0, mind, TIMEOUT)
+    log(formed and "debug" or "fatal", string.format("[crew:afar] %s %s formed=%s took=%.0fs", name, formed and "SUCCESS" or "FAILED", tostring(formed), took))
+    return formed
+end
+
+function M.roaming(ctx, names, watch)
+    local minds, crew = {}, {}
+    for index, name in ipairs(names) do
+        local slot = index - 1
+        if stage(ctx, slot) == nil then
+            log("fatal", string.format("[crew:roam] %s FAILED stage", name))
+            return false
+        end
+        dress(ctx, slot, profiled(name))
+        local seen = brain.new():observe(ctx:bot(slot))
+        ctx:bot(slot):set_current_hp_mp(seen.max_hp, seen.max_mp)
+        option.set_option(ctx:bot(slot), "GROUP", true, "그룹허가")
+        crew[ctx:bot(slot):name()] = true
+    end
+    local unit = live.open(ctx, 0, names, 0)
+    for index = 1, #names do
+        minds[index] = brain.new()
+        ctx:bot(index - 1):brain(minds[index], { seed = index, persona = { hunt = 1 }, memory = { crew = crew, traced = true, ledger = { since = unit.since } } })
+    end
+    local told, fought, grouped, watched = {}, 0, 0, 0
+    while watched < watch do
+        for index = 1, #names do
+            local bot      = ctx:bot(index - 1)
+            local ok, seen = pcall(function()
+                return minds[index]:observe(bot)
+            end)
+            local mates    = {}
+            for mate in pairs(ok and seen ~= nil and members(seen.group) or {}) do
+                mates[#mates + 1] = mate
+            end
+            table.sort(mates)
+            local plan   = minds[index]:recall(bot, "course")
+            local acting = false
+            for _, activity in ipairs(minds[index]:activities(bot) or {}) do
+                acting = acting or activity == "attack" or activity == "swing" or activity == "cast"
+            end
+            fought     = fought + (acting and 1 or 0)
+            grouped    = grouped + (#mates > 1 and 1 or 0)
+            local line = string.format("mates=%s ground=%s map=%s ghost=%s", table.concat(mates, "+"), type(plan) == "table" and tostring(plan.name) or "-", tostring(bot:map()),
+                tostring(ok and seen ~= nil and seen.ghost == true))
+            if told[index] ~= line then
+                told[index] = line
+                log("debug", string.format("[crew:roam] t=%d %s bot=%s %s", watched // 1000, names[index], bot:name(), line))
+            end
+        end
+        live.sample(unit, minds)
+        ctx:sleep(1000)
+        watched = watched + 1000
+    end
+    local passed = fought > 0 and grouped > 0
+    live.close(unit, minds, passed)
+    for index = 1, #names do
+        expect.release(ctx, index - 1, minds[index], TIMEOUT)
+    end
+    log(passed and "debug" or "fatal", string.format("[crew:roam] %s fought=%d grouped=%d watched=%ds", passed and "SUCCESS" or "FAILED", fought, grouped, watched // 1000))
+    return passed
+end
+
 local MEASURE_WATCH = 120000
 
 local function bundle_named(name)
