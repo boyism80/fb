@@ -47,11 +47,15 @@ local function korean_particle(value, particle)
     return pair[2]
 end
 
-local function text(key, ...)
+function M.texts()
     if texts == nil then
         texts = require("sim.world.json").read(STRINGS)
     end
-    local row    = texts[key]
+    return texts
+end
+
+local function text(key, ...)
+    local row    = M.texts()[key]
     local format = row ~= nil and (row.ko or "") or key
     local values = { ... }
     local out    = {}

@@ -1,6 +1,7 @@
 local M = {}
 
-local magic = require("crew.data.spells")
+local magic   = require("crew.data.spells")
+local runtime = require("sim.world.runtime")
 
 local TABLE = "../game/json/spell.json"
 
@@ -14,7 +15,9 @@ function M.index()
     local file = assert(io.open(TABLE, "rb"))
     local text = file:read("a")
     file:close()
-    for id, name, kind in text:gmatch('"id":%s*(%d+),%s*"name":%s*"(.-)",%s*"type":%s*"(%u+)"') do
+    local texts = runtime.texts()
+    for id, key, kind in text:gmatch('"id":%s*(%d+),%s*"name":%s*"(.-)",%s*"type":%s*"(%u+)"') do
+        local name = (texts[key] or {}).ko or key
         if index[name] == nil then
             index[name] = { id = tonumber(id), kind = kind }
         end
