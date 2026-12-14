@@ -106,6 +106,7 @@ function M.of(member, wards, weapon, armed)
         spells  = known,
         swing   = armed and M.swing(member, weapon) or 0,
         cap     = M.cap(member),
+        class   = member.self.class,
         int     = member.self.int or 0,
         sip     = member.self.sip or 0,
     }

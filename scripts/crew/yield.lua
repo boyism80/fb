@@ -260,14 +260,19 @@ local function weigh(crew, floor)
     local step   = crew.density > 0 and combat.walk / 1000 / math.sqrt(crew.density) or math.huge
     local time   = 0
     local mobs   = {}
+    local bonus  = 0
+    for _, made in ipairs(crew.bodies) do
+        bonus = math.max(bonus, #crew.bodies > 1 and combat.group.bonus[made.member.class] or 0)
+    end
     for _, entry in ipairs(found.mobs) do
         local kill = pace(crew, entry.mob, found.crowd, harm)
         if kill == nil then
             return nil
         end
-        local exp = 0
+        local share = entry.mob.exp * (1 + bonus) // #crew.bodies
+        local exp   = 0
         for _, made in ipairs(crew.bodies) do
-            exp = exp + math.min(entry.mob.exp, made.member.cap or entry.mob.exp)
+            exp = exp + math.min(share, made.member.cap or share)
         end
         time            = time + entry.count * (kill + step)
         mobs[#mobs + 1] = { gain = entry.count * exp / #crew.bodies, rezen = entry.rezen / 1000 }
