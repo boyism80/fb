@@ -774,7 +774,7 @@ end
 
 function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits, fall)
     local bundle = bundle_named(ground_name)
-    if bundle == nil then
+    if bundle == nil and free ~= true then
         log("fatal", string.format("[brain:forced] unknown ground %s", tostring(ground_name)))
         return false
     end
@@ -823,6 +823,18 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
         crew[ctx:bot(index - 1):name()] = true
     end
     local unit = live.open(ctx, 0, names, 0)
+    local function coursed()
+        local plan = nil
+        for index = 1, #names do
+            plan = plan or minds[index]:recall(ctx:bot(index - 1), "course")
+        end
+        return plan
+    end
+    local function hunting(slot)
+        local plan  = free == true and coursed() or nil
+        local found = bundle or (plan ~= nil and bundle_named(plan.name) or nil)
+        return found ~= nil and on_bundle(ctx:bot(slot), found)
+    end
     for index = 1, #names do
         minds[index] = brain.new()
         ctx:bot(index - 1):brain(minds[index], {
@@ -849,7 +861,7 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
     end
     local engaged = expect.within(ctx, TIMEOUT * 4, function()
         live.sample(unit, minds)
-        if on_bundle(ctx:bot(0), bundle) == false then
+        if hunting(0) == false then
             return false
         end
         for _, activity in ipairs(minds[1]:activities(ctx:bot(0)) or {}) do
@@ -867,15 +879,16 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
     local left    = nil
     local first   = nil
     local grave   = nil
+    local chosen  = ground_name
     while watched < (watch or GROUP_WATCH) and left == nil and (grave == nil or grave.back == nil) do
         local spots = {}
         for index = 1, #names do
             spots[index] = ctx:bot(index - 1):map()
         end
-        if on_bundle(ctx:bot(0), bundle) then
+        if hunting(0) then
             first = first or spots[1]
         end
-        if fall ~= nil and grave == nil and first ~= nil and spots[fall.index] ~= first and on_bundle(ctx:bot(fall.index - 1), bundle) then
+        if fall ~= nil and grave == nil and first ~= nil and spots[fall.index] ~= first and hunting(fall.index - 1) then
             local together = true
             for index = 1, #names do
                 together = together and spots[index] == spots[fall.index]
@@ -916,7 +929,7 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
                 fell[index] = nil
             end
         end
-        if on_bundle(ctx:bot(0), bundle) then
+        if hunting(0) then
             stayed = stayed + 1
         end
         for index = 1, #names do
@@ -926,11 +939,9 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
                 end
             end
         end
-        local plan = nil
-        for index = 1, #names do
-            plan = plan or minds[index]:recall(ctx:bot(index - 1), "course")
-        end
-        if plan ~= nil and plan.name == ground_name then
+        local plan = coursed()
+        chosen     = chosen or (plan ~= nil and plan.name or nil)
+        if plan ~= nil and (free == true or plan.name == ground_name) then
             pinned = pinned + 1
         end
         live.sample(unit, minds)
@@ -948,7 +959,7 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
         expect.release(ctx, index - 1, minds[index], TIMEOUT)
     end
     log(passed and "debug" or "fatal", string.format("[brain:forced] %s ground=%s hub=%s engaged=%s stayed=%ds fought=%d pinned=%d watched=%ds left=%s",
-        passed and "SUCCESS" or "FAILED", ground_name, tostring(start), tostring(engaged), stayed, fought, pinned,
+        passed and "SUCCESS" or "FAILED", tostring(chosen), tostring(start), tostring(engaged), stayed, fought, pinned,
         watched // 1000, tostring(left)))
     return passed
 end

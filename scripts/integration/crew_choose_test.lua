@@ -12,7 +12,7 @@ test_suite {
         {
             parallel = {
                 [0] = { function(ctx)
-                    return cases.forced_hunt(ctx, { "warrior4", "poet4", "poet4b" }, "천상계제이계", WATCH, 1489, nil, true)
+                    return cases.forced_hunt(ctx, { "warrior4", "poet4", "poet4b" }, nil, WATCH, 1489, nil, true)
                 end },
             },
         },
