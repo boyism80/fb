@@ -6,7 +6,6 @@ local tactics = require("crew.tactics")
 
 local M = {}
 
-local HITS = { AGGRESSIVE = true, RETALIATE = true, STATIONARY = true }
 local VIEW = (2 * combat.sight.x + 1) * (2 * combat.sight.y + 1)
 
 local function value(field, me)
@@ -223,7 +222,7 @@ local function facts(floor)
             if mob ~= nil and (mob.exp or 0) > 0 and (mob.hp or 0) > 0 then
                 found.mobs[#found.mobs + 1] = { mob = mob, count = entry.count, rezen = entry.rezen or 0 }
                 found.crowd                 = found.crowd + entry.count
-                if HITS[mob.attack] == true then
+                if (combat.attacks[mob.attack] or {}).hits == true then
                     found.hits   = found.hits + entry.count
                     found.period = math.min(found.period or mob.speed, mob.speed)
                 end
@@ -286,7 +285,7 @@ function M.beats(crew, mob)
         local harm  = 0
         local frail = false
         crew.blow   = 0
-        if HITS[mob.attack] == true and (mob.damage or 0) > 0 and (mob.speed or 0) > 0 then
+        if (combat.attacks[mob.attack] or {}).hits == true and (mob.damage or 0) > 0 and (mob.speed or 0) > 0 then
             for _, made in ipairs(crew.bodies) do
                 frail = frail or 2 * tactics.soak(mob.damage, made.member.defense or 0) >= made.member.max_hp
             end

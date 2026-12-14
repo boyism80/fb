@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 JSON = ROOT / 'server' / 'game' / 'json'
 MAPS = ROOT / 'server' / 'game' / 'maps'
 OUTPUT = ROOT / 'scripts' / 'crew' / 'data' / 'hunting.lua'
-HITTING = {'AGGRESSIVE', 'RETALIATE', 'STATIONARY'}
+COMBAT = ROOT / 'scripts' / 'crew' / 'data' / 'combat.lua'
+HITTING = set(re.findall(r'(\w+)\s*=\s*\{\s*hits\s*=\s*true', COMBAT.read_text(encoding='utf-8')))
 SERIES = re.compile(r'^(.*?)(\d+)(\D*)$')
 HUNTING_GROUND = 0x10
 ENABLE_PK = 0x20
