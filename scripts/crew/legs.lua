@@ -1227,7 +1227,8 @@ function M.follow(crew, me, order)
     end
     local now   = crew.now
     local body  = crew.members[(crew.raises or {})[me.name]]
-    local lead  = body or order.anchor or crew.members[crew.blast ~= nil and crew.blaster or order.lead]
+    local head  = body or order.anchor or crew.members[crew.blast ~= nil and crew.blaster or order.lead]
+    local lead  = head ~= nil and head.elsewhere == nil and head or nil
     local map   = crew.field
     local reach = order.reach
     local aura  = order.aura ~= nil and ((me.buffs[order.aura.spell] or 0) > now or (crew.firing == true and crew.firer == me.name))
@@ -1239,7 +1240,7 @@ function M.follow(crew, me, order)
         abs(lead.x - me.x) + abs(lead.y - me.y) > 1)
     local mate  = alone == false and crew.members[lead.name] == lead
     if next(crew.mobs) == nil then
-        if near and M.trailed(crew, me, lead, reach) == false then
+        if near and (alone or M.trailed(crew, me, lead, reach) == false) then
             local step = mate and closer(crew, me, lead) or nil
             return step, step ~= nil and now + crew.pace or huge
         end
