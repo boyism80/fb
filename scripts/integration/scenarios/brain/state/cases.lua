@@ -480,6 +480,7 @@ function M.arena(ctx, names, hub, mob, count, watch, crewing, ground, fall, onwa
             return false
         end
         ctx:bot(keeper):chat("/몬스터제거")
+        ctx:bot(keeper):map_move(START.map, START.x, START.y)
     end
     local unit  = live.open(ctx, 0, names, 0)
     local minds = {}
@@ -529,6 +530,10 @@ function M.arena(ctx, names, hub, mob, count, watch, crewing, ground, fall, onwa
         wake(index)
     end
     ctx:sleep(WARMUP)
+    if keeper ~= nil and place_map(ctx, keeper, facts, hub) == false then
+        log("fatal", "[crew:arena] FAILED keeper")
+        return false
+    end
     if litter ~= nil and keeper ~= nil then
         ctx:bot(keeper):create_item(litter, 3)
         ctx:bot(keeper):drop_item(ctx:bot(keeper):item_slot(litter), true)
@@ -550,6 +555,16 @@ function M.arena(ctx, names, hub, mob, count, watch, crewing, ground, fall, onwa
         floors[floor.map] = true
     end
     local risen  = {}
+    local before = {}
+    local function fell(index)
+        local ok, found = pcall(function()
+            return minds[index]:death(ctx:bot(index - 1))
+        end)
+        return ok and found ~= nil and found.fell or nil
+    end
+    for index = 1, #names do
+        before[index] = fell(index)
+    end
     local herd   = {}
     local herded = 0
     local function remaining()
@@ -579,7 +594,7 @@ function M.arena(ctx, names, hub, mob, count, watch, crewing, ground, fall, onwa
                 return minds[index]:observe(ctx:bot(index - 1))
             end)
             if ok and seen ~= nil then
-                if seen.ghost and fallen[index] ~= true then
+                if fallen[index] ~= true and fell(index) ~= before[index] then
                     fallen[index] = true
                     deaths        = deaths + 1
                 end
