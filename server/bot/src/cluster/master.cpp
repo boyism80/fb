@@ -1328,10 +1328,20 @@ void master::relay(const agent_entry& agent, Json::Value message)
 {
     message["from"] = agent.id;
     message.removeMember("run_id");
-    for (auto& [id, other] : this->_agents)
+    if (message["kind"].asString() == "pact")
     {
-        if (id != agent.id && other.busy && other.link != nullptr)
-            other.link->send(message);
+        auto pinned = this->_board.find(message["to"].asString());
+        auto home   = pinned != this->_board.end() ? this->_agents.find(pinned->second["from"].asUInt()) : this->_agents.end();
+        if (home != this->_agents.end() && home->first != agent.id && home->second.busy && home->second.link != nullptr)
+            home->second.link->send(message);
+    }
+    else
+    {
+        for (auto& [id, other] : this->_agents)
+        {
+            if (id != agent.id && other.busy && other.link != nullptr)
+                other.link->send(message);
+        }
     }
 }
 

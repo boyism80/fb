@@ -903,19 +903,30 @@ void brain::parley(Json::Value message)
 
 void brain::court(const std::string& name, const std::string& target, uint32_t size)
 {
+    auto wooed = false;
     {
-        auto lock = std::lock_guard(_ledger_mutex);
-        _pacts.insert_or_assign(name, pact{target, PACT::PROPOSED, size, false, std::chrono::steady_clock::now()});
+        auto lock    = std::lock_guard(_ledger_mutex);
+        auto waiting = _suitors.find(name);
+        wooed        = waiting != _suitors.end() && waiting->second.name == target;
+        if (wooed == false)
+            _pacts.insert_or_assign(name, pact{target, PACT::PROPOSED, size, false, std::chrono::steady_clock::now()});
     }
 
-    auto message      = Json::Value{};
-    message["type"]   = "traffic";
-    message["kind"]   = "pact";
-    message["verb"]   = "propose";
-    message["suitor"] = UTF8(name, PLATFORM::WINDOWS);
-    message["to"]     = UTF8(target, PLATFORM::WINDOWS);
-    message["size"]   = size;
-    brain::parley(std::move(message));
+    if (wooed)
+    {
+        brain::respond(name, target, "accept", size);
+    }
+    else
+    {
+        auto message      = Json::Value{};
+        message["type"]   = "traffic";
+        message["kind"]   = "pact";
+        message["verb"]   = "propose";
+        message["suitor"] = UTF8(name, PLATFORM::WINDOWS);
+        message["to"]     = UTF8(target, PLATFORM::WINDOWS);
+        message["size"]   = size;
+        brain::parley(std::move(message));
+    }
 }
 
 void brain::respond(const std::string& name, const std::string& target, const std::string& verb, uint32_t size)
