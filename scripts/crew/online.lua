@@ -836,7 +836,7 @@ local function announce(brain, bot, crew, me, seen, now)
         buffs[#buffs + 1] = name
     end
     brain:post(bot, {
-        self = { hp = me.hp, max_hp = me.max_hp, mp = me.mp, max_mp = me.max_mp, defense = me.defense, ghost = me.dead },
+        self = { name = me.name, hp = me.hp, max_hp = me.max_hp, mp = me.mp, max_mp = me.max_mp, defense = me.defense, ghost = me.dead },
         spells = seen.spells,
         buffs = buffs,
         buff_left = seen.buff_left,
