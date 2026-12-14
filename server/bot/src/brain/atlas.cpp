@@ -6,13 +6,17 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <chrono>
 #include <deque>
+#include <filesystem>
 #include <format>
 #include <fstream>
 #include <iterator>
 #include <limits>
 #include <mutex>
 #include <queue>
+#include <random>
+#include <system_error>
 #include <tuple>
 #include <utility>
 
@@ -95,22 +99,6 @@ atlas::grid::footing atlas::grid::standing(const position& at) const
     if (found.count == 0)
         found.regions[found.count++] = ANYWHERE;
     return found;
-}
-
-bool atlas::grid::enters(uint32_t region, const position& gate) const
-{
-    if (region == ANYWHERE || this->region(gate) == region)
-        return true;
-
-    auto sides = std::array<std::pair<position, DIRECTION>, 4>{
-        std::pair{position(gate.x + 1, gate.y),     DIRECTION::LEFT  },
-        std::pair{position(gate.x,     gate.y + 1), DIRECTION::TOP   },
-        std::pair{position(gate.x - 1, gate.y),     DIRECTION::RIGHT },
-        std::pair{position(gate.x,     gate.y - 1), DIRECTION::BOTTOM},
-    };
-    return std::any_of(sides.begin(), sides.end(), [this, region](const auto& side) {
-        return this->region(side.first) == region && this->passable(side.first, side.second);
-    });
 }
 
 atlas::atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj) :
@@ -493,28 +481,240 @@ uint64_t atlas::place(uint16_t map, uint32_t region)
     return (static_cast<uint64_t>(map) << 32) | region;
 }
 
-const std::vector<atlas::grid::footing>& atlas::footings(uint16_t map) const
+bool atlas::link::admits(uint32_t region) const
 {
+    if (this->open || region == grid::ANYWHERE)
+        return true;
+
+    auto last = this->gates.begin() + this->count;
+    return std::find(this->gates.begin(), last, region) != last;
+}
+
+uint64_t atlas::fingerprint() const
+{
+    auto hash = uint64_t{14695981039346656037ull};
+    auto mix  = [&hash](uint64_t value) {
+        for (auto shift = 0; shift < 64; shift += 8)
+        {
+            hash = (hash ^ ((value >> shift) & 0xFF)) * 1099511628211ull;
+        }
+    };
+
+    auto failed = std::error_code{};
+    auto files  = std::vector<std::tuple<std::string, uint64_t, int64_t>>{};
+    for (auto& entry : std::filesystem::directory_iterator(this->_maps_path, failed))
     {
-        auto lock  = std::lock_guard(this->_footings_mutex);
-        auto found = this->_footings.find(map);
-        if (found != this->_footings.end())
-            return *found->second;
+        files.emplace_back(entry.path().filename().string(), entry.file_size(failed), entry.last_write_time(failed).time_since_epoch().count());
+    }
+    std::sort(files.begin(), files.end());
+    for (auto& [name, size, written] : files)
+    {
+        for (auto letter : name)
+        {
+            mix(static_cast<uint8_t>(letter));
+        }
+        mix(size);
+        mix(static_cast<uint64_t>(written));
     }
 
+    for (auto object = uint32_t{0}; object <= 0xFFFF; object++)
+    {
+        mix(this->_sobj.collision(static_cast<uint16_t>(object)));
+        mix(this->_sobj.fully_blocked(static_cast<uint16_t>(object)));
+    }
+
+    auto maps = std::vector<uint16_t>{};
+    for (auto& [map, hops] : this->_warps)
+    {
+        maps.push_back(map);
+    }
+    std::sort(maps.begin(), maps.end());
+    for (auto map : maps)
+    {
+        mix(map);
+        for (auto& hop : this->_warps.at(map))
+        {
+            mix(hop.before.x);
+            mix(hop.before.y);
+            mix(hop.dest);
+            mix(hop.after.x);
+            mix(hop.after.y);
+        }
+    }
+
+    for (auto& [map, tiles] : this->_warp_tiles)
+    {
+        auto sum = uint64_t{0};
+        for (auto tile : tiles)
+        {
+            sum += static_cast<uint64_t>(tile) * 0x9E3779B97F4A7C15ull;
+        }
+        hash ^= (sum + map) * 1099511628211ull;
+    }
+    return hash;
+}
+
+bool atlas::load_links(const std::string& path, uint64_t fingerprint) const
+{
+    auto file  = std::ifstream(path, std::ios::binary);
+    auto bytes = file.is_open() ? std::vector<uint8_t>(std::istreambuf_iterator<char>(file), {}) : std::vector<uint8_t>{};
+    auto at    = size_t{0};
+    auto take  = [&bytes, &at](size_t width) {
+        auto value = uint64_t{0};
+        for (auto i = size_t{0}; i < width; i++)
+        {
+            value |= static_cast<uint64_t>(at < bytes.size() ? bytes[at] : 0) << (i * 8);
+            at++;
+        }
+        return value;
+    };
+
+    if (take(8) != fingerprint)
+        return false;
+
+    auto loaded = std::unordered_map<uint16_t, std::vector<link>>{};
+    auto maps   = take(4);
+    for (auto i = uint64_t{0}; i < maps && at < bytes.size(); i++)
+    {
+        auto  map   = static_cast<uint16_t>(take(2));
+        auto  count = take(4);
+        auto& built = loaded[map];
+        for (auto index = uint64_t{0}; index < count && at < bytes.size(); index++)
+        {
+            auto& made       = built.emplace_back();
+            made.count       = static_cast<uint8_t>(std::min<uint64_t>(take(1), made.gates.size()));
+            made.open        = take(1) != 0;
+            made.after.count = static_cast<uint8_t>(std::min<uint64_t>(take(1), made.after.regions.size()));
+            for (auto& gate : made.gates)
+            {
+                gate = static_cast<uint32_t>(take(4));
+            }
+            for (auto& region : made.after.regions)
+            {
+                region = static_cast<uint32_t>(take(4));
+            }
+        }
+    }
+
+    auto whole = at == bytes.size() && loaded.size() == this->_warps.size() && std::all_of(this->_warps.begin(), this->_warps.end(), [&loaded](const auto& pair) {
+                     auto found = loaded.find(pair.first);
+                     return found != loaded.end() && found->second.size() == pair.second.size();
+                 });
+    if (whole)
+        this->_links = std::move(loaded);
+
+    return whole;
+}
+
+void atlas::build_links() const
+{
     auto exits = std::array{DIRECTION::LEFT, DIRECTION::TOP, DIRECTION::RIGHT, DIRECTION::BOTTOM};
-    auto built = std::make_unique<std::vector<grid::footing>>();
-    for (auto& hop : this->warps(map))
+    for (auto& [map, hops] : this->_warps)
     {
-        auto landing = this->find_grid(hop.dest);
-        auto leaves  = landing != nullptr && std::any_of(exits.begin(), exits.end(), [&](auto direction) {
-                          return landing->passable(hop.after, direction);
-                      });
-        built->push_back(leaves ? landing->standing(hop.after) : grid::footing{});
+        auto  around = this->find_grid(map);
+        auto& built  = this->_links[map];
+        for (auto& hop : hops)
+        {
+            auto& made   = built.emplace_back();
+            auto  gate   = hop.before;
+            auto  beside = std::array<std::pair<position, DIRECTION>, 4>{
+                std::pair{position(gate.x + 1, gate.y),     DIRECTION::LEFT  },
+                std::pair{position(gate.x,     gate.y + 1), DIRECTION::TOP   },
+                std::pair{position(gate.x - 1, gate.y),     DIRECTION::RIGHT },
+                std::pair{position(gate.x,     gate.y - 1), DIRECTION::BOTTOM},
+            };
+            made.open = around == nullptr;
+            if (around != nullptr && around->region(gate) != grid::ANYWHERE)
+                made.gates[made.count++] = around->region(gate);
+
+            for (auto& [spot, toward] : beside)
+            {
+                auto region = around != nullptr ? around->region(spot) : grid::ANYWHERE;
+                auto last   = made.gates.begin() + made.count;
+                if (region != grid::ANYWHERE && around->passable(spot, toward) && std::find(made.gates.begin(), last, region) == last)
+                    made.gates[made.count++] = region;
+            }
+
+            auto landing = this->find_grid(hop.dest);
+            auto leaves  = landing != nullptr && std::any_of(exits.begin(), exits.end(), [&](auto direction) {
+                              return landing->passable(hop.after, direction);
+                          });
+            if (leaves)
+                made.after = landing->standing(hop.after);
+        }
+    }
+}
+
+void atlas::save_links(const std::string& path, uint64_t fingerprint) const
+{
+    auto bytes = std::vector<char>{};
+    auto put   = [&bytes](uint64_t value, size_t width) {
+        for (auto i = size_t{0}; i < width; i++)
+        {
+            bytes.push_back(static_cast<char>((value >> (i * 8)) & 0xFF));
+        }
+    };
+
+    put(fingerprint, 8);
+    put(this->_links.size(), 4);
+    for (auto& [map, built] : this->_links)
+    {
+        put(map, 2);
+        put(built.size(), 4);
+        for (auto& made : built)
+        {
+            put(made.count, 1);
+            put(made.open, 1);
+            put(made.after.count, 1);
+            for (auto gate : made.gates)
+            {
+                put(gate, 4);
+            }
+            for (auto region : made.after.regions)
+            {
+                put(region, 4);
+            }
+        }
     }
 
-    auto lock = std::lock_guard(this->_footings_mutex);
-    return *this->_footings.try_emplace(map, std::move(built)).first->second;
+    auto failed = std::error_code{};
+    auto target = std::filesystem::path(path);
+    auto draft  = std::filesystem::path(std::format("{}.{}", path, std::random_device{}()));
+    std::filesystem::create_directories(target.parent_path(), failed);
+    {
+        auto file = std::ofstream(draft, std::ios::binary);
+        file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        if (file.good() == false)
+        {
+            file.close();
+            std::filesystem::remove(draft, failed);
+            return;
+        }
+    }
+    std::filesystem::rename(draft, target, failed);
+    if (failed)
+        std::filesystem::remove(draft, failed);
+}
+
+const std::vector<atlas::link>& atlas::links(uint16_t map) const
+{
+    std::call_once(this->_links_once, [this] {
+        auto began  = std::chrono::steady_clock::now();
+        auto path   = fb::config<std::string>("brain:links", "cache/atlas.links");
+        auto print  = this->fingerprint();
+        auto loaded = this->load_links(path, print);
+        if (loaded == false)
+        {
+            this->_links.clear();
+            this->build_links();
+            this->save_links(path, print);
+        }
+        fb::logger::info("brain atlas: links maps={} loaded={} ms={}", this->_links.size(), loaded, std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count());
+    });
+
+    static const auto empty = std::vector<link>{};
+    auto              found = this->_links.find(map);
+    return found != this->_links.end() ? found->second : empty;
 }
 
 const std::vector<bool>& atlas::lanes(uint16_t map) const
@@ -689,15 +889,14 @@ std::optional<atlas::plan> atlas::route(uint16_t                            from
             break;
         }
 
-        auto  around = this->find_grid(here.map);
-        auto& hops   = this->warps(here.map);
-        auto& lands  = this->footings(here.map);
+        auto& hops  = this->warps(here.map);
+        auto& lands = this->links(here.map);
         for (auto index = size_t{0}; index < hops.size(); index++)
         {
             auto& hop   = hops[index];
-            auto& after = lands[index];
+            auto& after = lands[index].after;
             if (after.count == 0 || level < hop.min_level || level > hop.max_level || closed.contains(atlas::gate(here.map, hop.before)) ||
-                (deadly(hop.dest) || shunned.contains(hop.dest) && targets.contains(hop.dest) == false) || (around != nullptr && around->enters(here.region, hop.before) == false))
+                (deadly(hop.dest) || shunned.contains(hop.dest) && targets.contains(hop.dest) == false) || lands[index].admits(here.region) == false)
                 continue;
 
             auto steps = static_cast<uint32_t>(std::abs(hop.before.x - here.at.x) + std::abs(hop.before.y - here.at.y));
@@ -768,15 +967,14 @@ std::unordered_set<uint16_t> atlas::reach(uint16_t                            fr
         if (shunned.contains(current) == false)
             result.insert(current);
 
-        auto  around = this->find_grid(current);
-        auto& hops   = this->warps(current);
-        auto& lands  = this->footings(current);
+        auto& hops  = this->warps(current);
+        auto& lands = this->links(current);
         for (auto index = size_t{0}; index < hops.size(); index++)
         {
             auto& hop   = hops[index];
-            auto& after = lands[index];
+            auto& after = lands[index].after;
             if (after.count == 0 || level < hop.min_level || level > hop.max_level || closed.contains(atlas::gate(current, hop.before)) || shunned.contains(hop.dest) ||
-                (around != nullptr && around->enters(region, hop.before) == false))
+                lands[index].admits(region) == false)
                 continue;
 
             if (deadly(hop.dest))
@@ -894,15 +1092,14 @@ std::unordered_map<uint16_t, uint32_t> atlas::distances(uint16_t                
         if (here.map != from && deadly(here.map))
             continue;
 
-        auto  around = this->find_grid(here.map);
-        auto& hops   = this->warps(here.map);
-        auto& lands  = this->footings(here.map);
+        auto& hops  = this->warps(here.map);
+        auto& lands = this->links(here.map);
         for (auto index = size_t{0}; index < hops.size(); index++)
         {
             auto& hop   = hops[index];
-            auto& after = lands[index];
+            auto& after = lands[index].after;
             if (after.count == 0 || level < hop.min_level || level > hop.max_level || closed.contains(atlas::gate(here.map, hop.before)) || shunned.contains(hop.dest) ||
-                (around != nullptr && around->enters(here.region, hop.before) == false))
+                lands[index].admits(here.region) == false)
                 continue;
 
             auto steps = static_cast<uint32_t>(std::abs(hop.before.x - here.at.x) + std::abs(hop.before.y - here.at.y));

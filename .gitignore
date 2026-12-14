@@ -53,3 +53,6 @@ server/bot/config/targets.local.json
 # C++ process logs (logs/YYYY-MM-DD-{server}.log)
 **/logs/*.log
 logs/
+
+# bot atlas link cache
+server/bot/cache/

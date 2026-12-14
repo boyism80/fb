@@ -46,7 +46,16 @@ public:
         bool     passable(const position& from, DIRECTION direction) const;
         uint32_t region(const position& at) const;
         footing  standing(const position& at) const;
-        bool     enters(uint32_t region, const position& gate) const;
+    };
+
+    struct link
+    {
+        std::array<uint32_t, 5> gates = {};
+        uint8_t                 count = 0;
+        bool                    open  = false;
+        grid::footing           after;
+
+        bool admits(uint32_t region) const;
     };
 
     struct warp
@@ -132,27 +141,31 @@ private:
     fb::sobj_tbl_file     _sobj;
     static constexpr auto ARRIVAL_CACHE_LIMIT = size_t{200000};
 
-    mutable std::mutex                                                                _mutex;
-    mutable std::mutex                                                                _arrivals_mutex;
-    mutable std::mutex                                                                _footings_mutex;
-    mutable std::mutex                                                                _lanes_mutex;
-    mutable std::unordered_map<uint16_t, std::unique_ptr<std::vector<bool>>>          _lanes;
-    mutable std::unordered_map<std::string, std::optional<uint32_t>>                  _arrivals;
-    mutable std::unordered_map<uint16_t, std::unique_ptr<grid>>                       _grids;
-    mutable std::unordered_map<uint16_t, std::unique_ptr<std::vector<grid::footing>>> _footings;
-    std::unordered_map<uint16_t, std::vector<warp>>                                   _warps;
-    std::unordered_map<uint16_t, std::unordered_set<uint32_t>>                        _warp_tiles;
-    std::unordered_map<uint16_t, std::vector<spawn>>                                  _spawns;
-    std::unordered_map<std::string, std::vector<uint16_t>>                            _habitats;
-    std::unordered_map<uint16_t, size_t>                                              _ranks;
-    std::unordered_map<std::string, std::vector<dweller>>                             _dwellers;
+    mutable std::mutex                                                       _mutex;
+    mutable std::mutex                                                       _arrivals_mutex;
+    mutable std::mutex                                                       _lanes_mutex;
+    mutable std::unordered_map<uint16_t, std::unique_ptr<std::vector<bool>>> _lanes;
+    mutable std::unordered_map<std::string, std::optional<uint32_t>>         _arrivals;
+    mutable std::unordered_map<uint16_t, std::unique_ptr<grid>>              _grids;
+    mutable std::once_flag                                                   _links_once;
+    mutable std::unordered_map<uint16_t, std::vector<link>>                  _links;
+    std::unordered_map<uint16_t, std::vector<warp>>                          _warps;
+    std::unordered_map<uint16_t, std::unordered_set<uint32_t>>               _warp_tiles;
+    std::unordered_map<uint16_t, std::vector<spawn>>                         _spawns;
+    std::unordered_map<std::string, std::vector<uint16_t>>                   _habitats;
+    std::unordered_map<uint16_t, size_t>                                     _ranks;
+    std::unordered_map<std::string, std::vector<dweller>>                    _dwellers;
 
     atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj);
 
     static uint64_t place(uint16_t map, uint32_t region);
 
-    const std::vector<grid::footing>& footings(uint16_t map) const;
-    const std::vector<bool>&          lanes(uint16_t map) const;
+    uint64_t                 fingerprint() const;
+    bool                     load_links(const std::string& path, uint64_t fingerprint) const;
+    void                     build_links() const;
+    void                     save_links(const std::string& path, uint64_t fingerprint) const;
+    const std::vector<link>& links(uint16_t map) const;
+    const std::vector<bool>& lanes(uint16_t map) const;
 
 public:
     static const atlas&                                     get();
