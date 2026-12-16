@@ -292,7 +292,7 @@ private:
         {
             auto endpoint = parse_http_endpoint(std::move(host));
 
-            auto req = boost::beast::http::request<boost::beast::http::empty_body>{boost::beast::http::verb::get, url_encode(UTF8(path, PLATFORM::WINDOWS)), 11};
+            auto req = boost::beast::http::request<boost::beast::http::empty_body>{boost::beast::http::verb::get, url_encode(path), 11};
             req.set(boost::beast::http::field::host, endpoint.host);
             req.set(boost::beast::http::field::user_agent, BOOST_BEAST_VERSION_STRING);
             for (const auto& [name, value] : headers)
@@ -339,7 +339,7 @@ private:
         {
             auto endpoint = parse_http_endpoint(std::move(host));
 
-            auto req = boost::beast::http::request<boost::beast::http::vector_body<uint8_t>>{boost::beast::http::verb::post, url_encode(UTF8(path, PLATFORM::WINDOWS)), 11};
+            auto req = boost::beast::http::request<boost::beast::http::vector_body<uint8_t>>{boost::beast::http::verb::post, url_encode(path), 11};
 
             req.set(boost::beast::http::field::host, endpoint.host);
             req.set(boost::beast::http::field::user_agent, BOOST_BEAST_VERSION_STRING);

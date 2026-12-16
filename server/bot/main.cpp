@@ -24,10 +24,6 @@ namespace po = boost::program_options;
 
 int main(int argc, char** argv)
 {
-#ifdef _WIN32
-    fb::model::option::decoding(fb::cp949);
-#endif
-
     // Parse command line options
     po::options_description desc("Bot Test Options");
     desc.add_options()("help,h",

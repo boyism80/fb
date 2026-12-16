@@ -388,9 +388,9 @@ void items::write_item_log(std::string_view event, const fb::game::item& item, u
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(owner->id);
-    log_data["character_name"] = UTF8(owner->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = owner->name();
     log_data["item_id"]        = static_cast<Json::Int64>(model.id);
-    log_data["item_name"]      = UTF8(fb::model::text(model.name), PLATFORM::WINDOWS);
+    log_data["item_name"]      = fb::model::text(model.name);
     log_data["count"]          = static_cast<Json::Int64>(count);
     log_data["index"]          = index;
     if (attr.has_value())
@@ -443,9 +443,9 @@ async::task<items::item_storage> items::store(uint8_t index, uint16_t count)
     // Log item deposit event
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(owner->id);
-    log_data["character_name"] = UTF8(owner->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = owner->name();
     log_data["item_id"]        = static_cast<Json::Int64>(model.id);
-    log_data["item_name"]      = UTF8(fb::model::text(model.name), PLATFORM::WINDOWS);
+    log_data["item_name"]      = fb::model::text(model.name);
     log_data["count"]          = static_cast<Json::Int64>(count);
     if (deleted->uid() != 0)
         log_data["item_uid"] = static_cast<Json::UInt64>(deleted->uid());
@@ -519,9 +519,9 @@ async::task<items::item_ptr> items::retrieve(size_t index, uint16_t count, bool 
         // Log item retrieve event
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(owner->id);
-        log_data["character_name"] = UTF8(owner->name(), PLATFORM::WINDOWS);
+        log_data["character_name"] = owner->name();
         log_data["item_id"]        = static_cast<Json::Int64>(item_id);
-        log_data["item_name"]      = UTF8(item_name, PLATFORM::WINDOWS);
+        log_data["item_name"]      = item_name;
         log_data["count"]          = static_cast<Json::Int64>(count);
         owner->server.log.write("item_retrieve", log_data);
 
@@ -550,9 +550,9 @@ async::task<items::item_ptr> items::retrieve(size_t index, uint16_t count, bool 
         // Log item retrieve event
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(owner->id);
-        log_data["character_name"] = UTF8(owner->name(), PLATFORM::WINDOWS);
+        log_data["character_name"] = owner->name();
         log_data["item_id"]        = static_cast<Json::Int64>(item_id);
-        log_data["item_name"]      = UTF8(item_name, PLATFORM::WINDOWS);
+        log_data["item_name"]      = item_name;
         log_data["count"]          = static_cast<Json::Int64>(count);
         if (item->uid() != 0)
             log_data["item_uid"] = static_cast<Json::UInt64>(item->uid());
@@ -602,7 +602,7 @@ items::money_transfer items::deposit(uint64_t value)
 
     auto log_data                 = Json::Value();
     log_data["character_id"]      = static_cast<Json::Int64>(owner->id);
-    log_data["character_name"]    = UTF8(owner->name(), PLATFORM::WINDOWS);
+    log_data["character_name"]    = owner->name();
     log_data["amount"]            = static_cast<Json::Int64>(value);
     log_data["current_deposited"] = static_cast<Json::Int64>(this->_deposited);
     log_data["current_money"]     = static_cast<Json::Int64>(owner->money());
@@ -630,7 +630,7 @@ items::money_transfer items::withdraw(uint64_t value)
 
     auto log_data                 = Json::Value();
     log_data["character_id"]      = static_cast<Json::Int64>(owner->id);
-    log_data["character_name"]    = UTF8(owner->name(), PLATFORM::WINDOWS);
+    log_data["character_name"]    = owner->name();
     log_data["amount"]            = static_cast<Json::Int64>(value);
     log_data["current_deposited"] = static_cast<Json::Int64>(this->_deposited);
     log_data["current_money"]     = static_cast<Json::Int64>(owner->money());
@@ -1491,9 +1491,9 @@ async::task<void> items::remove_expired()
 
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(owner->id);
-        log_data["character_name"] = UTF8(owner->name(), PLATFORM::WINDOWS);
+        log_data["character_name"] = owner->name();
         log_data["item_id"]        = static_cast<Json::Int64>(model.id);
-        log_data["item_name"]      = UTF8(fb::model::text(model.name), PLATFORM::WINDOWS);
+        log_data["item_name"]      = fb::model::text(model.name);
         log_data["count"]          = static_cast<Json::Int64>(expired->count());
         if (expired->uid() != 0)
             log_data["item_uid"] = static_cast<Json::UInt64>(expired->uid());
@@ -1816,7 +1816,7 @@ async::task<bool> items::combine(const std::vector<uint8_t>& indices)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(owner->id);
-    log_data["character_name"] = UTF8(owner->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = owner->name();
     log_data["success"]        = success;
     auto source_items          = Json::Value(Json::arrayValue);
     for (auto& x : found->source)

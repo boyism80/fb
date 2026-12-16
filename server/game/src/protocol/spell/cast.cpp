@@ -30,12 +30,12 @@ void spell_cast<V>::serialize(fb::stream_writer<big_endian>& writer) const
     switch (this->type)
     {
     case SPELL_TYPE::INPUT:
-#ifdef _WIN32
-        writer.write((const void*)this->message.c_str(), this->message.size() + 1);
-#else
-        writer.write((const void*)cp949(this->message).c_str(), this->message.size() + 1);
-#endif
-        break;
+    {
+        auto message = cp949(this->message);
+        writer.write((const void*)message.c_str(), message.size() + 1);
+    }
+
+    break;
 
     case SPELL_TYPE::TARGET:
         writer.write<uint32_t>(this->oid);
@@ -70,11 +70,7 @@ void spell_cast<V>::parse(SPELL_TYPE type)
         if (this->buffer.empty())
             throw std::runtime_error("spell_cast::parse: buffer is empty");
 
-#ifdef _WIN32
-        this->message = (const char*)this->buffer.data();
-#else
         this->message = utf8((const char*)this->buffer.data());
-#endif
     }
 
     break;
@@ -106,11 +102,7 @@ void spell_cast<CLIENT_VERSION::v651>::parse(SPELL_TYPE type)
         {
             --n;
         }
-#ifdef _WIN32
-        this->message = std::string(reinterpret_cast<const char*>(this->buffer.data()), n);
-#else
         this->message = utf8(std::string_view(reinterpret_cast<const char*>(this->buffer.data()), n));
-#endif
     }
 
     break;

@@ -25,7 +25,7 @@ return {
             goto NPC_73_0001
         end
 
-        if type(message) ~= 'string' or message == '' or #CP949(message) > 35 then
+        if type(message) ~= 'string' or message == '' then
             me:dialog(npc, text('SCRIPT_NPC_73_F50876B0'), { prev = false, next = false })
             return
         end

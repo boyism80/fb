@@ -460,7 +460,7 @@ void character_stat::base_hp(uint64_t value, bool notify)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->owner.id);
-    log_data["character_name"] = UTF8(this->owner.name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->owner.name();
     log_data["old_base_hp"]    = static_cast<Json::Int64>(old_base_hp);
     log_data["new_base_hp"]    = static_cast<Json::Int64>(value);
     this->owner.server.log.write("base_hp_change", log_data);
@@ -479,7 +479,7 @@ void character_stat::base_mp(uint64_t value, bool notify)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->owner.id);
-    log_data["character_name"] = UTF8(this->owner.name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->owner.name();
     log_data["old_base_mp"]    = static_cast<Json::Int64>(old_base_mp);
     log_data["new_base_mp"]    = static_cast<Json::Int64>(value);
     this->owner.server.log.write("base_mp_change", log_data);

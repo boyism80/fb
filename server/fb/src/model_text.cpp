@@ -1,5 +1,4 @@
 #include <fb/config.h>
-#include <fb/encoding.h>
 
 #include <algorithm>
 #include <array>
@@ -22,33 +21,7 @@ const std::string& locale()
 
 std::string format_text(std::string_view tmpl, const std::vector<text_arg>& args)
 {
-    auto valid_utf8 = [](std::string_view s) {
-        for (size_t i = 0; i < s.size();)
-        {
-            auto c   = static_cast<uint8_t>(s[i]);
-            auto len = c < 0x80 ? 1 : (c >> 5) == 0x06 ? 2
-                                  : (c >> 4) == 0x0E   ? 3
-                                  : (c >> 3) == 0x1E   ? 4
-                                                       : 0;
-            if (len == 0 || i + static_cast<size_t>(len) > s.size())
-                return false;
-
-            for (auto j = 1; j < len; j++)
-            {
-                if ((static_cast<uint8_t>(s[i + j]) >> 6) != 0x02)
-                    return false;
-            }
-
-            i += len;
-        }
-
-        return true;
-    };
-
-    auto native_utf8 = valid_utf8(tmpl);
-
-    auto decode = [&](std::string_view s) {
-        auto u8  = native_utf8 ? std::string(s) : fb::utf8(s);
+    auto decode = [](std::string_view u8) {
         auto out = std::u32string{};
         for (size_t i = 0; i < u8.size();)
         {
@@ -155,8 +128,7 @@ std::string format_text(std::string_view tmpl, const std::vector<text_arg>& args
 
         auto rieul_exempt = found->first.starts_with(U"으로");
         auto use_first    = coda != 0 && (rieul_exempt == false || coda != U'ㄹ');
-        auto chosen       = encode(std::u32string(use_first ? found->first : found->second));
-        return native_utf8 ? chosen : fb::cp949(chosen);
+        return encode(std::u32string(use_first ? found->first : found->second));
     };
 
     auto out  = std::string{};

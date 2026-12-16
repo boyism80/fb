@@ -98,9 +98,9 @@ async::task<void> service::mail::on_received(const mail_box::received& entry)
 
         auto log_data            = Json::Value();
         log_data["character_id"] = static_cast<Json::Int64>(ch.id);
-        log_data["sender_name"]  = UTF8(entry.snapshot.sender, PLATFORM::WINDOWS);
+        log_data["sender_name"]  = entry.snapshot.sender;
         log_data["mail_id"]      = static_cast<Json::Int64>(entry.snapshot.id);
-        log_data["title"]        = UTF8(entry.snapshot.title, PLATFORM::WINDOWS);
+        log_data["title"]        = entry.snapshot.title;
         this->server.log.write("mail_receive", log_data);
     });
 

@@ -161,9 +161,9 @@ async::task<void> character::evaluation::evaluate(std::string target_name, bool 
 
                 auto log_data           = Json::Value();
                 log_data["user_id"]     = static_cast<Json::Int64>(user_id);
-                log_data["user_name"]   = UTF8(user_name, PLATFORM::WINDOWS);
+                log_data["user_name"]   = user_name;
                 log_data["target_id"]   = static_cast<Json::Int64>(target_id);
-                log_data["target_name"] = UTF8(target_name, PLATFORM::WINDOWS);
+                log_data["target_name"] = target_name;
                 log_data["raise"]       = raise;
                 log_data["reputation"]  = static_cast<Json::Int>(target_reputation.value());
                 server.log.write("reputation", log_data);

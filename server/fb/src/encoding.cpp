@@ -32,10 +32,10 @@ std::string fb::cp949(std::string_view utf8)
     memset(wide.data(), 0, wide_size * sizeof(wchar_t));
     MultiByteToWideChar(CP_UTF8, 0, utf8.data(), static_cast<int>(utf8.length()), wide.data(), wide_size);
 
-    auto mbs_size = WideCharToMultiByte(CP_ACP, 0, wide.data(), -1, nullptr, 0, nullptr, nullptr);
+    auto mbs_size = WideCharToMultiByte(949, 0, wide.data(), -1, nullptr, 0, nullptr, nullptr);
     auto mbs      = std::vector<char>(mbs_size);
     memset(mbs.data(), 0, mbs_size);
-    WideCharToMultiByte(CP_ACP, 0, wide.data(), -1, mbs.data(), mbs_size, nullptr, nullptr);
+    WideCharToMultiByte(949, 0, wide.data(), -1, mbs.data(), mbs_size, nullptr, nullptr);
 
     return std::string(mbs.data());
 #else
@@ -83,10 +83,10 @@ std::string fb::utf8(std::string_view cp949)
         return std::string();
 
 #ifdef _WIN32
-    auto wide_size = MultiByteToWideChar(CP_ACP, 0, cp949.data(), static_cast<int>(cp949.length()), nullptr, 0) + 1;
+    auto wide_size = MultiByteToWideChar(949, 0, cp949.data(), static_cast<int>(cp949.length()), nullptr, 0) + 1;
     auto wide      = std::vector<wchar_t>(wide_size);
     memset(wide.data(), 0, wide_size * sizeof(wchar_t));
-    MultiByteToWideChar(CP_ACP, 0, cp949.data(), static_cast<int>(cp949.length()), wide.data(), wide_size);
+    MultiByteToWideChar(949, 0, cp949.data(), static_cast<int>(cp949.length()), wide.data(), wide_size);
 
     auto mbs_size = WideCharToMultiByte(CP_UTF8, 0, wide.data(), -1, nullptr, 0, nullptr, nullptr);
     auto mbs      = std::vector<char>(mbs_size);
@@ -123,65 +123,13 @@ std::string fb::utf8(std::string_view cp949)
 #endif
 }
 
-std::string fb::CP949(std::string_view utf8, PLATFORM p)
-{
-    switch (p)
-    {
-    case PLATFORM::BOTH:
-        return cp949(utf8);
-
-    case PLATFORM::WINDOWS:
-#ifdef _WIN32
-        return cp949(utf8);
-#else
-        return std::string(utf8);
-#endif
-
-    case PLATFORM::LINUX:
-#ifdef __linux__
-        return cp949(utf8);
-#else
-        return std::string(utf8);
-#endif
-
-    default:
-        return std::string(utf8);
-    }
-}
-
-std::string fb::UTF8(std::string_view cp949, PLATFORM p)
-{
-    switch (p)
-    {
-    case PLATFORM::BOTH:
-        return utf8(cp949);
-
-    case PLATFORM::WINDOWS:
-#ifdef _WIN32
-        return utf8(cp949);
-#else
-        return std::string(cp949);
-#endif
-
-    case PLATFORM::LINUX:
-#ifdef __linux__
-        return utf8(cp949);
-#else
-        return std::string(cp949);
-#endif
-
-    default:
-        return std::string(cp949);
-    }
-}
-
 std::wstring fb::W(std::string_view m)
 {
 #ifdef _WIN32
-    auto wide_size = MultiByteToWideChar(CP_ACP, 0, m.data(), static_cast<int>(m.length()), nullptr, 0) + 1;
+    auto wide_size = MultiByteToWideChar(CP_UTF8, 0, m.data(), static_cast<int>(m.length()), nullptr, 0) + 1;
     auto wide      = std::vector<wchar_t>(wide_size);
     memset(wide.data(), 0, wide_size * sizeof(wchar_t));
-    MultiByteToWideChar(CP_ACP, 0, m.data(), static_cast<int>(m.length()), wide.data(), wide_size);
+    MultiByteToWideChar(CP_UTF8, 0, m.data(), static_cast<int>(m.length()), wide.data(), wide_size);
 
     return std::wstring(wide.data());
 #else
@@ -193,10 +141,10 @@ std::wstring fb::W(std::string_view m)
 std::string fb::M(const std::wstring& w)
 {
 #ifdef _WIN32
-    auto mbs_size = WideCharToMultiByte(CP_ACP, 0, w.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    auto mbs_size = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, nullptr, 0, nullptr, nullptr);
     auto mbs      = std::vector<char>(mbs_size);
     memset(mbs.data(), 0, mbs_size);
-    WideCharToMultiByte(CP_ACP, 0, w.c_str(), -1, mbs.data(), mbs_size, nullptr, nullptr);
+    WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, mbs.data(), mbs_size, nullptr, nullptr);
 
     return std::string(mbs.data());
 #else
@@ -306,18 +254,12 @@ bool is_hangul_syllable_bytes(uint8_t lead, uint8_t trail)
 size_t fb::text_length(std::string_view text)
 {
     auto length = size_t{0};
-#ifdef _WIN32
-    for (size_t i = 0; i < text.size(); ++length)
-    {
-        i += is_cp949_lead(static_cast<uint8_t>(text[i])) ? 2 : 1;
-    }
-#else
     for (auto c : text)
     {
         if ((static_cast<uint8_t>(c) & 0xC0) != 0x80)
             ++length;
     }
-#endif
+
     return length;
 }
 
@@ -365,7 +307,7 @@ std::string fb::delirious(std::string_view message)
     if (message.empty())
         return std::string();
 
-    auto bytes = CP949(message);
+    auto bytes = cp949(message);
     auto out   = std::string{};
     out.reserve(bytes.size());
 
@@ -416,7 +358,7 @@ std::string fb::delirious(std::string_view message)
         i += 2;
     }
 
-    return UTF8(out);
+    return utf8(out);
 }
 
 std::string fb::url_encode(std::string_view value)

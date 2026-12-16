@@ -289,7 +289,7 @@ async::task<bool> character::map(std::shared_ptr<fb::game::map> map, std::option
         // Log map transfer event
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-        log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+        log_data["character_name"] = this->name();
         log_data["level"]          = this->level();
         if (old_map != nullptr)
         {
@@ -552,7 +552,7 @@ void character::role(ROLE value)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["old_role"]       = static_cast<int>(old);
     log_data["new_role"]       = static_cast<int>(value);
     this->server.log.write("role_change", log_data);
@@ -629,7 +629,7 @@ void fb::game::character::birthday(const std::optional<uint32_t>& value)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["old_birthday"]   = old.has_value() ? static_cast<Json::Int64>(old.value()) : Json::Value::null;
     log_data["new_birthday"]   = value.has_value() ? static_cast<Json::Int64>(value.value()) : Json::Value::null;
     this->server.log.write("birthday_change", log_data);
@@ -657,7 +657,7 @@ void character::hair(uint16_t value)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["old_hair"]       = old_hair;
     log_data["new_hair"]       = value;
     this->server.log.write("hair_change", log_data);
@@ -769,7 +769,7 @@ bool character::nation(NATION value)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["old_nation"]     = static_cast<int>(old_nation);
     log_data["new_nation"]     = static_cast<int>(value);
     this->server.log.write("nation_change", log_data);
@@ -822,7 +822,7 @@ void character::level(uint8_t value)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["old_level"]      = old_level;
     log_data["new_level"]      = value;
     this->server.log.write("level_change", log_data);
@@ -853,7 +853,7 @@ bool character::level_up()
     // Log level up event
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["old_level"]      = old_level;
     log_data["new_level"]      = this->_level;
     log_data["base_hp"]        = static_cast<Json::Int64>(this->stat.base_hp());
@@ -885,7 +885,7 @@ void character::gender(GENDER value)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["old_gender"]     = static_cast<int>(old_gender);
     log_data["new_gender"]     = static_cast<int>(value);
     this->server.log.write("gender_change", log_data);
@@ -951,7 +951,7 @@ void character::state(STATE value)
     {
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-        log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+        log_data["character_name"] = this->name();
         log_data["level"]          = this->level();
         auto map                   = this->map();
         if (map != nullptr)
@@ -984,8 +984,8 @@ void character::log_chat(std::string_view message, std::string_view chat_type)
 {
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
-    log_data["message"]        = UTF8(message, PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
+    log_data["message"]        = std::string(message);
     log_data["chat_type"]      = std::string(chat_type);
     auto map                   = this->map();
     if (map != nullptr)
@@ -1010,7 +1010,7 @@ void character::cls(CLASS value)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["old_class"]      = static_cast<int>(old_class);
     log_data["new_class"]      = static_cast<int>(value);
     this->server.log.write("class_change", log_data);
@@ -1031,7 +1031,7 @@ void character::promotion(uint8_t value)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["old_promotion"]  = old_promotion;
     log_data["new_promotion"]  = value;
     this->server.log.write("promotion_change", log_data);
@@ -1053,7 +1053,7 @@ void character::exp(uint64_t value)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["old_exp"]        = static_cast<Json::UInt64>(old_exp);
     log_data["new_exp"]        = static_cast<Json::UInt64>(value);
     this->server.log.write("exp_change", log_data);
@@ -1182,7 +1182,7 @@ void character::money(uint64_t value)
     // Log money changed event
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["old_money"]      = static_cast<Json::Int64>(old_money);
     log_data["new_money"]      = static_cast<Json::Int64>(value);
     log_data["amount"]         = static_cast<Json::Int64>(static_cast<int64_t>(value) - static_cast<int64_t>(old_money));
@@ -1439,9 +1439,9 @@ bool character::title(std::string_view value)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
-    log_data["old_title"]      = UTF8(old_title, PLATFORM::WINDOWS);
-    log_data["new_title"]      = UTF8(this->_title, PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
+    log_data["old_title"]      = old_title;
+    log_data["new_title"]      = this->_title;
     this->server.log.write("title_change", log_data);
     return true;
 }
@@ -1744,9 +1744,9 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
             auto cid                = this->clan.id().value();
             auto log_data           = Json::Value();
             log_data["sender_id"]   = static_cast<Json::Int64>(this->id);
-            log_data["sender_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+            log_data["sender_name"] = this->name();
             log_data["clan_id"]     = static_cast<Json::Int64>(cid);
-            log_data["message"]     = UTF8(filtered, PLATFORM::WINDOWS);
+            log_data["message"]     = filtered;
 
             co_await this->server.clans.broadcast(this->world(), cid, text, MESSAGE_TYPE::BROWN);
             this->server.log.write("clan_chat", log_data);
@@ -1762,9 +1762,9 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
             auto gid                = this->group.id().value();
             auto log_data           = Json::Value();
             log_data["sender_id"]   = static_cast<Json::Int64>(this->id);
-            log_data["sender_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+            log_data["sender_name"] = this->name();
             log_data["group_id"]    = static_cast<Json::Int64>(gid);
-            log_data["message"]     = UTF8(filtered, PLATFORM::WINDOWS);
+            log_data["message"]     = filtered;
 
             co_await this->server.groups.broadcast(this->world(), gid, text, MESSAGE_TYPE::YELLOW);
             this->server.log.write("group_chat", log_data);
@@ -1779,8 +1779,8 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
 
             auto log_data           = Json::Value();
             log_data["sender_id"]   = static_cast<Json::Int64>(this->id);
-            log_data["sender_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
-            log_data["message"]     = UTF8(filtered, PLATFORM::WINDOWS);
+            log_data["sender_name"] = this->name();
+            log_data["message"]     = filtered;
 
             this->message(text, MESSAGE_TYPE::NOTIFY);
             if (co_await this->friends.broadcast(text, MESSAGE_TYPE::NOTIFY, true) == false)
@@ -1822,10 +1822,10 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
 
             auto log_data             = Json::Value();
             log_data["sender_id"]     = static_cast<Json::Int64>(this->id);
-            log_data["sender_name"]   = UTF8(sender_name, PLATFORM::WINDOWS);
+            log_data["sender_name"]   = sender_name;
             log_data["receiver_id"]   = static_cast<Json::Int64>(receiver->id);
-            log_data["receiver_name"] = UTF8(target_name, PLATFORM::WINDOWS);
-            log_data["message"]       = UTF8(message, PLATFORM::WINDOWS);
+            log_data["receiver_name"] = target_name;
+            log_data["message"]       = message;
             this->server.log.write("whisper", log_data);
             co_return;
         }
@@ -1842,10 +1842,10 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
         receiver.message(std::format("{}\" {}", from, text), MESSAGE_TYPE::NOTIFY);
 
         auto recv_log             = Json::Value();
-        recv_log["sender_name"]   = UTF8(from, PLATFORM::WINDOWS);
+        recv_log["sender_name"]   = from;
         recv_log["receiver_id"]   = static_cast<Json::Int64>(receiver.id);
-        recv_log["receiver_name"] = UTF8(to, PLATFORM::WINDOWS);
-        recv_log["message"]       = UTF8(text, PLATFORM::WINDOWS);
+        recv_log["receiver_name"] = to;
+        recv_log["message"]       = text;
         receiver.server.log.write("whisper", recv_log);
     });
 
@@ -1853,9 +1853,9 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
 
     auto log_data             = Json::Value();
     log_data["sender_id"]     = static_cast<Json::Int64>(this->id);
-    log_data["sender_name"]   = UTF8(sender_name, PLATFORM::WINDOWS);
-    log_data["receiver_name"] = UTF8(receiver_name, PLATFORM::WINDOWS);
-    log_data["message"]       = UTF8(message, PLATFORM::WINDOWS);
+    log_data["sender_name"]   = sender_name;
+    log_data["receiver_name"] = receiver_name;
+    log_data["message"]       = message;
     this->server.log.write("whisper", log_data);
 }
 
@@ -1964,7 +1964,7 @@ void character::handle_death(std::shared_ptr<fb::game::object> killer)
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
-    log_data["character_name"] = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->name();
     log_data["level"]          = this->level();
     auto map                   = this->map();
     if (map != nullptr)
@@ -1978,7 +1978,7 @@ void character::handle_death(std::shared_ptr<fb::game::object> killer)
     {
         auto& killer_ch         = static_cast<character&>(*killer);
         log_data["killer_id"]   = static_cast<Json::Int64>(killer_ch.id);
-        log_data["killer_name"] = UTF8(killer_ch.name(), PLATFORM::WINDOWS);
+        log_data["killer_name"] = killer_ch.name();
     }
 
     this->server.log.write("death", log_data);

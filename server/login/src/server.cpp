@@ -47,22 +47,12 @@ fb::login::server::~server()
 
 async::task<void> fb::login::server::on_start()
 {
-#ifdef _WIN32
-    fb::model::option::decoding(fb::cp949);
-    fb::model::option::encoding(fb::utf8);
-    flatbuffers::option::encoding(fb::utf8);
-    flatbuffers::option::decoding(fb::cp949);
-#endif
-
     co_await fb::model::loader(*this).run();
     this->meta.load(fb::config<std::string>("meta_dat", std::string("Meta.dat")), fb::META_DAT_PARSE::ENTRIES_ONLY);
 
     co_await fb::acceptor<session>::on_start();
 
     fb::console::set_mode(fb::console::mode::plain);
-#ifdef _WIN32
-    fb::model::option::decoding(nullptr);
-#endif
 
     this->bind_timer<fb::login::handler::timer::heart_beat>(1s);
     // Must stay well below the 120 s name reservation threshold in the internal service.
@@ -96,7 +86,7 @@ const fb::protocol::login::response::terms_agreement& fb::login::server::agreeme
 void fb::login::server::assert_account(std::string_view id, std::string_view pw) const
 {
     auto id_str    = std::string(id);
-    auto cp949     = CP949(id_str);
+    auto cp949     = fb::cp949(id_str);
     auto name_size = cp949.length();
 
     if (name_size < fb::config<int>("name_size:min") || name_size > fb::config<int>("name_size:max"))

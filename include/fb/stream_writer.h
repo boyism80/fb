@@ -66,11 +66,7 @@ public:
     {
         if constexpr (std::is_same_v<T1, std::string>)
         {
-#ifdef _WIN32
-            auto& target = value;
-#else
             auto target = cp949(value);
-#endif
             this->write<T2>(target.size());
             for (int i = 0; i < target.size(); i++)
             {

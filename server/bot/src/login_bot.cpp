@@ -50,7 +50,7 @@ std::string login_bot::generate_id() const
         }
 
         auto mbs   = fb::M(wcs);
-        auto cp949 = fb::CP949(mbs); // Linux: UTF-8 -> CP949; Windows: already CP949
+        auto cp949 = fb::cp949(mbs);
         if (fb::assert_korean(cp949) == false)
             continue;
 

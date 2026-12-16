@@ -99,9 +99,6 @@ fb::logger& fb::logger::debug(fb::console::color color, std::string_view fmt, Ar
 
     auto message = std::vformat(fmt, std::make_format_args(args...));
     auto line    = format_line("[DEBUG]", ist._name, message);
-#ifdef _WIN32
-    line = fb::utf8(line);
-#endif
     fb::console::puts(color, "{}", line);
     ist.enqueue(std::move(line));
 
@@ -123,9 +120,6 @@ fb::logger& fb::logger::info(fb::console::color color, std::string_view fmt, Arg
 
     auto message = std::vformat(fmt, std::make_format_args(args...));
     auto line    = format_line("[INFO]", ist._name, message);
-#ifdef _WIN32
-    line = fb::utf8(line);
-#endif
     fb::console::puts(color, "{}", line);
     ist.enqueue(std::move(line));
 
@@ -147,9 +141,6 @@ fb::logger& fb::logger::warn(fb::console::color color, std::string_view fmt, Arg
 
     auto message = std::vformat(fmt, std::make_format_args(args...));
     auto line    = format_line("[WARN]", ist._name, message);
-#ifdef _WIN32
-    line = fb::utf8(line);
-#endif
     fb::console::puts(color, "{}", line);
     ist.enqueue(std::move(line));
 
@@ -171,9 +162,6 @@ fb::logger& fb::logger::fatal(fb::console::color color, std::string_view fmt, Ar
 
     auto message = std::vformat(fmt, std::make_format_args(args...));
     auto line    = format_line("[FATAL]", ist._name, message);
-#ifdef _WIN32
-    line = fb::utf8(line);
-#endif
     fb::console::puts(color, "{}", line);
     std::fprintf(stderr, "%s\n", line.c_str());
     std::fflush(stderr);

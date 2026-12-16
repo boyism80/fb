@@ -1,5 +1,6 @@
 #include <fb/game/handler/protocol/dialog_list.h>
 
+#include <fb/encoding.h>
 #include <fb/game/server.h>
 
 #include <cstdint>
@@ -58,7 +59,7 @@ async::task<bool> dialog_list<V>::handle(fb::socket<character>& session, game_re
     case fb::game::dialog::list_type::INPUT_PASSWORD_NO_MSG:
     case fb::game::dialog::list_type::EMAIL:
         // The client only displays maxlen, so a longer reply is refused as if the dialog were closed.
-        if (reply.action == 0x02 && reply.message.size() <= limit) // OK button
+        if (reply.action == 0x02 && fb::cp949(reply.message).size() <= limit) // OK button
             lua->pushstring(reply.message);
         else if (reply.action == 0x02)
             lua->pushinteger(static_cast<int>(DIALOG_RESULT::QUIT));

@@ -65,21 +65,11 @@ inline async::task<void> reload_async()
     std::thread([promise]() {
         try
         {
-#ifdef _WIN32
-            option::decoding(fb::cp949);
-            option::encoding(fb::utf8);
-#endif
             table::reload();
-#ifdef _WIN32
-            option::decoding(nullptr);
-#endif
             promise->set_value();
         }
         catch (...)
         {
-#ifdef _WIN32
-            option::decoding(nullptr);
-#endif
             promise->set_exception(std::current_exception());
         }
     }).detach();

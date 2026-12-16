@@ -81,7 +81,7 @@ context::context(fb::async_executor& executor, lua_State* ctx, context& owner) :
 
 context& context::pushstring(std::string_view value)
 {
-    lua_pushstring(*this, UTF8(std::string(value), PLATFORM::WINDOWS).c_str());
+    lua_pushstring(*this, std::string(value).c_str());
     return *this;
 }
 
@@ -429,7 +429,7 @@ std::string context::tostring(int offset, std::string_view default_value)
     if (x == nullptr)
         return std::string();
 
-    return CP949(x, PLATFORM::WINDOWS);
+    return x;
 }
 
 std::string context::tostring(int offset, const char* field, std::string_view default_value)

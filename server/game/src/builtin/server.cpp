@@ -1059,30 +1059,6 @@ int builtin::server::builtin_text(lua_State* L)
     return 1;
 }
 
-int builtin::server::builtin_assert_korean(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto text      = lua->tostring(1);
-    auto completed = lua->toboolean(2, true);
-    lua->pushboolean(assert_korean(text, completed));
-    return 1;
-}
-
-int builtin::server::builtin_cp949(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto argc = lua->argc();
-    auto text = lua->tostring(1);
-    lua->pushstring(CP949(text));
-    return 1;
-}
-
 int builtin::server::builtin_debug(lua_State* L)
 {
     auto lua = fb::lua::get(L);

@@ -141,9 +141,9 @@ async::task<void> bulletin<V>::handle_article(fb::actor::self<character> ch, gam
             {
                 auto log_data              = Json::Value();
                 log_data["character_id"]   = static_cast<Json::Int64>(ch->id);
-                log_data["character_name"] = UTF8(ch->name(), PLATFORM::WINDOWS);
+                log_data["character_name"] = ch->name();
                 log_data["mail_id"]        = request.article;
-                log_data["sender_name"]    = UTF8(mail.sender, PLATFORM::WINDOWS);
+                log_data["sender_name"]    = mail.sender;
                 this->server.log.write("mail_read", log_data);
             }
         }
@@ -193,9 +193,9 @@ async::task<void> bulletin<V>::handle_write(fb::actor::self<character> ch, game_
 
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(ch->id);
-        log_data["character_name"] = UTF8(ch->name(), PLATFORM::WINDOWS);
+        log_data["character_name"] = ch->name();
         log_data["section"]        = request.section;
-        log_data["title"]          = UTF8(request.title, PLATFORM::WINDOWS);
+        log_data["title"]          = request.title;
         this->server.log.write("bulletin_write", log_data);
     }
     catch (fb::http_error& e)
@@ -226,7 +226,7 @@ async::task<void> bulletin<V>::handle_delete(fb::actor::self<character> ch, game
 
             auto log_data              = Json::Value();
             log_data["character_id"]   = static_cast<Json::Int64>(ch->id);
-            log_data["character_name"] = UTF8(ch->name(), PLATFORM::WINDOWS);
+            log_data["character_name"] = ch->name();
             log_data["mail_id"]        = request.article;
             this->server.log.write("mail_delete", log_data);
         }
@@ -237,7 +237,7 @@ async::task<void> bulletin<V>::handle_delete(fb::actor::self<character> ch, game
 
             auto log_data              = Json::Value();
             log_data["character_id"]   = static_cast<Json::Int64>(ch->id);
-            log_data["character_name"] = UTF8(ch->name(), PLATFORM::WINDOWS);
+            log_data["character_name"] = ch->name();
             log_data["section"]        = request.section;
             log_data["article_id"]     = request.article;
             this->server.log.write("bulletin_delete", log_data);
@@ -308,9 +308,9 @@ async::task<void> bulletin<V>::handle_send_mail(fb::actor::self<character> ch, g
 
         auto log_data             = Json::Value();
         log_data["sender_id"]     = static_cast<Json::Int64>(ch->id);
-        log_data["sender_name"]   = UTF8(ch->name(), PLATFORM::WINDOWS);
-        log_data["receiver_name"] = UTF8(request.user, PLATFORM::WINDOWS);
-        log_data["title"]         = UTF8(request.title, PLATFORM::WINDOWS);
+        log_data["sender_name"]   = ch->name();
+        log_data["receiver_name"] = request.user;
+        log_data["title"]         = request.title;
         this->server.log.write("mail_write", log_data);
     }
     catch (fb::http_error& e)

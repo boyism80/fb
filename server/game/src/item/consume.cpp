@@ -49,9 +49,9 @@ async::task<bool> consume::active()
     // Log item consume event
     auto log_data               = Json::Value();
     log_data["character_id"]    = static_cast<Json::Int64>(owner->id);
-    log_data["character_name"]  = UTF8(owner->name(), PLATFORM::WINDOWS);
+    log_data["character_name"]  = owner->name();
     log_data["item_id"]         = static_cast<Json::Int64>(this->model().id);
-    log_data["item_name"]       = UTF8(this->name(), PLATFORM::WINDOWS);
+    log_data["item_name"]       = this->name();
     log_data["remaining_count"] = static_cast<Json::Int64>(this->_count);
     if (this->_uid != 0)
         log_data["item_uid"] = static_cast<Json::UInt64>(this->_uid);

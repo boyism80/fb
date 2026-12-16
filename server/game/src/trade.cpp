@@ -410,9 +410,9 @@ async::task<void> trade::exchange()
     // Merging into an existing stack empties the moved item, so the log is built before the items are added.
     auto log_data               = Json::Value();
     log_data["character1_id"]   = static_cast<Json::Int64>(owner1->id);
-    log_data["character1_name"] = UTF8(owner1->name(), PLATFORM::WINDOWS);
+    log_data["character1_name"] = owner1->name();
     log_data["character2_id"]   = static_cast<Json::Int64>(owner2->id);
-    log_data["character2_name"] = UTF8(owner2->name(), PLATFORM::WINDOWS);
+    log_data["character2_name"] = owner2->name();
     log_data["money1"]          = static_cast<Json::Int64>(money1);
     log_data["money2"]          = static_cast<Json::Int64>(money2);
     log_data["items1"]          = Json::Value(Json::arrayValue);
@@ -420,7 +420,7 @@ async::task<void> trade::exchange()
     {
         auto item_data         = Json::Value{};
         item_data["item_id"]   = static_cast<Json::Int64>(item->model().id);
-        item_data["item_name"] = UTF8(item->name(), PLATFORM::WINDOWS);
+        item_data["item_name"] = item->name();
         item_data["count"]     = static_cast<Json::Int64>(item->count());
         if (item->uid() != 0)
             item_data["item_uid"] = static_cast<Json::UInt64>(item->uid());
@@ -433,7 +433,7 @@ async::task<void> trade::exchange()
     {
         auto item_data         = Json::Value{};
         item_data["item_id"]   = static_cast<Json::Int64>(item->model().id);
-        item_data["item_name"] = UTF8(item->name(), PLATFORM::WINDOWS);
+        item_data["item_name"] = item->name();
         item_data["count"]     = static_cast<Json::Int64>(item->count());
         if (item->uid() != 0)
             item_data["item_uid"] = static_cast<Json::UInt64>(item->uid());

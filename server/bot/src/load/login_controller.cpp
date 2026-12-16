@@ -23,7 +23,7 @@ login_bot_controller::login_bot_controller(bot_container& container) :
 {
     for (wchar_t syllable = 0xAC00; syllable <= 0xD7A3; syllable++)
     {
-        if (fb::assert_korean(fb::CP949(fb::M(std::wstring(1, syllable)))))
+        if (fb::assert_korean(fb::cp949(fb::M(std::wstring(1, syllable)))))
             this->_syllables.push_back(syllable);
     }
 

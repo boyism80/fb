@@ -1474,7 +1474,7 @@ int builtin::character::builtin_rename_weapon(lua_State* L)
         if (*owned == false)
             co_return;
 
-        auto cp949 = fb::CP949(name);
+        auto cp949 = fb::cp949(name);
         if (cp949.length() < WEAPON_ALIAS_MIN)
         {
             *reason = "short";
@@ -2397,8 +2397,8 @@ int builtin::character::builtin_log_command(lua_State* L)
         auto& server               = static_cast<fb::game::server&>(lua->executor);
         auto  log_data             = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(ch.id);
-        log_data["character_name"] = UTF8(ch.name(), PLATFORM::WINDOWS);
-        log_data["command"]        = UTF8(command, PLATFORM::WINDOWS);
+        log_data["character_name"] = ch.name();
+        log_data["command"]        = command;
         log_data["role"]           = static_cast<int>(ch.role());
         auto map                   = ch.map();
         if (map != nullptr)

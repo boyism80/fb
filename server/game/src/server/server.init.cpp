@@ -147,8 +147,6 @@ async::task<void> fb::game::server::init_lua()
         lua.build("weather_reroll", builtin::server::builtin_weather_reroll);
         lua.build("bright", builtin::server::builtin_bright);
         lua.build("text", builtin::server::builtin_text);
-        lua.build("assert_korean", builtin::server::builtin_assert_korean);
-        lua.build("CP949", builtin::server::builtin_cp949);
         lua.build("debug", builtin::server::builtin_debug);
         lua.build("name2class", builtin::server::builtin_name2class);
         lua.build("class2name", builtin::server::builtin_class2name);
@@ -454,13 +452,6 @@ fb::game::server::~server()
 
 async::task<void> fb::game::server::on_start()
 {
-#ifdef _WIN32
-    fb::model::option::decoding(fb::cp949);
-    fb::model::option::encoding(fb::utf8);
-    flatbuffers::option::encoding(fb::utf8);
-    flatbuffers::option::decoding(fb::cp949);
-#endif
-
     fb::lua::luable::raw_pin_provider = [](const fb::lua::luable& value) -> std::shared_ptr<void> {
         if (value.metaname().starts_with("fb.model."))
             return table::pin();
@@ -521,9 +512,6 @@ async::task<void> fb::game::server::on_start()
     co_await npc_spawner(*this).run();
 
     fb::console::set_mode(fb::console::mode::plain);
-#ifdef _WIN32
-    fb::model::option::decoding(nullptr);
-#endif
 
     co_await this->init_thread_params();
     co_await this->state_machines.load();

@@ -606,7 +606,7 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
     std::ignore = co_await session.actor().call([this](character& entered) {
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(entered.id);
-        log_data["character_name"] = UTF8(entered.name(), PLATFORM::WINDOWS);
+        log_data["character_name"] = entered.name();
         log_data["level"]          = entered.level();
         if (auto map = entered.map(); map != nullptr)
         {

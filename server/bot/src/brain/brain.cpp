@@ -619,11 +619,11 @@ void brain::direct(const std::string& name, std::optional<direction> moves, bool
 
         message["type"] = "traffic";
         message["kind"] = "direct";
-        message["name"] = UTF8(name, PLATFORM::WINDOWS);
+        message["name"] = name;
         if (moves.has_value())
         {
             auto& plan      = message["plan"];
-            plan["id"]      = UTF8(moves->id, PLATFORM::WINDOWS);
+            plan["id"]      = moves->id;
             plan["map"]     = moves->map;
             plan["done"]    = moves->done;
             plan["made"]    = static_cast<Json::UInt64>(moves->made);
@@ -631,7 +631,7 @@ void brain::direct(const std::string& name, std::optional<direction> moves, bool
             plan["steps"]   = Json::arrayValue;
             for (auto& member : moves->members)
             {
-                plan["members"].append(UTF8(member, PLATFORM::WINDOWS));
+                plan["members"].append(member);
             }
             for (auto& step : moves->steps)
             {
@@ -676,7 +676,7 @@ void brain::present(const std::string& name, std::optional<presence> at, bool to
 
         message["type"] = "traffic";
         message["kind"] = "presence";
-        message["name"] = UTF8(name, PLATFORM::WINDOWS);
+        message["name"] = name;
         if (at.has_value())
         {
             message["map"] = at->map;
@@ -724,14 +724,14 @@ void brain::seek(const std::string& name, std::optional<std::vector<seeker>> mem
 
         message["type"] = "traffic";
         message["kind"] = "seek";
-        message["name"] = UTF8(name, PLATFORM::WINDOWS);
+        message["name"] = name;
         if (members.has_value())
         {
             message["members"] = Json::arrayValue;
             for (auto& member : members.value())
             {
                 auto entry         = Json::Value{};
-                entry["name"]      = UTF8(member.name, PLATFORM::WINDOWS);
+                entry["name"]      = member.name;
                 entry["class"]     = member.cls;
                 entry["promotion"] = member.promotion;
                 entry["level"]     = member.level;
@@ -746,18 +746,18 @@ void brain::seek(const std::string& name, std::optional<std::vector<seeker>> mem
                 entry["x"]         = member.x;
                 entry["y"]         = member.y;
                 entry["armed"]     = member.armed;
-                entry["weapon"]    = UTF8(member.weapon, PLATFORM::WINDOWS);
+                entry["weapon"]    = member.weapon;
                 entry["spells"]    = Json::arrayValue;
                 entry["buffs"]     = Json::arrayValue;
                 for (auto& [spell, slot] : member.spells)
                 {
                     auto learned    = Json::Value{};
-                    learned["name"] = UTF8(spell, PLATFORM::WINDOWS);
+                    learned["name"] = spell;
                     learned["slot"] = slot;
                     entry["spells"].append(learned);
                 }
                 for (auto& buff : member.buffs)
-                    entry["buffs"].append(UTF8(buff, PLATFORM::WINDOWS));
+                    entry["buffs"].append(buff);
                 message["members"].append(entry);
             }
         }
@@ -780,16 +780,16 @@ std::vector<std::pair<std::string, brain::advert>> brain::seekers(const std::str
 void brain::bargain(const Json::Value& message, std::vector<Json::Value>& replies)
 {
     auto verb  = message["verb"].asString();
-    auto from  = CP949(message["suitor"].asString(), PLATFORM::WINDOWS);
-    auto to    = CP949(message["to"].asString(), PLATFORM::WINDOWS);
+    auto from  = message["suitor"].asString();
+    auto to    = message["to"].asString();
     auto size  = message["size"].asUInt();
     auto reply = [&](const char* word, const std::string& target) {
         auto sent      = Json::Value{};
         sent["type"]   = "traffic";
         sent["kind"]   = "pact";
         sent["verb"]   = word;
-        sent["suitor"] = UTF8(to, PLATFORM::WINDOWS);
-        sent["to"]     = UTF8(target, PLATFORM::WINDOWS);
+        sent["suitor"] = to;
+        sent["to"]     = target;
         sent["size"]   = 1;
         replies.push_back(std::move(sent));
     };
@@ -884,7 +884,7 @@ void brain::parley(Json::Value message)
             auto next = std::move(pending.back());
             pending.pop_back();
 
-            auto found = _adverts.find(CP949(next["to"].asString(), PLATFORM::WINDOWS));
+            auto found = _adverts.find(next["to"].asString());
             if (found != _adverts.end() && found->second.source.has_value())
                 distant.push_back(std::move(next));
             else
@@ -922,8 +922,8 @@ void brain::court(const std::string& name, const std::string& target, uint32_t s
         message["type"]   = "traffic";
         message["kind"]   = "pact";
         message["verb"]   = "propose";
-        message["suitor"] = UTF8(name, PLATFORM::WINDOWS);
-        message["to"]     = UTF8(target, PLATFORM::WINDOWS);
+        message["suitor"] = name;
+        message["to"]     = target;
         message["size"]   = size;
         brain::parley(std::move(message));
     }
@@ -946,8 +946,8 @@ void brain::respond(const std::string& name, const std::string& target, const st
     message["type"]   = "traffic";
     message["kind"]   = "pact";
     message["verb"]   = verb;
-    message["suitor"] = UTF8(name, PLATFORM::WINDOWS);
-    message["to"]     = UTF8(target, PLATFORM::WINDOWS);
+    message["suitor"] = name;
+    message["to"]     = target;
     message["size"]   = size;
     brain::parley(std::move(message));
 }
@@ -985,8 +985,8 @@ void brain::forsake(const std::string& name)
         message["type"]   = "traffic";
         message["kind"]   = "pact";
         message["verb"]   = verb;
-        message["suitor"] = UTF8(name, PLATFORM::WINDOWS);
-        message["to"]     = UTF8(target, PLATFORM::WINDOWS);
+        message["suitor"] = name;
+        message["to"]     = target;
         message["size"]   = 1;
         brain::parley(std::move(message));
     }
@@ -1032,7 +1032,7 @@ void brain::publish(std::function<void(const Json::Value&)> send)
 
 void brain::hear(const Json::Value& message)
 {
-    auto name = CP949(message["name"].asString(), PLATFORM::WINDOWS);
+    auto name = message["name"].asString();
     if (message["kind"].asString() == "direct")
     {
         if (message.isMember("plan") == false)
@@ -1043,13 +1043,13 @@ void brain::hear(const Json::Value& message)
 
         auto& plan  = message["plan"];
         auto  moves = direction{};
-        moves.id    = CP949(plan["id"].asString(), PLATFORM::WINDOWS);
+        moves.id    = plan["id"].asString();
         moves.map   = static_cast<uint16_t>(plan["map"].asUInt());
         moves.done  = plan["done"].asUInt();
         moves.made  = plan["made"].asUInt64();
         for (auto& member : plan["members"])
         {
-            moves.members.push_back(CP949(member.asString(), PLATFORM::WINDOWS));
+            moves.members.push_back(member.asString());
         }
         for (auto& step : plan["steps"])
         {
@@ -1068,7 +1068,7 @@ void brain::hear(const Json::Value& message)
         auto members = std::vector<seeker>{};
         for (auto& entry : message["members"])
         {
-            auto& member   = members.emplace_back(seeker{CP949(entry["name"].asString(), PLATFORM::WINDOWS),
+            auto& member   = members.emplace_back(seeker{entry["name"].asString(),
                                                        entry["class"].asString(),
                                                        static_cast<uint8_t>(entry["promotion"].asUInt()),
                                                        entry["level"].asUInt(),
@@ -1083,11 +1083,11 @@ void brain::hear(const Json::Value& message)
             member.x       = static_cast<uint16_t>(entry["x"].asUInt());
             member.y       = static_cast<uint16_t>(entry["y"].asUInt());
             member.armed   = entry["armed"].asBool();
-            member.weapon  = CP949(entry["weapon"].asString(), PLATFORM::WINDOWS);
+            member.weapon  = entry["weapon"].asString();
             for (auto& learned : entry["spells"])
-                member.spells.emplace_back(CP949(learned["name"].asString(), PLATFORM::WINDOWS), static_cast<uint8_t>(learned["slot"].asUInt()));
+                member.spells.emplace_back(learned["name"].asString(), static_cast<uint8_t>(learned["slot"].asUInt()));
             for (auto& buff : entry["buffs"])
-                member.buffs.push_back(CP949(buff.asString(), PLATFORM::WINDOWS));
+                member.buffs.push_back(buff.asString());
         }
         brain::seek(name, std::move(members), message["from"].asUInt());
     }

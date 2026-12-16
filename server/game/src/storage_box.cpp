@@ -164,12 +164,12 @@ void storage_box::add(const std::vector<entry>& entries)
 
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(this->_owner.id);
-        log_data["character_name"] = UTF8(this->_owner.name(), PLATFORM::WINDOWS);
+        log_data["character_name"] = this->_owner.name();
         log_data["entry_id"]       = static_cast<Json::Int64>(e.id);
         if (e.system_storage_box_id.has_value())
             log_data["system_storage_box_id"] = static_cast<Json::Int64>(e.system_storage_box_id.value());
 
-        log_data["title"]      = UTF8(e.title, PLATFORM::WINDOWS);
+        log_data["title"]      = e.title;
         auto attachments_array = Json::Value(Json::arrayValue);
         for (const auto& attachment : e.attachments)
         {
@@ -177,7 +177,7 @@ void storage_box::add(const std::vector<entry>& entries)
         }
 
         log_data["attachments"] = attachments_array;
-        log_data["expire_date"] = e.expire_date.has_value() ? Json::Value(UTF8(e.expire_date.value().to_string(), PLATFORM::WINDOWS)) : Json::Value::null;
+        log_data["expire_date"] = e.expire_date.has_value() ? Json::Value(e.expire_date.value().to_string()) : Json::Value::null;
         this->_owner.server.log.write("storage_box_entry_add", log_data);
 
         if (!e.title.empty())
@@ -259,9 +259,9 @@ async::task<storage_box::receive_result> storage_box::receive_reward(uint32_t en
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->_owner.id);
-    log_data["character_name"] = UTF8(this->_owner.name(), PLATFORM::WINDOWS);
+    log_data["character_name"] = this->_owner.name();
     log_data["entry_id"]       = static_cast<Json::Int64>(entry_id);
-    log_data["title"]          = UTF8(box.title, PLATFORM::WINDOWS);
+    log_data["title"]          = box.title;
     auto attachments_array     = Json::Value(Json::arrayValue);
     for (const auto& attachment : box.attachments)
     {

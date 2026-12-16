@@ -112,7 +112,7 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
 
         // Log game server entry event
         auto log_data              = Json::Value();
-        log_data["account_name"]   = UTF8(name, PLATFORM::WINDOWS);
+        log_data["account_name"]   = name;
         log_data["uid"]            = static_cast<Json::Int64>(uid);
         log_data["game_server_id"] = static_cast<Json::Int64>(table::map[map].host);
         log_data["map"]            = static_cast<Json::Int64>(map);

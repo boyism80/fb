@@ -264,9 +264,9 @@ async::task<void> clan::container::on_create(uint32_t clan_id, std::string name,
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(ch_id);
-    log_data["character_name"] = UTF8(master_name.value(), PLATFORM::WINDOWS);
+    log_data["character_name"] = master_name.value();
     log_data["clan_id"]        = static_cast<Json::Int64>(clan_id);
-    log_data["clan_name"]      = UTF8(clan_name, PLATFORM::WINDOWS);
+    log_data["clan_name"]      = clan_name;
     this->_server.log.write("clan_create", log_data);
 }
 
@@ -374,9 +374,9 @@ async::task<void> clan::container::on_set_title(uint32_t clan_id, std::optional<
 
     auto log_data         = Json::Value();
     log_data["clan_id"]   = static_cast<Json::Int64>(clan_id);
-    log_data["clan_name"] = UTF8(clan_name, PLATFORM::WINDOWS);
-    log_data["old_title"] = old_title.has_value() ? Json::Value(UTF8(old_title.value(), PLATFORM::WINDOWS)) : Json::Value::null;
-    log_data["new_title"] = new_title.has_value() ? Json::Value(UTF8(new_title.value(), PLATFORM::WINDOWS)) : Json::Value::null;
+    log_data["clan_name"] = clan_name;
+    log_data["old_title"] = old_title.has_value() ? Json::Value(old_title.value()) : Json::Value::null;
+    log_data["new_title"] = new_title.has_value() ? Json::Value(new_title.value()) : Json::Value::null;
     this->_server.log.write("clan_title_change", log_data);
 }
 
@@ -447,9 +447,9 @@ async::task<void> clan::container::on_join(uint32_t clan_id, std::optional<std::
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(ch_id);
-    log_data["character_name"] = UTF8(joined_member_name, PLATFORM::WINDOWS);
+    log_data["character_name"] = joined_member_name;
     log_data["clan_id"]        = static_cast<Json::Int64>(clan_id);
-    log_data["clan_name"]      = UTF8(clan_name, PLATFORM::WINDOWS);
+    log_data["clan_name"]      = clan_name;
     this->_server.log.write("clan_join", log_data);
 }
 
@@ -501,9 +501,9 @@ async::task<void> clan::container::on_leave(uint32_t clan_id, std::optional<std:
 
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(ch_id);
-        log_data["character_name"] = UTF8(deleted_member_name, PLATFORM::WINDOWS);
+        log_data["character_name"] = deleted_member_name;
         log_data["clan_id"]        = static_cast<Json::Int64>(clan_id);
-        log_data["clan_name"]      = UTF8(clan_name, PLATFORM::WINDOWS);
+        log_data["clan_name"]      = clan_name;
         this->_server.log.write("clan_leave", log_data);
     }
 
@@ -564,9 +564,9 @@ async::task<void> clan::container::on_kick(uint32_t clan_id, std::optional<std::
 
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(ch_id);
-        log_data["character_name"] = UTF8(deleted_member_name, PLATFORM::WINDOWS);
+        log_data["character_name"] = deleted_member_name;
         log_data["clan_id"]        = static_cast<Json::Int64>(clan_id);
-        log_data["clan_name"]      = UTF8(clan_name, PLATFORM::WINDOWS);
+        log_data["clan_name"]      = clan_name;
         this->_server.log.write("clan_kick", log_data);
     }
 

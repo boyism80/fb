@@ -127,7 +127,7 @@ async::task<bool> fb::game::server::on_disconnected(fb::socket<character>& socke
         // Log logout event
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(ch.id);
-        log_data["character_name"] = UTF8(ch.name(), PLATFORM::WINDOWS);
+        log_data["character_name"] = ch.name();
         log_data["level"]          = ch.level();
         auto map                   = ch.map();
         if (map != nullptr)

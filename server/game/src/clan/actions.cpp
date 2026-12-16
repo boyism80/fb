@@ -37,7 +37,7 @@ async::task<void> clan::container::create(character& me, std::string_view name)
         throw std::runtime_error(_TEXT(MESSAGE_ALREADY_JOINED_CLAN));
 
     auto name_str = std::string(name);
-    auto cp949    = fb::CP949(name_str);
+    auto cp949    = fb::cp949(name_str);
     auto valid    = cp949.length() >= CLAN_NAME_MIN && cp949.length() <= CLAN_NAME_MAX && fb::assert_korean(cp949) &&
                  fb::model::table::blocked_name->contains_substring(name_str) == false && fb::model::table::blocked_word->contains_substring(name_str) == false;
     if (valid == false)
@@ -245,7 +245,7 @@ async::task<void> clan::container::set_title(character& changer, std::string_vie
         if (current_title.has_value() && current_title.value() == title_str)
             throw std::runtime_error(_TEXT(MESSAGE_CLAN_TITLE_NOT_CHANGED));
 
-        auto title_utf8   = fb::UTF8(title_str, fb::PLATFORM::WINDOWS);
+        auto title_utf8   = title_str;
         auto title_length = std::ranges::count_if(title_utf8, [](char c) {
             return (static_cast<unsigned char>(c) & 0xC0) != 0x80;
         });
@@ -253,7 +253,7 @@ async::task<void> clan::container::set_title(character& changer, std::string_vie
         if (title_str.empty() == false && title_length < 2)
             throw std::runtime_error(_TEXT(MESSAGE_CLAN_TITLE_TOO_SHORT));
 
-        if (fb::CP949(title_str).length() > CLAN_TITLE_MAX || fb::model::table::blocked_word->contains_substring(title_str))
+        if (fb::cp949(title_str).length() > CLAN_TITLE_MAX || fb::model::table::blocked_word->contains_substring(title_str))
             throw std::runtime_error(_TEXT(MESSAGE_CLAN_TITLE_INVALID));
     }
 

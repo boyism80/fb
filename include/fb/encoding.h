@@ -11,17 +11,8 @@
 
 namespace fb {
 
-enum class PLATFORM
-{
-    WINDOWS,
-    LINUX,
-    BOTH
-};
-
 std::string  cp949(std::string_view utf8);
 std::string  utf8(std::string_view cp949);
-std::string  CP949(std::string_view utf8, PLATFORM p = PLATFORM::LINUX);
-std::string  UTF8(std::string_view cp949, PLATFORM p = PLATFORM::LINUX);
 std::wstring W(std::string_view m);
 std::string  M(const std::wstring& w);
 bool         assert_korean(std::string_view cp949, bool completed = true);

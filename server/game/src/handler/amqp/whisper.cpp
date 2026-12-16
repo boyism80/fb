@@ -26,10 +26,10 @@ async::task<void> whisper::handle(const internal_resp::Whisper& message)
         ch.message(std::format("{}\" {}", message.from, message.message), fb::game::MESSAGE_TYPE::NOTIFY);
 
         auto log_data             = Json::Value();
-        log_data["sender_name"]   = UTF8(message.from, PLATFORM::WINDOWS);
+        log_data["sender_name"]   = message.from;
         log_data["receiver_id"]   = static_cast<Json::Int64>(ch.id);
-        log_data["receiver_name"] = UTF8(message.to, PLATFORM::WINDOWS);
-        log_data["message"]       = UTF8(message.message, PLATFORM::WINDOWS);
+        log_data["receiver_name"] = message.to;
+        log_data["message"]       = message.message;
         this->server.log.write("whisper", log_data);
     });
 }

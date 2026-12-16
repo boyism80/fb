@@ -101,7 +101,7 @@ async::task<bool> create_account<V>::handle(fb::socket<fb::login::session>& sess
 
         // Log account creation event
         auto log_data            = Json::Value();
-        log_data["account_name"] = UTF8(name, PLATFORM::WINDOWS);
+        log_data["account_name"] = name;
         log_data["uid"]          = static_cast<Json::Int64>(uid);
         this->server.log.write("account_create", log_data);
 

@@ -40,7 +40,7 @@ namespace internal_resp = fb::protocol::internal::response;
 class server : public fb::acceptor<fb::login::session>
 {
 private:
-    fb::protocol::login::response::terms_agreement _agreement{CP949(fb::config<std::string_view>("agreement"), PLATFORM::BOTH)};
+    fb::protocol::login::response::terms_agreement _agreement{fb::cp949(fb::config<std::string_view>("agreement"))};
     std::vector<boost::asio::deadline_timer>       _timers;
 
 public:

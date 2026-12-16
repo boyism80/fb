@@ -121,7 +121,7 @@ async::task<void> group::container::on_create(std::string target, uint64_t group
 
                 auto log_data              = Json::Value();
                 log_data["character_id"]   = static_cast<Json::Int64>(master_uid);
-                log_data["character_name"] = UTF8(master, PLATFORM::WINDOWS);
+                log_data["character_name"] = master;
                 log_data["group_id"]       = static_cast<Json::Int64>(group_id);
                 this->_server.log.write("group_create", log_data);
             }
@@ -209,7 +209,7 @@ async::task<void> group::container::on_enter(std::string target, uint64_t group_
 
         auto log_data              = Json::Value();
         log_data["character_id"]   = static_cast<Json::Int64>(ch_id);
-        log_data["character_name"] = UTF8(name, PLATFORM::WINDOWS);
+        log_data["character_name"] = name;
         log_data["group_id"]       = static_cast<Json::Int64>(group_id);
         this->_server.log.write("group_enter", log_data);
 
@@ -297,7 +297,7 @@ async::task<void> group::container::remove_member(uint64_t group_id, std::string
         {
             auto log_data              = Json::Value();
             log_data["character_id"]   = static_cast<Json::Int64>(ch_id);
-            log_data["character_name"] = UTF8(name, PLATFORM::WINDOWS);
+            log_data["character_name"] = name;
             log_data["group_id"]       = static_cast<Json::Int64>(group_id);
             this->_server.log.write(log_name, log_data);
         }
