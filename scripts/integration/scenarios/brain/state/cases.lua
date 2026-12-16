@@ -374,10 +374,16 @@ local function idler()
     local kept = {}
     return function(key, bot, mind, seen, now)
         local here = bot:position()
-        local sign = string.format("%s:%d:%d:%.0f:%.0f:%.0f:%.0f:%.0f", tostring(bot:map()), here[1], here[2], seen.hp or 0, seen.mp or 0, seen.money or 0, seen.exp or 0,
-            seen.level or 0)
+        local sign = string.format("%s:%d:%d:%.0f:%.0f:%.0f", tostring(bot:map()), here[1], here[2], seen.money or 0, seen.exp or 0, seen.level or 0)
         local held = kept[key]
-        if held ~= nil and held.sign == sign then
+        local cast = held ~= nil and (seen.mp or 0) < held.mp
+        for _, activity in ipairs(mind:activities(bot) or {}) do
+            cast = cast or activity == "attack" or activity == "swing" or activity == "cast"
+        end
+        if held ~= nil then
+            held.mp = seen.mp or 0
+        end
+        if held ~= nil and held.sign == sign and cast == false then
             if held.told == false and now - held.since >= IDLE then
                 held.told       = true
                 local ok, state = pcall(function()
@@ -393,7 +399,7 @@ local function idler()
         if held ~= nil and held.told == true then
             log("debug", string.format("[crew:idle] bot=%s ended=%.0fs state=%s", bot:name(), (now - held.since) / 1000, held.reason))
         end
-        kept[key] = { sign = sign, since = now, told = false }
+        kept[key] = { sign = sign, since = now, told = false, mp = seen.mp or 0 }
     end
 end
 
@@ -518,7 +524,7 @@ function M.roaming(ctx, names, watch, solo, grown, ground)
                 mates[#mates + 1] = mate
             end
             table.sort(mates)
-            local plan   = minds[index]:recall(bot, "course")
+            local plan   = require("crew.online").plans[bot:name()] or minds[index]:recall(bot, "course")
             local acting = false
             for _, activity in ipairs(minds[index]:activities(bot) or {}) do
                 acting = acting or activity == "attack" or activity == "swing" or activity == "cast"

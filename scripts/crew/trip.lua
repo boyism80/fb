@@ -398,20 +398,27 @@ local function salve(brain, bot)
     return found, found ~= nil and brain:observe(bot).max_hp - found.hp or 0
 end
 
-function M.go(brain, bot, destination, danger, short)
+function M.go(brain, bot, destination, danger, short, fleeing)
     local detour     = M.detour(danger)
     local since      = brain:observe(bot).now
+    local came, at   = nil, bot:map()
+    local felt       = brain:observe(bot).hp or 0
     destination.pace = M.pace
     while brain:active(bot) do
         if short ~= nil and short[bot:map()] == true then
             return true, { type = "ARRIVED" }
+        end
+        if bot:map() ~= at then
+            came, at = at, bot:map()
         end
         M.vacate(detour, brain:mobs(bot))
         leap(brain, bot, destination, detour)
         local cure
         cure, detour.wound = salve(brain, bot)
         local event        = brain:walk(bot, destination, detour)
-        if event.type == "HURT" and cure ~= nil then
+        local hp           = brain:observe(bot).hp or 0
+        local struck       = hp < felt
+        if cure ~= nil and (event.type == "HURT" or (detour.wound > 0 and (brain:observe(bot).hp or 0) <= detour.wound)) then
             log("debug",
                 string.format("[crew:trip] bot=%s hurt hp=%.0f at map=%.0f %.0f,%.0f mends by %s", bot:name(), brain:observe(bot).hp or 0, event.map, event.x, event.y,
                     cure.spell or cure.item))
@@ -426,6 +433,7 @@ function M.go(brain, bot, destination, danger, short)
             log("debug", string.format("[crew:trip] bot=%s jumped by %s to map=%.0f %.0f,%.0f", bot:name(), tostring(event.detail), event.map, event.x, event.y))
         end
         local verdict = nil
+        felt          = brain:observe(bot).hp or 0
         local met     = event.type == "OCCUPIED" and M.blocked(brain, bot, destination, detour, event, since)
         if met == "planned" then
             return false, { type = "UNTANGLED", map = event.map, x = event.x, y = event.y }
@@ -435,6 +443,11 @@ function M.go(brain, bot, destination, danger, short)
             verdict = "on"
         else
             verdict = M.react(detour, event, destination.x == event.x and destination.y == event.y)
+        end
+        if fleeing == nil and struck and came ~= nil and event.type == "OCCUPIED" and event.detail == "MOB" and (verdict == "wait" or verdict == "stop") then
+            log("debug", string.format("[crew:trip] bot=%s flees blocked map=%.0f %.0f,%.0f hp=%.0f to map=%.0f", bot:name(), event.map, event.x, event.y, hp, came))
+            M.go(brain, bot, { maps = { came } }, danger, nil, true)
+            return false, { type = "FLED", map = event.map, x = event.x, y = event.y }
         end
         if verdict == "arrived" then
             return true, event

@@ -116,6 +116,11 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
         return result;
     };
 
+    auto wooed = [&bot]() {
+        auto pact = brain::bound(bot->name());
+        return brain::courted(bot->name()).has_value() || (pact.has_value() && pact->state == PACT::AGREED);
+    };
+
     while (true)
     {
         auto map  = bot->map();
@@ -123,11 +128,10 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
         if (this->active(bot->id) == false)
             co_return event{"INTERRUPTED", map, here};
 
-        if (detour.wound > 0 && bot->hp() <= detour.wound)
+        if (detour.wound > 0 && walked > 0 && bot->hp() <= detour.wound)
             co_return event{"HURT", map, here};
 
-        auto pact = brain::bound(bot->name());
-        if (brain::courted(bot->name()).has_value() || (pact.has_value() && pact->state == PACT::AGREED))
+        if (wooed())
             co_return event{"COURTED", map, here};
 
         auto level = bot->level();
@@ -300,8 +304,11 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             if (this->active(bot->id) == false)
                 co_return event{"INTERRUPTED", map, bot->position()};
 
-            if (detour.wound > 0 && bot->hp() <= detour.wound)
+            if (detour.wound > 0 && walked > 0 && bot->hp() <= detour.wound)
                 co_return event{"HURT", map, bot->position()};
+
+            if (wooed())
+                co_return event{"COURTED", map, bot->position()};
 
             auto from  = bot->position();
             auto next  = route[index];
