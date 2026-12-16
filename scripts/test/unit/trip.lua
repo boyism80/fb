@@ -13,6 +13,7 @@ trip.click = function(oid)
 end
 
 local function town(walks)
+    trip.traded = {}
     local sent  = { said = {}, walked = {}, slept = 0 }
     local bag   = {}
     local at    = { map = 1, x = 5, y = 5 }
@@ -20,8 +21,11 @@ local function town(walks)
     function brain:active()
         return true
     end
+    function brain:sync()
+        return true
+    end
     function brain:observe()
-        return { spells = {}, max_mp = 1000, money = 500, now = 0, ghost = sent.ghost }
+        return { spells = {}, max_mp = 1000, money = 500, now = 0, ghost = sent.ghost, beast = 0, hp = sent.hp }
     end
     function brain:npc(_, name)
         return { oid = 77, name = name }
@@ -127,8 +131,11 @@ local function town(walks)
     end
     function bot:chat(text)
         sent.said[#sent.said + 1] = text
-        local name, count         = text:match("^(%S+) (%d+)개 줘$")
-        local sold                = text:match("^(%S+) 다 판다$")
+        if text == "감사합니다" and sent.thankless ~= true then
+            sent.hp = 1000
+        end
+        local name, count = text:match("^(%S+) (%d+)개 줘$")
+        local sold        = text:match("^(%S+) 다 판다$")
         if sold ~= nil and sent.refuse ~= true then
             bag[sold] = 0
         elseif name ~= nil and sent.refuse ~= true then
@@ -142,6 +149,29 @@ local function town(walks)
 end
 
 return {
+    { "the bank's own answer is what was left there, and an answer with no amount is nothing left", function()
+        bench.equal(trip.balance({ "누구: 안녕 100전", "연실네: 금전 1500전을 맡아두고 있습니다." }), 1500, "the amount among other talk")
+        bench.equal(trip.balance({ "연실네: 맡긴 돈이 없습니다." }), 0, "nothing")
+        bench.equal(trip.balance({ "누구: 안녕" }), nil, "no answer")
+    end },
+    { "a walker hurt on the road mends with its largest heal it can pay for, a spell before anything it would eat, and a ghost does not", function()
+        local none = function()
+            return 0
+        end
+        local some = function(name)
+            return name == "고기" and 3 or 0
+        end
+        local seen = { max_hp = 600, hp = 300, mp = 100, spells = { { name = "누리의기원", slot = 4 } } }
+        local cure = trip.salve(seen, some)
+        bench.equal(cure ~= nil and cure.spell, "누리의기원", "the spell")
+        bench.equal(cure.slot, 4, "its slot")
+        seen.mp = 0
+        cure    = trip.salve(seen, some)
+        bench.equal(cure ~= nil and cure.item, "고기", "no mana, so it eats")
+        bench.equal(trip.salve(seen, none), nil, "nothing to mend with")
+        seen.mp, seen.ghost = 100, true
+        bench.equal(trip.salve(seen, some), nil, "a ghost")
+    end },
     { "arrival ends a walk and a hop goes on", function()
         local detour = trip.detour()
         bench.equal(trip.react(detour, { type = "ARRIVED" }, true), "arrived", "arrived")
@@ -402,7 +432,7 @@ return {
         bench.equal(done, false, "done")
         bench.equal(why, "NO_ROUTE", "why")
         bench.equal(trip.due(brain, bot), false, "due")
-        trip.given.buyer = nil
+        trip.given.buyer, trip.traded.buyer = nil, nil
         bench.equal(trip.due(brain, bot), true, "due in another servicing")
     end },
     { "a purchase that changes nothing is given up for this servicing", function()
@@ -422,6 +452,17 @@ return {
         bench.equal(sent.said[1], "호박 다 판다", "said first")
         bench.equal(bag["호박"], 0, "sold")
         bench.equal(bag["노란비서"], 200, "scrolls")
+    end },
+    { "a servicing taken up again buys nothing it already bought, wherever another shop stands", function()
+        local brain, bot, sent, bag = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        local done = trip.run(brain, bot)
+        bench.equal(done, true, "done")
+        local asked = #sent.said
+        bag["노란비서"] = bag["노란비서"] - 50
+        bench.equal(trip.due(brain, bot), false, "nothing left for this servicing")
+        trip.traded.buyer = nil
+        bench.equal(trip.due(brain, bot), true, "bought again in the next servicing")
+        bench.equal(#sent.said, asked, "nothing asked meanwhile")
     end },
     { "a buyer beyond a hunting field is left alone and the orders are still bought", function()
         local brain, bot, sent, bag = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
@@ -445,7 +486,8 @@ return {
         bench.equal(done, false, "done")
         bench.equal(why, "UNCHANGED", "why")
         bench.equal(sent.said[1], "호박 다 판다", "said first")
-        bench.equal(#sent.said, 3, "the orders are still asked for")
+        bench.equal(sent.said[2], "노란비서 200개 줘", "the scrolls are still asked for")
+        bench.equal(sent.said[#sent.said], "동동주 1개 줘", "a drink the purse pays without the sale is asked for at last")
         bench.equal(trip.due(brain, bot), false, "given up for this servicing")
         trip.given.buyer = nil
     end },
@@ -516,12 +558,26 @@ return {
         bench.equal(done, false, "stopped")
         bench.equal(why, "INTERRUPTED", "why")
         trip.issue(brain, bot, { issue = "revive" })
-        bench.equal(#require("crew.orders").view(trip.queues.buyer), 2, "not issued twice")
+        bench.equal(#require("crew.orders").view(trip.queues.buyer), 3, "not issued twice")
         bench.equal(trip.issue(brain, bot, { task = "REVIVE" }), false, "another way up was chosen")
         bench.equal(require("crew.orders").idle(trip.queues.buyer), true, "dropped")
         trip.issue(brain, bot, { issue = "revive" })
         bench.equal(trip.run(brain, bot), true, "risen")
         bench.equal(sent.ghost, false, "ghost")
+    end },
+    { "one risen at the shrine thanks it for its hp, and fails when that changes nothing", function()
+        local brain, bot, sent = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        sent.ghost, sent.hp    = true, 50
+        trip.issue(brain, bot, { issue = "revive" })
+        bench.equal(trip.run(brain, bot), true, "done")
+        bench.equal(sent.said[#sent.said], "감사합니다", "thanked")
+        bench.equal(sent.hp, 1000, "filled")
+        brain, bot, sent                    = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
+        sent.ghost, sent.hp, sent.thankless = true, 50, true
+        trip.issue(brain, bot, { issue = "revive" })
+        local done, why = trip.run(brain, bot)
+        bench.equal(done, false, "not done")
+        bench.equal(why, "UNCHANGED", "why")
     end },
     { "an oath that changes nothing fails", function()
         local brain, bot, sent = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
@@ -634,5 +690,50 @@ return {
         bench.equal(trip.musters("hunt/ready/muster", "DEFEND", 1, nil, nil), nil, "defend")
         bench.equal(trip.musters("hunt/ready/muster", "BUFF", 1, nil, 1), nil, "balked")
         bench.equal(trip.musters("hunt/ready/muster", "BUFF", 3, nil, 1), "walk", "another map")
+    end },
+    { "the food of a servicing is chosen once and kept while the purse changes", function()
+        local brain, bot = town({})
+        local servicing  = { at = 7 }
+        local money      = 5000
+        function brain:recall(_, key)
+            return key == "servicing" and servicing or nil
+        end
+        function brain:observe()
+            return { spells = {}, max_hp = 300, max_mp = 0, money = money, now = 0, beast = 0, class = "WARRIOR", level = 5 }
+        end
+        function brain:route()
+            return {}
+        end
+        trip.kept(brain, bot, brain:observe())
+        local first = servicing.fare
+        bench.equal(first ~= nil and first.name ~= nil, true, "a food is chosen")
+        money = 1
+        trip.kept(brain, bot, brain:observe())
+        bench.equal(servicing.fare, first, "kept with an empty purse")
+    end },
+    { "no food is planned by one that can pay now for a lesson that heals", function()
+        local brain, bot = town({})
+        local servicing  = { at = 7 }
+        local grows      = false
+        function brain:recall(_, key)
+            if key == "grows" then
+                return grows
+            end
+            return key == "servicing" and servicing or nil
+        end
+        function brain:observe()
+            return { spells = {}, max_hp = 300, max_mp = 0, money = 5000, now = 0, beast = 0, class = "WARRIOR", level = 10 }
+        end
+        function brain:route()
+            return {}
+        end
+        function bot:item_count(name)
+            return name == "도토리" and 70 or 0
+        end
+        trip.kept(brain, bot, brain:observe())
+        bench.equal(servicing.fare ~= nil and servicing.fare.name ~= nil, true, "one that does not learn buys food")
+        servicing, grows = { at = 8 }, true
+        trip.kept(brain, bot, brain:observe())
+        bench.equal(servicing.fare, nil, "the lesson heals, so no food is chosen")
     end },
 }

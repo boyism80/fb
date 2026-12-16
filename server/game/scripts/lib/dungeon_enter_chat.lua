@@ -28,7 +28,7 @@ function M.on_enter(me)
         return
     end
 
-    local name = map:name()
+    local name = map:model():name()
     local n = tonumber(name:match('(%d+)$'))
     if n == nil then
         return

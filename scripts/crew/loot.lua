@@ -1,4 +1,5 @@
 local buyers  = require("crew.data.buyers")
+local cash    = require("crew.data.cash")
 local combat  = require("crew.data.combat")
 local hunting = require("crew.data.hunting")
 local items   = require("crew.data.items")
@@ -32,13 +33,65 @@ function M.room(bag, used, capacity, name)
     return stack or math.max(0, capacity - used) * most
 end
 
+function M.fresh(bag, name)
+    local most = M.capacity(name)
+    for _, item in ipairs(bag) do
+        if item.name == name and most > 1 and item.count < most then
+            return false
+        end
+    end
+    return true
+end
+
+local slots = setmetatable({}, { __mode = "k" })
+
+function M.slot(bundle, free)
+    local found = bundle ~= nil and slots[bundle] or nil
+    if bundle ~= nil and found == nil then
+        local kinds = {}
+        for _, floor in ipairs(bundle.floors) do
+            for _, entry in ipairs(floor.mobs) do
+                local mob = hunting.mobs[entry.id]
+                for _, drop in ipairs(mob ~= nil and mob.drops or {}) do
+                    local price = M.price({ drop.name })
+                    if cash[drop.name] == nil and price > 0 then
+                        local kind       = kinds[drop.name] or { price = price, most = math.max(1, drop.capacity or 1), count = 0 }
+                        kind.count       = kind.count + entry.count * drop.chance * drop.count
+                        kinds[drop.name] = kind
+                    end
+                end
+            end
+        end
+        found = { stacks = {}, heads = {} }
+        for name, kind in pairs(kinds) do
+            local left        = kind.count
+            found.heads[name] = math.min(left, kind.most) * kind.price
+            while left > 0 do
+                found.stacks[#found.stacks + 1] = math.min(left, kind.most) * kind.price
+                left                            = left - kind.most
+            end
+        end
+        table.sort(found.stacks, function(a, b)
+            return a > b
+        end)
+        slots[bundle] = found
+    end
+    local price = found ~= nil and free >= 1 and #found.stacks > free and found.stacks[free] or 0
+    return function(name)
+        if price <= 0 or found.heads[name] ~= nil and found.heads[name] >= price then
+            return 0
+        end
+        return price
+    end
+end
+
 function M.worth(names, keep, room)
     local found = false
     for _, name in ipairs(names) do
-        if room(name) <= 0 then
+        if cash[name] == nil and room(name) <= 0 then
             return false
         end
-        found = found or buyers[name] ~= nil or items[name] ~= nil or keep[name] ~= nil
+        found = found or cash[name] ~= nil or buyers[name] ~= nil or items[name] ~= nil or keep[name] ~= nil
     end
     return found
 end
@@ -46,12 +99,30 @@ end
 function M.price(names)
     local total = 0
     for _, name in ipairs(names) do
-        total = total + (buyers[name] ~= nil and buyers[name].price or shops[name] ~= nil and shops[name].price or 0)
+        total = total + (cash[name] or buyers[name] ~= nil and buyers[name].price or shops[name] ~= nil and shops[name].price or 0)
     end
     return total
 end
 
-function M.piles(seen, keep, room, barred, fallen)
+function M.stuffed(seen, keep, room, owned, hauled, spared)
+    for _, item in ipairs(seen) do
+        for _, name in ipairs(item.names) do
+            local held = owned(name)
+            if hauled[name] ~= nil and held < hauled[name] then
+                hauled[name] = nil
+            end
+            if buyers[name] ~= nil and room(name) <= 0 and held > (keep[name] or 0) and hauled[name] == nil then
+                if held > spared(name) then
+                    return name, held
+                end
+                hauled[name] = held
+            end
+        end
+    end
+    return nil
+end
+
+function M.piles(seen, keep, room, barred, fallen, slot, fresh)
     local found, tiles = {}, {}
     for _, item in ipairs(seen) do
         local own = fallen ~= nil and item.x == fallen.x and item.y == fallen.y
@@ -59,13 +130,19 @@ function M.piles(seen, keep, room, barred, fallen)
             local key  = item.x .. ":" .. item.y
             local pile = tiles[key]
             if pile == nil then
-                pile              = { oid = item.oid, x = item.x, y = item.y, oids = {}, price = 0, own = own }
+                pile              = { oid = item.oid, x = item.x, y = item.y, oids = {}, price = 0, worth = 0, own = own }
                 tiles[key]        = pile
                 found[#found + 1] = pile
             end
             pile.oid                  = math.min(pile.oid, item.oid)
             pile.oids[#pile.oids + 1] = item.oid
             pile.price                = pile.price + M.price(item.names)
+            pile.worth                = pile.worth + M.price(item.names)
+            for _, name in ipairs(item.names) do
+                if slot ~= nil and cash[name] == nil and keep[name] == nil and fresh(name) then
+                    pile.price = pile.price - slot(name)
+                end
+            end
         end
     end
     return found

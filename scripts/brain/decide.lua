@@ -14,6 +14,10 @@ local share    = require("crew.share")
 local split    = require("crew.split")
 local combat   = require("crew.data.combat")
 local hunting  = require("crew.data.hunting")
+local lesson   = require("crew.lesson")
+local growth   = require("crew.data.growth")
+local tutorial = require("crew.data.tutorial")
+local loot     = require("crew.loot")
 
 local M = {}
 
@@ -22,6 +26,7 @@ local reaches    = {}
 local shunned    = {}
 local sought     = {}
 local advertised = {}
+local gleaned    = {}
 
 local function weapon(brain, gear)
     for _, slot in ipairs(gear or {}) do
@@ -63,6 +68,9 @@ end
 
 local function pick(brain, bot, team, pinned)
     local crew = chooser.crew(bodies(brain, team))
+    for _, member in ipairs(team) do
+        yield.teams[member.self.name] = crew
+    end
     if pinned ~= nil then
         local found = bundle(pinned)
         local depth = found ~= nil and chooser.depth(found, crew) or 0
@@ -89,7 +97,7 @@ local function pick(brain, bot, team, pinned)
             taken[map] = rate
         end
     end
-    return chooser.choose(crew, reached, taken)
+    return chooser.choose(crew, reached, taken, nil, trip.commute(brain, bot, crew))
 end
 
 local function course(brain, found, team)
@@ -97,7 +105,7 @@ local function course(brain, found, team)
     for index = 1, found.depth do
         ordered[index] = found.bundle.floors[index].map
     end
-    return { name = found.name, floors = online.through(brain, ordered), team = team }
+    return { name = found.name, floors = online.through(brain, ordered), team = team, toll = found.toll }
 end
 
 local function crewmates(brain, bot, listed, owner)
@@ -161,6 +169,32 @@ trip.dangers = function(brain, bot)
     return { threats = peril.threats(beside, brain:mobs(bot) or {}, step), perilous = wary[owner].perilous, shunned = {} }
 end
 
+local function glean(brain, bot, seen, spot, keep)
+    local owner = bot:name()
+    local tried = gleaned[owner]
+    if tried == nil or tried.map ~= bot:map() then
+        tried          = { map = bot:map(), oids = {} }
+        gleaned[owner] = tried
+    end
+    local bag, here  = brain:inventory(bot), bot:position()
+    local best, near = nil, nil
+    for _, item in ipairs(brain:items(bot)) do
+        local inside = math.max(math.abs(item.x - spot.x), math.abs(item.y - spot.y)) <= spot.range
+        if tried.oids[item.oid] == nil and inside and loot.worth(item.names, keep, function(name)
+                return loot.room(bag, seen.bag or 0, seen.capacity or 0, name)
+            end) then
+            local gap = math.abs(item.x - here[1]) + math.abs(item.y - here[2])
+            if best == nil or gap < near then
+                best, near = item, gap
+            end
+        end
+    end
+    if best ~= nil then
+        tried.oids[best.oid] = true
+    end
+    return best
+end
+
 local function task(state, reason)
     return { state = state, task = "TRIP", step = 1, reason = reason, kind = ACTION.TASK, revisit = 0 }
 end
@@ -193,9 +227,12 @@ local function gained(brain, bot, mine, mates, theirs)
     return gain
 end
 
-local function seeking(brain, bot, seen, mine, mates, listed)
+local function seeking(brain, bot, seen, mine, mates, listed, mode)
     local owner = bot:name()
     if seen.class == "NONE" or seen.grouping ~= true or seen.ghost == true or #listed >= combat.party.size then
+        if mode == "early" then
+            brain:forsake(bot)
+        end
         return nil
     end
     local members = seek.advert(mine, mates)
@@ -209,6 +246,8 @@ local function seeking(brain, bot, seen, mine, mates, listed)
         end
         if joined then
             brain:settle(bot)
+        elseif mode == "afoot" then
+            return nil
         elseif pact.invites and trip.failed(owner, "crew") then
             brain:forsake(bot)
         elseif trip.issue(brain, bot, { issue = pact.invites and "crew" or "join", name = pact.name }) then
@@ -217,7 +256,7 @@ local function seeking(brain, bot, seen, mine, mates, listed)
             return nil
         end
     elseif pact ~= nil and pact.age <= trip.reply then
-        return hold("court", online.wait)
+        return mode ~= "afoot" and hold("court", online.wait) or nil
     elseif pact ~= nil then
         brain:forsake(bot)
     end
@@ -241,7 +280,10 @@ local function seeking(brain, bot, seen, mine, mates, listed)
         end
         local agreed = theirs ~= nil and shut(theirs) ~= true and seek.fits(members, theirs.members) and gained(brain, bot, mine, mates, theirs) > 0
         brain:answer(bot, suitor.name, agreed, #members)
-        return hold("court", online.wait)
+        return mode ~= "afoot" and hold("court", online.wait) or nil
+    end
+    if mode == "early" then
+        return nil
     end
     shunned[owner] = shunned[owner] or {}
     local rebuff   = brain:rebuff(bot)
@@ -277,7 +319,62 @@ local function seeking(brain, bot, seen, mine, mates, listed)
     end
     log("debug", string.format("[brain:court] bot=%s to=%s of=%d", owner, kept.name, #found))
     brain:court(bot, kept.name, #members)
-    return hold("court", online.wait)
+    return mode ~= "afoot" and hold("court", online.wait) or nil
+end
+
+local function answered(brain, bot)
+    local owner  = bot:name()
+    local seen   = brain:observe(bot)
+    local mine   = post.posted[owner]
+    local pact   = brain:pact(bot)
+    local listed = online.names(seen.group)
+    if mine == nil or (#listed > 1 and brain:suitor(bot) == nil and (pact == nil or pact.agreed ~= true)) then
+        return nil
+    end
+    return seeking(brain, bot, seen, mine, crewmates(brain, bot, listed, owner), listed, "early")
+end
+
+local function reckon(brain, bot, mine, mates, listed)
+    if brain:recall(bot, "ground") ~= nil then
+        return nil
+    end
+    local function better(a, b)
+        if b == nil then
+            return a ~= nil
+        end
+        return a ~= nil and (a.farm > b.farm or (a.farm == b.farm and a.rate > b.rate))
+    end
+    local team = { mine }
+    for _, member in ipairs(seek.advert(mine, mates)) do
+        if member.name ~= mine.self.name then
+            team[#team + 1] = seek.profile(member)
+        end
+    end
+    local stay  = pick(brain, bot, team)
+    local alone = pick(brain, bot, { mine })
+    local best  = better(alone, stay) and { name = "-", found = alone } or nil
+    local ours  = {}
+    for _, name in ipairs(listed) do
+        ours[name] = true
+    end
+    local own = seek.advert(mine, {})
+    for _, entry in ipairs(brain:seekers(bot)) do
+        if ours[entry.name] ~= true and seek.fits(own, entry.members) then
+            local other = { mine }
+            for _, member in ipairs(entry.members) do
+                other[#other + 1] = seek.profile(member)
+            end
+            local found = pick(brain, bot, other)
+            if better(found, stay) and better(found, best ~= nil and best.found or nil) then
+                best = { name = entry.name, found = found }
+            end
+        end
+    end
+    log("debug", string.format("[crew:reckon] bot=%s stay=%s rate=%.0f farm=%.6f best=%s ground=%s rate=%.0f farm=%.6f", mine.self.name, tostring(stay ~= nil and stay.name),
+        stay ~= nil and stay.rate or 0, stay ~= nil and stay.farm or 0, tostring(best ~= nil and best.name), tostring(best ~= nil and best.found.name),
+        best ~= nil and best.found.rate or 0,
+        best ~= nil and best.found.farm or 0))
+    return best, stay
 end
 
 local function trek(brain, bot, seen, from, to)
@@ -393,7 +490,7 @@ local function apportion(brain, bot, seen, mine, mates, others, lead, here)
             local place         = member.world
             posted              = posted and type(member.split) == "table" and member.split.closed == true and place.map == meet.map and
                 math.abs(place.x - meet.x) + math.abs(place.y - meet.y) <= meet.range
-            shares[#shares + 1] = { name = member.self.name, spoils = member.spoils, cash = member.cash }
+            shares[#shares + 1] = { name = member.self.name, spoils = member.spoils, cash = member.cash, wants = member.self.wants }
         end
         if lead == owner and posted then
             local worth = nil
@@ -443,8 +540,144 @@ local function apportion(brain, bot, seen, mine, mates, others, lead, here)
     return hold("split", online.wait)
 end
 
+local worths  = {}
+local skilled = {}
+
+local function grown(mine, level, lessons, spell)
+    local self = {}
+    for field, value in pairs(mine.self) do
+        self[field] = value
+    end
+    self.class  = lesson.school(self.class, self.name)
+    local stats = (growth[self.class] or {})[level]
+    if stats ~= nil and (level ~= mine.self.level or self.class ~= mine.self.class) then
+        self.level, self.max_hp, self.max_mp = level, stats.hp, stats.mp
+        self.str, self.int, self.dex         = stats.str, stats.int, stats.dex
+    end
+    local spells, held = {}, {}
+    for _, learned in ipairs(mine.spells or {}) do
+        spells[#spells + 1] = learned
+        held[learned.name]  = true
+    end
+    for _, name in ipairs(lessons) do
+        if held[name] == nil then
+            spells[#spells + 1] = { name = name, slot = 0 }
+            held[name]          = true
+        end
+    end
+    if spell ~= nil and held[spell] == nil then
+        spells[#spells + 1] = { name = spell, slot = 0 }
+    end
+    return { self = self, spells = spells, gear = mine.gear, world = mine.world }
+end
+
+local function rated(brain, bot, spell, purse, level, lessons)
+    local mine = post.posted[bot:name()]
+    if mine == nil or mine.world == nil then
+        return nil
+    end
+    local seen  = brain:observe(bot)
+    local body  = grown(mine, level or mine.self.level, lessons or {}, spell)
+    local sip   = errand.sip(body.self.max_mp or 0, purse, function(name)
+        return bot:item_count(name) or 0
+    end, seen.capacity or 0)
+    local key   = string.format("%s:%s:%s:%d:%d:%d", bot:name(), body.self.class, spell or "-", body.self.level or 0, #body.spells, sip)
+    local found = worths[key]
+    if found == nil then
+        local with  = bodies(brain, { body })[1]
+        with.sip    = sip
+        local best  = chooser.choose(chooser.crew({ with }), reach(brain, bot, body), {})
+        found       = { rate = best ~= nil and best.rate or 0, money = best ~= nil and best.money or 0, lap = best ~= nil and best.lap or 0, name = best ~= nil and best.name or "-" }
+        worths[key] = found
+        log("debug",
+            string.format("[crew:lesson] bot=%s class=%s spell=%s level=%d sip=%.0f ground=%s rate=%.2f money=%.2f", bot:name(), body.self.class, spell or "-", body.self.level or 0,
+                sip, found.name, found.rate, found.money))
+    end
+    return found
+end
+
+local function spared(brain, bot, spell, cost, purse)
+    local seen = brain:observe(bot)
+    return lesson.spared(lesson.school(seen.class, bot:name()), seen.beast, seen.level or 0, purse, spell, cost, function(with, level, known, money)
+        return rated(brain, bot, with, money, level, known)
+    end)
+end
+
+local function errands(brain, bot, art)
+    local seen = brain:observe(bot)
+    local mine = post.posted[bot:name()]
+    if mine == nil or mine.world == nil then
+        return nil
+    end
+    local from = { map = mine.world.map, x = mine.world.x, y = mine.world.y, level = seen.level, mp = seen.mp, max_mp = seen.max_mp, spells = mine.spells }
+    local home = from
+    local sum  = 0
+    for _, names in ipairs({ art.start.npcs, art.seller, art.trial.npcs, false }) do
+        local best, at = nil, nil
+        for _, spot in ipairs(names and brain:npcs(bot, names) or { home }) do
+            local steps = trek(brain, bot, seen, from, spot)
+            if steps ~= nil and (best == nil or steps < best) then
+                best, at = steps, spot
+            end
+        end
+        if best == nil then
+            return nil
+        end
+        sum  = sum + best
+        from = { map = at.map, x = at.x, y = at.y, level = seen.level, mp = seen.mp, max_mp = seen.max_mp, spells = mine.spells }
+    end
+    return sum * trip.pace / 1000
+end
+
+function lesson.gains(brain, bot, spell, cost)
+    local data = require("crew.data.spells").spells[spell]
+    if data == nil or data.damage == nil or (data.role ~= "STRIKE" and data.role ~= "ATTACK" and data.role ~= "AREA") then
+        return true
+    end
+    local seen = brain:observe(bot)
+    local art  = nil
+    for _, entry in ipairs(tutorial.arts) do
+        art = art or (entry.spell == spell and entry or nil)
+    end
+    local saved = spared(brain, bot, spell, cost, seen.money or 0)
+    local spent = art ~= nil and errands(brain, bot, art) or 0
+    log("debug",
+        string.format("[crew:lesson] bot=%s class=%s spell=%s level=%d saved=%.0fs trip=%.0fs", bot:name(), lesson.school(seen.class, bot:name()), spell, seen.level or 0,
+            saved or -1, spent or -1))
+    if saved == nil or spent == nil then
+        return nil
+    end
+    return saved > spent
+end
+
+function lesson.spares(brain, bot, cost)
+    local money = brain:observe(bot).money or 0
+    local whole = rated(brain, bot, nil, money)
+    local saved = rated(brain, bot, nil, money - cost)
+    return whole ~= nil and saved ~= nil and saved.rate >= whole.rate
+end
+
 local function decided(brain, bot)
-    local owner       = bot:name()
+    local owner   = bot:name()
+    local courted = answered(brain, bot)
+    if courted ~= nil then
+        return courted
+    end
+    local looked = brain:observe(bot)
+    if looked.class ~= "NONE" and looked.grouping ~= true and looked.ghost ~= true and looked.dialog ~= true and trip.failed(owner, "grouping") == false
+        and trip.issue(brain, bot, { issue = "grouping" }) then
+        return task("PREPARE", "grouping")
+    end
+    local splitting = brain:recall(bot, "split") ~= nil
+    local step      = splitting == false and lesson.due(brain, bot) or nil
+    if step ~= nil and brain:observe(bot).dialog ~= true and trip.failed(owner, "lesson") then
+        lesson.mark(brain, bot, step, true)
+        step = lesson.due(brain, bot)
+    end
+    activity.learn(owner, step ~= nil and step.kind or false)
+    if step ~= nil and brain:observe(bot).dialog ~= true and trip.issue(brain, bot, { issue = "lesson", step = step }) then
+        return task("PREPARE", "lesson")
+    end
     local unplanned   = online.plans[owner] == nil and brain:recall(bot, "ground") ~= nil
     local ready, held = false, false
     local trading     = false
@@ -490,10 +723,17 @@ local function decided(brain, bot)
     mine.self.sip      = errand.sip(seen.max_mp or 0, seen.money or 0, function(name)
         return bot:item_count(name) or 0
     end, seen.capacity or 0)
+    mine.self.wants    = lesson.farmed(brain, bot, seen)
+    mine.self.bite     = errand.bite(seen.max_hp or 0, seen.money or 0, function(name)
+        return bot:item_count(name) or 0
+    end)
     local prior        = post.posted[owner] or {}
     mine.urge, mine.go = prior.urge, prior.go
     brain:post(bot, mine)
     post.posted[owner] = mine
+    if mine.world ~= nil then
+        lesson.judge(brain, bot)
+    end
     if brain:recall(bot, "trading") ~= nil and seen.ghost ~= true and trip.issue(brain, bot, { issue = "unshare" }) then
         return task("PREPARE", "unshare")
     end
@@ -521,6 +761,14 @@ local function decided(brain, bot)
                 mob      = function(x, y)
                     for _, mob in ipairs(brain:mobs(bot) or {}) do
                         if mob.x == x and mob.y == y then
+                            return true
+                        end
+                    end
+                    return false
+                end,
+                stood    = function(x, y)
+                    for _, tile in ipairs(brain:occupied(bot) or {}) do
+                        if tile.x == x and tile.y == y then
                             return true
                         end
                     end
@@ -561,6 +809,7 @@ local function decided(brain, bot)
         end
         log("debug", string.format("[brain:lap] bot=%s ground=%s", owner, tostring(lapped.name)))
         brain:remember(bot, "dealt", nil)
+        brain:remember(bot, "reckon", others > 0 and { at = seen.now } or nil)
         if others > 0 and brain:recall(bot, "stake") ~= nil then
             brain:remember(bot, "split", { at = seen.now })
         else
@@ -579,6 +828,20 @@ local function decided(brain, bot)
             return parting
         end
     end
+    if brain:recall(bot, "reckon") ~= nil and brain:recall(bot, "split") == nil and seen.ghost ~= true then
+        brain:remember(bot, "reckon", nil)
+        local best, stay = nil, nil
+        if others > 0 then
+            best, stay = reckon(brain, bot, mine, mates, listed)
+        end
+        local names = {}
+        for _, member in ipairs(mates) do
+            names[#names + 1] = member.self.name
+        end
+        if best ~= nil and trip.issue(brain, bot, { issue = "part", names = names, waited = stay ~= nil and stay.lap or 0 }) then
+            return task("PREPARE", "part")
+        end
+    end
     local due, idle = false, false
     if brain:recall(bot, "split") == nil then
         due, idle = trip.due(brain, bot)
@@ -591,10 +854,22 @@ local function decided(brain, bot)
         brain:remember(bot, "supplied", servicing.at)
     end
     local plan = online.plans[owner]
-    if others == 0 then
+    if others == 0 and plan ~= nil and plan.team ~= 1 then
         online.plans[owner], online.chosen[owner] = nil, nil
         plan = nil
-    elseif lead == owner then
+    end
+    local skills = string.format("%d:%.0f", #(seen.spells or {}), seen.class ~= "NONE" and mine.self.sip or 0)
+    if others == 0 and skilled[owner] ~= nil and skilled[owner] ~= skills and brain:recall(bot, "course") ~= nil then
+        online.plans[owner], online.chosen[owner] = nil, nil
+        brain:remember(bot, "leg", nil)
+        post.share(brain, bot, "course", nil)
+        plan = nil
+    end
+    skilled[owner] = skills
+    if others == 0 and (brain:recall(bot, "course") or { team = 1 }).team ~= 1 then
+        post.share(brain, bot, "course", nil)
+    end
+    if lead == owner or others == 0 then
         local kept = brain:recall(bot, "course")
         if plan == nil and kept ~= nil then
             plan = { name = kept.name, floors = kept.floors, team = others + 1 }
@@ -606,10 +881,17 @@ local function decided(brain, bot)
             end
             local found = pick(brain, bot, team, brain:recall(bot, "ground"))
             plan = found ~= nil and course(brain, found, others + 1) or nil
+            if plan ~= nil then
+                plan.trek = trek(brain, bot, seen, { map = here, x = spot[1], y = spot[2], level = seen.level, spells = seen.spells, mp = seen.mp, max_mp = seen.max_mp },
+                    { map = plan.floors[1] })
+            end
             log("debug",
-                string.format("[crew:ground] bot=%s team=%d ground=%s depth=%s rate=%.0f", owner, others + 1, tostring(found ~= nil and found.name),
-                    tostring(found ~= nil and found.depth), found ~= nil and found.rate or 0))
-            if plan == nil then
+                string.format("[crew:ground] bot=%s team=%d ground=%s depth=%s rate=%.0f farm=%.6f commute=%.0f lap=%.0f crowd=%.2f", owner, others + 1,
+                    tostring(found ~= nil and found.name),
+                    tostring(found ~= nil and found.depth), found ~= nil and found.rate or 0, found ~= nil and found.farm or 0, found ~= nil and found.commute or 0,
+                    found ~= nil and found.lap or 0,
+                    found ~= nil and found.crowd or 0))
+            if plan == nil and others > 0 then
                 local names = {}
                 for _, member in ipairs(mates) do
                     names[#names + 1] = member.self.name
@@ -635,14 +917,14 @@ local function decided(brain, bot)
     plan         = online.plans[owner]
     local chosen = plan ~= nil and online.chosen[owner] or nil
     local inside = chosen ~= nil and chosen[here] == true
-    local gate   = plan ~= nil and inside == false and others > 0 and online.gate(brain, bot, { plan.floors[1] }) or nil
+    local gate   = plan ~= nil and inside == false and online.gate(brain, bot, { plan.floors[1] }) or nil
     local spot   = gate ~= nil and online.door(brain, bot, bot:position()[1], bot:position()[2]) or nil
     local node   = activity.outside(owner, {
         dead     = seen.ghost == true,
         dropped  = fallen ~= nil,
         bare     = wear ~= nil,
         ground   = plan ~= nil,
-        crew     = others == 0 and "seeking",
+        crew     = others == 0 and plan == nil and "seeking",
         short    = servicing ~= nil and brain:recall(bot, "supplied") ~= servicing.at,
         place    = inside and "floor" or (gate ~= nil and "gate" or "outside"),
         gathered = gate ~= nil and online.gathered(brain, bot),
@@ -667,21 +949,20 @@ local function decided(brain, bot)
     if #odd > 0 and trip.issue(brain, bot, { issue = "part", names = odd, waited = 0 }) then
         return task("PREPARE", "part")
     end
+    if plan ~= nil then
+        brain:occupy(bot, plan.floors[1], 1 / (others + 1))
+    end
     if others == 0 then
-        online.floors[owner], online.gates[owner] = nil, nil
         local courting = seeking(brain, bot, seen, mine, mates, listed)
         if courting ~= nil then
             return courting
         end
-        trip.issue(brain, bot, nil)
-        return hold("idle")
     end
     if plan == nil then
         online.floors[owner], online.gates[owner] = nil, nil
         trip.issue(brain, bot, nil)
         return hold("plan")
     end
-    brain:occupy(bot, plan.floors[1], 1 / (others + 1))
     if inside then
         online.floors[owner], online.gates[owner] = chosen, nil
         if servicing ~= nil then
@@ -714,10 +995,17 @@ local function decided(brain, bot)
         elseif deal ~= nil then
             return hold("share")
         end
+        local waiting = node == "hunt/ready/wait" or ((node == "hunt/ready/muster" or node == "hunt/ready/service") and spot ~= nil and spot.gap <= spot.range)
+        local keep    = waiting and spot ~= nil and online.keep(brain, bot, owner, seen) or nil
+        local item    = keep ~= nil and glean(brain, bot, seen, spot, keep) or nil
+        if item ~= nil and trip.issue(brain, bot, { issue = "glean", spot = { map = bot:map(), x = item.x, y = item.y, range = 0 }, keep = keep }) then
+            return task("PREPARE", "glean")
+        end
         if (node == "hunt/ready/muster" or node == "hunt/ready/service") and spot ~= nil and spot.gap > spot.range then
             if trip.failed(owner, "muster") then
                 return hold("balked")
             elseif trip.issue(brain, bot, { issue = "muster", spot = spot }) then
+                lesson.depart(brain, bot)
                 return task("TRAVEL", "muster")
             end
             return hold("idle")
@@ -748,9 +1036,22 @@ local function decided(brain, bot)
         short[map] = true
     end
     if first ~= nil and trip.issue(brain, bot, { issue = "muster", first = first, short = short }) then
+        lesson.depart(brain, bot)
         return task("TRAVEL", "muster")
     end
     return hold("idle")
+end
+
+function M.court(brain, bot)
+    local seen   = brain:observe(bot)
+    local mine   = post.posted[bot:name()]
+    local listed = online.names(seen.group)
+    if mine == nil or #listed > 1 then
+        return false
+    end
+    seeking(brain, bot, seen, mine, {}, listed, "afoot")
+    local pact = brain:pact(bot)
+    return pact ~= nil and pact.agreed == true
 end
 
 function M.decide(brain, bot)

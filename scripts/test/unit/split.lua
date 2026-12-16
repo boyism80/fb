@@ -66,6 +66,32 @@ return {
         bench.equal(math.abs(share.a - share.b), 80, "the gap of 120 comes down to 80 and no single item narrows it further")
         bench.equal(#deals, 1, "one trade does it")
     end },
+    { "materials each member wants are swapped even when their prices match", function()
+        local deals = split.plan({
+            { name = "a", spoils = { ["해골죽창"] = 1 }, cash = 0, wants = { ["현철중검"] = 1 } },
+            { name = "b", spoils = { ["현철중검"] = 1 }, cash = 0, wants = { ["해골죽창"] = 1 } },
+        }, worth({ ["현철중검"] = 100, ["해골죽창"] = 100 }))
+        bench.equal(total(deals, "b", "a", "현철중검"), 1, "the sword to the one that wants it")
+        bench.equal(total(deals, "a", "b", "해골죽창"), 1, "the spear to the one that wants it")
+        bench.equal(#deals, 2, "two trades")
+    end },
+    { "a short material goes first to the member nearest to its lesson", function()
+        local deals = split.plan({
+            { name = "a", spoils = {}, cash = 0, wants = { ["철도"] = 2 } },
+            { name = "b", spoils = { ["철도"] = 1 }, cash = 0 },
+            { name = "c", spoils = {}, cash = 0, wants = { ["철도"] = 1 } },
+        }, worth({ ["철도"] = 50 }))
+        bench.equal(total(deals, "b", "c", "철도"), 1, "the one short by one gets it")
+        bench.equal(total(deals, "b", "a", "철도"), 0, "the one short by two waits")
+    end },
+    { "a wanted material stays with its taker when the shares are evened", function()
+        local deals, share = split.plan({
+            { name = "a", spoils = { ["호박"] = 10 }, cash = 0, wants = { ["호박"] = 10 } },
+            { name = "b", spoils = {}, cash = 0 },
+        }, worth({ ["호박"] = 10 }))
+        bench.equal(#deals, 0, "nothing is taken from the member that needs it")
+        bench.equal(share.a, 100, "its share still counts the price")
+    end },
     { "items go straight from who holds them to who gets them", function()
         local deals = split.plan({
             { name = "a", spoils = { ["호박"] = 30 }, cash = 0 },

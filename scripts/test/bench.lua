@@ -16,7 +16,7 @@ function M.open(width, height, walls, exits)
     local doors = {}
     for _, exit in ipairs(exits or {}) do
         blocked[exit[2] * width + exit[1] + 1] = "\1"
-        table.insert(doors, { x = exit[1], y = exit[2], safe = exit[3] ~= false, dest = exit[4] })
+        table.insert(doors, { x = exit[1], y = exit[2], far = exit[3] ~= false and 0 or 1, dest = exit[4] })
     end
     return field.new({
         width = width,

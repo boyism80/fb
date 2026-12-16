@@ -35,6 +35,29 @@ return {
         end
         bench.equal(seen["무장"] and seen["보호"], true, "both wards on itself")
     end },
+    { "on the way back to a corpse a mob beside that is no prey is swung at only when it comes at the crew: struck by it, or of a kind that attacks first", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local rat  = bench.mob(crew, 1, 11, 10, { id = 8, hp = 2000, max_hp = 2000, damage = 10 })
+        bench.ready(crew)
+        crew.prey  = {}
+        local free = hands.wield(crew, lead, crew.orders.lead)
+        bench.equal(free ~= nil, true, "with no corpse to fetch it is fought as before")
+        lead.swung, lead.lost   = nil, { map = 7, x = 3, y = 3 }
+        lead.casting, rat.dealt = nil, nil
+        lead.ready              = {}
+        for spell in pairs(lead.spells or {}) do
+            lead.ready[spell] = crew.now + 100000
+        end
+        local action = hands.wield(crew, lead, crew.orders.lead)
+        bench.equal(action == nil or action.kind ~= "swing", true, "left alone")
+        rat.dealt = { lead = 5 }
+        action    = hands.wield(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.kind, "swing", "struck before, so it fights back")
+        rat.dealt, rat.id = nil, nil
+        action            = hands.wield(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.kind, "swing", "an unknown kind is taken to attack first")
+    end },
     { "a striker with mobs on three sides and a wall on the fourth strikes the mob that keeps the wall at its back", function()
         local crew = bench.crew(21, 21, { { 10, 11 } })
         local lead = bench.join(crew, "lead", "warrior4", 10, 10)
@@ -452,7 +475,7 @@ return {
         idle.hp = idle.max_hp // 2
         bench.mob(crew, 1, 10, 5)
         bench.ready(crew)
-        bench.equal(crew.orders.idle, nil, "no order")
+        bench.equal(crew.orders.idle ~= nil, true, "a member with no role still has an order")
         local action = hands.run(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.target, "idle", "healed")
     end },
@@ -2207,6 +2230,42 @@ return {
         crew.mobs[2].hp = 150
         local last      = hands.conjure(crew, lead, crew.orders.lead, 0)
         bench.equal(last == nil or last.spell ~= "중독", true, "no poison on a mob one cast fells")
+    end },
+    { "a member whose only heal is on itself heals itself instead of waiting for its hp to come back", function()
+        local crew = bench.crew()
+        local kit  = { ["누리의기원"] = true, ["바다의기원"] = true, ["백열장"] = true }
+        bench.join(crew, "lead", "poet4", 10, 10, { spells = kit, hp = 900, max_hp = 900, mp = 600, max_mp = 600 })
+        local hurt = bench.join(crew, "hurt", "poet4", 12, 10, { spells = kit, hp = 100, max_hp = 900, mp = 600, max_mp = 600 })
+        bench.ready(crew)
+        local action = hands.run(crew, hurt, crew.orders.hurt)
+        bench.equal(action ~= nil and action.spell, "바다의기원", "the larger self heal")
+        hurt.hp = 880
+        action  = hands.run(crew, hurt, crew.orders.hurt)
+        bench.equal(action ~= nil and action.spell == "바다의기원", false, "not for less than one heal")
+        hurt.mp = 0
+        hurt.hp = 100
+        action  = hands.run(crew, hurt, crew.orders.hurt)
+        bench.equal(action ~= nil and action.spell == "바다의기원", false, "not without the mana")
+        hurt.stock = { ["동동주"] = 10 }
+        bench.ready(crew)
+        action = hands.run(crew, hurt, crew.orders.hurt)
+        bench.equal(action ~= nil and action.item, "동동주", "drinks for it when it has a drink")
+    end },
+    { "a member with a small heal and no charge drinks when its mana falls under the heal instead of waiting", function()
+        local crew = bench.crew(30, 20)
+        local kit  = { ["누리의기원"] = true, ["대지의기원"] = true, ["백열장"] = true }
+        local lead = bench.join(crew, "lead", "rogue35", 14, 8, { spells = kit, hp = 1032, max_hp = 1064, mp = 41, max_mp = 511 })
+        bench.join(crew, "mate", "rogue35", 13, 8, { spells = kit, hp = 1032, max_hp = 1064, mp = 41, max_mp = 511 })
+        for oid, spot in ipairs({ { 17, 10 }, { 17, 9 }, { 18, 10 } }) do
+            bench.mob(crew, oid, spot[1], spot[2], { damage = 20, hp = 300, max_hp = 300, attack = "NONE", period = 2000 })
+        end
+        lead.stock = { ["홍주"] = 259 }
+        bench.ready(crew)
+        local action = hands.run(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.item, "홍주", "drinks")
+        lead.stock = {}
+        bench.ready(crew)
+        bench.equal(hands.run(crew, lead, crew.orders.lead), nil, "nothing to drink")
     end },
     { "a mage casts at the mob that would hit it soonest and falls in fewest casts, before a far one", function()
         local crew = bench.crew()

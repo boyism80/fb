@@ -36,6 +36,19 @@ return {
         bench.equal(yield.beats(healed, mob), true, "one fight asks for no recovery")
         bench.equal(yield.beats(crew(1000, 50), { hp = 100, damage = 0, speed = 1000, attack = "NONE", defense = 0 }), true, "one that does not hit")
     end },
+    { "a mob that comes at me on the road costs the steps it takes to mend what it deals, more for a longer fight, none for one that never comes", function()
+        local function fed(swing)
+            local made = yield.crew({ { max_hp = 1000, max_mp = 0, defense = 0, spells = {}, swing = swing, int = 0, bite = 10 } })
+            return made
+        end
+        local mob  = { hp = 100, damage = 10, speed = 1000, attack = "AGGRESSIVE", defense = 0 }
+        local fast = yield.toll(fed(100), mob, 0.25)
+        local slow = yield.toll(fed(20), mob, 0.25)
+        bench.equal(fast ~= nil and fast > 0, true, "a toll")
+        bench.equal(slow > fast, true, "a longer fight costs more")
+        bench.equal(yield.toll(fed(100), { hp = 100, damage = 10, speed = 1000, attack = "RETALIATE", defense = 0 }, 0.25), nil, "one that waits to be struck")
+        bench.equal(yield.toll(crew(1000, 100), mob, 0.25), nil, "no way to mend leaves it to the deadly check")
+    end },
     { "a kind in sight that comes at me and that I cannot beat is kept off; one I beat or one that does not come is not", function()
         local strong, feeble = crew(10 ^ 13, 10 ^ 13), crew(10, 1)
         local sights         = { { id = weak }, { id = hard }, { id = hard }, { id = 0 } }

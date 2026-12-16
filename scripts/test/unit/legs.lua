@@ -934,6 +934,15 @@ return {
         mob.hp, mob.max_hp, mob.x, mob.y = 100, 100, 8, 10
         bench.ready(crew)
         bench.equal(next(crew.prey), nil, "not beside the striker yet")
+        mob.x, mob.y, mob.id = 9, 10, 8
+        bench.ready(crew)
+        bench.equal(crew.prey[1], true, "a quiet blocker is still cleared on an ordinary way")
+        lead.lost = { map = 7, x = 3, y = 3 }
+        tactics.prey(crew)
+        bench.equal(next(crew.prey), nil, "on the way back to a corpse a quiet blocker is waited out")
+        mob.dealt = { lead = 4 }
+        tactics.prey(crew)
+        bench.equal(crew.prey[1], true, "one already struck is fought")
     end },
     { "at the gate with no mob in sight a member is ready only with the health the first floor's mobs ask of a landing alone", function()
         local crew = bench.crew(21, 21, nil, { { 0, 10, false, 139 } })
@@ -1122,6 +1131,22 @@ return {
         bench.ready(crew)
         bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "a healer nearer the door than the striker waits")
     end },
+    { "two members on one tile part toward open ground, never into a dead end beside them", function()
+        local crew = bench.crew(21, 21, { { 9, 9 }, { 11, 9 }, { 10, 8 } })
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend = bench.join(crew, "mend", "poet4", 10, 10)
+        bench.ready(crew)
+        local moved = 0
+        for _, member in ipairs({ lead, mend }) do
+            local side = legs.run(crew, member, crew.orders[member.name])
+            if side ~= nil then
+                local x, y = after(member, side)
+                bench.equal(x == 10 and y == 9, false, member.name .. " stays out of the pocket")
+                moved = moved + 1
+            end
+        end
+        bench.equal(moved > 0, true, "one of them steps off")
+    end },
     { "a striker whose way to the door is held by a healer that can step aside waits for it to give way, then walks straight on", function()
         local crew, lead, mend, more = onward()
         lead.x, mend.x, more.x       = 4, 3, 2
@@ -1211,6 +1236,17 @@ return {
         bench.equal(legs.run(crew, lead, crew.orders.lead), 2, "striker toward the way out")
         bench.equal(legs.run(crew, mend, crew.orders.mend), 2, "healer toward the way out")
     end },
+    { "a lesson it can take now takes a lone member out, never a crew", function()
+        local crew, _, mend = leaving()
+        mend.study          = "learn:spell:12"
+        bench.ready(crew)
+        bench.equal(crew.leaving, nil, "a crew stays")
+        local alone = bench.crew(21, 21, nil, { { 0, 10, false }, { 20, 10 } })
+        local lead  = bench.join(alone, "lead", "warrior4", 10, 10)
+        lead.study  = "learn:spell:12"
+        bench.ready(alone)
+        bench.equal(alone.leaving, "lesson", "alone")
+    end },
     { "a mob beside a member holds the crew on the floor however short it is", function()
         local crew, _, mend = leaving()
         mend.short          = true
@@ -1265,6 +1301,37 @@ return {
         bench.ready(crew)
         bench.equal(crew.leaving, nil, "leaving")
     end },
+    { "the way out goes outside where it can be reached, else to another floor", function()
+        local both = bench.open(21, 21, {}, { { 0, 10, false, 7 }, { 20, 10, true, 9 } })
+        local way  = field.leave(both)
+        bench.equal(way.steps[10 * 21 + 1], 18, "past the floor door toward the outside")
+        local lone = bench.open(21, 21, {}, { { 0, 10, false, 7 } })
+        table.insert(lone.exits, { x = 5, y = 30, far = 0, dest = 9 })
+        way = field.leave(lone)
+        bench.equal(way ~= nil, true, "an outside door off the map leaves the floor door")
+        bench.equal(way.steps[10 * 21 + 1], 0, "beside the floor door")
+        bench.equal(way.doors[10 * 21 + 1] ~= nil, true, "stepping into it")
+        local deep = bench.open(21, 21, {}, { { 0, 10, false, 7 } })
+        table.insert(deep.exits, { x = 20, y = 10, far = 3, dest = 8 })
+        deep.open[10 * 21 + 20] = false
+        bench.equal(field.leave(deep).steps[10 * 21 + 18], 17, "past the door that leads deeper")
+    end },
+    { "a floor with no door is left by a recall every member holds", function()
+        local crew = bench.crew(21, 21)
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10, { short = true })
+        bench.ready(crew)
+        bench.equal(crew.leaving, nil, "no way and no recall")
+        lead.scrolls = { ["노란비서"] = 1 }
+        bench.ready(crew)
+        bench.equal(crew.leaving, "supply", "leaving")
+        bench.equal(crew.orders.lead.recall.item, "노란비서", "by the scroll")
+        local mend = bench.join(crew, "mend", "poet4", 12, 10)
+        bench.ready(crew)
+        bench.equal(crew.leaving, nil, "a member without one keeps the crew")
+        mend.scrolls = { ["노란비서"] = 1 }
+        bench.ready(crew)
+        bench.equal(crew.leaving, "supply", "every member holds one")
+    end },
     { "a striker walks to a leap spot by the steps of the way, never toward it through a wall and back", function()
         local state = require("crew.state")
         local crew  = state.new(field.new(require("sim.grid").load(140)))
@@ -1301,7 +1368,7 @@ return {
         local exits = {}
         for _, warp in ipairs({ { 1, 29, 6343 }, { 2, 29, 6343 }, { 27, 29, 6345 }, { 28, 29, 6345 } }) do
             shut[warp[2] * grid.width + warp[1] + 1] = "\1"
-            exits[#exits + 1]                        = { x = warp[1], y = warp[2], safe = true, dest = warp[3] }
+            exits[#exits + 1]                        = { x = warp[1], y = warp[2], far = 0, dest = warp[3] }
         end
         local crew  = state.new(field.new({ width = grid.width, height = grid.height, blocked = table.concat(shut), collisions = grid.collisions, exits = exits }))
         crew.now    = 100000
@@ -1671,5 +1738,124 @@ return {
         end
         bench.equal(stepped(walls), 7, "one step back in the corridor")
         bench.equal(stepped({}) >= 8, true, "no step back in the open")
+    end },
+    { "a door onward reached only through a warp inside the map is walked to through that warp", function()
+        local walls = {}
+        for y = 0, 20 do
+            walls[#walls + 1] = { 10, y }
+        end
+        local crew               = bench.crew(21, 21, walls, { { 8, 10, false, 21 }, { 20, 10, false, 7 } })
+        crew.field.exits[1].land = { x = 12, y = 10 }
+        local lead               = bench.join(crew, "lead", "warrior4", 5, 10)
+        bench.join(crew, "mend", "poet4", 4, 10)
+        crew.onward = { map = 7 }
+        crew.route  = function(map)
+            return map
+        end
+        bench.ready(crew)
+        bench.equal(crew.advance, true, "advance")
+        bench.equal(legs.run(crew, lead, crew.orders.lead), 2, "toward the warp")
+        bench.equal(lead.going ~= nil and lead.going.x == 7 and lead.going.y == 10, true, "aims at the tile before the warp")
+        lead.x          = 7
+        local door, hop = legs.exits(crew, lead, crew.orders.lead, 2)
+        bench.equal(door, true, "the warp is stepped on as a door")
+        bench.equal(hop, true, "and is no exit of the map")
+        bench.equal(field.leave(crew.field) ~= nil and field.leave(crew.field).doors[7 + 10 * 21] ~= nil, true, "leaving also walks through it")
+        local mend = crew.members.mend
+        mend.x     = 6
+        bench.ready(crew)
+        bench.ready(crew)
+        bench.equal(crew.settled ~= nil, true, "gathered at the warp, far as the door onward is")
+        bench.equal(legs.run(crew, lead, crew.orders.lead), 2, "the lead steps on the warp")
+    end },
+    { "a mate on the only door tile goes over first when the lead behind it can reach no door, and waits for a lead that can", function()
+        local function nook(ahead)
+            local walls = {}
+            for x = 0, 20 do
+                walls[#walls + 1] = { x, 9 }
+                walls[#walls + 1] = { x, 11 }
+            end
+            local crew  = bench.crew(21, 21, walls, { { 0, 10, false, 7 } })
+            local lead  = bench.join(crew, "lead", "warrior4", ahead and 1 or 2, 10)
+            local mend  = bench.join(crew, "mend", "poet4", ahead and 2 or 1, 10)
+            crew.onward = { map = 7 }
+            crew.route  = function(map)
+                return map
+            end
+            bench.ready(crew)
+            bench.ready(crew)
+            return crew, lead, mend
+        end
+        local crew, lead, mend = nook(false)
+        bench.equal(crew.settled ~= nil, true, "settled")
+        bench.equal(legs.run(crew, mend, crew.orders.mend), 4, "the mate on the door goes over")
+        crew, lead, mend = nook(true)
+        bench.equal(legs.run(crew, lead, crew.orders.lead), 4, "the lead on the door goes over")
+        bench.equal(legs.run(crew, mend, crew.orders.mend) ~= 4, true, "the mate behind it does not go first")
+    end },
+    { "a crew walking onward that is held by a bot of another crew on its way marks the tile and the door it aims at", function()
+        local walls = {}
+        for x = 0, 20 do
+            walls[#walls + 1] = { x, 9 }
+            walls[#walls + 1] = { x, 11 }
+        end
+        local crew = bench.crew(21, 21, walls, { { 0, 10, false, 7 } })
+        local lead = bench.join(crew, "lead", "warrior4", 12, 10)
+        bench.join(crew, "mend", "poet4", 13, 10)
+        crew.onward = { map = 7 }
+        crew.route  = function(map)
+            return map
+        end
+        bench.ready(crew)
+        crew.taken[11 + 10 * 21] = { x = 11, y = 10 }
+        bench.equal(legs.run(crew, lead, crew.orders.lead), nil, "held")
+        bench.equal(lead.jammed ~= nil and lead.jammed.x == 11 and lead.jammed.y == 10, true, "the held tile")
+        bench.equal(lead.going ~= nil and lead.going.x == 1 and lead.going.y == 10, true, "the door it aims at")
+        crew.taken[11 + 10 * 21] = nil
+        bench.equal(legs.run(crew, lead, crew.orders.lead), 4, "walks once it opens")
+        bench.equal(lead.jammed, nil, "no longer held")
+    end },
+    { "a mate following its lead while hunting that is held by a bot of another crew marks the tile and aims beside the lead", function()
+        local walls = {}
+        for x = 0, 20 do
+            walls[#walls + 1] = { x, 9 }
+            walls[#walls + 1] = { x, 11 }
+        end
+        local crew = bench.crew(21, 21, walls)
+        local lead = bench.join(crew, "lead", "warrior4", 3, 10)
+        local mend = bench.join(crew, "mend", "poet4", 14, 10)
+        bench.ready(crew)
+        bench.equal(crew.advance, false, "hunting, not walking onward")
+        bench.equal(crew.orders.mend.modes[#crew.orders.mend.modes], "follow", "the mate follows")
+        crew.taken[13 + 10 * 21] = { x = 13, y = 10 }
+        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "held")
+        local jam = mend.jammed
+        bench.equal(jam ~= nil and jam.x == 13 and jam.gx == lead.x and jam.gy == lead.y and jam.range == 1, true, "the held tile and the lead")
+        bench.equal(mend.going, nil, "nothing posted as its way")
+        crew.taken[13 + 10 * 21] = nil
+        bench.equal(legs.run(crew, mend, crew.orders.mend), 4, "walks once it opens")
+        bench.equal(mend.jammed, nil, "no longer held")
+        mend.x = 5
+        crew.taken[4 + 10 * 21] = { x = 4, y = 10 }
+        legs.run(crew, mend, crew.orders.mend)
+        bench.equal(mend.jammed, nil, "near the lead it is not held")
+    end },
+    { "a mate set down on a closed tile that is no exit steps off it toward the door when its lead is already past", function()
+        local walls = {}
+        for x = 0, 20 do
+            walls[#walls + 1] = { x, 9 }
+        end
+        local crew = bench.crew(21, 21, walls, { { 5, 11, false, 7 } })
+        crew.field.open[10 * 21 + 8] = false
+        local lead = bench.join(crew, "lead", "warrior4", 15, 15)
+        local mend = bench.join(crew, "mend", "poet4", 8, 10)
+        bench.ready(crew)
+        lead.elsewhere = 7
+        local way = field.onto(crew.field, 7)
+        local first, wake = legs.depart(crew, mend, way, 1)
+        bench.equal(first, nil, "waits a moment first")
+        crew.now = wake
+        local step = legs.depart(crew, mend, way, 1)
+        bench.equal(step == 3 or step == 4, true, "then steps toward the door")
     end },
 }

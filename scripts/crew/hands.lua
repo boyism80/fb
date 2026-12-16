@@ -310,9 +310,10 @@ function M.foe(crew, me, order)
     local draw                      = order.draw
     local hit                       = math.max(me.swing or 0, draw ~= nil and type(draw.damage) == "number" and draw.damage or 0)
     local best, facing, open, least = nil, nil, nil, nil
+    local fetching                  = tactics.retrieving(crew)
     local beside, front             = 0, false
     for _, mob in pairs(crew.mobs) do
-        if field.beside(mob, me) then
+        if field.beside(mob, me) and (fetching == false or tactics.hunted(crew, mob) or tactics.hostile(crew, mob)) then
             local direction = field.toward(me.x, me.y, mob.x, mob.y)
             local exposure  = M.exposure(crew, me, direction)
             local harm      = tactics.harm(crew, mob, hit)
@@ -348,9 +349,10 @@ function M.wield(crew, me, order)
         end
     end
     local wide, aim, most, bare, rear = best, facing, nil, open, false
+    local fetching                    = tactics.retrieving(crew)
     local loosed                      = false
     for _, mob in pairs(crew.mobs) do
-        if field.beside(mob, me) then
+        if field.beside(mob, me) and (fetching == false or tactics.hunted(crew, mob) or tactics.hostile(crew, mob)) then
             local direction = field.toward(me.x, me.y, mob.x, mob.y)
             local exposure  = M.exposure(crew, me, direction)
             local score     = 0
@@ -1364,9 +1366,10 @@ function M.quench(crew, me, order)
             least = nuke.mp
         end
     end
-    local dry = least ~= nil and me.mp < least
+    local dry        = least ~= nil and me.mp < least
+    local best, rate = bolts(crew, me, order)
     if dry == false and me.bottled == nil and
-        (tactics.parched(me, charge, tactics.urge(crew, me, charge)) == false or tactics.refill(crew, me, charge) < bolts(crew, me, order)) then
+        (tactics.parched(me, charge, tactics.urge(crew, me, charge)) == false or tactics.refill(crew, me, charge, rate) < best) then
         return nil
     end
     local toll  = math.max(0, math.min(charge.cost, me.hp) - charge.floor)
@@ -1493,7 +1496,7 @@ function M.duty(crew, me, order)
     if quenched ~= nil then
         return quenched, true
     elseif steady ~= nil and me.mp < steady.mp then
-        if charge ~= nil and sober(me, order) == false and order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then
+        if sober(me, order) == false and order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then
             return { kind = "drink", item = order.drink }, true
         end
         return nil, true
@@ -1600,6 +1603,25 @@ function M.run(crew, me, order)
     local escape = M.escape(crew, me, order)
     if escape ~= nil then
         return escape
+    end
+    local bite = me.dead ~= true and order.bite or nil
+    if bite ~= nil and (me.max_hp - me.hp >= bite.hp or me.hp <= 2 * (order.blow or 0)) then
+        local left = (me.larder or {})[bite.item]
+        if me.bitten == nil or me.bitten.hp ~= me.hp or me.bitten.left ~= left then
+            me.bitten = { hp = me.hp, left = left }
+            return { kind = "drink", item = bite.item }
+        end
+    end
+    local balm = me.dead ~= true and order.balm or nil
+    if balm ~= nil and me.hp < me.max_hp and (me.casting or 0) <= crew.now then
+        local left = math.min(me.peril or math.huge, me.verge or math.huge)
+        if left <= crew.pace * crew.horizon or (next(crew.mobs) == nil and me.max_hp - me.hp >= tactics.amount(balm.hp, me)) then
+            if me.mp >= balm.mp then
+                return { kind = "cast", spell = balm.spell }
+            elseif order.charge == nil and order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then
+                return { kind = "drink", item = order.drink }
+            end
+        end
     end
     local action = M[me.dead and "rise" or "wield"](crew, me, order)
     pcall(function()

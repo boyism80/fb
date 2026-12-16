@@ -196,6 +196,7 @@ IMPLEMENT_LUA_EXTENSION(game_bot, "fb.bot")
     {"request_dialog_ext",       builtin::game_bot::builtin_request_dialog_ext},
     {"last_dialog",              builtin::game_bot::builtin_last_dialog},
     {"take_messages",            builtin::game_bot::builtin_take_messages},
+    {"heard",                    builtin::game_bot::builtin_heard},
     {"request_trade",            builtin::game_bot::builtin_request_trade},
     {"bulletin_write",           builtin::game_bot::builtin_bulletin_write},
     {"bulletin_get_sections",    builtin::game_bot::builtin_bulletin_get_sections},
@@ -209,6 +210,27 @@ IMPLEMENT_LUA_EXTENSION(game_bot, "fb.bot")
 END_LUA_EXTENSION;
 // clang-format on
 // ─── Synchronous getters ──────────────────────────────────────────────────────
+
+int builtin::game_bot::builtin_heard(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
+    if (bot == nullptr)
+        return 0;
+
+    auto said = bot->take_said(lua_toboolean(L, 2) != 0);
+    lua->new_table();
+    for (auto i = size_t{0}; i < said.size(); i++)
+    {
+        lua->pushinteger(static_cast<lua_Integer>(i + 1));
+        lua->pushstring(said[i]);
+        lua->settable(-3);
+    }
+    return 1;
+}
 
 int builtin::game_bot::builtin_oid(lua_State* L)
 {
@@ -391,13 +413,7 @@ int builtin::game_bot::builtin_brain(lua_State* L)
         {
             try
             {
-                std::ignore = co_await bot->request_by_opcode(
-                    game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode,
-                    bot->make<game_reqs::self_info>().get(),
-                    [](const fb::protocol::header&) {
-                        return true;
-                    },
-                    INTEGRATION_DEFAULT_TIMEOUT);
+                std::ignore = co_await bot->sync(INTEGRATION_DEFAULT_TIMEOUT);
             }
             catch (const std::exception&)
             { }

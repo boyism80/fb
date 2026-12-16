@@ -19,6 +19,8 @@ local SUPPLIER          = { money = 1000, mp = 300 }
 local SELLER            = { spare = "목도" }
 local UNREACHABLE_WATCH = 3000
 local WARMUP            = 3000
+local PROFILE_SETTLE    = 2000
+local PROFILE_SYNC      = 10000
 
 local spot = START
 
@@ -150,7 +152,6 @@ end
 local SLOTS          = { "WEAPON", "ARMOR", "SHIELD", "HELMET", "LEFT_HAND", "RIGHT_HAND" }
 local PROFILE_TOP    = 5
 local PROFILE_REPEAT = 20
-local PROFILE_SETTLE = 2000
 local PROFILE_MONEY  = 100000
 local PROFILE_STOCK  = {
     { name = "동동주", count = 1, copies = 25, uses = 200 },
@@ -191,7 +192,7 @@ local function dress(ctx, index, profile)
     bot:chat(string.format("/힘바꾸기 %d", profile.str))
     bot:chat(string.format("/지력바꾸기 %d", profile.int))
     bot:chat(string.format("/민첩바꾸기 %d", profile.dex))
-    bot:chat(string.format("/금전 %d", profile.money or PROFILE_MONEY))
+    bot:chat(string.format("/금전 %d", M.money or profile.money or PROFILE_MONEY))
     bot:set_max_hp_mp(profile.hp, profile.mp)
     bot:set_current_hp_mp(profile.hp, profile.mp)
     bot:learn_spells(profile.spells)
@@ -211,7 +212,14 @@ local function dress(ctx, index, profile)
             end
         end
     end
-    for _, stock in ipairs(M.stock or PROFILE_STOCK) do
+    local held = {}
+    for _, entry in ipairs(profile.bag or {}) do
+        held[#held + 1] = entry
+    end
+    for _, entry in ipairs(profile.bag == nil and (M.stock or PROFILE_STOCK) or {}) do
+        held[#held + 1] = entry
+    end
+    for _, stock in ipairs(held) do
         for _ = 1, stock.copies or 1 do
             local before = ctx:bot(index):item_count(stock.name)
             local gain   = stock.uses or stock.count
@@ -222,7 +230,13 @@ local function dress(ctx, index, profile)
         end
     end
     ctx:sleep(PROFILE_SETTLE)
-    ctx:bot(index):request(resp.internal_info, protocol.self_info(), function() return true end, TIMEOUT)
+    local synced = false
+    for _ = 1, 3 do
+        synced = synced or brain.new():sync(ctx:bot(index), PROFILE_SYNC) == true
+    end
+    if synced == false then
+        error("dress: no self_info answer for " .. tostring(profile.name))
+    end
     local current = ctx:bot(index)
     local wearing = {}
     for _, slot in ipairs(brain.new():worn(current)) do
@@ -241,6 +255,12 @@ end
 
 local function profiled(name)
     for _, profile in ipairs(profiles) do
+        if profile.name == name then
+            return profile
+        end
+    end
+    local ok, chained = pcall(require, "integration.scenarios.brain.state.chain")
+    for _, profile in ipairs(ok and chained or {}) do
         if profile.name == name then
             return profile
         end
@@ -348,7 +368,102 @@ function M.afar(ctx, name, form)
     return formed
 end
 
-function M.roaming(ctx, names, watch)
+local IDLE = 5000
+
+local function idler()
+    local kept = {}
+    return function(key, bot, mind, seen, now)
+        local here = bot:position()
+        local sign = string.format("%s:%d:%d:%.0f:%.0f:%.0f:%.0f:%.0f", tostring(bot:map()), here[1], here[2], seen.hp or 0, seen.mp or 0, seen.money or 0, seen.exp or 0,
+            seen.level or 0)
+        local held = kept[key]
+        if held ~= nil and held.sign == sign then
+            if held.told == false and now - held.since >= IDLE then
+                held.told       = true
+                local ok, state = pcall(function()
+                    return mind:state(bot)
+                end)
+                state           = ok and state or {}
+                held.reason     = string.format("%s/%s", tostring(state.name), tostring(state.reason))
+                log("debug", string.format("[crew:idle] bot=%s map=%s at=%d,%d state=%s ghost=%s dialog=%s", bot:name(), tostring(bot:map()), here[1], here[2], held.reason,
+                    tostring(seen.ghost == true), tostring(seen.dialog == true)))
+            end
+            return
+        end
+        if held ~= nil and held.told == true then
+            log("debug", string.format("[crew:idle] bot=%s ended=%.0fs state=%s", bot:name(), (now - held.since) / 1000, held.reason))
+        end
+        kept[key] = { sign = sign, since = now, told = false }
+    end
+end
+
+local function snapshot(bot, mind, label)
+    local ok, seen = pcall(function()
+        mind:sync(bot, PROFILE_SYNC)
+        return mind:observe(bot)
+    end)
+    if ok == false or seen == nil then
+        return
+    end
+    if seen.ghost == true then
+        log("debug", string.format("[crew:state:skipped] %s ghost", label))
+        return
+    end
+    local spells = {}
+    for _, learned in ipairs(seen.spells or {}) do
+        spells[#spells + 1] = string.format("%q", learned.name)
+    end
+    local gear = {}
+    for _, slot in ipairs(mind:worn(bot) or {}) do
+        if slot.names ~= nil and slot.names[1] ~= nil then
+            gear[#gear + 1] = string.format("%s = %q", slot.type, slot.names[1])
+        end
+    end
+    table.sort(gear)
+    local supplied = {}
+    for _, stock in ipairs(PROFILE_STOCK) do
+        supplied[stock.name] = stock.uses ~= nil and stock or nil
+    end
+    local names = {}
+    for name in pairs(require("crew.data.items")) do
+        names[name] = true
+    end
+    for _, mob in pairs(hunting.mobs or {}) do
+        for _, drop in ipairs(mob.drops or {}) do
+            names[drop.name] = true
+        end
+    end
+    local held, stacks = {}, {}
+    for _, item in ipairs(mind:inventory(bot) or {}) do
+        local base, uses = string.match(item.name or "", "^(.-)%[(%d+)%]")
+        base             = base or item.name or ""
+        held[base]       = (held[base] or 0) + (uses ~= nil and tonumber(uses) or (item.count or 1))
+        if uses == nil then
+            local size         = item.count or 1
+            stacks[base]       = stacks[base] or {}
+            stacks[base][size] = (stacks[base][size] or 0) + 1
+        end
+    end
+    local bag = {}
+    for name in pairs(names) do
+        local count = held[name] or 0
+        local kind  = supplied[name]
+        if count > 0 and kind ~= nil then
+            bag[#bag + 1] = string.format("{ name = %q, count = %d, copies = %d, uses = %d }", name, kind.count, math.ceil(count / kind.uses), kind.uses)
+        elseif count > 0 then
+            for size, copies in pairs(stacks[name] or { [count] = 1 }) do
+                bag[#bag + 1] = copies > 1 and string.format("{ name = %q, count = %d, copies = %d }", name, size, copies) or string.format("{ name = %q, count = %d }", name, size)
+            end
+        end
+    end
+    table.sort(bag)
+    log("debug", string.format(
+        "[crew:state] { name = %q, class = %q, level = %d, exp = %.0f, money = %.0f, hp = %.0f, mp = %.0f, str = %d, int = %d, dex = %d, spells = { %s }, gear = { %s }, bag = { %s } }",
+        label, tostring(seen.class), seen.level or 0, seen.exp or 0, seen.money or 0, seen.max_hp or 0, seen.max_mp or 0, bot:str() or 0, bot:int() or 0, bot:dex() or 0,
+        table.concat(spells, ", "), table.concat(gear, ", "), table.concat(bag, ", ")))
+end
+
+function M.roaming(ctx, names, watch, solo, grown, ground)
     local minds, crew = {}, {}
     for index, name in ipairs(names) do
         local slot = index - 1
@@ -365,16 +480,40 @@ function M.roaming(ctx, names, watch)
     local unit = live.open(ctx, 0, names, 0)
     for index = 1, #names do
         minds[index] = brain.new()
-        ctx:bot(index - 1):brain(minds[index], { seed = index, persona = { hunt = 1 }, memory = { crew = crew, traced = true, ledger = { since = unit.since } } })
+        ctx:bot(index - 1):brain(minds[index],
+            { seed = index, persona = { hunt = 1 }, memory = { crew = crew, traced = true, grows = grown, ground = ground, ledger = { since = unit.since } } })
     end
     local told, fought, grouped, watched = {}, 0, 0, 0
+    local purse                          = {}
+    local idle                           = idler()
     while watched < watch do
         for index = 1, #names do
             local bot      = ctx:bot(index - 1)
             local ok, seen = pcall(function()
                 return minds[index]:observe(bot)
             end)
-            local mates    = {}
+            if ok and seen ~= nil then
+                idle(index, bot, minds[index], seen, watched)
+                if purse[index] == nil then
+                    local had = {}
+                    for _, learned in ipairs(seen.spells or {}) do
+                        had[learned.name] = true
+                    end
+                    purse[index] = { money = seen.money or 0, level = seen.level or 0, spells = #(seen.spells or {}), had = had }
+                end
+                purse[index].deaths = (purse[index].deaths or 0) + ((seen.ghost == true and purse[index].ghost ~= true) and 1 or 0)
+                purse[index].ghost  = seen.ghost == true
+                purse[index].now    = seen.money or 0
+                purse[index].grown  = seen.level or 0
+                purse[index].known  = #(seen.spells or {})
+                purse[index].new    = {}
+                for _, learned in ipairs(seen.spells or {}) do
+                    if purse[index].had[learned.name] == nil then
+                        purse[index].new[#purse[index].new + 1] = learned.name
+                    end
+                end
+            end
+            local mates = {}
             for mate in pairs(ok and seen ~= nil and members(seen.group) or {}) do
                 mates[#mates + 1] = mate
             end
@@ -397,13 +536,186 @@ function M.roaming(ctx, names, watch)
         ctx:sleep(1000)
         watched = watched + 1000
     end
-    local passed = fought > 0 and grouped > 0
+    for index = 1, #names do
+        local kept = purse[index] or {}
+        log("debug",
+            string.format("[crew:purse] %s bot=%s money=%s->%s level=%s->%s spells=%s->%s learned=%s", names[index], ctx:bot(index - 1):name(), tostring(kept.money),
+                tostring(kept.now),
+                tostring(kept.level), tostring(kept.grown), tostring(kept.spells), tostring(kept.known), table.concat(kept.new or {}, ",")))
+        snapshot(ctx:bot(index - 1), minds[index], names[index])
+    end
+    local deaths, stalled = 0, {}
+    for index = 1, #names do
+        local kept = purse[index] or {}
+        deaths     = deaths + (kept.deaths or 0)
+        if grown == true and (kept.grown or 0) <= (kept.level or 0) and (kept.known or 0) <= (kept.spells or 0) and (kept.now or 0) <= (kept.money or 0) then
+            stalled[#stalled + 1] = names[index]
+        end
+    end
+    log("debug", string.format("[crew:roam] verdict deaths=%d stalled=%s", deaths, table.concat(stalled, ",")))
+    local passed = (fought > 0 or grown == true) and (solo == true or grouped > 0) and deaths == 0 and #stalled == 0
     live.close(unit, minds, passed)
     for index = 1, #names do
         expect.release(ctx, index - 1, minds[index], TIMEOUT)
     end
     log(passed and "debug" or "fatal", string.format("[crew:roam] %s fought=%d grouped=%d watched=%ds", passed and "SUCCESS" or "FAILED", fought, grouped, watched // 1000))
     return passed
+end
+
+local TUTORIAL = { map = "낙랑의방", x = 6, y = 6, hp = 50, mp = 35, quests = { 193, 224, 225, 226, 227, 228, 229 } }
+
+function M.careers(ctx, count, watch, per)
+    local script  = require("integration.lib.script_step")
+    local calling = require("crew.lesson").calling
+    local slots   = {}
+    local taken   = {}
+    for slot = 0, count - 1 do
+        local class = calling(ctx:bot(slot):name())
+        if (taken[class] or 0) < (per or 1) then
+            taken[class]      = (taken[class] or 0) + 1
+            slots[#slots + 1] = { slot = slot, class = class }
+        end
+    end
+    for _, class in ipairs(require("crew.data.job").scroll) do
+        if taken[class] == nil then
+            log("fatal", string.format("[crew:career] FAILED no bot of %d is called to %s", count, class))
+            return false
+        end
+    end
+    for _, entry in ipairs(slots) do
+        local bot = ctx:bot(entry.slot)
+        gear.strip(bot, SLOTS)
+        bot:clear_inventory()
+        bot:clear_all_spells()
+        bot:change_class("평민")
+        bot:chat("/레벨바꾸기 1")
+        bot:chat("/경험치 0")
+        bot:chat("/힘바꾸기 3")
+        bot:chat("/지력바꾸기 3")
+        bot:chat("/민첩바꾸기 3")
+        bot:chat("/금전 0")
+        bot:set_max_hp_mp(TUTORIAL.hp, TUTORIAL.mp)
+        bot:set_current_hp_mp(TUTORIAL.hp, TUTORIAL.mp)
+        for _, id in ipairs(TUTORIAL.quests) do
+            script.run_script(bot, "test/integration", "set_quest", "career_" .. id, tostring(id), "none")
+        end
+        bot:map_move(TUTORIAL.map, TUTORIAL.x, TUTORIAL.y)
+        if expect.arrive(ctx, entry.slot, TUTORIAL.map, TIMEOUT) == false then
+            log("fatal", "[crew:career] FAILED stage")
+            return false
+        end
+    end
+    ctx:sleep(PROFILE_SETTLE)
+    for _, entry in ipairs(slots) do
+        local bot = ctx:bot(entry.slot)
+        bot:request(resp.internal_info, protocol.self_info(), function() return true end, TIMEOUT)
+        entry.mind = brain.new()
+        bot:brain(entry.mind, { seed = entry.slot + 1, persona = { hunt = 1 }, memory = { traced = true, grows = true } })
+    end
+    local watched = 0
+    local idle    = idler()
+    while watched < watch do
+        for _, entry in ipairs(slots) do
+            local bot      = ctx:bot(entry.slot)
+            local ok, seen = pcall(function()
+                return entry.mind:observe(bot)
+            end)
+            if ok and seen ~= nil then
+                idle(entry.slot, bot, entry.mind, seen, watched)
+                entry.deaths = (entry.deaths or 0) + ((seen.ghost == true and entry.ghost ~= true) and 1 or 0)
+                entry.ghost  = seen.ghost == true
+                local names  = {}
+                for _, spell in ipairs(seen.spells or {}) do
+                    names[#names + 1] = spell.name
+                end
+                table.sort(names)
+                local plan = entry.mind:recall(bot, "course")
+                local mates = {}
+                for mate in pairs(members(seen.group)) do
+                    mates[#mates + 1] = mate
+                end
+                table.sort(mates)
+                local line = string.format("level=%d class=%s spells=%s ground=%s ghost=%s mates=%s", seen.level or 0, tostring(seen.class), table.concat(names, ","),
+                    type(plan) == "table" and tostring(plan.name) or "-", tostring(seen.ghost == true), #mates > 0 and table.concat(mates, "+") or "-")
+                if entry.told ~= line then
+                    entry.told  = line
+                    entry.level = seen.level or 0
+                    log("debug",
+                        string.format("[crew:career] t=%d want=%s bot=%s %s map=%s money=%d", watched // 1000, entry.class, bot:name(), line, tostring(bot:map()), seen.money or 0))
+                end
+            end
+        end
+        ctx:sleep(1000)
+        watched = watched + 1000
+    end
+    local passed = #slots > 0
+    for _, entry in ipairs(slots) do
+        snapshot(ctx:bot(entry.slot), entry.mind, entry.class)
+        expect.release(ctx, entry.slot, entry.mind, TIMEOUT)
+        passed = passed and (entry.level or 0) > 1 and (entry.deaths or 0) == 0
+        log("debug", string.format("[crew:career] END want=%s deaths=%d %s", entry.class, entry.deaths or 0, tostring(entry.told)))
+    end
+    log(passed and "debug" or "fatal", string.format("[crew:career] %s bots=%d watched=%ds", passed and "SUCCESS" or "FAILED", #slots, watched // 1000))
+    return passed
+end
+
+function M.tutoring(ctx, watch, money, grown)
+    local script = require("integration.lib.script_step")
+    local bot    = ctx:bot(0)
+    gear.strip(bot, SLOTS)
+    bot:clear_inventory()
+    bot:clear_all_spells()
+    bot:change_class("평민")
+    bot:chat("/레벨바꾸기 1")
+    bot:chat("/경험치 0")
+    bot:chat("/힘바꾸기 3")
+    bot:chat("/지력바꾸기 3")
+    bot:chat("/민첩바꾸기 3")
+    bot:chat(string.format("/금전 %d", money or 0))
+    bot:set_max_hp_mp(TUTORIAL.hp, TUTORIAL.mp)
+    bot:set_current_hp_mp(TUTORIAL.hp, TUTORIAL.mp)
+    for _, id in ipairs(TUTORIAL.quests) do
+        script.run_script(bot, "test/integration", "set_quest", "tutoring_" .. id, tostring(id), "none")
+    end
+    bot:map_move(TUTORIAL.map, TUTORIAL.x, TUTORIAL.y)
+    if expect.arrive(ctx, 0, TUTORIAL.map, TIMEOUT) == false then
+        log("fatal", "[crew:tutor] FAILED stage")
+        return false
+    end
+    ctx:sleep(PROFILE_SETTLE)
+    bot = ctx:bot(0)
+    bot:request(resp.internal_info, protocol.self_info(), function() return true end, TIMEOUT)
+    local mind = brain.new()
+    bot:brain(mind, { seed = 1, persona = { hunt = 1 }, memory = { traced = true, grows = true } })
+    local told, watched, classed = nil, 0, false
+    while watched < watch and (classed == false or grown == true) do
+        bot            = ctx:bot(0)
+        local ok, seen = pcall(function()
+            return mind:observe(bot)
+        end)
+        if ok and seen ~= nil then
+            local scroll = "-"
+            for index = 1, 8 do
+                if bot:item_count("낙랑의두루마리" .. index) > 0 then
+                    scroll = tostring(index)
+                end
+            end
+            local plan = mind:recall(bot, "course")
+            local line = string.format("scroll=%s level=%d class=%s map=%s money=%d acorns=%d spells=%d ground=%s", scroll, seen.level or 0, tostring(seen.class),
+                tostring(bot:map()),
+                (seen.money or 0) // 100 * 100, bot:item_count("도토리") // 20 * 20, #(seen.spells or {}), type(plan) == "table" and tostring(plan.name) or "-")
+            if told ~= line then
+                told = line
+                log("debug", string.format("[crew:tutor] t=%d %s", watched // 1000, line))
+            end
+            classed = classed or seen.class ~= "NONE"
+        end
+        ctx:sleep(1000)
+        watched = watched + 1000
+    end
+    expect.release(ctx, 0, mind, TIMEOUT)
+    log(classed and "debug" or "fatal", string.format("[crew:tutor] %s watched=%ds last=%s", classed and "SUCCESS" or "FAILED", watched // 1000, tostring(told)))
+    return classed
 end
 
 local MEASURE_WATCH = 120000

@@ -134,6 +134,7 @@ public:
     private:
         std::unordered_map<uint32_t, entry> _entries;
         std::unordered_set<uint32_t>        _dead;
+        std::unordered_map<uint32_t, entry> _fallen;
 
     public:
         void                                       show(uint32_t oid, const point<uint16_t>& position, uint16_t look, uint8_t color, std::string_view name = {});
@@ -146,6 +147,7 @@ public:
         void                                       die(uint32_t oid);
         void                                       clear();
         bool                                       dead(uint32_t oid) const;
+        const entry*                               fallen(const point<uint16_t>& position) const;
         const std::unordered_map<uint32_t, entry>& entries() const;
     };
 
@@ -200,9 +202,13 @@ private:
     countdowns                                           _casts;
     std::optional<std::chrono::steady_clock::time_point> _refused;
     std::map<uint8_t, simple_item>                       _items;
+    std::unordered_map<std::string, uint64_t>            _shed;
+    uint64_t                                             _sheds = 0;
     std::map<uint8_t, simple_spell>                      _spells;
     uint8_t                                              _nation        = 0;
     uint8_t                                              _divine_beast  = 0;
+    uint64_t                                             _info_told     = 0;
+    uint64_t                                             _info_asked    = 0;
     uint8_t                                              _level         = 0;
     bool                                                 _has_internal  = false;
     uint32_t                                             _base_hp       = 0;
@@ -246,6 +252,8 @@ private:
     std::optional<integration::dialog_bot>     _last_dialog;
     std::optional<integration::dialog_ext_bot> _last_dialog_ext;
     std::vector<std::string>                   _messages;
+    std::vector<std::string>                   _said;
+    bool                                       _listening = false;
     std::vector<user_data>                     _users;
     uint32_t                                   _users_seq = 0;
 
@@ -300,6 +308,10 @@ public:
     uint8_t                                          nation() const;
     void                                             set_nation(uint8_t value);
     uint8_t                                          divine_beast() const;
+    uint64_t                                         ask();
+    void                                             told();
+    bool                                             answered(uint64_t ticket) const;
+    async::task<bool>                                sync(std::chrono::milliseconds timeout);
     void                                             set_divine_beast(uint8_t value);
     uint8_t                                          level() const;
     void                                             set_level(uint8_t value);
@@ -392,6 +404,8 @@ public:
     bool                                             has_item(uint8_t slot) const;
     const std::map<uint8_t, simple_item>&            items() const;
     bool                                             has_item_by_name(std::string_view name) const;
+    static std::string_view                          item_stem(std::string_view name);
+    uint64_t                                         shed(std::string_view name) const;
     uint16_t                                         get_item_count_by_name(std::string_view name) const;
     uint8_t                                          get_item_slot_by_name(std::string_view name) const;
     uint8_t                                          get_spell_slot_by_name(std::string_view name) const;
@@ -401,6 +415,8 @@ public:
     uint32_t                                         last_dialog(std::optional<integration::dialog_bot>& dialog, std::optional<integration::dialog_ext_bot>& dialog_ext) const;
     void                                             record_message(std::string_view text);
     std::vector<std::string>                         take_messages();
+    void                                             record_said(std::string_view text);
+    std::vector<std::string>                         take_said(bool listen);
     void                                             record_users(const std::vector<user_data>& users);
     uint32_t                                         users(std::vector<user_data>& users) const;
     void                                             chat(std::string_view message);

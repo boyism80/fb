@@ -131,7 +131,7 @@ return {
             engine.fact(activity, "ground", to == "choose")
         end)
         bench.equal(stable, false, "stable")
-        bench.equal(rounds, 19, "rounds")
+        bench.equal(rounds, 26, "rounds")
     end },
     { "a branch none of whose children holds is reported as not a leaf", function()
         local activity = hunting("floor")

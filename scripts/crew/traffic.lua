@@ -310,6 +310,9 @@ function M.follow(plan, name, x, y, query)
             return { kind = "wait", moved = moved, why = other }
         end
     end
+    if query.stood(target.x, target.y) then
+        return { kind = "cancel", why = "stood" }
+    end
     return { kind = "step", x = target.x, y = target.y, moved = moved }
 end
 

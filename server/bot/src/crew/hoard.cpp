@@ -74,6 +74,7 @@ std::vector<hoard::pile> hoard::attend(uint32_t id, std::vector<std::string> cre
             shown.since = now;
         }
         shown.price = found.price;
+        shown.worth = found.worth;
         kept->second.takers.insert_or_assign(seen.name, found.oids);
         kept->second.declined.erase(seen.name);
         taken.insert(at);

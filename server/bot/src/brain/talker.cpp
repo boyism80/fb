@@ -27,18 +27,7 @@ async::task<brain::event> brain::talk(std::shared_ptr<game_bot> bot, std::shared
     using DIALOG_RESULT   = fb::model::enum_value::DIALOG_RESULT;
 
     auto settle = [bot]() -> async::task<void> {
-        try
-        {
-            std::ignore = co_await bot->request_by_opcode(
-                game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode,
-                bot->make<game_reqs::self_info>().get(),
-                [](const fb::protocol::header&) {
-                    return true;
-                },
-                TALK_TIMEOUT);
-        }
-        catch (const std::exception&)
-        { }
+        std::ignore = co_await bot->sync(TALK_TIMEOUT);
     };
 
     if (opening != nullptr)

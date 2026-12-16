@@ -346,6 +346,46 @@ void game_bot::set_divine_beast(uint8_t value)
     this->_divine_beast = value;
 }
 
+uint64_t game_bot::ask()
+{
+    auto lock = std::lock_guard(this->_record_mutex);
+    return this->_info_told + ++this->_info_asked;
+}
+
+void game_bot::told()
+{
+    auto lock = std::lock_guard(this->_record_mutex);
+    this->_info_told++;
+    if (this->_info_asked > 0)
+        this->_info_asked--;
+}
+
+bool game_bot::answered(uint64_t ticket) const
+{
+    auto lock = std::lock_guard(this->_record_mutex);
+    return this->_info_told >= ticket;
+}
+
+async::task<bool> game_bot::sync(std::chrono::milliseconds timeout)
+{
+    try
+    {
+        auto ticket = this->ask();
+        std::ignore = co_await this->request_by_opcode(
+            game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode,
+            this->make<game_reqs::self_info>().get(),
+            [this, ticket](const fb::protocol::header&) {
+                return this->answered(ticket);
+            },
+            timeout);
+        co_return true;
+    }
+    catch (const std::exception&)
+    {
+        co_return false;
+    }
+}
+
 uint8_t game_bot::level() const
 {
     return this->_level;
@@ -1039,12 +1079,24 @@ async::task<void> game_bot::direction(DIRECTION direction, std::chrono::millisec
 // Simple item management method implementations
 void game_bot::update_item(uint8_t slot, std::string_view name, uint32_t count)
 {
+    auto found = this->_items.find(slot);
+    if (found != this->_items.end() && game_bot::item_stem(found->second.name) != game_bot::item_stem(name))
+        this->_shed[std::string(game_bot::item_stem(found->second.name))] = ++this->_sheds;
     this->_items[slot] = simple_item(name, count);
 }
 
 void game_bot::remove_item(uint8_t slot)
 {
+    auto found = this->_items.find(slot);
+    if (found != this->_items.end())
+        this->_shed[std::string(game_bot::item_stem(found->second.name))] = ++this->_sheds;
     this->_items.erase(slot);
+}
+
+uint64_t game_bot::shed(std::string_view name) const
+{
+    auto found = this->_shed.find(std::string(name));
+    return found != this->_shed.end() ? found->second : 0;
 }
 
 std::optional<game_bot::simple_item> game_bot::get_item(uint8_t slot) const
@@ -1081,23 +1133,41 @@ const std::map<uint8_t, game_bot::simple_item>& game_bot::items() const
 
 bool game_bot::has_item_by_name(std::string_view name) const
 {
-    auto name_str = std::string(name);
     for (const auto& [slot, item] : this->_items)
     {
-        if (item.name.find(name_str) != std::string::npos)
+        if (game_bot::item_stem(item.name) == name)
             return true;
     }
 
     return false;
 }
 
+std::string_view game_bot::item_stem(std::string_view name)
+{
+    auto bracket = name.find(" [");
+    if (bracket != std::string_view::npos)
+        return name.substr(0, bracket);
+
+    auto unit  = std::string_view("개");
+    auto space = name.rfind(' ');
+    if (space == std::string_view::npos || name.ends_with(unit) == false)
+        return name;
+
+    auto digits = name.substr(space + 1, name.size() - space - 1 - unit.size());
+    if (digits.empty() || std::all_of(digits.begin(), digits.end(), [](char c) {
+                              return c >= '0' && c <= '9';
+                          }) == false)
+        return name;
+
+    return name.substr(0, space);
+}
+
 uint16_t game_bot::get_item_count_by_name(std::string_view name) const
 {
-    auto name_str = std::string(name);
-    auto count    = uint32_t{0};
+    auto count = uint32_t{0};
     for (const auto& [slot, item] : this->_items)
     {
-        if (item.name.find(name_str) == std::string::npos)
+        if (game_bot::item_stem(item.name) != name)
             continue;
 
         auto open  = item.name.find('[');
@@ -1113,9 +1183,8 @@ uint16_t game_bot::get_item_count_by_name(std::string_view name) const
 
 uint8_t game_bot::get_item_slot_by_name(std::string_view name) const
 {
-    auto name_str = std::string(name);
-    auto it       = std::find_if(this->_items.begin(), this->_items.end(), [&name_str](const auto& item) {
-        return item.second.name.find(name_str) != std::string::npos;
+    auto it = std::find_if(this->_items.begin(), this->_items.end(), [name](const auto& item) {
+        return game_bot::item_stem(item.second.name) == name;
     });
 
     return it != this->_items.end() ? it->first : 0xFF;
@@ -1123,9 +1192,8 @@ uint8_t game_bot::get_item_slot_by_name(std::string_view name) const
 
 uint8_t game_bot::get_spell_slot_by_name(std::string_view name) const
 {
-    auto name_str = std::string(name);
-    auto it       = std::find_if(this->_spells.begin(), this->_spells.end(), [&name_str](const auto& spell) {
-        return spell.second.name.find(name_str) != std::string::npos;
+    auto it = std::find_if(this->_spells.begin(), this->_spells.end(), [name](const auto& spell) {
+        return spell.second.name == name;
     });
 
     return it != this->_spells.end() ? it->first : 0xFF;
@@ -1192,6 +1260,20 @@ std::vector<std::string> game_bot::take_messages()
 {
     auto lock = std::lock_guard(this->_record_mutex);
     return std::exchange(this->_messages, {});
+}
+
+void game_bot::record_said(std::string_view text)
+{
+    auto lock = std::lock_guard(this->_record_mutex);
+    if (this->_listening)
+        this->_said.emplace_back(text);
+}
+
+std::vector<std::string> game_bot::take_said(bool listen)
+{
+    auto lock        = std::lock_guard(this->_record_mutex);
+    this->_listening = listen;
+    return std::exchange(this->_said, {});
 }
 
 void game_bot::chat(std::string_view message)

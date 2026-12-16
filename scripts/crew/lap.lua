@@ -89,6 +89,77 @@ function M.through(links, floors, rank)
     return found
 end
 
+function M.passing(floors, own)
+    local found = {}
+    for _, map in ipairs(floors) do
+        if own[map] == true then
+            break
+        end
+        found[map] = true
+    end
+    return found
+end
+
+function M.far(links, map, outside)
+    local hops        = { [map] = 0 }
+    local queue, head = { map }, 1
+    while queue[head] ~= nil do
+        local at = queue[head]
+        head     = head + 1
+        if outside(at) then
+            return hops[at]
+        end
+        for _, dest in ipairs(links(at)) do
+            if hops[dest] == nil then
+                hops[dest]        = hops[at] + 1
+                queue[#queue + 1] = dest
+            end
+        end
+    end
+    return nil
+end
+
+function M.approach(links, floors, rank)
+    local first, inside = floors[1], {}
+    for _, map in ipairs(floors) do
+        inside[map] = true
+    end
+    if first == nil then
+        return {}
+    end
+    local function joined(from, to)
+        for _, dest in ipairs(links(from)) do
+            if dest == to then
+                return true
+            end
+        end
+        return false
+    end
+    local from        = { [first] = false }
+    local queue, head = { first }, 1
+    while queue[head] ~= nil do
+        local at = queue[head]
+        head     = head + 1
+        for _, dest in ipairs(links(at)) do
+            local level = rank(dest)
+            if inside[dest] == nil and joined(dest, at) then
+                if level == nil then
+                    local path = {}
+                    while at ~= first do
+                        path[#path + 1] = at
+                        at              = from[at]
+                    end
+                    return path
+                elseif from[dest] == nil then
+                    from[dest]        = at
+                    queue[#queue + 1] = dest
+                end
+            end
+        end
+    end
+    return {}
+end
+
 function M.course(mine, kept, posted, leads, whole)
     if mine == nil then
         return nil, nil
@@ -97,7 +168,7 @@ function M.course(mine, kept, posted, leads, whole)
         if kept ~= nil and kept.name == mine.name then
             return kept, kept
         elseif whole then
-            local made = { name = mine.name, floors = mine.floors }
+            local made = { name = mine.name, floors = mine.floors, team = mine.team, toll = mine.toll }
             return made, made
         else
             return nil, nil

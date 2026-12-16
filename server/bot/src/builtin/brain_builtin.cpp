@@ -35,6 +35,7 @@ namespace game_reqs = fb::protocol::game::request;
 namespace game_resp = fb::protocol::game::response;
 
 constexpr auto LOOT_TIMEOUT = 3s;
+constexpr auto JUMP_TIMEOUT = 5s;
 
 // clang-format off
 IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
@@ -65,6 +66,7 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"region",   builtin::brain::builtin_region},
     {"walk",     builtin::brain::builtin_walk},
     {"leaps",    builtin::brain::builtin_leaps},
+    {"distances", builtin::brain::builtin_distances},
     {"remember", builtin::brain::builtin_remember},
     {"npcs",     builtin::brain::builtin_npcs},
     {"talk",     builtin::brain::builtin_talk},
@@ -72,6 +74,7 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"bury",     builtin::brain::builtin_bury},
     {"inventory", builtin::brain::builtin_inventory},
     {"loot",     builtin::brain::builtin_loot},
+    {"sync",     builtin::brain::builtin_sync},
     {"watch",    builtin::brain::builtin_watch},
     {"items",    builtin::brain::builtin_items},
     {"activities", builtin::brain::builtin_activities},
@@ -98,6 +101,7 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"step",       builtin::brain::builtin_step},
     {"swing",      builtin::brain::builtin_swing},
     {"use",        builtin::brain::builtin_use},
+    {"jump",       builtin::brain::builtin_jump},
 END_LUA_EXTENSION;
 // clang-format on
 
@@ -370,6 +374,9 @@ int builtin::brain::builtin_observe(lua_State* L)
     lua->settable(-3);
     lua->pushstring("nation");
     lua->pushinteger(seen.nation);
+    lua->settable(-3);
+    lua->pushstring("beast");
+    lua->pushinteger(bot->divine_beast());
     lua->settable(-3);
     lua->pushstring("online");
     lua->pushboolean(bot->aborted() == false);
@@ -660,6 +667,24 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
     }
     lua_pop(L, 1);
 
+    lua_getfield(L, index, "wound");
+    if (lua_isinteger(L, -1))
+        result.wound = static_cast<uint32_t>(std::max<lua_Integer>(lua_tointeger(L, -1), 0));
+    lua_pop(L, 1);
+
+    lua_getfield(L, index, "tolls");
+    if (lua_istable(L, -1))
+    {
+        lua_pushnil(L);
+        while (lua_next(L, -2) != 0)
+        {
+            if (lua_isinteger(L, -2) && lua_isnumber(L, -1))
+                result.tolls.insert_or_assign(static_cast<uint32_t>(lua_tointeger(L, -2)), lua_tonumber(L, -1));
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+
     lua_getfield(L, index, "jumps");
     if (lua_istable(L, -1))
     {
@@ -783,6 +808,62 @@ int builtin::brain::builtin_reach(lua_State* L)
         }
         *result = co_await brain->offload<std::unordered_set<uint16_t>>([map, here, rank, detour]() {
             return atlas::get().reach(map, here, rank, detour.closed, detour.perilous, detour.shunned);
+        });
+    };
+    builder.resume = [push]() -> async::task<int> {
+        co_return push();
+    };
+    return builder.run();
+}
+
+int builtin::brain::builtin_distances(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto brain = lua->touserdata<fb::bot::brain>(1);
+    if (brain == nullptr)
+        return 0;
+
+    auto bot    = lua->tolocal<fb::bot::game_bot>(2);
+    auto detour = builtin::brain::read_detour(L, 3);
+    lua_getfield(L, 4, "map");
+    lua_getfield(L, 4, "x");
+    lua_getfield(L, 4, "y");
+    lua_getfield(L, 4, "level");
+    auto map   = static_cast<uint16_t>(lua_tointeger(L, -4));
+    auto here  = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -3)), static_cast<uint16_t>(lua_tointeger(L, -2)));
+    auto level = static_cast<uint8_t>(lua_tointeger(L, -1));
+    lua_pop(L, 4);
+
+    auto teleports = std::vector<atlas::teleport>{};
+    for (auto& jump : detour.jumps)
+    {
+        teleports.push_back(jump.teleport);
+    }
+
+    auto result = std::make_shared<std::unordered_map<uint16_t, uint32_t>>();
+    auto push   = [lua, result]() -> int {
+        lua->new_table();
+        for (auto& [dest, cost] : *result)
+        {
+            lua->pushinteger(dest);
+            lua->pushinteger(cost);
+            lua->settable(-3);
+        }
+        return 1;
+    };
+    if (bot == nullptr)
+    {
+        *result = atlas::get().distances(map, here, level, detour.closed, detour.perilous, detour.shunned, teleports, detour.tolls);
+        return push();
+    }
+
+    auto builder  = lua->new_co_builder();
+    builder.yield = [brain, map, here, level, detour, teleports, result]() -> async::task<void> {
+        *result = co_await brain->offload<std::unordered_map<uint16_t, uint32_t>>([map, here, level, &detour, &teleports]() {
+            return atlas::get().distances(map, here, level, detour.closed, detour.perilous, detour.shunned, teleports, detour.tolls);
         });
     };
     builder.resume = [push]() -> async::task<int> {
@@ -1226,9 +1307,10 @@ int builtin::brain::builtin_loot(lua_State* L)
     if (bot == nullptr)
         return 0;
 
+    auto boost    = lua_isnoneornil(L, 3) || lua_toboolean(L, 3) != 0;
     auto picked   = std::make_shared<bool>(false);
     auto builder  = lua->new_co_builder();
-    builder.yield = [bot = bot.shared(), picked]() -> async::task<void> {
+    builder.yield = [bot = bot.shared(), picked, boost]() -> async::task<void> {
         try
         {
             constexpr auto ITEM    = game_resp::item_update<fb::protocol::CLIENT_VERSION::v550>::opcode;
@@ -1236,24 +1318,55 @@ int builtin::brain::builtin_loot(lua_State* L)
             auto           money   = bot->money();
             auto           refusal = std::unordered_set<std::string>{_TEXT(MESSAGE_ITEM_FULL), _TEXT(MESSAGE_ITEM_DEATH_PENALTY_WARMTH)};
             constexpr auto SYNCED  = game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode;
-            bot->send(*bot->make<game_reqs::loot>(true));
-            auto answer = co_await bot->first_of(
+            auto           judged  = std::make_shared<bool>(false);
+            bot->send(*bot->make<game_reqs::loot>(boost));
+            auto ticket = bot->ask();
+            std::ignore = co_await bot->first_of(
                 {ITEM, game_resp::update<fb::protocol::CLIENT_VERSION::v550>::opcode, MESSAGE, SYNCED},
                 bot->make<game_reqs::self_info>().get(),
-                [bot, money, refusal](uint8_t opcode, const fb::protocol::header& header) {
-                    if (opcode == MESSAGE)
-                        return refusal.contains(static_cast<const game_resp::message&>(header).text);
-                    else
-                        return opcode == game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode || opcode == ITEM || bot->money() != money;
+                [bot, money, refusal, picked, judged, ticket](uint8_t opcode, const fb::protocol::header& header) {
+                    if (opcode == SYNCED)
+                        return bot->answered(ticket);
+
+                    auto refused = opcode == MESSAGE && refusal.contains(static_cast<const game_resp::message&>(header).text);
+                    auto gained  = opcode == ITEM || (opcode != MESSAGE && bot->money() != money);
+                    if (*judged == false && (refused || gained))
+                    {
+                        *judged = true;
+                        *picked = gained;
+                    }
+                    return false;
                 },
                 LOOT_TIMEOUT);
-            *picked = answer.first != MESSAGE && answer.first != SYNCED;
         }
         catch (const std::exception&)
         { }
     };
     builder.resume = [lua, picked]() -> async::task<int> {
         lua->pushboolean(*picked);
+        co_return 1;
+    };
+    return builder.run();
+}
+
+int builtin::brain::builtin_sync(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot == nullptr)
+        return 0;
+
+    auto timeout  = std::chrono::milliseconds(static_cast<int64_t>(std::ceil(lua_tonumber(L, 3))));
+    auto synced   = std::make_shared<bool>(false);
+    auto builder  = lua->new_co_builder();
+    builder.yield = [bot = bot.shared(), timeout, synced]() -> async::task<void> {
+        *synced = co_await bot->sync(timeout);
+    };
+    builder.resume = [lua, synced]() -> async::task<int> {
+        lua->pushboolean(*synced);
         co_return 1;
     };
     return builder.run();
@@ -1397,8 +1510,8 @@ int builtin::brain::builtin_worn(lua_State* L)
         lua->settable(-3);
         lua->pushstring("names");
         lua->new_table();
-        auto name  = lua_Integer{1};
         auto empty = entry.dress ? entry.value == 0 : entry.value == 0xFFFF;
+        auto names = std::vector<std::string>{};
         for (auto& [_, model] : models)
         {
             auto equipment = dynamic_cast<const fb::model::equipment*>(&model);
@@ -1409,8 +1522,15 @@ int builtin::brain::builtin_worn(lua_State* L)
             if (matched == false)
                 continue;
 
-            lua->pushstring(fb::model::text(model.name));
-            lua_rawseti(L, -2, name++);
+            names.push_back(fb::model::text(model.name));
+        }
+        std::ranges::stable_sort(names, [&bot](const auto& left, const auto& right) {
+            return bot->shed(left) > bot->shed(right);
+        });
+        for (auto i = size_t{0}; i < names.size(); i++)
+        {
+            lua->pushstring(names.at(i));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
         }
         lua->settable(-3);
         lua_rawseti(L, -2, index++);
@@ -1498,13 +1618,32 @@ int builtin::brain::builtin_items(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    auto models = fb::model::table::item;
-    auto index  = lua_Integer{1};
+    auto  models = fb::model::table::item;
+    auto& atlas  = fb::bot::atlas::get();
+    auto  native = atlas.drops(bot->map());
+    auto  index  = lua_Integer{1};
     lua->new_table();
     for (auto& [oid, entry] : bot->sight.entries())
     {
         if (entry.look < fb::bot::game_bot::sight::ITEM_LOOK)
             continue;
+
+        auto alike = [&models, &entry](const std::unordered_set<uint32_t>* among) {
+            auto found = std::vector<std::string>{};
+            for (auto& [id, model] : models)
+            {
+                if (model.look == entry.look && model.color == entry.color && (among == nullptr || among->contains(id)))
+                    found.push_back(fb::model::text(model.name));
+            }
+            return found;
+        };
+        auto fallen = bot->sight.fallen(entry.position);
+        auto killed = fallen != nullptr ? atlas.drops(bot->map(), fallen->look, fallen->color) : std::unordered_set<uint32_t>{};
+        auto names  = alike(&killed);
+        if (names.empty())
+            names = alike(&native);
+        if (names.empty())
+            names = alike(nullptr);
 
         lua->new_table();
         lua->pushstring("oid");
@@ -1518,14 +1657,10 @@ int builtin::brain::builtin_items(lua_State* L)
         lua->settable(-3);
         lua->pushstring("names");
         lua->new_table();
-        auto name = lua_Integer{1};
-        for (auto& [_, model] : models)
+        for (auto i = size_t{0}; i < names.size(); i++)
         {
-            if (model.look != entry.look || model.color != entry.color)
-                continue;
-
-            lua->pushstring(fb::model::text(model.name));
-            lua_rawseti(L, -2, name++);
+            lua->pushstring(names.at(i));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
         }
         lua->settable(-3);
         lua_rawseti(L, -2, index++);
@@ -2526,6 +2661,7 @@ int builtin::brain::builtin_hoard(lua_State* L)
         report.x     = static_cast<uint16_t>(number(entry, "x"));
         report.y     = static_cast<uint16_t>(number(entry, "y"));
         report.price = static_cast<int64_t>(number(entry, "price"));
+        report.worth = static_cast<int64_t>(number(entry, "worth"));
         lua_getfield(L, entry, "oids");
         for (auto n = lua_Integer{1}; lua_rawgeti(L, -1, n) == LUA_TNUMBER; n++)
         {
@@ -2550,7 +2686,7 @@ int builtin::brain::builtin_hoard(lua_State* L)
     auto at = lua_Integer{0};
     for (auto& pile : piles)
     {
-        lua_createtable(L, 0, 8);
+        lua_createtable(L, 0, 9);
         lua_pushinteger(L, pile.oid);
         lua_setfield(L, -2, "oid");
         lua_pushinteger(L, pile.x);
@@ -2559,6 +2695,8 @@ int builtin::brain::builtin_hoard(lua_State* L)
         lua_setfield(L, -2, "y");
         lua_pushinteger(L, pile.price);
         lua_setfield(L, -2, "price");
+        lua_pushinteger(L, pile.worth);
+        lua_setfield(L, -2, "worth");
         lua_pushinteger(L, pile.since);
         lua_setfield(L, -2, "since");
         lua_createtable(L, static_cast<int>(pile.oids.size()), 0);
@@ -3063,6 +3201,54 @@ int builtin::brain::builtin_steps(lua_State* L)
         }
     }
     return traced ? 2 : 1;
+}
+
+int builtin::brain::builtin_jump(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto brain = lua->touserdata<fb::bot::brain>(1);
+    if (brain == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot == nullptr)
+        return 0;
+
+    auto name    = std::string(lua->tostring(3));
+    auto item    = bot->get_item_slot_by_name(name);
+    auto slot    = bot->get_spell_slot_by_name(name);
+    auto held    = bot->has_item(item);
+    auto learned = held ? std::nullopt : bot->get_spell(slot);
+    if (held == false && learned.has_value() == false)
+    {
+        lua->pushboolean(false);
+        return 1;
+    }
+
+    auto request = held ? bot->make<game_reqs::item_active>(item)
+                        : bot->make<game_reqs::spell_cast>(static_cast<fb::model::enum_value::SPELL_TYPE>(learned->type), slot, std::string{}, bot->oid(), bot->position());
+    brain->act(bot->id, held ? "potion" : "cast");
+    auto landed   = std::make_shared<bool>(false);
+    auto builder  = lua->new_co_builder();
+    builder.yield = [bot = bot.shared(), request, landed]() -> async::task<void> {
+        constexpr auto POSITION = game_resp::position::opcode;
+        constexpr auto MAP      = game_resp::map_config<fb::protocol::CLIENT_VERSION::v550>::opcode;
+        try
+        {
+            auto found = co_await bot->first_of({MAP, POSITION}, *request, JUMP_TIMEOUT);
+            *landed    = found.first != 0;
+        }
+        catch (const std::exception&)
+        { }
+    };
+    builder.resume = [lua, landed]() -> async::task<int> {
+        lua->pushboolean(*landed);
+        co_return 1;
+    };
+    return builder.run();
 }
 
 int builtin::brain::builtin_cast(lua_State* L)

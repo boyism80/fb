@@ -119,6 +119,7 @@ return {
             where    = function(name) return at[name] end,
             fallen   = function() return false end,
             mob      = function() return false end,
+            stood    = function() return false end,
         }
         bench.equal(traffic.follow(plans.a, "a", 1, 1, query).kind, "wait", "b still stands on my next tile")
         local step = traffic.follow(plans.b, "b", 2, 1, query)
@@ -146,6 +147,7 @@ return {
             where    = function(name) return at[name] end,
             fallen   = function() return false end,
             mob      = function(x, y) return mobs[x .. "," .. y] == true end,
+            stood    = function() return false end,
         }
         local go    = traffic.follow(plans.a, "a", 1, 1, query)
         bench.equal(go.kind == "step" and go.x == 2 and go.y == 1, true, "the way is free")
@@ -158,5 +160,24 @@ return {
         plans.b.done = 2
         local on = traffic.follow(plans.a, "a", 2, 1, query)
         bench.equal(on.kind == "step" and on.x == 3 and on.y == 1, true, "a mob behind me holds nothing")
+    end },
+    { "a bot outside the plan that came onto my next tile calls the plan off for every bot of it", function()
+        local plans = {
+            a = { id = "p", map = 1, done = 1, members = { "a", "b" }, steps = { { x = 1, y = 1 }, { x = 2, y = 1 } } },
+            b = { id = "p", map = 1, done = 1, members = { "a", "b" }, steps = { { x = 2, y = 1 }, { x = 2, y = 2 } } },
+        }
+        local at    = { a = { x = 1, y = 1 }, b = { x = 2, y = 1 } }
+        local stood = { ["2,1"] = true, ["2,2"] = true }
+        local query = {
+            warp     = function() return false end,
+            directed = function(name) return plans[name] end,
+            where    = function(name) return at[name] end,
+            fallen   = function() return false end,
+            mob      = function() return false end,
+            stood    = function(x, y) return stood[x .. "," .. y] == true end,
+        }
+        bench.equal(traffic.follow(plans.a, "a", 1, 1, query).kind, "wait", "a bot of the plan on my next tile is waited for")
+        local stop = traffic.follow(plans.b, "b", 2, 1, query)
+        bench.equal(stop.kind == "cancel" and stop.why == "stood", true, "another bot took the tile b was to step to")
     end },
 }

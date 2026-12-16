@@ -4,16 +4,17 @@ local hunting  = require("crew.data.hunting")
 local items    = require("crew.data.items")
 local job      = require("crew.data.job")
 local list     = require("crew.orders")
-local learning = require("crew.data.learning")
 local state    = require("crew.state")
 local teleport = require("crew.data.teleport")
 local field    = require("crew.field")
+local bankers  = require("crew.data.bankers")
 local magic    = require("crew.data.spells")
 local traffic  = require("crew.traffic")
 
 local M = {}
 
 M.given  = {}
+M.traded = {}
 M.queues = {}
 M.waits  = {
     gathered = function(brain, bot)
@@ -108,7 +109,7 @@ function M.react(detour, event, final)
         detour.spent = {}
         return "on"
     end
-    if event.type == "JUMPED" then
+    if event.type == "JUMPED" or event.type == "HURT" then
         return "on"
     end
     if event.type == "LEAP_FAILED" then
@@ -153,6 +154,31 @@ local function carried(bot)
         held[item.name] = bot:item_count(item.name) or 0
     end
     return held
+end
+
+function M.commute(brain, bot, crew)
+    local seen  = brain:observe(bot)
+    local known = {}
+    for _, learned in ipairs(seen.spells or {}) do
+        known[learned.name] = true
+    end
+    local here  = bot:position()
+    local tolls = {}
+    local step  = ((seen.pace or {}).step or combat.walk) / 1000
+    for id, mob in pairs(crew ~= nil and hunting.mobs or {}) do
+        tolls[id] = require("crew.yield").toll(crew, mob, step)
+    end
+    return brain:distances(bot,
+        {
+            closed = {},
+            avoid = {},
+            perilous = {},
+            shunned = {},
+            tolls = tolls,
+            jumps = M.jumps(known, seen.mp or 0, (seen.max_mp or 0) - (seen.mp or 0), carried(bot), seen.nation,
+                combat.walk, seen.ghost)
+        },
+        { map = bot:map(), x = here[1], y = here[2], level = seen.level })
 end
 
 local function leap(brain, bot, destination, detour)
@@ -342,6 +368,36 @@ function M.outwait(brain, bot, destination, detour)
     return false
 end
 
+function M.salve(seen, owned)
+    if seen.ghost == true or (seen.max_hp or 0) <= 0 then
+        return nil
+    end
+    local best = nil
+    for _, learned in ipairs(seen.spells or {}) do
+        local spell = magic.spells[learned.name]
+        local mp    = spell ~= nil and (type(spell.mp) == "function" and spell.mp(seen) or spell.mp) or nil
+        if spell ~= nil and spell.role == "HEAL" and type(spell.hp) == "number" and type(mp) == "number" and mp <= (seen.mp or 0) and (best == nil or spell.hp > best.hp) then
+            best = { spell = learned.name, slot = learned.slot, hp = math.min(spell.hp, seen.max_hp) }
+        end
+    end
+    if best ~= nil then
+        return best
+    end
+    for name, item in pairs(items) do
+        if (item.hp or 0) > 0 and (item.mp or 0) <= 0 and owned(name) > 0 and (best == nil or item.hp > best.hp) then
+            best = { item = name, hp = math.min(item.hp, seen.max_hp) }
+        end
+    end
+    return best
+end
+
+local function salve(brain, bot)
+    local found = M.salve(brain:observe(bot), function(name)
+        return bot:item_count(name) or 0
+    end)
+    return found, found ~= nil and brain:observe(bot).max_hp - found.hp or 0
+end
+
 function M.go(brain, bot, destination, danger, short)
     local detour     = M.detour(danger)
     local since      = brain:observe(bot).now
@@ -352,7 +408,20 @@ function M.go(brain, bot, destination, danger, short)
         end
         M.vacate(detour, brain:mobs(bot))
         leap(brain, bot, destination, detour)
-        local event = brain:walk(bot, destination, detour)
+        local cure
+        cure, detour.wound = salve(brain, bot)
+        local event        = brain:walk(bot, destination, detour)
+        if event.type == "HURT" and cure ~= nil then
+            log("debug",
+                string.format("[crew:trip] bot=%s hurt hp=%.0f at map=%.0f %.0f,%.0f mends by %s", bot:name(), brain:observe(bot).hp or 0, event.map, event.x, event.y,
+                    cure.spell or cure.item))
+            if cure.spell ~= nil then
+                brain:cast(bot, cure.slot)
+            else
+                brain:use(bot, cure.item)
+            end
+            bot:sleep(M.pace)
+        end
         if event.type == "JUMPED" then
             log("debug", string.format("[crew:trip] bot=%s jumped by %s to map=%.0f %.0f,%.0f", bot:name(), tostring(event.detail), event.map, event.x, event.y))
         end
@@ -465,35 +534,140 @@ local function spares(brain, bot, seen)
     return share.buys(name, team, math.max(0, #share.bottles(brain:inventory(bot)) - 1))
 end
 
+local function fare(brain, bot, seen, learned)
+    local mended = false
+    for name in pairs(learned) do
+        mended = mended or (magic.spells[name] or {}).role == "HEAL"
+    end
+    for name in pairs(require("crew.lesson").coming(brain, bot, seen)) do
+        mended = mended or (magic.spells[name] or {}).role == "HEAL"
+    end
+    for _, entry in ipairs(brain:roster(bot, require("crew.online").names(seen.group))) do
+        for _, held in ipairs(type(entry.profile) == "table" and entry.name ~= bot:name() and entry.profile.spells or {}) do
+            mended = mended or (magic.spells[held.name] or {}).role == "HEAL"
+        end
+    end
+    if mended then
+        return nil, 0, false, 0, nil
+    else
+        local here = bot:position()
+        local walks = {}
+        local function far(npcs)
+            local key = table.concat(npcs, ",")
+            if walks[key] == nil then
+                local spot, dest = M.shop(brain:npcs(bot, npcs), bot:map(), here[1], here[2])
+                local route      = spot == nil and dest ~= nil and brain:route(bot, dest, nil) or nil
+                walks[key]       = spot ~= nil and math.abs(spot.x - here[1]) + math.abs(spot.y - here[2]) or (route ~= nil and (route.cost or 0)) or false
+            end
+            return walks[key]
+        end
+        local function sold(npcs)
+            return far(npcs) ~= false
+        end
+        local worth = brain:recall(bot, "worth")
+        local function fee(npcs)
+            return type(worth) == "number" and (far(npcs) or 0) * M.pace * worth or 0
+        end
+        local servicing = brain:recall(bot, "servicing")
+        local chosen    = servicing ~= nil and servicing.fare or nil
+        if chosen == nil then
+            local found, heal = errand.fare(seen.max_hp or 0, (seen.money or 0) + errand.takings(brain:inventory(bot)), sold,
+                (require("crew.online").plans[bot:name()] or {}).toll or 0, fee)
+            chosen            = { name = found, heal = heal }
+            if servicing ~= nil then
+                servicing.fare = chosen
+                brain:remember(bot, "servicing", servicing)
+            end
+        end
+        local toll = (require("crew.online").plans[bot:name()] or {}).toll or 0
+        return chosen.name, chosen.name ~= nil and math.ceil(toll / chosen.heal) or 0, true, toll, chosen.name
+    end
+end
+
+local function kept(brain, bot, seen, learned)
+    local keep                            = errand.keep(require("crew.lesson").lessons(require("crew.lesson").school(seen.class, bot:name()), seen.beast), learned, seen.level or 0,
+        seen.class == "NONE" and job.offering or nil)
+    local food, ration, eats, toll, stock = fare(brain, bot, seen, learned)
+    for name, count in pairs(eats and errand.larder(brain:inventory(bot), stock, toll) or {}) do
+        keep[name] = (keep[name] or 0) + count
+    end
+    return keep, food, ration
+end
+
+function M.kept(brain, bot, seen)
+    return (kept(brain, bot, seen, known(seen)))
+end
+
 local function plan(brain, bot, seen, tried)
     local servicing = brain:recall(bot, "servicing")
     local given     = M.given[bot:name()]
     local dropped   = given ~= nil and servicing ~= nil and given.at == servicing.at and given.items or {}
+    local traded    = M.traded[bot:name()]
+    local done      = traded ~= nil and servicing ~= nil and traded.at == servicing.at and traded.items or {}
     local function open(source, name, npcs)
         local key = source .. ":" .. name
-        return dropped[key] == nil and tried[key] == nil and #brain:npcs(bot, npcs) > 0
+        return dropped[key] == nil and done[key] == nil and tried[key] == nil and #brain:npcs(bot, npcs) > 0
     end
     local learned = known(seen)
     local function stats(name)
         return brain:item(name)
     end
-    local keep            = errand.keep(learning[seen.class], learned, seen.level or 0, seen.class == "NONE" and job.offering or nil)
-    local wanted, visited = {}, {}
-    for _, order in ipairs(errand.orders(learned, seen.max_mp or 0, function(name)
-        return bot:item_count(name) or 0
-    end, seen.money or 0, seen.capacity or 0, spares(brain, bot, seen))) do
+    local keep, food, ration = kept(brain, bot, seen, learned)
+    local wanted, visited    = {}, {}
+    local awaited            = require("crew.lesson").awaited(bot)
+    local function owned(name)
+        return (bot:item_count(name) or 0) + (awaited[name] or 0)
+    end
+    local stock, takings = errand.goods(brain:inventory(bot), keep, stats, errand.worn(brain:worn(bot), stats)), 0
+    for _, good in ipairs(stock) do
+        if open("sell", good.name, good.npcs) and town(brain, bot, seen.level or 0, good.npcs) then
+            takings = takings + good.value
+        end
+    end
+    local heard  = tonumber(brain:recall(bot, "bank"))
+    local saved  = heard or 0
+    local saving = require("crew.lesson").saving(brain, bot, seen)
+    local cash   = (seen.money or 0) + takings
+    local purse  = math.max(0, cash + saved - saving)
+    local needed = errand.orders(learned, seen.max_mp or 0, owned, purse, seen.capacity or 0, spares(brain, bot, seen), food, ration, true)
+    purse        = purse - errand.spent(needed)
+    local lacks  = require("crew.lesson").wants(brain, bot, seen, takings + saved - errand.spent(needed))
+    purse        = purse - errand.spent(lacks)
+    local extras = errand.extras(learned, owned, purse, needed)
+    local spend  = errand.spent(extras) + errand.spent(lacks)
+    local kit    = errand.spent(errand.orders(learned, seen.max_mp or 0, function()
+        return 0
+    end, cash + saved, seen.capacity or 0, nil, food, ration, true))
+    local bank   = nil
+    if open("bank", "draw", bankers) or open("bank", "deposit", bankers) then
+        local draw = heard ~= nil and math.min(saved, math.max(0, spend + saving - cash)) or
+            math.max(0, errand.spent(errand.orders(learned, seen.max_mp or 0, owned, math.huge, seen.capacity or 0, nil, food, ration, true)) + saving - cash)
+        local keep = kit + saving
+        bank       = {
+            npcs = bankers,
+            draw = open("bank", "draw", bankers) and draw or 0,
+            keep = open("bank", "deposit", bankers) and cash + draw - spend > keep and keep or nil
+        }
+    end
+    for _, order in ipairs(extras) do
+        if open("buy", order.name, order.npcs) then
+            wanted[#wanted + 1]                    = order
+            visited[table.concat(order.npcs, ",")] = true
+        end
+    end
+    for _, order in ipairs(lacks) do
         if open("buy", order.name, order.npcs) then
             wanted[#wanted + 1]                    = order
             visited[table.concat(order.npcs, ",")] = true
         end
     end
     local goods = {}
-    for _, good in ipairs(errand.goods(brain:inventory(bot), keep, stats, errand.worn(brain:worn(bot), stats))) do
+    for _, good in ipairs(stock) do
         if open("sell", good.name, good.npcs) and (visited[table.concat(good.npcs, ",")] == true or town(brain, bot, seen.level or 0, good.npcs)) then
             goods[#goods + 1] = good
         end
     end
-    return errand.plan(goods, wanted)
+    return errand.plan(goods, wanted, bank)
 end
 
 function M.unsupplied(servicing, floor, ghost, grouped, mobs, shops)
@@ -501,15 +675,17 @@ function M.unsupplied(servicing, floor, ghost, grouped, mobs, shops)
 end
 
 function M.lacking(brain, bot)
-    local seen  = brain:observe(bot)
-    local shops = 0
-    local idle  = brain:recall(bot, "servicing") == nil and floors[bot:map()] ~= true and seen.ghost ~= true
+    local seen         = brain:observe(bot)
+    local shops        = 0
+    local idle         = brain:recall(bot, "servicing") == nil and floors[bot:map()] ~= true and seen.ghost ~= true
+    local food, ration = fare(brain, bot, seen, known(seen))
     for _, order in ipairs(errand.orders(known(seen), seen.max_mp or 0, function(name)
         return bot:item_count(name) or 0
-    end, seen.money or 0, seen.capacity or 0, idle and spares(brain, bot, seen) or nil)) do
+    end, seen.money or 0, seen.capacity or 0, idle and spares(brain, bot, seen) or nil, food, ration)) do
         shops = shops + (#brain:npcs(bot, order.npcs) > 0 and 1 or 0)
     end
-    return M.unsupplied(brain:recall(bot, "servicing"), floors[bot:map()], seen.ghost, #require("crew.online").names(seen.group) > 0, #brain:prey(bot), shops)
+    return M.unsupplied(brain:recall(bot, "servicing"), floors[bot:map()], seen.ghost,
+        #require("crew.online").names(seen.group) > 0 or require("crew.online").plans[bot:name()] ~= nil, #brain:prey(bot), shops)
 end
 
 function M.due(brain, bot)
@@ -525,7 +701,7 @@ function M.due(brain, bot)
 end
 
 M.named   = { crew = "GROUP", part = "PART", traffic = "TRAFFIC", ferry = "BOARD" }
-M.yielded = { INTERRUPTED = true, UNTANGLED = true }
+M.yielded = { INTERRUPTED = true, UNTANGLED = true, COURTED = true }
 M.dropped = { BUFF = true, REST = true, OUTFIT = true, RECOVER = true }
 
 function M.musters(node, task, here, gate, balked)
@@ -555,12 +731,8 @@ local REPLY_WAIT   = 3000
 M.reply            = REPLY_WAIT
 local DIALOG_CLOSE = 0xFFFFFFFD
 
-local function synced(bot)
-    pcall(function()
-        bot:request(require("integration.response").internal_info, require("integration.protocol").self_info(), function()
-            return true
-        end, REPLY_WAIT)
-    end)
+local function synced(brain, bot)
+    brain:sync(bot, REPLY_WAIT)
 end
 
 local function told(brain, bot, dest, task)
@@ -630,6 +802,10 @@ end
 
 function acts.pick(brain, bot, order)
     local here = bot:position()
+    if order.keep ~= nil then
+        errand.glean(brain, bot, here[1], here[2], order.keep)
+        return "done"
+    end
     for _, item in ipairs(brain:items(bot)) do
         if item.x == here[1] and item.y == here[2] and (brain:active(bot) == false or brain:loot(bot) == false) then
             break
@@ -650,7 +826,7 @@ function acts.wear(brain, bot, order)
 end
 
 function acts.invite(brain, bot, order)
-    synced(bot)
+    synced(brain, bot)
     if string.find(brain:observe(bot).group or "", order.name, 1, true) ~= nil then
         return "done"
     end
@@ -659,7 +835,7 @@ function acts.invite(brain, bot, order)
             return packet.text ~= nil and string.find(packet.text, order.name, 1, true) ~= nil
         end, REPLY_WAIT)
     end)
-    synced(bot)
+    synced(brain, bot)
     local answered = ok and answer ~= nil and answer ~= false
     local joined   = string.find(brain:observe(bot).group or "", order.name, 1, true) ~= nil
     log("debug", string.format("[crew:invite] bot=%s name=%s answered=%s grouped=%s", bot:name(), order.name, tostring(answered), tostring(joined)))
@@ -671,7 +847,7 @@ function acts.invite(brain, bot, order)
 end
 
 function acts.await(brain, bot, order)
-    synced(bot)
+    synced(brain, bot)
     if string.find(brain:observe(bot).group or "", order.name, 1, true) ~= nil then
         return "done"
     end
@@ -682,13 +858,32 @@ function acts.await(brain, bot, order)
     return "waiting"
 end
 
+function acts.allow(brain, bot, order)
+    for _ = 1, 2 do
+        synced(brain, bot)
+        if brain:observe(bot).grouping == true then
+            return "done"
+        end
+        pcall(function()
+            bot:request(require("integration.response").message, require("integration.protocol").update_option("GROUP", false), function(packet)
+                return packet.type == "STATE" and packet.text ~= nil
+            end, REPLY_WAIT)
+        end)
+    end
+    synced(brain, bot)
+    if brain:observe(bot).grouping == true then
+        return "done"
+    end
+    return "failed", "REFUSED"
+end
+
 function acts.leave(brain, bot, order)
     pcall(function()
         bot:request(require("integration.response").message, require("integration.protocol").group(bot:name()), function(packet)
             return packet.text ~= nil
         end, REPLY_WAIT)
     end)
-    synced(bot)
+    synced(brain, bot)
     local seen = brain:observe(bot)
     for _, name in ipairs(order.names or {}) do
         if string.find(seen.group or "", name, 1, true) ~= nil then
@@ -703,11 +898,67 @@ function acts.hold(brain, bot, order)
     return M.waits[order.till](brain, bot) and "done" or "waiting"
 end
 
-function acts.say(_, bot, order)
+function acts.say(brain, bot, order)
     local held = bot:item_count(order.item) or 0
     bot:chat(order.text)
-    synced(bot)
+    synced(brain, bot)
     if ((bot:item_count(order.item) or 0) - held) * order.change > 0 then
+        return "done"
+    end
+    return "failed", "UNCHANGED"
+end
+
+function M.balance(lines)
+    for _, text in ipairs(lines or {}) do
+        local amount = text:match("(%d+)전을 맡아")
+        if amount ~= nil then
+            return tonumber(amount)
+        elseif text:find("맡긴 돈이 없", 1, true) ~= nil then
+            return 0
+        end
+    end
+    return nil
+end
+
+local function asked(brain, bot, order)
+    bot:heard(true)
+    bot:chat("돈 얼마 맡고 있니")
+    synced(brain, bot)
+    local found = M.balance(bot:heard())
+    if found ~= nil then
+        brain:remember(bot, "bank", found)
+    end
+    return found
+end
+
+function acts.bank(brain, bot, order)
+    local saved = asked(brain, bot, order)
+    if saved == nil then
+        brain:remember(bot, "bank", 0)
+        return "failed", "UNHEARD"
+    end
+    local before = brain:observe(bot).money or 0
+    local amount = order.draw ~= nil and math.min(order.draw, saved) or math.max(0, before - order.keep)
+    if amount <= 0 then
+        return "done"
+    end
+    bot:chat(string.format(order.draw ~= nil and "돈 %d전 돌려줘" or "돈 %d전 맡아줘", amount))
+    synced(brain, bot)
+    local after = brain:observe(bot).money or 0
+    asked(brain, bot, order)
+    if after == before then
+        return "failed", "UNCHANGED"
+    end
+    return "done"
+end
+
+function acts.thank(brain, bot, order)
+    if (brain:observe(bot).hp or math.huge) > order.limit then
+        return "done"
+    end
+    bot:chat(order.text)
+    synced(brain, bot)
+    if (brain:observe(bot).hp or 0) > order.limit then
         return "done"
     end
     return "failed", "UNCHANGED"
@@ -724,12 +975,52 @@ function acts.talk(brain, bot, order)
     if talked ~= "DONE" and talked ~= "UNANSWERED" then
         return "failed", talked
     end
+    if order.knows ~= nil then
+        synced(brain, bot)
+    end
     local seen = brain:observe(bot)
     for key, value in pairs(order.expect or {}) do
         if seen[key] ~= value then
             return "failed", "UNCHANGED"
         end
     end
+    local learned = order.knows == nil
+    for _, spell in ipairs(seen.spells or {}) do
+        learned = learned or spell.name == order.knows
+    end
+    return learned and "done" or "failed", learned == false and "UNCHANGED" or nil
+end
+
+function acts.eat(brain, bot, order)
+    local held = bot:item_count(order.item) or 0
+    brain:use(bot, order.item)
+    synced(brain, bot)
+    if (bot:item_count(order.item) or 0) < held then
+        return "done"
+    end
+    return "failed", "UNCHANGED"
+end
+
+function acts.read(brain, bot, order)
+    local slot = bot:item_slot(order.item)
+    local held = bot:item_count(order.item) or 0
+    if slot == nil or slot == 0xFF or held == 0 then
+        return "failed", "NO_ITEM"
+    end
+    local talked = brain:talk(bot, require("integration.protocol").item_active(slot), order.answers or {})
+    synced(brain, bot)
+    if talked == "TRANSFERRED" or order.open == true or (bot:item_count(order.item) or 0) < held then
+        return "done"
+    end
+    local seen = brain:observe(bot)
+    log("debug",
+        string.format("[crew:read] bot=%s item=%s talked=%s bag=%.0f/%.0f level=%.0f", bot:name(), tostring(order.item), tostring(talked), seen.bag or -1, seen.capacity or -1,
+            seen.level or -1))
+    return "failed", talked == "DONE" and "UNCHANGED" or talked
+end
+
+function acts.mark(brain, bot, order)
+    require("crew.lesson").mark(brain, bot, order.step)
     return "done"
 end
 
@@ -753,7 +1044,7 @@ function acts.give(brain, bot, order)
     sent = sent and deal.lock(bot, ally.oid, deal.type_is("close")) ~= nil
     post.share(brain, bot, "gift", nil)
     brain:remember(bot, "trading", nil)
-    synced(bot)
+    synced(brain, bot)
     local given = (bot:item_count(order.item) or 0) < held
     log("debug", string.format("[crew:share] bot=%s gives %s to %s sent=%s given=%s", bot:name(), order.item, order.to, tostring(sent), tostring(given)))
     if given then
@@ -798,7 +1089,7 @@ function acts.hand(brain, bot, order)
         end
         post.share(brain, bot, "gift", nil)
         brain:remember(bot, "trading", nil)
-        synced(bot)
+        synced(brain, bot)
     end
     post.share(brain, bot, "dealt", dealt)
     log("debug", string.format("[crew:split] bot=%s hands %d kinds to %s put=%.0f closed=%s", bot:name(), #order.items, order.to, put, tostring(closed)))
@@ -827,7 +1118,7 @@ function acts.take(brain, bot, order)
         return "failed", "UNSEEN"
     end
     local closed = deal.lock(bot, ally.oid, deal.type_is("close"))
-    synced(bot)
+    synced(brain, bot)
     log("debug", string.format("[crew:share] bot=%s takes from %s closed=%s", bot:name(), order.from, tostring(closed ~= nil)))
     if closed ~= nil then
         return "done"
@@ -847,8 +1138,8 @@ function M.perform(brain, bot, queue)
         if result == "waiting" then
             return "held"
         end
-        log("debug", string.format("[crew:trip] bot=%s order=%s %s result=%s reason=%s map=%.0f", bot:name(), order.kind,
-            tostring(order.text or order.task or order.till or order.source), result, tostring(reason or "-"), bot:map()))
+        log("debug", string.format("[crew:trip] bot=%s order=%s %s result=%s reason=%s map=%.0f money=%.0f", bot:name(), order.kind,
+            tostring(order.text or order.task or order.till or order.source), result, tostring(reason or "-"), bot:map(), brain:observe(bot).money or 0))
         if result == "stopped" then
             return "stopped"
         end
@@ -910,11 +1201,59 @@ end
 
 local issuers = {}
 
+function issuers.lesson(_, _, decision)
+    local step = decision.step
+    if step.kind == "greet" then
+        local tutorial = require("crew.data.tutorial")
+        return {
+            { kind = "walk", npcs = tutorial.guide, task = "LESSON", source = "lesson" },
+            { kind = "talk", npcs = tutorial.guide, answers = {}, source = "lesson", needs = { 1 } },
+            { kind = "mark", step = step, source = "lesson", needs = { 2 } },
+        }
+    elseif step.kind == "learn" then
+        local master = { job.masters[step.class] }
+        return {
+            { kind = "walk", npcs = master, task = "LESSON", source = "lesson" },
+            { kind = "talk", npcs = master, answers = { 2, step.spell, "예" }, knows = step.spell, source = "lesson", needs = { 1 } },
+        }
+    elseif step.kind == "art" then
+        local art   = step.art
+        local batch = {
+            { kind = "walk", npcs = art.start.npcs, task = "LESSON", source = "lesson" },
+            { kind = "talk", npcs = art.start.npcs, answers = art.start.answers, source = "lesson", needs = { 1 } },
+        }
+        if step.buy then
+            batch[#batch + 1] = { kind = "walk", npcs = art.seller, task = "LESSON", source = "lesson", needs = { #batch } }
+            batch[#batch + 1] = { kind = "say", text = string.format("%s 1개 줘", art.item), item = art.item, change = 1, source = "lesson", needs = { #batch } }
+        end
+        batch[#batch + 1] = { kind = "walk", npcs = art.trial.npcs, task = "LESSON", source = "lesson", needs = { #batch } }
+        batch[#batch + 1] = { kind = "talk", npcs = art.trial.npcs, answers = art.trial.answers, source = "lesson", needs = { #batch } }
+        batch[#batch + 1] = { kind = "talk", npcs = art.trial.npcs, answers = {}, knows = art.spell, source = "lesson", needs = { #batch } }
+        return batch
+    elseif step.kind == "enroll" then
+        local master = { job.masters[step.class] }
+        return {
+            { kind = "walk", npcs = master, task = "LESSON", source = "lesson" },
+            { kind = "talk", npcs = master, answers = job.oath, expect = { class = step.class }, source = "lesson", needs = { 1 } },
+            { kind = "mark", step = step, source = "lesson", needs = { 2 } },
+        }
+    else
+        local batch = {}
+        for _ = 1, step.eat ~= nil and step.eat.count or 0 do
+            batch[#batch + 1] = { kind = "eat", item = step.eat.name, source = "lesson" }
+        end
+        batch[#batch + 1] = { kind = "read", item = step.item, answers = step.answers, open = step.open, source = "lesson" }
+        batch[#batch + 1] = { kind = "mark", step = step, source = "lesson", needs = { #batch } }
+        return batch
+    end
+end
+
 function issuers.revive()
     local npcs = combat.shrine.npcs
     return {
         { kind = "walk", npcs = npcs, task = "REVIVE", source = "revive" },
         { kind = "talk", npcs = npcs, answers = { 1, 1, 1, 1 }, expect = { ghost = false }, source = "revive", needs = { 1 } },
+        { kind = "thank", text = combat.shrine.words, limit = combat.shrine.limit, source = "revive", needs = { 1, 2 } },
     }, "all"
 end
 
@@ -963,6 +1302,10 @@ function issuers.accept(_, _, decision)
     return { { kind = "take", from = decision.from, source = "accept" } }
 end
 
+function issuers.grouping()
+    return { { kind = "allow", source = "grouping" } }
+end
+
 function issuers.part(_, _, decision)
     return { { kind = "leave", names = decision.names, waited = decision.waited, source = "part" } }
 end
@@ -993,6 +1336,10 @@ end
 function issuers.ferry(_, bot, decision)
     local route = decision.route
     return M.voyage(route, bot:map(), (bot:item_count(route.ticket) or 0) > 0)
+end
+
+function issuers.glean(_, _, decision)
+    return { { kind = "walk", spot = decision.spot, source = "glean" }, { kind = "pick", keep = decision.keep, source = "glean", needs = { 1 } } }
 end
 
 function issuers.muster(_, _, decision)
@@ -1066,8 +1413,8 @@ function M.run(brain, bot)
         list.put(queue, batch, "back", "bot")
         local ended = M.perform(brain, bot, queue) == "idle"
         for _, order in ipairs(list.view(queue)) do
-            if order.kind == "say" then
-                local key = order.source .. ":" .. order.item
+            if order.kind == "say" or order.kind == "bank" then
+                local key = order.kind == "bank" and "bank:" .. order.source or order.source .. ":" .. order.item
                 if order.state == "failed" or order.state == "skipped" then
                     local given = M.given[name]
                     if given == nil or servicing == nil or given.at ~= servicing.at then
@@ -1078,6 +1425,12 @@ function M.run(brain, bot)
                 end
                 if order.state ~= "waiting" and order.state ~= "stopped" then
                     tried[key] = true
+                    local traded = M.traded[name]
+                    if traded == nil or servicing == nil or traded.at ~= servicing.at then
+                        traded         = { at = servicing ~= nil and servicing.at or nil, items = {} }
+                        M.traded[name] = traded
+                    end
+                    traded.items[key] = true
                 end
             end
             if order.state == "failed" then

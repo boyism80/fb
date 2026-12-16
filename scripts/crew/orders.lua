@@ -119,8 +119,16 @@ function M.next(list)
                 dead       = dead or need == nil or need.state == "failed" or need.state == "skipped"
                 ready      = ready and need ~= nil and need.state == "done"
             end
+            local away = false
+            for _, id in ipairs(order.needs) do
+                local need = find(list, id)
+                away       = away or (need ~= nil and need.kind == "walk" and list.stood ~= nil and list.stood ~= id)
+            end
             if dead then
                 order.state = "skipped"
+            elseif ready and away then
+                rewalk(list, order, {})
+                return M.next(list)
             elseif ready then
                 order.state = "running"
                 return order
@@ -134,6 +142,9 @@ function M.finish(list, id, result, reason)
     local order = find(list, id)
     if order ~= nil then
         order.state, order.reason = result, reason
+        if order.kind == "walk" and result == "done" then
+            list.stood = id
+        end
     end
 end
 

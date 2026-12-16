@@ -1,3 +1,4 @@
+local combat  = require("crew.data.combat")
 local hunting = require("crew.data.hunting")
 local yield   = require("crew.yield")
 
@@ -13,6 +14,7 @@ end
 
 local function weigh(bundle, crew)
     local depth, time, thick = 0, 0, 0
+    local toll               = 0
     local mobs               = {}
     for index, floor in ipairs(bundle.floors) do
         local found = yield.floor(crew, floor)
@@ -21,6 +23,7 @@ local function weigh(bundle, crew)
         end
         depth = index
         time  = time + found.time
+        toll  = toll + found.toll
         thick = thick + (floor.density or 0)
         for _, entry in ipairs(found.mobs) do
             mobs[#mobs + 1] = entry
@@ -29,11 +32,26 @@ local function weigh(bundle, crew)
     if depth == 0 then
         return nil
     end
-    local gain = 0
+    local gain, farm, money = 0, 0, 0
     for _, entry in ipairs(mobs) do
-        gain = gain + entry.gain * (entry.rezen > 0 and math.min(1, time / entry.rezen) or 1)
+        local share = entry.rezen > 0 and math.min(1, time / entry.rezen) or 1
+        gain        = gain + entry.gain * share
+        farm        = farm + (entry.farm or 0) * share
+        money       = money + (entry.money or 0) * share
     end
-    return { name = bundle.name, bundle = bundle, depth = depth, rank = bundle.floors[1].rank or 0, rate = gain / time, lap = time, density = thick / depth }
+    return {
+        name = bundle.name,
+        bundle = bundle,
+        depth = depth,
+        rank = bundle.floors[1].rank or 0,
+        rate = gain / time,
+        farm = farm / time,
+        money = money / time,
+        lap = time,
+        toll = toll,
+        density = thick / depth,
+        mobs = mobs
+    }
 end
 
 function M.worth(bundle, crew)
@@ -51,12 +69,52 @@ function M.depth(bundle, crew)
     return found ~= nil and found.depth or 0
 end
 
-local function sweep(crew, open)
+function M.paced(found, commute)
+    local steps = found ~= nil and commute ~= nil and commute[found.bundle.floors[1].map] or nil
+    if steps == nil then
+        return found
+    end
+    local spent, paced = steps * combat.walk / 1000, {}
+    for key, value in pairs(found) do
+        paced[key] = value
+    end
+    local share   = found.lap / (found.lap + spent)
+    paced.rate    = found.rate * share
+    paced.farm    = found.farm * share
+    paced.money   = found.money * share
+    paced.commute = spent
+    return paced
+end
+
+function M.crowded(found, crowd)
+    if found == nil or crowd == nil or crowd <= 0 then
+        return found
+    end
+    local gain, farm, money = 0, 0, 0
+    for _, entry in ipairs(found.mobs) do
+        local share = math.min(1, math.max(1, entry.rezen > 0 and found.lap / entry.rezen or 1) / (1 + crowd))
+        gain        = gain + entry.gain * share
+        farm        = farm + (entry.farm or 0) * share
+        money       = money + (entry.money or 0) * share
+    end
+    local crowded = {}
+    for key, value in pairs(found) do
+        crowded[key] = value
+    end
+    crowded.rate, crowded.farm, crowded.money, crowded.crowd = gain / found.lap, farm / found.lap, money / found.lap, crowd
+    return crowded
+end
+
+local function sweep(crew, open, farming, commute, taken)
     local best = nil
     for _, bundle in ipairs(hunting.bundles) do
         if open(bundle) then
-            local found = M.worth(bundle, crew)
-            if found ~= nil and (best == nil or found.rate > best.rate or (found.rate == best.rate and found.density > best.density)) then
+            local found = M.paced(M.crowded(M.worth(bundle, crew), taken ~= nil and taken[bundle.floors[1].map] or nil), commute)
+            if found ~= nil and farming then
+                if found.farm > 0 and (best == nil or found.farm > best.farm or (found.farm == best.farm and found.rate > best.rate)) then
+                    best = found
+                end
+            elseif found ~= nil and (best == nil or found.rate > best.rate or (found.rate == best.rate and found.density > best.density)) then
                 best = found
             end
         end
@@ -64,7 +122,7 @@ local function sweep(crew, open)
     return best
 end
 
-function M.choose(crew, reach, taken, barred)
+function M.choose(crew, reach, taken, barred, commute)
     M.calls = M.calls + 1
     if crew.lead == nil then
         return nil
@@ -72,17 +130,13 @@ function M.choose(crew, reach, taken, barred)
     local function near(bundle)
         return reach[bundle.floors[1].map] == true and (barred == nil or barred[bundle.name] == nil)
     end
-    local function free(bundle)
-        for _, floor in ipairs(bundle.floors) do
-            if taken[floor.map] ~= nil then
-                return false
-            end
+    if next(crew.wants or {}) ~= nil then
+        local found = sweep(crew, near, true, commute, taken)
+        if found ~= nil then
+            return found
         end
-        return true
     end
-    return sweep(crew, function(bundle)
-        return near(bundle) and (taken == nil or free(bundle))
-    end) or sweep(crew, near)
+    return sweep(crew, near, false, commute, taken)
 end
 
 return M

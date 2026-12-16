@@ -76,7 +76,13 @@ void game_bot::sight::hide(uint32_t oid)
 
 void game_bot::sight::die(uint32_t oid)
 {
-    this->_entries.erase(oid);
+    auto found = this->_entries.find(oid);
+    if (found != this->_entries.end())
+    {
+        auto tile = (static_cast<uint32_t>(found->second.position.y) << 16) | found->second.position.x;
+        this->_fallen.insert_or_assign(tile, found->second);
+        this->_entries.erase(found);
+    }
     this->_dead.insert(oid);
 }
 
@@ -84,11 +90,18 @@ void game_bot::sight::clear()
 {
     this->_entries.clear();
     this->_dead.clear();
+    this->_fallen.clear();
 }
 
 bool game_bot::sight::dead(uint32_t oid) const
 {
     return this->_dead.contains(oid);
+}
+
+const game_bot::sight::entry* game_bot::sight::fallen(const point<uint16_t>& position) const
+{
+    auto found = this->_fallen.find((static_cast<uint32_t>(position.y) << 16) | position.x);
+    return found != this->_fallen.end() ? &found->second : nullptr;
 }
 
 const std::unordered_map<uint32_t, game_bot::sight::entry>& game_bot::sight::entries() const

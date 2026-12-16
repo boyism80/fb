@@ -21,6 +21,7 @@ public:
         uint16_t              x     = 0;
         uint16_t              y     = 0;
         int64_t               price = 0;
+        int64_t               worth = 0;
         std::vector<uint32_t> oids;
     };
 
@@ -30,6 +31,7 @@ public:
         uint16_t              x     = 0;
         uint16_t              y     = 0;
         int64_t               price = 0;
+        int64_t               worth = 0;
         int64_t               since = 0;
         std::vector<uint32_t> oids;
     };

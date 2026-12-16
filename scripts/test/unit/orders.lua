@@ -57,6 +57,24 @@ return {
         bench.equal(buy.paused[1], "mob", "why")
         bench.equal(table.concat(run(list, {}), ","), "fight,smith,buy,repair", "the walk is walked again, then the acts")
     end },
+    { "an act whose walk was left for another walk is walked to again", function()
+        local list = orders.new()
+        orders.put(list, {
+            { kind = "walk", to = "butcher" },
+            { kind = "say", text = "sell", needs = { 1 } },
+            { kind = "walk", to = "inn" },
+            { kind = "say", text = "scroll", needs = { 3 } },
+            { kind = "say", text = "acorn", needs = { 1 } },
+        }, "back", "bot")
+        bench.equal(table.concat(run(list, {}), ","), "butcher,sell,inn,scroll,butcher,acorn", "back to the butcher before the acorn")
+        list = orders.new()
+        orders.put(list, {
+            { kind = "walk", to = "butcher" },
+            { kind = "walk", to = "inn" },
+            { kind = "say", text = "acorn", needs = { 1 } },
+        }, "back", "bot")
+        bench.equal(table.concat(run(list, { butcher = "failed" }), ","), "butcher,inn", "no act without its place")
+    end },
     { "an act already done is not done again after coming back", function()
         local list = smith()
         orders.finish(list, orders.next(list).id, "done")

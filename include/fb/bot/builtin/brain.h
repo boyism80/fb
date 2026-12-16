@@ -50,6 +50,7 @@ struct brain
     static int builtin_bury(lua_State* L);
     static int builtin_inventory(lua_State* L);
     static int builtin_loot(lua_State* L);
+    static int builtin_sync(lua_State* L);
     static int builtin_watch(lua_State* L);
     static int builtin_items(lua_State* L);
     static int builtin_activities(lua_State* L);
@@ -76,7 +77,9 @@ struct brain
     static int builtin_step(lua_State* L);
     static int builtin_swing(lua_State* L);
     static int builtin_use(lua_State* L);
+    static int builtin_jump(lua_State* L);
     static int builtin_leaps(lua_State* L);
+    static int builtin_distances(lua_State* L);
 
 private:
     static fb::bot::brain::destination read_destination(lua_State* L, int index);

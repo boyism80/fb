@@ -1,9 +1,15 @@
-local engine = require("crew.engine")
-local combat = require("crew.data.combat")
+local engine  = require("crew.engine")
+local combat  = require("crew.data.combat")
+local hunting = require("crew.data.hunting")
 
 local M = {}
 
 local at, blows, threat, steps = engine.at, engine.blows, engine.threat, engine.steps
+
+function M.comes(mob)
+    local kind = mob.id ~= nil and hunting.mobs[mob.id] or nil
+    return kind == nil or mob.hp < mob.max_hp or (combat.attacks[kind.attack] or combat.attacks.NONE).seeks
+end
 
 function M.view(crew, name)
     local map  = crew.field
@@ -14,7 +20,13 @@ function M.view(crew, name)
     if map.terrain == nil then
         map.terrain = engine.terrain(map.width, map.height, map.sides, map.faces, map.space, map.most)
     end
-    local native, count, period = engine.view(map.terrain, crew.mobs, name, crew.now, 2 * crew.pace * crew.horizon)
+    local comers = {}
+    for oid, mob in pairs(crew.mobs) do
+        if M.comes(mob) then
+            comers[oid] = mob
+        end
+    end
+    local native, count, period = engine.view(map.terrain, comers, name, crew.now, 2 * crew.pace * crew.horizon)
     local view                  = { native = native, count = count, period = period, width = map.width, crew = crew }
     if kept ~= nil and kept.at == crew.now then
         kept[name] = view
@@ -26,7 +38,7 @@ function M.spared(crew, name, gone)
     local map  = crew.field
     local rest = {}
     for oid, mob in pairs(crew.mobs) do
-        if mob ~= gone then
+        if mob ~= gone and M.comes(mob) then
             rest[oid] = mob
         end
     end

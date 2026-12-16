@@ -45,6 +45,22 @@ return {
         end)
         bench.equal(table.concat(found, ","), "1,2,3", "a map that is no hunting floor stays out")
     end },
+    { "hunting floors between the outside and the first floor are passed, not hunted", function()
+        local doors = { [9] = { 5 }, [5] = { 9, 6 }, [6] = { 5, 1 }, [1] = { 6, 2 }, [2] = { 1 } }
+        local ranks = { [5] = 10, [6] = 10, [1] = 20, [2] = 20 }
+        local function reach(map)
+            return doors[map] or {}
+        end
+        local function rank(map)
+            return ranks[map]
+        end
+        bench.equal(table.concat(lap.approach(reach, { 1, 2 }, rank), ","), "5,6", "from the outside in")
+        bench.equal(#lap.approach(reach, { 5, 6 }, rank), 0, "a first floor beside the outside needs none")
+        ranks[6] = 30
+        bench.equal(table.concat(lap.approach(reach, { 1, 2 }, rank), ","), "5,6", "a harder floor on the way is still only passed")
+        local passing = lap.passing({ 5, 6, 1, 2 }, { [1] = true, [2] = true })
+        bench.equal(passing[5] == true and passing[6] == true and passing[1] == nil, true, "only the floors before the ground's own")
+    end },
     { "a floor still being walked to stays the one onward", function()
         bench.equal(lap.onward(plan, 2, { name = "ground", map = 3, left = { [3] = 1, [1] = 5 } }), 3, "onward")
     end },
@@ -108,5 +124,18 @@ return {
         bench.equal(keep, nil, "a member keeps nothing")
         plan = lap.course(mine, nil, { name = "moor", floors = { 7 } }, false, false)
         bench.equal(plan, nil, "another ground")
+    end },
+    { "a floor is as far from outside as the fewest doors to a map that is not hunted", function()
+        local joined = { [1] = { 2 }, [2] = { 1, 3 }, [3] = { 2, 9 }, [9] = {}, [5] = { 5 } }
+        local function links(map)
+            return joined[map] or {}
+        end
+        local function outside(map)
+            return map == 9
+        end
+        bench.equal(lap.far(links, 9, outside), 0, "outside itself")
+        bench.equal(lap.far(links, 3, outside), 1, "one door")
+        bench.equal(lap.far(links, 1, outside), 3, "three doors")
+        bench.equal(lap.far(links, 5, outside), nil, "no way out")
     end },
 }

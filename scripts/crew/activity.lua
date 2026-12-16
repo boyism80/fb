@@ -20,6 +20,19 @@ M.tree = {
         { name = "equip", when = { bare = true } },
     },
     {
+        name = "tutorial",
+        when = { { lesson = "greet" }, { lesson = "scroll" }, { lesson = "enroll" } },
+        { name = "greet", when = { lesson = "greet" } },
+        { name = "scroll", when = { lesson = "scroll" } },
+        { name = "enroll" },
+    },
+    {
+        name = "study",
+        when = { { lesson = "learn" }, { lesson = "art" } },
+        { name = "learn", when = { lesson = "learn" } },
+        { name = "art" },
+    },
+    {
         name = "hunt",
         when = { ground = true },
         {
@@ -82,6 +95,17 @@ function M.floor(name, crew, me, swept)
     changed       = set(activity, "leaving", crew.leaving ~= nil) or changed
     if changed then
         settle(name, activity, "from=crew")
+    end
+end
+
+function M.learn(name, lesson)
+    local activity = M.kept[name]
+    if activity == nil then
+        activity     = engine.activity(M.tree)
+        M.kept[name] = activity
+    end
+    if engine.fact(activity, "lesson", lesson) then
+        settle(name, activity, "from=lesson")
     end
 end
 

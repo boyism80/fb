@@ -259,44 +259,71 @@ function M.flow(field, x, y, reach, till, shut)
 end
 
 local function paths(field, wanted)
-    local steps, doors = {}, {}
-    local queue, head  = {}, 1
-    for _, exit in ipairs(field.exits) do
-        if wanted(exit) then
-            for direction = 1, 4 do
-                local x, y = exit.x - DX[direction], exit.y - DY[direction]
-                local key  = y * field.width + x
-                if x >= 0 and y >= 0 and x < field.width and y < field.height and field.open[key] == true and
-                    (field.wall[key] & LEAVE[direction]) == 0 and doors[key] == nil then
-                    doors[key], steps[key] = direction, 0
-                    queue[#queue + 1]      = key
-                end
+    local steps, doors, hops, near = {}, {}, {}, {}
+    local queue, head              = {}, 1
+    local landings                 = {}
+    local function enter(exit, cost, hop)
+        for direction = 1, 4 do
+            local x, y = exit.x - DX[direction], exit.y - DY[direction]
+            local key  = y * field.width + x
+            if x >= 0 and y >= 0 and x < field.width and y < field.height and field.open[key] == true and
+                (field.wall[key] & LEAVE[direction]) == 0 and steps[key] == nil then
+                doors[key], steps[key], hops[key], near[key] = direction, cost, hop, 0
+                queue[#queue + 1]                            = key
             end
+        end
+    end
+    for _, exit in ipairs(field.exits) do
+        local land = exit.land
+        if land ~= nil then
+            local key     = land.y * field.width + land.x
+            landings[key] = landings[key] or {}
+            table.insert(landings[key], exit)
+        elseif wanted(exit) then
+            enter(exit, 0, nil)
         end
     end
     while queue[head] ~= nil do
         local at = queue[head]
         head     = head + 1
+        for _, exit in ipairs(landings[at] or {}) do
+            enter(exit, steps[at] + 1, true)
+        end
         for direction = 1, 4 do
             local _, _, to = M.walk(field, at % field.width, at // field.width, direction)
             if to ~= nil and steps[to] == nil then
-                steps[to]         = steps[at] + 1
-                queue[#queue + 1] = to
+                steps[to], near[to] = steps[at] + 1, near[at] + 1
+                queue[#queue + 1]   = to
             end
         end
     end
-    return { steps = steps, doors = doors, any = #queue > 0 }
+    return { steps = steps, doors = doors, hops = hops, near = near, any = #queue > 0 }
 end
 
 function M.leave(field)
     if field.way == nil then
-        local safe = false
+        local fars, seen = {}, {}
         for _, exit in ipairs(field.exits) do
-            safe = safe or exit.safe == true
+            local far = exit.far or math.huge
+            if exit.land == nil and seen[far] == nil then
+                seen[far]       = true
+                fars[#fars + 1] = far
+            end
         end
-        field.way = paths(field, function(exit)
-            return exit.safe == true or safe == false
-        end)
+        table.sort(fars)
+        local way = { steps = {}, doors = {}, hops = {}, near = {}, any = false }
+        for _, far in ipairs(fars) do
+            local near = paths(field, function(exit)
+                return (exit.far or math.huge) == far
+            end)
+            for key, steps in pairs(near.steps) do
+                if way.steps[key] == nil then
+                    way.steps[key], way.doors[key], way.hops[key], way.near[key] = steps, near.doors[key], near.hops[key], near.near[key]
+                end
+            end
+            way.any = way.any or near.any
+        end
+        field.way = way
     end
     return field.way.any and field.way or nil
 end

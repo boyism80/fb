@@ -179,6 +179,9 @@ local function world(mobs, timers, crewing)
     end
     function brain:use()
     end
+    function brain:jump()
+        return false
+    end
     function brain:cast(bot, slot, oid)
         local spell       = seats[bot.name_].spells[slot].name
         sent.casts[spell] = (sent.casts[spell] or 0) + 1
@@ -441,6 +444,13 @@ return {
         bench.equal(online.yield(crew, lead), nil, "nothing to yield for")
         lead.short = true
         bench.equal(online.yield(crew, lead), "SUPPLY", "drink ran out")
+        for _, member in pairs(crew.members) do
+            member.scrolls = { ["노란비서"] = 1 }
+        end
+        bench.equal(online.yield(crew, lead), nil, "every member holds a recall")
+        for _, member in pairs(crew.members) do
+            member.scrolls = {}
+        end
         lead.short  = false
         crew.absent = 1
         bench.equal(online.yield(crew, lead), "APART", "member off the floor")
@@ -623,6 +633,7 @@ return {
         local lead                  = member("lead")
         online.floors.lead          = { [7] = true }
         online.fields[7]            = nil
+        online.beside.lead          = nil
         bench.equal(online.ready(brain, lead), false, "without the gate the crew is apart")
         online.floors.lead, online.gates.lead = { [7] = true }, 1494
         bench.equal(online.ready(brain, lead), true, "with the gate")

@@ -52,6 +52,47 @@ return {
             assert(other == nil or other.rate <= pick.rate, bundle.name .. " pays more than " .. pick.name)
         end
     end },
+    { "a crew short of a material no shop sells hunts the safe ground that drops it most often", function()
+        local plain = ground.choose(trio(), everywhere)
+        local wants = { member("warrior4"), member("poet4"), member("poet4") }
+        wants[2].wants = { ["여우모피"] = 10 }
+        local crew = ground.crew(wants)
+        local pick = ground.choose(crew, everywhere)
+        bench.equal(pick.farm > 0, true, "drops it")
+        for _, bundle in ipairs(hunting.bundles) do
+            local other = ground.worth(bundle, crew)
+            assert(other == nil or other.farm <= pick.farm, bundle.name .. " drops it more often than " .. pick.name)
+        end
+        bench.equal(plain.name ~= pick.name or plain.farm > 0, true, "the plain choice changes unless it drops it already")
+    end },
+    { "a material no ground the crew stands drops leaves the choice to exp", function()
+        local plain = ground.choose(trio(), everywhere)
+        local wants = { member("warrior4"), member("poet4"), member("poet4") }
+        wants[1].wants = { ["없는재료"] = 1 }
+        bench.equal(ground.choose(ground.crew(wants), everywhere).name, plain.name, "same ground")
+    end },
+    { "the walk to a ground counts once a lap, so a far ground gives way to a near one", function()
+        local crew  = trio()
+        local plain = ground.choose(crew, everywhere)
+        local even  = setmetatable({}, { __index = function() return 0 end })
+        bench.equal(ground.choose(crew, everywhere, nil, nil, even).name, plain.name, "no walk, same ground")
+        local far = setmetatable({ [plain.bundle.floors[1].map] = math.ceil(plain.lap * 1000 / require("crew.data.combat").walk) }, { __index = function() return 0 end })
+        local near = ground.choose(crew, everywhere, nil, nil, far)
+        bench.equal(near.name ~= plain.name, true, "a walk as long as its lap halves it")
+        assert(near.rate <= plain.rate, "the near ground paid less without the walk")
+    end },
+    { "a crowded ground is shared by its respawns and weighed against the walk to an empty one", function()
+        local crew   = trio()
+        local plain  = ground.choose(crew, everywhere)
+        local mine   = plain.bundle.floors[1].map
+        local shared = ground.crowded(plain, 1)
+        assert(shared.rate <= plain.rate, "another crew there leaves no more than before")
+        local packed = ground.choose(crew, everywhere, { [mine] = 50 })
+        bench.equal(packed.name ~= plain.name, true, "a ground packed with crews gives way")
+        local far = setmetatable({}, { __index = function() return math.ceil(plain.lap * 1000 / require("crew.data.combat").walk) * 50 end })
+        far[mine] = 0
+        bench.equal(ground.choose(crew, everywhere, { [mine] = 1 }, nil, far).name, plain.name, "sharing beats a walk far longer than the lap")
+    end },
     { "a floor whose blow twice over ends a member is not safe", function()
         local floor = named("흉노족2-").floors[1]
         bench.equal(ground.safe(floor, trio()), true, "full bars")
@@ -93,12 +134,11 @@ return {
         bench.equal(ground.choose(crew, reach).name ~= first.name, true, "out of reach")
         bench.equal(ground.choose(crew, everywhere, nil, { [first.name] = true }).name ~= first.name, true, "barred")
     end },
-    { "a ground another crew took is passed over, and shared when no other is safe", function()
+    { "a ground another crew took is shared when no other is safe", function()
         local crew  = trio()
         local first = ground.choose(crew, everywhere)
-        local held  = { [first.bundle.floors[2].map] = 1 }
-        bench.equal(ground.choose(crew, everywhere, held).name ~= first.name, true, "the next one")
-        local only = { [first.bundle.floors[1].map] = true }
+        local held  = { [first.bundle.floors[1].map] = 1 }
+        local only  = { [first.bundle.floors[1].map] = true }
         bench.equal(ground.choose(crew, only, held).name, first.name, "shared")
     end },
     { "a crew weighs every ground once and chooses again for a fifth of a millisecond", function()

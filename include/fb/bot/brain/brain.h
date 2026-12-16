@@ -123,15 +123,17 @@ public:
 
     struct detour
     {
-        std::unordered_set<uint64_t> closed;
-        std::unordered_set<uint64_t> avoid;
-        std::unordered_set<uint32_t> perilous;
-        std::unordered_set<uint32_t> threats;
-        std::unordered_set<uint32_t> braved;
-        std::unordered_set<uint16_t> shunned;
-        std::vector<jump>            jumps;
-        std::optional<size_t>        leap;
-        atlas::CARDINAL              side = atlas::CARDINAL::EAST;
+        std::unordered_set<uint64_t>         closed;
+        std::unordered_set<uint64_t>         avoid;
+        std::unordered_set<uint32_t>         perilous;
+        std::unordered_set<uint32_t>         threats;
+        std::unordered_set<uint32_t>         braved;
+        std::unordered_set<uint16_t>         shunned;
+        std::unordered_map<uint32_t, double> tolls;
+        uint32_t                             wound = 0;
+        std::vector<jump>                    jumps;
+        std::optional<size_t>                leap;
+        atlas::CARDINAL                      side = atlas::CARDINAL::EAST;
     };
 
     struct direction
@@ -302,7 +304,7 @@ private:
     uint64_t                                                                            _sessions = 0;
     const bool                                                                          _recording;
     std::unordered_map<uint64_t, std::shared_ptr<async::task_completion_source<bool>>>  _loops;
-    boost::asio::thread_pool                                                            _workers{std::max(1u, std::thread::hardware_concurrency())};
+    static boost::asio::thread_pool&                                                    workers();
     inline static std::mutex                                                            _ledger_mutex;
     static void                                                                         parley(Json::Value message);
     static void                                                                         bargain(const Json::Value& message, std::vector<Json::Value>& replies);
@@ -396,7 +398,7 @@ public:
     async::task<T> offload(std::function<T()> fn)
     {
         auto promise = std::make_shared<async::task_completion_source<T>>();
-        boost::asio::post(this->_workers, [promise, fn = std::move(fn)]() {
+        boost::asio::post(brain::workers(), [promise, fn = std::move(fn)]() {
             try
             {
                 promise->set_value(fn());

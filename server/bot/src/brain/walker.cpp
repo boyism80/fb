@@ -123,6 +123,13 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
         if (this->active(bot->id) == false)
             co_return event{"INTERRUPTED", map, here};
 
+        if (detour.wound > 0 && bot->hp() <= detour.wound)
+            co_return event{"HURT", map, here};
+
+        auto pact = brain::bound(bot->name());
+        if (brain::courted(bot->name()).has_value() || (pact.has_value() && pact->state == PACT::AGREED))
+            co_return event{"COURTED", map, here};
+
         auto level = bot->level();
         auto plan  = co_await this->offload<std::optional<atlas::plan>>([&atlas, map, here, &destination, level, &detour]() {
             return atlas.route(map, here, destination.maps, level, detour.closed, detour.perilous, detour.shunned);
@@ -292,6 +299,9 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
         {
             if (this->active(bot->id) == false)
                 co_return event{"INTERRUPTED", map, bot->position()};
+
+            if (detour.wound > 0 && bot->hp() <= detour.wound)
+                co_return event{"HURT", map, bot->position()};
 
             auto from  = bot->position();
             auto next  = route[index];

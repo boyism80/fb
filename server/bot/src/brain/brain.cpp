@@ -351,18 +351,7 @@ async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
             auto asks = informed ? 1 : 2;
             for (auto ask = 0; ask < asks; ask++)
             {
-                try
-                {
-                    std::ignore = co_await bot->request_by_opcode(
-                        game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode,
-                        bot->make<game_reqs::self_info>().get(),
-                        [](const fb::protocol::header&) {
-                            return true;
-                        },
-                        OBSERVE_TIMEOUT);
-                }
-                catch (const std::exception&)
-                { }
+                std::ignore = co_await bot->sync(OBSERVE_TIMEOUT);
             }
 
             informed = true;
@@ -477,21 +466,7 @@ async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
 
 async::task<bool> brain::synced(std::shared_ptr<game_bot> bot)
 {
-    try
-    {
-        std::ignore = co_await bot->request_by_opcode(
-            game_resp::internal_info<fb::protocol::CLIENT_VERSION::v550>::opcode,
-            bot->make<game_reqs::self_info>().get(),
-            [](const fb::protocol::header&) {
-                return true;
-            },
-            OBSERVE_TIMEOUT);
-        co_return true;
-    }
-    catch (const std::exception&)
-    {
-        co_return false;
-    }
+    co_return co_await bot->sync(OBSERVE_TIMEOUT);
 }
 
 async::task<void> brain::enter(std::shared_ptr<game_bot> bot)
@@ -869,6 +844,12 @@ void brain::bargain(const Json::Value& message, std::vector<Json::Value>& replie
         if (mine != _pacts.end() && mine->second.name == from)
             _pacts.erase(mine);
     }
+}
+
+boost::asio::thread_pool& brain::workers()
+{
+    static auto pool = boost::asio::thread_pool{std::max(1u, std::thread::hardware_concurrency())};
+    return pool;
 }
 
 void brain::parley(Json::Value message)

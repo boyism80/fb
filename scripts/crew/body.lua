@@ -107,8 +107,10 @@ function M.of(member, wards, weapon, armed)
         swing   = armed and M.swing(member, weapon) or 0,
         cap     = M.cap(member),
         class   = member.self.class,
+        bite    = member.self.bite or 0,
         int     = member.self.int or 0,
         sip     = member.self.sip or 0,
+        wants   = member.self.wants,
     }
 end
 

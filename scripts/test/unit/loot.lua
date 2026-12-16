@@ -42,9 +42,36 @@ return {
         bench.equal(loot.worth({ "호박" }, {}, free), true, "sells")
         bench.equal(loot.worth({ "없는물건" }, {}, free), false, "unknown")
         bench.equal(loot.worth({ "없는물건" }, { ["없는물건"] = 1 }, free), true, "kept")
+        bench.equal(loot.worth({ "은전" }, {}, function()
+            return 0
+        end), true, "money needs no room")
+        bench.equal(loot.price({ "은전", "호박" }) > loot.price({ "호박" }), true, "money counts at its least amount")
         bench.equal(loot.worth({ "호박" }, {}, function()
             return 0
         end), false, "no room")
+    end },
+    { "a thing that takes a new bag slot pays what the slot would hold of this ground's drops once the lap fills the bag, unless it is among what fills it", function()
+        local ground = { floors = { { mobs = { { id = 176, count = 1000 } } } } }
+        local fresh  = function()
+            return true
+        end
+        local seen   = { { oid = 1, x = 3, y = 3, names = { "호박" } }, { oid = 2, x = 5, y = 3, names = { "은전" } } }
+        bench.equal(loot.slot(ground, 1000)("호박"), 0, "room for the whole lap")
+        local slot = loot.slot(ground, 1)
+        bench.equal(slot("호박") > 0, true, "a full bag gives the slot a price")
+        local found = loot.piles(seen, {}, free, {}, nil, slot, fresh)
+        bench.equal(found[1].price, loot.price({ "호박" }) - slot("호박"), "a new slot costs")
+        bench.equal(found[2].price, loot.price({ "은전" }), "money takes no slot")
+        found = loot.piles({ { oid = 3, x = 3, y = 3, names = { "사슴고기" } } }, {}, free, {}, nil, slot, fresh)
+        bench.equal(found[1].price, loot.price({ "사슴고기" }), "the ground's own best drop is what the slot is for")
+        found = loot.piles(seen, { ["호박"] = 1 }, free, {}, nil, slot, fresh)
+        bench.equal(found[1].price, loot.price({ "호박" }), "a kept thing takes its slot free")
+        found = loot.piles(seen, {}, free, {}, nil, slot, function()
+            return false
+        end)
+        bench.equal(found[1].price, loot.price({ "호박" }), "a thing that tops up a stack takes no slot")
+        bench.equal(loot.fresh({ { name = "사슴고기", count = 3 } }, "사슴고기"), false, "a stack with room")
+        bench.equal(loot.fresh({ { name = "사슴고기", count = 100 } }, "사슴고기"), true, "a full stack")
     end },
     { "items on one tile are one pile, and a pile that gave nothing is left out", function()
         local seen  = { { oid = 5, x = 3, y = 3, names = { "호박" } }, { oid = 4, x = 3, y = 3, names = { "호박" } }, { oid = 9, x = 6, y = 3, names = { "호박" } } }
@@ -476,6 +503,26 @@ return {
         mend.x = mend.x + field.DX[aside]
         bench.ready(crew)
         bench.equal(legs.run(crew, lead, crew.orders.lead), 3, "the striker walks on")
+    end },
+    { "a full stack calls for a sale only when the sale would take some of it", function()
+        local lying  = { { names = { "도토리" } } }
+        local hauled = {}
+        local function full()
+            return 0
+        end
+        local function held()
+            return 200
+        end
+        bench.equal(loot.stuffed(lying, {}, full, held, hauled, function()
+            return 0
+        end), "도토리", "the sale takes it")
+        bench.equal(loot.stuffed(lying, {}, full, held, hauled, function()
+            return 200
+        end), nil, "the sale keeps all of it")
+        bench.equal(hauled["도토리"], 200, "not asked again at this count")
+        bench.equal(loot.stuffed(lying, {}, full, held, hauled, function()
+            return 0
+        end), nil, "until some is used")
     end },
     { "a pile no walk reaches is given up", function()
         local crew, lead, mend = trio()

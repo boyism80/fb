@@ -234,6 +234,33 @@ async::task<void> game_bot_controller::on_message(game_bot& bot, const game_resp
     bot.hear(response.text);
     bot.events.push({game_bot::events::TYPE::MESSAGE, 0, response.text, static_cast<uint32_t>(response.type), 0});
 
+    if (response.type == MESSAGE_TYPE::STATE)
+    {
+        static const auto marker = std::string{"\x01"};
+        static const auto shapes = std::vector<std::string>{
+            _TEXT(MESSAGE_GROUP_JOINED, marker),
+            _TEXT(MESSAGE_GROUP_MEMBER_LEFT, marker),
+            _TEXT(MESSAGE_GROUP_MEMBER_KICKED, marker),
+            _TEXT(MESSAGE_GROUP_JOINED_SUCCESS),
+            _TEXT(MESSAGE_GROUP_KICKED),
+            _TEXT(MESSAGE_GROUP_LEFT_SUCCESS),
+            _TEXT(MESSAGE_GROUP_DISBANDED),
+        };
+        auto regrouped = std::ranges::any_of(shapes, [&response](const std::string& shape) {
+            auto split  = shape.find(marker);
+            auto prefix = shape.substr(0, split);
+            auto suffix = split == std::string::npos ? std::string{} : shape.substr(split + marker.size());
+            if (split == std::string::npos)
+                return response.text == shape;
+            return response.text.size() > prefix.size() + suffix.size() && response.text.starts_with(prefix) && response.text.ends_with(suffix);
+        });
+        if (regrouped)
+        {
+            std::ignore = bot.ask();
+            bot.send(*bot.make<game_reqs::self_info>());
+        }
+    }
+
     if (response.type == MESSAGE_TYPE::NOTIFY)
     {
         static const auto regex = boost::xpressive::sregex::compile("(?P<id>.+)> (?P<msg>.+)");
@@ -278,6 +305,7 @@ async::task<void> game_bot_controller::on_spell_remove(game_bot& bot, const game
 async::task<void> game_bot_controller::on_chat(game_bot& bot, const game_resp::chat& response)
 {
     bot.events.push({game_bot::events::TYPE::CHAT, response.oid, response.text, static_cast<uint32_t>(response.type), 0});
+    bot.record_said(response.text);
     co_return;
 }
 
@@ -461,6 +489,7 @@ async::task<void> game_bot_controller::on_item_remove(game_bot& bot, const game_
 template <fb::protocol::CLIENT_VERSION V>
 async::task<void> game_bot_controller::on_internal_info(game_bot& bot, const game_resp::internal_info<V>& response)
 {
+    bot.told();
     bot.set_clan_name(response.clan_name);
     bot.set_clan_title(response.clan_title);
     bot.set_title(response.title);

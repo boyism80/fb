@@ -22,6 +22,21 @@ local function warded(crew)
 end
 
 return {
+    { "every member takes the lead the chief names, even one that counts itself stronger", function()
+        local crew = bench.crew()
+        bench.join(crew, "big", "warrior4", 10, 10, { max_hp = 900, hp = 900 })
+        bench.join(crew, "small", "warrior4", 11, 10, { max_hp = 800, hp = 800 })
+        bench.ready(crew)
+        bench.equal(crew.lead, "big", "the stronger leads on its own count")
+        crew.dictated = "small"
+        crew.assigned = false
+        bench.ready(crew)
+        bench.equal(crew.lead, "small", "the chief's lead")
+        crew.dictated = "gone"
+        crew.assigned = false
+        bench.ready(crew)
+        bench.equal(crew.lead, "big", "a named lead not in the crew is ignored")
+    end },
     { "the wait on a member's own area paralysis does not hold it, a paralysis laid on it does", function()
         local crew = bench.crew()
         local mage = bench.join(crew, "mage", "mage4", 10, 10)
@@ -348,6 +363,21 @@ return {
         bench.ready(crew)
         bench.equal(crew.leaving, nil, "a new floor starts over")
     end },
+    { "a crew with a mate out of supplies walks out instead of on to the next floor", function()
+        local crew = bench.crew(21, 21, nil, { { 0, 10, false, 7 }, { 20, 10 } })
+        bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend  = bench.join(crew, "mend", "poet4", 12, 10)
+        crew.onward = { map = 7 }
+        crew.route  = function(map)
+            return map
+        end
+        bench.ready(crew)
+        bench.equal(crew.advance, true, "marches while stocked")
+        mend.short = true
+        bench.ready(crew)
+        bench.equal(crew.advance, false, "no further in")
+        bench.equal(crew.leaving, "supply", "out for supplies")
+    end },
     { "a crew heads for the next floor with mobs in sight only when that way leads to a mate's things", function()
         local crew = trio()
         bench.mob(crew, 1, 12, 10)
@@ -410,27 +440,43 @@ return {
         bench.ready(crew)
         bench.equal(crew.rising.mend ~= nil and crew.rising.lead ~= nil and crew.rising.mend ~= crew.rising.lead, true, "one body each")
     end },
-    { "without a raise a member flees only before a blow that fells it with nothing left to stop it, and the crew follows", function()
-        local function fled(mobs, change)
+    { "without a raise a boxed in member flees when the next blows before a recall would fell it, or when heals fall behind and it cannot fell every mob that will come at it first", function()
+        local function fled(mobs, change, kind, rate, waiting)
             local crew = bench.crew()
             local lead = bench.join(crew, "lead", "warrior63", 10, 10)
             local mend = bench.join(crew, "mend", "poet63", 10, 14, { mp = 0 })
-            lead.hp    = 1
             for index = 1, mobs do
-                local mob = bench.mob(crew, index, 10 + ({ 1, -1, 0, 0 })[index], 10 + ({ 0, 0, 1, -1 })[index])
+                local mob = bench.mob(crew, index, 10 + ({ 1, -1, 0, 0 })[index], 10 + ({ 0, 0, 1, -1 })[index], kind)
                 mob.acted = crew.now - mob.period + 50
+            end
+            if waiting ~= nil then
+                bench.mob(crew, 9, 15, 15, waiting)
             end
             for key, value in pairs(change or {}) do
                 mend[key] = value
             end
+            if rate ~= nil then
+                crew.harm, crew.fought = rate * 1000, 1000
+            end
             bench.ready(crew)
             return crew.fled ~= nil and crew.fled.why or nil, crew.orders.mend.retreat
         end
+        local weak, frail = { damage = 300 }, { damage = 300, hp = 10, max_hp = 10 }
         local why, follows = fled(4)
-        bench.equal(why, "peril", "boxed in before the blow")
+        bench.equal(why, "peril", "the blows before a recall lands would fell it")
         bench.equal(follows, true, "the healer leaves with it")
         bench.equal(fled(3), nil, "a tile to step away to")
+        bench.equal(fled(3, { x = 10, y = 9 }), nil, "a crew mate on the last tile steps aside")
         bench.equal(fled(0), nil, "no mob beside it")
+        bench.equal(fled(4, { mp = 100000, max_mp = 100000 }, weak, 0.001), nil, "the healer outheals weak blows")
+        bench.equal(fled(4, { spells = {} }, weak), nil, "with no kill pace known yet only the last guard holds")
+        bench.equal(fled(4, { spells = {} }, weak, 0.001), "peril", "weak blows with no heal coming and a slow kill")
+        bench.equal(fled(4, { spells = {} }, frail, 1), nil, "it fells the mobs before they fell it")
+        bench.equal(fled(4, { spells = {} }, frail, 1, {}), "peril", "a mob waiting behind them outlasts it")
+        bench.equal(fled(4, nil, { id = 2 }), nil, "mobs that never strike only stand in the way")
+        bench.equal(fled(4, nil, { id = 300 }), nil, "mobs that strike back are harmless until someone strikes them")
+        bench.equal(fled(4, nil, { id = 300, dealt = { lead = 1 } }), "peril", "mobs it struck strike back")
+        bench.equal(fled(4, nil, { dealt = { mend = 1 } }), nil, "mobs held by a crew mate strike that mate")
     end },
     { "a heal far weaker than a crew mate's is left out of the orders of a member that pays for its mana", function()
         local crew, lead, mend, more = trio()
@@ -545,5 +591,48 @@ return {
         bench.mob(ring, 1, 11, 10)
         bench.ready(ring)
         bench.equal((ring.rooms.mend[9 * 21 + 10] or 0) > 0, true, "the last free side of a ringed lead is cut off by the mate on it")
+    end },
+    { "on the way back to a corpse a mob that neither attacks first nor was struck is left alone and waited out", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local rat  = bench.mob(crew, 1, 12, 10, { id = 8, hp = 2000, max_hp = 2000, damage = 10 })
+        bench.mob(crew, 2, 13, 10)
+        bench.ready(crew)
+        lead.corpse = { x = 16, y = 10 }
+        tactics.prey(crew)
+        bench.equal(crew.prey[1], nil, "the quiet one")
+        bench.equal(crew.prey[2], true, "the one that comes")
+        rat.x, rat.dealt = 11, { lead = 3 }
+        tactics.prey(crew)
+        bench.equal(crew.prey[1], true, "struck, so it fights back")
+    end },
+    { "a full stack sends a lone member home only when it is worth more than the walk back costs", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        bench.ready(crew)
+        lead.stuffed, lead.haul = "쥐고기", 300
+        crew.toll, crew.trek    = 0.01, 60000
+        bench.equal(tactics.hauls(crew, lead), false, "600 of hunting for a stack of 300")
+        crew.trek = 20000
+        bench.equal(tactics.hauls(crew, lead), true, "200 of hunting for a stack of 300")
+        crew.trek = nil
+        bench.equal(tactics.hauls(crew, lead), true, "with no walk known it leaves as before")
+    end },
+    { "a floor counts as swept again only once every post is seen after the last mob whose place is lost", function()
+        local crew   = bench.crew(21, 21)
+        crew.entered = 100
+        crew.scouted = {}
+        for index in ipairs(require("crew.field").posts(crew.field)) do
+            crew.scouted[index] = 500
+        end
+        bench.equal(tactics.swept(crew), true, "every post seen since entering")
+        crew.lost[7] = 400
+        bench.equal(tactics.swept(crew), true, "a mob lost before the posts were seen")
+        crew.lost[8] = 600
+        bench.equal(tactics.swept(crew), false, "a mob lost after them")
+        crew.scouted[1] = 700
+        bench.equal(tactics.swept(crew), false, "until every post is seen again")
+        crew.lost[8] = nil
+        bench.equal(tactics.swept(crew), true, "or the lost mob is found or felled")
     end },
 }

@@ -1,10 +1,15 @@
+local balance = require("crew.data.balance")
+local buyers  = require("crew.data.buyers")
 local combat  = require("crew.data.combat")
 local hunting = require("crew.data.hunting")
 local magic   = require("crew.data.spells")
 local state   = require("crew.state")
+local items   = require("crew.data.items")
 local tactics = require("crew.tactics")
 
 local M = {}
+
+M.teams = {}
 
 local VIEW = (2 * combat.sight.x + 1) * (2 * combat.sight.y + 1)
 
@@ -37,9 +42,11 @@ local function known(member)
 end
 
 local function refill(body, beat)
-    local sip = body.sip
+    local sip   = body.sip
+    local regen = body.member.max_mp * balance.recovery.mp.rate * 1000 / balance.recovery.mp.every
     if body.charge == nil then
-        return sip > 0 and beat / sip or math.huge, 0
+        local flow = (sip > 0 and sip / beat or 0) + regen
+        return flow > 0 and 1 / flow or math.huge, 0
     end
     local charge = body.charge
     local pool   = math.max(body.member.max_mp, 1)
@@ -57,8 +64,8 @@ local function body(member, beat)
         curse = 0,
         swing = member.swing or 0,
         mend = 0,
-        self = (member.bite or 0) /
-            beat
+        self = 0,
+        bite = (member.bite or 0) / beat
     }
     local list  = known(member)
     for _, entry in ipairs(list) do
@@ -132,6 +139,12 @@ function M.crew(members)
             end
         end
     end
+    crew.wants = {}
+    for _, made in ipairs(crew.bodies) do
+        for name, count in pairs(made.member.wants or {}) do
+            crew.wants[name] = (crew.wants[name] or 0) + count
+        end
+    end
     crew.mend = 0
     for _, made in ipairs(crew.bodies) do
         if made == crew.lead then
@@ -139,6 +152,9 @@ function M.crew(members)
         else
             crew.mend = crew.mend + made.mend + (made.burst or 0)
         end
+    end
+    if crew.lead ~= nil and crew.mend <= 0 then
+        crew.mend = crew.lead.bite
     end
     return crew
 end
@@ -175,7 +191,7 @@ local function pace(crew, mob, crowd, harm, once)
             end
         end
     end
-    local best
+    local best, toll
     local room = crew.lead.member.max_hp - crew.blow
     for _, free in ipairs({ false, true }) do
         local list = {}
@@ -196,16 +212,22 @@ local function pace(crew, mob, crowd, harm, once)
                 local life      = 1 / kills
                 local taken     = harm * life
                 local spent     = cost * life + taken
-                if taken < room and (once == true or spent <= 0 or crew.mend > 0) then
-                    local span = once == true and life or math.max(life, spent > 0 and spent / crew.mend or 0)
+                local fed       = crew.mend <= 0 and crew.feed ~= nil and cost <= 0 and spent <= crew.feed.kill
+                if taken < room and (once == true or spent <= 0 or crew.mend > 0 or fed) then
+                    local span = life
+                    if once ~= true and fed then
+                        span = life + spent / crew.feed.bite * crew.beat
+                    elseif once ~= true then
+                        span = math.max(life, spent > 0 and spent / crew.mend or 0)
+                    end
                     if best == nil or span < best then
-                        best = span
+                        best, toll = span, spent
                     end
                 end
             end
         end
     end
-    return best
+    return best, toll
 end
 
 local floors = setmetatable({}, { __mode = "k" })
@@ -222,9 +244,10 @@ local function facts(floor)
             if mob ~= nil and (mob.exp or 0) > 0 and (mob.hp or 0) > 0 then
                 found.mobs[#found.mobs + 1] = { mob = mob, count = entry.count, rezen = entry.rezen or 0 }
                 found.crowd                 = found.crowd + entry.count
-                if (combat.attacks[mob.attack] or {}).hits == true then
+                if (combat.attacks[mob.attack] or {}).seeks == true and (mob.damage or 0) > 0 then
                     found.hits   = found.hits + entry.count
                     found.period = math.min(found.period or mob.speed, mob.speed)
+                    found.rank   = math.max(found.rank or 0, mob.damage)
                 end
             end
         end
@@ -234,18 +257,37 @@ local function facts(floor)
     return found
 end
 
-local function weigh(crew, floor)
-    local lead  = crew.lead
-    local found = facts(floor)
-    if lead == nil or #found.mobs == 0 then
-        return nil
+local function rated(crew, floor, whole, dared)
+    local lead        = crew.lead
+    local found, rank = whole, whole.rank or 0
+    if #dared < #whole.mobs then
+        found, rank = { hits = 0, crowd = 0, mobs = dared }, 0
+        for _, entry in ipairs(dared) do
+            found.crowd = found.crowd + entry.count
+            if (combat.attacks[entry.mob.attack] or {}).seeks == true and (entry.mob.damage or 0) > 0 then
+                found.hits   = found.hits + entry.count
+                found.period = math.min(found.period or entry.mob.speed, entry.mob.speed)
+                rank         = math.max(rank, entry.mob.damage or 0)
+            end
+        end
     end
+    local meal, bites = 0, 0
+    for _, entry in ipairs(found.mobs) do
+        for _, drop in ipairs(entry.mob.drops or {}) do
+            local food = items[drop.name]
+            if type(food) == "table" and (food.hp or 0) > 0 and (food.mp or 0) <= 0 then
+                meal  = meal + entry.count * drop.chance * drop.count * math.min(food.hp, lead.member.max_hp)
+                bites = bites + entry.count * drop.chance * drop.count
+            end
+        end
+    end
+    crew.feed  = bites > 0 and { kill = meal / found.crowd, bite = meal / bites } or nil
     local harm = 0
     crew.blow  = 0
-    if (floor.rank or 0) > 0 and found.period ~= nil then
-        local blow = tactics.soak(floor.rank, lead.member.defense or 0)
+    if rank > 0 and found.period ~= nil then
+        local blow = tactics.soak(rank, lead.member.defense or 0)
         for _, made in ipairs(crew.bodies) do
-            if 2 * tactics.soak(floor.rank, made.member.defense or 0) >= made.member.max_hp then
+            if 2 * tactics.soak(rank, made.member.defense or 0) >= made.member.max_hp then
                 return nil
             end
         end
@@ -256,28 +298,68 @@ local function weigh(crew, floor)
         crew.blow = blow
         harm      = blow * 1000 / found.period * (rush + 1) / 2
     end
-    crew.density = floor.density or 0
+    crew.density = (floor.density or 0) * found.crowd / whole.crowd
     local step   = crew.density > 0 and combat.walk / 1000 / math.sqrt(crew.density) or math.huge
     local time   = 0
     local mobs   = {}
     local bonus  = 0
+    local toll   = 0
     for _, made in ipairs(crew.bodies) do
         bonus = math.max(bonus, #crew.bodies > 1 and combat.group.bonus[made.member.class] or 0)
     end
-    for _, entry in ipairs(found.mobs) do
-        local kill = pace(crew, entry.mob, found.crowd, harm)
-        if kill == nil then
-            return nil
+    local base = crew.blow
+    for index, entry in ipairs(found.mobs) do
+        local mob         = entry.mob
+        local strike      = (combat.attacks[mob.attack] or combat.attacks.NONE).seeks == false and (combat.attacks[mob.attack] or combat.attacks.NONE).hits == true and
+            (mob.damage or 0) > 0 and (mob.speed or 0) > 0
+        local blow        = strike and tactics.soak(mob.damage, lead.member.defense or 0) or 0
+        crew.blow         = math.max(base, blow)
+        local kill, spent = nil, nil
+        if 2 * blow < lead.member.max_hp then
+            kill, spent = pace(crew, mob, found.crowd, harm + (strike and blow * 1000 / mob.speed or 0))
         end
+        crew.blow = base
+        if kill == nil then
+            return nil, (combat.attacks[entry.mob.attack] or combat.attacks.NONE).seeks == false and index or nil
+        end
+        toll        = toll + entry.count * spent
         local share = entry.mob.exp * (1 + bonus) // #crew.bodies
         local exp   = 0
         for _, made in ipairs(crew.bodies) do
             exp = exp + math.min(share, made.member.cap or share)
         end
-        time            = time + entry.count * (kill + step)
-        mobs[#mobs + 1] = { gain = entry.count * exp / #crew.bodies, rezen = entry.rezen / 1000 }
+        time              = time + entry.count * (kill + step)
+        local farm, money = 0, 0
+        for _, drop in ipairs(entry.mob.drops or {}) do
+            if (crew.wants or {})[drop.name] ~= nil then
+                farm = farm + entry.count * drop.chance * drop.count
+            end
+            money = money + entry.count * drop.chance * drop.count * (buyers[drop.name] or { price = 0 }).price
+        end
+        mobs[#mobs + 1] = { id = entry.mob.id, gain = entry.count * exp / #crew.bodies, farm = farm, money = money / #crew.bodies, rezen = entry.rezen / 1000 }
     end
-    return { time = time, mobs = mobs }
+    return { time = time, mobs = mobs, toll = toll }
+end
+
+local function weigh(crew, floor)
+    local whole = facts(floor)
+    if crew.lead == nil or #whole.mobs == 0 then
+        return nil
+    end
+    local dared = {}
+    for _, entry in ipairs(whole.mobs) do
+        if (combat.attacks[entry.mob.attack] or combat.attacks.NONE).seeks or M.beats(crew, entry.mob) then
+            dared[#dared + 1] = entry
+        end
+    end
+    while #dared > 0 do
+        local found, shunned = rated(crew, floor, whole, dared)
+        if found ~= nil or shunned == nil then
+            return found
+        end
+        table.remove(dared, shunned)
+    end
+    return nil
 end
 
 function M.beats(crew, mob)
@@ -298,10 +380,58 @@ function M.beats(crew, mob)
             harm      = crew.blow * 1000 / mob.speed
         end
         crew.density     = 0
+        crew.feed        = nil
         found            = frail == false and pace(crew, mob, 1, harm, true) ~= nil
         crew.beaten[mob] = found
     end
     return found
+end
+
+function M.toll(crew, mob, step)
+    if crew.lead == nil or crew.mend <= 0 or (combat.attacks[mob.attack] or combat.attacks.NONE).seeks ~= true or (mob.damage or 0) <= 0 or (mob.speed or 0) <= 0 then
+        return nil
+    end
+    crew.tolls = crew.tolls or {}
+    local found = crew.tolls[mob]
+    if found == nil then
+        local blow = tactics.soak(mob.damage, crew.lead.member.defense or 0)
+        local harm = blow
+        if M.beats(crew, mob) then
+            crew.density = 0
+            crew.feed    = nil
+            local kill   = pace(crew, mob, 1, blow * 1000 / mob.speed, true)
+            harm         = math.max(blow, blow * 1000 / mob.speed * (kill or 0))
+        end
+        found           = harm / crew.mend / step * (2 * combat.sight.y + 1)
+        crew.tolls[mob] = found
+    end
+    return found
+end
+
+function M.kept(crew, map)
+    if M.maps == nil then
+        M.maps = {}
+        for _, bundle in ipairs(hunting.bundles) do
+            for _, floor in ipairs(bundle.floors) do
+                M.maps[floor.map] = M.maps[floor.map] or floor
+            end
+        end
+    end
+    local floor = M.maps[map]
+    local found = floor ~= nil and M.floor(crew, floor) or nil
+    if found == nil then
+        return nil
+    end
+    if found.kept == nil then
+        found.kept = {}
+        for _, entry in ipairs(facts(floor).mobs) do
+            found.kept[entry.mob.id] = false
+        end
+        for _, entry in ipairs(found.mobs) do
+            found.kept[entry.id] = true
+        end
+    end
+    return found.kept
 end
 
 function M.floor(crew, floor)

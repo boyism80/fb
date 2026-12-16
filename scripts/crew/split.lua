@@ -53,11 +53,12 @@ function M.spoils(stake, held)
 end
 
 function M.plan(team, price)
-    local names, start, cash = {}, {}, {}
+    local names, start, cash, wants = {}, {}, {}, {}
     for _, member in ipairs(team) do
         names[#names + 1]  = member.name
         start[member.name] = member.spoils or {}
         cash[member.name]  = member.cash or 0
+        wants[member.name] = member.wants or {}
     end
     table.sort(names)
     local kinds = {}
@@ -75,19 +76,52 @@ function M.plan(team, price)
             share[name]      = share[name] + (price(item) or 0) * held[name][item]
         end
     end
+    local pinned = {}
+    for _, name in ipairs(names) do
+        pinned[name] = {}
+    end
+    for _, item in ipairs(items) do
+        local wanters = {}
+        for _, name in ipairs(names) do
+            if (wants[name][item] or 0) > 0 then
+                wanters[#wanters + 1] = name
+                pinned[name][item]    = held[name][item]
+            end
+        end
+        table.sort(wanters, function(left, right)
+            return wants[left][item] < wants[right][item] or (wants[left][item] == wants[right][item] and left < right)
+        end)
+        for _, taker in ipairs(wanters) do
+            local need = wants[taker][item]
+            for _, giver in ipairs(names) do
+                local count = math.min(need, held[giver][item] - (pinned[giver][item] or 0))
+                if count > 0 then
+                    local worth                = (price(item) or 0) * count
+                    held[giver][item]          = held[giver][item] - count
+                    held[taker][item]          = held[taker][item] + count
+                    share[giver], share[taker] = share[giver] - worth, share[taker] + worth
+                    pinned[taker][item]        = pinned[taker][item] + count
+                    need                       = need - count
+                end
+            end
+        end
+    end
     for _, item in ipairs(items) do
         if (price(item) or 0) <= 0 then
             local total, rank = 0, {}
             for _, name in ipairs(names) do
-                total           = total + held[name][item]
+                total           = total + held[name][item] - (pinned[name][item] or 0)
                 rank[#rank + 1] = name
             end
+            local function free(name)
+                return held[name][item] - (pinned[name][item] or 0)
+            end
             table.sort(rank, function(left, right)
-                return held[left][item] > held[right][item] or (held[left][item] == held[right][item] and left < right)
+                return free(left) > free(right) or (free(left) == free(right) and left < right)
             end)
             local even, extra = total // #names, total % #names
             for index, name in ipairs(rank) do
-                held[name][item] = even + (index <= extra and 1 or 0)
+                held[name][item] = (pinned[name][item] or 0) + even + (index <= extra and 1 or 0)
             end
         end
     end
@@ -109,7 +143,7 @@ function M.plan(team, price)
                 local best, left = nil, nil
                 for _, item in ipairs(gap > 0 and items or {}) do
                     local worth = price(item) or 0
-                    if worth > 0 and worth < gap and held[giver][item] > 0 then
+                    if worth > 0 and worth < gap and held[giver][item] - (pinned[giver][item] or 0) > 0 then
                         local after = math.abs(gap - 2 * worth)
                         if best == nil or after < left then
                             best, left = item, after
@@ -118,7 +152,7 @@ function M.plan(team, price)
                 end
                 if best ~= nil then
                     local worth                = price(best)
-                    local count                = math.max(1, math.min(held[giver][best], gap // (2 * worth)))
+                    local count                = math.max(1, math.min(held[giver][best] - (pinned[giver][best] or 0), gap // (2 * worth)))
                     held[giver][best]          = held[giver][best] - count
                     held[taker][best]          = held[taker][best] + count
                     share[giver], share[taker] = share[giver] - worth * count, share[taker] + worth * count

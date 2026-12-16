@@ -122,6 +122,43 @@ def passages(result):
             bundle['floors'] = [dict(floors[source], number=0) for source in sorted(sources)] + bundle['floors']
 
 
+def copies(result):
+    warps = json.loads((JSON / 'warp.json').read_text(encoding='utf-8'))
+    links = {}
+    for source, rows in warps.items():
+        for row in rows:
+            dest = row.get('dest') or {}
+            params = dest.get('Params') or []
+            if dest.get('Header') == 'map' and params:
+                links.setdefault(int(source), set()).add(int(params[0]))
+                links.setdefault(int(params[0]), set()).add(int(source))
+    split = []
+    for bundle in result:
+        own = {found['map']: found for found in bundle['floors']}
+        seen, parts = set(), []
+        for key in sorted(own):
+            if key in seen:
+                continue
+            part, stack = [], [key]
+            seen.add(key)
+            while stack:
+                at = stack.pop()
+                part.append(own[at])
+                for dest in links.get(at, ()):
+                    if dest in own and dest not in seen:
+                        seen.add(dest)
+                        stack.append(dest)
+            part.sort(key=lambda found: (found['number'], found['map']))
+            parts.append(part)
+        shapes = {tuple(found['number'] for found in part) for part in parts}
+        if len(parts) > 1 and len(shapes) == 1:
+            for index, part in enumerate(parts, 1):
+                split.append({'name': f"{bundle['name']}-{index}", 'floors': part})
+        else:
+            split.append(bundle)
+    return split
+
+
 def bundles():
     mobs = model(JSON / 'mob.json')
     maps = model(JSON / 'map.json')
@@ -142,6 +179,7 @@ def bundles():
     for name, floors in series.items():
         floors.sort(key=lambda found: (found['number'], found['map']))
         result.append({'name': name, 'floors': floors})
+    result = copies(result)
     passages(result)
     for bundle in result:
         bundle['rank'] = bundle['floors'][0]['rank']

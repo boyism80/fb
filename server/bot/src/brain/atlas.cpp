@@ -109,8 +109,12 @@ atlas::atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj) :
     auto worlds = table::world;
     for (auto& [id, entries] : warps)
     {
+        auto size = this->extent(static_cast<uint16_t>(id));
         for (auto& entry : entries)
         {
+            if (size.has_value() && (entry.before.x >= size->x || entry.before.y >= size->y))
+                continue;
+
             this->_warp_tiles[static_cast<uint16_t>(id)].insert((entry.before.y << 16) | entry.before.x);
 
             auto base = warp{static_cast<uint16_t>(id), entry.before, 0, {}};
@@ -228,7 +232,20 @@ atlas::atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj) :
         }
     }
 
-    auto mobs = table::mob;
+    auto mobs  = table::mob;
+    auto drops = table::drop;
+    for (auto& [id, model] : mobs)
+    {
+        if (drops->contains(model.drop) == false)
+            continue;
+
+        for (auto& dsl : drops[model.drop].dsl)
+        {
+            if (dsl.header == fb::model::enum_value::DSL::item)
+                this->_drops[id].insert(fb::model::dsl::item(dsl.params).id);
+        }
+    }
+
     for (auto& [map, entries] : this->_spawns)
     {
         this->_ranks.insert({map, this->_ranks.size()});
@@ -341,6 +358,20 @@ atlas::position atlas::forward(const position& from, DIRECTION direction)
         break;
     }
     return to;
+}
+
+std::optional<atlas::position> atlas::extent(uint16_t map) const
+{
+    auto file   = std::ifstream(std::format("{}/{:06}.map", this->_maps_path, map), std::ios::binary);
+    auto header = std::array<uint8_t, 4>{};
+    if (file.is_open() == false || file.read(reinterpret_cast<char*>(header.data()), header.size()).good() == false)
+        return std::nullopt;
+
+    auto size = position(static_cast<uint16_t>((header[0] << 8) | header[1]), static_cast<uint16_t>((header[2] << 8) | header[3]));
+    if (size.x == 0 || size.y == 0)
+        return std::nullopt;
+
+    return size;
 }
 
 const atlas::grid* atlas::find_grid(uint16_t map) const
@@ -468,6 +499,32 @@ std::optional<uint32_t> atlas::mob(uint16_t map, uint16_t look, uint8_t color) c
             return id;
     }
     return std::nullopt;
+}
+
+std::unordered_set<uint32_t> atlas::drops(uint16_t map) const
+{
+    auto found = std::unordered_set<uint32_t>{};
+    for (auto& spawn : this->spawns(map))
+    {
+        auto items = this->_drops.find(spawn.mob);
+        if (items != this->_drops.end())
+            found.insert(items->second.begin(), items->second.end());
+    }
+    return found;
+}
+
+std::unordered_set<uint32_t> atlas::drops(uint16_t map, uint16_t look, uint8_t color) const
+{
+    auto found = std::unordered_set<uint32_t>{};
+    auto mobs  = table::mob;
+    for (auto& spawn : this->spawns(map))
+    {
+        auto model = mobs->find(spawn.mob);
+        auto items = this->_drops.find(spawn.mob);
+        if (model != nullptr && model->look == look && model->color == color && items != this->_drops.end())
+            found.insert(items->second.begin(), items->second.end());
+    }
+    return found;
 }
 
 bool atlas::warp_at(uint16_t map, const position& at) const
@@ -993,14 +1050,33 @@ std::unordered_set<uint16_t> atlas::reach(uint16_t                            fr
     return result;
 }
 
-std::unordered_map<uint16_t, uint32_t> atlas::distances(uint16_t                            from,
-                                                        const position&                     at,
-                                                        uint8_t                             level,
-                                                        const std::unordered_set<uint64_t>& closed,
-                                                        const std::unordered_set<uint32_t>& perilous,
-                                                        const std::unordered_set<uint16_t>& shunned,
-                                                        const std::vector<teleport>&        teleports) const
+std::unordered_map<uint16_t, uint32_t> atlas::distances(uint16_t                                    from,
+                                                        const position&                             at,
+                                                        uint8_t                                     level,
+                                                        const std::unordered_set<uint64_t>&         closed,
+                                                        const std::unordered_set<uint32_t>&         perilous,
+                                                        const std::unordered_set<uint16_t>&         shunned,
+                                                        const std::vector<teleport>&                teleports,
+                                                        const std::unordered_map<uint32_t, double>& tolls) const
 {
+    auto rates = std::unordered_map<uint16_t, double>{};
+    auto rate  = [this, &tolls, &rates](uint16_t map) {
+        auto known = rates.find(map);
+        if (known != rates.end())
+            return known->second;
+
+        auto ground = this->find_grid(map);
+        auto area   = ground != nullptr ? static_cast<double>(ground->width) * ground->height : 0.0;
+        auto found  = 0.0;
+        for (auto& spawn : this->spawns(map))
+        {
+            auto toll = tolls.find(spawn.mob);
+            if (toll != tolls.end() && area > 0)
+                found += spawn.count * toll->second / area;
+        }
+        rates.emplace(map, found);
+        return found;
+    };
     auto fatal  = std::unordered_map<uint16_t, bool>{};
     auto deadly = [this, &perilous, &fatal](uint16_t map) {
         auto known = fatal.find(map);
@@ -1103,7 +1179,7 @@ std::unordered_map<uint16_t, uint32_t> atlas::distances(uint16_t                
                 continue;
 
             auto steps = static_cast<uint32_t>(std::abs(hop.before.x - here.at.x) + std::abs(hop.before.y - here.at.y));
-            auto next  = cost + steps + 1;
+            auto next  = cost + steps + 1 + static_cast<uint32_t>(steps * rate(here.map));
             for (auto i = uint8_t{0}; i < after.count; i++)
             {
                 auto spot  = atlas::place(hop.dest, after.regions[i]);

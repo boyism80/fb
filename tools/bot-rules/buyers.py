@@ -26,7 +26,7 @@ def main():
             item = items.get(entry['item'])
             if item is None:
                 continue
-            price = entry['price'] if entry['price'] is not None else item['price']
+            price = entry['price'] if entry['price'] is not None else item['price'] // 2
             found = result.setdefault(item['name'], {'price': price, 'npcs': []})
             found['price'] = max(found['price'], price)
             if npc['name'] not in found['npcs']:

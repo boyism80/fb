@@ -306,8 +306,9 @@ function Stage:watched(x, y)
 end
 
 function Stage:picture()
-    local world, picture = self.world, { mobs = {}, members = {} }
+    local world, picture = self.world, { mobs = {}, members = {}, alive = {} }
     for oid, mob in pairs(world.mobs) do
+        picture.alive[oid] = true
         local shown = self.scene.sight ~= true
         for _, bot in pairs(self.bots) do
             if shown == false and bot.life.dead ~= true and field.sees(self.crew.field, bot.life.x, bot.life.y, mob.x, mob.y) then
@@ -371,6 +372,8 @@ function Stage:observe()
     for oid, seen in pairs(picture.mobs) do
         if tactics.reached(crew, seen.x, seen.y) == false then
             picture.mobs[oid] = nil
+            changed           = changed or crew.mobs[oid] ~= nil
+            crew.mobs[oid]    = nil
         end
     end
     for oid, seen in pairs(picture.mobs) do
@@ -400,9 +403,15 @@ function Stage:observe()
         mob.face                                                         = seen.face
     end
     for oid, mob in pairs(crew.mobs) do
-        if picture.mobs[oid] == nil and (self:watched(mob.x, mob.y) or tactics.sought(crew, oid) == false) then
+        if picture.mobs[oid] == nil and (picture.alive[oid] == nil or self:watched(mob.x, mob.y) or tactics.sought(crew, oid) == false) then
+            crew.lost[oid] = picture.alive[oid] and tactics.hunted(crew, mob) and crew.now or nil
             crew.mobs[oid] = nil
             changed        = true
+        end
+    end
+    for oid in pairs(crew.lost) do
+        if crew.mobs[oid] ~= nil or picture.alive[oid] == nil then
+            crew.lost[oid] = nil
         end
     end
     for name, seen in pairs(picture.members) do
