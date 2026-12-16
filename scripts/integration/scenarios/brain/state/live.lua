@@ -101,11 +101,111 @@ local function extend(list, t, w, task, limit)
     return true
 end
 
-local function tell(unit, t, kind, text, sub)
-    table.insert(unit.events, { t = t, kind = kind, text = text, sub = sub })
-    if #unit.events > EVENTS then
-        table.remove(unit.events, 1)
+local function tell(list, t, kind, text, sub)
+    serial = serial + 1
+    table.insert(list, { t = t, kind = kind, text = text, sub = sub, n = serial })
+    if #list > EVENTS then
+        table.remove(list, 1)
     end
+end
+
+local function roster(text)
+    local names, lead, first = {}, nil, true
+    for line in string.gmatch(text or "", "[^\n]+") do
+        local name = first == false and string.match(line, "^%s+%*?%s*(%S+)%s*$") or nil
+        if name ~= nil then
+            table.insert(names, name)
+            lead = string.find(line, "*", 1, true) ~= nil and name or lead
+        end
+        first = false
+    end
+    return names, lead
+end
+
+local function parties(unit)
+    local slot = {}
+    for index, member in ipairs(unit.members) do
+        if member.view ~= nil then
+            slot[member.view.name] = index
+        end
+    end
+    local taken, list = {}, {}
+    for index, member in ipairs(unit.members) do
+        if taken[index] == nil and member.view ~= nil then
+            local picked = { index }
+            taken[index] = true
+            for _, name in ipairs(member.mates or {}) do
+                local other = slot[name]
+                if other ~= nil and taken[other] == nil then
+                    taken[other] = true
+                    table.insert(picked, other)
+                end
+            end
+            local lead = slot[member.lead or ""]
+            table.sort(picked, function(left, right)
+                if (left == lead) ~= (right == lead) then
+                    return left == lead
+                end
+                return left < right
+            end)
+            table.insert(list, { key = string.format("%s/%s", tostring(unit.key), unit.members[picked[1]].view.name), slots = picked })
+        end
+    end
+    return list
+end
+
+local function project(unit, party)
+    local members, skills, band, titles, events = {}, {}, {}, {}, {}
+    for order, index in ipairs(party.slots) do
+        local member = unit.members[index]
+        table.insert(members, member.view)
+        table.insert(titles, member.profile)
+        local used = {}
+        for name, n in pairs(member.uses) do
+            table.insert(used, { name = name == "SWING" and "평타" or name, kind = kind(name), n = n })
+        end
+        table.insert(skills, used)
+        table.insert(band, member.band)
+        for _, event in ipairs(member.events) do
+            if event.kind ~= "ground" or order == 1 then
+                table.insert(events, event)
+            end
+        end
+    end
+    for _, list in ipairs({ unit.loose[party.key] or {}, unit.events }) do
+        for _, event in ipairs(list) do
+            table.insert(events, event)
+        end
+    end
+    table.sort(events, function(left, right) return left.n < right.n end)
+    local kept = {}
+    for index = math.max(1, #events - EVENTS + 1), #events do
+        local event = events[index]
+        table.insert(kept, { t = event.t, kind = event.kind, text = event.text, sub = event.sub })
+    end
+    local series = {}
+    for _, point in ipairs(unit.series) do
+        local m = {}
+        for _, index in ipairs(party.slots) do
+            table.insert(m, point.m[index])
+        end
+        table.insert(series, { t = point.t, m = m })
+    end
+    local apart = unit.apart[party.key]
+    return {
+        key = party.key,
+        kind = #party.slots == 1 and "solo" or "group",
+        title = table.concat(titles, " + "),
+        watched = unit.watched,
+        done = unit.done,
+        flags = apart ~= nil and { { text = string.format("흩어짐 %d초", (unit.t or apart) - apart) } } or {},
+        members = members,
+        series = series,
+        skills = skills,
+        band = band,
+        maps = unit.members[party.slots[1]].maps,
+        events = kept,
+    }
 end
 
 local function counted(unit, mind, bot)
@@ -123,32 +223,9 @@ local function post(unit, now)
     unit.posted = now
     local list  = {}
     for _, entry in ipairs(units) do
-        local members = {}
-        local skills  = {}
-        local band    = {}
-        for _, member in ipairs(entry.members) do
-            table.insert(members, member.view)
-            local used = {}
-            for name, n in pairs(member.uses) do
-                table.insert(used, { name = name == "SWING" and "평타" or name, kind = kind(name), n = n })
-            end
-            table.insert(skills, used)
-            table.insert(band, member.band)
+        for _, party in ipairs(parties(entry)) do
+            table.insert(list, project(entry, party))
         end
-        table.insert(list, {
-            key = entry.key,
-            kind = entry.kind,
-            title = entry.title,
-            watched = entry.watched,
-            done = entry.done,
-            flags = entry.flags,
-            members = members,
-            series = entry.series,
-            skills = skills,
-            band = band,
-            maps = entry.maps,
-            events = entry.events,
-        })
     end
     unit.ctx:progress(json.encode({ units = list }))
 end
@@ -159,18 +236,16 @@ function M.open(ctx, key, names, base)
         ctx = ctx,
         key = key,
         base = base,
-        kind = #names == 1 and "solo" or "group",
-        title = table.concat(names, " + "),
         since = string.format("%d-%d-%d", os.time(), key, serial),
         watched = 0,
         members = {},
         series = {},
-        maps = {},
         events = {},
-        flags = {},
+        loose = {},
+        apart = {},
     }
     for index, name in ipairs(names) do
-        unit.members[index] = { profile = name, uses = {}, band = {}, heal = 0, deaths = 0, escapes = 0 }
+        unit.members[index] = { profile = name, uses = {}, band = {}, maps = {}, events = {}, heal = 0, deaths = 0, escapes = 0 }
     end
     for index = #units, 1, -1 do
         if units[index].key == key then
@@ -189,9 +264,7 @@ function M.sample(unit, minds)
         return
     end
     unit.ticked = lead.now
-    local now   = nil
-    local where = {}
-    local split = 0
+    local now = nil
     for index, member in ipairs(unit.members) do
         local bot  = ctx:bot(unit.base + index - 1)
         local mind = minds[index]
@@ -208,9 +281,9 @@ function M.sample(unit, minds)
         end
         if seen.ghost == true and member.ghost == false then
             member.deaths = member.deaths + 1
-            tell(unit, t, "death", string.format("%s 사망", bot:name()), map_name(seen.map))
+            tell(member.events, t, "death", string.format("%s 사망", bot:name()), map_name(seen.map))
         elseif seen.ghost ~= true and member.ghost == true then
-            tell(unit, t, "revive", string.format("%s 부활", bot:name()), map_name(seen.map))
+            tell(member.events, t, "revive", string.format("%s 부활", bot:name()), map_name(seen.map))
         end
         member.hp     = seen.hp
         member.exp    = seen.exp or 0
@@ -219,7 +292,7 @@ function M.sample(unit, minds)
         local w, task = doing(mind, bot, seen)
         if extend(member.band, t, w, task, SEGMENTS) and w == "flee" then
             member.escapes = member.escapes + 1
-            tell(unit, t, "flee", string.format("%s 도주", bot:name()),
+            tell(member.events, t, "flee", string.format("%s 도주", bot:name()),
                 string.format("%s · 체력 %d%%", map_name(seen.map), ratio))
         end
         local counts = counted(unit, mind, bot)
@@ -229,18 +302,14 @@ function M.sample(unit, minds)
         member.counts = counts
         local place   = ground(mind, bot)
         local map     = map_name(seen.map)
-        if index == 1 then
-            if place ~= nil and place ~= unit.ground then
-                tell(unit, t, "ground", string.format("%s 사냥터로", place), nil)
-                unit.ground = place
-            end
-            extend(unit.maps, t, map, nil, SEGMENTS)
+        if place ~= nil and place ~= member.ground then
+            tell(member.events, t, "ground", string.format("%s 사냥터로", place), nil)
+            member.ground = place
         end
-        if where[seen.map] == nil then
-            where[seen.map] = true
-            split           = split + 1
-        end
-        member.view = {
+        extend(member.maps, t, map, nil, SEGMENTS)
+        member.where              = seen.map
+        member.mates, member.lead = roster(seen.group)
+        member.view               = {
             name = bot:name(),
             profile = member.profile,
             class = CLASS[seen.class] or seen.class,
@@ -263,13 +332,26 @@ function M.sample(unit, minds)
     end
     local t      = (now - unit.t0) // 1000
     unit.watched = now - unit.t0
-    if split > 1 and unit.apart == nil then
-        unit.apart = t
-        tell(unit, t, "split", "흩어짐", string.format("맵 %d곳", split))
-    elseif split <= 1 then
-        unit.apart = nil
+    unit.t       = t
+    local apart  = {}
+    for _, party in ipairs(parties(unit)) do
+        local where, split = {}, 0
+        for _, index in ipairs(party.slots) do
+            local map = unit.members[index].where
+            if where[map] == nil then
+                where[map] = true
+                split      = split + 1
+            end
+        end
+        if split > 1 then
+            apart[party.key] = unit.apart[party.key] or t
+            if unit.apart[party.key] == nil then
+                unit.loose[party.key] = unit.loose[party.key] or {}
+                tell(unit.loose[party.key], t, "split", "흩어짐", string.format("맵 %d곳", split))
+            end
+        end
     end
-    unit.flags = unit.apart ~= nil and { { text = string.format("흩어짐 %d초", t - unit.apart) } } or {}
+    unit.apart = apart
     if unit.sampled == nil or now - unit.sampled >= SAMPLE then
         unit.sampled = now
         local point  = { t = t, m = {} }
@@ -299,7 +381,7 @@ function M.close(unit, minds, passed)
     M.sample(unit, minds)
     local t   = (unit.watched or 0) // 1000
     unit.done = true
-    tell(unit, t, passed and "done" or "fail", passed and "관찰 끝 · 통과" or "관찰 끝 · 실패", nil)
+    tell(unit.events, t, passed and "done" or "fail", passed and "관찰 끝 · 통과" or "관찰 끝 · 실패", nil)
     for index, member in ipairs(unit.members) do
         local counts = member.counts or {}
         log("debug", string.format("[crew:live] member=%d seconds=%d kills=%d exp=%.0f from=%.0f deaths=%d escapes=%d healed=%.0f strikes=%d", index, t, counts.kills or 0,
