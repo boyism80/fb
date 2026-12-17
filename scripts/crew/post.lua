@@ -90,6 +90,9 @@ function M.build(seen, name, int, place, gear, grouped, memory)
         corpse    = memory.corpse,
         shared    = memory.shared,
         gift      = memory.gift,
+        doing     = memory.doing,
+        proposal  = memory.proposal,
+        vote      = memory.vote,
     }
 end
 

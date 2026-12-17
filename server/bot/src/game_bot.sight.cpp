@@ -19,6 +19,9 @@ void game_bot::sight::show(uint32_t oid, const point<uint16_t>& position, uint16
     auto acted     = found != this->_entries.end() ? found->second.acted : std::nullopt;
     auto direction = found != this->_entries.end() ? found->second.direction : std::nullopt;
     auto effects   = found != this->_entries.end() ? found->second.effects : std::map<uint8_t, std::chrono::steady_clock::time_point>{};
+    if (look >= ITEM_LOOK || (found != this->_entries.end() && found->second.look >= ITEM_LOOK))
+        this->_revision++;
+
     this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::string(name), percent, acted, direction, std::move(effects)});
     this->_dead.erase(oid);
 }
@@ -71,7 +74,14 @@ void game_bot::sight::hurt(uint32_t oid, uint8_t percent)
 
 void game_bot::sight::hide(uint32_t oid)
 {
-    this->_entries.erase(oid);
+    auto found = this->_entries.find(oid);
+    if (found == this->_entries.end())
+        return;
+
+    if (found->second.look >= ITEM_LOOK)
+        this->_revision++;
+
+    this->_entries.erase(found);
 }
 
 void game_bot::sight::die(uint32_t oid)
@@ -82,6 +92,7 @@ void game_bot::sight::die(uint32_t oid)
         auto tile = (static_cast<uint32_t>(found->second.position.y) << 16) | found->second.position.x;
         this->_fallen.insert_or_assign(tile, found->second);
         this->_entries.erase(found);
+        this->_revision++;
     }
     this->_dead.insert(oid);
 }
@@ -91,6 +102,7 @@ void game_bot::sight::clear()
     this->_entries.clear();
     this->_dead.clear();
     this->_fallen.clear();
+    this->_revision++;
 }
 
 bool game_bot::sight::dead(uint32_t oid) const
@@ -107,6 +119,11 @@ const game_bot::sight::entry* game_bot::sight::fallen(const point<uint16_t>& pos
 const std::unordered_map<uint32_t, game_bot::sight::entry>& game_bot::sight::entries() const
 {
     return this->_entries;
+}
+
+uint64_t game_bot::sight::revision() const
+{
+    return this->_revision;
 }
 
 void game_bot::events::push(entry value)

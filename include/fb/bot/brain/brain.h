@@ -193,36 +193,22 @@ public:
 
     struct advert
     {
-        std::vector<seeker>     members;
-        uint64_t                revision = 0;
-        std::optional<uint32_t> source;
-    };
+        std::vector<seeker>      members;
+        std::string              ground;
+        uint32_t                 open = 0;
+        std::vector<std::string> barred;
+        uint64_t                 since    = 0;
+        uint64_t                 revision = 0;
+        std::optional<uint32_t>  source;
 
-    enum class PACT
-    {
-        PROPOSED,
-        AGREED,
+        bool same(const advert& other) const;
     };
 
     struct pact
     {
         std::string                           name;
-        PACT                                  state   = PACT::PROPOSED;
-        uint32_t                              size    = 1;
-        bool                                  invites = false;
+        bool                                  held = false;
         std::chrono::steady_clock::time_point since;
-    };
-
-    struct suitor
-    {
-        std::string name;
-        uint32_t    size = 1;
-    };
-
-    struct rebuff
-    {
-        std::string name;
-        std::string verb;
     };
 
     struct answer
@@ -314,18 +300,22 @@ private:
     static boost::asio::thread_pool&                                                    workers();
     inline static std::mutex                                                            _ledger_mutex;
     static void                                                                         parley(Json::Value message);
-    static void                                                                         bargain(const Json::Value& message, std::vector<Json::Value>& replies);
+    static void                                                                         bargain(const Json::Value& message, std::vector<Json::Value>& replies, std::vector<std::string>& alerted);
+    static bool                                                                         local(const std::string& name);
+    static void                                                                         alert(const std::vector<std::string>& names);
     inline static std::unordered_map<std::string, std::pair<uint16_t, double>>          _occupancy;
     inline static std::unordered_map<uint16_t, std::unordered_map<std::string, double>> _occupants;
     inline static std::unordered_map<uint32_t, std::unordered_map<uint16_t, double>>    _foreign_occupants;
     inline static std::unordered_map<std::string, listing>                              _roster;
+    inline static std::unordered_map<std::string, std::vector<std::weak_ptr<game_bot>>> _listeners;
+    static void                                                                         tell(const std::shared_ptr<game_bot>& listener, const std::string& name, std::optional<uint16_t> map, std::shared_ptr<const fb::lua::value> profile);
     inline static std::unordered_map<std::string, direction>                            _directions;
     inline static std::unordered_map<std::string, presence>                             _presences;
     inline static std::unordered_map<std::string, advert>                               _adverts;
     inline static std::unordered_map<std::string, pact>                                 _pacts;
-    inline static std::unordered_map<std::string, suitor>                               _suitors;
-    inline static std::unordered_map<std::string, rebuff>                               _rebuffs;
+    inline static std::unordered_map<std::string, std::vector<std::string>>             _reserved;
     inline static uint64_t                                                              _advertised = 0;
+    inline static uint64_t                                                              _alerts     = 0;
     inline static std::function<void(const Json::Value&)>                               _publish;
 
 public:
@@ -357,6 +347,8 @@ public:
     static std::unordered_map<uint16_t, double>          occupied();
     static void                                          occupied_elsewhere(uint32_t source, std::unordered_map<uint16_t, double> maps);
     static void                                          post(const std::string& name, uint16_t map, uint32_t oid, fb::lua::value profile);
+    static void                                          listen(const std::string& name, const std::shared_ptr<game_bot>& listener);
+    static void                                          deafen(const game_bot& listener);
     static std::optional<uint32_t>                       posted_oid(const std::string& name);
     static std::vector<std::pair<std::string, listing>>  roster(const std::string& except);
     static std::vector<std::pair<std::string, listing>>  roster(const std::vector<std::string>& names);
@@ -364,15 +356,14 @@ public:
     static std::optional<direction>                      directed(const std::string& name);
     static void                                          present(const std::string& name, std::optional<presence> at, bool told = false);
     static std::vector<std::pair<std::string, presence>> presences(const std::string& except);
-    static void                                          seek(const std::string& name, std::optional<std::vector<seeker>> members, std::optional<uint32_t> source = std::nullopt);
-    static std::vector<std::pair<std::string, advert>>   seekers(const std::string& except);
-    static void                                          court(const std::string& name, const std::string& target, uint32_t size);
-    static void                                          respond(const std::string& name, const std::string& target, const std::string& verb, uint32_t size);
-    static void                                          settle(const std::string& name);
+    static void                                          seek(const std::string& name, std::optional<advert> posted, std::optional<uint32_t> source = std::nullopt);
+    static std::vector<std::pair<std::string, advert>>   seekers();
+    static uint64_t                                      board();
+    static void                                          join(const std::string& name, const std::string& leader);
+    static void                                          settle(const std::string& name, const std::optional<std::string>& member);
     static void                                          forsake(const std::string& name);
     static std::optional<pact>                           bound(const std::string& name);
-    static std::optional<suitor>                         courted(const std::string& name);
-    static std::optional<rebuff>                         rebuffed(const std::string& name);
+    static std::vector<std::string>                      reserved(const std::string& name);
     static void                                          publish(std::function<void(const Json::Value&)> send);
     static void                                          hear(const Json::Value& message);
     void                                                 measure(uint32_t bot, const std::string& action, std::chrono::milliseconds elapsed);

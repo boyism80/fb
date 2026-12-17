@@ -56,13 +56,12 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"presences", builtin::brain::builtin_presences},
     {"seek", builtin::brain::builtin_seek},
     {"seekers", builtin::brain::builtin_seekers},
-    {"court", builtin::brain::builtin_court},
-    {"answer", builtin::brain::builtin_answer},
+    {"board", builtin::brain::builtin_board},
+    {"join", builtin::brain::builtin_join},
     {"settle", builtin::brain::builtin_settle},
     {"forsake", builtin::brain::builtin_forsake},
     {"pact", builtin::brain::builtin_pact},
-    {"suitor", builtin::brain::builtin_suitor},
-    {"rebuff", builtin::brain::builtin_rebuff},
+    {"reserved", builtin::brain::builtin_reserved},
     {"region",   builtin::brain::builtin_region},
     {"walk",     builtin::brain::builtin_walk},
     {"leaps",    builtin::brain::builtin_leaps},
@@ -1119,6 +1118,7 @@ int builtin::brain::builtin_remember(lua_State* L)
     auto key   = std::string(lua_tostring(L, 3));
     auto value = lua_isnoneornil(L, 4) ? std::optional<fb::lua::value>{} : fb::lua::value::copy_data(L, 4);
     brain->remember(bot->id, key, value);
+    bot->announce("memory");
     return 0;
 }
 
@@ -1283,6 +1283,7 @@ int builtin::brain::builtin_bury(lua_State* L)
         return 0;
 
     brain->bury(*bot, lua_isstring(L, 3) ? lua->tostring(3) : std::string{});
+    bot->announce("death");
     return 0;
 }
 
@@ -2073,8 +2074,9 @@ int builtin::brain::builtin_seek(lua_State* L)
         return 0;
     }
 
-    auto members = std::vector<fb::bot::brain::seeker>{};
-    auto count   = static_cast<lua_Integer>(lua_rawlen(L, 3));
+    auto posted   = fb::bot::brain::advert{};
+    auto& members = posted.members;
+    auto count    = static_cast<lua_Integer>(lua_rawlen(L, 3));
     for (auto index = lua_Integer{1}; index <= count; index++)
     {
         lua_rawgeti(L, 3, index);
@@ -2131,7 +2133,25 @@ int builtin::brain::builtin_seek(lua_State* L)
         }
         lua_pop(L, 2);
     }
-    fb::bot::brain::seek(bot->name(), std::move(members));
+    if (lua_istable(L, 4))
+    {
+        lua_getfield(L, 4, "ground");
+        if (lua_isstring(L, -1))
+            posted.ground = lua->tostring(-1);
+        lua_pop(L, 1);
+        lua_getfield(L, 4, "open");
+        posted.open = static_cast<uint32_t>(lua_tointeger(L, -1));
+        lua_pop(L, 1);
+        lua_getfield(L, 4, "barred");
+        for (auto at = lua_Integer{1}; lua_istable(L, -1) && at <= static_cast<lua_Integer>(lua_rawlen(L, -1)); at++)
+        {
+            lua_rawgeti(L, -1, at);
+            posted.barred.push_back(lua->tostring(-1));
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+    }
+    fb::bot::brain::seek(bot->name(), std::move(posted));
     return 0;
 }
 
@@ -2147,8 +2167,15 @@ int builtin::brain::builtin_seekers(lua_State* L)
 
     lua->new_table();
     auto index = lua_Integer{1};
-    for (auto& [name, entry] : fb::bot::brain::seekers(bot->name()))
+    auto own   = std::optional<uint64_t>{};
+    for (auto& [name, entry] : fb::bot::brain::seekers())
     {
+        if (name == bot->name())
+        {
+            own = entry.since;
+            continue;
+        }
+
         lua->new_table();
         lua->pushstring("name");
         lua->pushstring(name);
@@ -2158,6 +2185,22 @@ int builtin::brain::builtin_seekers(lua_State* L)
         lua->settable(-3);
         lua->pushstring("near");
         lua->pushboolean(entry.source.has_value() == false);
+        lua->settable(-3);
+        lua->pushstring("ground");
+        lua->pushstring(entry.ground);
+        lua->settable(-3);
+        lua_pushinteger(L, entry.open);
+        lua_setfield(L, -2, "open");
+        lua_pushnumber(L, static_cast<lua_Number>(entry.since));
+        lua_setfield(L, -2, "since");
+        lua->pushstring("barred");
+        lua->new_table();
+        auto mark = lua_Integer{1};
+        for (auto& barred : entry.barred)
+        {
+            lua->pushstring(barred);
+            lua_rawseti(L, -2, mark++);
+        }
         lua->settable(-3);
         lua->pushstring("members");
         lua->new_table();
@@ -2235,24 +2278,25 @@ int builtin::brain::builtin_seekers(lua_State* L)
         lua->settable(-3);
         lua_rawseti(L, -2, index++);
     }
+    if (own.has_value())
+    {
+        lua_pushnumber(L, static_cast<lua_Number>(own.value()));
+        return 2;
+    }
     return 1;
 }
 
-int builtin::brain::builtin_court(lua_State* L)
+int builtin::brain::builtin_board(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
         return 0;
 
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    fb::bot::brain::court(bot->name(), lua->tostring(3), static_cast<uint32_t>(lua_tointeger(L, 4)));
-    return 0;
+    lua->pushinteger(static_cast<lua_Integer>(fb::bot::brain::board()));
+    return 1;
 }
 
-int builtin::brain::builtin_answer(lua_State* L)
+int builtin::brain::builtin_join(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -2262,7 +2306,7 @@ int builtin::brain::builtin_answer(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    fb::bot::brain::respond(bot->name(), lua->tostring(3), lua_toboolean(L, 4) ? "accept" : "decline", static_cast<uint32_t>(lua_tointeger(L, 5)));
+    fb::bot::brain::join(bot->name(), lua->tostring(3));
     return 0;
 }
 
@@ -2276,7 +2320,8 @@ int builtin::brain::builtin_settle(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    fb::bot::brain::settle(bot->name());
+    auto member = lua_isstring(L, 3) ? std::optional<std::string>{lua->tostring(3)} : std::nullopt;
+    fb::bot::brain::settle(bot->name(), member);
     return 0;
 }
 
@@ -2312,11 +2357,8 @@ int builtin::brain::builtin_pact(lua_State* L)
     lua->pushstring("name");
     lua->pushstring(found->name);
     lua->settable(-3);
-    lua->pushstring("agreed");
-    lua->pushboolean(found->state == fb::bot::brain::PACT::AGREED);
-    lua->settable(-3);
-    lua->pushstring("invites");
-    lua->pushboolean(found->invites);
+    lua->pushstring("held");
+    lua->pushboolean(found->held);
     lua->settable(-3);
     lua->pushstring("age");
     lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - found->since).count());
@@ -2324,7 +2366,7 @@ int builtin::brain::builtin_pact(lua_State* L)
     return 1;
 }
 
-int builtin::brain::builtin_suitor(lua_State* L)
+int builtin::brain::builtin_reserved(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -2334,41 +2376,13 @@ int builtin::brain::builtin_suitor(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    auto found = fb::bot::brain::courted(bot->name());
-    if (found.has_value() == false)
-        return 0;
-
     lua->new_table();
-    lua->pushstring("name");
-    lua->pushstring(found->name);
-    lua->settable(-3);
-    lua->pushstring("size");
-    lua->pushinteger(found->size);
-    lua->settable(-3);
-    return 1;
-}
-
-int builtin::brain::builtin_rebuff(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(2);
-    if (bot == nullptr)
-        return 0;
-
-    auto found = fb::bot::brain::rebuffed(bot->name());
-    if (found.has_value() == false)
-        return 0;
-
-    lua->new_table();
-    lua->pushstring("name");
-    lua->pushstring(found->name);
-    lua->settable(-3);
-    lua->pushstring("verb");
-    lua->pushstring(found->verb);
-    lua->settable(-3);
+    auto index = lua_Integer{1};
+    for (auto& name : fb::bot::brain::reserved(bot->name()))
+    {
+        lua->pushstring(name);
+        lua_rawseti(L, -2, index++);
+    }
     return 1;
 }
 

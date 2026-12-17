@@ -373,6 +373,173 @@ lua_Integer value::integer() const
     return this->_type == type::INTEGER ? this->_integer : 0;
 }
 
+value value::of(lua_Number number)
+{
+    auto result    = value{};
+    result._type   = type::NUMBER;
+    result._number = number;
+    return result;
+}
+
+value value::of(const Json::Value& json)
+{
+    auto result = value{};
+    if (json.isBool())
+    {
+        result._type    = type::BOOLEAN;
+        result._boolean = json.asBool();
+    }
+    else if (json.isInt64() && json.isDouble() == false)
+    {
+        result._type    = type::INTEGER;
+        result._integer = static_cast<lua_Integer>(json.asInt64());
+    }
+    else if (json.isNumeric())
+    {
+        result._type   = type::NUMBER;
+        result._number = json.asDouble();
+    }
+    else if (json.isString())
+    {
+        result._type   = type::STRING;
+        result._string = json.asString();
+    }
+    else if (json.isArray())
+    {
+        result._type = type::TABLE;
+        for (auto& pair : json)
+        {
+            result._keys.push_back(value::of(pair[0]));
+            result._values.push_back(value::of(pair[1]));
+        }
+    }
+    return result;
+}
+
+Json::Value value::json() const
+{
+    switch (this->_type)
+    {
+    case type::BOOLEAN:
+        return Json::Value{this->_boolean};
+
+    case type::INTEGER:
+        return Json::Value{static_cast<Json::Int64>(this->_integer)};
+
+    case type::NUMBER:
+        return Json::Value{this->_number};
+
+    case type::STRING:
+        return Json::Value{this->_string};
+
+    case type::TABLE:
+    {
+        auto result = Json::Value{Json::arrayValue};
+        for (auto i = size_t{0}; i < this->_keys.size(); i++)
+        {
+            if (this->_keys[i]._type == type::NIL || this->_values[i]._type == type::NIL || this->_values[i]._type == type::OBJECT)
+                continue;
+
+            auto pair = Json::Value{Json::arrayValue};
+            pair.append(this->_keys[i].json());
+            pair.append(this->_values[i].json());
+            result.append(std::move(pair));
+        }
+        return result;
+    }
+
+    default:
+        return Json::Value{};
+    }
+}
+
+std::optional<lua_Number> value::number() const
+{
+    if (this->_type == type::INTEGER)
+        return static_cast<lua_Number>(this->_integer);
+
+    if (this->_type == type::NUMBER)
+        return this->_number;
+
+    return std::nullopt;
+}
+
+const value* value::find(std::string_view path) const
+{
+    auto current = this;
+    while (current != nullptr && path.empty() == false)
+    {
+        auto dot  = path.find('.');
+        auto key  = path.substr(0, dot);
+        path      = dot == std::string_view::npos ? std::string_view{} : path.substr(dot + 1);
+        auto next = static_cast<const value*>(nullptr);
+        if (current->_type == type::TABLE)
+        {
+            for (auto i = size_t{0}; i < current->_keys.size(); i++)
+            {
+                if (current->_keys[i]._type == type::STRING && current->_keys[i]._string == key)
+                {
+                    next = &current->_values[i];
+                    break;
+                }
+            }
+        }
+        current = next;
+    }
+    return current;
+}
+
+bool value::operator==(const value& other) const
+{
+    auto mine   = this->number();
+    auto theirs = other.number();
+    if (mine.has_value() && theirs.has_value())
+        return *mine == *theirs;
+
+    if (this->_type != other._type)
+        return false;
+
+    switch (this->_type)
+    {
+    case type::NIL:
+        return true;
+
+    case type::BOOLEAN:
+        return this->_boolean == other._boolean;
+
+    case type::STRING:
+        return this->_string == other._string;
+
+    case type::OBJECT:
+        return this->_raw == other._raw && this->_shared == other._shared;
+
+    case type::TABLE:
+    {
+        if (this->_keys.size() != other._keys.size())
+            return false;
+
+        for (auto i = size_t{0}; i < this->_keys.size(); i++)
+        {
+            auto found = false;
+            for (auto j = size_t{0}; j < other._keys.size(); j++)
+            {
+                if (this->_keys[i] == other._keys[j])
+                {
+                    found = this->_values[i] == other._values[j];
+                    break;
+                }
+            }
+            if (found == false)
+                return false;
+        }
+        return true;
+    }
+
+    default:
+        return false;
+    }
+}
+
 context& context::push(const void* value)
 {
     lua_pushlightuserdata(this->_ctx, const_cast<void*>(value));

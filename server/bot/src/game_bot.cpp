@@ -83,7 +83,10 @@ uint16_t game_bot::map() const
 void game_bot::set_map(uint16_t value)
 {
     this->_instance_slot.reset();
+    auto moved = this->_map != value;
     this->_map = value;
+    if (moved)
+        this->announce("map");
 }
 
 point<uint16_t> game_bot::position() const
@@ -213,7 +216,10 @@ void game_bot::notice(std::string_view kind, uint32_t oid)
 
 void game_bot::set_accessories(std::vector<std::pair<uint16_t, uint8_t>> value)
 {
+    auto changed       = this->_accessories != value;
     this->_accessories = std::move(value);
+    if (changed)
+        this->announce("equipment");
 }
 
 const std::vector<std::pair<uint16_t, uint8_t>>& game_bot::accessories() const
@@ -224,6 +230,7 @@ const std::vector<std::pair<uint16_t, uint8_t>>& game_bot::accessories() const
 void game_bot::forget_death()
 {
     this->_last_death.reset();
+    this->announce("death");
 }
 
 const std::optional<game_bot::death_record>& game_bot::last_death() const
@@ -277,14 +284,18 @@ void game_bot::hear(std::string_view text)
         auto left = uint32_t{0};
         if (std::from_chars(found->second.data(), found->second.data() + found->second.size(), left).ec == std::errc{})
             this->_wear.insert_or_assign(std::string(found->first), static_cast<uint8_t>(left));
+
+        this->announce("equipment");
     }
     else if (auto found = strip(_TEXT(MESSAGE_EQUIPMENT_DURABILITY_EXHAUSTED, "\x01")); found.has_value())
     {
         this->_wear.insert_or_assign(std::string(found->first), uint8_t{0});
+        this->announce("equipment");
     }
     else if (auto found = strip(_TEXT(MESSAGE_EQUIPMENT_BROKEN, "\x01")); found.has_value())
     {
         this->_wear.erase(std::string(found->first));
+        this->announce("equipment");
     }
 }
 
@@ -296,6 +307,7 @@ const std::map<std::string, uint8_t>& game_bot::wear() const
 void game_bot::mend()
 {
     this->_wear.clear();
+    this->announce("equipment");
 }
 
 std::optional<std::chrono::milliseconds> game_bot::refused() const
@@ -354,11 +366,13 @@ bool game_bot::has_buff(std::string_view name) const
 void game_bot::update_spell(uint8_t slot, std::string_view name, uint8_t type)
 {
     this->_spells[slot] = simple_spell(name, type);
+    this->announce("spells");
 }
 
 void game_bot::remove_spell(uint8_t slot)
 {
-    this->_spells.erase(slot);
+    if (this->_spells.erase(slot) > 0)
+        this->announce("spells");
 }
 
 bool game_bot::has_spell(uint8_t slot) const
@@ -439,8 +453,11 @@ uint8_t game_bot::level() const
 
 void game_bot::set_level(uint8_t value)
 {
+    auto changed        = this->_level != value;
     this->_level        = value;
     this->_has_internal = true;
+    if (changed)
+        this->announce("level");
 }
 
 bool game_bot::has_internal() const
@@ -530,6 +547,8 @@ void game_bot::set_hp(uint32_t value)
 
     this->_lost = value < this->_hp ? this->_hp - value : 0;
     this->_hp   = value;
+    if (this->watch.notify("hp", {}, fb::lua::value::of(static_cast<lua_Number>(value)), std::chrono::steady_clock::now()))
+        this->rouse();
 }
 
 void game_bot::on_update_hp()
@@ -554,6 +573,8 @@ uint32_t game_bot::mp() const
 void game_bot::set_mp(uint32_t value)
 {
     this->_mp = value;
+    if (this->watch.notify("mp", {}, fb::lua::value::of(static_cast<lua_Number>(value)), std::chrono::steady_clock::now()))
+        this->rouse();
 }
 
 uint32_t game_bot::exp() const
@@ -573,7 +594,10 @@ uint32_t game_bot::money() const
 
 void game_bot::set_money(uint32_t value)
 {
+    auto changed = this->_money != value;
     this->_money = value;
+    if (changed)
+        this->announce("money");
 }
 
 uint32_t game_bot::crowd_control() const
@@ -637,7 +661,11 @@ void game_bot::set_state(STATE value)
     if (value != this->_state && (value == STATE::GHOST || this->_state == STATE::GHOST))
         fb::logger::debug("[crew:ghost] bot={} from={} to={} hp={} dying={} at={},{}", this->name(), static_cast<int>(this->_state), static_cast<int>(value), this->_hp, this->_dying.has_value(), this->position().x, this->position().y);
 
+    auto changed = this->_state != value;
     this->_state = value;
+    if (changed)
+        this->announce("state");
+
     if (died)
     {
         this->_last_death     = std::move(this->_dying);
@@ -648,6 +676,7 @@ void game_bot::set_state(STATE value)
             attached->die(*this);
 
         this->notice("dead");
+        this->announce("death");
     }
 }
 
@@ -658,7 +687,10 @@ uint8_t game_bot::armor_dress() const
 
 void game_bot::set_armor_dress(uint8_t value)
 {
+    auto changed       = this->_armor_dress != value;
     this->_armor_dress = value;
+    if (changed)
+        this->announce("equipment");
 }
 
 uint8_t game_bot::armor_color() const
@@ -668,7 +700,10 @@ uint8_t game_bot::armor_color() const
 
 void game_bot::set_armor_color(uint8_t value)
 {
+    auto changed       = this->_armor_color != value;
     this->_armor_color = value;
+    if (changed)
+        this->announce("equipment");
 }
 
 uint16_t game_bot::weapon_dress() const
@@ -678,7 +713,10 @@ uint16_t game_bot::weapon_dress() const
 
 void game_bot::set_weapon_dress(uint16_t value)
 {
+    auto changed        = this->_weapon_dress != value;
     this->_weapon_dress = value;
+    if (changed)
+        this->announce("equipment");
 }
 
 uint8_t game_bot::weapon_color() const
@@ -688,7 +726,10 @@ uint8_t game_bot::weapon_color() const
 
 void game_bot::set_weapon_color(uint8_t value)
 {
+    auto changed        = this->_weapon_color != value;
     this->_weapon_color = value;
+    if (changed)
+        this->announce("equipment");
 }
 
 uint8_t game_bot::shield_dress() const
@@ -698,7 +739,10 @@ uint8_t game_bot::shield_dress() const
 
 void game_bot::set_shield_dress(uint8_t value)
 {
+    auto changed        = this->_shield_dress != value;
     this->_shield_dress = value;
+    if (changed)
+        this->announce("equipment");
 }
 
 uint8_t game_bot::shield_color() const
@@ -708,7 +752,10 @@ uint8_t game_bot::shield_color() const
 
 void game_bot::set_shield_color(uint8_t value)
 {
+    auto changed        = this->_shield_color != value;
     this->_shield_color = value;
+    if (changed)
+        this->announce("equipment");
 }
 
 uint8_t game_bot::head_marker() const
@@ -778,7 +825,10 @@ std::chrono::steady_clock::time_point game_bot::info_received() const
 
 void game_bot::set_class_name(std::string_view value)
 {
+    auto changed      = this->_class_name != value;
     this->_class_name = std::string(value);
+    if (changed)
+        this->announce("level");
 }
 
 const std::string& game_bot::group_info() const
@@ -788,7 +838,10 @@ const std::string& game_bot::group_info() const
 
 void game_bot::set_group_info(std::string_view value)
 {
+    auto changed      = this->_group_info != value;
     this->_group_info = std::string(value);
+    if (changed)
+        this->announce("group");
 }
 
 uint8_t game_bot::group_option() const
@@ -1129,6 +1182,7 @@ void game_bot::update_item(uint8_t slot, std::string_view name, uint32_t count)
     if (found != this->_items.end() && game_bot::item_stem(found->second.name) != game_bot::item_stem(name))
         this->_shed[std::string(game_bot::item_stem(found->second.name))] = ++this->_sheds;
     this->_items[slot] = simple_item(name, count);
+    this->announce("items");
 }
 
 void game_bot::remove_item(uint8_t slot)
@@ -1136,7 +1190,8 @@ void game_bot::remove_item(uint8_t slot)
     auto found = this->_items.find(slot);
     if (found != this->_items.end())
         this->_shed[std::string(game_bot::item_stem(found->second.name))] = ++this->_sheds;
-    this->_items.erase(slot);
+    if (this->_items.erase(slot) > 0)
+        this->announce("items");
 }
 
 uint64_t game_bot::shed(std::string_view name) const
@@ -1475,7 +1530,66 @@ async::task<bool> game_bot::unequip(EQUIPMENT_PARTS parts, std::chrono::millisec
 
 async::task<void> game_bot::sleep(std::chrono::milliseconds timeout)
 {
-    co_await this->thread()->sleep(timeout);
+    if (this->watch.wakes() == false)
+    {
+        co_await this->thread()->sleep(timeout);
+    }
+    else
+    {
+        auto now  = std::chrono::steady_clock::now();
+        auto span = timeout;
+        auto due  = this->watch.due();
+        if (due.has_value())
+            span = std::max(std::chrono::milliseconds{0}, std::min(span, std::chrono::duration_cast<std::chrono::milliseconds>(*due - now)));
+
+        if (this->watch.alarmed() || span.count() == 0)
+            co_return;
+
+        auto rouse   = std::make_shared<async::task_completion_source<bool>>();
+        this->_rouse = rouse;
+        auto timer   = this->thread()->settimer(
+            [rouse](auto&, auto) -> async::task<void> {
+                auto failure = std::exception_ptr{};
+                std::ignore  = rouse->try_set_value(false, failure);
+                co_return;
+            },
+            span,
+            fb::timer::repeat_type::once);
+        std::ignore = co_await rouse->task();
+        timer->cancel();
+        if (this->_rouse == rouse)
+            this->_rouse.reset();
+    }
+}
+
+void game_bot::announce(std::string_view topic)
+{
+    if (this->watch.empty())
+        return;
+
+    if (this->watch.notify(topic, {}, fb::lua::value::of(static_cast<lua_Number>(++this->_announced)), std::chrono::steady_clock::now()))
+        this->rouse();
+}
+
+void game_bot::rouse()
+{
+    if (this->_rouse == nullptr)
+        return;
+
+    auto rouse   = std::move(this->_rouse);
+    auto failure = std::exception_ptr{};
+    std::ignore  = rouse->try_set_value(true, failure);
+}
+
+std::vector<fb::bot::watch::change> game_bot::changes()
+{
+    if (this->sight.revision() != this->_grounded)
+    {
+        this->_grounded = this->sight.revision();
+        this->announce("ground");
+    }
+
+    return this->watch.take(std::chrono::steady_clock::now());
 }
 
 async::task<void> game_bot::change_class(std::string_view class_name, std::chrono::milliseconds timeout)

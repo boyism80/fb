@@ -1331,9 +1331,12 @@ void master::relay(const agent_entry& agent, Json::Value message)
     if (message["kind"].asString() == "pact")
     {
         auto pinned = this->_board.find(message["to"].asString());
-        auto home   = pinned != this->_board.end() ? this->_agents.find(pinned->second["from"].asUInt()) : this->_agents.end();
-        if (home != this->_agents.end() && home->first != agent.id && home->second.busy && home->second.link != nullptr)
-            home->second.link->send(message);
+        for (auto& [id, other] : this->_agents)
+        {
+            auto home = pinned == this->_board.end() || pinned->second["from"].asUInt() == id;
+            if (home && id != agent.id && other.busy && other.link != nullptr)
+                other.link->send(message);
+        }
     }
     else
     {

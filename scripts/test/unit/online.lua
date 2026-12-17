@@ -51,6 +51,9 @@ local function world(mobs, timers, crewing)
             group = group
         }
     end
+    function brain:board()
+        return 0
+    end
     function brain:roster(bot)
         local found = {}
         for name, own in pairs(seats) do
@@ -219,6 +222,33 @@ local function world(mobs, timers, crewing)
             clock       = clock + ms
             sent.sleeps = sent.sleeps + 1
         end
+        local watched = {}
+        function it:subscribe(spec)
+            watched[#watched + 1] = spec
+            return #watched
+        end
+        function it:unsubscribe(id)
+            if id ~= nil then
+                watched[id] = false
+            else
+                watched = {}
+            end
+        end
+        function it:changes()
+            local found = {}
+            for id, spec in ipairs(watched) do
+                if spec ~= false and (spec.topic == "mate" or spec.topic == "seat") then
+                    for _, entry in ipairs(brain:roster(it, { spec.name })) do
+                        if entry.name == spec.name then
+                            found[#found + 1] = { id = id, topic = spec.topic, name = spec.name, value = spec.topic == "mate" and entry.profile or entry.map }
+                        end
+                    end
+                elseif spec ~= false then
+                    found[#found + 1] = { id = id, topic = spec.topic, name = "" }
+                end
+            end
+            return found
+        end
         return it
     end
     return brain, bot, sent, seats
@@ -241,8 +271,9 @@ local function storied(crossed, floors, idle)
         for _, entry in ipairs(found) do
             entry.map          = maps[entry.name] or 1494
             entry.profile.task = (idle or {})[entry.name] == nil and "CREW" or nil
-            entry.profile.urge = true
-            entry.profile.go   = true
+            entry.profile.urge  = true
+            entry.profile.go    = true
+            entry.profile.doing = (kept[entry.name] or {}).doing or (maps[entry.name] == nil and { gate = 1494, task = "CREW" } or nil)
         end
         return found
     end
@@ -647,17 +678,21 @@ return {
         online.fields[1494], online.fields[7], online.plans.lead, online.floors.lead, online.gates.lead = nil, nil, nil, nil, nil
     end },
     { "at the gate the crew is gathered only when every member stands by the door to the first floor", function()
-        local online, brain, member, _, maps, seats = storied(nil, { 7 })
-        local lead                                  = member("lead")
+        local online, brain, member, kept, maps, seats = storied(nil, { 7 })
+        local lead                                     = member("lead")
         member("mend")
         member("more")
         local door = online.door(brain, lead, 5, 28)
         bench.equal(door.x * 100 + door.y, 428, "door")
         bench.equal(door.range, 6, "reach of two steps a member")
         bench.equal(online.gathered(brain, lead), true, "all by the door")
-        seats.mend.x = 30
-        bench.equal(online.gathered(brain, lead), false, "a member on the gate far from the door")
-        seats.mend.x = 7
+        kept.mend = { doing = { gate = 1494, state = "TRAVEL", task = "TRIP", reason = "muster" } }
+        bench.equal(online.gathered(brain, lead), false, "a member on the gate still walking to the door")
+        kept.mend = { doing = { gate = 1494, state = "PREPARE", reason = "gate" } }
+        bench.equal(online.gathered(brain, lead), true, "a member holding at the gate")
+        kept.mend = { doing = { state = "PREPARE", task = "TRIP", reason = "supply" } }
+        bench.equal(online.gathered(brain, lead), false, "a member passing by on its way to a shop")
+        kept.mend = nil
         seats.lead.x = 30
         bench.equal(online.gathered(brain, lead), false, "me far from the door")
         seats.lead.x = 5
@@ -668,14 +703,14 @@ return {
         function brain:ally(who, name)
             return name ~= "more" and ally(self, who, name) or nil
         end
-        bench.equal(online.gathered(brain, lead), false, "a member posted by the door but not on my screen")
+        bench.equal(online.gathered(brain, lead), true, "a member holding at the gate though not on my screen")
         brain.ally                                                                   = ally
         online.fields[1494], online.plans.lead, online.plans.mend, online.plans.more = nil, nil, nil, nil
         online.floors.lead, online.floors.mend, online.floors.more                   = nil, nil, nil
     end },
-    { "at the gate a member posted on my map but gone from my screen is apart at once", function()
-        local online, brain, member = storied(nil, { 7 })
-        local lead                  = member("lead")
+    { "at the gate a member that stops holding there is apart at once, one off my screen is not", function()
+        local online, brain, member, kept = storied(nil, { 7 })
+        local lead                        = member("lead")
         member("mend")
         online.floors.lead, online.gates.lead = { [7] = true }, 1494
         assert(online.ready(brain, lead) == true, "not ready")
@@ -683,8 +718,11 @@ return {
         function brain:ally(who, name)
             return name ~= "mend" and ally(self, who, name) or nil
         end
-        bench.equal(online.ready(brain, lead), false, "apart")
+        bench.equal(online.ready(brain, lead), true, "off my screen")
         brain.ally = ally
+        kept.mend  = { doing = { state = "PREPARE", task = "TRIP", reason = "supply" } }
+        bench.equal(online.ready(brain, lead), false, "apart")
+        kept.mend = nil
         online.fields[1494], online.plans.lead, online.plans.mend, online.floors.lead, online.floors.mend, online.gates.lead = nil, nil, nil, nil, nil, nil
     end },
     { "a map that is not the gate is not taken outside the ground", function()

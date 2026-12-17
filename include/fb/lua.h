@@ -282,12 +282,18 @@ private:
     static value copy(lua_State* L, int offset, std::unordered_set<const void*>& visited, bool objects);
 
 public:
-    static value copy(lua_State* L, int offset);
-    static value copy_data(lua_State* L, int offset);
-    void         push(context& ctx) const;
-    bool         is_false() const;
-    bool         is_true() const;
-    lua_Integer  integer() const;
+    static value              copy(lua_State* L, int offset);
+    static value              copy_data(lua_State* L, int offset);
+    static value              of(lua_Number number);
+    static value              of(const Json::Value& json);
+    void                      push(context& ctx) const;
+    Json::Value               json() const;
+    bool                      is_false() const;
+    bool                      is_true() const;
+    lua_Integer               integer() const;
+    std::optional<lua_Number> number() const;
+    const value*              find(std::string_view path) const;
+    bool                      operator== (const value& other) const;
 };
 
 class context

@@ -136,7 +136,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
 
     auto wooed = [&bot]() {
         auto pact = brain::bound(bot->name());
-        return brain::courted(bot->name()).has_value() || (pact.has_value() && pact->state == PACT::AGREED);
+        return brain::reserved(bot->name()).empty() == false || (pact.has_value() && pact->held);
     };
 
     while (true)

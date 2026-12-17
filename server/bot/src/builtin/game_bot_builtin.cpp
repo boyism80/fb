@@ -181,6 +181,9 @@ IMPLEMENT_LUA_EXTENSION(game_bot, "fb.bot")
     {"spawn_monsters_relative",  builtin::game_bot::builtin_spawn_monsters_relative},
     {"move_back",                builtin::game_bot::builtin_move_back},
     {"sleep",                    builtin::game_bot::builtin_sleep},
+    {"subscribe",                builtin::game_bot::builtin_subscribe},
+    {"unsubscribe",              builtin::game_bot::builtin_unsubscribe},
+    {"changes",                  builtin::game_bot::builtin_changes},
     {"drop_item",                builtin::game_bot::builtin_drop_item},
     {"drop_money",               builtin::game_bot::builtin_drop_money},
     {"change_class",             builtin::game_bot::builtin_change_class},
@@ -1869,6 +1872,179 @@ int builtin::game_bot::builtin_sleep(lua_State* L)
         co_return 0;
     };
     return builder.run();
+}
+
+fb::bot::watch::rule builtin::game_bot::rule(lua_State* L, int index)
+{
+    using kind  = fb::bot::watch::rule::kind;
+    index       = lua_absindex(L, index);
+    auto parts  = std::vector<fb::bot::watch::rule>{};
+    auto groups = std::vector<std::pair<const char*, kind>>{
+        {"all", kind::ALL},
+        {"any", kind::ANY}
+    };
+    for (auto& [key, type] : groups)
+    {
+        if (lua_getfield(L, index, key) == LUA_TTABLE)
+        {
+            auto& group = parts.emplace_back();
+            group.type  = type;
+            for (auto i = lua_Integer{1}; lua_rawgeti(L, -1, i) == LUA_TTABLE; i++)
+            {
+                group.rules.push_back(builtin::game_bot::rule(L, -1));
+                lua_pop(L, 1);
+            }
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+    }
+
+    auto back = std::optional<double>{};
+    if (lua_getfield(L, index, "back") == LUA_TNUMBER)
+        back = lua_tonumber(L, -1);
+
+    lua_pop(L, 1);
+    auto limits = std::vector<std::pair<const char*, kind>>{
+        {"below", kind::BELOW},
+        {"above", kind::ABOVE},
+        {"delta", kind::DELTA},
+        {"every", kind::EVERY}
+    };
+    for (auto& [key, type] : limits)
+    {
+        if (lua_getfield(L, index, key) == LUA_TNUMBER)
+        {
+            auto& leaf = parts.emplace_back();
+            leaf.type  = type;
+            leaf.limit = lua_tonumber(L, -1);
+            leaf.back  = type == kind::BELOW || type == kind::ABOVE ? back : std::nullopt;
+            leaf.span  = std::chrono::milliseconds{static_cast<int64_t>(leaf.limit)};
+        }
+        lua_pop(L, 1);
+    }
+
+    if (lua_getfield(L, index, "equals") != LUA_TNIL)
+    {
+        auto& leaf  = parts.emplace_back();
+        leaf.type   = kind::EQUALS;
+        leaf.target = fb::lua::value::copy_data(L, -1);
+    }
+    lua_pop(L, 1);
+
+    if (parts.size() == 1)
+        return std::move(parts.front());
+
+    auto result  = fb::bot::watch::rule{};
+    result.type  = parts.empty() ? kind::CHANGED : kind::ALL;
+    result.rules = std::move(parts);
+    return result;
+}
+
+int builtin::game_bot::builtin_subscribe(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
+    if (bot == nullptr || lua_istable(L, 2) == false)
+        return 0;
+
+    auto text = [L](const char* key) {
+        auto result = std::string{};
+        if (lua_getfield(L, 2, key) == LUA_TSTRING)
+        {
+            auto size = size_t{0};
+            auto data = lua_tolstring(L, -1, &size);
+            result.assign(data, size);
+        }
+        lua_pop(L, 1);
+        return result;
+    };
+
+    auto id = std::optional<uint32_t>{};
+    if (lua_getfield(L, 2, "id") == LUA_TNUMBER)
+        id = static_cast<uint32_t>(lua_tointeger(L, -1));
+
+    lua_pop(L, 1);
+    auto wake = lua_getfield(L, 2, "wake") == LUA_TBOOLEAN && lua_toboolean(L, -1);
+    lua_pop(L, 1);
+    auto now = std::chrono::steady_clock::now();
+    auto due = std::optional<std::chrono::steady_clock::time_point>{};
+    if (lua_getfield(L, 2, "after") == LUA_TNUMBER)
+        due = now + std::chrono::milliseconds{static_cast<int64_t>(lua_tonumber(L, -1))};
+
+    lua_pop(L, 1);
+    auto when = fb::bot::watch::rule{};
+    if (lua_getfield(L, 2, "when") == LUA_TTABLE)
+        when = builtin::game_bot::rule(L, -1);
+
+    lua_pop(L, 1);
+    auto topic  = text("topic");
+    auto name   = text("name");
+    auto result = bot->watch.subscribe(id, topic, name, text("field"), std::move(when), wake, due, now);
+    if (topic == "mate" || topic == "seat" || topic == "pact")
+        fb::bot::brain::listen(name, bot.shared());
+
+    lua->pushinteger(result);
+    return 1;
+}
+
+int builtin::game_bot::builtin_unsubscribe(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
+    if (bot == nullptr)
+        return 0;
+
+    if (lua_isinteger(L, 2))
+    {
+        bot->watch.unsubscribe(static_cast<uint32_t>(lua_tointeger(L, 2)));
+    }
+    else
+    {
+        bot->watch.unsubscribe(std::nullopt);
+        fb::bot::brain::deafen(*bot);
+    }
+    return 0;
+}
+
+int builtin::game_bot::builtin_changes(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
+    if (bot == nullptr)
+        return 0;
+
+    lua->new_table();
+    auto index = lua_Integer{1};
+    for (auto& change : bot->changes())
+    {
+        lua->new_table();
+        lua->pushstring("id");
+        lua->pushinteger(change.id);
+        lua->settable(-3);
+        lua->pushstring("topic");
+        lua->pushstring(change.topic);
+        lua->settable(-3);
+        lua->pushstring("name");
+        lua->pushstring(change.name);
+        lua->settable(-3);
+        lua->pushstring("field");
+        lua->pushstring(change.field);
+        lua->settable(-3);
+        lua->pushstring("value");
+        change.value.push(*lua);
+        lua->settable(-3);
+        lua_rawseti(L, -2, index++);
+    }
+    return 1;
 }
 
 int builtin::game_bot::builtin_drop_item(lua_State* L)

@@ -50,6 +50,8 @@ M.stale    = {}
 M.unraised = {}
 M.asked    = {}
 M.bare     = {}
+M.watched  = {}
+M.audit    = false
 
 local grounds = {}
 for _, bundle in ipairs(hunting.bundles) do
@@ -135,6 +137,7 @@ local function adopt(name, plan)
         floors[map] = true
     end
     M.plans[name], M.chosen[name] = plan, floors
+    M.touch(name)
 end
 
 local potions = {}
@@ -409,117 +412,289 @@ function M.keep(brain, bot, name, seen)
     return kept.keep
 end
 
+local topics = { "spells", "items", "equipment", "money", "level", "state", "death", "map", "ground", "group", "memory" }
+
+function M.touch(name)
+    local watched = M.watched[name]
+    if watched ~= nil then
+        watched.dirty.memory = true
+    end
+end
+
+local function fingerprint(value)
+    if type(value) ~= "table" then
+        return tostring(value)
+    end
+    local keys = {}
+    for key in pairs(value) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys, function(a, b)
+        return tostring(a) < tostring(b)
+    end)
+    local parts = {}
+    for _, key in ipairs(keys) do
+        parts[#parts + 1] = tostring(key) .. "=" .. fingerprint(value[key])
+    end
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+
+local function audit(brain, bot, watched, me, seen)
+    local death = brain:death(bot)
+    if death ~= nil then
+        death = { map = death.map, x = death.x, y = death.y, fell = death.fell }
+    end
+    local lying = brain:items(bot)
+    table.sort(lying, function(a, b)
+        return a.oid < b.oid
+    end)
+    local plan    = M.plans[me.name] or {}
+    local sources = {
+        { "spells", "spells", fingerprint(seen.spells) },
+        { "items", "items", fingerprint(brain:inventory(bot)) },
+        { "equipment", "equipment", fingerprint(brain:worn(bot)) },
+        { "money", "money", tostring(seen.money) },
+        { "level", "level", tostring(seen.level) .. tostring(seen.class) },
+        { "state", "state", tostring(seen.ghost) },
+        { "death", "death", fingerprint(death) },
+        { "ground", "ground", fingerprint(lying) },
+        { "memory", "looted", fingerprint(brain:recall(bot, "looted")) },
+        { "memory", "refused", fingerprint(brain:recall(bot, "refused")) },
+        { "memory", "lesson", fingerprint(brain:recall(bot, "lesson")) },
+        { "memory", "grows", fingerprint(brain:recall(bot, "grows")) },
+        { "memory", "stuck", fingerprint(M.stuck[me.name] or {}) },
+        { "memory", "hauled", fingerprint(M.hauled[me.name] or {}) },
+        { "memory", "plan", fingerprint({ plan.name, plan.open }) },
+        { "memory", "slain", fingerprint(M.slain[me.name] or {}) },
+    }
+    local prints = watched.prints or {}
+    for _, source in ipairs(sources) do
+        local topic, key, value = source[1], source[2], source[3]
+        if prints[key] ~= nil and prints[key] ~= value and watched.dirty[topic] ~= true then
+            log("debug", string.format("[crew:audit] bot=%s miss=%s", me.name, key))
+        end
+        prints[key] = value
+    end
+    watched.prints  = prints
+    local lagging   = watched.lagging or {}
+    watched.lagging = {}
+    for _, entry in ipairs(brain:roster(bot, names(seen.group))) do
+        local cached = watched.profiles[entry.name]
+        if cached ~= nil and (cached.map ~= entry.map or fingerprint(cached.profile) ~= fingerprint(entry.profile)) then
+            local posted = type(entry.profile) == "table" and entry.profile.now or nil
+            if lagging[entry.name] ~= nil and lagging[entry.name] == posted then
+                log("debug", string.format("[crew:audit] bot=%s miss=mate:%s", me.name, entry.name))
+            end
+            watched.lagging[entry.name] = posted
+        end
+    end
+end
+
 local function muster(brain, bot, crew, me, seen, map, now)
-    me.spells = {}
-    for _, learned in ipairs(seen.spells or {}) do
-        me.spells[learned.name] = learned.slot
+    local watched = crew.watched
+    if watched == nil then
+        bot:unsubscribe()
+        watched = { dirty = { all = true }, mates = {}, profiles = {}, expiry = math.huge }
+        for _, topic in ipairs(topics) do
+            bot:subscribe({ topic = topic })
+        end
+        bot:subscribe({ topic = "pact", name = me.name })
+        crew.watched       = watched
+        M.watched[me.name] = watched
     end
-    drinks(bot, me)
-    escape(me)
-    me.dry = next(me.stock) == nil
-    local carried = M.carried[me.name] or {}
-    M.carried[me.name] = carried
-    for item in pairs(me.stock) do
-        carried[item] = true
+    local dirty = watched.dirty
+    for _, change in ipairs(bot:changes()) do
+        local cached = watched.profiles[change.name]
+        if change.topic == "mate" and cached ~= nil then
+            cached.profile = change.value
+        elseif change.topic == "seat" and cached ~= nil then
+            cached.map = change.value
+        else
+            dirty[change.topic] = true
+        end
     end
-    me.short         = errand.short(carried, me.stock, seen.money or 0)
+    local listed   = names(seen.group)
+    local grouped  = {}
+    local unheard  = {}
+    for _, listed_name in ipairs(listed) do
+        grouped[listed_name] = true
+        if listed_name ~= me.name and watched.mates[listed_name] == nil then
+            watched.mates[listed_name]    = { bot:subscribe({ topic = "mate", name = listed_name }), bot:subscribe({ topic = "seat", name = listed_name }) }
+            watched.profiles[listed_name] = {}
+            unheard[#unheard + 1]         = listed_name
+        end
+    end
+    for mate_name, ids in pairs(watched.mates) do
+        if grouped[mate_name] == nil then
+            bot:unsubscribe(ids[1])
+            bot:unsubscribe(ids[2])
+            watched.mates[mate_name], watched.profiles[mate_name] = nil, nil
+        end
+    end
+    for _, entry in ipairs(#unheard > 0 and brain:roster(bot, unheard) or {}) do
+        local cached = watched.profiles[entry.name]
+        if cached ~= nil then
+            cached.map, cached.profile = entry.map, entry.profile
+        end
+    end
+    if M.audit == true then
+        audit(brain, bot, watched, me, seen)
+    end
+    local all     = dirty.all == true
+    local memory  = all or dirty.memory == true
+    local stocked = memory or dirty.spells == true or dirty.items == true or dirty.money == true or dirty.level == true
+    if stocked then
+        me.spells = {}
+        for _, learned in ipairs(seen.spells or {}) do
+            me.spells[learned.name] = learned.slot
+        end
+        drinks(bot, me)
+        escape(me)
+        me.dry = next(me.stock) == nil
+        local carried = M.carried[me.name] or {}
+        M.carried[me.name] = carried
+        for item in pairs(me.stock) do
+            carried[item] = true
+        end
+        me.short = errand.short(carried, me.stock, seen.money or 0)
+    end
     local stuck      = M.stuck[me.name] or {}
     M.stuck[me.name] = stuck
-    local taken      = brain:recall(bot, "looted")
-    me.looted        = type(taken) == "number" and taken or 0
-    local lying      = brain:items(bot)
-    local death      = brain:death(bot)
-    local fallen     = death ~= nil and death.map == map and death or nil
-    if fallen ~= nil and me.dead == false then
-        local left = fallen.left > 0 and (me.x ~= fallen.x or me.y ~= fallen.y)
-        for _, item in ipairs(lying) do
-            left = left or (fallen.left > 0 and item.x == fallen.x and item.y == fallen.y and stuck[item.oid] == nil)
-        end
-        if left == false then
-            pcall(function()
-                local here = {}
-                for _, item in ipairs(lying) do
-                    if math.abs(item.x - fallen.x) + math.abs(item.y - fallen.y) <= 1 then
-                        here[#here + 1] = string.format("%s@%.0f,%.0f", tostring(item.oid), item.x, item.y)
-                    end
-                end
-                log("debug",
-                    string.format("[crew:bury] bot=%s death=%.0f,%.0f map=%s at=%.0f,%.0f left=%.0f lying=%.0f near=%s", me.name, fallen.x, fallen.y, tostring(fallen.map), me.x,
-                        me.y,
-                        fallen.left, #lying, table.concat(here, " ")))
-            end)
-            brain:bury(bot, "RECOVER")
-            fallen = nil
-            death  = nil
-        end
+    if memory then
+        local taken = brain:recall(bot, "looted")
+        me.looted   = type(taken) == "number" and taken or 0
     end
+    if all or dirty.ground == true then
+        watched.lying = brain:items(bot)
+    end
+    local lying  = watched.lying
+    local moved  = watched.fallen ~= nil and (me.x ~= watched.x or me.y ~= watched.y)
+    local buried = memory or dirty.death == true or dirty.map == true or dirty.ground == true or dirty.state == true or moved or now >= watched.expiry
+    if buried then
+        local death  = brain:death(bot)
+        local fallen = death ~= nil and death.map == map and death or nil
+        if fallen ~= nil and me.dead == false then
+            local left = fallen.left > 0 and (me.x ~= fallen.x or me.y ~= fallen.y)
+            for _, item in ipairs(lying) do
+                left = left or (fallen.left > 0 and item.x == fallen.x and item.y == fallen.y and stuck[item.oid] == nil)
+            end
+            if left == false then
+                pcall(function()
+                    local here = {}
+                    for _, item in ipairs(lying) do
+                        if math.abs(item.x - fallen.x) + math.abs(item.y - fallen.y) <= 1 then
+                            here[#here + 1] = string.format("%s@%.0f,%.0f", tostring(item.oid), item.x, item.y)
+                        end
+                    end
+                    log("debug",
+                        string.format("[crew:bury] bot=%s death=%.0f,%.0f map=%s at=%.0f,%.0f left=%.0f lying=%.0f near=%s", me.name, fallen.x, fallen.y, tostring(fallen.map), me.x,
+                            me.y,
+                            fallen.left, #lying, table.concat(here, " ")))
+                end)
+                brain:bury(bot, "RECOVER")
+                fallen = nil
+                death  = nil
+            end
+        end
+        watched.death, watched.fallen = death, fallen
+        watched.x, watched.y          = me.x, me.y
+        watched.expiry                = death ~= nil and (death.left or 0) > 0 and now + death.left * 1000 or math.huge
+    end
+    local death  = watched.death
+    local fallen = watched.fallen
     if me.dead or fallen ~= nil then
         M.bare[me.name] = true
     end
-    me.wear = nil
-    if M.bare[me.name] == true and me.dead == false then
-        me.wear = errand.lost(brain:worn(bot), brain:inventory(bot), brain:recall(bot, "refused") or {}, seen, function(name)
-            return brain:item(name)
-        end)
-        pcall(function()
-            local worn = {}
-            for _, slot in ipairs(brain:worn(bot)) do
-                local data = slot.names[1] ~= nil and (brain:item(slot.names[1]) or {}) or {}
-                worn[#worn + 1] = string.format("%s:%s(n%.0f,def%s,hp%s)", slot.type, tostring(slot.names[1]), #slot.names, tostring(data.defense), tostring(data.hp))
-            end
-            local gear = {}
-            for _, item in ipairs(brain:inventory(bot)) do
-                local data = brain:item(item.name) or {}
-                if data.defense ~= nil or data.hp ~= nil then
-                    gear[#gear + 1] = string.format("%s:%s(def%s,hp%s,ref%s)", item.type, item.name, tostring(data.defense), tostring(data.hp),
-                        tostring((brain:recall(bot, "refused") or {})[item.name]))
+    if buried or memory or dirty.equipment == true or dirty.items == true or dirty.level == true then
+        me.wear = nil
+        if M.bare[me.name] == true and me.dead == false then
+            me.wear = errand.lost(brain:worn(bot), brain:inventory(bot), brain:recall(bot, "refused") or {}, seen, function(name)
+                return brain:item(name)
+            end)
+            pcall(function()
+                local worn = {}
+                for _, slot in ipairs(brain:worn(bot)) do
+                    local data = slot.names[1] ~= nil and (brain:item(slot.names[1]) or {}) or {}
+                    worn[#worn + 1] = string.format("%s:%s(n%.0f,def%s,hp%s)", slot.type, tostring(slot.names[1]), #slot.names, tostring(data.defense), tostring(data.hp))
                 end
+                local gear = {}
+                for _, item in ipairs(brain:inventory(bot)) do
+                    local data = brain:item(item.name) or {}
+                    if data.defense ~= nil or data.hp ~= nil then
+                        gear[#gear + 1] = string.format("%s:%s(def%s,hp%s,ref%s)", item.type, item.name, tostring(data.defense), tostring(data.hp),
+                            tostring((brain:recall(bot, "refused") or {})[item.name]))
+                    end
+                end
+                local key = table.concat(worn, " ") .. "|" .. table.concat(gear, " ") .. "|" .. tostring(me.wear) .. tostring(fallen ~= nil)
+                if M.bared ~= nil and M.bared[me.name] == key then
+                    return
+                end
+                M.bared = M.bared or {}
+                M.bared[me.name] = key
+                local record = brain:death(bot)
+                log("debug", string.format("[crew:bare] bot=%s wear=%s fallen=%s death=%s map=%s level=%.0f worn=%s gear=%s", me.name, tostring(me.wear), tostring(fallen ~= nil),
+                    record ~= nil and string.format("%s@%s,%s/left%.0f", tostring(record.map), tostring(record.x), tostring(record.y), record.left or -1) or "nil", tostring(map),
+                    seen.level or 0,
+                    table.concat(worn, " "), table.concat(gear, " ")))
+            end)
+            if me.wear == nil and fallen == nil then
+                M.bare[me.name] = nil
             end
-            local key = table.concat(worn, " ") .. "|" .. table.concat(gear, " ") .. "|" .. tostring(me.wear) .. tostring(fallen ~= nil)
-            if M.bared ~= nil and M.bared[me.name] == key then
-                return
-            end
-            M.bared = M.bared or {}
-            M.bared[me.name] = key
-            local record = brain:death(bot)
-            log("debug", string.format("[crew:bare] bot=%s wear=%s fallen=%s death=%s map=%s level=%.0f worn=%s gear=%s", me.name, tostring(me.wear), tostring(fallen ~= nil),
-                record ~= nil and string.format("%s@%s,%s/left%.0f", tostring(record.map), tostring(record.x), tostring(record.y), record.left or -1) or "nil", tostring(map),
-                seen.level or 0,
-                table.concat(worn, " "), table.concat(gear, " ")))
-        end)
-        if me.wear == nil and fallen == nil then
-            M.bare[me.name] = nil
         end
     end
-    local found = {}
-    me.stuffed  = nil
-    me.haul     = nil
-    me.study    = lesson.ready(brain, bot, seen)
-    me.joining  = require("brain.decide").court(brain, bot) or nil
-    if #lying > 0 then
-        local keep        = M.keep(brain, bot, me.name, seen)
-        local bag, rooms  = brain:inventory(bot), {}
-        found             = loot.piles(lying, keep, function(item)
-            local left = rooms[item]
-            if left == nil then
-                left        = loot.room(bag, seen.bag or 0, seen.capacity or 0, item)
-                rooms[item] = left
+    if all or dirty.equipment == true then
+        M.weapons[me.name] = nil
+        for _, slot in ipairs(brain:worn(bot)) do
+            if slot.type == "WEAPON" then
+                M.weapons[me.name] = slot.names[1]
             end
-            return left
-        end, stuck, fallen, loot.slot(bundles[(M.plans[me.name] or {}).name], (seen.capacity or 0) - (seen.bag or 0)), function(item)
-            return loot.fresh(bag, item)
-        end)
-        M.hauled[me.name] = M.hauled[me.name] or {}
-        local full, held  = loot.stuffed(lying, keep, function(item)
-            return rooms[item] or loot.room(bag, seen.bag or 0, seen.capacity or 0, item)
-        end, function(item)
-            return bot:item_count(item) or 0
-        end, M.hauled[me.name], function(item)
-            return require("crew.trip").kept(brain, bot, seen)[item] or 0
-        end)
-        me.stuffed        = full
-        me.haul           = full ~= nil and held * require("crew.data.market").buyers[full].price or nil
+        end
     end
+    if stocked or dirty.state == true then
+        me.study = lesson.ready(brain, bot, seen)
+    end
+    local board = brain:board()
+    if stocked or dirty.pact == true or dirty.equipment == true or dirty.group == true or dirty.state == true or dirty.map == true or board ~= watched.board or now >= (watched.courting or math.huge) then
+        local joining, wait = require("brain.decide").court(brain, bot)
+        watched.board       = board
+        me.joining          = joining or nil
+        watched.courting    = wait ~= nil and now + wait or nil
+    end
+    if stocked or buried or dirty.ground == true then
+        local found = {}
+        me.stuffed  = nil
+        me.haul     = nil
+        if #lying > 0 then
+            local keep        = M.keep(brain, bot, me.name, seen)
+            local bag, rooms  = brain:inventory(bot), {}
+            found             = loot.piles(lying, keep, function(item)
+                local left = rooms[item]
+                if left == nil then
+                    left        = loot.room(bag, seen.bag or 0, seen.capacity or 0, item)
+                    rooms[item] = left
+                end
+                return left
+            end, stuck, fallen, loot.slot(bundles[(M.plans[me.name] or {}).name], (seen.capacity or 0) - (seen.bag or 0)), function(item)
+                return loot.fresh(bag, item)
+            end)
+            M.hauled[me.name] = M.hauled[me.name] or {}
+            local full, held  = loot.stuffed(lying, keep, function(item)
+                return rooms[item] or loot.room(bag, seen.bag or 0, seen.capacity or 0, item)
+            end, function(item)
+                return bot:item_count(item) or 0
+            end, M.hauled[me.name], function(item)
+                return require("crew.trip").kept(brain, bot, seen)[item] or 0
+            end)
+            me.stuffed        = full
+            me.haul           = full ~= nil and held * require("crew.data.market").buyers[full].price or nil
+        end
+        watched.found = found
+        if watched.prints ~= nil then
+            watched.prints.hauled = fingerprint(M.hauled[me.name] or {})
+        end
+    end
+    watched.dirty           = {}
+    local found             = watched.found
     local mates             = names(seen.group)
     mates[#mates + 1]       = me.name
     local shared, own, laid = {}, nil, {}
@@ -571,7 +746,6 @@ local function muster(brain, bot, crew, me, seen, map, now)
     local present              = { [me.name] = true }
     local beside               = M.beside[me.name] or {}
     M.beside[me.name]          = beside
-    local listed               = names(seen.group)
     local absent               = 0
     local missing              = {}
     local changed              = crew.orders[me.name] == nil
@@ -586,12 +760,19 @@ local function muster(brain, bot, crew, me, seen, map, now)
     if lead == me.name then
         M.settle(brain, bot)
     end
-    for _, entry in ipairs(brain:roster(bot, listed)) do
+    local roster               = {}
+    for _, listed_name in ipairs(listed) do
+        local cached = watched.profiles[listed_name]
+        if cached ~= nil and cached.profile ~= nil and cached.map ~= nil then
+            roster[#roster + 1] = { name = listed_name, map = cached.map, profile = cached.profile }
+        end
+    end
+    for _, entry in ipairs(roster) do
         local profile = entry.profile
         if entry.name == lead and entry.name ~= me.name and type(profile) == "table" and lap.course(open, nil, profile.course, false, false) ~= nil then
             adopt(me.name, profile.course)
         end
-        if entry.name ~= me.name and entry.map == map and type(profile) == "table" and type(profile.self) == "table" and (crew.gate ~= true or brain:ally(bot, entry.name) ~= nil) then
+        if entry.name ~= me.name and entry.map == map and type(profile) == "table" and type(profile.self) == "table" and (crew.gate ~= true or M.holding(profile, map)) then
             changed = changed or crew.members[entry.name] == nil
             mate(crew, entry, now, map)
             crew.members[entry.name].away      = nil
@@ -716,16 +897,7 @@ function M.look(brain, bot, crew)
     me.swing = swing or me.swing
     me.bare  = type(told.bare) == "table" and told.bare or nil
     me.oid   = bot:oid()
-    if now - (crew.mustered or 0) >= crew.pace * 2 then
-        crew.mustered = now
-        muster(brain, bot, crew, me, seen, map, now)
-        M.weapons[me.name] = nil
-        for _, slot in ipairs(brain:worn(bot)) do
-            if slot.type == "WEAPON" then
-                M.weapons[me.name] = slot.names[1]
-            end
-        end
-    end
+    muster(brain, bot, crew, me, seen, map, now)
     me.weapon = M.weapons[me.name]
     wear(me, now, seen.buffs, seen.buff_left, now)
     for spell, ago in pairs(seen.cast_ago or {}) do
@@ -822,6 +994,7 @@ function M.look(brain, bot, crew)
                         local kinds      = M.slain[me.name] or {}
                         kinds[mob.id]    = (kinds[mob.id] or 0) + 1
                         M.slain[me.name] = kinds
+                        M.touch(me.name)
                     end
                 end
                 crew.mobs[oid] = nil
@@ -956,6 +1129,7 @@ local function announce(brain, bot, crew, me, seen, now)
         world = { map = bot:map(), x = me.x, y = me.y },
         now = now,
         task = "CREW",
+        doing = brain:recall(bot, "doing"),
         short = me.short,
         dry = me.dry,
         scrolls = me.scrolls,
@@ -1038,15 +1212,16 @@ function M.gathered(brain, bot)
         return false
     end
     for _, entry in ipairs(brain:roster(bot, names(brain:observe(bot).group))) do
-        if entry.name ~= bot:name() and type(entry.profile) == "table" and here[entry.map] ~= true then
-            local ally = brain:ally(bot, entry.name)
-            local door = ally ~= nil and M.door(brain, bot, ally.x, ally.y) or nil
-            if ally == nil or (mine ~= nil and (door == nil or door.gap > door.range)) then
-                return false
-            end
+        if entry.name ~= bot:name() and type(entry.profile) == "table" and here[entry.map] ~= true and M.holding(entry.profile, bot:map()) == false then
+            return false
         end
     end
     return true
+end
+
+function M.holding(profile, gate)
+    local doing = type(profile.doing) == "table" and profile.doing or {}
+    return doing.gate == gate and (doing.reason == "gate" or doing.task == "CREW")
 end
 
 function M.settle(brain, bot)
@@ -1079,6 +1254,7 @@ function M.settle(brain, bot)
             adopt(name, plan)
         elseif mine ~= nil then
             mine.open = true
+            M.touch(name)
             if lead == name and known >= others and M.asked[name] ~= others then
                 M.asked[name] = others
                 M.stale[name] = true
@@ -1234,7 +1410,7 @@ function M.ready(brain, bot)
             string.format("[crew] bot=%s yield=%s map=%.0f members=%.0f lead=%s healers=%.0f order=%s missing=%s joining=%s pact=%s leaving=%s advance=%s bound=%s onward=%s", name,
                 why, map, count,
                 tostring(crew.lead), #(crew.menders or {}), tostring(crew.orders[name] ~= nil), table.concat(crew.missing or {}, "+"), tostring(me.joining),
-                pact ~= nil and string.format("%s:%s:%s:%.0f", tostring(pact.name), tostring(pact.agreed), tostring(pact.invites), pact.age or -1) or "-", tostring(crew.leaving),
+                pact ~= nil and string.format("%s:%s:%.0f", tostring(pact.name), tostring(pact.held), pact.age or -1) or "-", tostring(crew.leaving),
                 tostring(crew.advance), tostring(tactics.bound(crew)), crew.onward ~= nil and tostring(crew.onward.map) or "-"))
         return false, false
     end
@@ -1277,6 +1453,7 @@ local function act(brain, bot, crew, me, action)
         for _, oid in ipairs(pile.oids) do
             M.stuck[me.name][oid] = taken == false and true or nil
         end
+        M.touch(me.name)
         for at, other in ipairs(me.piles or {}) do
             if other == pile then
                 table.remove(me.piles, at)
@@ -1468,6 +1645,8 @@ function M.run(brain, bot)
     local bounded                       = false
     local stayed                        = nil
     local function leave(reason)
+        bot:unsubscribe()
+        M.watched[name] = nil
         if reason == "REST" then
             rests[name] = stamp(crew)
             return true, reason
@@ -1503,6 +1682,7 @@ function M.run(brain, bot)
             elseif parting ~= nil and parting.leaving ~= nil then
                 if stuffed ~= nil then
                     M.hauled[name][stuffed] = bot:item_count(stuffed) or 0
+                    M.touch(name)
                 end
                 if study ~= nil then
                     lesson.left(brain, bot, study)

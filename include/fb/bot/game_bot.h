@@ -4,6 +4,7 @@
 #include <fb/bot/bot.h>
 #include <fb/bot/integration/dialog_bot.h>
 #include <fb/bot/integration/dialog_ext_bot.h>
+#include <fb/bot/watch.h>
 #include <fb/game/protocol.h>
 #include <fb/lua.h>
 #include <fb/protocol/client_version.h>
@@ -135,6 +136,7 @@ public:
         std::unordered_map<uint32_t, entry> _entries;
         std::unordered_set<uint32_t>        _dead;
         std::unordered_map<uint32_t, entry> _fallen;
+        uint64_t                            _revision = 0;
 
     public:
         void                                       show(uint32_t oid, const point<uint16_t>& position, uint16_t look, uint8_t color, std::string_view name = {});
@@ -149,6 +151,7 @@ public:
         bool                                       dead(uint32_t oid) const;
         const entry*                               fallen(const point<uint16_t>& position) const;
         const std::unordered_map<uint32_t, entry>& entries() const;
+        uint64_t                                   revision() const;
     };
 
     class events
@@ -248,19 +251,23 @@ private:
 
     // Last dialog of either opcode (0x2F menu / 0x30 ext) and received message texts,
     // kept for tests that do not know which reply comes next.
-    mutable std::mutex                         _record_mutex;
-    uint32_t                                   _dialog_seq = 0;
-    std::optional<integration::dialog_bot>     _last_dialog;
-    std::optional<integration::dialog_ext_bot> _last_dialog_ext;
-    std::vector<std::string>                   _messages;
-    std::vector<std::string>                   _said;
-    bool                                       _listening = false;
-    std::vector<user_data>                     _users;
-    uint32_t                                   _users_seq = 0;
+    mutable std::mutex                                   _record_mutex;
+    uint32_t                                             _dialog_seq = 0;
+    std::optional<integration::dialog_bot>               _last_dialog;
+    std::optional<integration::dialog_ext_bot>           _last_dialog_ext;
+    std::vector<std::string>                             _messages;
+    std::vector<std::string>                             _said;
+    bool                                                 _listening = false;
+    std::vector<user_data>                               _users;
+    uint32_t                                             _users_seq = 0;
+    std::shared_ptr<async::task_completion_source<bool>> _rouse;
+    uint64_t                                             _announced = 0;
+    uint64_t                                             _grounded  = 0;
 
 public:
     class sight  sight;
     class events events;
+    class watch  watch;
 
     game_bot(bot_controller<game_bot>& bot_controller, uint32_t id);
     game_bot(bot_controller<game_bot>& bot_controller, uint32_t id, const fb::stream& params);
@@ -431,6 +438,9 @@ public:
     async::task<bool>                                equip(uint8_t slot, std::chrono::milliseconds timeout);
     async::task<bool>                                unequip(EQUIPMENT_PARTS parts, std::chrono::milliseconds timeout);
     async::task<void>                                sleep(std::chrono::milliseconds timeout);
+    void                                             announce(std::string_view topic);
+    void                                             rouse();
+    std::vector<fb::bot::watch::change>              changes();
     async::task<void>                                change_class(std::string_view class_name, std::chrono::milliseconds timeout);
     spawned_monster_task                             spawn_monster(std::string_view monster_name, uint16_t x, uint16_t y, std::chrono::milliseconds timeout);
     async::task<void>                                spawn_monsters_bulk(std::string_view monster_name, uint8_t range, std::chrono::milliseconds timeout);
