@@ -114,6 +114,11 @@ local function body(member, beat)
             }
         end
     end
+    for name, rate in pairs(magic.multipliers) do
+        if member.spells[name] ~= nil and (found.cloak == nil or rate > found.cloak.rate) then
+            found.cloak = { rate = rate, cost = value(magic.spells[name].mp, full) * toll }
+        end
+    end
     found.melee = found.swing > 0
     for _, cast in ipairs(found.casts) do
         found.melee = found.melee or cast.front
@@ -188,6 +193,11 @@ local function pace(crew, mob, crowd, harm, once)
             local hit = math.min(dealt(made.swing, mob, crew.curse), mob.hp)
             if hit > 0 then
                 lines[#lines + 1] = { body = made, hit = hit, cost = 0, period = crew.swing, busy = crew.swing, count = 1 }
+            end
+            local cloak = made.cloak
+            local veil  = cloak ~= nil and math.min(dealt(made.swing * cloak.rate, mob, crew.curse), mob.hp) or 0
+            if veil > hit then
+                lines[#lines + 1] = { body = made, hit = veil, cost = cloak.cost, period = crew.swing + crew.beat, busy = crew.swing + crew.beat, count = 1 }
             end
         end
     end

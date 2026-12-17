@@ -52,6 +52,13 @@ return {
         bench.equal(yield.beats(healed, mob), true, "one fight asks for no recovery")
         bench.equal(yield.beats(crew(1000, 50), { hp = 100, damage = 0, speed = 1000, attack = "NONE", defense = 0 }), true, "one that does not hit")
     end },
+    { "a striker that hides before each swing strikes as hard as its hidden swing, a swing and a cast at a time", function()
+        local mob    = { hp = 1000, damage = 400, speed = 1000, attack = "AGGRESSIVE", defense = 0 }
+        local plain  = yield.crew({ { max_hp = 3000, max_mp = 0, defense = 0, spells = {}, swing = 50, int = 0 } })
+        local hidden = yield.crew({ { max_hp = 3000, max_mp = 0, defense = 0, spells = { ["투명"] = true }, swing = 50, int = 0 } })
+        bench.equal(yield.beats(plain, mob), false, "twenty swings take too long")
+        bench.equal(yield.beats(hidden, mob), true, "three hidden swings are quick enough")
+    end },
     { "a mob that comes at me on the road costs the steps it takes to mend what it deals, more for a longer fight, none for one that never comes", function()
         local function fed(swing)
             local made = yield.crew({ { max_hp = 1000, max_mp = 0, defense = 0, spells = {}, swing = swing, int = 0, bite = 10 } })
