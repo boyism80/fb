@@ -92,6 +92,9 @@ function M.screen(field, x, y)
 end
 
 function M.sees(field, fx, fy, tx, ty)
+    if math.abs(tx - fx) > M.SCREEN.width or math.abs(ty - fy) > M.SCREEN.height then
+        return false
+    end
     local x0, x1, y0, y1 = M.screen(field, fx, fy)
     return tx >= x0 and tx <= x1 and ty >= y0 and ty <= y1
 end

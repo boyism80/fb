@@ -389,7 +389,7 @@ value value::of(const Json::Value& json)
         result._type    = type::BOOLEAN;
         result._boolean = json.asBool();
     }
-    else if (json.isInt64() && json.isDouble() == false)
+    else if (json.type() == Json::intValue || json.type() == Json::uintValue)
     {
         result._type    = type::INTEGER;
         result._integer = static_cast<lua_Integer>(json.asInt64());
@@ -489,7 +489,7 @@ const value* value::find(std::string_view path) const
     return current;
 }
 
-bool value::operator==(const value& other) const
+bool value::operator== (const value& other) const
 {
     auto mine   = this->number();
     auto theirs = other.number();

@@ -230,7 +230,7 @@ return {
         end
         bench.equal(table.concat(told, ","), "옥이,say,떡쇠,repair,털보,say", "sell, mend, then buy")
     end },
-    { "the shop piece bought is the best one the body can wear above what it owns", function()
+    { "the shop pieces weighed are those the body can wear that no cheaper or owned piece matches in every stat", function()
         local stats   = function(name)
             return ({ ["목도"] = { type = "WEAPON", damage = 3 }, ["사두목도"] = { type = "WEAPON", damage = 6, needs = { str = 10 } },
                 ["도씨검"] = { type = "WEAPON", damage = 9, needs = { str = 15 } }, ["나무방패"] = { type = "SHIELD", defense = 2, needs = { level = 11 } } })[name]
@@ -241,11 +241,21 @@ return {
             ["도씨검"] = { type = "WEAPON", price = 250, npcs = { "털보" } },
             ["나무방패"] = { type = "SHIELD", price = 500, npcs = { "털보" } },
         }
-        local weak    = errand.outfits({}, outfits, { level = 12, str = 7 }, stats)
-        bench.equal(weak.WEAPON ~= nil and weak.WEAPON.name, "목도", "strength 7 can only hold the plain blade")
-        bench.equal(weak.SHIELD ~= nil and weak.SHIELD.name, "나무방패", "an open shield slot takes the shield")
+        local function named(picks)
+            local names = {}
+            for _, pick in ipairs(picks or {}) do
+                names[#names + 1] = pick.name
+            end
+            table.sort(names)
+            return table.concat(names, ",")
+        end
+        local weak = errand.outfits({}, outfits, { level = 12, str = 7 }, stats)
+        bench.equal(named(weak.WEAPON), "목도", "strength 7 can only hold the plain blade")
+        bench.equal(named(weak.SHIELD), "나무방패", "an open shield slot takes the shield")
+        local fit = errand.outfits({}, outfits, { level = 20, str = 16 }, stats)
+        bench.equal(named(fit.WEAPON), "도씨검,목도,사두목도", "each blade is cheaper or stronger than the others")
         local strong = errand.outfits({ WEAPON = "사두목도", SHIELD = "나무방패" }, outfits, { level = 20, str = 16 }, stats)
-        bench.equal(strong.WEAPON ~= nil and strong.WEAPON.name, "도씨검", "the stronger blade above the one owned")
+        bench.equal(named(strong.WEAPON), "도씨검", "only the blade above the one owned")
         bench.equal(strong.SHIELD, nil, "nothing above the shield owned")
     end },
     { "a piece about to break that cannot be mended is not counted as owned", function()

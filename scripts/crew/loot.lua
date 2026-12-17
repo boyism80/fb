@@ -236,11 +236,11 @@ function M.near(crew, me, gain, kept)
         if barred[pile.oid] == nil and pile.own == true then
             own = pile
         elseif open(crew, me, pile, lead) then
-            if pile.oid == kept then
+            local bid, walk = gain(pile)
+            if bid ~= nil and bid > 0 and pile.oid == kept then
                 held = pile
             end
-            local bid, walk = gain(pile)
-            if bid ~= nil and bid > 0 and (pick == nil or walk < least or (walk == least and (bid > most or (bid == most and pile.oid < pick.oid)))) then
+            if bid ~= nil and bid > 0 and (pick == nil or bid > most or (bid == most and (walk < least or (walk == least and pile.oid < pick.oid)))) then
                 pick, most, least = pile, bid, walk
             end
         end

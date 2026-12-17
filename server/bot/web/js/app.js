@@ -480,9 +480,56 @@ function latest(points) {
 function units(run) {
   if (!run)
     return [];
-  return run.suites.flatMap(s => (s.progress && Array.isArray(s.progress.units) ? s.progress.units : []).map(u => Object.assign({}, u, {
+  const list = run.suites.flatMap(s => (s.progress && Array.isArray(s.progress.units) ? s.progress.units : []).map(u => Object.assign({}, u, {
     id: `${s.name}#${u.key}`, suite: s.name, members: arr(u.members), running: (s.state === 'running' || s.state === 'assigned') && !u.done,
   })));
+  const owner = {};
+  list.forEach((u, i) => u.members.forEach(m => { owner[m.name] = i; }));
+  const root = list.map((_, i) => i);
+  const find = i => root[i] === i ? i : (root[i] = find(root[i]));
+  list.forEach((u, i) => u.members.forEach(m => arr(m.mates).forEach(name => {
+    if (owner[name] !== undefined)
+      root[find(owner[name])] = find(i);
+  })));
+  const sets = new Map();
+  list.forEach((u, i) => {
+    const r = find(i);
+    sets.set(r, (sets.get(r) || []).concat([u]));
+  });
+  return [...sets.values()].map(joined);
+}
+
+function joined(parts) {
+  if (parts.length === 1)
+    return parts[0];
+  const lead = parts.flatMap(u => u.members).map(m => m.lead).find(Boolean);
+  const leads = u => u.members.some(m => m.name === lead) ? 1 : 0;
+  parts = parts.slice().sort((a, b) => leads(b) - leads(a));
+  const base = parts[0];
+  const at = (series, t) => series.reduce((found, p) => p.t <= t ? p : found, series[0]);
+  const series = arr(base.series).map(p => ({
+    t: p.t,
+    m: parts.flatMap((u, i) => {
+      const q = i === 0 ? p : at(arr(u.series), p.t);
+      return u.members.map((_, k) => (q && q.m[k]) || {});
+    }),
+  }));
+  const each = key => parts.flatMap(u => u.members.map((_, k) => arr(u[key])[k] || []));
+  return Object.assign({}, base, {
+    id: parts.map(u => u.id).join('+'),
+    suite: [...new Set(parts.map(u => u.suite))].join(', '),
+    kind: 'group',
+    title: parts.map(u => u.title).join(' + '),
+    members: parts.flatMap(u => u.members),
+    skills: each('skills'),
+    band: each('band'),
+    series,
+    flags: parts.flatMap(u => arr(u.flags)),
+    events: parts.flatMap(u => arr(u.events)).sort((a, b) => a.t - b.t),
+    watched: Math.max(...parts.map(u => u.watched || 0)),
+    done: parts.every(u => u.done),
+    running: parts.some(u => u.running),
+  });
 }
 
 function unitStatus(u) {

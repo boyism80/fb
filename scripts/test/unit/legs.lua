@@ -145,7 +145,7 @@ return {
     end },
     { "no mobs: a healer in a corridor closes up for the one stuck behind it", function()
         local walls = {}
-        for y = 2, 12 do
+        for y = 0, 20 do
             walls[#walls + 1] = { 9, y }
             walls[#walls + 1] = { 11, y }
         end
@@ -161,14 +161,38 @@ return {
         bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "no closer than one tile apart")
         bench.equal(legs.run(crew, more, crew.orders.more), 3, "the one behind follows")
     end },
-    { "a member as free as the lead does not step closer to it, one bound to it does", function()
+    { "a healer near a still lead with mobs across the room never steps back onto the tile it just left", function()
+        local crew = bench.crew(30, 21)
+        local lead = bench.join(crew, "lead", "poet35", 16, 6)
+        local mend = bench.join(crew, "mend", "poet35", 12, 3)
+        for y = 2, 8 do
+            bench.mob(crew, y, 21, y, { damage = 100 })
+        end
+        bench.ready(crew)
+        local trail = { mend.x .. "," .. mend.y }
+        for _ = 1, 12 do
+            local direction = legs.follow(crew, mend, crew.orders.mend)
+            if direction ~= nil then
+                mend.x, mend.y = after(mend, direction)
+                trail[#trail + 1] = mend.x .. "," .. mend.y
+                assert(#trail < 3 or trail[#trail] ~= trail[#trail - 2], "stepped back and forth: " .. table.concat(trail, " "))
+            end
+            bench.ready(crew)
+        end
+        assert(lead.x == 16, "the lead stayed")
+    end },
+    { "a member keeps its tile a step inside its reach of the lead and steps in only past it", function()
         local crew = bench.crew(21, 21)
         bench.join(crew, "lead", "warrior4", 10, 10)
         local mend = bench.join(crew, "mend", "poet4", 10, 7)
         bench.ready(crew)
-        bench.equal(legs.run(crew, mend, crew.orders.mend), 3, "bound: a step toward the lead")
-        crew.bents.mend.free = 1
-        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "free: it stays where it is")
+        bench.equal(legs.run(crew, mend, crew.orders.mend), 3, "past the margin: a step toward the lead")
+        mend.y = 8
+        bench.ready(crew)
+        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "inside the margin: it stays")
+        mend.x = 12
+        bench.ready(crew)
+        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "anywhere inside the margin: it stays")
     end },
     { "no mobs: a healer walled off on the lead's side walks around the wall", function()
         local crew = bench.crew(21, 21, { { 6, 5 }, { 6, 6 }, { 5, 7 }, { 6, 7 } })

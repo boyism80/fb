@@ -95,12 +95,12 @@ return {
         bench.equal(near.name ~= plain.name, true, "a walk as long as its lap halves it")
         assert(near.rate <= plain.rate, "the near ground paid less without the walk")
     end },
-    { "a crowded ground is shared by its respawns and weighed against the walk to an empty one", function()
+    { "a crowded ground is split whole among its crews and weighed against the walk to an empty one", function()
         local crew   = trio()
         local plain  = ground.choose(crew, everywhere)
         local mine   = plain.bundle.floors[1].map
         local shared = ground.crowded(plain, 1)
-        assert(shared.rate <= plain.rate, "another crew there leaves no more than before")
+        assert(math.abs(shared.rate - plain.rate / 2) < 1e-6, "another crew there takes half however long the lap")
         local packed = ground.choose(crew, everywhere, { [mine] = 50 })
         bench.equal(packed.name ~= plain.name, true, "a ground packed with crews gives way")
         local far = setmetatable({}, { __index = function() return math.ceil(plain.lap * 1000 / require("crew.data.combat").walk) * 50 end })

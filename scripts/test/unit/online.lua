@@ -51,9 +51,6 @@ local function world(mobs, timers, crewing)
             group = group
         }
     end
-    function brain:board()
-        return 0
-    end
     function brain:roster(bot)
         local found = {}
         for name, own in pairs(seats) do
@@ -143,8 +140,13 @@ local function world(mobs, timers, crewing)
             kept(oid).dealt[who:oid()] = amount > 0 and amount or nil
         end
     end
-    function brain:recall()
-        return crewing
+    local stored = {}
+    function brain:recall(who, key)
+        return key == "crewing" and crewing or (stored[who:name()] or {})[key]
+    end
+    function brain:remember(who, key, value)
+        stored[who:name()]      = stored[who:name()] or {}
+        stored[who:name()][key] = value
     end
     function brain:occupied()
         return {}
@@ -269,8 +271,8 @@ local function storied(crossed, floors, idle)
     function brain:roster(who)
         local found = roster(self, who)
         for _, entry in ipairs(found) do
-            entry.map          = maps[entry.name] or 1494
-            entry.profile.task = (idle or {})[entry.name] == nil and "CREW" or nil
+            entry.map           = maps[entry.name] or 1494
+            entry.profile.task  = (idle or {})[entry.name] == nil and "CREW" or nil
             entry.profile.urge  = true
             entry.profile.go    = true
             entry.profile.doing = (kept[entry.name] or {}).doing or (maps[entry.name] == nil and { gate = 1494, task = "CREW" } or nil)

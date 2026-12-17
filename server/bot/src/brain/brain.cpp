@@ -542,38 +542,48 @@ void brain::occupy(const std::string& name, uint16_t map, double rate)
 
 void brain::vacate(const std::string& name)
 {
-    auto listeners = std::vector<std::shared_ptr<game_bot>>{};
+    auto send = std::function<void(const Json::Value&)>{};
     {
         auto lock = std::lock_guard(_ledger_mutex);
         brain::evict(name);
-        _roster.erase(name);
         _directions.erase(name);
         _presences.erase(name);
-        auto found = _listeners.find(name);
-        if (found != _listeners.end())
-        {
-            for (auto& weak : found->second)
-            {
-                auto listener = weak.lock();
-                if (listener != nullptr)
-                    listeners.push_back(listener);
-            }
-        }
+        send = _publish;
     }
-    for (auto& listener : listeners)
+    brain::unlist(name, std::nullopt);
+    if (send != nullptr)
     {
-        brain::tell(listener, name, std::nullopt, nullptr);
+        auto message    = Json::Value{};
+        message["type"] = "traffic";
+        message["kind"] = "roster";
+        message["name"] = name;
+        send(message);
     }
     brain::forsake(name);
     brain::seek(name, std::nullopt);
 }
 
-void brain::post(const std::string& name, uint16_t map, uint32_t oid, fb::lua::value profile)
+void brain::post(const std::string& name, uint16_t map, uint32_t oid, fb::lua::value profile, std::optional<uint32_t> source)
 {
     auto listeners = std::vector<std::shared_ptr<game_bot>>{};
     auto shared    = std::shared_ptr<const fb::lua::value>{};
+    auto message   = Json::Value{};
+    auto send      = std::function<void(const Json::Value&)>{};
     {
-        auto lock  = std::lock_guard(_ledger_mutex);
+        auto lock = std::lock_guard(_ledger_mutex);
+        auto kept = _roster.find(name);
+        auto same = kept != _roster.end() && kept->second.map == map && kept->second.profile == profile;
+        if (source.has_value() == false && same == false && _publish != nullptr)
+        {
+            send               = _publish;
+            message["type"]    = "traffic";
+            message["kind"]    = "roster";
+            message["name"]    = name;
+            message["map"]     = map;
+            message["oid"]     = oid;
+            message["profile"] = profile.json();
+        }
+
         auto found = _listeners.find(name);
         if (found != _listeners.end())
         {
@@ -589,20 +599,51 @@ void brain::post(const std::string& name, uint16_t map, uint32_t oid, fb::lua::v
         if (listeners.empty() == false)
             shared = std::make_shared<const fb::lua::value>(profile);
 
-        _roster.insert_or_assign(name, listing{map, oid, std::move(profile)});
+        _roster.insert_or_assign(name, listing{map, oid, std::move(profile), source});
     }
 
     for (auto& listener : listeners)
     {
         brain::tell(listener, name, map, shared);
     }
+
+    if (send != nullptr)
+        send(message);
+}
+
+void brain::unlist(const std::string& name, std::optional<uint32_t> source)
+{
+    auto listeners = std::vector<std::shared_ptr<game_bot>>{};
+    {
+        auto lock = std::lock_guard(_ledger_mutex);
+        auto kept = _roster.find(name);
+        if (kept == _roster.end() || kept->second.source != source)
+            return;
+
+        _roster.erase(kept);
+        auto found = _listeners.find(name);
+        if (found != _listeners.end())
+        {
+            for (auto& weak : found->second)
+            {
+                auto listener = weak.lock();
+                if (listener != nullptr)
+                    listeners.push_back(listener);
+            }
+        }
+    }
+
+    for (auto& listener : listeners)
+    {
+        brain::tell(listener, name, std::nullopt, nullptr);
+    }
 }
 
 void brain::listen(const std::string& name, const std::shared_ptr<game_bot>& listener)
 {
-    auto lock     = std::lock_guard(_ledger_mutex);
+    auto  lock    = std::lock_guard(_ledger_mutex);
     auto& entries = _listeners[name];
-    auto found    = std::find_if(entries.begin(), entries.end(), [&listener](const std::weak_ptr<game_bot>& weak) {
+    auto  found   = std::find_if(entries.begin(), entries.end(), [&listener](const std::weak_ptr<game_bot>& weak) {
         return weak.lock() == listener;
     });
     if (found == entries.end())
@@ -782,16 +823,14 @@ void brain::seek(const std::string& name, std::optional<advert> posted, std::opt
 
         if (posted.has_value())
         {
-            auto now         = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-            posted->since    = posted->since != 0 ? posted->since : (found != _adverts.end() ? found->second.since : static_cast<uint64_t>(now));
-            posted->revision = ++_advertised;
-            posted->source   = source;
+            auto now       = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+            posted->since  = posted->since != 0 ? posted->since : (found != _adverts.end() ? found->second.since : static_cast<uint64_t>(now));
+            posted->source = source;
             _adverts.insert_or_assign(name, posted.value());
         }
         else
         {
             _adverts.erase(found);
-            _advertised++;
             auto held = _reserved.find(name);
             if (held != _reserved.end())
             {
@@ -880,12 +919,6 @@ std::vector<std::pair<std::string, brain::advert>> brain::seekers()
     return {_adverts.begin(), _adverts.end()};
 }
 
-uint64_t brain::board()
-{
-    auto lock = std::lock_guard(_ledger_mutex);
-    return _advertised;
-}
-
 bool brain::local(const std::string& name)
 {
     auto posted = _adverts.find(name);
@@ -909,10 +942,10 @@ void brain::bargain(const Json::Value& message, std::vector<Json::Value>& replie
 
     if (verb == "join")
     {
-        auto posted = _adverts.find(to);
-        auto& held  = _reserved[to];
-        auto taken  = std::find(held.begin(), held.end(), from) != held.end();
-        auto barred = posted != _adverts.end() && std::find(posted->second.barred.begin(), posted->second.barred.end(), from) != posted->second.barred.end();
+        auto  posted = _adverts.find(to);
+        auto& held   = _reserved[to];
+        auto  taken  = std::find(held.begin(), held.end(), from) != held.end();
+        auto  barred = posted != _adverts.end() && std::find(posted->second.barred.begin(), posted->second.barred.end(), from) != posted->second.barred.end();
         if (taken)
         {
             reply("held");
@@ -1216,11 +1249,24 @@ void brain::hear(const Json::Value& message)
             brain::parley(std::move(reply));
         }
     }
+    else if (message["kind"].asString() == "roster")
+    {
+        if (message.isMember("profile"))
+            brain::post(name, static_cast<uint16_t>(message["map"].asUInt()), message["oid"].asUInt(), fb::lua::value::of(message["profile"]), message["from"].asUInt());
+        else
+            brain::unlist(name, message["from"].asUInt());
+    }
     else if (message["kind"].asString() == "gone")
     {
-        auto alerted = std::vector<std::string>{};
+        auto alerted  = std::vector<std::string>{};
+        auto unlisted = std::vector<std::string>{};
         {
             auto lock = std::lock_guard(_ledger_mutex);
+            for (auto& [listed, entry] : _roster)
+            {
+                if (entry.source == message["from"].asUInt())
+                    unlisted.push_back(listed);
+            }
             for (auto& [name, entry] : _pacts)
             {
                 auto posted = _adverts.find(entry.name);
@@ -1234,7 +1280,10 @@ void brain::hear(const Json::Value& message)
             std::erase_if(_adverts, [&message](const auto& pair) {
                 return pair.second.source == message["from"].asUInt();
             });
-            _advertised++;
+        }
+        for (auto& listed : unlisted)
+        {
+            brain::unlist(listed, message["from"].asUInt());
         }
         brain::alert(alerted);
     }

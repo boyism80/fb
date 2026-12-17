@@ -17,7 +17,7 @@ local function weigh(bundle, crew)
     local toll               = 0
     local mobs               = {}
     for index, floor in ipairs(bundle.floors) do
-        local found = yield.floor(crew, floor)
+        local found = (crew.open == nil or crew.open[floor.map] == true) and yield.floor(crew, floor) or nil
         if found == nil then
             break
         end
@@ -92,7 +92,7 @@ function M.crowded(found, crowd)
     end
     local gain, farm, money = 0, 0, 0
     for _, entry in ipairs(found.mobs) do
-        local share = math.min(1, math.max(1, entry.rezen > 0 and found.lap / entry.rezen or 1) / (1 + crowd))
+        local share = 1 / (1 + crowd)
         gain        = gain + entry.gain * share
         farm        = farm + (entry.farm or 0) * share
         money       = money + (entry.money or 0) * share

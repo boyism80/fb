@@ -56,7 +56,6 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"presences", builtin::brain::builtin_presences},
     {"seek", builtin::brain::builtin_seek},
     {"seekers", builtin::brain::builtin_seekers},
-    {"board", builtin::brain::builtin_board},
     {"join", builtin::brain::builtin_join},
     {"settle", builtin::brain::builtin_settle},
     {"forsake", builtin::brain::builtin_forsake},
@@ -2074,9 +2073,9 @@ int builtin::brain::builtin_seek(lua_State* L)
         return 0;
     }
 
-    auto posted   = fb::bot::brain::advert{};
+    auto  posted  = fb::bot::brain::advert{};
     auto& members = posted.members;
-    auto count    = static_cast<lua_Integer>(lua_rawlen(L, 3));
+    auto  count   = static_cast<lua_Integer>(lua_rawlen(L, 3));
     for (auto index = lua_Integer{1}; index <= count; index++)
     {
         lua_rawgeti(L, 3, index);
@@ -2180,12 +2179,6 @@ int builtin::brain::builtin_seekers(lua_State* L)
         lua->pushstring("name");
         lua->pushstring(name);
         lua->settable(-3);
-        lua->pushstring("revision");
-        lua->pushinteger(static_cast<lua_Integer>(entry.revision));
-        lua->settable(-3);
-        lua->pushstring("near");
-        lua->pushboolean(entry.source.has_value() == false);
-        lua->settable(-3);
         lua->pushstring("ground");
         lua->pushstring(entry.ground);
         lua->settable(-3);
@@ -2283,16 +2276,6 @@ int builtin::brain::builtin_seekers(lua_State* L)
         lua_pushnumber(L, static_cast<lua_Number>(own.value()));
         return 2;
     }
-    return 1;
-}
-
-int builtin::brain::builtin_board(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    lua->pushinteger(static_cast<lua_Integer>(fb::bot::brain::board()));
     return 1;
 }
 

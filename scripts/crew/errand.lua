@@ -378,17 +378,36 @@ function M.fits(needs, me)
 end
 
 function M.outfits(kit, outfits, me, stats)
-    local best = {}
+    local options = {}
     for name, outfit in pairs(outfits) do
-        local data  = stats(name)
-        data        = data ~= nil and M.fits(data.needs or {}, me) and data or nil
-        local found = best[outfit.type]
-        if data ~= nil and M.above(data, kit[outfit.type] ~= nil and stats(kit[outfit.type]) or nil) and
-            (found == nil or M.above(data, found.data) or (M.above(found.data, data) == false and (outfit.price < found.price or (outfit.price == found.price and name < found.name)))) then
-            best[outfit.type] = { name = name, type = outfit.type, price = outfit.price, npcs = outfit.npcs, data = data }
+        local data = stats(name)
+        if data ~= nil and M.fits(data.needs or {}, me) then
+            options[#options + 1] = { name = name, type = outfit.type, price = outfit.price, npcs = outfit.npcs, data = data }
         end
     end
-    return best
+    for kind, name in pairs(kit) do
+        local data = stats(name)
+        if data ~= nil then
+            options[#options + 1] = { name = name, type = kind, price = 0, data = data, owned = true }
+        end
+    end
+    local function covers(one, other)
+        return one.type == other.type and one.price <= other.price and (one.data.defense or 0) >= (other.data.defense or 0) and (one.data.hp or 0) >= (other.data.hp or 0) and
+            (M.score(one.data) or 0) >= (M.score(other.data) or 0)
+    end
+    local found = {}
+    for _, option in ipairs(options) do
+        local beaten = false
+        for _, other in ipairs(options) do
+            beaten = beaten or
+            (other ~= option and covers(other, option) and (covers(option, other) == false or other.owned == true or (option.owned ~= true and other.name < option.name)))
+        end
+        if beaten == false and option.owned ~= true then
+            found[option.type] = found[option.type] or {}
+            table.insert(found[option.type], option)
+        end
+    end
+    return found
 end
 
 function M.kit(slots, bag, stats, frail)

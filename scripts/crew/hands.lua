@@ -293,8 +293,7 @@ function M.burst(crew, me, order)
         local pick, near = nil, nil
         for _, mob in pairs(crew.mobs) do
             local gap = abs(mob.x - me.x) + abs(mob.y - me.y)
-            if tactics.lured(crew, mob, me, draw.damage) and abs(mob.x - me.x) <= combat.sight.x and abs(mob.y - me.y) <= combat.sight.y and
-                field.sees(crew.field, me.x, me.y, mob.x, mob.y) and walked(crew, me, mob) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
+            if tactics.lured(crew, mob, me, draw.damage) and field.sees(crew.field, me.x, me.y, mob.x, mob.y) and walked(crew, me, mob) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
                 pick, near = mob, gap
             end
         end
@@ -508,8 +507,7 @@ function M.wield(crew, me, order)
         local pick, near = nil, nil
         for _, mob in pairs(crew.mobs) do
             local gap = abs(mob.x - me.x) + abs(mob.y - me.y)
-            if gap > 1 and tactics.hunted(crew, mob) and tactics.lured(crew, mob, me, draw.damage) and abs(mob.x - me.x) <= combat.sight.x and abs(mob.y - me.y) <= combat.sight.y and
-                field.sees(crew.field, me.x, me.y, mob.x, mob.y) and walked(crew, me, mob) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
+            if gap > 1 and tactics.hunted(crew, mob) and tactics.lured(crew, mob, me, draw.damage) and field.sees(crew.field, me.x, me.y, mob.x, mob.y) and walked(crew, me, mob) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
                 pick, near = mob, gap
             end
         end
@@ -695,7 +693,7 @@ function M.shoot(crew, me, order, best)
     if pick == nil then
         for _, mob in pairs(crew.mobs) do
             local gap = abs(mob.x - me.x) + abs(mob.y - me.y)
-            if tactics.hunted(crew, mob) and abs(mob.x - me.x) <= combat.sight.x and abs(mob.y - me.y) <= combat.sight.y and field.sees(crew.field, me.x, me.y, mob.x, mob.y) then
+            if tactics.hunted(crew, mob) and field.sees(crew.field, me.x, me.y, mob.x, mob.y) then
                 local eased, casts = M.eased(crew, me, draw, mob, scout)
                 if pick == nil or eased > most or (eased == most and (casts < least or (casts == least and (gap < near or (gap == near and mob.oid < pick.oid))))) then
                     pick, near, most, least = mob, gap, eased, casts
@@ -1207,7 +1205,7 @@ function M.conjure(crew, me, order, spare)
         end
     end
     local function sees(target)
-        return target == nil or (abs(target.x - me.x) <= combat.sight.x and abs(target.y - me.y) <= combat.sight.y and field.sees(crew.field, me.x, me.y, target.x, target.y))
+        return target == nil or field.sees(crew.field, me.x, me.y, target.x, target.y)
     end
     local dosed, prey, most = nil, nil, 0
     local calm              = true
@@ -1311,8 +1309,8 @@ function M.assail(crew, me, draw, steady, lead)
         local held   = bent ~= nil and bent.melee > bent.ranged + bent.mend
         local record = mob.dealt or {}
         local tier   = held and 2 or 1
-        if tactics.hunted(crew, mob) and (held == false or (record[me.name] or 0) + draw.damage < (record[holder] or 0)) and abs(mob.x - me.x) <= combat.sight.x and
-            abs(mob.y - me.y) <= combat.sight.y and field.sees(crew.field, me.x, me.y, mob.x, mob.y) then
+        if tactics.hunted(crew, mob) and (held == false or (record[me.name] or 0) + draw.damage < (record[holder] or 0)) and
+            field.sees(crew.field, me.x, me.y, mob.x, mob.y) then
             local eased, casts = M.eased(crew, me, draw, mob, scout)
             if pick == nil or tier < rank or
                 (tier == rank and (eased > most or (eased == most and (casts < least or (casts == least and (gap < near or (gap == near and mob.oid < pick.oid))))))) then
@@ -1626,6 +1624,9 @@ function M.run(crew, me, order)
         end
     end
     local balm = me.dead ~= true and order.balm or nil
+    if balm ~= nil and (order.cure or 0) > 0 and tactics.amount(balm.hp, me) / crew.beat / order.cure * me.max_hp <= (me.struck or 0) then
+        balm = nil
+    end
     if balm ~= nil and me.hp < me.max_hp and (me.casting or 0) <= crew.now then
         local left = math.min(me.peril or math.huge, me.verge or math.huge)
         if left <= crew.pace * crew.horizon or (next(crew.mobs) == nil and me.max_hp - me.hp >= tactics.amount(balm.hp, me)) then

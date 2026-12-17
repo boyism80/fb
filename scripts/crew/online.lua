@@ -41,6 +41,7 @@ M.lapped   = {}
 M.passes   = {}
 M.kept     = {}
 M.gates    = {}
+M.heeded   = {}
 M.stuck    = {}
 M.cooling  = {}
 M.delays   = {}
@@ -98,8 +99,16 @@ local function ground(brain, map, rooted)
                 land = warp.dest == map and warp.ax ~= nil and { x = warp.ax, y = warp.ay } or nil
             })
         end
-        found       = field.new({ width = grid.width, height = grid.height, blocked = grid.blocked, warped = grid.warped, collisions = grid.collisions, exits = exits, hunting = grid
-        .hunting })
+        found       = field.new({
+            width = grid.width,
+            height = grid.height,
+            blocked = grid.blocked,
+            warped = grid.warped,
+            collisions = grid.collisions,
+            exits = exits,
+            hunting = grid
+                .hunting
+        })
         fields[map] = found
     end
     return found
@@ -467,7 +476,7 @@ local function audit(brain, bot, watched, me, seen)
         { "memory", "plan", fingerprint({ plan.name, plan.open }) },
         { "memory", "slain", fingerprint(M.slain[me.name] or {}) },
     }
-    local prints = watched.prints or {}
+    local prints  = watched.prints or {}
     for _, source in ipairs(sources) do
         local topic, key, value = source[1], source[2], source[3]
         if prints[key] ~= nil and prints[key] ~= value and watched.dirty[topic] ~= true then
@@ -513,9 +522,9 @@ local function muster(brain, bot, crew, me, seen, map, now)
             dirty[change.topic] = true
         end
     end
-    local listed   = names(seen.group)
-    local grouped  = {}
-    local unheard  = {}
+    local listed  = names(seen.group)
+    local grouped = {}
+    local unheard = {}
     for _, listed_name in ipairs(listed) do
         grouped[listed_name] = true
         if listed_name ~= me.name and watched.mates[listed_name] == nil then
@@ -653,10 +662,8 @@ local function muster(brain, bot, crew, me, seen, map, now)
     if stocked or dirty.state == true then
         me.study = lesson.ready(brain, bot, seen)
     end
-    local board = brain:board()
-    if stocked or dirty.pact == true or dirty.equipment == true or dirty.group == true or dirty.state == true or dirty.map == true or board ~= watched.board or now >= (watched.courting or math.huge) then
+    if stocked or dirty.pact == true or dirty.equipment == true or dirty.group == true or dirty.state == true or dirty.map == true or now >= (watched.courting or math.huge) then
         local joining, wait = require("brain.decide").court(brain, bot)
-        watched.board       = board
         me.joining          = joining or nil
         watched.courting    = wait ~= nil and now + wait or nil
     end
@@ -760,15 +767,24 @@ local function muster(brain, bot, crew, me, seen, map, now)
     if lead == me.name then
         M.settle(brain, bot)
     end
-    local roster               = {}
+    local roster = {}
     for _, listed_name in ipairs(listed) do
         local cached = watched.profiles[listed_name]
         if cached ~= nil and cached.profile ~= nil and cached.map ~= nil then
             roster[#roster + 1] = { name = listed_name, map = cached.map, profile = cached.profile }
         end
     end
+    local heeded = M.heeded[me.name] or {}
+    M.heeded[me.name] = heeded
     for _, entry in ipairs(roster) do
         local profile = entry.profile
+        if entry.name ~= me.name and type(profile) == "table" then
+            local flight = profile.flight or 0
+            if heeded[entry.name] ~= nil and flight > heeded[entry.name] then
+                crew.fled = crew.fled or { by = entry.name, why = "heard", at = now }
+            end
+            heeded[entry.name] = flight
+        end
         if entry.name == lead and entry.name ~= me.name and type(profile) == "table" and lap.course(open, nil, profile.course, false, false) ~= nil then
             adopt(me.name, profile.course)
         end
@@ -824,6 +840,17 @@ local function muster(brain, bot, crew, me, seen, map, now)
     end
     crew.absent  = absent
     crew.missing = missing
+    local gate   = open ~= nil and open.gate or nil
+    if absent > 0 and crew.gate ~= true and inside[map] == true and gate ~= nil then
+        for _, entry in ipairs(roster) do
+            local strayed = type(entry.profile) == "table" and inside[entry.map] ~= true and M.holding(entry.profile, gate) == false
+            for _, name in ipairs(missing) do
+                if strayed and name == entry.name then
+                    crew.fled = crew.fled or { by = name, why = "missing", at = now }
+                end
+            end
+        end
+    end
     for name, member in pairs(crew.members) do
         if present[name] ~= true and member.away ~= true and member.dead == true then
             log("debug", string.format("[crew] bot=%s away=%s", me.name, name))
@@ -1147,6 +1174,7 @@ local function announce(brain, bot, crew, me, seen, now)
         go = crew.go == true,
         onward = crew.onward ~= nil and crew.onward.target or nil,
         fled = crew.fled ~= nil,
+        flight = brain:recall(bot, "flight"),
         leaving = parting(crew, me.name, now)
     })
 end
@@ -1162,19 +1190,20 @@ end
 
 local function wild(brain, map)
     local grid = brain:grid(map)
-    return grid ~= nil and grid.hunting == true
+    return grid ~= nil and grid.hunting == true and next(grid.spawns or {}) ~= nil
 end
 
 function M.musters(brain, plan)
-    local reach       = links(brain)
-    local found, seen = {}, {}
+    local reach              = links(brain)
+    local found, wilds, seen = {}, {}, {}
     for _, map in ipairs(reach(plan.floors[1])) do
-        if seen[map] == nil and lap.gate(plan, map, reach(map), nil, wild(brain, map)) then
-            seen[map]         = true
-            found[#found + 1] = map
+        if seen[map] == nil and lap.gate(plan, map, reach(map), nil, false) then
+            seen[map]       = true
+            local kept      = wild(brain, map) and wilds or found
+            kept[#kept + 1] = map
         end
     end
-    return found
+    return #found > 0 and found or wilds
 end
 
 function M.entrances(brain, bot)
@@ -1266,7 +1295,15 @@ end
 function M.gate(brain, bot, heading)
     local plan = M.plans[bot:name()]
     local map  = bot:map()
-    return plan ~= nil and lap.gate(plan, map, links(brain)(map), heading, wild(brain, map)) and map or nil
+    if plan == nil or lap.gate(plan, map, links(brain)(map), heading, false) == false then
+        return nil
+    end
+    for _, gate in ipairs(wild(brain, map) and M.musters(brain, plan) or { map }) do
+        if gate == map then
+            return map
+        end
+    end
+    return nil
 end
 
 local function holders(crew)
@@ -1316,6 +1353,7 @@ local function declare(brain, bot, crew, me, now)
     last.self.hp, last.self.ghost = me.dead and 0 or me.hp, me.dead
     last.world                    = { map = bot:map(), x = here[1], y = here[2] }
     last.urge, last.go, last.fled = urge, go, fled
+    last.flight                   = brain:recall(bot, "flight")
     last.lead                     = crew.lead
     last.pouring                  = pour
     last.now                      = now
@@ -1334,6 +1372,9 @@ function M.yield(crew, me)
         return (order.retreat ~= true or tactics.bound(crew)) and "ALONE" or nil
     end
     local fighting = crew.prey ~= nil and next(crew.prey) ~= nil
+    if crew.fled ~= nil then
+        return nil
+    end
     if (crew.absent or 0) > 0 or (crew.gate == true and crew.advance ~= true and fighting == false) then
         return "APART"
     end
@@ -1579,6 +1620,7 @@ local function publish(brain, bot, crew, me, seen, now)
     last.lead                  = crew.lead
     last.onward                = crew.onward ~= nil and crew.onward.target or nil
     last.fled                  = crew.fled ~= nil
+    last.flight                = brain:recall(bot, "flight")
     last.pouring               = me.pouring == true
     last.looted                = me.looted
     last.firing                = crew.blaster == me.name and crew.blast ~= nil and crew.blast.fire == true
@@ -1807,6 +1849,10 @@ function M.run(brain, bot)
         local follow = nil
         if crew.fled ~= nil and fled == nil then
             fled = true
+            if crew.fled.why ~= "heard" then
+                brain:remember(bot, "flight", (brain:recall(bot, "flight") or 0) + 1)
+                publish(brain, bot, crew, me, seen, now)
+            end
             pcall(function()
                 log("debug", flight(crew, me, order, now))
             end)

@@ -2616,6 +2616,21 @@ return {
         local action = hands.wield(crew, mend, order)
         bench.equal(action ~= nil and action.kind == "drink", false, "no drink while the charge is affordable")
     end },
+    { "a striker leaves its own small heal to the healers mending it, and mends itself once none do", function()
+        local crew = bench.crew(40, 40)
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend = bench.join(crew, "mend", "poet4", 10, 13)
+        lead.spells["하늘의기원"] = true
+        lead.hp, lead.struck = lead.max_hp // 5, lead.max_hp // 60
+        bench.ready(crew)
+        assert(crew.orders.lead.balm ~= nil, "the self heal is known")
+        local action = hands.run(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.spell == "하늘의기원", false, "the healer mends it")
+        mend.dead = true
+        bench.ready(crew)
+        action = hands.run(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.spell, "하늘의기원", "alone, it mends itself")
+    end },
     { "a healer whose swing adds little beside a mate's damage never swings, a striker beside it still does", function()
         local crew = bench.crew(40, 40)
         local lead = bench.join(crew, "lead", "warrior4", 10, 10)

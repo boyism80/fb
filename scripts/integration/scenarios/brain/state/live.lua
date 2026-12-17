@@ -325,6 +325,8 @@ function M.sample(unit, minds)
             ground = place,
             deaths = member.deaths,
             escapes = member.escapes,
+            mates = member.mates,
+            lead = member.lead,
         }
     end
     if now == nil then

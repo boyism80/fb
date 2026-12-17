@@ -1363,7 +1363,7 @@ local function melee(member, own)
     if own.strike ~= nil or own.spares ~= nil or own.sweeps ~= nil or own.leaps ~= nil or own.cloak ~= nil or own.keeps ~= nil or own.doom ~= nil then
         return true
     end
-    return (member.swing or 0) >= math.max(hit(own), own.steady ~= nil and own.steady.hp or 0)
+    return (member.swing or 0) >= hit(own)
 end
 
 function M.urge(crew, member, charge)
@@ -1567,6 +1567,7 @@ function M.assign(crew)
         table.insert(crew.roster, name)
         crew.orders[name] = {
             legs = own.steady ~= nil and name ~= lead and chases == false and "follow" or close and "engage" or "range",
+            close = close,
             reach = apart and { x = combat.sight.x - combat.adjacent, y = combat.sight.y - combat.adjacent } or nil,
             exposed = apart and (own.guard ~= nil and 1 - own.guard.time / (own.guard.time + crew.beat / own.guard.chance) or 1) or nil,
             lead = lead,
@@ -1929,9 +1930,7 @@ function M.flees(crew, member, order)
             harm        = harm + blow / mob.period
             toll        = toll + (first <= till and blow * ((till - first) // mob.period + 1) or 0)
             awake       = awake + 1
-        end
-        if field.beside(mob, member) or M.hostile(crew, mob) then
-            left = left + mob.hp
+            left        = left + mob.hp
         end
     end
     local guard, stun, snare, steady = order.guard, order.stun, order.snare, order.steady
@@ -2663,7 +2662,7 @@ function M.measure(crew)
         local reserve = 2 * M.bear(crew, member, blow)
         order.reserve = reserve
         order.blow    = reserve // 2
-        order.swings  = order.strike ~= nil or order.cloak ~= nil or order.steady == nil or crew.bents[name].jab * member.max_hp > order.blow
+        order.swings  = order.strike ~= nil or order.cloak ~= nil or (order.close ~= false and (order.steady == nil or crew.bents[name].jab * member.max_hp > order.blow))
         member.struck = math.max(member.struck or 0, order.blow)
         local mend    = 0
         local most    = 0

@@ -162,9 +162,10 @@ public:
 
     struct listing
     {
-        uint16_t       map = 0;
-        uint32_t       oid = 0;
-        fb::lua::value profile;
+        uint16_t                map = 0;
+        uint32_t                oid = 0;
+        fb::lua::value          profile;
+        std::optional<uint32_t> source;
     };
 
     struct seeker
@@ -197,8 +198,7 @@ public:
         std::string              ground;
         uint32_t                 open = 0;
         std::vector<std::string> barred;
-        uint64_t                 since    = 0;
-        uint64_t                 revision = 0;
+        uint64_t                 since = 0;
         std::optional<uint32_t>  source;
 
         bool same(const advert& other) const;
@@ -314,8 +314,7 @@ private:
     inline static std::unordered_map<std::string, advert>                               _adverts;
     inline static std::unordered_map<std::string, pact>                                 _pacts;
     inline static std::unordered_map<std::string, std::vector<std::string>>             _reserved;
-    inline static uint64_t                                                              _advertised = 0;
-    inline static uint64_t                                                              _alerts     = 0;
+    inline static uint64_t                                                              _alerts = 0;
     inline static std::function<void(const Json::Value&)>                               _publish;
 
 public:
@@ -346,7 +345,8 @@ public:
     static std::unordered_map<uint16_t, double>          demands(const std::unordered_set<std::string>& except);
     static std::unordered_map<uint16_t, double>          occupied();
     static void                                          occupied_elsewhere(uint32_t source, std::unordered_map<uint16_t, double> maps);
-    static void                                          post(const std::string& name, uint16_t map, uint32_t oid, fb::lua::value profile);
+    static void                                          post(const std::string& name, uint16_t map, uint32_t oid, fb::lua::value profile, std::optional<uint32_t> source = std::nullopt);
+    static void                                          unlist(const std::string& name, std::optional<uint32_t> source);
     static void                                          listen(const std::string& name, const std::shared_ptr<game_bot>& listener);
     static void                                          deafen(const game_bot& listener);
     static std::optional<uint32_t>                       posted_oid(const std::string& name);
@@ -358,7 +358,6 @@ public:
     static std::vector<std::pair<std::string, presence>> presences(const std::string& except);
     static void                                          seek(const std::string& name, std::optional<advert> posted, std::optional<uint32_t> source = std::nullopt);
     static std::vector<std::pair<std::string, advert>>   seekers();
-    static uint64_t                                      board();
     static void                                          join(const std::string& name, const std::string& leader);
     static void                                          settle(const std::string& name, const std::optional<std::string>& member);
     static void                                          forsake(const std::string& name);

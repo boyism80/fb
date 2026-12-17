@@ -93,6 +93,7 @@ function M.build(seen, name, int, place, gear, grouped, memory)
         doing     = memory.doing,
         proposal  = memory.proposal,
         vote      = memory.vote,
+        flight    = memory.flight,
     }
 end
 

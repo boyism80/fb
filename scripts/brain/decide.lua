@@ -25,7 +25,6 @@ local M = {}
 
 local wary       = {}
 local reaches    = {}
-local sought     = {}
 local posted     = {}
 local promised   = {}
 local advertised = {}
@@ -117,28 +116,22 @@ local function bundle(name)
     return nil
 end
 
+local function lineup(mine, mates)
+    local names = { mine.self.name }
+    for _, member in ipairs(mates) do
+        names[#names + 1] = member.self.name
+    end
+    table.sort(names)
+    return table.concat(names, "+")
+end
+
 local function pick(brain, bot, team, pinned, only)
     local built = bodies(brain, team)
     local crew  = chooser.crew(built)
     for _, member in ipairs(team) do
         yield.teams[member.self.name] = crew
     end
-    if pinned ~= nil then
-        local found = bundle(pinned)
-        local depth = found ~= nil and chooser.depth(found, crew) or 0
-        return found ~= nil and { name = found.name, bundle = found, depth = depth > 0 and depth or #found.floors, rate = 0 } or nil
-    end
-    local perils, deadly = {}, {}
-    for index, member in ipairs(team) do
-        if member.self.means == false then
-            perils[index] = peril.perilous({ yield.crew({ built[index] }) }, combat.walk)
-            for _, id in ipairs(perils[index]) do
-                deadly[id] = true
-            end
-        end
-    end
-    crew.recovering = next(perils) ~= nil or (#team == 1 and (team[1].self.sip or 0) <= 0)
-    local function reached(guarded)
+    local function reached(guarded, perils)
         local sets, names = {}, {}
         for index, member in ipairs(team) do
             sets[index]  = reach(brain, bot, member, guarded and perils[index] or nil)
@@ -155,7 +148,23 @@ local function pick(brain, bot, team, pinned, only)
             end
         }), names
     end
-    local safe, names = reached(true)
+    crew.open = reached(false)
+    if pinned ~= nil then
+        local found = bundle(pinned)
+        local depth = found ~= nil and chooser.depth(found, crew) or 0
+        return found ~= nil and { name = found.name, bundle = found, depth = depth > 0 and depth or #found.floors, rate = 0 } or nil
+    end
+    local perils, deadly = {}, {}
+    for index, member in ipairs(team) do
+        if member.self.means == false then
+            perils[index] = peril.perilous({ yield.crew({ built[index] }) }, combat.walk)
+            for _, id in ipairs(perils[index]) do
+                deadly[id] = true
+            end
+        end
+    end
+    crew.recovering   = next(perils) ~= nil or (#team == 1 and (team[1].self.sip or 0) <= 0)
+    local safe, names = reached(true, perils)
     local taken       = {}
     for map, rate in pairs(brain:demands(bot, names) or {}) do
         if rate > 0 then
@@ -189,7 +198,7 @@ local function pick(brain, bot, team, pinned, only)
     if found ~= nil or crew.recovering == false then
         return found
     end
-    local plain = reached(false)
+    local plain = crew.open
     local least = nil
     for _, entry in ipairs(hunting.bundles) do
         local risk = risks[entry.name]
@@ -394,45 +403,6 @@ local function seeking(brain, bot, seen, mine, mates, listed, mode)
     end
     local members = seek.advert(mine, mates)
     local plan    = online.plans[owner]
-    local own     = posted[owner]
-    if #listed <= 1 then
-        local adverts, since = brain:seekers(bot)
-        local found          = seek.candidates(members, adverts, function(entry)
-            local shut = since ~= nil and (entry.since > since or (entry.since == since and entry.name > owner))
-            for _, member in ipairs(entry.members) do
-                shut = shut or recent[member.name] == true
-            end
-            for _, name in ipairs(entry.barred or {}) do
-                shut = shut or name == owner
-            end
-            return shut or entry.near ~= true or (entry.open or 0) <= 0 or entry.ground == nil or entry.ground == ""
-        end)
-        local kept, best = sought[owner] or {}, nil
-        local alone      = nil
-        sought[owner]    = {}
-        for rank, entry in ipairs(found) do
-            local key  = string.format("%s:%s:%d:%d", entry.name, tostring(entry.ground), entry.open or 0, entry.members[1].level)
-            for _, member in ipairs(entry.members) do
-                key = key .. string.format("|%s:%d:%d:%d", member.name, member.level, member.map, #member.spells)
-            end
-            local gain = kept[key]
-            if gain == nil and rank <= combat.party.scan then
-                alone = alone or pick(brain, bot, { mine }) or false
-                gain  = gained(brain, bot, mine, entry, alone or nil)
-            end
-            sought[owner][key] = gain
-            if (gain or 0) > 0 and (best == nil or gain > best.gain) then
-                best = { name = entry.name, gain = gain }
-            end
-        end
-        if best ~= nil then
-            log("debug", string.format("[brain:court] bot=%s to=%s of=%d", owner, best.name, #found))
-            brain:seek(bot, nil)
-            posted[owner] = nil
-            brain:join(bot, best.name)
-            return mode ~= "afoot" and hold("court", online.wait) or nil
-        end
-    end
     if plan == nil then
         return nil
     end
@@ -441,18 +411,56 @@ local function seeking(brain, bot, seen, mine, mates, listed, mode)
         barred[#barred + 1] = name
     end
     table.sort(barred)
-    local regions = {}
+    local open      = combat.party.size - math.max(1, #listed)
+    local servicing = brain:recall(bot, "servicing")
+    local key       = string.format("%s|%d|%s|%s", plan.name, open, table.concat(barred, "+"), tostring(servicing ~= nil and servicing.at))
     for _, member in ipairs(members) do
-        regions[#regions + 1] = string.format("%s@%s", member.name, tostring(member.map))
+        key = key ..
+        string.format("|%s:%d:%d:%d:%d:%d:%.0f:%s:%d", member.name, member.level, member.max_hp, member.max_mp, member.promotion, #member.spells, member.sip, tostring(member.weapon),
+            member.defense + member.hit + member.dam)
     end
-    local open = combat.party.size - math.max(1, #listed)
-    local key  = string.format("%s|%d|%s|%s", plan.name, open, table.concat(barred, "+"), table.concat(regions, "|"))
-    for _, member in ipairs(members) do
-        key = key .. string.format("|%d:%d:%d:%d:%d:%.0f:%s:%d", member.level, member.max_hp, member.max_mp, member.promotion, #member.spells, member.sip, tostring(member.weapon), member.defense + member.hit + member.dam)
+    if posted[owner] ~= nil and posted[owner].key == key then
+        return nil
     end
-    if own == nil or own.key ~= key then
-        brain:seek(bot, members, { ground = plan.name, open = open, barred = barred })
-        posted[owner] = { key = key }
+    brain:seek(bot, members, { ground = plan.name, open = open, barred = barred })
+    posted[owner] = { key = key }
+    if #listed > 1 then
+        return nil
+    end
+    local adverts, since = brain:seekers(bot)
+    local found          = seek.candidates(members, adverts, function(entry)
+        local shut = entry.since > since or (entry.since == since and entry.name > owner)
+        for _, member in ipairs(entry.members) do
+            shut = shut or recent[member.name] == true
+        end
+        for _, name in ipairs(entry.barred or {}) do
+            shut = shut or name == owner
+        end
+        return shut or (entry.open or 0) <= 0 or entry.ground == nil or entry.ground == ""
+    end)
+    local best           = nil
+    local alone          = nil
+    for rank, entry in ipairs(found) do
+        if rank <= combat.party.scan then
+            alone      = alone or pick(brain, bot, { mine }) or false
+            local gain = gained(brain, bot, mine, entry, alone or nil)
+            if gain > 0 and (best == nil or gain > best.gain) then
+                best = { name = entry.name, gain = gain }
+            end
+        end
+    end
+    if best ~= nil and #listed == 1 then
+        posted[owner] = nil
+        if mode ~= "afoot" and trip.issue(brain, bot, { issue = "part", names = {}, waited = 0 }) then
+            return task("PREPARE", "part")
+        end
+        return nil
+    elseif best ~= nil then
+        log("debug", string.format("[brain:court] bot=%s to=%s of=%d", owner, best.name, #found))
+        brain:seek(bot, nil)
+        posted[owner] = nil
+        brain:join(bot, best.name)
+        return mode ~= "afoot" and hold("court", online.wait) or nil
     end
     return nil
 end
@@ -800,10 +808,10 @@ function lesson.gains(brain, bot, spell, cost)
     return saved - spent
 end
 
-local function outgrown(seen, school, pick, stats)
+local function outgrown(seen, school, pick, stats, sold)
     local levels = growth[school] or {}
     local found  = nil
-    for name, outfit in pairs(outfits) do
+    for name, outfit in pairs(sold) do
         local data  = outfit.type == pick.type and stats(name) or nil
         local needs = data ~= nil and data.needs or {}
         if data ~= nil and errand.above(data, pick.data) then
@@ -834,27 +842,43 @@ function lesson.dress(brain, bot, kit)
     local function stats(name)
         return brain:item(name)
     end
-    for _, pick in pairs(errand.outfits(kit, outfits, seen, stats)) do
-        local outfit = { type = pick.type, name = pick.name, data = pick.data, old = kit[pick.type] ~= nil and stats(kit[pick.type]) or nil }
-        local plain  = rated(brain, bot, nil, seen.money or 0)
-        local with   = plain ~= nil and rated(brain, bot, nil, seen.money or 0, nil, nil, outfit) or nil
-        local earn   = plain ~= nil and plain.money > 0 and pick.price / plain.money or nil
-        local reach  = outgrown(seen, lesson.school(seen.class, bot:name()), pick, stats)
-        local levels = growth[lesson.school(seen.class, bot:name())] or {}
-        local last   = reach or #levels
-        local span   = plain ~= nil and plain.rate > 0 and levels[last] ~= nil and levels[seen.level or 0] ~= nil and (levels[last].exp - levels[seen.level or 0].exp) / plain.rate or
-        nil
-        local better = with ~= nil and earn ~= nil and span ~= nil and with.rate > plain.rate and span * (1 - plain.rate / with.rate) > earn
-        local spent  = better and errands(brain, bot, { pick.npcs, false }) or nil
-        local saved  = spent ~= nil and
-            lesson.spared(lesson.school(seen.class, bot:name()), seen.beast, seen.level or 0, seen.money or 0, pick.name, pick.price, function(changed, level, known, money)
+    local school = lesson.school(seen.class, bot:name())
+    local levels = growth[school] or {}
+    local plain  = rated(brain, bot, nil, seen.money or 0)
+    local trips  = {}
+    local sold   = {}
+    for name, outfit in pairs(outfits) do
+        local key = table.concat(outfit.npcs, ",")
+        if trips[key] == nil then
+            trips[key] = errands(brain, bot, { outfit.npcs, false }) or false
+        end
+        sold[name] = trips[key] ~= false and outfit or nil
+    end
+    for _, picks in pairs(errand.outfits(kit, sold, seen, stats)) do
+        local best = nil
+        for _, pick in ipairs(picks) do
+            local outfit = { type = pick.type, name = pick.name, data = pick.data, old = kit[pick.type] ~= nil and stats(kit[pick.type]) or nil }
+            local with   = plain ~= nil and rated(brain, bot, nil, seen.money or 0, nil, nil, outfit) or nil
+            local earn   = plain ~= nil and plain.money > 0 and pick.price / plain.money or nil
+            local reach  = outgrown(seen, school, pick, stats, sold)
+            local last   = reach or #levels
+            local span   = plain ~= nil and plain.rate > 0 and levels[last] ~= nil and levels[seen.level or 0] ~= nil and
+            (levels[last].exp - levels[seen.level or 0].exp) / plain.rate or nil
+            local better = with ~= nil and earn ~= nil and span ~= nil and with.rate > plain.rate and span * (1 - plain.rate / with.rate) > earn
+            local spent  = better and trips[table.concat(pick.npcs, ",")] or nil
+            local saved  = spent ~= nil and lesson.spared(school, seen.beast, seen.level or 0, seen.money or 0, pick.name, pick.price, function(changed, level, known, money)
                 return rated(brain, bot, nil, money, level, known, changed ~= nil and outfit or nil)
             end, reach) or nil
-        log("debug",
-            string.format("[crew:gear] bot=%s slot=%s item=%s price=%d saved=%.0fs trip=%.0fs earn=%.0fs", bot:name(), pick.type, pick.name, pick.price, saved or -1, spent or -1,
-                earn or -1))
-        if saved ~= nil and spent ~= nil and earn ~= nil and saved > spent + earn then
-            found[#found + 1] = { name = pick.name, type = pick.type, price = pick.price, npcs = pick.npcs, worth = saved - spent - earn }
+            log("debug",
+                string.format("[crew:gear] bot=%s slot=%s item=%s price=%d saved=%.0fs trip=%.0fs earn=%.0fs", bot:name(), pick.type, pick.name, pick.price, saved or -1, spent or -1,
+                    earn or -1))
+            local worth = saved ~= nil and spent ~= nil and earn ~= nil and saved - spent - earn or nil
+            if worth ~= nil and worth > 0 and (best == nil or worth > best.worth) then
+                best = { name = pick.name, type = pick.type, price = pick.price, npcs = pick.npcs, worth = worth }
+            end
+        end
+        if best ~= nil then
+            found[#found + 1] = best
         end
     end
     return found
@@ -895,7 +919,8 @@ local function decided(brain, bot)
         local mates = crewmates(brain, bot, online.names(brain:observe(bot).group), owner)
         trading     = share.due(trades(post.posted[owner], mates, bot:map()), owner) ~= nil or share.offer(mates, owner, bot:map(), share.taken[owner]) ~= nil
     end
-    if unplanned == false and trading == false then
+    local voting = promised[owner] ~= nil and promised[owner].settled ~= true and #online.names(brain:observe(bot).group) > 1 and online.head(brain:observe(bot).group) == owner
+    if unplanned == false and trading == false and voting == false then
         ready, held = online.ready(brain, bot)
     end
     if ready then
@@ -922,6 +947,7 @@ local function decided(brain, bot)
         doing     = brain:recall(bot, "doing"),
         proposal  = brain:recall(bot, "proposal"),
         vote      = brain:recall(bot, "vote"),
+        flight    = brain:recall(bot, "flight"),
     })
     mine.bottles        = share.bottles(brain:inventory(bot))
     local staked        = brain:recall(bot, "stake")
@@ -1148,12 +1174,14 @@ local function decided(brain, bot)
             if brain:recall(bot, "proposal") ~= nil then
                 post.share(brain, bot, "proposal", nil)
             end
-        elseif promise ~= nil and promise.settled ~= true and posted[owner] == nil and plan ~= nil and seen.ghost ~= true then
+        elseif promise ~= nil and plan ~= nil and seen.ghost ~= true and (promise.settled ~= true or promise.roster ~= lineup(mine, mates)) then
             local team = { mine }
             for _, member in ipairs(mates) do
                 team[#team + 1] = member
             end
-            local asked = brain:recall(bot, "proposal")
+            promise.roster  = lineup(mine, mates)
+            promise.settled = nil
+            local asked     = brain:recall(bot, "proposal")
             if asked == nil then
                 local free  = pick(brain, bot, team, brain:recall(bot, "ground"))
                 local fixed = pick(brain, bot, team, brain:recall(bot, "ground"), promise.name)
@@ -1172,12 +1200,12 @@ local function decided(brain, bot)
                         refused = true
                     end
                 end
-                if refused or agreed >= others or seen.now - asked.at > trip.reply then
+                if refused or agreed >= others then
                     local moved = refused == false and agreed >= others
                     log("debug", string.format("[crew:propose] bot=%s from=%s to=%s agreed=%d of=%d moved=%s", owner, promise.name, asked.ground, agreed, others, tostring(moved)))
                     if moved then
-                        promise.name        = asked.ground
-                        online.plans[owner] = nil
+                        promise.name         = asked.ground
+                        online.plans[owner]  = nil
                         online.chosen[owner] = nil
                         post.share(brain, bot, "course", nil)
                     end
@@ -1286,7 +1314,7 @@ local function decided(brain, bot)
         end
         stake(brain, bot)
         trip.issue(brain, bot, nil)
-        if online.ready(brain, bot) then
+        if voting == false and online.ready(brain, bot) then
             return crewing()
         end
         return hold("floor", online.pause(owner))
@@ -1330,7 +1358,7 @@ local function decided(brain, bot)
                 return hold("gate")
             end
             return hold("gate", online.pause(owner))
-        elseif fresh and online.ready(brain, bot) then
+        elseif fresh and voting == false and online.ready(brain, bot) then
             return crewing()
         else
             return hold("gate", online.pause(owner))
