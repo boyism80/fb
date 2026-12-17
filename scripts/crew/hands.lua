@@ -327,6 +327,12 @@ function M.foe(crew, me, order)
     return best, facing, open, beside, front
 end
 
+function M.veil(crew, me, spell)
+    me.pending        = me.pending or {}
+    me.pending[spell] = crew.now + crew.beat * 2
+    me.buffs[spell]   = me.pending[spell]
+end
+
 function M.wield(crew, me, order)
     local best, facing, open = M.foe(crew, me, order)
     local now                = crew.now
@@ -336,7 +342,7 @@ function M.wield(crew, me, order)
     end
     if best == nil and next(crew.mobs) ~= nil and cloak ~= nil and (me.casting or 0) <= now and (me.buffs[cloak.spell] or 0) <= now and me.mp >= cloak.mp and
         (me.ready[cloak.spell] or 0) <= now then
-        me.buffs[cloak.spell] = now + crew.beat * 2
+        M.veil(crew, me, cloak.spell)
         return { kind = "cast", spell = cloak.spell }
     end
     if best == nil and crew.blast == nil and (me.casting or 0) <= now then
@@ -532,8 +538,8 @@ function M.wield(crew, me, order)
         local copy  = order.copy
         if copy ~= nil and (me.ready[copy.spell] or 0) <= now and (me.buffs[copy.spell] or 0) <= now and me.mp >= copy.mp + strike.mp and M.lingers(crew, me, strike, best) and
             M.roomy(crew, me) then
-            me.buffs[copy.spell] = now + crew.beat * 2
-            action, damage       = { kind = "cast", spell = copy.spell }, 0
+            M.veil(crew, me, copy.spell)
+            action, damage = { kind = "cast", spell = copy.spell }, 0
         elseif surge ~= nil and (crew.saving == nil or crew.saving > surge.delay) and (me.ready[surge.spell] or 0) <= now and (me.buffs[surge.spell] or 0) <= now and
             me.mp >= surge.mp + strike.mp then
             action, damage = { kind = "cast", spell = surge.spell }, 0
@@ -549,7 +555,7 @@ function M.wield(crew, me, order)
         local ambush  = order.ambush
         local cloaked = cloak ~= nil and (me.buffs[cloak.spell] or 0) > now
         if cloak ~= nil and cloaked == false and me.mp >= cloak.mp and (me.ready[cloak.spell] or 0) <= now then
-            me.buffs[cloak.spell] = now + crew.beat * 2
+            M.veil(crew, me, cloak.spell)
             return { kind = "cast", spell = cloak.spell }
         end
         damage = (me.swing or 0) * (cloaked and cloak.rate or 1)

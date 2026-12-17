@@ -233,6 +233,13 @@ local function wear(member, now, buffs, left, base)
             member.buffs[name] = ends
         end
     end
+    for spell, ends in pairs(member.pending or {}) do
+        if member.buffs[spell] ~= nil or ends <= now then
+            member.pending[spell] = nil
+        else
+            member.buffs[spell] = ends
+        end
+    end
 end
 
 local function waits(me, now)
