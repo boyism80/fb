@@ -758,4 +758,51 @@ return {
         bench.equal(kept.lead.leg, nil, "no leg")
         online.fields[1494], online.plans.lead, online.floors.lead, online.carried.lead = nil, nil, nil, nil
     end },
+    { "a member whose drink runs out at the gate tells the old brain it is servicing instead of holding the crew there", function()
+        local online, brain, member, kept, maps = storied(nil, { 7 })
+        local lead                              = member("lead")
+        local stock                             = 1
+        function lead:item_count(item)
+            return item == "동동주" and stock or 0
+        end
+        local observe = brain.observe
+        function brain:observe(who)
+            local seen = observe(self, who)
+            seen.money = 1000
+            return seen
+        end
+        online.floors.lead, online.gates.lead = { [7] = true }, 1494
+        online.ready(brain, lead)
+        stock = 0
+        lead:sleep(1000)
+        bench.equal(online.ready(brain, lead), false, "the crew does not go in")
+        bench.equal(maps.lead, nil, "stays at the gate")
+        bench.equal(kept.lead ~= nil and kept.lead.servicing ~= nil and kept.lead.servicing.leave, true, "servicing")
+        online.fields[1494], online.plans.lead, online.floors.lead, online.gates.lead, online.carried.lead = nil, nil, nil, nil, nil
+    end },
+    { "a member whose drink runs out at the gate after an earlier trip starts a new trip instead of reusing the finished one", function()
+        local online, brain, member, kept, maps = storied(nil, { 7 })
+        local lead                              = member("lead")
+        local stock                             = 1
+        function lead:item_count(item)
+            return item == "동동주" and stock or 0
+        end
+        local observe = brain.observe
+        function brain:observe(who)
+            local seen = observe(self, who)
+            seen.money = 1000
+            return seen
+        end
+        online.floors.lead, online.gates.lead = { [7] = true }, 1494
+        online.ready(brain, lead)
+        local old = { at = -1, leave = true }
+        brain:remember(lead, "servicing", old)
+        stock = 0
+        lead:sleep(1000)
+        bench.equal(online.ready(brain, lead), false, "the crew does not go in")
+        bench.equal(maps.lead, nil, "stays at the gate")
+        local now = kept.lead ~= nil and kept.lead.servicing or nil
+        bench.equal(now ~= nil and now ~= old and now.at > old.at and now.leave, true, "a newer servicing")
+        online.fields[1494], online.plans.lead, online.floors.lead, online.gates.lead, online.carried.lead = nil, nil, nil, nil, nil
+    end },
 }

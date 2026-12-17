@@ -1446,6 +1446,11 @@ function M.ready(brain, bot)
             return false, true
         end
     elseif why ~= nil then
+        local parted = crew.gate == true and parting(crew, name, crew.now) or nil
+        local held   = brain:recall(bot, "servicing")
+        if parted ~= nil and parted.why ~= "lap" and (held == nil or held.at < parted.at) then
+            brain:remember(bot, "servicing", { at = parted.at, leave = true })
+        end
         declare(brain, bot, crew, me, crew.now)
         M.floors[name] = nil
         local count = 0
