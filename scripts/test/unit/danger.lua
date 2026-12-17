@@ -65,4 +65,14 @@ return {
         bench.equal(posts[1].x, 7, "middle column")
         bench.equal(posts[1].y, 7, "middle row")
     end },
+    { "a post sees its whole block, even where the roomiest tile would leave a corner of it unseen", function()
+        local crew  = bench.crew(30, 30)
+        local posts = field.posts(crew.field)
+        for _, post in ipairs(posts) do
+            local x0, x1, y0, y1 = field.screen(crew.field, post.x, post.y)
+            local left, top      = (post.x // field.SCREEN.width) * field.SCREEN.width, (post.y // field.SCREEN.height) * field.SCREEN.height
+            local right, bottom  = math.min(left + field.SCREEN.width, 30) - 1, math.min(top + field.SCREEN.height, 30) - 1
+            bench.equal(x0 <= left and x1 >= right and y0 <= top and y1 >= bottom, true, "post " .. post.index .. " covers its block")
+        end
+    end },
 }

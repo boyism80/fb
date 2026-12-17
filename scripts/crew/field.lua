@@ -101,20 +101,41 @@ end
 
 function M.posts(field)
     if field.posts == nil then
+        local width, height = field.width, field.height
+        local sums          = {}
+        local function sum(x, y)
+            return (x < 0 or y < 0) and 0 or sums[y * width + x]
+        end
+        for y = 0, height - 1 do
+            for x = 0, width - 1 do
+                sums[y * width + x] = (field.open[y * width + x] and 1 or 0) + sum(x - 1, y) + sum(x, y - 1) - sum(x - 1, y - 1)
+            end
+        end
+        local function count(x0, y0, x1, y1)
+            if x1 < x0 or y1 < y0 then
+                return 0
+            end
+            return sum(x1, y1) - sum(x0 - 1, y1) - sum(x1, y0 - 1) + sum(x0 - 1, y0 - 1)
+        end
         local posts = {}
-        for top = 0, field.height - 1, M.SCREEN.height do
-            for left = 0, field.width - 1, M.SCREEN.width do
-                local best, clear = nil, nil
-                for y = top, math.min(top + M.SCREEN.height, field.height) - 1 do
-                    for x = left, math.min(left + M.SCREEN.width, field.width) - 1 do
-                        local key = y * field.width + x
-                        if field.open[key] and (best == nil or field.clear[key] > clear) then
-                            best, clear = key, field.clear[key]
+        for top = 0, height - 1, M.SCREEN.height do
+            for left = 0, width - 1, M.SCREEN.width do
+                local right, bottom     = math.min(left + M.SCREEN.width, width) - 1, math.min(top + M.SCREEN.height, height) - 1
+                local best, seen, clear = nil, nil, nil
+                for y = top, bottom do
+                    for x = left, right do
+                        local key = y * width + x
+                        if field.open[key] then
+                            local x0, x1, y0, y1 = M.screen(field, x, y)
+                            local covered        = count(math.max(x0, left), math.max(y0, top), math.min(x1, right), math.min(y1, bottom))
+                            if best == nil or covered > seen or (covered == seen and field.clear[key] > clear) then
+                                best, seen, clear = key, covered, field.clear[key]
+                            end
                         end
                     end
                 end
                 if best ~= nil then
-                    posts[#posts + 1] = { index = #posts + 1, x = best % field.width, y = best // field.width }
+                    posts[#posts + 1] = { index = #posts + 1, x = best % width, y = best // width }
                 end
             end
         end
