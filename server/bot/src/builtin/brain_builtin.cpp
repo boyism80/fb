@@ -2289,7 +2289,17 @@ int builtin::brain::builtin_join(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    fb::bot::brain::join(bot->name(), lua->tostring(3));
+    auto seen = std::vector<std::string>{};
+    if (lua_istable(L, 4))
+    {
+        for (auto i = lua_Integer{1}; lua_rawgeti(L, 4, i) == LUA_TSTRING; i++)
+        {
+            seen.push_back(lua->tostring(-1));
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+    }
+    fb::bot::brain::join(bot->name(), lua->tostring(3), seen);
     return 0;
 }
 

@@ -358,7 +358,7 @@ public:
     static std::vector<std::pair<std::string, presence>> presences(const std::string& except);
     static void                                          seek(const std::string& name, std::optional<advert> posted, std::optional<uint32_t> source = std::nullopt);
     static std::vector<std::pair<std::string, advert>>   seekers();
-    static void                                          join(const std::string& name, const std::string& leader);
+    static void                                          join(const std::string& name, const std::string& leader, const std::vector<std::string>& seen);
     static void                                          settle(const std::string& name, const std::optional<std::string>& member);
     static void                                          forsake(const std::string& name);
     static std::optional<pact>                           bound(const std::string& name);

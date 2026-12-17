@@ -445,7 +445,11 @@ local function seeking(brain, bot, seen, mine, mates, listed, mode)
             alone      = alone or pick(brain, bot, { mine }) or false
             local gain = gained(brain, bot, mine, entry, alone or nil)
             if gain > 0 and (best == nil or gain > best.gain) then
-                best = { name = entry.name, gain = gain }
+                local seen = {}
+                for index, member in ipairs(entry.members) do
+                    seen[index] = member.name
+                end
+                best = { name = entry.name, gain = gain, seen = seen }
             end
         end
     end
@@ -459,7 +463,7 @@ local function seeking(brain, bot, seen, mine, mates, listed, mode)
         log("debug", string.format("[brain:court] bot=%s to=%s of=%d", owner, best.name, #found))
         brain:seek(bot, nil)
         posted[owner] = nil
-        brain:join(bot, best.name)
+        brain:join(bot, best.name, best.seen)
         return mode ~= "afoot" and hold("court", online.wait) or nil
     end
     return nil

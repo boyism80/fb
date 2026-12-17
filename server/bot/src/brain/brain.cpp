@@ -946,11 +946,20 @@ void brain::bargain(const Json::Value& message, std::vector<Json::Value>& replie
         auto& held   = _reserved[to];
         auto  taken  = std::find(held.begin(), held.end(), from) != held.end();
         auto  barred = posted != _adverts.end() && std::find(posted->second.barred.begin(), posted->second.barred.end(), from) != posted->second.barred.end();
+        auto  listed = std::vector<std::string>{};
+        for (auto& member : message["seen"])
+        {
+            listed.push_back(member.asString());
+        }
+        auto stale = posted == _adverts.end() || listed.size() != posted->second.members.size() ||
+                     std::equal(listed.begin(), listed.end(), posted->second.members.begin(), [](const auto& name, const auto& member) {
+                         return name == member.name;
+                     }) == false;
         if (taken)
         {
             reply("held");
         }
-        else if (posted == _adverts.end() || barred || held.size() >= posted->second.open)
+        else if (stale || barred || held.empty() == false || held.size() >= posted->second.open)
         {
             reply("full");
         }
@@ -1066,7 +1075,7 @@ void brain::alert(const std::vector<std::string>& names)
     }
 }
 
-void brain::join(const std::string& name, const std::string& leader)
+void brain::join(const std::string& name, const std::string& leader, const std::vector<std::string>& seen)
 {
     {
         auto lock = std::lock_guard(_ledger_mutex);
@@ -1079,6 +1088,11 @@ void brain::join(const std::string& name, const std::string& leader)
     message["verb"]   = "join";
     message["suitor"] = name;
     message["to"]     = leader;
+    message["seen"]   = Json::arrayValue;
+    for (auto& member : seen)
+    {
+        message["seen"].append(member);
+    }
     brain::parley(std::move(message));
 }
 
