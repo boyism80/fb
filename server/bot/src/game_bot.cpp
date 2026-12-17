@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <charconv>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -250,6 +251,51 @@ void game_bot::hear(std::string_view text)
         if (text == _TEXT(MESSAGE_SPELL_CAST, spell.name))
             this->_casts.insert_or_assign(spell.name, std::chrono::steady_clock::now());
     }
+
+    auto strip = [text](const std::string& form) -> std::optional<std::pair<std::string_view, std::string_view>> {
+        auto first  = form.find('\x01');
+        auto second = form.find('\x02');
+        auto head   = std::string_view(form).substr(0, first);
+        auto glue   = second == std::string::npos ? std::string_view{} : std::string_view(form).substr(first + 1, second - first - 1);
+        auto tail   = std::string_view(form).substr((second == std::string::npos ? first : second) + 1);
+        if (first == std::string::npos || text.size() <= head.size() + tail.size() || text.starts_with(head) == false || text.ends_with(tail) == false)
+            return std::nullopt;
+
+        auto body = text.substr(head.size(), text.size() - head.size() - tail.size());
+        if (second == std::string::npos)
+            return std::pair{body, std::string_view{}};
+
+        auto cut = body.rfind(glue);
+        if (cut == std::string_view::npos)
+            return std::nullopt;
+
+        return std::pair{body.substr(0, cut), body.substr(cut + glue.size())};
+    };
+
+    if (auto found = strip(_TEXT(MESSAGE_EQUIPMENT_DURABILITY_REMAINING, "\x01", "\x02")); found.has_value())
+    {
+        auto left = uint32_t{0};
+        if (std::from_chars(found->second.data(), found->second.data() + found->second.size(), left).ec == std::errc{})
+            this->_wear.insert_or_assign(std::string(found->first), static_cast<uint8_t>(left));
+    }
+    else if (auto found = strip(_TEXT(MESSAGE_EQUIPMENT_DURABILITY_EXHAUSTED, "\x01")); found.has_value())
+    {
+        this->_wear.insert_or_assign(std::string(found->first), uint8_t{0});
+    }
+    else if (auto found = strip(_TEXT(MESSAGE_EQUIPMENT_BROKEN, "\x01")); found.has_value())
+    {
+        this->_wear.erase(std::string(found->first));
+    }
+}
+
+const std::map<std::string, uint8_t>& game_bot::wear() const
+{
+    return this->_wear;
+}
+
+void game_bot::mend()
+{
+    this->_wear.clear();
 }
 
 std::optional<std::chrono::milliseconds> game_bot::refused() const
@@ -1206,24 +1252,30 @@ void game_bot::remove_buffs()
 
 void game_bot::record_dialog(const integration::dialog_bot& dialog)
 {
+    auto seq = uint32_t{0};
     {
         auto lock = std::lock_guard(this->_record_mutex);
         this->_dialog_seq++;
         this->_last_dialog = dialog;
         this->_last_dialog_ext.reset();
+        seq = this->_dialog_seq;
     }
+    fb::logger::debug("bot: name={} dialog oid={} type={} seq={} text={}", this->name(), dialog.oid, static_cast<int>(dialog.type), seq, dialog.message);
 
     this->notice("dialog");
 }
 
 void game_bot::record_dialog(const integration::dialog_ext_bot& dialog)
 {
+    auto seq = uint32_t{0};
     {
         auto lock = std::lock_guard(this->_record_mutex);
         this->_dialog_seq++;
         this->_last_dialog.reset();
         this->_last_dialog_ext = dialog;
+        seq                    = this->_dialog_seq;
     }
+    fb::logger::debug("bot: name={} dialog_ext oid={} type={} seq={} text={}", this->name(), dialog.oid, static_cast<int>(dialog.type), seq, dialog.message);
 
     this->notice("dialog");
 }

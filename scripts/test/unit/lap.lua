@@ -72,6 +72,12 @@ return {
         bench.equal(lap.gate(plan, 9, { 4, 2 }, nil), false, "beside another floor")
         bench.equal(lap.gate(plan, 1, { 9, 2 }, nil), false, "a floor of the ground")
     end },
+    { "a hunting map is never the gate, and once the leader picked one no other map is", function()
+        bench.equal(lap.gate(plan, 9, { 4, 1 }, nil, true), false, "a hunting map")
+        local picked = { floors = plan.floors, gate = 8 }
+        bench.equal(lap.gate(picked, 9, { 4, 1 }, nil, false), false, "not the picked one")
+        bench.equal(lap.gate(picked, 8, { 1 }, nil, false), true, "the picked one")
+    end },
     { "a map walked through on the way elsewhere is not the gate", function()
         bench.equal(lap.gate(plan, 9, { 4, 1 }, { 4 }), false, "heading away")
         bench.equal(lap.gate(plan, 9, { 4, 1 }, { 1 }), true, "heading in")

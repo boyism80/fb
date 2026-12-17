@@ -169,7 +169,7 @@ int legs::builtin_plan(lua_State* L)
             auto worth = lua_tonumber(L, -1);
             lua_pop(L, 1);
 
-            auto score = (spare > cap ? cap : spare) * ground->space[key] - (blows + rest) * fine * exposed - level + worth;
+            auto score = (spare > cap ? cap : spare) * ground->space(key) - (blows + rest) * fine * exposed - level + worth;
             if (best < 0 || score > top)
             {
                 best = cell;
@@ -280,6 +280,14 @@ int engine::builtin_open(lua_State* L)
     lua_newtable(L);
     lua_pushcfunction(L, danger::builtin_terrain);
     lua_setfield(L, -2, "terrain");
+    lua_pushcfunction(L, danger::builtin_space);
+    lua_setfield(L, -2, "space");
+    lua_pushcfunction(L, danger::builtin_paths);
+    lua_setfield(L, -2, "paths");
+    lua_pushcfunction(L, danger::builtin_roomy);
+    lua_setfield(L, -2, "roomy");
+    lua_pushcfunction(L, danger::builtin_flow);
+    lua_setfield(L, -2, "flow");
     lua_pushcfunction(L, danger::builtin_view);
     lua_setfield(L, -2, "view");
     lua_pushcfunction(L, danger::builtin_at);

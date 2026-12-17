@@ -341,6 +341,21 @@ return {
         lead.scrolls = {}
         bench.equal(tactics.recall(lead), nil, "walk")
     end },
+    { "a member keeps back what its return spell needs: the held mana counts for the spell, and a kept sip is drunk first", function()
+        local crew, lead = trio()
+        lead.spells["귀환"] = true
+        lead.scrolls = {}
+        lead.mp, lead.stash = 0, 30
+        bench.ready(crew)
+        bench.equal(lead.stash, 30, "the review keeps it")
+        bench.equal(tactics.recall(lead).spell, "귀환", "held mana")
+        lead.stash, lead.reserve = 0, "동동주"
+        local first = tactics.recall(lead)
+        bench.equal(first.kind == "drink" and first.item, "동동주", "the kept sip")
+        bench.equal(first.recall, nil, "not yet gone")
+        lead.mp = 30
+        bench.equal(tactics.recall(lead).spell, "귀환", "then the spell")
+    end },
     { "a crew that decided to leave the floor keeps leaving when a mob shows up or a mate is already gone, but not past a fallen mate", function()
         local crew   = bench.crew(21, 21, nil, { { 0, 10, false }, { 20, 10 } })
         local lead   = bench.join(crew, "lead", "warrior4", 10, 10)
@@ -617,6 +632,29 @@ return {
         bench.equal(tactics.hauls(crew, lead), true, "200 of hunting for a stack of 300")
         crew.trek = nil
         bench.equal(tactics.hauls(crew, lead), true, "with no walk known it leaves as before")
+    end },
+    { "a member with no way to refill its mana cannot fight a floor whose mobs beat it bare and takes the crew out", function()
+        local crew = bench.crew()
+        bench.join(crew, "lead", "warrior4", 10, 10)
+        local mage = bench.join(crew, "mage", "mage4", 11, 10)
+        bench.ready(crew)
+        crew.map                = 856
+        mage.dry, mage.bare     = true, { 301 }
+        crew.orders.mage.charge = nil
+        bench.equal(tactics.helpless(crew, "mage"), true, "nothing to drink, even with mana left")
+        mage.dry = false
+        bench.equal(tactics.helpless(crew, "mage"), false, "a drink left still fights")
+        mage.dry = true
+        crew.map = 2399
+        bench.equal(tactics.helpless(crew, "mage"), false, "a floor it beats bare is hunted by swings")
+        crew.map, mage.bare = 856, nil
+        bench.equal(tactics.helpless(crew, "mage"), false, "nothing posted, nothing judged")
+        mage.bare = { 301 }
+        crew.orders.mage.charge = { mp = 50 }
+        mage.mp = 50
+        bench.equal(tactics.helpless(crew, "mage"), false, "a charge it can cast refills it")
+        mage.mp = 49
+        bench.equal(tactics.helpless(crew, "mage"), true, "a charge it cannot cast does not")
     end },
     { "a floor counts as swept again only once every post is seen after the last mob whose place is lost", function()
         local crew   = bench.crew(21, 21)

@@ -6,6 +6,23 @@ local function none()
 end
 
 return {
+    { "a means of escape is a return scroll, or with the return spell enough drink or mana for it", function()
+        local function holds(stock)
+            return function(name)
+                return stock[name] or 0
+            end
+        end
+        bench.equal(errand.means({}, holds({ ["노란비서"] = 1 }), 0), true, "a scroll")
+        bench.equal(errand.means({}, holds({ ["동동주"] = 200 }), 1000), false, "no spell, no scroll")
+        bench.equal(errand.means({ ["귀환"] = true }, holds({ ["동동주"] = 1 }), 0), true, "one sip")
+        bench.equal(errand.means({ ["귀환"] = true }, none, 30), true, "the mana")
+        bench.equal(errand.means({ ["귀환"] = true }, none, 29), false, "nothing")
+        bench.equal(errand.guard({}) > 0, true, "a scroll has a price")
+        bench.equal(errand.guard({ ["귀환"] = true }) > 0, true, "a drink has a price")
+        bench.equal(errand.fuel(100, function() return 0 end) > 0, true, "with no drink the cheapest one is held back")
+        bench.equal(errand.fuel(100, function(name) return name == "동동주" and 1 or 0 end), 0, "a drink held needs nothing")
+        bench.equal(errand.fuel(0, function() return 0 end), 0, "no mana, no drink")
+    end },
     { "a caster without the return spell is sent for scrolls first and the drink after", function()
         local found = errand.orders({}, 1000, none, 100000, 20)
         bench.equal(#found, 2, "orders")
@@ -170,7 +187,7 @@ return {
             return true
         end
         local near = errand.fare(300, 100000, all)
-        local shop = require("crew.data.shops")[near]
+        local shop = require("crew.data.market").shops[near]
         local function fee(npcs)
             return npcs == shop.npcs and 1000000 or 0
         end
@@ -190,5 +207,63 @@ return {
         bench.equal(table.concat(told, ","), "옥이,쥐고기,도토리,주모,노란비서", "the acorn is bought before leaving the butcher")
         bench.equal(batch[3].needs[1], 1, "at the butcher")
         bench.equal(batch[5].needs[1], 4, "at the inn")
+    end },
+    { "worn gear is mended for what it costs and only when it cannot last another lap", function()
+        local stats = function(name)
+            return ({ ["사두목도"] = { repair = 0.01, durability = 6000 }, ["초심자의남자갑주"] = { repair = 0, durability = 1000 } })[name]
+        end
+        local cost, due = errand.mends({ ["사두목도"] = 70, ["초심자의남자갑주"] = 10 }, {}, stats)
+        bench.equal(math.floor(cost + 0.5), 18, "only the mendable blade is paid for its lost 30 percent")
+        bench.equal(due, false, "70 percent left outlasts the 30 percent worn last lap")
+        cost, due = errand.mends({ ["사두목도"] = 30 }, { ["사두목도"] = 70 }, stats)
+        bench.equal(due, true, "30 percent left does not outlast the 40 percent worn last lap")
+        cost = errand.mends({ ["사두목도"] = 67 }, {}, stats)
+        bench.equal(cost, 20, "a cost in fractions is asked for in whole coins")
+        cost = errand.mends({}, {}, stats)
+        bench.equal(cost, 0, "nothing worn costs nothing")
+    end },
+    { "the mender is visited after selling and before buying", function()
+        local batch = errand.plan({ { name = "쥐고기", npcs = { "옥이" } } }, { { name = "목도", count = 1, npcs = { "털보" } } }, nil, { npcs = { "떡쇠" }, cost = 10 })
+        local told  = {}
+        for _, order in ipairs(batch) do
+            told[#told + 1] = order.kind == "walk" and order.npcs[1] or order.kind
+        end
+        bench.equal(table.concat(told, ","), "옥이,say,떡쇠,repair,털보,say", "sell, mend, then buy")
+    end },
+    { "the shop piece bought is the best one the body can wear above what it owns", function()
+        local stats   = function(name)
+            return ({ ["목도"] = { type = "WEAPON", damage = 3 }, ["사두목도"] = { type = "WEAPON", damage = 6, needs = { str = 10 } },
+                ["도씨검"] = { type = "WEAPON", damage = 9, needs = { str = 15 } }, ["나무방패"] = { type = "SHIELD", defense = 2, needs = { level = 11 } } })[name]
+        end
+        local outfits = {
+            ["목도"] = { type = "WEAPON", price = 10, npcs = { "털보" } },
+            ["사두목도"] = { type = "WEAPON", price = 60, npcs = { "털보" } },
+            ["도씨검"] = { type = "WEAPON", price = 250, npcs = { "털보" } },
+            ["나무방패"] = { type = "SHIELD", price = 500, npcs = { "털보" } },
+        }
+        local weak    = errand.outfits({}, outfits, { level = 12, str = 7 }, stats)
+        bench.equal(weak.WEAPON ~= nil and weak.WEAPON.name, "목도", "strength 7 can only hold the plain blade")
+        bench.equal(weak.SHIELD ~= nil and weak.SHIELD.name, "나무방패", "an open shield slot takes the shield")
+        local strong = errand.outfits({ WEAPON = "사두목도", SHIELD = "나무방패" }, outfits, { level = 20, str = 16 }, stats)
+        bench.equal(strong.WEAPON ~= nil and strong.WEAPON.name, "도씨검", "the stronger blade above the one owned")
+        bench.equal(strong.SHIELD, nil, "nothing above the shield owned")
+    end },
+    { "a piece about to break that cannot be mended is not counted as owned", function()
+        local stats = function(name)
+            return ({ ["목도"] = { type = "WEAPON", damage = 3 }, ["초심자의남자갑주"] = { type = "ARMOR", defense = 3 } })[name]
+        end
+        local slots = { { type = "WEAPON", names = {} }, { type = "ARMOR", names = { "초심자의남자갑주" } } }
+        local kit   = errand.kit(slots, { { name = "목도", type = "WEAPON" } }, stats, function(name)
+            return name == "초심자의남자갑주"
+        end)
+        bench.equal(kit.WEAPON, "목도", "a blade in the bag is owned")
+        bench.equal(kit.ARMOR, nil, "the failing armor is not")
+    end },
+    { "supplies that need a new slot are counted once each", function()
+        local held = { ["동동주"] = 3 }
+        local taken = errand.slots({ { name = "노란비서", count = 200 }, { name = "동동주", count = 2 }, { name = "노란비서", count = 5 } }, function(name)
+            return held[name] or 0
+        end)
+        bench.equal(taken, 1, "only the scrolls take a new slot")
     end },
 }

@@ -1,9 +1,9 @@
-local buyers  = require("crew.data.buyers")
+local buyers  = require("crew.data.market").buyers
 local cash    = require("crew.data.cash")
 local combat  = require("crew.data.combat")
 local hunting = require("crew.data.hunting")
 local items   = require("crew.data.items")
-local shops   = require("crew.data.shops")
+local shops   = require("crew.data.market").shops
 local state   = require("crew.state")
 
 local M = {}

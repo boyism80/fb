@@ -1362,7 +1362,7 @@ atlas::leap_options atlas::leaps(uint16_t                            from,
     return found;
 }
 
-std::optional<std::vector<atlas::DIRECTION>> atlas::path(uint16_t map, const position& from, const position& to, uint16_t range, const blocked_func& blocked) const
+std::optional<std::vector<atlas::DIRECTION>> atlas::path(uint16_t map, const position& from, const position& to, uint16_t range, const blocked_func& blocked, const toll_func& toll) const
 {
     auto grid = this->find_grid(map);
     if (grid == nullptr || from.x >= grid->width || from.y >= grid->height)
@@ -1372,15 +1372,18 @@ std::optional<std::vector<atlas::DIRECTION>> atlas::path(uint16_t map, const pos
         return static_cast<uint32_t>(std::abs(at.x - to.x) + std::abs(at.y - to.y));
     };
 
-    using node = std::pair<uint32_t, uint32_t>;
+    using node = std::pair<double, uint32_t>;
     auto width = static_cast<uint32_t>(grid->width);
     auto start = from.y * width + from.x;
-    auto cost  = std::unordered_map<uint32_t, uint32_t>{
+    auto cost  = std::unordered_map<uint32_t, double>{
+        {start, 0.0}
+    };
+    auto depth = std::unordered_map<uint32_t, uint32_t>{
         {start, 0}
     };
     auto previous = std::unordered_map<uint32_t, std::pair<uint32_t, DIRECTION>>{};
     auto open     = std::priority_queue<node, std::vector<node>, std::greater<node>>{};
-    open.push({distance(from), start});
+    open.push({static_cast<double>(distance(from)), start});
 
     auto goal     = std::optional<uint32_t>{};
     auto searched = uint32_t{0};
@@ -1410,12 +1413,14 @@ std::optional<std::vector<atlas::DIRECTION>> atlas::path(uint16_t map, const pos
                 continue;
 
             auto next_index = next.y * width + next.x;
-            auto next_cost  = cost.at(index) + 1;
+            auto steps      = depth.at(index) + 1;
+            auto next_cost  = cost.at(index) + 1.0 + (toll != nullptr ? toll(next, steps) : 0.0);
             auto found      = cost.find(next_index);
             if (found != cost.end() && found->second <= next_cost)
                 continue;
 
             cost.insert_or_assign(next_index, next_cost);
+            depth.insert_or_assign(next_index, steps);
             previous.insert_or_assign(next_index, std::pair{index, direction});
             open.push({next_cost + distance(next), next_index});
         }

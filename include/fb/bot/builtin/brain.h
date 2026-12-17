@@ -55,8 +55,10 @@ struct brain
     static int builtin_items(lua_State* L);
     static int builtin_activities(lua_State* L);
     static int builtin_grid(lua_State* L);
+    static int builtin_links(lua_State* L);
     static int builtin_steps(lua_State* L);
     static int builtin_worn(lua_State* L);
+    static int builtin_mend(lua_State* L);
     static int builtin_item(lua_State* L);
     static int builtin_occupy(lua_State* L);
     static int builtin_demands(lua_State* L);

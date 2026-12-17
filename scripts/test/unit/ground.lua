@@ -65,6 +65,20 @@ return {
         end
         bench.equal(plain.name ~= pick.name or plain.farm > 0, true, "the plain choice changes unless it drops it already")
     end },
+    { "a crew recovering its means of escape hunts the safe ground that pays the most money, not exp", function()
+        local crew         = trio()
+        crew.recovering    = true
+        local wants        = { member("warrior4"), member("poet4"), member("poet4") }
+        wants[2].wants     = { ["여우모피"] = 10 }
+        local farming      = ground.crew(wants)
+        farming.recovering = true
+        local pick         = ground.choose(crew, everywhere)
+        for _, bundle in ipairs(hunting.bundles) do
+            local other = ground.worth(bundle, crew)
+            assert(other == nil or other.money <= pick.money, bundle.name .. " pays more money than " .. pick.name)
+        end
+        bench.equal(ground.choose(farming, everywhere).name, pick.name, "money before materials")
+    end },
     { "a material no ground the crew stands drops leaves the choice to exp", function()
         local plain = ground.choose(trio(), everywhere)
         local wants = { member("warrior4"), member("poet4"), member("poet4") }

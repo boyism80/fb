@@ -79,8 +79,10 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
     {"items",    builtin::brain::builtin_items},
     {"activities", builtin::brain::builtin_activities},
     {"grid",     builtin::brain::builtin_grid},
+    {"links",    builtin::brain::builtin_links},
     {"steps",    builtin::brain::builtin_steps},
     {"worn",     builtin::brain::builtin_worn},
+    {"mend",     builtin::brain::builtin_mend},
     {"item",     builtin::brain::builtin_item},
     {"occupy",       builtin::brain::builtin_occupy},
     {"demands",      builtin::brain::builtin_demands},
@@ -355,6 +357,15 @@ int builtin::brain::builtin_observe(lua_State* L)
     lua->pushstring("promotion");
     lua->pushinteger(seen.promotion);
     lua->settable(-3);
+    lua->pushstring("str");
+    lua->pushinteger(bot->strength());
+    lua->settable(-3);
+    lua->pushstring("dex");
+    lua->pushinteger(bot->dexterity());
+    lua->settable(-3);
+    lua->pushstring("gender");
+    lua->pushstring(fb::model::enum_value::enum_tostring(bot->gender()));
+    lua->settable(-3);
     lua->pushstring("ghost");
     lua->pushboolean(seen.ghost);
     lua->settable(-3);
@@ -474,6 +485,15 @@ int builtin::brain::builtin_observe(lua_State* L)
     {
         lua->pushstring(name);
         lua->pushinteger(ago.count());
+        lua->settable(-3);
+    }
+    lua->settable(-3);
+    lua->pushstring("wear");
+    lua->new_table();
+    for (auto& [name, left] : bot->wear())
+    {
+        lua->pushstring(name);
+        lua->pushinteger(left);
         lua->settable(-3);
     }
     lua->settable(-3);
@@ -664,6 +684,25 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
             lua_pop(L, 1);
         }
         lua_pop(L, 1);
+    }
+    lua_pop(L, 1);
+
+    lua_getfield(L, index, "menaces");
+    if (lua_istable(L, -1))
+    {
+        lua_pushnil(L);
+        while (lua_next(L, -2) != 0)
+        {
+            if (lua_isinteger(L, -2) && lua_istable(L, -1))
+            {
+                lua_getfield(L, -1, "lag");
+                lua_getfield(L, -2, "cost");
+                if (lua_isnumber(L, -2) && lua_isnumber(L, -1))
+                    result.menaces.insert_or_assign(static_cast<uint32_t>(lua_tointeger(L, -4)), fb::bot::brain::menace{lua_tonumber(L, -2), lua_tonumber(L, -1)});
+                lua_pop(L, 2);
+            }
+            lua_pop(L, 1);
+        }
     }
     lua_pop(L, 1);
 
@@ -1468,6 +1507,18 @@ int builtin::brain::builtin_region(lua_State* L)
     return 1;
 }
 
+int builtin::brain::builtin_mend(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot != nullptr)
+        bot->mend();
+    return 0;
+}
+
 int builtin::brain::builtin_worn(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -1572,6 +1623,65 @@ int builtin::brain::builtin_item(lua_State* L)
         lua->settable(-3);
         lua->pushstring("bonus");
         lua->pushinteger(equipment->damage);
+        lua->settable(-3);
+        lua->pushstring("durability");
+        lua->pushinteger(equipment->durability);
+        lua->settable(-3);
+        lua->pushstring("needs");
+        lua->new_table();
+        for (auto& condition : model->condition)
+        {
+            switch (condition.header)
+            {
+            case fb::model::enum_value::DSL::level:
+                lua->pushstring("level");
+                lua->pushinteger(fb::model::dsl::level(condition.params).min.value_or(0));
+                lua->settable(-3);
+                break;
+
+            case fb::model::enum_value::DSL::strength:
+                lua->pushstring("str");
+                lua->pushinteger(fb::model::dsl::strength(condition.params).value);
+                lua->settable(-3);
+                break;
+
+            case fb::model::enum_value::DSL::dexterity:
+                lua->pushstring("dex");
+                lua->pushinteger(fb::model::dsl::dexterity(condition.params).value);
+                lua->settable(-3);
+                break;
+
+            case fb::model::enum_value::DSL::intelligence:
+                lua->pushstring("int");
+                lua->pushinteger(fb::model::dsl::intelligence(condition.params).value);
+                lua->settable(-3);
+                break;
+
+            case fb::model::enum_value::DSL::promotion:
+                lua->pushstring("promotion");
+                lua->pushinteger(fb::model::dsl::promotion(condition.params).value);
+                lua->settable(-3);
+                break;
+
+            case fb::model::enum_value::DSL::class_t:
+                lua->pushstring("class");
+                lua->pushstring(fb::model::enum_value::enum_tostring(fb::model::dsl::class_t(condition.params).value));
+                lua->settable(-3);
+                break;
+
+            case fb::model::enum_value::DSL::gender:
+                lua->pushstring("gender");
+                lua->pushstring(fb::model::enum_value::enum_tostring(fb::model::dsl::gender(condition.params).value));
+                lua->settable(-3);
+                break;
+
+            default:
+                break;
+            }
+        }
+        lua->settable(-3);
+        lua->pushstring("repair");
+        lua_pushnumber(L, equipment->repair.value_or(0));
         lua->settable(-3);
     }
     auto weapon = dynamic_cast<const fb::model::weapon*>(model);
@@ -2938,6 +3048,25 @@ void builtin::brain::push_mob(lua_State* L, const fb::model::mob& model)
     lua->pushstring("speed");
     lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(static_cast<std::chrono::microseconds>(model.speed)).count());
     lua->settable(-3);
+}
+
+int builtin::brain::builtin_links(lua_State* L)
+{
+    if (lua_isinteger(L, 2) == false)
+        return 0;
+
+    auto map = static_cast<uint16_t>(lua_tointeger(L, 2));
+    auto hop = lua_Integer{1};
+    lua_newtable(L);
+    for (auto& warp : atlas::get().warps(map))
+    {
+        if (warp.world != atlas::NO_WORLD)
+            continue;
+
+        lua_pushinteger(L, warp.dest);
+        lua_rawseti(L, -2, hop++);
+    }
+    return 1;
 }
 
 int builtin::brain::builtin_grid(lua_State* L)

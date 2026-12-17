@@ -99,6 +99,7 @@ return {
         bench.equal(#wants, 1, "one lesson is short")
         bench.equal(wants[1].name, "도토리", "acorns")
         bench.equal(wants[1].count, 50, "the fifty the other lesson took")
+        bench.equal(select(2, lesson.wants(mind, bot, seen)), 70, "the teacher's fee of 바다의기원 is counted with its materials")
         seen.money = 0
         bench.equal(#lesson.wants(mind, bot, seen), 0, "no money, nothing bought")
         bench.equal(#lesson.wants(mind, bot, seen, 570), 1, "the sale of this trip pays")
@@ -176,5 +177,15 @@ return {
         lesson.depart(mind, bot)
         lesson.depart(mind, bot)
         bench.equal(memo.left, "enroll:6", "walking out twice keeps the want it left with")
+    end },
+    { "a spell taught away from the master names its own teacher", function()
+        local taught, own = nil, nil
+        for _, entry in ipairs(lesson.lessons("WARRIOR", 0)) do
+            taught = entry.name == "선풍각" and entry or taught
+            own    = entry.name == "신검합일" and entry or own
+        end
+        bench.equal(taught.npc, "혜천대사", "선풍각 is learned from its own teacher")
+        bench.equal(taught.picks[1], "소림사선풍각전수", "with the teacher's own words")
+        bench.equal(own.npc, nil, "a master's spell keeps the master")
     end },
 }

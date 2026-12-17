@@ -25,6 +25,17 @@ function M.deadly(crew, mob, step)
     return (chases or lethal) and yield.beats(crew, mob) == false
 end
 
+function M.unbeaten(crew)
+    local found = {}
+    for id, mob in pairs(hunting.mobs) do
+        if M.seeks(mob) ~= false and yield.beats(crew, mob) == false then
+            found[#found + 1] = id
+        end
+    end
+    table.sort(found)
+    return found
+end
+
 function M.threats(crew, mobs, step)
     local kinds, seen = {}, {}
     for _, sight in ipairs(mobs) do

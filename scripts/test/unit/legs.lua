@@ -130,6 +130,19 @@ return {
         tactics.scout(crew)
         assert(crew.goal.index ~= goal.index, "same post again")
     end },
+    { "a mob no member can walk beside is not hunted, and the lead roams past it", function()
+        local crew = bench.crew(40, 40, { { 37, 39 }, { 38, 39 }, { 38, 38 }, { 39, 38 } })
+        local me   = bench.join(crew, "lead", "warrior4", 10, 10)
+        bench.join(crew, "mend", "poet4", 10, 12)
+        local mob = bench.mob(crew, 1, 39, 39)
+        bench.ready(crew)
+        bench.equal(tactics.hunted(crew, mob), false, "walled off: not hunted")
+        bench.equal(crew.goal ~= nil, true, "a post to roam to")
+        bench.equal(legs.run(crew, me, crew.orders.lead) ~= nil, true, "the lead walks")
+        crew.mobs[1].x, crew.mobs[1].y = 12, 10
+        bench.ready(crew)
+        bench.equal(tactics.hunted(crew, crew.mobs[1]), true, "in the open: hunted")
+    end },
     { "no mobs: a healer in a corridor closes up for the one stuck behind it", function()
         local walls = {}
         for y = 2, 12 do

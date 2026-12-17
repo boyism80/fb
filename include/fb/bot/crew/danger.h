@@ -8,6 +8,7 @@ extern "C"
 #include <lua/lualib.h>
 }
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -22,17 +23,30 @@ public:
     static constexpr uint8_t     DOWN      = 0x08;
     static constexpr uint8_t     LEFT      = 0x10;
 
+private:
+    std::vector<int> _spaces;
+
+public:
+    std::vector<uint32_t> marks;
+    std::vector<int>      depths;
+    uint32_t              round = 0;
+
 public:
     int                  width  = 0;
     int                  height = 0;
+    int                  radius = 0;
     double               most   = 0;
+    std::vector<uint8_t> open;
+    std::vector<uint8_t> walls;
     std::vector<uint8_t> sides;
     std::vector<uint8_t> faces;
-    std::vector<double>  space;
 
 public:
-    terrain(int width, int height);
+    terrain(int width, int height, const char* blocked, const char* collisions, int radius);
     ~terrain() = default;
+
+public:
+    int space(size_t key);
 };
 
 class danger
@@ -84,6 +98,10 @@ public:
 public:
     static int builtin_terrain(lua_State* L);
     static int builtin_terrain_gc(lua_State* L);
+    static int builtin_space(lua_State* L);
+    static int builtin_paths(lua_State* L);
+    static int builtin_roomy(lua_State* L);
+    static int builtin_flow(lua_State* L);
     static int builtin_view(lua_State* L);
     static int builtin_view_gc(lua_State* L);
     static int builtin_at(lua_State* L);

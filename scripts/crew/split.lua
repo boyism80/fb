@@ -1,4 +1,4 @@
-local buyers   = require("crew.data.buyers")
+local buyers   = require("crew.data.market").buyers
 local supplies = require("crew.data.items")
 local teleport = require("crew.data.teleport")
 

@@ -904,6 +904,15 @@ local function grave(crew)
     return nil
 end
 
+local function vacant(crew)
+    for oid in pairs(crew.mobs) do
+        if crew.stranded == nil or crew.stranded[oid] == nil then
+            return false
+        end
+    end
+    return true
+end
+
 function M.engage(crew, me, order)
     local within, head = M.leash(crew, me, order)
     if within ~= nil then
@@ -913,7 +922,7 @@ function M.engage(crew, me, order)
             return M.follow(crew, me, order)
         end
     end
-    if next(crew.mobs) == nil then
+    if vacant(crew) then
         me.cornered = nil
         for _, member in pairs(crew.members) do
             if member.elsewhere ~= nil then

@@ -62,11 +62,7 @@ local function links(brain)
     return function(map)
         local found = M.links[map]
         if found == nil then
-            found      = {}
-            local grid = brain:grid(map)
-            for _, warp in ipairs(grid ~= nil and grid.warps or {}) do
-                found[#found + 1] = warp.dest
-            end
+            found        = brain:links(map)
             M.links[map] = found
         end
         return found
@@ -82,10 +78,6 @@ local function ground(brain, map, rooted)
         local grid = brain:grid(map)
         if grid == nil then
             return nil
-        end
-        local shut = {}
-        for index = 1, grid.width * grid.height do
-            shut[index] = (grid.blocked:byte(index) ~= 0 or grid.warped:byte(index) ~= 0) and "\1" or "\0"
         end
         local hunted, exits = {}, {}
         for _, floors in pairs(M.chosen) do
@@ -104,7 +96,8 @@ local function ground(brain, map, rooted)
                 land = warp.dest == map and warp.ax ~= nil and { x = warp.ax, y = warp.ay } or nil
             })
         end
-        found       = field.new({ width = grid.width, height = grid.height, blocked = table.concat(shut), collisions = grid.collisions, exits = exits, hunting = grid.hunting })
+        found       = field.new({ width = grid.width, height = grid.height, blocked = grid.blocked, warped = grid.warped, collisions = grid.collisions, exits = exits, hunting = grid
+        .hunting })
         fields[map] = found
     end
     return found
@@ -183,6 +176,39 @@ local function drinks(bot, member)
     end
 end
 
+local function escape(member)
+    member.reserve, member.stash = nil, 0
+    local spell = nil
+    for _, entry in ipairs(teleport.spells) do
+        if spell == nil and entry.returns == true and member.spells[entry.name] ~= nil then
+            spell = entry
+        end
+    end
+    if spell == nil or next(member.scrolls) ~= nil then
+        return
+    end
+    local charged = false
+    for name in pairs(member.spells) do
+        charged = charged or (magic.spells[name] ~= nil and magic.spells[name].role == "CHARGE")
+    end
+    if charged and next(member.stock) ~= nil then
+        return
+    end
+    local best = nil
+    for name in pairs(member.stock) do
+        if best == nil or items[name].mp > items[best].mp then
+            best = name
+        end
+    end
+    local need = best ~= nil and math.ceil((spell.mp or 0) / items[best].mp) or math.huge
+    if charged == false and best ~= nil and member.stock[best] >= need then
+        member.stock[best] = member.stock[best] > need and member.stock[best] - need or nil
+        member.reserve     = best
+        return
+    end
+    member.stash = spell.mp or 0
+end
+
 local function wear(member, now, buffs, left, base)
     member.buffs = {}
     for _, name in ipairs(buffs or {}) do
@@ -234,6 +260,7 @@ local function mate(crew, entry, now, map)
     member.max_hp, member.max_mp = own.max_hp or 0, own.max_mp or 0
     member.hp, member.mp         = own.hp or 0, own.mp or 0
     member.defense               = own.defense or 0
+    member.bare                  = type(own.bare) == "table" and own.bare or nil
     if (member.swing == nil and own.swing ~= nil) or member.armor ~= own.armor then
         crew.assigned = false
     end
@@ -250,6 +277,9 @@ local function mate(crew, entry, now, map)
     end
     member.short   = profile.short == true
     member.dry     = profile.dry == true
+    member.scrolls = type(profile.scrolls) == "table" and profile.scrolls or member.scrolls
+    member.reserve = type(profile.reserve) == "string" and profile.reserve or nil
+    member.stash   = type(profile.stash) == "number" and profile.stash or 0
     member.pouring = profile.pouring == true
     member.looted  = profile.looted or 0
     member.roomy   = type(profile.bag) ~= "table" or (profile.bag.capacity or 0) > (profile.bag.used or 0)
@@ -304,6 +334,7 @@ local function course(brain, bot, crew, map)
     local gate                                    = M.gates[bot:name()]
     crew.onward, crew.route, crew.plan, crew.gate = nil, nil, nil, nil
     crew.pass                                     = false
+    crew.map                                      = map
     crew.trek                                     = plan ~= nil and plan.trek ~= nil and plan.trek * crew.pace or nil
     crew.last                                     = plan ~= nil and M.owns(brain, bot) == false
     if plan == nil or M.owns(brain, bot) then
@@ -384,6 +415,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
         me.spells[learned.name] = learned.slot
     end
     drinks(bot, me)
+    escape(me)
     me.dry = next(me.stock) == nil
     local carried = M.carried[me.name] or {}
     M.carried[me.name] = carried
@@ -426,7 +458,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
     end
     me.wear = nil
     if M.bare[me.name] == true and me.dead == false then
-        me.wear = errand.lost(brain:worn(bot), brain:inventory(bot), brain:recall(bot, "refused") or {}, seen.level or 0, function(name)
+        me.wear = errand.lost(brain:worn(bot), brain:inventory(bot), brain:recall(bot, "refused") or {}, seen, function(name)
             return brain:item(name)
         end)
         pcall(function()
@@ -486,7 +518,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
             return require("crew.trip").kept(brain, bot, seen)[item] or 0
         end)
         me.stuffed        = full
-        me.haul           = full ~= nil and held * require("crew.data.buyers")[full].price or nil
+        me.haul           = full ~= nil and held * require("crew.data.market").buyers[full].price or nil
     end
     local mates             = names(seen.group)
     mates[#mates + 1]       = me.name
@@ -559,7 +591,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
         if entry.name == lead and entry.name ~= me.name and type(profile) == "table" and lap.course(open, nil, profile.course, false, false) ~= nil then
             adopt(me.name, profile.course)
         end
-        if entry.name ~= me.name and entry.map == map and type(profile) == "table" and type(profile.self) == "table" then
+        if entry.name ~= me.name and entry.map == map and type(profile) == "table" and type(profile.self) == "table" and (crew.gate ~= true or brain:ally(bot, entry.name) ~= nil) then
             changed = changed or crew.members[entry.name] == nil
             mate(crew, entry, now, map)
             crew.members[entry.name].away      = nil
@@ -602,7 +634,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
         elseif known ~= nil and (known.out == true or crew.leaving ~= nil) then
             known.out, known.elsewhere, known.claim = true, 0, nil
             present[listed_name]                    = true
-        elseif now - (beside[listed_name] or -math.huge) < crew.pace * crew.horizon then
+        elseif crew.gate ~= true and now - (beside[listed_name] or -math.huge) < crew.pace * crew.horizon then
             present[listed_name] = true
         else
             absent = absent + 1
@@ -671,7 +703,7 @@ function M.look(brain, bot, crew)
         end
     end)
     me.hp, me.max_hp = seen.hp, seen.max_hp
-    me.mp, me.max_mp = seen.mp, seen.max_mp
+    me.mp, me.max_mp = math.max(0, seen.mp - (me.stash or 0)), seen.max_mp
     me.int           = seen.int or 0
     me.dead          = seen.ghost == true
     me.defense       = seen.defense or 0
@@ -682,6 +714,7 @@ function M.look(brain, bot, crew)
     end
     me.armor = told.armor
     me.swing = swing or me.swing
+    me.bare  = type(told.bare) == "table" and told.bare or nil
     me.oid   = bot:oid()
     if now - (crew.mustered or 0) >= crew.pace * 2 then
         crew.mustered = now
@@ -844,6 +877,7 @@ end
 
 local idled = {}
 local rests = {}
+local rested = {}
 local seens = {}
 local notes = {}
 
@@ -924,6 +958,9 @@ local function announce(brain, bot, crew, me, seen, now)
         task = "CREW",
         short = me.short,
         dry = me.dry,
+        scrolls = me.scrolls,
+        reserve = me.reserve,
+        stash = me.stash,
         pouring = me.pouring == true,
         corpse = me.lost,
         want = me.want,
@@ -949,20 +986,30 @@ local function claimed(name, map, crewing)
         ((floors ~= nil and floors[map] == true) or M.gates[name] == map)
 end
 
+local function wild(brain, map)
+    local grid = brain:grid(map)
+    return grid ~= nil and grid.hunting == true
+end
+
+function M.musters(brain, plan)
+    local reach       = links(brain)
+    local found, seen = {}, {}
+    for _, map in ipairs(reach(plan.floors[1])) do
+        if seen[map] == nil and lap.gate(plan, map, reach(map), nil, wild(brain, map)) then
+            seen[map]         = true
+            found[#found + 1] = map
+        end
+    end
+    return found
+end
+
 function M.entrances(brain, bot)
     local plan = M.plans[bot:name()]
     if plan == nil then
         return {}, nil
     end
-    local reach       = links(brain)
-    local found, seen = {}, {}
-    for _, map in ipairs(reach(plan.floors[1])) do
-        if seen[map] == nil and lap.gate(plan, map, reach(map), nil) then
-            seen[map]         = true
-            found[#found + 1] = map
-        end
-    end
-    return found, plan.floors[1]
+    local found = M.musters(brain, plan)
+    return found, plan.gate or found[1] or plan.floors[1]
 end
 
 function M.door(brain, bot, x, y)
@@ -981,7 +1028,6 @@ end
 
 function M.gathered(brain, bot)
     local plan = M.plans[bot:name()]
-    local map  = bot:map()
     local here = {}
     for _, floor in ipairs(plan ~= nil and plan.floors or {}) do
         here[floor] = true
@@ -992,10 +1038,10 @@ function M.gathered(brain, bot)
         return false
     end
     for _, entry in ipairs(brain:roster(bot, names(brain:observe(bot).group))) do
-        local world = type(entry.profile) == "table" and entry.profile.world or nil
         if entry.name ~= bot:name() and type(entry.profile) == "table" and here[entry.map] ~= true then
-            local door = entry.map == map and world ~= nil and world.map == map and world.x ~= nil and M.door(brain, bot, world.x, world.y) or nil
-            if entry.map ~= map or (mine ~= nil and (door == nil or door.gap > door.range)) then
+            local ally = brain:ally(bot, entry.name)
+            local door = ally ~= nil and M.door(brain, bot, ally.x, ally.y) or nil
+            if ally == nil or (mine ~= nil and (door == nil or door.gap > door.range)) then
                 return false
             end
         end
@@ -1044,7 +1090,7 @@ end
 function M.gate(brain, bot, heading)
     local plan = M.plans[bot:name()]
     local map  = bot:map()
-    return plan ~= nil and lap.gate(plan, map, links(brain)(map), heading) and map or nil
+    return plan ~= nil and lap.gate(plan, map, links(brain)(map), heading, wild(brain, map)) and map or nil
 end
 
 local function holders(crew)
@@ -1149,6 +1195,9 @@ function M.ready(brain, bot)
             return false, true
         end
         rests[name] = nil
+        pcall(function()
+            log("debug", string.format("[crew:woke] bot=%s span=%.0f", name, crew.now - (rested[name] or crew.now)))
+        end)
     end
     tactics.review(crew)
     pcall(function()
@@ -1918,6 +1967,16 @@ function M.run(brain, bot)
             publish(brain, bot, crew, me, seen, now)
         end
         if still then
+            pcall(function()
+                local charge = order ~= nil and order.charge or nil
+                log("debug",
+                    string.format(
+                        "[crew:rest] bot=%s casting=%.0f held=%.0f mp=%.0f/%.0f hp=%.0f/%.0f charge=%s parched=%s legs=%s modes=%s advance=%s settled=%s lead=%s at=%.0f,%.0f", name,
+                        (me.casting or now) - now, (me.held or now) - now, me.mp, me.max_mp or 0, me.hp, me.max_hp or 0, charge ~= nil and charge.spell or "-",
+                        charge ~= nil and tostring(tactics.parched(me, charge, 1)) or "-", order ~= nil and tostring(order.legs) or "-",
+                        order ~= nil and table.concat(order.modes or {}, "+") or "-", tostring(crew.advance), tostring(crew.settled), tostring(crew.lead), me.x, me.y))
+            end)
+            rested[name] = now
             return leave("REST")
         end
         spent      = spent + (clock() - start)

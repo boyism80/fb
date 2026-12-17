@@ -944,6 +944,24 @@ return {
         local action = hands.wield(crew, mend, crew.orders.mend)
         assert(action == nil or action.spell ~= "백호의희원", "it would spill over the bar")
     end },
+    { "a ranged attacker without a charge drinks for its attack spell only when it has a mob to shoot", function()
+        local crew = bench.crew(30, 30)
+        local me = bench.join(crew, "me", "rogue35", 10, 10)
+        me.spells = { ["백열장"] = true, ["대지의기원"] = true }
+        me.stock["홍주"] = 10
+        bench.ready(crew)
+        local order = crew.orders.me
+        me.mp       = order.draw.mp - 1
+        bench.equal(order.steady ~= nil and order.steady.mp < order.draw.mp, true, "its heal costs less than its attack")
+        bench.equal(hands.wield(crew, me, order), nil, "no mob: keeps the drink")
+        bench.mob(crew, 1, 14, 10)
+        bench.ready(crew)
+        local action = hands.wield(crew, crew.members.me, crew.orders.me)
+        bench.equal(action ~= nil and action.item, "홍주", "a mob in sight: drinks to shoot it")
+        me.mp = crew.orders.me.draw.mp
+        action = hands.wield(crew, me, crew.orders.me)
+        bench.equal(action ~= nil and action.spell, "백열장", "enough mana: shoots")
+    end },
     { "a striker with a ranged attack draws each mob once and none it has struck", function()
         local crew, lead = trio()
         lead.spells["백열장"] = true

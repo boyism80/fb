@@ -1,5 +1,6 @@
 local bench  = require("test.bench")
 local danger = require("crew.danger")
+local field  = require("crew.field")
 
 return {
     { "a tile beside a mob is hit at its next action", function()
@@ -43,5 +44,25 @@ return {
         bench.mob(crew, 3, 11, 11, { aims = "other" })
         local view = danger.view(crew, "me")
         bench.equal(danger.threat(view, 10, 11, 2), 2, "threat")
+    end },
+    { "a tile's space counts the tiles within the radius by walking, counted when first asked", function()
+        local open  = bench.open(21, 21)
+        local walls = {}
+        for y = 0, 20 do
+            walls[#walls + 1] = { 12, y }
+        end
+        local split = bench.open(21, 21, walls)
+        bench.equal(open.space[10 * 21 + 10], open.most, "the whole diamond in the open")
+        bench.equal(open.space[0], 1 + 9 + 45, "a corner reaches a quarter of it")
+        bench.equal(split.space[10 * 21 + 12], 0, "a wall has none")
+        bench.equal(split.space[10 * 21 + 11] < open.space[10 * 21 + 11], true, "a wall cuts it off")
+        bench.equal(open.space[21 * 21], nil, "off the map")
+    end },
+    { "a post is the open tile of its block farthest from a wall", function()
+        local crew  = bench.crew(15, 15)
+        local posts = field.posts(crew.field)
+        bench.equal(#posts, 1, "one block")
+        bench.equal(posts[1].x, 7, "middle column")
+        bench.equal(posts[1].y, 7, "middle row")
     end },
 }

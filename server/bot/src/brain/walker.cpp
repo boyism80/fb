@@ -116,6 +116,24 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
         return result;
     };
 
+    auto menaced = [&bot, &atlas, &detour](uint16_t map) {
+        auto result = std::vector<std::pair<atlas::position, menace>>{};
+        for (auto& [oid, entry] : bot->sight.entries())
+        {
+            if (entry.look >= game_bot::sight::ITEM_LOOK)
+                continue;
+
+            auto kind = atlas.mob(map, entry.look, entry.color);
+            if (kind.has_value() == false)
+                continue;
+
+            auto found = detour.menaces.find(kind.value());
+            if (found != detour.menaces.end() && detour.braved.contains(oid) == false)
+                result.emplace_back(entry.position, found->second);
+        }
+        return result;
+    };
+
     auto wooed = [&bot]() {
         auto pact = brain::bound(bot->name());
         return brain::courted(bot->name()).has_value() || (pact.has_value() && pact->state == PACT::AGREED);
@@ -218,10 +236,26 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
                 occupied.insert(atlas::gate(map, entry.position));
         }
         auto zone       = threatened(map);
-        auto directions = atlas.path(map, here, target, range, [&](const atlas::position& at) {
-            auto key = atlas::gate(map, at);
-            return occupied.contains(key) || corrected.contains(key) || detour.avoid.contains(key) || zone.contains(key);
-        });
+        auto menaces    = menaced(map);
+        auto directions = atlas.path(
+            map,
+            here,
+            target,
+            range,
+            [&](const atlas::position& at) {
+                auto key = atlas::gate(map, at);
+                return occupied.contains(key) || corrected.contains(key) || detour.avoid.contains(key) || zone.contains(key);
+            },
+            [&](const atlas::position& at, uint32_t steps) {
+                auto toll = 0.0;
+                for (auto& [spot, threat] : menaces)
+                {
+                    auto gap = std::abs(at.x - spot.x) + std::abs(at.y - spot.y);
+                    if (gap > 0 && (gap - 1) * threat.lag <= steps)
+                        toll += threat.cost;
+                }
+                return toll;
+            });
         if (destination.leeway.has_value() && directions.has_value() && directions->empty() == false)
         {
             auto bare = atlas.path(map, here, target, range, [&](const atlas::position& at) {

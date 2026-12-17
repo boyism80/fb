@@ -168,7 +168,7 @@ function M.course(mine, kept, posted, leads, whole)
         if kept ~= nil and kept.name == mine.name then
             return kept, kept
         elseif whole then
-            local made = { name = mine.name, floors = mine.floors, team = mine.team, toll = mine.toll }
+            local made = { name = mine.name, floors = mine.floors, team = mine.team, toll = mine.toll, gate = mine.gate }
             return made, made
         else
             return nil, nil
@@ -182,8 +182,11 @@ function M.course(mine, kept, posted, leads, whole)
     end
 end
 
-function M.gate(plan, here, doors, heading)
+function M.gate(plan, here, doors, heading, hunting)
     local first, beside = plan.floors[1], false
+    if hunting == true or (plan.gate ~= nil and plan.gate ~= here) then
+        return false
+    end
     for _, map in ipairs(plan.floors) do
         if map == here then
             return false

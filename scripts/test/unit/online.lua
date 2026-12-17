@@ -25,6 +25,13 @@ local function world(mobs, timers, crewing)
     function brain:grid()
         return grid
     end
+    function brain:links()
+        local found = {}
+        for _, warp in ipairs(grid.warps or {}) do
+            found[#found + 1] = warp.dest
+        end
+        return found
+    end
     function brain:observe(bot)
         local own = seats[bot.name_]
         return {
@@ -656,8 +663,29 @@ return {
         seats.lead.x = 5
         maps.more    = 7
         bench.equal(online.gathered(brain, lead), true, "a member already on the first floor")
+        maps.more  = nil
+        local ally = brain.ally
+        function brain:ally(who, name)
+            return name ~= "more" and ally(self, who, name) or nil
+        end
+        bench.equal(online.gathered(brain, lead), false, "a member posted by the door but not on my screen")
+        brain.ally                                                                   = ally
         online.fields[1494], online.plans.lead, online.plans.mend, online.plans.more = nil, nil, nil, nil
         online.floors.lead, online.floors.mend, online.floors.more                   = nil, nil, nil
+    end },
+    { "at the gate a member posted on my map but gone from my screen is apart at once", function()
+        local online, brain, member = storied(nil, { 7 })
+        local lead                  = member("lead")
+        member("mend")
+        online.floors.lead, online.gates.lead = { [7] = true }, 1494
+        assert(online.ready(brain, lead) == true, "not ready")
+        local ally = brain.ally
+        function brain:ally(who, name)
+            return name ~= "mend" and ally(self, who, name) or nil
+        end
+        bench.equal(online.ready(brain, lead), false, "apart")
+        brain.ally = ally
+        online.fields[1494], online.plans.lead, online.plans.mend, online.floors.lead, online.floors.mend, online.gates.lead = nil, nil, nil, nil, nil, nil
     end },
     { "a map that is not the gate is not taken outside the ground", function()
         local online, brain, member = storied(nil, { 7 })

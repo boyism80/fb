@@ -131,7 +131,7 @@ function M.tripper(ctx, index, watch)
     local function drunk()
         local total = 0
         for name, item in pairs(require("crew.data.items")) do
-            if (item.mp or 0) > 0 and (item.hp or 0) <= 0 and require("crew.data.shops")[name] ~= nil then
+            if (item.mp or 0) > 0 and (item.hp or 0) <= 0 and require("crew.data.market").shops[name] ~= nil then
                 total = total + ctx:bot(index):item_count(name)
             end
         end
@@ -211,6 +211,9 @@ local function dress(ctx, index, profile)
                 end)
             end
         end
+    end
+    if M.wear ~= nil then
+        bot:chat(string.format("/내구도 %d", M.wear))
     end
     local held = {}
     for _, entry in ipairs(profile.bag or {}) do

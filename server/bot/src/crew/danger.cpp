@@ -4,16 +4,113 @@
 #include <fb/bot/crew/danger.h>
 #include <limits>
 #include <new>
+#include <string>
+#include <unordered_map>
 
 using namespace fb::bot::crew;
 
-terrain::terrain(int width, int height) :
+namespace {
+
+constexpr int     DX[4]    = {0, 1, 0, -1};
+constexpr int     DY[4]    = {-1, 0, 1, 0};
+constexpr uint8_t LEAVE[4] = {0x02, 0x08, 0x01, 0x04};
+constexpr uint8_t ENTER[4] = {0x01, 0x04, 0x02, 0x08};
+constexpr uint8_t SIDES[4] = {terrain::UP, terrain::RIGHT, terrain::DOWN, terrain::LEFT};
+
+} // namespace
+
+terrain::terrain(int width, int height, const char* blocked, const char* collisions, int radius) :
+    _spaces(static_cast<size_t>(width) * static_cast<size_t>(height), -1),
     width(width),
     height(height),
+    radius(radius),
+    most(2.0 * radius * (radius + 1) + 1),
+    open(static_cast<size_t>(width) * static_cast<size_t>(height), 0),
+    walls(static_cast<size_t>(width) * static_cast<size_t>(height), 0),
     sides(static_cast<size_t>(width) * static_cast<size_t>(height), 0),
     faces(static_cast<size_t>(width) * static_cast<size_t>(height), 0),
-    space(static_cast<size_t>(width) * static_cast<size_t>(height), 0)
-{ }
+    marks(static_cast<size_t>(width) * static_cast<size_t>(height), 0),
+    depths(static_cast<size_t>(width) * static_cast<size_t>(height), 0)
+{
+    for (size_t key = 0; key < this->open.size(); key++)
+    {
+        this->open[key]  = blocked[key] == 0 ? 1 : 0;
+        this->walls[key] = static_cast<uint8_t>(collisions[key]);
+    }
+
+    for (auto y = 0; y < height; y++)
+    {
+        for (auto x = 0; x < width; x++)
+        {
+            auto key = static_cast<size_t>(y) * width + x;
+            for (auto direction = 0; direction < 4; direction++)
+            {
+                auto tx = x + DX[direction];
+                auto ty = y + DY[direction];
+                if (tx < 0 || ty < 0 || tx >= width || ty >= height)
+                    continue;
+
+                auto to = static_cast<size_t>(ty) * width + tx;
+                if (this->open[to] == 0)
+                    continue;
+
+                if (this->open[key] != 0)
+                    this->faces[key]++;
+
+                if ((this->walls[key] & LEAVE[direction]) == 0 && (this->walls[to] & ENTER[direction]) == 0)
+                    this->sides[key] |= SIDES[direction];
+            }
+        }
+    }
+}
+
+int terrain::space(size_t key)
+{
+    if (key >= this->_spaces.size())
+        return 0;
+
+    auto& kept = this->_spaces[key];
+    if (kept >= 0)
+        return kept;
+
+    if (this->open[key] == 0)
+        return kept = 0;
+
+    auto side  = this->radius * 2 + 1;
+    auto left  = static_cast<int>(key % this->width) - this->radius;
+    auto top   = static_cast<int>(key / this->width) - this->radius;
+    auto seen  = std::vector<uint8_t>(static_cast<size_t>(side) * side, 0);
+    auto queue = std::vector<std::pair<size_t, int>>{
+        {key, 0}
+    };
+    auto origin  = static_cast<size_t>(this->radius) * side + this->radius;
+    seen[origin] = 1;
+    for (size_t head = 0; head < queue.size(); head++)
+    {
+        auto [at, level] = queue[head];
+        if (level >= this->radius)
+            continue;
+
+        auto x = static_cast<int>(at % this->width);
+        auto y = static_cast<int>(at / this->width);
+        for (auto direction = 0; direction < 4; direction++)
+        {
+            if ((this->sides[at] & SIDES[direction]) == 0)
+                continue;
+
+            auto tx     = x + DX[direction];
+            auto ty     = y + DY[direction];
+            auto window = static_cast<size_t>(ty - top) * side + (tx - left);
+            if (seen[window] != 0)
+                continue;
+
+            seen[window] = 1;
+            queue.emplace_back(static_cast<size_t>(ty) * this->width + tx, level + 1);
+        }
+    }
+
+    return kept = static_cast<int>(queue.size());
+}
 
 void danger::add(int x, int y, double next, double period, int reach, bool aimed, bool beside)
 {
@@ -210,27 +307,136 @@ int danger::threat(int x, int y, int within) const
 
 int danger::builtin_terrain(lua_State* L)
 {
-    auto width  = static_cast<int>(luaL_checkinteger(L, 1));
-    auto height = static_cast<int>(luaL_checkinteger(L, 2));
-    luaL_checktype(L, 3, LUA_TTABLE);
-    luaL_checktype(L, 4, LUA_TTABLE);
-    luaL_checktype(L, 5, LUA_TTABLE);
-    auto most = luaL_checknumber(L, 6);
+    auto width      = static_cast<int>(luaL_checkinteger(L, 1));
+    auto height     = static_cast<int>(luaL_checkinteger(L, 2));
+    auto blocked    = size_t{0};
+    auto collisions = size_t{0};
+    auto shut       = luaL_checklstring(L, 3, &blocked);
+    auto walls      = luaL_checklstring(L, 4, &collisions);
+    auto radius     = static_cast<int>(luaL_checkinteger(L, 5));
+    auto size       = static_cast<size_t>(width) * static_cast<size_t>(height);
+    luaL_argcheck(L, blocked >= size, 3, "short grid");
+    luaL_argcheck(L, collisions >= size, 4, "short grid");
 
-    auto created  = new (lua_newuserdata(L, sizeof(terrain))) terrain(width, height);
-    created->most = most;
-    luaL_setmetatable(L, terrain::METATABLE);
-    for (auto key = 0; key < width * height; key++)
+    auto closed = std::string(shut, size);
+    if (lua_isstring(L, 6) != 0)
     {
-        lua_rawgeti(L, 3, key);
-        lua_rawgeti(L, 4, key);
-        lua_rawgeti(L, 5, key);
-        created->sides[key] = static_cast<uint8_t>(lua_tointeger(L, -3));
-        created->faces[key] = static_cast<uint8_t>(lua_tointeger(L, -2));
-        created->space[key] = lua_tonumber(L, -1);
-        lua_pop(L, 3);
+        auto warps  = size_t{0};
+        auto warped = lua_tolstring(L, 6, &warps);
+        luaL_argcheck(L, warps >= size, 6, "short grid");
+        for (size_t key = 0; key < size; key++)
+            closed[key] = static_cast<char>(closed[key] != 0 || warped[key] != 0 ? 1 : 0);
     }
 
+    auto created = new (lua_newuserdata(L, sizeof(terrain))) terrain(width, height, closed.data(), walls, radius);
+    luaL_setmetatable(L, terrain::METATABLE);
+
+    auto clear = std::vector<int>(size, -1);
+    auto rim   = std::vector<size_t>{};
+    for (size_t key = 0; key < size; key++)
+    {
+        if (created->sides[key] != (terrain::UP | terrain::RIGHT | terrain::DOWN | terrain::LEFT))
+        {
+            clear[key] = 0;
+            rim.push_back(key);
+        }
+    }
+    for (size_t head = 0; head < rim.size(); head++)
+    {
+        auto key = rim[head];
+        auto x   = static_cast<int>(key % width);
+        auto y   = static_cast<int>(key / width);
+        for (auto direction = 0; direction < 4; direction++)
+        {
+            auto tx = x + DX[direction];
+            auto ty = y + DY[direction];
+            if (tx < 0 || ty < 0 || tx >= width || ty >= height)
+                continue;
+
+            auto to = static_cast<size_t>(ty) * width + tx;
+            if (clear[to] >= 0)
+                continue;
+
+            clear[to] = clear[key] + 1;
+            rim.push_back(to);
+        }
+    }
+
+    auto land  = std::vector<int>(size, 0);
+    auto lands = 0;
+    auto queue = std::vector<size_t>{};
+    for (size_t key = 0; key < size; key++)
+    {
+        if (created->open[key] == 0 || land[key] != 0)
+            continue;
+
+        land[key] = ++lands;
+        queue.assign(1, key);
+        for (size_t head = 0; head < queue.size(); head++)
+        {
+            auto at = queue[head];
+            auto x  = static_cast<int>(at % width);
+            auto y  = static_cast<int>(at / width);
+            for (auto direction = 0; direction < 4; direction++)
+            {
+                if ((created->sides[at] & SIDES[direction]) == 0)
+                    continue;
+
+                auto to = static_cast<size_t>(y + DY[direction]) * width + (x + DX[direction]);
+                if (land[to] != 0)
+                    continue;
+
+                land[to] = lands;
+                queue.push_back(to);
+            }
+        }
+    }
+
+    auto tables = lua_gettop(L) + 1;
+    for (auto index = 0; index < 7; index++)
+        lua_createtable(L, 0, static_cast<int>(size));
+
+    for (size_t key = 0; key < size; key++)
+    {
+        auto at   = static_cast<lua_Integer>(key);
+        auto open = created->open[key] != 0;
+        auto ways = 0;
+        for (auto direction = 0; direction < 4; direction++)
+            ways += (created->sides[key] & SIDES[direction]) != 0 ? 1 : 0;
+
+        lua_pushboolean(L, open);
+        lua_rawseti(L, tables, at);
+        lua_pushinteger(L, created->walls[key]);
+        lua_rawseti(L, tables + 1, at);
+        lua_pushinteger(L, open ? ways : 0);
+        lua_rawseti(L, tables + 2, at);
+        lua_pushinteger(L, created->faces[key]);
+        lua_rawseti(L, tables + 3, at);
+        lua_pushinteger(L, created->sides[key]);
+        lua_rawseti(L, tables + 4, at);
+        lua_pushinteger(L, clear[key]);
+        lua_rawseti(L, tables + 5, at);
+        if (land[key] != 0)
+        {
+            lua_pushinteger(L, land[key]);
+            lua_rawseti(L, tables + 6, at);
+        }
+    }
+
+    return 8;
+}
+
+int danger::builtin_space(lua_State* L)
+{
+    auto ground = static_cast<terrain*>(luaL_checkudata(L, 1, terrain::METATABLE));
+    auto key    = luaL_checkinteger(L, 2);
+    if (key < 0 || static_cast<size_t>(key) >= ground->open.size())
+    {
+        lua_pushnil(L);
+        return 1;
+    }
+
+    lua_pushinteger(L, ground->space(static_cast<size_t>(key)));
     return 1;
 }
 
@@ -343,5 +549,269 @@ int danger::builtin_steps(lua_State* L)
     }
 
     lua_pushnil(L);
+    return 1;
+}
+
+int danger::builtin_paths(lua_State* L)
+{
+    auto ground = static_cast<terrain*>(luaL_checkudata(L, 1, terrain::METATABLE));
+    luaL_checktype(L, 2, LUA_TTABLE);
+    luaL_checktype(L, 3, LUA_TTABLE);
+
+    auto width = ground->width;
+    auto size  = ground->open.size();
+    auto steps = std::vector<int>(size, -1);
+    auto near  = std::vector<int>(size, 0);
+    auto doors = std::vector<uint8_t>(size, 0);
+    auto hops  = std::vector<uint8_t>(size, 0);
+    auto found = std::vector<size_t>{};
+    auto any   = false;
+
+    auto field = [L](int index, const char* name) {
+        lua_getfield(L, index, name);
+        auto value = static_cast<int>(lua_tointeger(L, -1));
+        lua_pop(L, 1);
+        return value;
+    };
+
+    auto landings = std::unordered_map<size_t, std::vector<std::pair<int, int>>>{};
+    auto count    = static_cast<lua_Integer>(lua_rawlen(L, 3));
+    for (lua_Integer index = 1; index <= count; index++)
+    {
+        lua_rawgeti(L, 3, index);
+        auto top = lua_gettop(L);
+        auto key = static_cast<size_t>(field(top, "ly")) * width + static_cast<size_t>(field(top, "lx"));
+        landings[key].emplace_back(field(top, "x"), field(top, "y"));
+        lua_pop(L, 1);
+    }
+
+    auto walked = std::vector<int>(size, -1);
+    auto close  = std::vector<int>(size, 0);
+    auto door   = std::vector<uint8_t>(size, 0);
+    auto hopped = std::vector<uint8_t>(size, 0);
+    auto queue  = std::vector<size_t>{};
+    auto enter  = [&](int x, int y, int cost, bool hop) {
+        for (auto direction = 0; direction < 4; direction++)
+        {
+            auto tx = x - DX[direction];
+            auto ty = y - DY[direction];
+            if (tx < 0 || ty < 0 || tx >= width || ty >= ground->height)
+                continue;
+
+            auto key = static_cast<size_t>(ty) * width + tx;
+            if (ground->open[key] == 0 || (ground->walls[key] & LEAVE[direction]) != 0 || walked[key] >= 0)
+                continue;
+
+            door[key]   = static_cast<uint8_t>(direction + 1);
+            walked[key] = cost;
+            hopped[key] = hop ? 1 : 0;
+            close[key]  = 0;
+            queue.push_back(key);
+        }
+    };
+
+    auto groups = static_cast<lua_Integer>(lua_rawlen(L, 2));
+    for (lua_Integer group = 1; group <= groups; group++)
+    {
+        for (auto key : queue)
+        {
+            walked[key] = -1;
+            door[key]   = 0;
+            hopped[key] = 0;
+            close[key]  = 0;
+        }
+        queue.clear();
+
+        lua_rawgeti(L, 2, group);
+        auto seeds = lua_gettop(L);
+        count      = static_cast<lua_Integer>(lua_rawlen(L, seeds));
+        for (lua_Integer index = 1; index <= count; index++)
+        {
+            lua_rawgeti(L, seeds, index);
+            auto top = lua_gettop(L);
+            enter(field(top, "x"), field(top, "y"), 0, false);
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+
+        for (size_t head = 0; head < queue.size(); head++)
+        {
+            auto at   = queue[head];
+            auto land = landings.find(at);
+            if (land != landings.end())
+            {
+                for (auto& [x, y] : land->second)
+                    enter(x, y, walked[at] + 1, true);
+            }
+
+            auto x = static_cast<int>(at % width);
+            auto y = static_cast<int>(at / width);
+            for (auto direction = 0; direction < 4; direction++)
+            {
+                if ((ground->sides[at] & SIDES[direction]) == 0)
+                    continue;
+
+                auto to = static_cast<size_t>(y + DY[direction]) * width + (x + DX[direction]);
+                if (walked[to] >= 0)
+                    continue;
+
+                walked[to] = walked[at] + 1;
+                close[to]  = close[at] + 1;
+                queue.push_back(to);
+            }
+        }
+
+        any = any || queue.empty() == false;
+        for (auto key : queue)
+        {
+            if (steps[key] >= 0)
+                continue;
+
+            steps[key] = walked[key];
+            near[key]  = close[key];
+            doors[key] = door[key];
+            hops[key]  = hopped[key];
+            found.push_back(key);
+        }
+    }
+
+    auto tables = lua_gettop(L) + 1;
+    lua_createtable(L, 0, static_cast<int>(found.size()));
+    lua_createtable(L, 0, 0);
+    lua_createtable(L, 0, 0);
+    lua_createtable(L, 0, static_cast<int>(found.size()));
+    for (auto key : found)
+    {
+        auto at = static_cast<lua_Integer>(key);
+        lua_pushinteger(L, steps[key]);
+        lua_rawseti(L, tables, at);
+        lua_pushinteger(L, near[key]);
+        lua_rawseti(L, tables + 3, at);
+        if (doors[key] != 0)
+        {
+            lua_pushinteger(L, doors[key]);
+            lua_rawseti(L, tables + 1, at);
+        }
+        if (hops[key] != 0)
+        {
+            lua_pushboolean(L, 1);
+            lua_rawseti(L, tables + 2, at);
+        }
+    }
+    lua_pushboolean(L, any);
+    return 5;
+}
+
+int danger::builtin_roomy(lua_State* L)
+{
+    auto ground = static_cast<terrain*>(luaL_checkudata(L, 1, terrain::METATABLE));
+    auto rx     = static_cast<int>(luaL_checkinteger(L, 2));
+    auto ry     = static_cast<int>(luaL_checkinteger(L, 3));
+    auto width  = ground->width;
+    auto height = ground->height;
+    auto sums   = std::vector<int>(ground->open.size(), 0);
+    for (auto y = 0; y < height; y++)
+    {
+        auto row = 0;
+        for (auto x = 0; x < width; x++)
+        {
+            auto key   = static_cast<size_t>(y) * width + x;
+            row       += ground->open[key] != 0 ? 1 : 0;
+            sums[key]  = row + (y > 0 ? sums[key - width] : 0);
+        }
+    }
+
+    auto upto = [&](int x, int y) {
+        if (x < 0 || y < 0)
+            return 0;
+        return sums[static_cast<size_t>(std::min(y, height - 1)) * width + std::min(x, width - 1)];
+    };
+
+    lua_createtable(L, 0, static_cast<int>(ground->open.size()));
+    for (auto y = 0; y < height; y++)
+    {
+        for (auto x = 0; x < width; x++)
+        {
+            auto key = static_cast<size_t>(y) * width + x;
+            if (ground->open[key] == 0)
+                continue;
+
+            auto left  = x - rx - 1;
+            auto top   = y - ry - 1;
+            auto right = x + rx;
+            auto under = y + ry;
+            lua_pushinteger(L, upto(right, under) - upto(left, under) - upto(right, top) + upto(left, top));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(key));
+        }
+    }
+    return 1;
+}
+
+int danger::builtin_flow(lua_State* L)
+{
+    auto ground = static_cast<terrain*>(luaL_checkudata(L, 1, terrain::METATABLE));
+    auto x      = static_cast<int>(luaL_checkinteger(L, 2));
+    auto y      = static_cast<int>(luaL_checkinteger(L, 3));
+    auto limit  = lua_isnoneornil(L, 4) ? std::numeric_limits<double>::infinity() : luaL_checknumber(L, 4);
+    auto till   = lua_isnoneornil(L, 5) ? lua_Integer{-1} : luaL_checkinteger(L, 5);
+    auto shut   = lua_istable(L, 6) ? 6 : 0;
+    auto width  = ground->width;
+    auto goal   = static_cast<lua_Integer>(y) * width + x;
+
+    lua_createtable(L, 0, 1);
+    auto steps = lua_gettop(L);
+    lua_pushinteger(L, 0);
+    lua_rawseti(L, steps, goal);
+    if (x < 0 || y < 0 || x >= width || y >= ground->height)
+        return 1;
+
+    if (++ground->round == 0)
+    {
+        std::fill(ground->marks.begin(), ground->marks.end(), 0);
+        ground->round = 1;
+    }
+    auto  round  = ground->round;
+    auto& marks  = ground->marks;
+    auto& depths = ground->depths;
+    auto  queue  = std::vector<size_t>{static_cast<size_t>(goal)};
+    marks[goal]  = round;
+    depths[goal] = 0;
+
+    const int offsets[4] = {-width, 1, width, -1};
+    for (size_t head = 0; head < queue.size(); head++)
+    {
+        auto at    = queue[head];
+        auto level = depths[at];
+        if (till >= 0 && static_cast<size_t>(till) < marks.size() && marks[till] == round && level > depths[till])
+            break;
+
+        if (level >= limit)
+            continue;
+
+        auto open = ground->sides[at];
+        for (auto direction = 0; direction < 4; direction++)
+        {
+            if ((open & SIDES[direction]) == 0)
+                continue;
+
+            auto to = static_cast<size_t>(static_cast<long long>(at) + offsets[direction]);
+            if (marks[to] == round)
+                continue;
+
+            if (shut != 0)
+            {
+                auto closed = lua_rawgeti(L, shut, static_cast<lua_Integer>(to)) != LUA_TNIL;
+                lua_pop(L, 1);
+                if (closed)
+                    continue;
+            }
+
+            marks[to]  = round;
+            depths[to] = level + 1;
+            queue.push_back(to);
+            lua_pushinteger(L, level + 1);
+            lua_rawseti(L, steps, static_cast<lua_Integer>(to));
+        }
+    }
     return 1;
 }

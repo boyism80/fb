@@ -17,9 +17,6 @@ function M.view(crew, name)
     if kept ~= nil and kept.at == crew.now and kept[name] ~= nil then
         return kept[name]
     end
-    if map.terrain == nil then
-        map.terrain = engine.terrain(map.width, map.height, map.sides, map.faces, map.space, map.most)
-    end
     local comers = {}
     for oid, mob in pairs(crew.mobs) do
         if M.comes(mob) then

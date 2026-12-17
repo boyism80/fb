@@ -340,6 +340,9 @@ return {
         bench.equal(#trip.jumps(known, 0, 100, {}, 1, 250), 0, "no mana and no drink")
         local fueled = trip.jumps(known, 0, 100, { ["동동주"] = 1 }, 1, 250)
         bench.equal(fueled[1].fuel, "동동주", "a drink makes up the mana")
+        bench.equal(#trip.jumps({}, 0, 0, { ["노란비서"] = 1 }, 1, 250), 0, "the last return scroll is the way out, not a jump")
+        bench.equal(#trip.jumps({}, 0, 0, { ["노란비서"] = 2 }, 1, 250), 1, "a second one is")
+        bench.equal(#trip.jumps({ ["귀환"] = 1 }, 0, 0, { ["노란비서"] = 1 }, 1, 250), 1, "with the return spell the scroll is free to use")
     end },
     { "a jump is taken only when it is shorter than the walk, the shortest first, and never one already spent", function()
         local jumps = { { spell = "비영사천문" }, { item = "노란비서" } }
@@ -365,7 +368,7 @@ return {
     end },
     { "a walk to the entrance jumps where the jump is shorter", function()
         local brain, bot, sent, bag = town({ { type = "JUMPED", map = 1, x = 9, y = 9 }, { type = "HOPPED", to = 2 } })
-        bag["노란비서"] = 1
+        bag["노란비서"] = 2
         sent.leaps = { walk = 90, options = { { index = 1, cost = 30, side = 1 } } }
         local arrived = trip.gate(brain, bot, 7, { 2 })
         bench.equal(arrived, true, "arrived")
@@ -735,5 +738,15 @@ return {
         servicing, grows = { at = 8 }, true
         trip.kept(brain, bot, brain:observe())
         bench.equal(servicing.fare, nil, "the lesson heals, so no food is chosen")
+    end },
+    { "a walker prices a step beside an unbeaten chaser by the time it needs to win back the blows it takes there", function()
+        local threatens = { [443] = { hit = 100, period = 1000 } }
+        local seen      = { max_hp = 2000, pace = { step = 250 } }
+        local bare      = trip.menaces(threatens, seen, nil)
+        bench.equal(bare[443].lag, 4, "the toad moves one tile while the walker moves four")
+        bench.equal(bare[443].cost > 0, true, "a blow costs steps")
+        local fed = trip.menaces(threatens, seen, { item = "도토리", hp = 1000 })
+        bench.equal(fed[443].cost < bare[443].cost, true, "a quicker heal makes the same blow cheaper")
+        bench.equal(next(trip.menaces(threatens, { max_hp = 0 }, nil)), nil, "a body that cannot heal at all prices nothing")
     end },
 }

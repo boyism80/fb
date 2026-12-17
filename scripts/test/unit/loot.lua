@@ -387,10 +387,15 @@ return {
         local function known(name)
             return stats[name]
         end
-        bench.equal(errand.lost(slots, bag, {}, 50, known), "철갑옷", "most defense into the open slot")
-        bench.equal(errand.lost(slots, bag, { ["철갑옷"] = 50 }, 50, known), "비단옷", "a refused piece is left")
-        bench.equal(errand.lost({ { type = "ARMOR", names = { "철갑옷" } } }, bag, {}, 50, known), nil, "nothing open")
-        bench.equal(errand.lost({ { type = "ARMOR", names = { "비단옷" } } }, bag, {}, 50, known), "철갑옷", "a bare look that reads as a lesser piece does not shut the slot")
+        bench.equal(errand.lost(slots, bag, {}, { level = 50 }, known), "철갑옷", "most defense into the open slot")
+        bench.equal(errand.lost(slots, bag, { ["철갑옷"] = 50 }, { level = 50 }, known), "비단옷", "a refused piece is left")
+        bench.equal(errand.lost({ { type = "ARMOR", names = { "철갑옷" } } }, bag, {}, { level = 50 }, known), nil, "nothing open")
+        bench.equal(errand.lost({ { type = "ARMOR", names = { "비단옷" } } }, bag, {}, { level = 50 }, known), "철갑옷", "a bare look that reads as a lesser piece does not shut the slot")
+        stats["철도"] = { type = "WEAPON", damage = 9, needs = { str = 20 } }
+        bench.equal(errand.lost({ { type = "ARMOR", names = { "철갑옷" } }, { type = "WEAPON", names = {} } }, bag, {}, { level = 50, str = 10 }, known), nil,
+            "a blade too heavy is not tried")
+        bench.equal(errand.lost({ { type = "ARMOR", names = { "철갑옷" } }, { type = "WEAPON", names = {} } }, bag, {}, { level = 50, str = 20 }, known), "철도",
+            "it is held once strong enough")
     end },
     { "a pile a crewmate or a mob stands on is not taken", function()
         local crew, lead = trio()

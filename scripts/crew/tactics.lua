@@ -280,7 +280,34 @@ function M.dared(crew, mob, map)
 end
 
 function M.hunted(crew, mob)
-    return crew.prey == nil or crew.prey[mob.oid] == true
+    return (crew.prey == nil or crew.prey[mob.oid] == true) and (crew.stranded == nil or crew.stranded[mob.oid] == nil)
+end
+
+local function stranded(crew)
+    local map, lands = crew.field, {}
+    local width      = map.width
+    for _, member in pairs(crew.members) do
+        if state.present(member) then
+            lands[map.land[member.y * width + member.x] or false] = true
+        end
+    end
+    local found = nil
+    for oid, mob in pairs(crew.mobs) do
+        local reached = false
+        for direction = 1, #field.DX do
+            local x, y = mob.x + field.DX[direction], mob.y + field.DY[direction]
+            local key  = y * width + x
+            if x >= 0 and y >= 0 and x < width and y < map.height and map.open[key] == true and lands[map.land[key]] == true then
+                reached = true
+                break
+            end
+        end
+        if reached == false then
+            found      = found or {}
+            found[oid] = true
+        end
+    end
+    return found
 end
 
 function M.endures(crew)
@@ -1507,6 +1534,7 @@ function M.assign(crew)
         crew.bents[name].jab = top > 0 and jab / top or (jab > 0 and math.huge or 0)
     end
     crew.lead    = lead
+    crew.powers  = powers
     crew.menders = {}
     crew.roster  = {}
     crew.boons   = {}
@@ -1839,8 +1867,13 @@ end
 function M.scout(crew)
     local lead = crew.lead ~= nil and crew.members[crew.lead] or nil
     crew.goal  = nil
-    if lead == nil or lead.dead == true or next(crew.mobs) ~= nil then
+    if lead == nil or lead.dead == true then
         return
+    end
+    for oid in pairs(crew.mobs) do
+        if crew.stranded == nil or crew.stranded[oid] == nil then
+            return
+        end
     end
     crew.scouted         = crew.scouted or {}
     local best, age, gap = nil, nil, nil
@@ -1998,6 +2031,35 @@ function M.fetching(crew)
     return crew.onward ~= nil and (crew.graves or {})[crew.onward.target] == true
 end
 
+local spawns = nil
+
+function M.helpless(crew, name)
+    local member, order = crew.members[name], crew.orders[name]
+    if order == nil or member.dead == true or member.dry ~= true or (order.charge ~= nil and member.mp >= (order.charge.mp or 0)) then
+        return false
+    end
+    if member.bare == nil or crew.map == nil then
+        return false
+    end
+    if spawns == nil then
+        spawns = {}
+        for _, bundle in ipairs(hunting.bundles) do
+            for _, floor in ipairs(bundle.floors) do
+                spawns[floor.map] = spawns[floor.map] or floor.mobs
+            end
+        end
+    end
+    local deadly = {}
+    for _, id in ipairs(member.bare) do
+        deadly[id] = true
+    end
+    local exposed = false
+    for _, entry in ipairs(spawns[crew.map] or {}) do
+        exposed = exposed or deadly[entry.id] == true
+    end
+    return exposed
+end
+
 local function wanted(crew)
     local parted = crew.parted
     local kept   = parted ~= nil and parted.since == crew.entered and parted.why or nil
@@ -2009,11 +2071,11 @@ local function wanted(crew)
     if crew.last == true and next(crew.mobs) == nil and M.swept(crew) then
         why = "lap"
     end
-    for _, member in pairs(crew.members) do
+    for name, member in pairs(crew.members) do
         if member.out ~= true and (member.dead == true or (kept == nil and (member.elsewhere ~= nil or (member.pressed or 0) > 0))) then
             return nil, true
         end
-        if member.short == true or (count == 1 and member.stuffed ~= nil and M.hauls(crew, member)) then
+        if member.short == true or (count == 1 and member.stuffed ~= nil and M.hauls(crew, member)) or (member.out ~= true and M.helpless(crew, name)) then
             why = "supply"
         end
         if count == 1 and member.joining == true then
@@ -2495,8 +2557,12 @@ end
 
 function M.recall(member)
     for _, spell in ipairs(teleport.spells) do
-        if spell.returns == true and member.spells[spell.name] ~= nil and member.mp >= (spell.mp or 0) then
-            return { kind = "cast", spell = spell.name, recall = true }
+        if spell.returns == true and member.spells[spell.name] ~= nil then
+            if member.mp + (member.stash or 0) >= (spell.mp or 0) then
+                return { kind = "cast", spell = spell.name, recall = true }
+            elseif member.reserve ~= nil then
+                return { kind = "drink", item = member.reserve }
+            end
         end
     end
     for _, item in ipairs(teleport.items) do
@@ -2716,6 +2782,7 @@ end
 function M.command(crew)
     M.revival(crew)
     M.leash(crew)
+    crew.stranded = stranded(crew)
     M.scout(crew)
     M.pocket(crew)
     M.prey(crew)

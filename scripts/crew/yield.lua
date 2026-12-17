@@ -1,5 +1,5 @@
 local balance = require("crew.data.balance")
-local buyers  = require("crew.data.buyers")
+local buyers  = require("crew.data.market").buyers
 local combat  = require("crew.data.combat")
 local hunting = require("crew.data.hunting")
 local magic   = require("crew.data.spells")

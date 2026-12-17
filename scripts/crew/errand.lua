@@ -1,7 +1,7 @@
-local buyers   = require("crew.data.buyers")
+local buyers   = require("crew.data.market").buyers
 local gear     = require("crew.data.gear")
 local reserved = require("crew.data.reserved")
-local shops    = require("crew.data.shops")
+local shops    = require("crew.data.market").shops
 local supplies = require("crew.data.items")
 local teleport = require("crew.data.teleport")
 local loot     = require("crew.loot")
@@ -53,6 +53,67 @@ function M.sip(max_mp, money, owned, slots)
     end
     local drink = most == 0 and M.drink(max_mp, money, owned, slots) or nil
     return drink ~= nil and sip(drink, max_mp) or most
+end
+
+local function recall(known)
+    for _, spell in ipairs(teleport.spells) do
+        if spell.returns == true and known[spell.name] ~= nil then
+            return spell
+        end
+    end
+    return nil
+end
+
+function M.means(known, owned, mp)
+    for _, item in ipairs(teleport.items) do
+        if item.returns == true and owned(item.name) > 0 then
+            return true
+        end
+    end
+    local spell = recall(known)
+    if spell == nil then
+        return false
+    end
+    local fuel = 0
+    for name, item in pairs(supplies) do
+        if type(item) == "table" then
+            fuel = fuel + owned(name) * sip(name, math.huge)
+        end
+    end
+    return math.max(fuel, mp) >= (spell.mp or 0)
+end
+
+function M.fuel(max_mp, owned)
+    local least = nil
+    for name, shop in pairs(shops) do
+        if sip(name, max_mp) > 0 then
+            if owned(name) > 0 then
+                return 0
+            end
+            if shop.price > 0 and (least == nil or shop.price < least) then
+                least = shop.price
+            end
+        end
+    end
+    return least or 0
+end
+
+function M.guard(known)
+    local least = nil
+    for name, shop in pairs(shops) do
+        local fits = false
+        if recall(known) ~= nil then
+            fits = sip(name, math.huge) > 0
+        else
+            for _, item in ipairs(teleport.items) do
+                fits = fits or (item.returns == true and item.name == name)
+            end
+        end
+        if fits and shop.price > 0 and (least == nil or shop.price < least) then
+            least = shop.price
+        end
+    end
+    return least or 0
 end
 
 function M.fare(max_hp, money, sold, need, fee)
@@ -183,6 +244,20 @@ function M.spent(found)
     return total
 end
 
+function M.slots(found, owned)
+    local taken = {}
+    for _, order in ipairs(found) do
+        if owned(order.name) == 0 then
+            taken[order.name] = true
+        end
+    end
+    local count = 0
+    for _ in pairs(taken) do
+        count = count + 1
+    end
+    return count
+end
+
 function M.extras(known, owned, money, found)
     if known["귀환"] ~= nil then
         return found
@@ -254,31 +329,87 @@ function M.score(item)
     return total
 end
 
-function M.lost(slots, bag, refused, level, stats)
-    local bars = {}
+function M.above(one, other)
+    if other == nil then
+        return one ~= nil
+    end
+    if one == nil then
+        return false
+    end
+    if (one.defense or 0) ~= (other.defense or 0) then
+        return (one.defense or 0) > (other.defense or 0)
+    end
+    if (one.hp or 0) ~= (other.hp or 0) then
+        return (one.hp or 0) > (other.hp or 0)
+    end
+    return (M.score(one) or 0) > (M.score(other) or 0)
+end
+
+function M.lost(slots, bag, refused, me, stats)
+    local bars, open = {}, {}
     for _, slot in ipairs(slots) do
-        local guard, body = -math.huge, -math.huge
+        local worst = nil
         for _, name in ipairs(slot.names) do
             local data = stats(name) or {}
-            if (data.defense or 0) > guard or ((data.defense or 0) == guard and (data.hp or 0) > body) then
-                guard, body = data.defense or 0, data.hp or 0
+            if worst == nil or M.above(worst, data) then
+                worst = data
             end
         end
-        local bar = bars[slot.type]
-        if bar == nil or guard < bar.guard or (guard == bar.guard and body < bar.body) then
-            bars[slot.type] = { guard = guard, body = body }
+        if #slot.names == 0 then
+            open[slot.type] = true
+        elseif bars[slot.type] == nil or M.above(bars[slot.type], worst) then
+            bars[slot.type] = worst
         end
     end
-    local found, guard, body = nil, -math.huge, -math.huge
+    local found, best = nil, nil
     for _, item in ipairs(bag) do
-        local bar  = bars[item.type]
-        local data = bar ~= nil and (refused[item.name] or 0) < level and stats(item.name) or nil
-        if data ~= nil and ((data.defense or 0) > bar.guard or ((data.defense or 0) == bar.guard and (data.hp or 0) > bar.body)) and
-            ((data.defense or 0) > guard or ((data.defense or 0) == guard and (data.hp or 0) > body)) then
-            found, guard, body = item.name, data.defense or 0, data.hp or 0
+        local fits = open[item.type] == true or bars[item.type] ~= nil
+        local data = fits and (refused[item.name] or 0) < (me.level or 0) and stats(item.name) or nil
+        if data ~= nil and M.fits(data.needs or {}, me) and M.above(data, bars[item.type]) and M.above(data, best) then
+            found, best = item.name, data
         end
     end
     return found
+end
+
+function M.fits(needs, me)
+    return (needs.level or 0) <= (me.level or 0) and (needs.str or 0) <= (me.str or 0) and (needs.dex or 0) <= (me.dex or 0) and (needs.int or 0) <= (me.int or 0) and
+        (needs.promotion or 0) <= (me.promotion or 0) and (needs.class == nil or needs.class == me.class) and (needs.gender == nil or needs.gender == me.gender)
+end
+
+function M.outfits(kit, outfits, me, stats)
+    local best = {}
+    for name, outfit in pairs(outfits) do
+        local data  = stats(name)
+        data        = data ~= nil and M.fits(data.needs or {}, me) and data or nil
+        local found = best[outfit.type]
+        if data ~= nil and M.above(data, kit[outfit.type] ~= nil and stats(kit[outfit.type]) or nil) and
+            (found == nil or M.above(data, found.data) or (M.above(found.data, data) == false and (outfit.price < found.price or (outfit.price == found.price and name < found.name)))) then
+            best[outfit.type] = { name = name, type = outfit.type, price = outfit.price, npcs = outfit.npcs, data = data }
+        end
+    end
+    return best
+end
+
+function M.kit(slots, bag, stats, frail)
+    local kit = {}
+    local function take(kind, name)
+        local data = stats(name)
+        if data ~= nil and frail(name) == false and M.above(data, kit[kind] ~= nil and stats(kit[kind]) or nil) then
+            kit[kind] = name
+        end
+    end
+    for _, slot in ipairs(slots) do
+        for _, name in ipairs(slot.names) do
+            take(slot.type, name)
+        end
+    end
+    for _, item in ipairs(bag) do
+        if item.type ~= nil and gear.weights[item.type] ~= nil then
+            take(item.type, item.name)
+        end
+    end
+    return kit
 end
 
 function M.glean(brain, bot, x, y, keep)
@@ -377,7 +508,19 @@ function M.goods(bag, keep, stats, worn)
     return found
 end
 
-function M.plan(goods, wanted, bank)
+function M.mends(wear, past, stats)
+    local cost, due = 0, false
+    for name, left in pairs(wear) do
+        local data = stats(name)
+        if data ~= nil and (data.repair or 0) > 0 and left < 100 then
+            cost = cost + data.repair * (data.durability or 0) * (100 - left) / 100
+            due  = due or left <= math.max(0, (past[name] or 100) - left)
+        end
+    end
+    return math.ceil(cost), due
+end
+
+function M.plan(goods, wanted, bank, mend)
     local stops, known = {}, {}
     if bank ~= nil and (bank.draw or 0) > 0 then
         stops[1] = { walk = { kind = "walk", npcs = bank.npcs, task = "BANK", sale = false }, acts = { { kind = "bank", draw = bank.draw, source = "draw" } } }
@@ -394,6 +537,9 @@ function M.plan(goods, wanted, bank)
         local stop                = at(good.npcs, "SELL")
         local text                = good.count ~= nil and string.format("%s %d개 판다", good.name, good.count) or string.format("%s 다 판다", good.name)
         stop.acts[#stop.acts + 1] = { kind = "say", text = text, item = good.name, change = -1, source = "sell" }
+    end
+    if mend ~= nil then
+        stops[#stops + 1] = { walk = { kind = "walk", npcs = mend.npcs, task = "REPAIR", sale = false }, acts = { { kind = "repair", source = "repair" } } }
     end
     for _, order in ipairs(wanted) do
         local stop                = at(order.npcs, "SUPPLY")

@@ -1280,6 +1280,19 @@ function M.conjure(crew, me, order, spare)
         end
         return { kind = "cast", spell = best.spell }
     end
+    if #usable > 0 or (draw ~= nil and me.mp >= draw.mp) or order.charge ~= nil or order.drink == nil or (me.stock[order.drink] or 0) <= 0 then
+        return nil
+    end
+    for _, nuke in ipairs(order.nukes or {}) do
+        local cost = tactics.amount(nuke.mp, me)
+        if (me.ready[nuke.spell] or 0) <= now and cost > me.mp then
+            for _, mob in pairs(crew.mobs) do
+                if tactics.hunted(crew, mob) and sees(mob) then
+                    return { kind = "drink", item = order.drink }
+                end
+            end
+        end
+    end
     return nil
 end
 

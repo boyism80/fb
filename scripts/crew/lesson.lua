@@ -2,7 +2,7 @@ local growth   = require("crew.data.growth")
 local hunting  = require("crew.data.hunting")
 local job      = require("crew.data.job")
 local learning = require("crew.data.learning")
-local shops    = require("crew.data.shops")
+local shops    = require("crew.data.market").shops
 local tutorial = require("crew.data.tutorial")
 
 local M = {}
@@ -11,8 +11,12 @@ function M.gains()
     return true
 end
 
-local function stages(class, beast, level, spell, cost)
-    local last, lessons = nil, {}
+function M.dress()
+    return {}
+end
+
+local function stages(class, beast, level, spell, cost, horizon)
+    local last, lessons = horizon, {}
     for _, entry in ipairs(M.lessons(class, beast)) do
         if entry.name == spell and entry.level > level and (last == nil or entry.level < last) then
             last = entry.level
@@ -34,8 +38,8 @@ local function stages(class, beast, level, spell, cost)
     return marks, lessons, levels
 end
 
-function M.spared(class, beast, level, money, spell, cost, rate)
-    local marks, lessons, levels = stages(class, beast, level, spell, cost)
+function M.spared(class, beast, level, money, spell, cost, rate, horizon)
+    local marks, lessons, levels = stages(class, beast, level, spell, cost, horizon)
     local wage                   = rate(nil, level, nil, money)
     if wage == nil or wage.money <= 0 then
         return nil
@@ -71,13 +75,36 @@ function M.spared(class, beast, level, money, spell, cost, rate)
     return sum
 end
 
+function M.kit(brain, bot, seen)
+    local death = brain:death(bot)
+    local kept  = brain:recall(bot, "kit")
+    if kept ~= nil and death ~= nil and (death.left or 0) > 0 then
+        return kept
+    end
+    local wear  = seen.wear or {}
+    local base  = (brain:recall(bot, "wearing") or {}).base or {}
+    local found = require("crew.errand").kit(brain:worn(bot), brain:inventory(bot), function(name)
+        return brain:item(name)
+    end, function(name)
+        local left = wear[name]
+        return ((brain:item(name) or {}).repair or 0) == 0 and left ~= nil and left <= math.max(0, (base[name] or 100) - left)
+    end)
+    brain:remember(bot, "kit", found)
+    return found
+end
+
 function M.judge(brain, bot)
     local seen = brain:observe(bot)
     if brain:recall(bot, "grows") ~= true or seen.ghost == true then
         return
     end
+    local kit, names = M.kit(brain, bot, seen), {}
+    for kind, name in pairs(kit) do
+        names[#names + 1] = kind .. "=" .. name
+    end
+    table.sort(names)
     local kept  = brain:recall(bot, "pledge") or {}
-    local stamp = string.format("%d:%d", seen.level or 0, #(seen.spells or {}))
+    local stamp = string.format("%d:%d:%s", seen.level or 0, #(seen.spells or {}), table.concat(names, ","))
     if kept.stamp == stamp then
         return
     end
@@ -87,6 +114,7 @@ function M.judge(brain, bot)
             kept[art.spell] = M.gains(brain, bot, art.spell, art.price)
         end
     end
+    kept.gear = M.dress(brain, bot, kit)
     brain:remember(bot, "pledge", kept)
 end
 
@@ -155,7 +183,8 @@ function M.lessons(class, beast)
     if found == nil then
         found = {}
         for _, entry in ipairs(learning[class] or {}) do
-            found[#found + 1] = { name = entry.names[#entry.names > 1 and beast + 1 or 1], level = entry.level, money = entry.money, materials = entry.materials }
+            found[#found + 1] = { name = entry.names[#entry.names > 1 and beast + 1 or 1], level = entry.level, money = entry.money, materials = entry.materials, npc = entry.npc, picks =
+            entry.picks }
         end
         courses[key] = found
     end
@@ -172,8 +201,12 @@ function M.open(seen)
     return found
 end
 
+local function worth(value)
+    return value == true and math.huge or type(value) == "number" and value or nil
+end
+
 local function pledged(brain, bot, spell)
-    return (brain:recall(bot, "pledge") or {})[spell] == true
+    return (worth((brain:recall(bot, "pledge") or {})[spell]) or 0) > 0
 end
 
 function M.ledger(brain, bot, seen)
@@ -183,12 +216,24 @@ function M.ledger(brain, bot, seen)
         local list      = entry.level < job.level and entry.money == 0 and early or late
         list[#list + 1] = { kind = "learn", entry = entry }
     end
+    local kept, bought = brain:recall(bot, "pledge") or {}, {}
     for _, art in ipairs(tutorial.arts) do
         local held = (bot:item_count(art.item) or 0) > 0
         local key  = string.format("art:%s:%d:%s", art.spell, seen.level or 0, tostring(held))
         if learned[art.spell] == nil and missed[key] == nil and pledged(brain, bot, art.spell) then
-            early[#early + 1] = { kind = "art", art = art, held = held, key = key }
+            bought[#bought + 1] = { kind = "art", art = art, held = held, key = key, worth = worth(kept[art.spell]) }
         end
+    end
+    for _, pick in ipairs(kept.gear or {}) do
+        if (bot:item_count(pick.name) or 0) == 0 then
+            bought[#bought + 1] = { kind = "gear", pick = pick, worth = pick.worth }
+        end
+    end
+    table.sort(bought, function(one, other)
+        return one.worth > other.worth
+    end)
+    for _, line in ipairs(bought) do
+        early[#early + 1] = line
     end
     for _, line in ipairs(late) do
         early[#early + 1] = line
@@ -205,13 +250,14 @@ local function afforded(brain, bot, seen, takings)
     local free   = (seen.capacity or 0) - (seen.bag or 0)
     local bought = {}
     for _, line in ipairs(M.ledger(brain, bot, seen)) do
-        local entry = line.kind == "learn" and line.entry or { money = line.held and 0 or line.art.price, materials = {} }
+        local entry = line.kind == "learn" and line.entry or line.kind == "gear" and { name = line.pick.name, money = 0, materials = { [line.pick.name] = 1 } } or
+        { money = line.held and 0 or line.art.price, materials = {} }
         local cost, lacks, used, slots = entry.money, {}, {}, 0
         for name, count in pairs(entry.materials) do
             stock[name] = stock[name] or bot:item_count(name) or 0
             used[name]  = math.min(count, stock[name])
             local short = count - used[name]
-            local shop  = shops[name]
+            local shop  = shops[name] or (line.kind == "gear" and { price = line.pick.price, capacity = 1, npcs = line.pick.npcs } or nil)
             if short > 0 then
                 local room        = shop ~= nil and shop.capacity - (bot:item_count(name) or 0) - (bought[name] or 0) or 0
                 cost              = shop ~= nil and short <= room and cost + short * shop.price or math.huge
@@ -226,17 +272,17 @@ local function afforded(brain, bot, seen, takings)
                 }
             end
         end
-        if cost <= money and slots <= free and line.kind == "learn" then
+        if cost <= money and slots <= free and (line.kind == "learn" or line.kind == "gear") then
             money             = money - cost
             free              = free - slots
-            found[#found + 1] = { name = entry.name, lacks = lacks }
+            found[#found + 1] = { name = entry.name, lacks = lacks, fee = entry.money }
             for name, count in pairs(used) do
                 stock[name] = stock[name] - count
             end
             for _, lack in ipairs(lacks) do
                 bought[lack.name] = (bought[lack.name] or 0) + lack.count
             end
-        elseif line.kind == "art" then
+        elseif line.kind == "art" or line.kind == "gear" then
             money = cost <= money and money - cost or 0
         end
     end
@@ -244,8 +290,9 @@ local function afforded(brain, bot, seen, takings)
 end
 
 function M.wants(brain, bot, seen, takings)
-    local found, merged = {}, {}
+    local found, merged, fees = {}, {}, 0
     for _, lesson in ipairs(afforded(brain, bot, seen, takings)) do
+        fees = fees + lesson.fee
         for _, lack in ipairs(lesson.lacks) do
             local kept = merged[lack.name]
             if kept == nil then
@@ -256,7 +303,7 @@ function M.wants(brain, bot, seen, takings)
             kept.count = kept.count + lack.count
         end
     end
-    return found
+    return found, fees
 end
 
 function M.farmed(brain, bot, seen)
@@ -293,6 +340,8 @@ local function study(brain, bot, seen, memo)
                 return { kind = "art", art = line.art, buy = line.held == false, key = line.key, lasting = true }
             end
             money = 0
+        elseif line.kind == "gear" then
+            money = money >= line.pick.price and money - line.pick.price or 0
         else
             local entry   = line.entry
             local stocked = entry.money <= money
@@ -301,7 +350,7 @@ local function study(brain, bot, seen, memo)
             end
             local key = string.format("learn:%s:%d", entry.name, level)
             if stocked and missed[key] == nil then
-                return { kind = "learn", class = seen.class, spell = entry.name, key = key, lasting = true }
+                return { kind = "learn", class = seen.class, spell = entry.name, npc = entry.npc, picks = entry.picks, key = key, lasting = true }
             end
         end
     end
@@ -367,6 +416,8 @@ function M.saving(brain, bot, seen)
     for _, line in ipairs(M.ledger(brain, bot, seen)) do
         if line.kind == "art" and line.held == false and M.spares(brain, bot, line.art.price) then
             most = math.max(most, line.art.price)
+        elseif line.kind == "gear" and M.spares(brain, bot, line.pick.price) then
+            most = math.max(most, line.pick.price)
         end
     end
     return most

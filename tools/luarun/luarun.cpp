@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <windows.h>
 #include <fb/bot/crew/legs.h>
+#include <fb/bot/crew/sheet.h>
 
 static int traceback(lua_State* L)
 {
@@ -41,6 +42,8 @@ int main(int argc, char** argv)
     lua_getfield(L, -1, "preload");
     lua_pushcfunction(L, fb::bot::crew::engine::builtin_open);
     lua_setfield(L, -2, "crew.engine");
+    lua_pushcfunction(L, fb::bot::crew::sheet::builtin_open);
+    lua_setfield(L, -2, "crew.sheet");
     lua_pop(L, 2);
 
     lua_pushcfunction(L, traceback);

@@ -121,6 +121,12 @@ public:
         std::unordered_map<atlas::CARDINAL, std::string> inputs;
     };
 
+    struct menace
+    {
+        double lag  = 0;
+        double cost = 0;
+    };
+
     struct detour
     {
         std::unordered_set<uint64_t>         closed;
@@ -130,6 +136,7 @@ public:
         std::unordered_set<uint32_t>         braved;
         std::unordered_set<uint16_t>         shunned;
         std::unordered_map<uint32_t, double> tolls;
+        std::unordered_map<uint32_t, menace> menaces;
         uint32_t                             wound = 0;
         std::vector<jump>                    jumps;
         std::optional<size_t>                leap;

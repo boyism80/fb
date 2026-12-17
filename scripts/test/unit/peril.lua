@@ -25,6 +25,22 @@ local hard = kind(function(a, b)
 end)
 
 return {
+    { "a body lists the mobs it cannot beat alone: none that never strike, the weak one only once it has nothing to strike with", function()
+        local listed = function(found, id)
+            for _, each in ipairs(found) do
+                if each == id then
+                    return true
+                end
+            end
+            return false
+        end
+        bench.equal(listed(peril.unbeaten(crew(100000, 100000)), weak), false, "a strong body beats the weak one")
+        bench.equal(listed(peril.unbeaten(crew(100000, 0)), weak), true, "with nothing to strike it beats none")
+        bench.equal(listed(peril.unbeaten(crew(1, 100000)), hard), true, "the hard one kills it")
+        for _, id in ipairs(peril.unbeaten(crew(1, 0))) do
+            bench.equal(peril.seeks(hunting.mobs[id]) ~= false, true, "only mobs that strike")
+        end
+    end },
     { "a mob is beaten when it dies before its blows wear the striker down, and never when two blows kill a member", function()
         local mob = { hp = 100, damage = 10, speed = 1000, attack = "AGGRESSIVE", defense = 0 }
         bench.equal(yield.beats(crew(1000, 50), mob), true, "dies in two swings")

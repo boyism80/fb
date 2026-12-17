@@ -110,7 +110,11 @@ local function sweep(crew, open, farming, commute, taken)
     for _, bundle in ipairs(hunting.bundles) do
         if open(bundle) then
             local found = M.paced(M.crowded(M.worth(bundle, crew), taken ~= nil and taken[bundle.floors[1].map] or nil), commute)
-            if found ~= nil and farming then
+            if found ~= nil and crew.recovering == true then
+                if best == nil or found.money > best.money or (found.money == best.money and found.rate > best.rate) then
+                    best = found
+                end
+            elseif found ~= nil and farming then
                 if found.farm > 0 and (best == nil or found.farm > best.farm or (found.farm == best.farm and found.rate > best.rate)) then
                     best = found
                 end
@@ -130,7 +134,7 @@ function M.choose(crew, reach, taken, barred, commute)
     local function near(bundle)
         return reach[bundle.floors[1].map] == true and (barred == nil or barred[bundle.name] == nil)
     end
-    if next(crew.wants or {}) ~= nil then
+    if crew.recovering ~= true and next(crew.wants or {}) ~= nil then
         local found = sweep(crew, near, true, commute, taken)
         if found ~= nil then
             return found

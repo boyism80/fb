@@ -135,6 +135,7 @@ public:
     };
 
     using blocked_func = std::function<bool(const position&)>;
+    using toll_func    = std::function<double(const position&, uint32_t)>;
 
 private:
     std::string           _maps_path;
@@ -189,7 +190,7 @@ public:
     std::unordered_set<uint16_t>                            reach(uint16_t from, const position& at, uint8_t level, const std::unordered_set<uint64_t>& closed, const std::unordered_set<uint32_t>& perilous, const std::unordered_set<uint16_t>& shunned) const;
     std::unordered_map<uint16_t, uint32_t>                  distances(uint16_t from, const position& at, uint8_t level, const std::unordered_set<uint64_t>& closed, const std::unordered_set<uint32_t>& perilous, const std::unordered_set<uint16_t>& shunned, const std::vector<teleport>& teleports, const std::unordered_map<uint32_t, double>& tolls) const;
     leap_options                                            leaps(uint16_t from, const position& at, const std::unordered_set<uint16_t>& targets, const std::optional<position>& goal, uint8_t level, const std::unordered_set<uint64_t>& closed, const std::unordered_set<uint32_t>& perilous, const std::unordered_set<uint16_t>& shunned, const std::vector<teleport>& teleports) const;
-    std::optional<std::vector<DIRECTION>>                   path(uint16_t map, const position& from, const position& to, uint16_t range, const blocked_func& blocked) const;
+    std::optional<std::vector<DIRECTION>>                   path(uint16_t map, const position& from, const position& to, uint16_t range, const blocked_func& blocked, const toll_func& toll = nullptr) const;
     std::optional<std::vector<std::vector<position>>>       untangle(uint16_t map, const std::vector<mover>& movers, const std::unordered_set<uint32_t>& blocked, uint32_t limit) const;
 };
 
