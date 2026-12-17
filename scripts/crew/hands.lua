@@ -240,9 +240,9 @@ function M.pays(crew, me, order, strike, prey, wide, aim)
     local swing = me.swing or 0
     local cloak = order.cloak
     local rate  = cloak ~= nil and (me.buffs[cloak.spell] or 0) > now and cloak.rate or 1
-    local other = 0
+    local other = (me.swung or 0) <= now and math.min(tactics.soak(swing * rate, guard), wide.hp) or 0
     if cloak ~= nil and rate == 1 and me.mp >= cloak.mp and (me.ready[cloak.spell] or 0) <= now then
-        other = math.min(tactics.soak(swing * (cloak.rate - 1), guard), wide.hp)
+        other = math.max(other, math.min(tactics.soak(swing * (cloak.rate - 1), guard), wide.hp))
     end
     local ambush = order.ambush
     local spot   = ambush ~= nil and me.mp >= ambush.mp and (me.ready[ambush.spell] or 0) <= now and M.vault(crew, me, wide, aim) or nil
@@ -417,10 +417,11 @@ function M.wield(crew, me, order)
     end
     local salve, worth = nil, 0
     local duty, held   = nil, false
+    local swinging     = best ~= nil and fights and (me.swung or 0) <= now
     if steady ~= nil or armed == false then
         duty, held = M.duty(crew, me, order)
     end
-    if duty ~= nil then
+    if duty ~= nil and (duty.kind ~= "drink" or swinging == false) then
         return duty
     end
     if held == false then
@@ -433,7 +434,7 @@ function M.wield(crew, me, order)
             return salve
         end
         local spell = armed == false and M.spells(crew, me, order, salve, worth) or nil
-        if spell ~= nil then
+        if spell ~= nil and (spell.kind ~= "drink" or swinging == false) then
             return spell
         end
     end

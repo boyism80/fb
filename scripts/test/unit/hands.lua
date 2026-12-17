@@ -572,6 +572,43 @@ return {
         bench.equal(action ~= nil and (action.kind == "swing" or action.kind == "cast"), true, "kind")
         bench.equal(action ~= nil and action.oid, 1, "the mob across the edge")
     end },
+    { "a striker out of mana swings when its swing is ready and drinks for the attack only while the swing cools", function()
+        local crew   = bench.crew()
+        local spells = {}
+        for _, name in ipairs({ "이중공격", "삼중공격", "사중공격", "신의축복", "측면공격", "후면공격", "백열장" }) do
+            spells[name] = true
+        end
+        local lead = bench.join(crew, "lead", "warrior63", 10, 10, { swing = 100, mp = 0, spells = spells })
+        lead.stock = { ["동동주"] = 200 }
+        for name in pairs(spells) do
+            lead.buffs[name] = crew.now + 600000
+        end
+        bench.mob(crew, 1, 11, 10, { hp = 17000, max_hp = 17000, damage = 270, period = 1100 })
+        bench.ready(crew)
+        local action = hands.wield(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.kind, "swing", "the swing a drink would push back")
+        lead.swung = crew.now + crew.swing
+        action     = hands.wield(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.kind, "drink", "a drink while the swing cools")
+        crew   = bench.crew()
+        spells = {}
+        for _, name in ipairs({ "이중공격", "삼중공격", "신의축복", "측면공격", "후면공격", "백열장", "대지의기원" }) do
+            spells[name] = true
+        end
+        lead       = bench.join(crew, "lead", "warrior63", 10, 10, { swing = 100, mp = 0, spells = spells, hp = 1400, max_hp = 3228 })
+        lead.stock = { ["동동주"] = 200 }
+        for name in pairs(spells) do
+            lead.buffs[name] = crew.now + 600000
+        end
+        bench.mob(crew, 1, 11, 10, { hp = 17000, max_hp = 17000, damage = 270, period = 1100 })
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.steady ~= nil, true, "keeps mana for its heal")
+        action = hands.wield(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.kind, "swing", "a heal it keeps mana for waits for the swing too")
+        lead.swung = crew.now + crew.swing
+        action     = hands.wield(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.kind, "drink", "and drinks while the swing cools")
+    end },
     { "a striker without mana drinks before the strike", function()
         local crew, lead = trio({ mp = 0, stock = { ["동동주"] = 5 } })
         bench.mob(crew, 1, 11, 10)
