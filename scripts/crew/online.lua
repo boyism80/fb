@@ -672,9 +672,9 @@ local function muster(brain, bot, crew, me, seen, map, now)
         me.stuffed  = nil
         me.haul     = nil
         if #lying > 0 then
-            local keep        = M.keep(brain, bot, me.name, seen)
-            local bag, rooms  = brain:inventory(bot), {}
-            found             = loot.piles(lying, keep, function(item)
+            local keep             = M.keep(brain, bot, me.name, seen)
+            local bag, rooms       = brain:inventory(bot), {}
+            found                  = loot.piles(lying, keep, function(item)
                 local left = rooms[item]
                 if left == nil then
                     left        = loot.room(bag, seen.bag or 0, seen.capacity or 0, item)
@@ -684,16 +684,16 @@ local function muster(brain, bot, crew, me, seen, map, now)
             end, stuck, fallen, loot.slot(bundles[(M.plans[me.name] or {}).name], (seen.capacity or 0) - (seen.bag or 0)), function(item)
                 return loot.fresh(bag, item)
             end)
-            M.hauled[me.name] = M.hauled[me.name] or {}
-            local full, held  = loot.stuffed(lying, keep, function(item)
+            M.hauled[me.name]      = M.hauled[me.name] or {}
+            local full, held, lost = loot.stuffed(lying, keep, function(item)
                 return rooms[item] or loot.room(bag, seen.bag or 0, seen.capacity or 0, item)
             end, function(item)
                 return bot:item_count(item) or 0
             end, M.hauled[me.name], function(item)
                 return require("crew.trip").kept(brain, bot, seen)[item] or 0
             end)
-            me.stuffed        = full
-            me.haul           = full ~= nil and held * require("crew.data.market").buyers[full].price or nil
+            me.stuffed             = full
+            me.haul                = full ~= nil and held * require("crew.data.market").buyers[full].price + lost or nil
         end
         watched.found = found
         if watched.prints ~= nil then

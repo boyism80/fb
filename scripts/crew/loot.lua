@@ -105,21 +105,26 @@ function M.price(names)
 end
 
 function M.stuffed(seen, keep, room, owned, hauled, spared)
+    local found, count, lost = nil, nil, 0
     for _, item in ipairs(seen) do
         for _, name in ipairs(item.names) do
             local held = owned(name)
             if hauled[name] ~= nil and held < hauled[name] then
                 hauled[name] = nil
             end
-            if buyers[name] ~= nil and room(name) <= 0 and held > (keep[name] or 0) and hauled[name] == nil then
-                if held > spared(name) then
-                    return name, held
+            if buyers[name] ~= nil and room(name) <= 0 and held > (keep[name] or 0) then
+                lost = lost + buyers[name].price
+                if found == nil and hauled[name] == nil then
+                    if held > spared(name) then
+                        found, count = name, held
+                    else
+                        hauled[name] = held
+                    end
                 end
-                hauled[name] = held
             end
         end
     end
-    return nil
+    return found, count, found ~= nil and lost or nil
 end
 
 function M.piles(seen, keep, room, barred, fallen, slot, fresh)
@@ -221,9 +226,10 @@ function M.beside(crew, me, pile)
     return nil
 end
 
-local function open(crew, me, pile, lead)
+local function open(crew, me, pile, lead, kept)
     local holder = crew.taken[pile.y * crew.field.width + pile.x]
-    return (me.barred or {})[pile.oid] == nil and me.roomy ~= false and crew.field.open[pile.y * crew.field.width + pile.x] == true and (holder == nil or holder == me) and
+    local free   = holder == nil or holder == me or (pile.oid == kept and holder.oid ~= nil and crew.mobs[holder.oid] == holder)
+    return (me.barred or {})[pile.oid] == nil and me.roomy ~= false and crew.field.open[pile.y * crew.field.width + pile.x] == true and free and
         sighted(lead, me, pile) and others(crew, me, pile) == false
 end
 
@@ -235,7 +241,7 @@ function M.near(crew, me, gain, kept)
     for _, pile in ipairs(me.piles or {}) do
         if barred[pile.oid] == nil and pile.own == true then
             own = pile
-        elseif open(crew, me, pile, lead) then
+        elseif open(crew, me, pile, lead, kept) then
             local bid, walk = gain(pile)
             if bid ~= nil and bid > 0 and pile.oid == kept then
                 held = pile

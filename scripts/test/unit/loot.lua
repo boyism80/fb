@@ -177,6 +177,18 @@ return {
         bench.equal(lead.task, nil, "given up")
         bench.equal(lead.barred ~= nil and lead.barred[1] or nil, true, "left")
     end },
+    { "a pile walk is kept when a mob steps onto the pile, and a pile a mob already stands on is not taken up", function()
+        local crew, lead, mend = trio()
+        mend.piles             = { pile(1, 10, 17, 400) }
+        bench.ready(crew)
+        bench.equal(mend.task ~= nil and mend.task.oid or nil, 1, "set out")
+        bench.mob(crew, 9, 10, 17)
+        bench.ready(crew)
+        bench.equal(mend.task ~= nil and mend.task.oid or nil, 1, "kept with the mob on it")
+        mend.task, mend.piles = nil, { pile(2, 10, 17, 400) }
+        bench.ready(crew)
+        bench.equal(mend.task, nil, "not taken up under the mob")
+    end },
     { "a healer's pile walk is kept while its own steps take its striker off its screen, and ends when the striker leaves the pile's sight", function()
         local crew, lead, mend = trio()
         mend.y                 = 20
@@ -528,6 +540,19 @@ return {
         bench.equal(loot.stuffed(lying, {}, full, held, hauled, function()
             return 0
         end), nil, "until some is used")
+    end },
+    { "a full stack's sale is worth the stack and every piece of it lying where it cannot be picked up", function()
+        local lying = { { names = { "도토리" } }, { names = { "도토리" } }, { names = { "사슴고기" } } }
+        local name, held, lost = loot.stuffed(lying, {}, function(item)
+            return item == "도토리" and 0 or 5
+        end, function()
+            return 200
+        end, {}, function()
+            return 0
+        end)
+        bench.equal(name, "도토리", "the full stack")
+        bench.equal(held, 200, "all of it held")
+        bench.equal(lost, 2 * require("crew.data.market").buyers["도토리"].price, "the two left lying")
     end },
     { "a pile no walk reaches is given up", function()
         local crew, lead, mend = trio()
