@@ -19,6 +19,7 @@ local SUPPLIER          = { money = 1000, mp = 300 }
 local SELLER            = { spare = "목도" }
 local UNREACHABLE_WATCH = 3000
 local WARMUP            = 3000
+local BEASTS            = { ["주작"] = 0, ["백호"] = 1, ["현무"] = 2, ["청룡"] = 3 }
 local PROFILE_SETTLE    = 2000
 local PROFILE_SYNC      = 10000
 
@@ -185,6 +186,9 @@ local function dress(ctx, index, profile)
     bot:clear_inventory()
     bot:clear_all_spells()
     bot:change_class(profile.class)
+    if profile.beast ~= nil then
+        bot:change_beast(profile.beast, BEASTS[profile.beast])
+    end
     bot:chat(string.format("/레벨바꾸기 %d", profile.level))
     if profile.exp ~= nil then
         bot:chat(string.format("/경험치 %d", profile.exp))

@@ -66,7 +66,7 @@ def main():
                        items[id]['price'] <= budget and wearable(items[id], name, level, stats)]
             if choices:
                 gear[slot] = max(choices, key=value)['name']
-        profile = {'name': f'{name.lower()}{level}', 'class': CLASSES[name], 'level': level, **stats,
+        profile = {'name': f'{name.lower()}{level}', 'class': CLASSES[name], 'level': level, 'beast': '주작', **stats,
                    'spells': spells, 'gear': gear}
         lines.append(f'    {lua_value(profile)},')
     lines.append('}')
