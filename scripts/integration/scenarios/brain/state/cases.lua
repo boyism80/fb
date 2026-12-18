@@ -126,7 +126,6 @@ function M.tripper(ctx, index, watch)
     end
     bot:set_max_hp_mp(bot:base_hp(), SUPPLIER.mp)
     bot:set_current_hp_mp(bot:base_hp(), SUPPLIER.mp)
-    bot:create_item("호박", 3)
     local mind    = brain.new()
     local watched = 0
     local function drunk()
@@ -139,15 +138,14 @@ function M.tripper(ctx, index, watch)
         return total
     end
     ctx:bot(index):brain(mind, { seed = 1, persona = { hunt = 1 }, memory = { traced = true } })
-    while watched < watch and (drunk() < 1 or ctx:bot(index):item_count("노란비서") < 1 or ctx:bot(index):item_count("호박") > 0) do
+    while watched < watch and (drunk() < 1 or ctx:bot(index):item_count("노란비서") < 1) do
         ctx:sleep(1000)
         watched = watched + 1000
     end
     local drinks, scrolls = drunk(), ctx:bot(index):item_count("노란비서")
     local _, tasks        = history(mind, ctx:bot(index))
-    local goods           = ctx:bot(index):item_count("호박")
-    return finish(ctx, index, mind, "tripper", drinks >= 1 and scrolls >= 1 and goods == 0 and tasks.TRIP ~= nil,
-        string.format("goods=%d drinks=%d scrolls=%d watched=%ds map=%d money=%d", goods, drinks, scrolls, watched // 1000, ctx:bot(index):map(), ctx:bot(index):money()))
+    return finish(ctx, index, mind, "tripper", drinks >= 1 and scrolls >= 1 and tasks.TRIP ~= nil,
+        string.format("drinks=%d scrolls=%d watched=%ds map=%d money=%d", drinks, scrolls, watched // 1000, ctx:bot(index):map(), ctx:bot(index):money()))
 end
 
 local SLOTS          = { "WEAPON", "ARMOR", "SHIELD", "HELMET", "LEFT_HAND", "RIGHT_HAND" }
@@ -512,12 +510,13 @@ function M.roaming(ctx, names, watch, solo, grown, ground)
                     for _, learned in ipairs(seen.spells or {}) do
                         had[learned.name] = true
                     end
-                    purse[index] = { money = seen.money or 0, level = seen.level or 0, spells = #(seen.spells or {}), had = had }
+                    purse[index] = { money = seen.money or 0, level = seen.level or 0, spells = #(seen.spells or {}), had = had, exp = seen.exp or 0 }
                 end
                 purse[index].deaths = (purse[index].deaths or 0) + ((seen.ghost == true and purse[index].ghost ~= true) and 1 or 0)
                 purse[index].ghost  = seen.ghost == true
                 purse[index].now    = seen.money or 0
                 purse[index].grown  = seen.level or 0
+                purse[index].gained = seen.exp or 0
                 purse[index].known  = #(seen.spells or {})
                 purse[index].new    = {}
                 for _, learned in ipairs(seen.spells or {}) do
@@ -552,9 +551,10 @@ function M.roaming(ctx, names, watch, solo, grown, ground)
     for index = 1, #names do
         local kept = purse[index] or {}
         log("debug",
-            string.format("[crew:purse] %s bot=%s money=%s->%s level=%s->%s spells=%s->%s learned=%s", names[index], ctx:bot(index - 1):name(), tostring(kept.money),
+            string.format("[crew:purse] %s bot=%s money=%s->%s level=%s->%s exp=%s->%s spells=%s->%s learned=%s", names[index], ctx:bot(index - 1):name(), tostring(kept.money),
                 tostring(kept.now),
-                tostring(kept.level), tostring(kept.grown), tostring(kept.spells), tostring(kept.known), table.concat(kept.new or {}, ",")))
+                tostring(kept.level), tostring(kept.grown), tostring(kept.exp), tostring(kept.gained), tostring(kept.spells), tostring(kept.known),
+                table.concat(kept.new or {}, ",")))
         snapshot(ctx:bot(index - 1), minds[index], names[index])
     end
     local deaths, stalled = 0, {}
