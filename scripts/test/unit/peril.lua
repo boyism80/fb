@@ -59,6 +59,21 @@ return {
         bench.equal(yield.beats(plain, mob), false, "twenty swings take too long")
         bench.equal(yield.beats(hidden, mob), true, "three hidden swings are quick enough")
     end },
+    { "flank and back splashes speed the kills of a healed striker by the crowd beside it, never alone or on a sparse floor", function()
+        local splash = { ["측면공격"] = true, ["후면공격"] = true, ["대지의기원"] = true }
+        local plain  = { ["대지의기원"] = true }
+        local function rate(spells, healed, density)
+            local members = { { max_hp = 100000, max_mp = 1000, defense = 0, spells = spells, swing = 200, int = 0, sip = 30 } }
+            if healed then
+                members[2] = { max_hp = 100000, max_mp = 1000, defense = 0, spells = { ["대지의기원"] = true }, swing = 0, int = 0, sip = 30 }
+            end
+            local found = yield.floor(yield.crew(members), { map = 1, rank = 0, density = density, mobs = { { id = weak, count = 20, rezen = 0 } } })
+            return found ~= nil and found.time or nil
+        end
+        bench.equal(rate(splash, true, 1) < rate(plain, true, 1), true, "a crowd beside a healed striker dies sooner")
+        bench.equal(rate(splash, true, 0.00001), rate(plain, true, 0.00001), "one mob at a time takes no splash")
+        bench.equal(rate(splash, false, 1), rate(plain, false, 1), "a striker that kites alone takes no splash")
+    end },
     { "a mob that comes at me on the road costs the steps it takes to mend what it deals, more for a longer fight, none for one that never comes", function()
         local function fed(swing)
             local made = yield.crew({ { max_hp = 1000, max_mp = 0, defense = 0, spells = {}, swing = swing, int = 0, bite = 10 } })

@@ -90,18 +90,12 @@ function M.crowded(found, crowd)
     if found == nil or crowd == nil or crowd <= 0 then
         return found
     end
-    local gain, farm, money = 0, 0, 0
-    for _, entry in ipairs(found.mobs) do
-        local share = 1 / (1 + crowd)
-        gain        = gain + entry.gain * share
-        farm        = farm + (entry.farm or 0) * share
-        money       = money + (entry.money or 0) * share
-    end
+    local share   = 1 / (1 + crowd)
     local crowded = {}
     for key, value in pairs(found) do
         crowded[key] = value
     end
-    crowded.rate, crowded.farm, crowded.money, crowded.crowd = gain / found.lap, farm / found.lap, money / found.lap, crowd
+    crowded.rate, crowded.farm, crowded.money, crowded.crowd = found.rate * share, found.farm * share, found.money * share, crowd
     return crowded
 end
 
