@@ -1364,11 +1364,12 @@ local function hit(own)
     return most
 end
 
+local function armed(own)
+    return own.strike ~= nil or own.spares ~= nil or own.sweeps ~= nil or own.leaps ~= nil or own.cloak ~= nil or own.keeps ~= nil or own.doom ~= nil
+end
+
 local function melee(member, own)
-    if own.strike ~= nil or own.spares ~= nil or own.sweeps ~= nil or own.leaps ~= nil or own.cloak ~= nil or own.keeps ~= nil or own.doom ~= nil then
-        return true
-    end
-    return (member.swing or 0) >= hit(own)
+    return armed(own) or (member.swing or 0) >= hit(own)
 end
 
 function M.urge(crew, member, charge)
@@ -1531,12 +1532,6 @@ function M.assign(crew)
     for _, name in ipairs(names) do
         local most            = crew.bents[lead].front
         crew.bents[name].free = most > 0 and crew.bents[name].front / most or (name == lead and 1 or 0)
-        local top             = 0
-        for _, other in ipairs(names) do
-            top = other ~= name and math.max(top, powers[other].total) or top
-        end
-        local jab            = (crew.members[name].swing or 0) / crew.swing
-        crew.bents[name].jab = top > 0 and jab / top or (jab > 0 and math.huge or 0)
     end
     crew.lead    = lead
     crew.powers  = powers
@@ -1553,11 +1548,11 @@ function M.assign(crew)
         end
     end
     for _, name in ipairs(names) do
-        local own    = kits[name]
-        local close  = melee(crew.members[name], own)
-        local apart  = name ~= lead or close == false
-        local chases = close and own.strike ~= nil
-        local wards  = {}
+        local own     = kits[name]
+        local close   = melee(crew.members[name], own)
+        local apart   = name ~= lead or close == false
+        local strikes = armed(own) or (crew.members[name].swing or 0) > 0
+        local wards   = {}
         if own.steady ~= nil or own.guard ~= nil or own.boons ~= nil then
             table.insert(wards, lead)
             for _, other in ipairs(names) do
@@ -1571,7 +1566,7 @@ function M.assign(crew)
         end
         table.insert(crew.roster, name)
         crew.orders[name] = {
-            legs = own.steady ~= nil and name ~= lead and chases == false and "follow" or close and "engage" or "range",
+            legs = close and (strikes or own.steady == nil or name == lead) and "engage" or own.steady ~= nil and name ~= lead and "follow" or "range",
             close = close,
             reach = apart and { x = combat.sight.x - combat.adjacent, y = combat.sight.y - combat.adjacent } or nil,
             exposed = apart and (own.guard ~= nil and 1 - own.guard.time / (own.guard.time + crew.beat / own.guard.chance) or 1) or nil,
@@ -2675,7 +2670,7 @@ function M.measure(crew)
         local reserve = 2 * M.bear(crew, member, blow)
         order.reserve = reserve
         order.blow    = reserve // 2
-        order.swings  = order.strike ~= nil or order.cloak ~= nil or (order.close ~= false and (order.steady == nil or crew.bents[name].jab * member.max_hp > order.blow))
+        order.swings  = order.strike ~= nil or order.cloak ~= nil or (order.close ~= false and (order.steady == nil or (member.swing or 0) > 0))
         member.struck = math.max(member.struck or 0, order.blow)
         local mend    = 0
         local most    = 0

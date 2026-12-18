@@ -22,6 +22,15 @@ local function warded(crew)
 end
 
 return {
+    { "a warrior that swings and knows only a small heal fights beside the lead instead of following it", function()
+        local crew = bench.crew()
+        bench.join(crew, "big", "warrior4", 10, 10, { max_hp = 900, hp = 900, swing = 342, spells = { ["대지의기원"] = true } })
+        bench.join(crew, "small", "warrior4", 11, 10, { max_hp = 800, hp = 800, swing = 342, spells = { ["대지의기원"] = true } })
+        bench.ready(crew)
+        bench.equal(crew.lead, "big", "the stronger leads")
+        bench.equal(crew.orders.small.legs, "engage", "the other warrior closes in")
+        bench.equal(crew.orders.small.swings, true, "and swings")
+    end },
     { "every member takes the lead the chief names, even one that counts itself stronger", function()
         local crew = bench.crew()
         bench.join(crew, "big", "warrior4", 10, 10, { max_hp = 900, hp = 900 })
