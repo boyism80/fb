@@ -1,4 +1,5 @@
 local balance = require("crew.data.balance")
+local combat  = require("crew.data.combat")
 local growth  = require("crew.data.growth")
 local hunting = require("crew.data.hunting")
 local mapping = require("sim.world.map")
@@ -35,8 +36,8 @@ local function weapon(item, enums)
 end
 
 function M.new(options)
-    local enums     = runtime.enums()
-    local world     = setmetatable({
+    local enums   = runtime.enums()
+    local world   = setmetatable({
         enums = enums,
         now = 0,
         options = options,
@@ -47,9 +48,9 @@ function M.new(options)
         serial = 0,
         stats = { swings = 0, hits = 0, misses = 0, struck = 0, taken = 0, kills = 0, exp = 0 },
     }, World)
-    world.map       = mapping.new(options.map, options.grid, enums)
-    world.surface   = nil
-    world.runtime   = runtime.new({
+    world.map     = mapping.new(options.map, options.grid, enums)
+    world.surface = nil
+    world.runtime = runtime.new({
         siege_active = function()
             return false
         end,
@@ -57,7 +58,6 @@ function M.new(options)
             return spells.model(world, name)
         end,
     })
-    world.on_attack = world.runtime.load("interaction.lua").on_attack
     math.randomseed(options.seed or 1)
     local placed = {}
     for _, mob in ipairs(options.placed or {}) do
@@ -516,7 +516,100 @@ end
 
 function World:strike(mob, direction, victim)
     mob.facing = direction
-    self.on_attack(mob.facade, false, victim.facade)
+    self:attack(mob, victim)
+end
+
+function World:attack(object, victim)
+    local MOB       = self.enums.OBJECT_TYPE.MOB
+    local CHARACTER = self.enums.OBJECT_TYPE.CHARACTER
+    local DIRECTION = self.enums.DIRECTION
+    local function total()
+        local effect = { rate = 1, side = false, back = false, swings = 0 }
+        for _, buff in pairs(object.buffs) do
+            local strike  = buff.strike or {}
+            effect.rate   = effect.rate * (strike.rate or 1)
+            effect.side   = effect.side or strike.side == true
+            effect.back   = effect.back or strike.back == true
+            effect.swings = effect.swings + (strike.swings or 0)
+        end
+        return effect
+    end
+    local function first(direction, range)
+        local x, y = object.x, object.y
+        for _ = 1, range do
+            x, y = self.map:step(x, y, direction)
+            if self.map:inside(x, y) == false then
+                return nil
+            end
+            local found = self.map:at(x, y, MOB)[1]
+            if found ~= nil then
+                return found
+            end
+        end
+        return nil
+    end
+    local arm  = object.arm
+    local bow  = arm ~= nil and arm.weapon == self.enums.WEAPON_TYPE.BOW
+    local hits = 0
+    for _ = 0, total().swings do
+        if object.dead then
+            break
+        end
+        local effect  = total()
+        local targets = {}
+        if bow then
+            targets[1] = { target = first(object.facing, combat.bow_range), facing = "front" }
+        else
+            targets[1] = { target = victim or first(object.facing, 1), facing = "front" }
+            local horizontal = object.facing == DIRECTION.LEFT or object.facing == DIRECTION.RIGHT
+            if effect.side then
+                local sides = horizontal and { DIRECTION.TOP, DIRECTION.BOTTOM } or { DIRECTION.LEFT, DIRECTION.RIGHT }
+                for _, side in ipairs(sides) do
+                    targets[#targets + 1] = { target = first(side, 1), facing = "side" }
+                end
+            end
+            if effect.back then
+                local back = ({ [DIRECTION.LEFT] = DIRECTION.RIGHT, [DIRECTION.TOP] = DIRECTION.BOTTOM, [DIRECTION.RIGHT] = DIRECTION.LEFT })[object.facing] or DIRECTION.TOP
+                targets[#targets + 1] = { target = first(back, 1), facing = "back" }
+            end
+        end
+        local landed = 0
+        for _, entry in ipairs(targets) do
+            local you      = entry.target
+            local harmable = you ~= nil and you.dead == false and (you:is(MOB) or object:is(CHARACTER) == false)
+            local missed   = false
+            if harmable and object:is(CHARACTER) then
+                local line = { from = combat.hit.front, chance = combat.hit.back.from, full = combat.hit.back.at }
+                if entry.facing == "front" then
+                    line = { from = combat.hit.floor, chance = combat.hit.min, full = combat.hit.front }
+                elseif entry.facing == "side" then
+                    line = { from = combat.hit.front, chance = combat.hit.side.from, full = combat.hit.side.at }
+                end
+                local rise   = math.floor(((object.hit_value or 0) - line.from) * (combat.hit.max - line.chance) / (line.full - line.from))
+                local chance = math.max(combat.hit.min, math.min(combat.hit.max, line.chance + rise))
+                missed       = math.random(100) > chance
+            end
+            if harmable and missed == false then
+                local size  = you:is(MOB) and self.enums.MOB_SIZE[(you.data or {}).size or "SMALL"] or self.enums.MOB_SIZE.SMALL
+                local bonus = (object.rate or 1000) / 1000.0 + (object.dam_value or 0) * combat.dam
+                self:damage(object, you, self:roll(object, size), { critical = math.random() < combat.critical.chance, rate = effect.rate * bonus })
+                landed = landed + 1
+            end
+        end
+        local faded = {}
+        for name, buff in pairs(object.buffs) do
+            local strike = buff.strike or {}
+            if strike.fade_action == true or (landed > 0 and strike.fade_hit == true) then
+                faded[#faded + 1] = name
+            end
+        end
+        table.sort(faded)
+        for _, name in ipairs(faded) do
+            self:unbuff(object, name)
+        end
+        hits = hits + landed
+    end
+    return hits
 end
 
 function World:chase(mob, target)
@@ -816,7 +909,7 @@ end
 function World:swing(character)
     character.stats.swings = character.stats.swings + 1
     local hits             = character.stats.hits
-    self.on_attack(character.facade)
+    self:attack(character)
     if character.stats.hits == hits then
         character.stats.misses = character.stats.misses + 1
     end

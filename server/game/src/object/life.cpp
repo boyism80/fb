@@ -2,6 +2,7 @@
 
 #include <fb/encoding.h>
 #include <fb/game/character.h>
+#include <fb/game/clan.h>
 #include <fb/game/map.h>
 #include <fb/game/mob.h>
 #include <fb/game/server.h>
@@ -10,6 +11,7 @@
 
 #include <json/json.h>
 
+#include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
@@ -299,31 +301,153 @@ async::task<void> life::attack(DURATION duration, std::shared_ptr<life> victim)
     if (this->alive() == false)
         co_return;
 
-    // Execute attack interaction script and get attack count
-    uint32_t attack_count = 0;
-    auto     lua          = this->server.lua.open("scripts/interaction.lua", "on_attack");
-    if (lua)
-    {
-        lua->pushobject(*this);
-        lua->pushboolean(false);
-        if (victim != nullptr)
-            lua->pushobject(victim);
-        else
-            lua->pushnil();
+    this->action(ACTION::ATTACK, DURATION::ATTACK);
+    this->swing_sound();
 
-        auto results = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<life>(), 3);
-        if (results.empty() == false)
-            attack_count = static_cast<uint32_t>(results.front().integer());
+    auto swings = this->strike_total().swings;
+    auto hits   = uint32_t{0};
+    for (auto swing = 0; swing <= swings && this->_map != nullptr; swing++)
+    {
+        auto effect = this->strike_total();
+        auto landed = uint32_t{0};
+        for (auto& target : this->strike_targets(victim, effect))
+        {
+            landed += co_await this->strike(target, effect.rate);
+        }
+
+        co_await this->fade_buffs(landed > 0);
+        hits += landed;
     }
 
-    // Call listener for packet response
     this->listener.on_attack(*this, duration);
-    this->on_swing(attack_count);
+    this->on_swing(hits);
     co_return;
 }
 
 void life::on_swing(uint32_t attack_count)
 { }
+
+OBJECT_TYPE life::strike_type() const
+{
+    if (this->_map != nullptr && this->_map->pk_enabled())
+        return OBJECT_TYPE::LIFE;
+    else
+        return OBJECT_TYPE::MOB;
+}
+
+std::vector<life::strike_target> life::strike_targets(const std::shared_ptr<life>& victim, const strike_effect& effect) const
+{
+    auto type   = this->strike_type();
+    auto result = std::vector<strike_target>{};
+    auto front  = victim != nullptr ? victim : std::static_pointer_cast<life>(this->forward(type));
+    if (front != nullptr)
+        result.push_back({front, FACING::FRONT});
+
+    auto direction  = this->direction();
+    auto horizontal = direction == DIRECTION::LEFT || direction == DIRECTION::RIGHT;
+    if (effect.side)
+    {
+        auto sides = horizontal ? std::array{DIRECTION::TOP, DIRECTION::BOTTOM} : std::array{DIRECTION::LEFT, DIRECTION::RIGHT};
+        for (auto turn : sides)
+        {
+            auto found = this->side(turn, type);
+            if (found != nullptr)
+                result.push_back({std::static_pointer_cast<life>(found), FACING::SIDE});
+        }
+    }
+
+    if (effect.back)
+    {
+        auto back = DIRECTION::TOP;
+        switch (direction)
+        {
+        case DIRECTION::LEFT:
+            back = DIRECTION::RIGHT;
+            break;
+
+        case DIRECTION::TOP:
+            back = DIRECTION::BOTTOM;
+            break;
+
+        case DIRECTION::RIGHT:
+            back = DIRECTION::LEFT;
+            break;
+
+        default:
+            back = DIRECTION::TOP;
+            break;
+        }
+
+        auto found = this->side(back, type);
+        if (found != nullptr)
+            result.push_back({std::static_pointer_cast<life>(found), FACING::BACK});
+    }
+
+    return result;
+}
+
+void life::swing_sound()
+{ }
+
+float life::enchant_rate() const
+{
+    return 1.0f;
+}
+
+const character* life::controller() const
+{
+    return nullptr;
+}
+
+strike_effect life::strike_total() const
+{
+    auto total = strike_effect{};
+    for (auto& [id, buff] : this->buffs)
+    {
+        auto& effect  = buff->strike();
+        total.rate   *= effect.rate;
+        total.side    = total.side || effect.side;
+        total.back    = total.back || effect.back;
+        total.swings += effect.swings;
+    }
+
+    return total;
+}
+
+async::task<uint32_t> life::strike(const strike_target& target, float rate)
+{
+    auto& you = *target.target;
+    if (this->harmable(you) == false || this->calculate_miss(you, target.facing))
+        co_return 0;
+
+    auto size     = you.is(OBJECT_TYPE::MOB) ? static_cast<const mob&>(you).model().size : MOB_SIZE::SMALL;
+    auto bonus    = this->damage_rate() / 1000.0 * this->enchant_rate() + this->stat.dam() * fb::model::const_value::attack::DAM_RATE;
+    auto critical = this->calculate_critical(you);
+    if (target.sound.has_value())
+        you.sound(static_cast<SOUND>(target.sound.value()));
+
+    auto opts     = damage_opts{};
+    opts.critical = critical;
+    opts.rate     = static_cast<float>(rate * bonus);
+    co_await this->damage_to({damage_target(target.target, this->normal_attack_damage(size))}, opts);
+    co_return 1;
+}
+
+async::task<void> life::fade_buffs(bool hit)
+{
+    auto faded = std::vector<uint32_t>{};
+    for (auto& [id, buff] : this->buffs)
+    {
+        auto& effect = buff->strike();
+        if (effect.fade_action || (hit && effect.fade_hit))
+            faded.push_back(id);
+    }
+
+    for (auto id : faded)
+    {
+        std::ignore = co_await this->buffs.remove(id);
+    }
+}
 
 uint64_t life::exp() const
 {
@@ -470,16 +594,63 @@ void life::action(ACTION action, DURATION duration, uint8_t sound)
 
 bool life::calculate_critical(life& you) const
 {
-    return random(0, 99) < 20;
+    return random(1, 100) <= static_cast<int>(fb::model::const_value::attack::CRITICAL_CHANCE * 100);
 }
 
-bool life::calculate_miss(life& you) const
+bool life::calculate_miss(life& you, FACING facing) const
 {
-#if defined DEBUG || defined _DEBUG
     return false;
-#else
-    return random(0, 2) == 0;
-#endif
+}
+
+bool life::harmable(const life& you) const
+{
+    if (you.is(OBJECT_TYPE::MOB))
+    {
+        auto& target = static_cast<const mob&>(you);
+        auto  origin = target.type() == mob::spawn_type::CLONE ? target.owner.here() : nullptr;
+        if (origin == nullptr)
+            return true;
+        else if (origin.get() == this->controller())
+            return false;
+        else
+            return this->harmable(*origin);
+    }
+    else if (you.is(OBJECT_TYPE::CHARACTER))
+    {
+        return this->harmable(static_cast<const character&>(you));
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool life::harmable(const character& you) const
+{
+    auto source = this->controller();
+    if (source == nullptr)
+        return true;
+
+    auto map = source->map();
+    if (map == nullptr || map->pk_enabled() == false)
+        return false;
+
+    if (source->options.enabled(OPTION::PK_PROTECT))
+        return false;
+
+    if (this->_map == nullptr || ENUM_IN(this->_map->model().option, MAP_OPTION::SIEGE_CASTLE) == false)
+        return true;
+
+    auto& source_clan = source->clan.id();
+    auto& target_clan = you.clan.id();
+    if (source_clan.has_value() == false || target_clan.has_value() == false)
+        return true;
+
+    if (source_clan.value() == target_clan.value())
+        return false;
+
+    auto guard = this->server.clans.try_enter_read(source_clan.value());
+    return (guard.has_value() && guard->value() != nullptr && guard->value()->is_allied(target_clan.value())) == false;
 }
 
 uint64_t life::calculate_damage(uint64_t value, const life& target, bool critical, float rate, bool physical) const

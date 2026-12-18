@@ -295,6 +295,16 @@ const fb::model::spell& buff::model() const
     return fb::model::table::spell[this->_model_id];
 }
 
+const strike_effect& buff::strike() const
+{
+    return this->_strike;
+}
+
+void buff::strike(const strike_effect& value)
+{
+    this->_strike = value;
+}
+
 const fb::model::timespan& buff::duration() const
 {
     return this->_duration;
@@ -386,7 +396,8 @@ bool buffs::push_back(const std::shared_ptr<buff>& buff)
     {
         lua->pushobject(this->_owner);
         lua->pushobject(buff->model());
-        fb::lua::run_async(std::move(lua), 2);
+        lua->pushobject(buff);
+        fb::lua::run_async(std::move(lua), 3);
     }
 
     // Call listener for packet response

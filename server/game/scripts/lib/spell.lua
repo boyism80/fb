@@ -454,15 +454,7 @@ function M.attacker_blocks_pvp(me)
     return me ~= nil and me:is(OBJECT_TYPE.CHARACTER) and me:option(OPTION.PK_PROTECT)
 end
 
-
-function M.attack_source(me)
-    if me ~= nil and me:is(OBJECT_TYPE.MOB) and me:owner() ~= nil then
-        return me:owner()
-    end
-    return me
-end
-
-function M.harmable_character(me, you, pk, blocks_pvp)
+function M.harmable_character(me, you)
     if you == nil or not you:is(OBJECT_TYPE.CHARACTER) then
         return false
     end
@@ -471,49 +463,15 @@ function M.harmable_character(me, you, pk, blocks_pvp)
         return true
     end
 
-    local attacker = M.attack_source(me)
-    if not attacker:is(OBJECT_TYPE.CHARACTER) then
-        return not castle.blocks_siege_friendly_fire(me, you)
-    end
-
-    if pk == nil then
-        pk = castle.map_pk_enabled(attacker)
-    end
-    if not pk then
-        return false
-    end
-
-    if blocks_pvp == nil then
-        blocks_pvp = M.attacker_blocks_pvp(attacker)
-    end
-    if blocks_pvp then
-        return false
-    end
-
-    if castle.blocks_siege_friendly_fire(me, you) then
-        return false
-    end
-
-    return true
+    return me:harmable(you)
 end
 
-function M.damageable_life(me, you, pk, blocks_pvp)
+function M.damageable_life(me, you)
     if you == nil or not you:is(OBJECT_TYPE.LIFE) then
         return false
     end
 
-    if you:is(OBJECT_TYPE.MOB) then
-        local original = you:original()
-        if original == nil then
-            return true
-        elseif original == M.attack_source(me) then
-            return false
-        else
-            return M.harmable_character(me, original, pk, blocks_pvp)
-        end
-    end
-
-    return M.harmable_character(me, you, pk, blocks_pvp)
+    return me:harmable(you)
 end
 
 function M.assert_map_debuff(me, you)
@@ -823,8 +781,6 @@ function M.area_debuff_cast(me, spell, opts)
         end
     end
 
-    local pk = castle.map_pk_enabled(me)
-    local blocks_pvp = M.attacker_blocks_pvp(me)
     local relative = M.relative_buff_name(spell:name())
     local width = opts.width
     local height = opts.height
@@ -840,7 +796,7 @@ function M.area_debuff_cast(me, spell, opts)
     end
     local targets = {}
     for _, you in pairs(near_lives) do
-        if you ~= me and M.damageable_life(me, you, pk, blocks_pvp)
+        if you ~= me and M.damageable_life(me, you)
             and not (you:is(OBJECT_TYPE.CHARACTER) and you:assert(STATE.GHOST))
             and not you:isbuff(table.unpack(relative)) then
             table.insert(targets, you)
@@ -965,14 +921,12 @@ function M.attack_cast(me, you, spell, opts)
     M.message_learned(me, spell)
     me:action(ACTION.ATTACK, DURATION.ATTACK, 1)
 
-    local pk = castle.map_pk_enabled(me)
-    local blocks_pvp = M.attacker_blocks_pvp(me)
     local damaged = false
     local skill_rate = me:skill_damage_rate() / 1000.0
     local targets = {}
 
     for _, obj in pairs(you) do
-        if M.damageable_life(me, obj, pk, blocks_pvp) then
+        if M.damageable_life(me, obj) then
             if effect then
                 obj:effect(effect)
             end
@@ -1112,10 +1066,8 @@ function M.damage_near(me, spell, opts)
     me:sound(sound)
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
     local skill_rate = me:skill_damage_rate() / 1000.0
-    local pk = castle.map_pk_enabled(me)
-    local blocks_pvp = M.attacker_blocks_pvp(me)
     for _, you in pairs(M.near(me, OBJECT_TYPE.LIFE)) do
-        if M.damageable_life(me, you, pk, blocks_pvp) then
+        if M.damageable_life(me, you) then
             if execute_mob_spell_hit(me, you, spell) then
                 local result = M.magic_hit(me, you, damage, { rate = skill_rate, effect = effect })
                 if result == M.magic_hit_result.HIT and you:is(OBJECT_TYPE.CHARACTER) then
@@ -1160,15 +1112,13 @@ function M.damage_near_target(me, you, spell, opts)
     me:sound(sound)
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
     local skill_rate = me:skill_damage_rate() / 1000.0
-    local pk = castle.map_pk_enabled(me)
-    local blocks_pvp = M.attacker_blocks_pvp(me)
     local near_targets = M.near(you, OBJECT_TYPE.LIFE)
     table.insert(near_targets, you)
     for _, target in pairs(near_targets) do
         if target == me then
             goto CONTINUE_SPELL_DAMAGE_NEAR_TARGET
         end
-        if not M.damageable_life(me, target, pk, blocks_pvp) then
+        if not M.damageable_life(me, target) then
             goto CONTINUE_SPELL_DAMAGE_NEAR_TARGET
         end
 
@@ -1211,11 +1161,13 @@ function M.damage_area(me, you, spell, opts)
     end
 
     local skill_rate = me:skill_damage_rate() / 1000.0
-    local pk = castle.map_pk_enabled(me)
-    local blocks_pvp = M.attacker_blocks_pvp(me)
     local targets = {}
     for _, obj in pairs(you) do
-        if M.damageable_life(me, obj, pk, blocks_pvp) then
+        if M.damageable_life(me, obj) then
+            local amount = damage
+            if type(damage) == 'function' then
+                amount = damage(obj)
+            end
             if execute_mob_spell_hit(me, obj, spell) then
                 if physical then
                     if not M.resisted(obj, RESIST.SPELL) then
@@ -1225,10 +1177,10 @@ function M.damage_area(me, you, spell, opts)
                         if effect.you then
                             obj:effect(effect.you)
                         end
-                        table.insert(targets, { obj, damage })
+                        table.insert(targets, { obj, amount })
                     end
                 else
-                    local result = M.magic_hit(me, obj, damage, {
+                    local result = M.magic_hit(me, obj, amount, {
                         rate = skill_rate,
                         effect = effect.you
                     })

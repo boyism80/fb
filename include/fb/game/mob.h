@@ -150,6 +150,7 @@ public:
     void                                         oblivion(std::shared_ptr<fb::game::life> value);
     virtual bool                                 available() const;
     uint64_t                                     normal_attack_damage(MOB_SIZE size) const override final;
+    const character*                             controller() const override final;
     void                                         kill(DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT) override final;
     async::task<void>                            damage_to(const damage_list& targets) override final;
     async::task<void>                            damage_to(const damage_list& targets, const damage_opts& opts) override final;

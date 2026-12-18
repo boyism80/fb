@@ -5,7 +5,7 @@ local spell = require('lib.spell')
 return {
     on_cast = function(me, sp, message)
         local mp = 60
-        local dam = 20
+        local dam = 150
         spell.weapon_damage(me, mp, message, dam)
     end,
 

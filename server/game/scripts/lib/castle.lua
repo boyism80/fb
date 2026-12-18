@@ -143,35 +143,6 @@ function M.map_pk_enabled(me)
     return siege_active(divine_beast)
 end
 
-function M.is_friendly_clan(me, you)
-    if me == nil or you == nil then
-        return false
-    end
-    if not me:is(OBJECT_TYPE.CHARACTER) or not you:is(OBJECT_TYPE.CHARACTER) then
-        return false
-    end
-
-    local my_clan = me:clan()
-    local your_clan = you:clan()
-    if my_clan == nil or your_clan == nil then
-        return false
-    end
-
-    if my_clan:id() == your_clan:id() then
-        return true
-    end
-
-    return my_clan:is_allied(your_clan)
-end
-
-function M.blocks_siege_friendly_fire(me, you)
-    local attacker = me
-    if me ~= nil and me:is(OBJECT_TYPE.MOB) and me:owner() ~= nil then
-        attacker = me:owner()
-    end
-    return M.map_siege_castle(me) and M.is_friendly_clan(attacker, you)
-end
-
 local function is_owner_or_ally(me, owner_clan_id)
     if owner_clan_id == nil then
         return false, false

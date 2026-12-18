@@ -356,7 +356,7 @@ local SPECIAL_SPELLS = {
         end,
         condition = weapon_enchant_condition,
         post = function(caster)
-            return script_step.run_script(caster, "test/integration", "verify_weapon_damage", "WEAPON_DAMAGE_30", "30") == true
+            return script_step.run_script(caster, "test/integration", "verify_weapon_damage", "WEAPON_DAMAGE_200", "200") == true
         end,
     },
     {
@@ -366,7 +366,7 @@ local SPECIAL_SPELLS = {
         message = WEAPON_NAME,
         condition = weapon_enchant_condition,
         post = function(caster)
-            return script_step.run_script(caster, "test/integration", "verify_weapon_damage", "WEAPON_DAMAGE_20", "20") == true
+            return script_step.run_script(caster, "test/integration", "verify_weapon_damage", "WEAPON_DAMAGE_150", "150") == true
         end,
     },
     {
@@ -376,7 +376,7 @@ local SPECIAL_SPELLS = {
         message = WEAPON_NAME,
         condition = weapon_enchant_condition,
         post = function(caster)
-            if script_step.run_script(caster, "test/integration", "verify_weapon_damage", "WEAPON_DAMAGE_10", "10") ~= true then
+            if script_step.run_script(caster, "test/integration", "verify_weapon_damage", "WEAPON_DAMAGE_50", "50") ~= true then
                 return false
             end
             caster:unequip("WEAPON")

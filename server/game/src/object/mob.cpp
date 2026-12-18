@@ -493,6 +493,11 @@ bool mob::available() const
     return this->alive() && this->_hidden == false;
 }
 
+const character* mob::controller() const
+{
+    return this->owner.here().get();
+}
+
 uint64_t mob::normal_attack_damage(MOB_SIZE size) const
 {
     auto& model = this->model();

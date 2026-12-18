@@ -68,7 +68,14 @@ function M.hook(world, object, model, name)
     local script = M.script(world, model.key)
     local hook   = script ~= nil and script[name] or nil
     if hook ~= nil then
-        hook(object, model)
+        hook(object, model, {
+            strike = function(_, effect)
+                local buff = object.inner.buffs[model.label]
+                if buff ~= nil then
+                    buff.strike = effect
+                end
+            end,
+        })
     end
 end
 

@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -46,6 +47,20 @@ public:
         character_vector dead_characters;
     };
 
+    enum class FACING : uint8_t
+    {
+        FRONT,
+        SIDE,
+        BACK
+    };
+
+    struct strike_target
+    {
+        std::shared_ptr<life>   target;
+        FACING                  facing;
+        std::optional<uint16_t> sound;
+    };
+
 protected:
     uint32_t           _damage_rate       = 1000;
     uint32_t           _skill_damage_rate = 1000;
@@ -68,13 +83,20 @@ protected:
     life(fb::game::server& server, const fb::model::life& model, fb::game::stat& stat, const initial_params& params);
     virtual ~life();
 
-    damage_settle             damage_targets(const damage_list& targets, const damage_opts& opts, std::shared_ptr<life> attacker);
-    async::task<void>         settle_deaths(mob_vector dead);
-    virtual async::task<void> reward_kill(uint32_t id, const mob_vector& mobs);
-    async::task<void>         invoke_on_mob_damaged(const damage_list& targets);
-    async::task<void>         invoke_on_buff_damaged(const damage_list& targets);
-    async::task<void>         settle_character_deaths(const character_vector& dead, std::shared_ptr<life> killer);
-    virtual void              on_swing(uint32_t attack_count);
+    damage_settle                      damage_targets(const damage_list& targets, const damage_opts& opts, std::shared_ptr<life> attacker);
+    async::task<void>                  settle_deaths(mob_vector dead);
+    virtual async::task<void>          reward_kill(uint32_t id, const mob_vector& mobs);
+    async::task<void>                  invoke_on_mob_damaged(const damage_list& targets);
+    async::task<void>                  invoke_on_buff_damaged(const damage_list& targets);
+    async::task<void>                  settle_character_deaths(const character_vector& dead, std::shared_ptr<life> killer);
+    virtual void                       on_swing(uint32_t attack_count);
+    virtual OBJECT_TYPE                strike_type() const;
+    virtual std::vector<strike_target> strike_targets(const std::shared_ptr<life>& victim, const strike_effect& effect) const;
+    virtual void                       swing_sound();
+    virtual float                      enchant_rate() const;
+    virtual const character*           controller() const;
+    strike_effect                      strike_total() const;
+    async::task<uint32_t>              strike(const strike_target& target, float rate);
 
 public:
     const fb::model::life&    model() const override;
@@ -101,7 +123,10 @@ public:
     virtual uint64_t          normal_attack_damage(MOB_SIZE size) const = 0;
     virtual bool              calculate_critical(life& you) const;
     virtual uint64_t          calculate_damage(uint64_t damage, const life& you, bool critical, float rate = 1.0f, bool physical = true) const;
-    virtual bool              calculate_miss(life& you) const;
+    virtual bool              calculate_miss(life& you, FACING facing) const;
+    bool                      harmable(const life& you) const;
+    bool                      harmable(const character& you) const;
+    async::task<void>         fade_buffs(bool hit);
     uint32_t                  damage_rate() const;
     void                      damage_rate(uint32_t value);
     uint32_t                  skill_damage_rate() const;

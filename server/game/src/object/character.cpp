@@ -317,8 +317,7 @@ uint64_t character::limited_exp(uint64_t exp) const
         return exp;
 
     auto range         = table::ability[this->_class][this->_level].exp;
-    auto multiplier    = this->server.exp_multiplier();
-    auto limit_percent = 3.3 * multiplier;
+    auto limit_percent = 3.3;
     auto limited       = static_cast<uint64_t>(range / 100.0 * limit_percent + 1);
     return std::min(limited, exp);
 }
@@ -333,7 +332,7 @@ uint64_t character::normal_attack_damage(MOB_SIZE size) const
     auto& range = size == MOB_SIZE::SMALL ? model.damage_small : model.damage_large;
     auto  min   = std::max<uint64_t>(1, range.min);
     auto  max   = std::max<uint64_t>(min, range.max);
-    return random<uint64_t>(min, max) + this->_weapon_damage;
+    return random<uint64_t>(min, max);
 }
 
 bool character::is_first_login() const
@@ -594,6 +593,94 @@ void character::on_swing(uint32_t attack_count)
     // Handle weapon durability
     if (attack_count > 0)
         this->items.wear_down(EQUIPMENT_PARTS::WEAPON, attack_count);
+}
+
+OBJECT_TYPE character::strike_type() const
+{
+    if (this->options.enabled(OPTION::PK_PROTECT))
+        return OBJECT_TYPE::MOB;
+    else
+        return life::strike_type();
+}
+
+std::vector<life::strike_target> character::strike_targets(const std::shared_ptr<life>& victim, const strike_effect& effect) const
+{
+    auto weapon = this->items.weapon();
+    if (weapon == nullptr)
+    {
+        return life::strike_targets(victim, effect);
+    }
+    else if (weapon->model().weapon_type() == WEAPON_TYPE::BOW)
+    {
+        auto found = this->forward(this->strike_type(), fb::model::const_value::attack::BOW_RANGE);
+        if (found == nullptr)
+            return {};
+        else
+            return {strike_target(std::static_pointer_cast<life>(found), FACING::FRONT, fb::model::const_value::attack::BOW_SOUND)};
+    }
+    else
+    {
+        auto result = life::strike_targets(victim, effect);
+        for (auto& target : result)
+        {
+            target.sound = static_cast<uint16_t>(SOUND::DAMAGE);
+        }
+
+        return result;
+    }
+}
+
+void character::swing_sound()
+{
+    auto weapon = this->items.weapon();
+    if (weapon == nullptr)
+        return;
+
+    auto& model = weapon->model();
+    auto  sound = model.sound;
+    if (sound == 0 && model.weapon_type() != WEAPON_TYPE::BOW)
+        sound = static_cast<uint16_t>(SOUND::SWING);
+
+    this->sound(static_cast<SOUND>(sound));
+}
+
+float character::enchant_rate() const
+{
+    return 1.0f + this->_weapon_damage / 100.0f;
+}
+
+const character* character::controller() const
+{
+    return this;
+}
+
+bool character::calculate_miss(life& you, FACING facing) const
+{
+    using attack = fb::model::const_value::attack;
+
+    auto from_hit    = attack::FRONT_HIT;
+    auto from_chance = attack::BACK_CHANCE;
+    auto full_hit    = attack::BACK_HIT;
+    switch (facing)
+    {
+    case FACING::FRONT:
+        from_hit    = attack::FLOOR_HIT;
+        from_chance = attack::FLOOR_CHANCE;
+        full_hit    = attack::FRONT_HIT;
+        break;
+
+    case FACING::SIDE:
+        from_chance = attack::SIDE_CHANCE;
+        full_hit    = attack::SIDE_HIT;
+        break;
+
+    default:
+        break;
+    }
+
+    auto rise   = std::floor((static_cast<int>(this->stat.hit()) - from_hit) * (100.0 - from_chance) / (full_hit - from_hit));
+    auto chance = std::clamp(from_chance + static_cast<int>(rise), attack::FLOOR_CHANCE, 100);
+    return random(1, 100) > chance;
 }
 
 void character::action(ACTION action, DURATION duration, uint8_t sound)
@@ -2094,24 +2181,66 @@ void character::award_exp(uint64_t exp)
     }
     else
     {
-        auto poet = false;
-        if (nears.size() > 1)
-        {
-            poet = std::any_of(nears.begin(), nears.end(), [](const auto& member) {
-                auto shared_ptr = member.lock();
-                return shared_ptr != nullptr && shared_ptr->cls() == CLASS::POET;
-            });
-        }
+        using group_value = fb::model::const_value::group;
 
-        auto bonus      = poet ? static_cast<double>(exp) * fb::model::const_value::group::POET_EXP_BONUS : 0.0;
-        auto divide_exp = static_cast<uint64_t>((static_cast<double>(exp) + bonus) / nears.size());
+        auto members = std::vector<std::shared_ptr<character>>{};
         for (auto& member : nears)
         {
             auto shared_ptr = member.lock();
-            if (shared_ptr == nullptr)
+            if (shared_ptr != nullptr)
+                members.push_back(shared_ptr);
+        }
+
+        auto rate    = 1.0;
+        auto classes = std::vector<CLASS>{};
+        auto top     = 0;
+        for (auto& member : members)
+        {
+            top = std::max(top, member->level() + member->promotion() * group_value::PROMOTION_LEVEL_STEP);
+            if (members.size() < 2 || std::find(classes.begin(), classes.end(), member->cls()) != classes.end())
                 continue;
 
-            shared_ptr->add_exp(divide_exp, true, true);
+            classes.push_back(member->cls());
+            switch (member->cls())
+            {
+            case CLASS::POET:
+                rate += group_value::POET_EXP_BONUS;
+                break;
+
+            case CLASS::WARRIOR:
+                rate += group_value::WARRIOR_EXP_BONUS;
+                break;
+
+            case CLASS::ROGUE:
+                rate += group_value::ROGUE_EXP_BONUS;
+                break;
+
+            case CLASS::MAGE:
+                rate += group_value::MAGE_EXP_BONUS;
+                break;
+
+            default:
+                break;
+            }
+        }
+
+        if (members.size() > 1)
+            rate += group_value::GROUP_EXP_BONUS;
+
+        auto weights = std::vector<double>{};
+        auto sum     = 0.0;
+        for (auto& member : members)
+        {
+            auto gap = top - (member->level() + member->promotion() * group_value::PROMOTION_LEVEL_STEP);
+            weights.push_back(std::pow(group_value::LEVEL_EXP_DECAY, gap));
+            sum += weights.back();
+        }
+
+        auto total = static_cast<double>(exp) * rate;
+        for (auto index = size_t{0}; index < members.size(); index++)
+        {
+            auto share = std::min(total * weights[index] / sum, static_cast<double>(exp));
+            members[index]->add_exp(static_cast<uint64_t>(share), true, true);
         }
     }
 }

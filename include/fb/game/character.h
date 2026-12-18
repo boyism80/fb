@@ -489,10 +489,15 @@ private:
     void                            restrict_super_hide();
 
 protected:
-    void on_direction_changed() override final;
-    void on_map_entered(fb::game::map& map) override final;
-    void on_map_left(fb::game::map& map) override final;
-    void on_swing(uint32_t attack_count) override final;
+    void                       on_direction_changed() override final;
+    void                       on_map_entered(fb::game::map& map) override final;
+    void                       on_map_left(fb::game::map& map) override final;
+    void                       on_swing(uint32_t attack_count) override final;
+    OBJECT_TYPE                strike_type() const override final;
+    std::vector<strike_target> strike_targets(const std::shared_ptr<life>& victim, const strike_effect& effect) const override final;
+    void                       swing_sound() override final;
+    float                      enchant_rate() const override final;
+    const character*           controller() const override final;
 
 public:
     void                                         on_init() override final;
@@ -503,6 +508,7 @@ public:
     OBJECT_TYPE                                  what() const override final;
     async::task<void>                            attack(DURATION duration = DURATION::ATTACK, std::shared_ptr<life> victim = nullptr) override final;
     uint64_t                                     normal_attack_damage(MOB_SIZE size) const override final;
+    bool                                         calculate_miss(life& you, FACING facing) const override final;
     void                                         action(ACTION action, DURATION duration, uint8_t sound = 0x00) override final;
     std::string                                  name() const override final;
     uint16_t                                     look() const override final;

@@ -78,6 +78,16 @@ struct spells::listener_t
     virtual void on_spell_remove(life& me, uint8_t index) = 0;
 };
 
+struct strike_effect
+{
+    float   rate        = 1.0f;
+    bool    side        = false;
+    bool    back        = false;
+    uint8_t swings      = 0;
+    bool    fade_hit    = false;
+    bool    fade_action = false;
+};
+
 class buff : public ::fb::lua::luable
 {
 public:
@@ -89,6 +99,7 @@ private:
     fb::model::timespan _duration;
     uint32_t            _model_id = 0;
     bool                _leaving  = false;
+    strike_effect       _strike;
 
 public:
     const fb::game::server&               server;
@@ -106,6 +117,8 @@ public:
     const fb::model::spell&    model() const;
     const fb::model::timespan& duration() const;
     fb::model::timespan        remaining() const;
+    const strike_effect&       strike() const;
+    void                       strike(const strike_effect& value);
 };
 
 class buffs : private std::unordered_map<uint32_t, std::shared_ptr<buff>>

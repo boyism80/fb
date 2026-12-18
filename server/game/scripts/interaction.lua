@@ -385,118 +385,6 @@ local function clan_changed(me)
     castle_lib.evict(me)
 end
 
-local function strike(me, you, facing, rate, sound)
-    if you == nil or not spell.damageable_life(me, you) or lib.is_miss(me, you, facing) then
-        return 0
-    end
-
-    lib.damage(me, you, rate, sound)
-    return 1
-end
-
-local function on_attack(me, additional_attack, victim)
-    local map = me:map()
-    if map == nil then
-        return 0
-    end
-
-    local pk = castle_lib.map_pk_enabled(me)
-    local enemy_type = OBJECT_TYPE.LIFE
-    if not pk or (me:is(OBJECT_TYPE.CHARACTER) and me:option(OPTION.PK_PROTECT)) then
-        enemy_type = OBJECT_TYPE.MOB
-    end
-
-    if additional_attack == nil then
-        additional_attack = false
-    end
-
-    if not additional_attack then
-        me:action(ACTION.ATTACK, DURATION.ATTACK)
-    end
-
-    local weapon = nil
-    local is_bow = false
-    if me:is(OBJECT_TYPE.CHARACTER) then
-        weapon = me:weapon()
-        if weapon ~= nil then
-            local model = weapon:model()
-            is_bow = model:type() == WEAPON_TYPE.BOW
-
-            local sound = model:sound()
-            if sound == 0 then
-                if not is_bow then
-                    sound = SOUND.SWING
-                end
-            end
-            if not additional_attack then
-                me:sound(sound)
-            end
-        end
-    end
-
-    local count = 0
-    local x, y = me:position()
-    local direction = me:direction()
-    if is_bow then
-        count = count + strike(me, me:front(enemy_type, 14), 'front', nil, 701)
-    else
-        local front = victim
-        if front == nil then
-            front = me:front(enemy_type)
-        end
-        local damaged_sound = nil
-        if weapon ~= nil then
-            damaged_sound = SOUND.DAMAGE
-        end
-        count = count + strike(me, front, 'front', nil, damaged_sound)
-
-        if me:isbuff('측면공격') then
-            local points = {}
-            if direction == DIRECTION.LEFT or direction == DIRECTION.RIGHT then
-                table.insert(points, { x, y - 1 })
-                table.insert(points, { x, y + 1 })
-            else
-                table.insert(points, { x - 1, y })
-                table.insert(points, { x + 1, y })
-            end
-
-            local nears = me:nears(enemy_type, points, false)
-            for _, obj in pairs(nears) do
-                count = count + strike(me, obj, 'side', 0.4, damaged_sound)
-            end
-        end
-
-        if me:isbuff('후면공격') then
-            local points = {}
-            if direction == DIRECTION.LEFT then
-                table.insert(points, { x + 1, y })
-            elseif direction == DIRECTION.TOP then
-                table.insert(points, { x, y + 1 })
-            elseif direction == DIRECTION.RIGHT then
-                table.insert(points, { x - 1, y })
-            else
-                table.insert(points, { x, y - 1 })
-            end
-
-            local nears = me:nears(enemy_type, points, false)
-            for _, obj in pairs(nears) do
-                count = count + strike(me, obj, 'back', 0.5, damaged_sound)
-            end
-        end
-    end
-
-    if me:isbuff('투명') and count > 0 then
-        me:unbuff('투명')
-    end
-
-    if me:isbuff('분신') and not additional_attack then
-        count = count + on_attack(me, true, victim)
-    end
-
-    lib.any_action(me)
-    return count
-end
-
 local function on_npc_chat(me, message, shout)
     if me:trading() then
         return false
@@ -523,7 +411,6 @@ local function on_npc_chat(me, message, shout)
 end
 
 return {
-    on_attack = on_attack,
 
     on_character_kill = function(killer, victim)
         if killer == nil or victim == nil then

@@ -17,8 +17,9 @@ return {
         end
     end,
 
-    -- on_buff = function(me, sp)
-    -- end,
+    on_buff = function(me, sp, buff)
+        buff:strike({ rate = 8, fade_hit = true })
+    end,
 
     on_unbuff = function(me, sp)
         spell.uncloak(me)

@@ -519,7 +519,25 @@ function Life:script(path, name, ...)
 end
 
 function Life:attack()
-    return self.inner.world.on_attack(self)
+    return self.inner.world:attack(self.inner)
+end
+
+function Life:harmable(you)
+    return you ~= nil and (you:is(self.inner.world.enums.OBJECT_TYPE.MOB) or self:is(self.inner.world.enums.OBJECT_TYPE.CHARACTER) == false)
+end
+
+function Life:fade_buffs()
+    local inner = self.inner
+    local faded = {}
+    for name, buff in pairs(inner.buffs) do
+        if (buff.strike or {}).fade_action == true then
+            faded[#faded + 1] = name
+        end
+    end
+    table.sort(faded)
+    for _, name in ipairs(faded) do
+        inner.world:unbuff(inner, name)
+    end
 end
 
 function Life:normal_attack_damage(size)

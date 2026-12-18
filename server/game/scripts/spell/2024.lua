@@ -17,8 +17,9 @@ return {
         end
     end,
 
-    -- on_buff = function(me, sp)
-    -- end,
+    on_buff = function(me, sp, buff)
+        buff:strike({ fade_action = true })
+    end,
 
     -- on_unbuff = function(me, sp)
     -- end,
