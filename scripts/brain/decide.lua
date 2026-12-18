@@ -802,6 +802,24 @@ local function errands(brain, bot, stops)
     return sum * trip.pace / 1000
 end
 
+local function reachable(brain, bot)
+    local mine   = post.posted[bot:name()]
+    local danger = trip.dangers(brain, bot)
+    if mine == nil or mine.world == nil or danger == nil then
+        return {}
+    end
+    return reach(brain, bot, mine, danger.perilous)
+end
+
+local function sells(brain, bot, maps, names)
+    for _, spot in ipairs(brain:npcs(bot, names)) do
+        if maps[spot.map] ~= nil then
+            return true
+        end
+    end
+    return false
+end
+
 function lesson.gains(brain, bot, spell, cost)
     local data = require("crew.data.spells").spells[spell]
     if data == nil or data.damage == nil or (data.role ~= "STRIKE" and data.role ~= "ATTACK" and data.role ~= "AREA") then
@@ -861,13 +879,22 @@ function lesson.dress(brain, bot, kit)
     local levels = growth[school] or {}
     local plain  = rated(brain, bot, nil, seen.money or 0)
     local trips  = {}
+    local open   = {}
+    local maps   = reachable(brain, bot)
     local sold   = {}
     for name, outfit in pairs(outfits) do
         local key = table.concat(outfit.npcs, ",")
-        if trips[key] == nil then
-            trips[key] = errands(brain, bot, { outfit.npcs, false }) or false
+        if open[key] == nil then
+            open[key] = sells(brain, bot, maps, outfit.npcs)
         end
-        sold[name] = trips[key] ~= false and outfit or nil
+        sold[name] = open[key] and outfit or nil
+    end
+    local function fare(npcs)
+        local key = table.concat(npcs, ",")
+        if trips[key] == nil then
+            trips[key] = errands(brain, bot, { npcs, false }) or false
+        end
+        return trips[key] or nil
     end
     for _, picks in pairs(errand.outfits(kit, sold, seen, stats)) do
         local best = nil
@@ -880,7 +907,7 @@ function lesson.dress(brain, bot, kit)
             local span   = plain ~= nil and plain.rate > 0 and levels[last] ~= nil and levels[seen.level or 0] ~= nil and
                 (levels[last].exp - levels[seen.level or 0].exp) / plain.rate or nil
             local better = with ~= nil and earn ~= nil and span ~= nil and with.rate > plain.rate and span * (1 - plain.rate / with.rate) > earn
-            local spent  = better and trips[table.concat(pick.npcs, ",")] or nil
+            local spent  = better and fare(pick.npcs) or nil
             local saved  = spent ~= nil and lesson.spared(school, seen.beast, seen.level or 0, seen.money or 0, pick.name, pick.price, function(changed, level, known, money)
                 return rated(brain, bot, nil, money, level, known, changed ~= nil and outfit or nil)
             end, reach) or nil
