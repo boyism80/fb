@@ -765,29 +765,39 @@ local function spared(brain, bot, spell, cost, purse)
     end)
 end
 
+local function guess(brain, bot, seen, from, spots)
+    local known = {}
+    for _, learned in ipairs(from.spells or {}) do
+        known[learned.name] = true
+    end
+    local aims  = {}
+    local range = math.min(combat.sight.x, combat.sight.y)
+    for index, spot in ipairs(spots) do
+        aims[index] = { map = spot.map, x = spot.x, y = spot.y, range = range }
+    end
+    local detour = trip.detour()
+    detour.jumps = trip.jumps(known, from.mp or 0, (from.max_mp or 0) - (from.mp or 0), {}, seen.nation, combat.walk, false)
+    return brain:estimate(bot, aims, detour, from)
+end
+
 local function errands(brain, bot, stops)
     local seen = brain:observe(bot)
     local mine = post.posted[bot:name()]
     if mine == nil or mine.world == nil then
         return nil
     end
-    local from   = { map = mine.world.map, x = mine.world.x, y = mine.world.y, level = seen.level, mp = seen.mp, max_mp = seen.max_mp, spells = mine.spells }
-    local home   = from
-    local sum    = 0
-    local danger = trip.dangers(brain, bot)
+    local from = { map = mine.world.map, x = mine.world.x, y = mine.world.y, mp = seen.mp, max_mp = seen.max_mp, spells = mine.spells }
+    local home = from
+    local sum  = 0
     for _, names in ipairs(stops) do
-        local best, at = nil, nil
-        for _, spot in ipairs(names and brain:npcs(bot, names) or { home }) do
-            local steps = trek(brain, bot, seen, from, spot, danger)
-            if steps ~= nil and (best == nil or steps < best) then
-                best, at = steps, spot
-            end
-        end
+        local spots = names and brain:npcs(bot, names) or { from }
+        local best, index = guess(brain, bot, seen, names and from or home, spots)
         if best == nil then
             return nil
         end
-        sum  = sum + best
-        from = { map = at.map, x = at.x, y = at.y, level = seen.level, mp = seen.mp, max_mp = seen.max_mp, spells = mine.spells }
+        local at = spots[index]
+        sum      = sum + best
+        from     = { map = at.map, x = at.x, y = at.y, mp = seen.mp, max_mp = seen.max_mp, spells = mine.spells }
     end
     return sum * trip.pace / 1000
 end

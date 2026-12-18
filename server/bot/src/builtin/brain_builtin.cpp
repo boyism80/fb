@@ -10,13 +10,13 @@
 #include <fb/encoding.h>
 #include <fb/game/inventory.h>
 #include <fb/lua.h>
-#include <algorithm>
+
 #include <json/json.h>
 
 #include <algorithm>
 #include <array>
-#include <deque>
 #include <chrono>
+#include <deque>
 #include <cmath>
 #include <exception>
 #include <filesystem>
@@ -39,71 +39,71 @@ constexpr auto JUMP_TIMEOUT = 5s;
 
 // clang-format off
 IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
-    {"state",    builtin::brain::builtin_state},
-    {"states",   builtin::brain::builtin_states},
-    {"progress", builtin::brain::builtin_progress},
-    {"npc",      builtin::brain::builtin_npc},
-    {"ally",     builtin::brain::builtin_ally},
-    {"active",   builtin::brain::builtin_active},
-    {"observe",  builtin::brain::builtin_observe},
-    {"route",    builtin::brain::builtin_route},
-    {"reach",    builtin::brain::builtin_reach},
-    {"warp_at",  builtin::brain::builtin_warp_at},
-    {"untangle", builtin::brain::builtin_untangle},
-    {"direct",   builtin::brain::builtin_direct},
-    {"directed", builtin::brain::builtin_directed},
-    {"present",  builtin::brain::builtin_present},
-    {"presences", builtin::brain::builtin_presences},
-    {"seek", builtin::brain::builtin_seek},
-    {"seekers", builtin::brain::builtin_seekers},
-    {"join", builtin::brain::builtin_join},
-    {"settle", builtin::brain::builtin_settle},
-    {"forsake", builtin::brain::builtin_forsake},
-    {"pact", builtin::brain::builtin_pact},
-    {"reserved", builtin::brain::builtin_reserved},
-    {"region",   builtin::brain::builtin_region},
-    {"walk",     builtin::brain::builtin_walk},
-    {"leaps",    builtin::brain::builtin_leaps},
-    {"distances", builtin::brain::builtin_distances},
-    {"remember", builtin::brain::builtin_remember},
-    {"npcs",     builtin::brain::builtin_npcs},
-    {"talk",     builtin::brain::builtin_talk},
-    {"death",    builtin::brain::builtin_death},
-    {"bury",     builtin::brain::builtin_bury},
-    {"inventory", builtin::brain::builtin_inventory},
-    {"loot",     builtin::brain::builtin_loot},
-    {"sync",     builtin::brain::builtin_sync},
-    {"watch",    builtin::brain::builtin_watch},
-    {"items",    builtin::brain::builtin_items},
-    {"activities", builtin::brain::builtin_activities},
-    {"grid",     builtin::brain::builtin_grid},
-    {"links",    builtin::brain::builtin_links},
-    {"steps",    builtin::brain::builtin_steps},
-    {"worn",     builtin::brain::builtin_worn},
-    {"mend",     builtin::brain::builtin_mend},
-    {"item",     builtin::brain::builtin_item},
-    {"occupy",       builtin::brain::builtin_occupy},
-    {"demands",      builtin::brain::builtin_demands},
-    {"post",         builtin::brain::builtin_post},
-    {"roster",       builtin::brain::builtin_roster},
-    {"recall",   builtin::brain::builtin_recall},
-    {"mobs",     builtin::brain::builtin_mobs},
-    {"prey",     builtin::brain::builtin_prey},
-    {"herd",     builtin::brain::builtin_herd},
-    {"hoard",    builtin::brain::builtin_hoard},
-    {"picked",   builtin::brain::builtin_picked},
-    {"casting",  builtin::brain::builtin_casting},
-    {"laid",     builtin::brain::builtin_laid},
-    {"dealt",    builtin::brain::builtin_dealt},
-    {"occupied", builtin::brain::builtin_occupied},
-    {"cast",       builtin::brain::builtin_cast},
-    {"face",       builtin::brain::builtin_face},
-    {"step",       builtin::brain::builtin_step},
-    {"swing",      builtin::brain::builtin_swing},
-    {"use",        builtin::brain::builtin_use},
-    {"jump",       builtin::brain::builtin_jump},
-END_LUA_EXTENSION;
-// clang-format on
+{"state",               builtin::brain::builtin_state},
+{"states",              builtin::brain::builtin_states},
+{"progress",            builtin::brain::builtin_progress},
+{"npc",                 builtin::brain::builtin_npc},
+{"ally",                builtin::brain::builtin_ally},
+{"active",              builtin::brain::builtin_active},
+{"observe",             builtin::brain::builtin_observe},
+{"route",               builtin::brain::builtin_route},
+{"reach",               builtin::brain::builtin_reach},
+{"warp_at",             builtin::brain::builtin_warp_at},
+{"untangle",            builtin::brain::builtin_untangle},
+{"direct",              builtin::brain::builtin_direct},
+{"directed",            builtin::brain::builtin_directed},
+{"present",             builtin::brain::builtin_present},
+{"presences",           builtin::brain::builtin_presences},
+{"seek",                builtin::brain::builtin_seek},
+{"seekers",             builtin::brain::builtin_seekers},
+{"join",                builtin::brain::builtin_join},
+{"settle",              builtin::brain::builtin_settle},
+{"forsake",             builtin::brain::builtin_forsake},
+{"pact",                builtin::brain::builtin_pact},
+{"reserved",            builtin::brain::builtin_reserved},
+{"region",              builtin::brain::builtin_region},
+{"walk",                builtin::brain::builtin_walk},
+{"leaps",               builtin::brain::builtin_leaps},
+{"distances",           builtin::brain::builtin_distances},
+{"estimate",            builtin::brain::builtin_estimate},
+{"remember",            builtin::brain::builtin_remember},
+{"npcs",                builtin::brain::builtin_npcs},
+{"talk",                builtin::brain::builtin_talk},
+{"death",               builtin::brain::builtin_death},
+{"bury",                builtin::brain::builtin_bury},
+{"inventory",           builtin::brain::builtin_inventory},
+{"loot",                builtin::brain::builtin_loot},
+{"sync",                builtin::brain::builtin_sync},
+{"watch",               builtin::brain::builtin_watch},
+{"items",               builtin::brain::builtin_items},
+{"activities",          builtin::brain::builtin_activities},
+{"grid",                builtin::brain::builtin_grid},
+{"links",               builtin::brain::builtin_links},
+{"steps",               builtin::brain::builtin_steps},
+{"worn",                builtin::brain::builtin_worn},
+{"mend",                builtin::brain::builtin_mend},
+{"item",                builtin::brain::builtin_item},
+{"occupy",              builtin::brain::builtin_occupy},
+{"demands",             builtin::brain::builtin_demands},
+{"post",                builtin::brain::builtin_post},
+{"roster",              builtin::brain::builtin_roster},
+{"recall",              builtin::brain::builtin_recall},
+{"mobs",                builtin::brain::builtin_mobs},
+{"prey",                builtin::brain::builtin_prey},
+{"herd",                builtin::brain::builtin_herd},
+{"hoard",               builtin::brain::builtin_hoard},
+{"picked",              builtin::brain::builtin_picked},
+{"casting",             builtin::brain::builtin_casting},
+{"laid",                builtin::brain::builtin_laid},
+{"dealt",               builtin::brain::builtin_dealt},
+{"occupied",            builtin::brain::builtin_occupied},
+{"cast",                builtin::brain::builtin_cast},
+{"face",                builtin::brain::builtin_face},
+{"step",                builtin::brain::builtin_step},
+{"swing",               builtin::brain::builtin_swing},
+{"use",                 builtin::brain::builtin_use},
+{"jump",                builtin::brain::builtin_jump},
+END_LUA_EXTENSION; // clang-format on
 
 int builtin::brain::builtin_clock(lua_State* L)
 {
@@ -709,6 +709,16 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
         result.wound = static_cast<uint32_t>(std::max<lua_Integer>(lua_tointeger(L, -1), 0));
     lua_pop(L, 1);
 
+    lua_getfield(L, index, "sight");
+    if (lua_istable(L, -1))
+    {
+        lua_getfield(L, -1, "x");
+        lua_getfield(L, -2, "y");
+        result.sight = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
+        lua_pop(L, 2);
+    }
+    lua_pop(L, 1);
+
     lua_getfield(L, index, "tolls");
     if (lua_istable(L, -1))
     {
@@ -985,6 +995,74 @@ int builtin::brain::builtin_leaps(lua_State* L)
         }
         lua->settable(-3);
         co_return 1;
+    };
+    return builder.run();
+}
+
+int builtin::brain::builtin_estimate(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto brain = lua->touserdata<fb::bot::brain>(1);
+    if (brain == nullptr)
+        return 0;
+
+    auto bot  = lua->tolocal<fb::bot::game_bot>(2);
+    auto aims = std::vector<atlas::aim>{};
+    for (auto i = lua_Integer{1}; lua_rawgeti(L, 3, i) == LUA_TTABLE; i++)
+    {
+        lua_getfield(L, -1, "map");
+        lua_getfield(L, -2, "x");
+        lua_getfield(L, -3, "y");
+        lua_getfield(L, -4, "range");
+        aims.push_back(atlas::aim{static_cast<uint16_t>(lua_tointeger(L, -4)),
+                                  atlas::position(static_cast<uint16_t>(lua_tointeger(L, -3)), static_cast<uint16_t>(lua_tointeger(L, -2))),
+                                  static_cast<uint16_t>(lua_tointeger(L, -1))});
+        lua_pop(L, 5);
+    }
+    lua_pop(L, 1);
+
+    auto detour = builtin::brain::read_detour(L, 4);
+    lua_getfield(L, 5, "map");
+    lua_getfield(L, 5, "x");
+    lua_getfield(L, 5, "y");
+    auto from = static_cast<uint16_t>(lua_tointeger(L, -3));
+    auto here = atlas::position(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
+    lua_pop(L, 3);
+
+    auto teleports = std::vector<atlas::teleport>{};
+    for (auto& jump : detour.jumps)
+    {
+        teleports.push_back(jump.teleport);
+    }
+
+    auto result = std::make_shared<atlas::estimation>();
+    auto push   = [lua, result]() {
+        if (result->has_value() == false)
+        {
+            lua->pushnil();
+            return 1;
+        }
+        lua->pushinteger(result->value().first);
+        lua->pushinteger(static_cast<lua_Integer>(result->value().second) + 1);
+        return 2;
+    };
+    if (bot == nullptr || atlas::get().charted(aims))
+    {
+        *result = atlas::get().estimate(from, here, aims, teleports);
+        return push();
+    }
+
+    auto builder  = lua->new_co_builder();
+    builder.yield = [brain, from, here, aims, teleports, result]() -> async::task<void> {
+        *result = co_await brain->offload<atlas::estimation>([from, here, &aims, &teleports]() {
+            return atlas::get().estimate(from, here, aims, teleports);
+        });
+    };
+    builder.resume = [push]() -> async::task<int> {
+        co_return push();
     };
     return builder.run();
 }

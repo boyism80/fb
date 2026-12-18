@@ -58,7 +58,8 @@ function M.detour(danger)
         bounced = {},
         waited = {},
         spent = {},
-        jumps = {}
+        jumps = {},
+        sight = combat.sight
     }
 end
 

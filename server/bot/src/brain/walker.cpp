@@ -64,6 +64,15 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
     auto  corrected = std::unordered_set<uint64_t>{};
     auto  checked   = std::optional<uint16_t>{};
     auto  walked    = uint16_t{0};
+    auto  stages    = std::vector<atlas::position>{};
+    auto  aimed     = std::optional<std::pair<uint16_t, atlas::position>>{};
+    auto  reached   = size_t{0};
+    auto  glimpsed  = std::optional<size_t>{};
+    auto  straight  = false;
+    auto  fallen    = [&bot]() {
+        return bot->state() == fb::model::enum_value::STATE::GHOST;
+    };
+    auto ghost = fallen();
     if (bot->fast_move().has_value() == false)
         std::ignore = co_await this->synced(bot);
     if (bot->fast_move().value_or(0) != 0)
@@ -235,13 +244,39 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             if (entry.look < game_bot::sight::ITEM_LOOK)
                 occupied.insert(atlas::gate(map, entry.position));
         }
-        auto zone       = threatened(map);
-        auto menaces    = menaced(map);
+        auto zone    = threatened(map);
+        auto menaces = menaced(map);
+        if (aimed != std::pair{map, target})
+        {
+            aimed    = std::pair{map, target};
+            stages   = atlas.stages(map, here, target);
+            reached  = 0;
+            glimpsed = std::nullopt;
+            straight = false;
+        }
+        else if (auto found = atlas.staged(map, here, stages, reached); found.has_value())
+        {
+            reached = found.value();
+        }
+        auto staging = straight == false && reached + 2 < stages.size();
+        if (staging && detour.sight.has_value() && glimpsed != reached && std::abs(here.x - target.x) <= detour.sight->x && std::abs(here.y - target.y) <= detour.sight->y)
+        {
+            glimpsed  = reached;
+            auto seen = atlas.path(map, here, target, range, [&](const atlas::position& at) {
+                auto key = atlas::gate(map, at);
+                return std::abs(here.x - at.x) > detour.sight->x || std::abs(here.y - at.y) > detour.sight->y || occupied.contains(key) || corrected.contains(key) || detour.avoid.contains(key) ||
+                       zone.contains(key);
+            });
+            straight  = seen.has_value() && seen->empty() == false;
+            staging   = straight == false;
+        }
+        auto goal       = staging ? stages[reached + 1] : target;
+        auto reach      = staging ? uint16_t{0} : range;
         auto directions = atlas.path(
             map,
             here,
-            target,
-            range,
+            goal,
+            reach,
             [&](const atlas::position& at) {
                 auto key = atlas::gate(map, at);
                 return occupied.contains(key) || corrected.contains(key) || detour.avoid.contains(key) || zone.contains(key);
@@ -258,7 +293,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             });
         if (destination.leeway.has_value() && directions.has_value() && directions->empty() == false)
         {
-            auto bare = atlas.path(map, here, target, range, [&](const atlas::position& at) {
+            auto bare = atlas.path(map, here, goal, reach, [&](const atlas::position& at) {
                 return corrected.contains(atlas::gate(map, at));
             });
 
@@ -268,7 +303,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
 
         if (directions.has_value() == false || directions->empty())
         {
-            auto open = atlas.path(map, here, target, range, [&](const atlas::position& at) {
+            auto open = atlas.path(map, here, goal, reach, [&](const atlas::position& at) {
                 auto key = atlas::gate(map, at);
                 return corrected.contains(key) || detour.avoid.contains(key) || zone.contains(key);
             });
@@ -284,7 +319,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             if (blocker.has_value())
                 co_return blocker.value();
 
-            auto free = atlas.path(map, here, target, range, [&](const atlas::position& at) {
+            auto free = atlas.path(map, here, goal, reach, [&](const atlas::position& at) {
                 return corrected.contains(atlas::gate(map, at));
             });
             auto step = here;
@@ -324,7 +359,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             at = atlas::forward(at, direction);
             route.push_back(at);
         }
-        auto gate = final == false && route.back() == target;
+        auto gate = staging == false && final == false && route.back() == target;
         if (route.back() == target && occupied.contains(atlas::gate(map, target)))
         {
             auto blocker = occupant(map, target, target);
@@ -403,6 +438,9 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
                 walked++;
                 if (destination.steps != 0 && walked >= destination.steps)
                     co_return event{"ARRIVED", map, next};
+
+                if (staging && atlas.staged(map, next, stages, reached + 1).has_value())
+                    replan = true;
             }
             else if (step.first == POSITION)
             {

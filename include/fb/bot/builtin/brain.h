@@ -80,6 +80,7 @@ struct brain
     static int builtin_jump(lua_State* L);
     static int builtin_leaps(lua_State* L);
     static int builtin_distances(lua_State* L);
+    static int builtin_estimate(lua_State* L);
 
 private:
     static fb::bot::brain::destination read_destination(lua_State* L, int index);
