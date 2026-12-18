@@ -332,16 +332,15 @@ namespace fb::bot::integration {
 
 // clang-format off
 IMPLEMENT_LUA_EXTENSION(lua_integration_test, "fb.integration.ctx")
-    {"bot",        fb::bot::builtin::integration_test::builtin_bot},
-    {"bot_count",  fb::bot::builtin::integration_test::builtin_bot_count},
-    {"sleep",      fb::bot::builtin::integration_test::builtin_sleep},
-    {"hook",       fb::bot::builtin::integration_test::builtin_hook},
-    {"unhook",     fb::bot::builtin::integration_test::builtin_unhook},
-    {"suite_slot", fb::bot::builtin::integration_test::builtin_suite_slot},
-    {"extra_slot", fb::bot::builtin::integration_test::builtin_extra_slot},
-    {"progress",   fb::bot::builtin::integration_test::builtin_progress},
-END_LUA_EXTENSION;
-// clang-format on
+{"bot",        fb::bot::builtin::integration_test::builtin_bot},
+{"bot_count",  fb::bot::builtin::integration_test::builtin_bot_count},
+{"sleep",      fb::bot::builtin::integration_test::builtin_sleep},
+{"hook",       fb::bot::builtin::integration_test::builtin_hook},
+{"unhook",     fb::bot::builtin::integration_test::builtin_unhook},
+{"suite_slot", fb::bot::builtin::integration_test::builtin_suite_slot},
+{"extra_slot", fb::bot::builtin::integration_test::builtin_extra_slot},
+{"progress",   fb::bot::builtin::integration_test::builtin_progress},
+END_LUA_EXTENSION; // clang-format on
 
 uint32_t lua_integration_test::peek_bot_count(const std::filesystem::path& script_path)
 {

@@ -183,8 +183,15 @@ function M.lessons(class, beast)
     if found == nil then
         found = {}
         for _, entry in ipairs(learning[class] or {}) do
-            found[#found + 1] = { name = entry.names[#entry.names > 1 and beast + 1 or 1], level = entry.level, money = entry.money, materials = entry.materials, npc = entry.npc, picks =
-            entry.picks }
+            found[#found + 1] = {
+                name = entry.names[#entry.names > 1 and beast + 1 or 1],
+                level = entry.level,
+                money = entry.money,
+                materials = entry.materials,
+                npc = entry.npc,
+                picks =
+                    entry.picks
+            }
         end
         courses[key] = found
     end
@@ -251,7 +258,7 @@ local function afforded(brain, bot, seen, takings)
     local bought = {}
     for _, line in ipairs(M.ledger(brain, bot, seen)) do
         local entry = line.kind == "learn" and line.entry or line.kind == "gear" and { name = line.pick.name, money = 0, materials = { [line.pick.name] = 1 } } or
-        { money = line.held and 0 or line.art.price, materials = {} }
+            { money = line.held and 0 or line.art.price, materials = {} }
         local cost, lacks, used, slots = entry.money, {}, {}, 0
         for name, count in pairs(entry.materials) do
             stock[name] = stock[name] or bot:item_count(name) or 0

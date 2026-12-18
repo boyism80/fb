@@ -416,8 +416,9 @@ local function seeking(brain, bot, seen, mine, mates, listed, mode)
     local key       = string.format("%s|%d|%s|%s", plan.name, open, table.concat(barred, "+"), tostring(servicing ~= nil and servicing.at))
     for _, member in ipairs(members) do
         key = key ..
-        string.format("|%s:%d:%d:%d:%d:%d:%.0f:%s:%d", member.name, member.level, member.max_hp, member.max_mp, member.promotion, #member.spells, member.sip, tostring(member.weapon),
-            member.defense + member.hit + member.dam)
+            string.format("|%s:%d:%d:%d:%d:%d:%.0f:%s:%d", member.name, member.level, member.max_hp, member.max_mp, member.promotion, #member.spells, member.sip,
+                tostring(member.weapon),
+                member.defense + member.hit + member.dam)
     end
     if posted[owner] ~= nil and posted[owner].key == key then
         return nil
@@ -867,7 +868,7 @@ function lesson.dress(brain, bot, kit)
             local reach  = outgrown(seen, school, pick, stats, sold)
             local last   = reach or #levels
             local span   = plain ~= nil and plain.rate > 0 and levels[last] ~= nil and levels[seen.level or 0] ~= nil and
-            (levels[last].exp - levels[seen.level or 0].exp) / plain.rate or nil
+                (levels[last].exp - levels[seen.level or 0].exp) / plain.rate or nil
             local better = with ~= nil and earn ~= nil and span ~= nil and with.rate > plain.rate and span * (1 - plain.rate / with.rate) > earn
             local spent  = better and trips[table.concat(pick.npcs, ",")] or nil
             local saved  = spent ~= nil and lesson.spared(school, seen.beast, seen.level or 0, seen.money or 0, pick.name, pick.price, function(changed, level, known, money)

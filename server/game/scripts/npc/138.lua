@@ -12,10 +12,24 @@ local CLOTH_ITEMS = {
     '산신의수령', '산신의정령', '산신의인령', '산신의비령',
 }
 
-local CLOTH_CLASS = { text('PROMOTION_NAME_WARRIOR_0'), text('PROMOTION_NAME_ROGUE_0'), text('PROMOTION_NAME_MAGE_0'), text('PROMOTION_NAME_POET_0'), text(
-'PROMOTION_NAME_WARRIOR_0'), text('PROMOTION_NAME_ROGUE_0'), text('PROMOTION_NAME_MAGE_0'), text('PROMOTION_NAME_POET_0') }
-local CLOTH_GENDER = { text('SCRIPT_NPC_138_A29C7FB4'), text('SCRIPT_NPC_138_A29C7FB4'), text('SCRIPT_NPC_138_A29C7FB4'), text('SCRIPT_NPC_138_A29C7FB4'), text(
-'SCRIPT_NPC_138_E75D4BA8'), text('SCRIPT_NPC_138_E75D4BA8'), text('SCRIPT_NPC_138_E75D4BA8'), text('SCRIPT_NPC_138_E75D4BA8') }
+local CLOTH_CLASS = {
+    text('PROMOTION_NAME_WARRIOR_0'),
+    text('PROMOTION_NAME_ROGUE_0'),
+    text('PROMOTION_NAME_MAGE_0'),
+    text('PROMOTION_NAME_POET_0'),
+    text('PROMOTION_NAME_WARRIOR_0'),
+    text('PROMOTION_NAME_ROGUE_0'),
+    text('PROMOTION_NAME_MAGE_0'),
+    text('PROMOTION_NAME_POET_0') }
+local CLOTH_GENDER = {
+    text('SCRIPT_NPC_138_A29C7FB4'),
+    text('SCRIPT_NPC_138_A29C7FB4'),
+    text('SCRIPT_NPC_138_A29C7FB4'),
+    text('SCRIPT_NPC_138_A29C7FB4'),
+    text('SCRIPT_NPC_138_E75D4BA8'),
+    text('SCRIPT_NPC_138_E75D4BA8'),
+    text('SCRIPT_NPC_138_E75D4BA8'),
+    text('SCRIPT_NPC_138_E75D4BA8') }
 
 return {
     on_click = function(me, npc)
@@ -63,7 +77,8 @@ return {
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_138_0011
             end
-            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_138_E2BD02EB'), { text('SCRIPT_NPC_138_5A853F21'), text('SCRIPT_NPC_138_6C13ADBF') }, { prev = false })
+            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_138_E2BD02EB'), { text('SCRIPT_NPC_138_5A853F21'),
+                text('SCRIPT_NPC_138_6C13ADBF') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -109,7 +124,8 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_138_7E0E7BAD'), { text('SCRIPT_NPC_138_9DEE8AA7'), text('SCRIPT_NPC_138_D0023B61') }, { prev = false })
+            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_138_7E0E7BAD'), { text('SCRIPT_NPC_138_9DEE8AA7'),
+                text('SCRIPT_NPC_138_D0023B61') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end

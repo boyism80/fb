@@ -400,7 +400,7 @@ function M.outfits(kit, outfits, me, stats)
         local beaten = false
         for _, other in ipairs(options) do
             beaten = beaten or
-            (other ~= option and covers(other, option) and (covers(option, other) == false or other.owned == true or (option.owned ~= true and other.name < option.name)))
+                (other ~= option and covers(other, option) and (covers(option, other) == false or other.owned == true or (option.owned ~= true and other.name < option.name)))
         end
         if beaten == false and option.owned ~= true then
             found[option.type] = found[option.type] or {}

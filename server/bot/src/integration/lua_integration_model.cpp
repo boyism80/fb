@@ -334,8 +334,7 @@ IMPLEMENT_LUA_EXTENSION(fb::model::map, "fb.model.map")
 {"name",   builtin::model::builtin_map_name},
 {"root",   builtin::model::builtin_map_root},
 {"revive", builtin::model::builtin_map_revive},
-END_LUA_EXTENSION;
-// clang-format on
+END_LUA_EXTENSION; // clang-format on
 
 namespace fb::bot::integration {
 

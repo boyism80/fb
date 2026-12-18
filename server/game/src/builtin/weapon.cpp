@@ -3,5 +3,4 @@
 
 // clang-format off
 IMPLEMENT_LUA_EXTENSION(fb::game::weapon, "fb.game.weapon")
-END_LUA_EXTENSION;
-// clang-format on
+END_LUA_EXTENSION; // clang-format on
