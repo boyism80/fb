@@ -2239,6 +2239,18 @@ return {
         bench.equal(action.kind, "swing", "the cast clock busy: swing")
         bench.equal(action.oid, 1, "at the mob whose back I have, not the weakest")
     end },
+    { "a rogue already behind a mob vaults for one more blow when no cloak rides on the swing, and keeps a cloaked swing for the back", function()
+        local crew  = bench.crew()
+        local rogue = bench.join(crew, "rogue", "rogue99", 10, 10, { swing = 500, mp = 0 })
+        bench.join(crew, "mend", "poet4", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 100, face = field.toward(10, 10, 10, 9) })
+        rogue.ready["투명"] = crew.now + 100000
+        bench.ready(crew)
+        bench.equal(hands.wield(crew, rogue, crew.orders.rogue).spell, "비영승보", "behind it with no cloak: vault")
+        rogue.vaulted = nil
+        rogue.buffs["투명"] = crew.now + 100000
+        bench.equal(hands.wield(crew, rogue, crew.orders.rogue).kind, "swing", "behind it cloaked: the cloaked swing lands on the back")
+    end },
     { "a mage paralyses the mob beside a crewmate that would die within the window", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "mage99", 10, 10, { hp = 300, mp = 0 })

@@ -581,11 +581,15 @@ function M.ambush(crew, me, order, wide)
     local ambush             = order.ambush
     local spot, over, toward = nil, nil, nil
     local view               = nil
+    local cloak              = order.cloak
+    local veil               = cloak ~= nil and (me.buffs[cloak.spell] or 0) > crew.now and cloak.rate or 1
     for _, mob in pairs(ambush ~= nil and me.mp >= ambush.mp and (me.ready[ambush.spell] or 0) <= math.max(crew.now, me.casting or 0) and crew.mobs or {}) do
         local direction = field.beside(mob, me) and field.toward(me.x, me.y, mob.x, mob.y) or nil
         view            = view or (direction ~= nil and danger.view(crew, me.name) or nil)
-        local found     = direction ~= nil and mob.face ~= direction and M.vault(crew, me, mob, direction, view) or nil
-        if found ~= nil and (spot == nil or found.rate > spot.rate or (found.rate == spot.rate and (mob == wide or (over ~= wide and mob.oid < over.oid)))) then
+        local here      = mob.face == direction and magic.back_attack or 1
+        local found     = direction ~= nil and M.vault(crew, me, mob, direction, view) or nil
+        local gain      = found ~= nil and found.rate + here + (found.rate - here) * (crew.beat / crew.swing + veil - 1) or 0
+        if gain > 0 and (spot == nil or found.rate > spot.rate or (found.rate == spot.rate and (mob == wide or (over ~= wide and mob.oid < over.oid)))) then
             spot, over, toward = found, mob, direction
         end
     end
