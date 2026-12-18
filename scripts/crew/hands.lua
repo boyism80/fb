@@ -367,9 +367,9 @@ function M.wield(crew, me, order)
                         local side = field.toward(me.x, me.y, other.x, other.y)
                         if other ~= mob and field.beside(other, me) then
                             if splash.sides == 1 and side == field.BACK[direction] then
-                                score = score + splash.rate * magic.back_attack
+                                score = score + splash.rate * tactics.flank(me, 1)
                             elseif splash.sides == 2 and side ~= direction and side ~= field.BACK[direction] then
-                                score = score + splash.rate
+                                score = score + splash.rate * tactics.flank(me, 2)
                             end
                         end
                     end
@@ -977,8 +977,7 @@ local function owner(crew, me, mob, kind, spell)
 end
 
 function M.hits(crew, me, nuke, mob)
-    local damage = tactics.amount(nuke.damage, me)
-    local total  = 0
+    local total = 0
     for _, other in pairs(crew.mobs) do
         local dx, dy = abs(other.x - me.x), abs(other.y - me.y)
         local hit    = false
@@ -994,7 +993,7 @@ function M.hits(crew, me, nuke, mob)
             hit = dx <= combat.sight.x and dy <= combat.sight.y
         end
         if hit and tactics.hunted(crew, other) and (nuke.limit == nil or (other.max_hp or other.hp) <= nuke.limit) then
-            total = total + math.min(tactics.harm(crew, other, damage, nuke.spell), other.hp)
+            total = total + math.min(tactics.harm(crew, other, tactics.amount(nuke.damage, me, other), nuke.spell), other.hp)
         end
     end
     return total

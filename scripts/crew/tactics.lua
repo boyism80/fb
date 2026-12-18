@@ -19,12 +19,17 @@ local function blasting(spell)
     return spell.role == "AREA" and spell.delay ~= nil and type(spell.damage) == "function" and (spell.sight == true or spell.box ~= nil)
 end
 
+function M.flank(member, sides)
+    local aim = member.flank or {}
+    return sides == 1 and magic.back_attack * (aim.back or 1) or (aim.side or 1)
+end
+
 function M.flanks(crew, member)
     local gains = {}
     for name, splash in pairs(magic.splashes or {}) do
         if (member.buffs[name] or 0) > crew.now then
             for _ = 1, splash.sides do
-                gains[#gains + 1] = splash.rate * (splash.sides == 1 and magic.back_attack or 1)
+                gains[#gains + 1] = splash.rate * M.flank(member, splash.sides)
             end
         end
     end
@@ -376,8 +381,8 @@ function M.worth(crew, mob)
     return total * (1 + crew.exp)
 end
 
-function M.amount(value, body)
-    return type(value) == "function" and value(body) or value or 0
+function M.amount(value, body, mob)
+    return type(value) == "function" and value(body, mob) or value or 0
 end
 
 function M.backed(crew, name)
@@ -1410,7 +1415,7 @@ function M.firepower(crew, member, own, fed, clock)
     local splash = 1
     for name, side in pairs(magic.splashes or {}) do
         if member.spells[name] ~= nil then
-            splash = splash + side.rate * side.sides * (side.sides == 1 and magic.back_attack or 1)
+            splash = splash + side.rate * side.sides * M.flank(member, side.sides)
         end
     end
     local total = (member.swing or 0) * (own.cloak ~= nil and own.cloak.rate or 1) * splash / crew.swing
@@ -2197,7 +2202,7 @@ function M.deal(crew, oid, me, damage)
     local mob = crew.mobs[oid]
     if mob ~= nil then
         mob.dealt          = mob.dealt or {}
-        mob.dealt[me.name] = (mob.dealt[me.name] or 0) + (M.amount(damage, me))
+        mob.dealt[me.name] = (mob.dealt[me.name] or 0) + (M.amount(damage, me, mob))
     end
 end
 
@@ -2205,7 +2210,7 @@ function M.lured(crew, mob, me, damage)
     if mob.aims == me.name or M.aggro(crew, mob.oid) == me.name then
         return false
     end
-    local mine = ((mob.dealt or {})[me.name] or 0) + M.amount(damage, me)
+    local mine = ((mob.dealt or {})[me.name] or 0) + M.amount(damage, me, mob)
     for name, amount in pairs(mob.dealt or {}) do
         if name ~= me.name and amount >= mine then
             return false
@@ -2502,11 +2507,19 @@ function M.blast(crew)
         end
         local net = support - harm
         if net > 0 then
-            local strike = order.strike
-            local gain   = net * (plan.damage({ hp = lead.max_hp, mp = lead.mp }) - plan.damage(lead)) / lack * held
-            local loss   = support * (strike ~= nil and strike.rate or 0) + plan.damage(lead) * held / plan.delay
-            kept.due     = kept.due or now + lack / net
-            kept.heal    = gain > loss and now < kept.due
+            local strike      = order.strike
+            local full        = { hp = lead.max_hp, mp = lead.mp, x = lead.x, y = lead.y }
+            local most, dealt = 0, 0
+            for _, mob in pairs(crew.mobs) do
+                if abs(mob.x - lead.x) <= plan.reach.x and abs(mob.y - lead.y) <= plan.reach.y then
+                    most  = most + M.amount(plan.damage, full, mob)
+                    dealt = dealt + M.amount(plan.damage, lead, mob)
+                end
+            end
+            local gain = net * (most - dealt) / lack
+            local loss = support * (strike ~= nil and strike.rate or 0) + dealt / plan.delay
+            kept.due   = kept.due or now + lack / net
+            kept.heal  = gain > loss and now < kept.due
         end
     end
     pcall(function()

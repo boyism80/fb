@@ -40,14 +40,19 @@ function M.defence(member, wards)
     return defense
 end
 
-function M.accuracy(hit)
-    local rate = combat.hit.min + math.floor((hit - combat.hit.floor) * (combat.hit.max - combat.hit.min) / (combat.hit.front - combat.hit.floor))
-    if hit >= combat.hit.front then
-        rate = combat.hit.max
-    elseif hit <= combat.hit.floor then
-        rate = combat.hit.min
+function M.accuracy(hit, facing)
+    local turned           = facing ~= nil and combat.hit[facing] or nil
+    local low, least, full = combat.hit.floor, combat.hit.min, combat.hit.front
+    if turned ~= nil then
+        low, least, full = combat.hit.front, turned.from, turned.at
     end
-    return rate / 100.0
+    local rate = least + math.floor((hit - low) * (combat.hit.max - least) / (full - low))
+    return math.max(combat.hit.min, math.min(combat.hit.max, rate)) / 100.0
+end
+
+function M.flank(hit)
+    local front = M.accuracy(hit)
+    return { side = M.accuracy(hit, "side") / front, back = M.accuracy(hit, "back") / front }
 end
 
 function M.swing(member, weapon)
@@ -80,9 +85,11 @@ function M.swing(member, weapon)
         end
     end
     local range = weapon ~= nil and weapon.small or combat.bare
-    local base  = (math.max(1, range.min) + math.max(range.min, range.max)) / 2.0 + (weapon ~= nil and weapon.small ~= nil and enchant or 0)
+    local base  = (math.max(1, range.min) + math.max(range.min, range.max)) / 2.0
+    local boost = 1.0 + (weapon ~= nil and weapon.small ~= nil and enchant or 0) / 100.0
     local crit  = 1.0 + combat.critical.chance * (combat.critical.factor - 1)
-    return M.accuracy((member.self.hit or 0) + hit) * base * (1.0 + rate + ((member.self.dam or 0) + dam) * combat.dam) * crit * echo
+    local aimed = (member.self.hit or 0) + hit
+    return M.accuracy(aimed) * base * ((1.0 + rate) * boost + ((member.self.dam or 0) + dam) * combat.dam) * crit * echo, aimed
 end
 
 function M.cap(member)
@@ -99,14 +106,20 @@ function M.of(member, wards, weapon, armed)
     for _, learned in ipairs(member.spells or NONE) do
         known[learned.name] = learned.slot
     end
+    local swing, aimed = 0, nil
+    if armed then
+        swing, aimed = M.swing(member, weapon)
+    end
     return {
         max_hp  = member.self.max_hp or 0,
         max_mp  = member.self.max_mp or 0,
         defense = M.defence(member, wards),
         spells  = known,
-        swing   = armed and M.swing(member, weapon) or 0,
+        swing   = swing,
+        flank   = aimed ~= nil and M.flank(aimed) or nil,
         cap     = M.cap(member),
         class   = member.self.class,
+        rank    = (member.self.level or 0) + (member.self.promotion or 0) * combat.group.step,
         bite    = member.self.bite or 0,
         int     = member.self.int or 0,
         sip     = member.self.sip or 0,

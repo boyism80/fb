@@ -3,7 +3,7 @@ return {
     multipliers = { ["투명"] = 8 },
     back_attack = 2.0,
     buff_tick   = 1,
-    splashes    = { ["측면공격"] = { rate = 0.4, sides = 2 }, ["후면공격"] = { rate = 0.5, sides = 1 } },
+    splashes    = { ["측면공격"] = { rate = 1.0, sides = 2 }, ["후면공격"] = { rate = 1.0, sides = 1 } },
     echoes      = { "분신" },
     spells      = {
         ["건곤대나이"] = {
@@ -18,7 +18,7 @@ return {
             end,
             damage = function(me) return me.hp end
         },
-        ["검신검귀"] = { role = "ENCHANT", type = "INPUT", mp = 60, damage = 20 },
+        ["검신검귀"] = { role = "ENCHANT", type = "INPUT", mp = 60, damage = 150 },
         ["경수"] = { role = "DISGUISE", type = "INPUT", mp = 30 },
         ["기문방술"] = { role = "BUFF", type = "NORMAL", mp = 600, self = true, others = true, buff_time = 30, delay = 120 },
         ["공력주입"] = { role = "TRANSFER", type = "TARGET", mp = function(me) return me.mp end },
@@ -55,7 +55,7 @@ return {
         ["누리의기원"] = { role = "HEAL", type = "NORMAL", mp = 30, hp = 50, self = true, group = false },
         ["누리의빛"] = { role = "INSPECT", type = "NORMAL", mp = 30 },
         ["누리의힘"] = { role = "BUFF", type = "NORMAL", mp = 30, self = true, others = false, buff_time = 180, boost = { buff_str = 3 }, stats = { buff_str = 3 } },
-        ["대력검신"] = { role = "ENCHANT", type = "INPUT", mp = 60, damage = 30 },
+        ["대력검신"] = { role = "ENCHANT", type = "INPUT", mp = 60, damage = 200 },
         ["대지의기원"] = { role = "HEAL", type = "TARGET", mp = 50, hp = 50, self = false, group = false },
         ["마기지체"] = { role = "BUFF", type = "NORMAL", mp = 160, self = true, others = false, buff_time = 60, delay = 180 },
         ["대지의빛"] = { role = "INSPECT", type = "TARGET", mp = 30 },
@@ -260,7 +260,7 @@ return {
             damage = function(me) return me.hp * 3 end
         },
         ["시력회복"] = { role = "CURE", type = "TARGET", mp = 40 },
-        ["신검합일"] = { role = "ENCHANT", type = "INPUT", mp = 60, damage = 10 },
+        ["신검합일"] = { role = "ENCHANT", type = "INPUT", mp = 60, damage = 50 },
         ["신령의기원"] = { role = "HEAL", type = "TARGET", mp = 1000, hp = 10000, self = false, group = false },
         ["신령지익"] = { role = "BUFF", type = "NORMAL", mp = 390, self = true, others = false, buff_time = 45, delay = 120, aura = "신령지익진", radius = 3 },
         ["신령지익진"] = { role = "AURA", type = "NORMAL", mp = 0, boost = { damage_derate = 1000 } },
@@ -384,7 +384,17 @@ return {
             sight = true,
             mp = 600,
             delay = 180,
-            damage = function(me) return (me.hp * 11) // 10 end,
+            damage = function(me, mob)
+                local steps = 1
+                if mob ~= nil then
+                    local square = (mob.x - me.x) * (mob.x - me.x) + (mob.y - me.y) * (mob.y - me.y)
+                    steps = 0
+                    while steps * steps < square do
+                        steps = steps + 1
+                    end
+                end
+                return math.max(0, me.hp * (11 - steps) // 10)
+            end,
             hp_spend = function(me) return me.hp // 2 end,
             physical = true
         },

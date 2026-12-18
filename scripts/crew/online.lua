@@ -285,6 +285,7 @@ local function mate(crew, entry, now, map)
     end
     member.armor       = own.armor
     member.swing       = own.swing or member.swing
+    member.flank       = own.flank or member.flank
     member.dead        = own.ghost == true
     member.stock       = member.stock or {}
     local world        = profile.world or {}
@@ -929,6 +930,7 @@ function M.look(brain, bot, crew)
     end
     me.armor = told.armor
     me.swing = swing or me.swing
+    me.flank = told.flank or me.flank
     me.bare  = type(told.bare) == "table" and told.bare or nil
     me.oid   = bot:oid()
     muster(brain, bot, crew, me, seen, map, now)

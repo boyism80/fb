@@ -37,6 +37,17 @@ return {
         bench.equal(body.swing(member({}, nil, { hit = combat.hit.front, dam = 4 }), { small = { min = 10, max = 30 } }),
             combat.hit.max / 100 * 20 * (1 + 4 * combat.dam) * crit, "damage stat")
     end },
+    { "a blow to the side or the back lands less often than one ahead until its own hit is reached", function()
+        bench.equal(body.accuracy(combat.hit.front), 1, "ahead: sure at the front hit")
+        bench.equal(body.accuracy(combat.hit.front, "back"), combat.hit.back.from / 100, "behind: its floor at the front hit")
+        bench.equal(body.accuracy(combat.hit.back.at, "back"), 1, "behind: sure at its own hit")
+        bench.equal(body.accuracy(combat.hit.front, "side"), combat.hit.side.from / 100, "beside: its floor at the front hit")
+        bench.equal(body.accuracy(combat.hit.side.at, "side"), 1, "beside: sure at its own hit")
+        bench.equal(body.accuracy(combat.hit.floor, "side"), combat.hit.min / 100, "never under the lowest chance")
+        local flank = body.flank(combat.hit.front)
+        bench.equal(flank.back, combat.hit.back.from / 100, "the back share of a front blow")
+        bench.equal(flank.side, combat.hit.side.from / 100, "the side share of a front blow")
+    end },
     { "the facts handed to the ground formula", function()
         local made = body.of(member({ "무장" }), {}, nil, false)
         bench.equal(made.swing, 0, "no gear known")

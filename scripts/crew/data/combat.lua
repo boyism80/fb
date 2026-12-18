@@ -19,7 +19,8 @@ return {
     behind        = 2,
     duty          = 0.87,
     bare          = { min = 1, max = 5 },
-    hit           = { min = 10, max = 100, front = 12, floor = -5 },
+    hit           = { min = 10, max = 100, front = 12, floor = -5, back = { at = 24, from = 50 }, side = { at = 30, from = 40 } },
+    bow_range     = 14,
     reach         = 1,
     rezen         = 1,
     rerank        = 5000,
@@ -38,6 +39,6 @@ return {
         NONE       = { hits = false, seeks = false, flee = 1 },
     },
     shrine        = { npcs = { "좌성황", "우성황", "공성성황", "성황할머니" }, limit = 100, words = "감사합니다" },
-    group         = { bonus = { POET = 0.1 } },
+    group         = { bonus = 0.3, classes = { POET = 0.2, WARRIOR = 0.15, ROGUE = 0.12, MAGE = 0.12 }, decay = 0.933, step = 5 },
     party         = { scan = 4, size = 8, apart = 5 },
 }

@@ -963,12 +963,14 @@ local function decided(brain, bot)
         mine.spoils = split.spoils(staked.items, split.count(brain:inventory(bot)))
         mine.cash   = math.max(0, (seen.money or 0) - staked.money)
     end
-    mine.self.swing = body.swing(mine, weapon(brain, mine.gear))
-    mine.self.sip   = errand.sip(seen.max_mp or 0, (seen.money or 0) + (tonumber(brain:recall(bot, "bank")) or 0), function(name)
+    local swing, aimed = body.swing(mine, weapon(brain, mine.gear))
+    mine.self.swing    = swing
+    mine.self.flank    = body.flank(aimed)
+    mine.self.sip      = errand.sip(seen.max_mp or 0, (seen.money or 0) + (tonumber(brain:recall(bot, "bank")) or 0), function(name)
         return bot:item_count(name) or 0
     end, seen.capacity or 0)
-    mine.self.wants = lesson.farmed(brain, bot, seen)
-    local known     = {}
+    mine.self.wants    = lesson.farmed(brain, bot, seen)
+    local known        = {}
     for _, learned in ipairs(seen.spells or {}) do
         known[learned.name] = true
     end
