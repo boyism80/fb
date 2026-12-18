@@ -155,6 +155,9 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
         if (this->active(bot->id) == false)
             co_return event{"INTERRUPTED", map, here};
 
+        if (ghost == false && fallen())
+            co_return event{"FELL", map, here};
+
         if (detour.wound > 0 && walked > 0 && bot->hp() <= detour.wound)
             co_return event{"HURT", map, here};
 
@@ -372,6 +375,9 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
         {
             if (this->active(bot->id) == false)
                 co_return event{"INTERRUPTED", map, bot->position()};
+
+            if (ghost == false && fallen())
+                co_return event{"FELL", map, bot->position()};
 
             if (detour.wound > 0 && walked > 0 && bot->hp() <= detour.wound)
                 co_return event{"HURT", map, bot->position()};
