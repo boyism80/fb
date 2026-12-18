@@ -560,7 +560,7 @@ void brain::vacate(const std::string& name)
         send(message);
     }
     brain::forsake(name);
-    brain::seek(name, std::nullopt);
+    brain::seek(name, {}, std::nullopt);
 }
 
 void brain::post(const std::string& name, uint16_t map, uint32_t oid, fb::lua::value profile, std::optional<uint32_t> source)
@@ -804,18 +804,28 @@ std::vector<std::pair<std::string, brain::presence>> brain::presences(const std:
 
 bool brain::advert::same(const advert& other) const
 {
-    return this->members == other.members && this->ground == other.ground && this->open == other.open && this->barred == other.barred;
+    return this->members == other.members && this->names == other.names && this->ground == other.ground && this->open == other.open && this->barred == other.barred;
 }
 
-void brain::seek(const std::string& name, std::optional<advert> posted, std::optional<uint32_t> source)
+void brain::seek(const std::string& name, const std::vector<std::string>& crew, std::optional<advert> posted, std::optional<uint32_t> source)
 {
     auto message  = Json::Value{};
     auto messages = std::vector<Json::Value>{};
     auto alerted  = std::vector<std::string>{};
     auto send     = std::function<void(const Json::Value&)>{};
     {
-        auto lock  = std::lock_guard(_ledger_mutex);
-        send       = _publish;
+        auto lock = std::lock_guard(_ledger_mutex);
+        send      = _publish;
+        auto held = _reserved.find(name);
+        if (source.has_value() == false && held != _reserved.end())
+        {
+            std::erase_if(held->second, [&crew](const auto& member) {
+                return std::find(crew.begin(), crew.end(), member) != crew.end();
+            });
+            if (held->second.empty())
+                _reserved.erase(held);
+        }
+
         auto found = _adverts.find(name);
         auto same  = posted.has_value() ? found != _adverts.end() && found->second.same(posted.value()) : found == _adverts.end();
         if (same)
@@ -831,7 +841,7 @@ void brain::seek(const std::string& name, std::optional<advert> posted, std::opt
         else
         {
             _adverts.erase(found);
-            auto held = _reserved.find(name);
+            held = _reserved.find(name);
             if (held != _reserved.end())
             {
                 for (auto& member : held->second)
@@ -863,6 +873,11 @@ void brain::seek(const std::string& name, std::optional<advert> posted, std::opt
                 for (auto& barred : posted->barred)
                 {
                     message["barred"].append(barred);
+                }
+                message["names"] = Json::arrayValue;
+                for (auto& member : posted->names)
+                {
+                    message["names"].append(member);
                 }
                 message["members"] = Json::arrayValue;
                 for (auto& member : posted->members)
@@ -951,10 +966,10 @@ void brain::bargain(const Json::Value& message, std::vector<Json::Value>& replie
         {
             listed.push_back(member.asString());
         }
-        auto stale = posted == _adverts.end() || listed.size() != posted->second.members.size() ||
-                     std::equal(listed.begin(), listed.end(), posted->second.members.begin(), [](const auto& name, const auto& member) {
-                         return name == member.name;
-                     }) == false;
+        auto names = posted != _adverts.end() ? posted->second.names : std::vector<std::string>{};
+        std::sort(listed.begin(), listed.end());
+        std::sort(names.begin(), names.end());
+        auto stale = posted == _adverts.end() || listed != names;
         if (taken)
         {
             reply("held");
@@ -1075,12 +1090,27 @@ void brain::alert(const std::vector<std::string>& names)
     }
 }
 
-void brain::join(const std::string& name, const std::string& leader, const std::vector<std::string>& seen)
+bool brain::join(const std::string& name, const std::string& leader, const std::vector<std::string>& seen)
 {
+    auto withdrawn = Json::Value{};
+    auto send      = std::function<void(const Json::Value&)>{};
     {
         auto lock = std::lock_guard(_ledger_mutex);
+        if (_reserved.contains(name))
+            return false;
+
+        send = _publish;
+        if (_adverts.erase(name) > 0)
+        {
+            withdrawn["type"] = "traffic";
+            withdrawn["kind"] = "seek";
+            withdrawn["name"] = name;
+        }
         _pacts.insert_or_assign(name, pact{leader, false, std::chrono::steady_clock::now()});
     }
+
+    if (withdrawn.isNull() == false && send != nullptr)
+        send(withdrawn);
 
     auto message      = Json::Value{};
     message["type"]   = "traffic";
@@ -1094,25 +1124,13 @@ void brain::join(const std::string& name, const std::string& leader, const std::
         message["seen"].append(member);
     }
     brain::parley(std::move(message));
+    return true;
 }
 
-void brain::settle(const std::string& name, const std::optional<std::string>& member)
+void brain::settle(const std::string& name)
 {
     auto lock = std::lock_guard(_ledger_mutex);
-    if (member.has_value())
-    {
-        auto held = _reserved.find(name);
-        if (held != _reserved.end())
-        {
-            std::erase(held->second, member.value());
-            if (held->second.empty())
-                _reserved.erase(held);
-        }
-    }
-    else
-    {
-        _pacts.erase(name);
-    }
+    _pacts.erase(name);
 }
 
 void brain::forsake(const std::string& name)
@@ -1210,7 +1228,7 @@ void brain::hear(const Json::Value& message)
     {
         if (message.isMember("members") == false)
         {
-            brain::seek(name, std::nullopt, message["from"].asUInt());
+            brain::seek(name, {}, std::nullopt, message["from"].asUInt());
             return;
         }
 
@@ -1221,6 +1239,10 @@ void brain::hear(const Json::Value& message)
         for (auto& barred : message["barred"])
         {
             posted.barred.push_back(barred.asString());
+        }
+        for (auto& member : message["names"])
+        {
+            posted.names.push_back(member.asString());
         }
         auto& members = posted.members;
         for (auto& entry : message["members"])
@@ -1246,7 +1268,8 @@ void brain::hear(const Json::Value& message)
             for (auto& buff : entry["buffs"])
                 member.buffs.push_back(buff.asString());
         }
-        brain::seek(name, std::move(posted), message["from"].asUInt());
+        auto crew = posted.names;
+        brain::seek(name, crew, std::move(posted), message["from"].asUInt());
     }
     else if (message["kind"].asString() == "pact")
     {

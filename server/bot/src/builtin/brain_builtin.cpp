@@ -2145,18 +2145,27 @@ int builtin::brain::builtin_seek(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    if (lua_istable(L, 3) == false)
+    auto crew = std::vector<std::string>{};
+    for (auto at = lua_Integer{1}; lua_istable(L, 3) && at <= static_cast<lua_Integer>(lua_rawlen(L, 3)); at++)
     {
-        fb::bot::brain::seek(bot->name(), std::nullopt);
+        lua_rawgeti(L, 3, at);
+        crew.push_back(lua->tostring(-1));
+        lua_pop(L, 1);
+    }
+
+    if (lua_istable(L, 4) == false)
+    {
+        fb::bot::brain::seek(bot->name(), crew, std::nullopt);
         return 0;
     }
 
     auto  posted  = fb::bot::brain::advert{};
     auto& members = posted.members;
-    auto  count   = static_cast<lua_Integer>(lua_rawlen(L, 3));
+    auto  count   = static_cast<lua_Integer>(lua_rawlen(L, 4));
+    posted.names  = crew;
     for (auto index = lua_Integer{1}; index <= count; index++)
     {
-        lua_rawgeti(L, 3, index);
+        lua_rawgeti(L, 4, index);
         lua_getfield(L, -1, "name");
         lua_getfield(L, -2, "class");
         lua_getfield(L, -3, "promotion");
@@ -2210,16 +2219,16 @@ int builtin::brain::builtin_seek(lua_State* L)
         }
         lua_pop(L, 2);
     }
-    if (lua_istable(L, 4))
+    if (lua_istable(L, 5))
     {
-        lua_getfield(L, 4, "ground");
+        lua_getfield(L, 5, "ground");
         if (lua_isstring(L, -1))
             posted.ground = lua->tostring(-1);
         lua_pop(L, 1);
-        lua_getfield(L, 4, "open");
+        lua_getfield(L, 5, "open");
         posted.open = static_cast<uint32_t>(lua_tointeger(L, -1));
         lua_pop(L, 1);
-        lua_getfield(L, 4, "barred");
+        lua_getfield(L, 5, "barred");
         for (auto at = lua_Integer{1}; lua_istable(L, -1) && at <= static_cast<lua_Integer>(lua_rawlen(L, -1)); at++)
         {
             lua_rawgeti(L, -1, at);
@@ -2228,7 +2237,7 @@ int builtin::brain::builtin_seek(lua_State* L)
         }
         lua_pop(L, 1);
     }
-    fb::bot::brain::seek(bot->name(), std::move(posted));
+    fb::bot::brain::seek(bot->name(), crew, std::move(posted));
     return 0;
 }
 
@@ -2271,6 +2280,15 @@ int builtin::brain::builtin_seekers(lua_State* L)
         {
             lua->pushstring(barred);
             lua_rawseti(L, -2, mark++);
+        }
+        lua->settable(-3);
+        lua->pushstring("names");
+        lua->new_table();
+        auto order = lua_Integer{1};
+        for (auto& member : entry.names)
+        {
+            lua->pushstring(member);
+            lua_rawseti(L, -2, order++);
         }
         lua->settable(-3);
         lua->pushstring("members");
@@ -2377,8 +2395,8 @@ int builtin::brain::builtin_join(lua_State* L)
         }
         lua_pop(L, 1);
     }
-    fb::bot::brain::join(bot->name(), lua->tostring(3), seen);
-    return 0;
+    lua->pushboolean(fb::bot::brain::join(bot->name(), lua->tostring(3), seen));
+    return 1;
 }
 
 int builtin::brain::builtin_settle(lua_State* L)
@@ -2391,8 +2409,7 @@ int builtin::brain::builtin_settle(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    auto member = lua_isstring(L, 3) ? std::optional<std::string>{lua->tostring(3)} : std::nullopt;
-    fb::bot::brain::settle(bot->name(), member);
+    fb::bot::brain::settle(bot->name());
     return 0;
 }
 

@@ -196,6 +196,7 @@ public:
     struct advert
     {
         std::vector<seeker>      members;
+        std::vector<std::string> names;
         std::string              ground;
         uint32_t                 open = 0;
         std::vector<std::string> barred;
@@ -357,10 +358,10 @@ public:
     static std::optional<direction>                      directed(const std::string& name);
     static void                                          present(const std::string& name, std::optional<presence> at, bool told = false);
     static std::vector<std::pair<std::string, presence>> presences(const std::string& except);
-    static void                                          seek(const std::string& name, std::optional<advert> posted, std::optional<uint32_t> source = std::nullopt);
+    static void                                          seek(const std::string& name, const std::vector<std::string>& crew, std::optional<advert> posted, std::optional<uint32_t> source = std::nullopt);
     static std::vector<std::pair<std::string, advert>>   seekers();
-    static void                                          join(const std::string& name, const std::string& leader, const std::vector<std::string>& seen);
-    static void                                          settle(const std::string& name, const std::optional<std::string>& member);
+    static bool                                          join(const std::string& name, const std::string& leader, const std::vector<std::string>& seen);
+    static void                                          settle(const std::string& name);
     static void                                          forsake(const std::string& name);
     static std::optional<pact>                           bound(const std::string& name);
     static std::vector<std::string>                      reserved(const std::string& name);
