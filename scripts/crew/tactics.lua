@@ -315,6 +315,59 @@ local function stranded(crew)
     return found
 end
 
+local function comes(crew, lead, mob)
+    if (lead.chase ~= nil and lead.chase.oid == mob.oid) or mob.hp < (mob.max_hp or mob.hp) or next(mob.dealt or {}) ~= nil then
+        return true
+    end
+    local kind  = mob.id ~= nil and hunting.mobs[mob.id] or nil
+    local seeks = kind == nil or (combat.attacks[kind.attack] or combat.attacks.NONE).seeks
+    for _, member in pairs(crew.members) do
+        if state.present(member) then
+            if field.beside(mob, member) or (seeks and abs(mob.x - member.x) <= combat.sight.x and abs(mob.y - member.y) <= combat.sight.y) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function passed(crew, found)
+    local yield   = require("crew.yield")
+    local lead    = crew.lead ~= nil and crew.members[crew.lead] or nil
+    local rated   = yield.teams[crew.lead]
+    local spacing = lead ~= nil and state.present(lead) and rated ~= nil and crew.map ~= nil and yield.spacing(rated, crew.map) or nil
+    if spacing == nil then
+        return found
+    end
+    local width = crew.field.width
+    local from  = crew.reach
+    if from == nil or from.x ~= lead.x or from.y ~= lead.y or from.field ~= crew.field then
+        from       = { x = lead.x, y = lead.y, field = crew.field, steps = field.flow(crew.field, lead.x, lead.y) }
+        crew.reach = from
+    end
+    local left = nil
+    for oid, mob in pairs(crew.mobs) do
+        if (found == nil or found[oid] == nil) and comes(crew, lead, mob) == false then
+            local walk  = abs(mob.x - lead.x) <= combat.sight.x and abs(mob.y - lead.y) <= combat.sight.y and from.steps[mob.y * width + mob.x] or nil
+            local count = 0
+            for other, near in pairs(crew.mobs) do
+                if (found == nil or found[other] == nil) and abs(near.x - mob.x) + abs(near.y - mob.y) <= spacing then
+                    count = count + 1
+                end
+            end
+            if walk == nil or math.max(walk - 1, 0) > spacing * count then
+                left      = left or {}
+                left[oid] = true
+            end
+        end
+    end
+    for oid in pairs(left or {}) do
+        found      = found or {}
+        found[oid] = true
+    end
+    return found
+end
+
 function M.endures(crew)
     local comes = {}
     for _, mob in pairs(crew.mobs) do
@@ -2789,7 +2842,7 @@ end
 function M.command(crew)
     M.revival(crew)
     M.leash(crew)
-    crew.stranded = stranded(crew)
+    crew.stranded = passed(crew, stranded(crew))
     M.scout(crew)
     M.pocket(crew)
     M.prey(crew)

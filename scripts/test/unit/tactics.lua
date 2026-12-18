@@ -682,4 +682,48 @@ return {
         crew.lost[8] = nil
         bench.equal(tactics.swept(crew), true, "or the lost mob is found or felled")
     end },
+    { "the lead passes over a mob outside its sight or farther per head than the floor's spacing, and keeps one it chases, one hurt and one that seeks in sight", function()
+        local yield   = require("crew.yield")
+        local spacing = yield.spacing
+        local crew    = bench.crew(41, 41)
+        bench.join(crew, "lead", "warrior4", 10, 10)
+        local function calm(oid, x, y, change)
+            local mob = bench.mob(crew, oid, x, y, change)
+            mob.id    = mob.id or 14
+            return mob
+        end
+        calm(1, 13, 10)
+        calm(2, 10, 4)
+        calm(3, 10, 16)
+        calm(4, 11, 16)
+        calm(5, 10, 20)
+        calm(6, 16, 12, { hp = 1 })
+        calm(7, 16, 14, { id = 17 })
+        calm(8, 30, 30, { id = 17 })
+        bench.ready(crew)
+        bench.equal(crew.stranded, nil, "no rated floor: nothing passed over")
+        yield.teams[crew.lead] = {}
+        yield.spacing          = function()
+            return 3
+        end
+        crew.map               = 392
+        tactics.command(crew)
+        yield.spacing, yield.teams[crew.lead] = spacing, nil
+        local left                            = crew.stranded or {}
+        bench.equal(left[1], nil, "two steps away alone: within the spacing")
+        bench.equal(left[2], true, "five steps away alone: passed over")
+        bench.equal(left[3], nil, "five steps away with a neighbour: kept")
+        bench.equal(left[5], true, "outside the lead's sight: passed over")
+        bench.equal(left[6], nil, "already hurt: kept")
+        bench.equal(left[7], nil, "seeks and in sight: kept")
+        bench.equal(left[8], true, "seeks but out of every sight: passed over")
+        crew.members.lead.chase = { oid = 2 }
+        yield.teams[crew.lead]  = {}
+        yield.spacing           = function()
+            return 3
+        end
+        tactics.command(crew)
+        yield.spacing, yield.teams[crew.lead] = spacing, nil
+        bench.equal((crew.stranded or {})[2], nil, "the mob the lead already chases stays")
+    end },
 }
