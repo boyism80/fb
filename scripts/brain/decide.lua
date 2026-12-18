@@ -687,6 +687,18 @@ end
 local worths  = {}
 local skilled = {}
 
+local function traits(value)
+    if type(value) ~= "table" then
+        return tostring(value)
+    end
+    local parts = {}
+    for key, held in pairs(value) do
+        parts[#parts + 1] = tostring(key) .. "=" .. traits(held)
+    end
+    table.sort(parts)
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+
 local function grown(mine, level, lessons, spell, outfit)
     local self = {}
     for field, value in pairs(mine.self) do
@@ -739,11 +751,12 @@ local function rated(brain, bot, spell, purse, level, lessons, outfit)
     local sip   = errand.sip(body.self.max_mp or 0, purse, function(name)
         return bot:item_count(name) or 0
     end, seen.capacity or 0)
-    local key   = string.format("%s:%s:%s:%s:%d:%d:%d", bot:name(), body.self.class, spell or "-", outfit ~= nil and outfit.name or "-", body.self.level or 0, #body.spells, sip)
+    local with  = bodies(brain, { body })[1]
+    with.sip    = sip
+    local world = body.world
+    local key   = string.format("%s|%s|%s|%s", bot:name(), tostring(world.map), tostring(brain:region(world.map, world.x, world.y)), traits(with))
     local found = worths[key]
     if found == nil then
-        local with  = bodies(brain, { body })[1]
-        with.sip    = sip
         local best  = chooser.choose(chooser.crew({ with }), reach(brain, bot, body), {})
         found       = { rate = best ~= nil and best.rate or 0, money = best ~= nil and best.money or 0, lap = best ~= nil and best.lap or 0, name = best ~= nil and best.name or "-" }
         worths[key] = found
