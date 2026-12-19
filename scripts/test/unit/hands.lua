@@ -272,6 +272,28 @@ return {
         bench.ready(crew)
         bench.equal(crew.orders.fighter.brawl, false, "about to die with no heal coming: kite")
     end },
+    { "a striker alone trades blows for the flanks on its own heal, and kites when the heal cannot keep up or the mana is gone", function()
+        local function alone(damage, mp)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "fighter", "warrior35", 10, 10, { swing = 300 })
+            lead.spells["구름의기원"] = true
+            lead.mp = mp or lead.mp
+            for _, name in ipairs({ "측면공격", "후면공격" }) do
+                lead.buffs[name] = crew.now + 600000
+            end
+            for oid, spot in ipairs({ { 11, 10 }, { 9, 10 }, { 10, 9 }, { 13, 10 } }) do
+                bench.mob(crew, oid, spot[1], spot[2], { hp = 1500, max_hp = 1500, damage = damage, period = 1000 })
+            end
+            bench.ready(crew)
+            return crew
+        end
+        bench.equal(alone(70).orders.fighter.brawl, true, "its own heal covers the blows")
+        bench.equal(alone(70, 0).orders.fighter.brawl, nil, "no mana for the heal: no trading")
+        local crew = alone(2000)
+        crew.members.fighter.hp = 100
+        bench.ready(crew)
+        bench.equal(crew.orders.fighter.brawl, false, "blows the heal cannot keep up with: kite")
+    end },
     { "a striker whose hp is the fuel of its strikes keeps kiting even with the flanks on", function()
         local crew, lead = trio({ swing = 1000 })
         for _, name in ipairs({ "측면공격", "후면공격" }) do

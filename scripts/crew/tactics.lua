@@ -2698,7 +2698,8 @@ function M.measure(crew)
             order.strike.floor = 2 * reserve
         end
         order.brawl = nil
-        if name == crew.lead and period ~= nil and M.backed(crew, name) and order.bereft ~= true then
+        local alone = M.backed(crew, name) == false and order.steady ~= nil and member.mp >= order.steady.mp
+        if name == crew.lead and period ~= nil and (alone or (M.backed(crew, name) and order.bereft ~= true)) then
             local gains, count = M.flanks(crew, member), 0
             for _ in pairs(crew.mobs) do
                 count = count + 1
@@ -2709,7 +2710,8 @@ function M.measure(crew)
             end
             local gain   = (member.swing or 0) * extra / crew.swing
             local cost   = packed * order.blow / period * (order.strike ~= nil and order.strike.rate or 0)
-            local crisis = pressed * order.blow / period > order.cure and member.peril < window
+            local cure   = alone and order.steady.hp / crew.beat or order.cure
+            local crisis = pressed * order.blow / period > cure and member.peril < window
             order.brawl  = gain > cost and crisis == false
         end
     end
