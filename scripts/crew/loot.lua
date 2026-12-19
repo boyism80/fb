@@ -85,6 +85,15 @@ function M.slot(bundle, free)
     end
 end
 
+function M.kinds(bundle, owned)
+    M.slot(bundle, 0)
+    local count = 0
+    for name in pairs(slots[bundle].heads) do
+        count = count + (owned(name) > 0 and 0 or 1)
+    end
+    return count
+end
+
 function M.worth(names, keep, room)
     local found = false
     for _, name in ipairs(names) do

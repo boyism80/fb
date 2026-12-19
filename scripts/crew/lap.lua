@@ -168,7 +168,7 @@ function M.course(mine, kept, posted, leads, whole)
         if kept ~= nil and kept.name == mine.name then
             return kept, kept
         elseif whole then
-            local made = { name = mine.name, floors = mine.floors, team = mine.team, toll = mine.toll, gate = mine.gate }
+            local made = { name = mine.name, floors = mine.floors, team = mine.team, toll = mine.toll, gate = mine.gate, lap = mine.lap, money = mine.money, commute = mine.commute }
             return made, made
         else
             return nil, nil

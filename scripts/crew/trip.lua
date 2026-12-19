@@ -552,6 +552,45 @@ local function known(seen)
     return found
 end
 
+local grounds = {}
+for _, bundle in ipairs(hunting.bundles) do
+    grounds[bundle.name] = bundle
+end
+
+local function thirsting(bot, seen, learned)
+    local course = require("crew.online").plans[bot:name()]
+    local bundle = course ~= nil and grounds[course.name] or nil
+    if bundle == nil or (course.lap or 0) <= 0 then
+        return nil
+    end
+    return {
+        course = course,
+        bundle = bundle,
+        self = { max_mp = seen.max_mp or 0, max_hp = seen.max_hp or 0, int = seen.int or 0, spells = learned },
+        beat = state.new().beat,
+        free = (seen.capacity or 0) - (seen.bag or 0)
+    }
+end
+
+local function brewing(thirst, seen, saving)
+    if thirst == nil then
+        return nil
+    end
+    local course = thirst.course
+    return function(money, owned)
+        local room = thirst.free - require("crew.loot").kinds(thirst.bundle, owned)
+        local bare = errand.fuel(seen.max_mp or 0, owned) > 0 and math.min(thirst.free, 1) or 0
+        return errand.brew(thirst.self, course.lap, course.money or 0, course.commute or 0, thirst.beat, money, math.max(0, money - saving), math.max(room, bare), owned)
+    end
+end
+
+local function dregs(thirst, owned)
+    if thirst == nil then
+        return nil
+    end
+    return errand.dregs(thirst.self, thirst.course.lap, thirst.beat, require("crew.loot").kinds(thirst.bundle, owned) - thirst.free, owned)
+end
+
 local function town(brain, bot, level, npcs)
     local name, map = bot:name(), bot:map()
     local known     = M.towns[name]
@@ -687,7 +726,8 @@ local function plan(brain, bot, seen, tried)
     local function owned(name)
         return (bot:item_count(name) or 0) + (awaited[name] or 0)
     end
-    local stock, takings = errand.goods(brain:inventory(bot), keep, stats, errand.worn(brain:worn(bot), stats)), 0
+    local thirst         = thirsting(bot, seen, learned)
+    local stock, takings = errand.goods(brain:inventory(bot), keep, stats, errand.worn(brain:worn(bot), stats), dregs(thirst, owned)), 0
     for _, good in ipairs(stock) do
         if open("sell", good.name, good.npcs) and town(brain, bot, seen.level or 0, good.npcs) then
             takings = takings + good.value
@@ -699,8 +739,9 @@ local function plan(brain, bot, seen, tried)
     local cash   = (seen.money or 0) + takings
     local guard  = (errand.means(learned, owned, seen.mp or 0) == false and errand.guard(learned) or 0) + errand.fuel(seen.max_mp or 0, owned)
     local purse  = math.max(0, cash + saved - saving, math.min(cash + saved, guard))
-    local needed = errand.orders(learned, seen.max_mp or 0, owned, purse, seen.capacity or 0, spares(brain, bot, seen), food, ration, true)
-    purse        = purse - errand.spent(needed)
+    local brew   = brewing(thirst, seen, saving)
+    local needed = errand.orders(learned, seen.max_mp or 0, owned, cash + saved, seen.capacity or 0, spares(brain, bot, seen), food, ration, true, brew)
+    purse        = math.max(0, purse - errand.spent(needed))
     local mend   = nil
     if open("repair", "all", menders) then
         local cost, due = errand.mends(seen.wear or {}, worn(brain, bot, servicing, seen.wear or {}), stats)
@@ -719,11 +760,11 @@ local function plan(brain, bot, seen, tried)
     local spend       = errand.spent(extras) + errand.spent(lacks) + fees + (mend ~= nil and mend.cost or 0)
     local kit         = errand.spent(errand.orders(learned, seen.max_mp or 0, function()
         return 0
-    end, cash + saved, seen.capacity or 0, nil, food, ration, true))
+    end, cash + saved, seen.capacity or 0, nil, food, ration, true, brew))
     local bank        = nil
     if open("bank", "draw", bankers) or open("bank", "deposit", bankers) then
         local draw = heard ~= nil and math.min(saved, math.max(0, spend + saving - cash, guard - cash)) or
-            math.max(0, errand.spent(errand.orders(learned, seen.max_mp or 0, owned, math.huge, seen.capacity or 0, nil, food, ration, true)) + saving - cash)
+            math.max(0, errand.spent(errand.orders(learned, seen.max_mp or 0, owned, math.huge, seen.capacity or 0, nil, food, ration, true, brew)) + saving - cash)
         bank = {
             npcs = bankers,
             draw = open("bank", "draw", bankers) and draw or 0,

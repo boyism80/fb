@@ -219,7 +219,7 @@ local function course(brain, found, team)
     for index = 1, found.depth do
         ordered[index] = found.bundle.floors[index].map
     end
-    return { name = found.name, floors = online.through(brain, ordered), team = team, toll = found.toll }
+    return { name = found.name, floors = online.through(brain, ordered), team = team, toll = found.toll, lap = found.lap, money = found.money, commute = found.commute }
 end
 
 local function crewmates(brain, bot, listed, owner)

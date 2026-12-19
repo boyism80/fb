@@ -269,11 +269,95 @@ return {
         bench.equal(kit.WEAPON, "목도", "a blade in the bag is owned")
         bench.equal(kit.ARMOR, nil, "the failing armor is not")
     end },
-    { "supplies that need a new slot are counted once each", function()
+    { "a stacked supply takes one new slot and each pack of drink its own", function()
         local held = { ["동동주"] = 3 }
         local taken = errand.slots({ { name = "노란비서", count = 200 }, { name = "동동주", count = 2 }, { name = "노란비서", count = 5 } }, function(name)
             return held[name] or 0
         end)
-        bench.equal(taken, 1, "only the scrolls take a new slot")
+        bench.equal(taken, 3, "the scrolls take one slot and the two packs one each")
     end },
+    { "a lap's drink is counted from the spells held, and the kind bought is the one that costs the lap least", function()
+        local beat    = 1000 / 3
+        local warrior = { max_mp = 733, max_hp = 3228, int = 0, spells = { ["백열장"] = true } }
+        local poet    = { max_mp = 1300, max_hp = 1400, int = 100, spells = { ["공력증강"] = true, ["현자의기원"] = true } }
+        local giver   = { max_mp = 1300, max_hp = 1400, int = 100, spells = { ["공력증강"] = true, ["공력주입"] = true, ["현자의기원"] = true } }
+        local idle    = { max_mp = 100, max_hp = 100, int = 0, spells = {} }
+        bench.equal(errand.thirst(warrior, 30, beat) > errand.thirst(warrior, 300, beat), true, "a larger sip is drunk less often")
+        bench.equal(errand.thirst(poet, 30, beat), errand.thirst(poet, 300, beat), "a charge takes the same sips of any drink")
+        bench.equal(errand.thirst(poet, 30, beat) < errand.thirst(warrior, 30, beat), true, "a charge drinks only for its failures")
+        bench.equal(errand.thirst(giver, 30, beat) > errand.thirst(poet, 30, beat), true, "pouring all the mana away drinks more")
+        bench.equal(errand.thirst(idle, 30, beat), 0, "nothing spent, nothing drunk")
+        local name, count = errand.brew(warrior, 567, 1, 60, beat, 100000, 100000, 20, none)
+        bench.equal(name, "동동주", "poor takings buy the cheapest")
+        bench.equal(count > 1, true, "more than one pack for the lap")
+        bench.equal(errand.brew(warrior, 567, 200, 60, beat, 100000, 100000, 20, none), "홍주", "rich takings buy the sips saved")
+        bench.equal(errand.brew(warrior, 567, 200, 60, beat, 499, 499, 20, none), "동동주", "the purse cannot pay for a dearer one")
+        bench.equal(errand.brew(poet, 567, 200, 60, beat, 100000, 100000, 20, none), "동동주", "a charge wastes a larger sip")
+        local tight, packs = errand.brew(warrior, 567, 200, 600, beat, 100000, 100000, 2, none)
+        bench.equal(tight, "홍주", "a full bag far from town carries the densest")
+        bench.equal(packs, 2, "as many as the bag holds")
+        local _, few = errand.brew(warrior, 567, 1, 60, beat, 25, 25, 20, none)
+        bench.equal(few, 2, "as many as the purse pays for")
+        bench.equal(errand.brew(warrior, 567, 1, 60, beat, 9, 9, 20, none), nil, "nothing paid for")
+        bench.equal(errand.brew(warrior, 567, 1, 60, beat, 100000, 100000, 20, function(held)
+            return held == "동동주" and 10000 or 0
+        end), nil, "the lap is already carried")
+        local _, rest = errand.brew(warrior, 567, 1, 60, beat, 100000, 100000, 20, function(held)
+            return held == "동동주" and 700 or 0
+        end)
+        bench.equal(rest < count, true, "only what is missing")
+        bench.equal(errand.brew(idle, 567, 50, 60, beat, 1000, 1000, 20, none), nil, "no spell to drink for")
+        bench.equal(errand.brew(warrior, 567, 200, 60, beat, 100000, 0, 20, none), "동동주", "savings pay only for the plain drink")
+        local found = errand.orders({ ["귀환"] = true }, 733, none, 100000, 20, nil, nil, nil, true, function(money, owned)
+            return errand.brew(warrior, 567, 1, 60, beat, money, money, 20, owned)
+        end)
+        bench.equal(found[1].name, "동동주", "the order")
+        bench.equal(found[1].count, count, "the packs")
+    end },
+    { "each pack of drink is asked for on its own, a stacked supply at once", function()
+        local said = {}
+        for _, act in ipairs(errand.plan({}, {
+            { name = "동동주", count = 3, price = 10, capacity = 1, npcs = { "주모" } },
+            { name = "노란비서", count = 200, price = 1, capacity = 200, npcs = { "주모" } }
+        })) do
+            if act.kind == "say" then
+                said[#said + 1] = act.text
+            end
+        end
+        bench.equal(table.concat(said, "/"), "동동주 1개 줘/동동주 1개 줘/동동주 1개 줘/노란비서 200개 줘", "the words said")
+    end },
+    { "drink beyond the lap is sold back by the pack, and more of it when the bag has no room for the loot", function()
+        local beat    = 1000 / 3
+        local warrior = { max_mp = 733, max_hp = 3228, int = 0, spells = { ["백열장"] = true } }
+        local poet    = { max_mp = 1300, max_hp = 1400, int = 100, spells = { ["공력증강"] = true, ["현자의기원"] = true } }
+        local idle    = { max_mp = 100, max_hp = 100, int = 0, spells = {} }
+        local function holds(stock)
+            return function(name)
+                return stock[name] or 0
+            end
+        end
+        local _, lap = errand.brew(warrior, 567, 1, 60, beat, 100000, 100000, 40, none)
+        bench.equal(next(errand.dregs(warrior, 567, beat, 0, holds({ ["동동주"] = lap * 200 }))), nil, "what was bought for the lap is kept")
+        bench.equal(errand.dregs(warrior, 567, beat, 0, holds({ ["동동주"] = (lap + 3) * 200 }))["동동주"], 3, "the packs beyond it are sold")
+        bench.equal(errand.dregs(warrior, 567, beat, 2, holds({ ["동동주"] = lap * 200 }))["동동주"], 2, "a bag short of two slots sells two more")
+        bench.equal(errand.dregs(warrior, 567, beat, 99, holds({ ["동동주"] = 3 * 200 }))["동동주"], 2, "the last pack is never sold")
+        local mixed = errand.dregs(poet, 567, beat, 0, holds({ ["동동주"] = 4000, ["홍주"] = 300 }))
+        bench.equal(mixed["홍주"], 3, "a charge keeps the drink that lasts longest and sells the dear one")
+        bench.equal(errand.dregs(idle, 567, beat, 0, holds({ ["동동주"] = 600 }))["동동주"], 2, "with no spell to drink for one pack stays")
+        local found = errand.goods({ { name = "동동주 [200]잔", count = 1 }, { name = "동동주 [200]잔", count = 1 }, { name = "동동주 [200]잔", count = 1 } }, {}, function()
+            return nil
+        end, {}, { ["동동주"] = 2 })
+        bench.equal(#found, 1, "one sale")
+        bench.equal(found[1].packs, 2, "of two packs")
+        local said = {}
+        for _, act in ipairs(errand.plan(found, {})) do
+            if act.kind == "say" then
+                said[#said + 1] = act.text
+            end
+        end
+        bench.equal(table.concat(said, "/"), "동동주 1개 판다/동동주 1개 판다", "each pack is sold on its own")
+        bench.equal(#errand.goods({ { name = "동동주 [200]잔", count = 1 } }, {}, function()
+            return nil
+        end, {}), 0, "drink is otherwise kept")
+    end }
 }
