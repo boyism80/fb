@@ -17,9 +17,11 @@ function M.view(crew, name)
     if kept ~= nil and kept.at == crew.now and kept[name] ~= nil then
         return kept[name]
     end
-    local comers = {}
+    local comers         = {}
+    local kinds, attacks = hunting.mobs, combat.attacks
     for oid, mob in pairs(crew.mobs) do
-        if M.comes(mob) then
+        local kind = mob.id ~= nil and kinds[mob.id] or nil
+        if kind == nil or mob.hp < mob.max_hp or (attacks[kind.attack] or attacks.NONE).seeks then
             comers[oid] = mob
         end
     end

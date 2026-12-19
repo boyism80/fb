@@ -505,14 +505,15 @@ function M.hold(crew, member, plan)
     if charge == nil or plan.guard ~= nil or plan.blow == nil then
         return nil
     end
-    local now   = crew.now
-    local spell = magic.spells[charge.spell]
-    local ends  = now + crew.beat / spell.chance + crew.beat
-    local hit   = plan.blow * (1 + combat.critical.chance * (combat.critical.factor - 1))
-    local need  = charge.cost
-    local beset = false
+    local now    = crew.now
+    local spell  = magic.spells[charge.spell]
+    local ends   = now + crew.beat / spell.chance + crew.beat
+    local hit    = plan.blow * (1 + combat.critical.chance * (combat.critical.factor - 1))
+    local need   = charge.cost
+    local beset  = false
+    local mx, my = member.x, member.y
     for _, mob in pairs(crew.mobs) do
-        if field.beside(mob, member) then
+        if abs(mob.x - mx) + abs(mob.y - my) == 1 then
             beset    = true
             local at = math.max(mob.acted + mob.period, now, mob.still or 0)
             while at < ends do
@@ -2278,19 +2279,23 @@ function M.aggro(crew, oid)
 end
 
 function M.aim(crew)
-    local map = crew.field
+    local map     = crew.field
+    local members = crew.members
     for _, mob in pairs(crew.mobs) do
-        local dealt     = mob.dealt or {}
+        local dealt     = mob.dealt
         local top, most = nil, 0
-        for name, member in pairs(crew.members) do
-            local amount = state.present(member) and dealt[name] or 0
-            if amount > most or (amount == most and amount > 0 and name < top) then
-                top, most = name, amount
+        if dealt ~= nil then
+            for name, member in pairs(members) do
+                local amount = state.present(member) and dealt[name] or 0
+                if amount > most or (amount == most and amount > 0 and name < top) then
+                    top, most = name, amount
+                end
             end
         end
-        local odds, total = {}, 0
+        local odds, total = nil, 0
         local rivals      = 0
         if top ~= nil then
+            odds = {}
             local lead = crew.members[top]
             local held = abs(lead.x - mob.x) + abs(lead.y - mob.y) == 1 and combat.switch.melee or combat.switch.ranged
             for name, amount in pairs(dealt) do
@@ -2303,7 +2308,8 @@ function M.aim(crew)
             end
         else
             if danger.comes(mob) then
-                for name, member in pairs(crew.members) do
+                odds = {}
+                for name, member in pairs(members) do
                     if state.present(member) then
                         odds[name] = 1 / math.max(1, abs(member.x - mob.x) + abs(member.y - mob.y))
                         total      = total + odds[name]
