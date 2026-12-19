@@ -28,6 +28,7 @@ return {
     aggro         = { melee = 1.1, ranged = 1.3 },
     defense_limit = 127,
     exp_limit     = 3.3,
+    buff_tick     = 1000,
     adjacent      = 4,
     sight         = { x = 8, y = 7 },
     switch        = { melee = 1.1, ranged = 1.3 },

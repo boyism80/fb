@@ -898,16 +898,18 @@ local function blow(crew, mob, mark)
 end
 
 local function bolts(crew, me, order)
-    local best, rate = 0, 0
+    local best, rate, late = 0, 0, 0
     for _, nuke in ipairs(order.assault == true and next(crew.mobs) ~= nil and order.nukes or {}) do
         local cost   = tactics.amount(nuke.mp, me)
         local damage = tactics.amount(nuke.damage, me)
         if (nuke.shape == "one" or nuke.shape == "spot") and (me.ready[nuke.spell] or 0) <= crew.now and cost > 0 and me.mp >= cost then
-            best = math.max(best, damage)
-            rate = math.max(rate, damage / cost)
+            local every = tactics.amount(nuke.delay, me) * 1000
+            best        = math.max(best, damage)
+            rate        = math.max(rate, damage / cost)
+            late        = math.max(late, every > crew.beat and damage * crew.beat / every or damage)
         end
     end
-    return best, rate
+    return best, rate, late
 end
 
 local function spared(crew, mob, curse, shot)
@@ -936,7 +938,7 @@ local function hex(crew, me, lead, curse)
             return nil
         end
     end
-    local shot       = bolts(crew, me, crew.orders[me.name])
+    local _, _, shot = bolts(crew, me, crew.orders[me.name])
     local pick, near = nil, nil
     for _, mob in pairs(crew.mobs) do
         local apart = abs(mob.x - lead.x) + abs(mob.y - lead.y)
@@ -1093,7 +1095,7 @@ function M.stun(crew, me, order)
             if state.present(member) and (tactics.dying(crew, member) or (member.cornered or 0) > 0) then
                 for _, mob in pairs(crew.mobs) do
                     local soon = (mob.acted or now) + (mob.period or crew.pace)
-                    if field.beside(mob, member) and stilled(crew, mob) == false and
+                    if field.beside(mob, member) and tactics.hexed(crew, mob, stun.spell) == false and
                         field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or soon < due) then
                         pick, due, whom = mob, soon, member
                     end
@@ -1410,7 +1412,7 @@ function M.quench(crew, me, order)
             local acts = math.max((mob.acted or now) + (mob.period or crew.pace), mob.still or 0, now)
             local soon = acts + (gap - 1) * (mob.period or crew.pace)
             local aims = gap == 1 or mob.aims == nil or mob.aims == me.name
-            if aims and soon < till and stilled(crew, mob) == false and field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or soon < due) then
+            if aims and soon < till and tactics.hexed(crew, mob, stun.spell) == false and field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or soon < due) then
                 pick, due = mob, soon
             end
         end
@@ -1468,7 +1470,7 @@ function M.duty(crew, me, order)
     if mob ~= nil and act.kind == "kill" and (me.ready[act.spell] or 0) <= now then
         tactics.deal(crew, mob.oid, me, mob.hp)
         return { kind = "cast", spell = act.spell, prey = mob.oid }, true
-    elseif mob ~= nil and act.kind == "stun" and stilled(crew, mob) == false then
+    elseif mob ~= nil and act.kind == "stun" and tactics.hexed(crew, mob, act.spell) == false then
         tactics.casting(crew, me, mob, act.spell)
         return { kind = "cast", spell = act.spell, prey = mob.oid }, true
     elseif act ~= nil and act.kind == "snare" and ready(crew, me, act.spell) then

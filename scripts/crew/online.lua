@@ -1001,7 +1001,13 @@ function M.look(brain, bot, crew)
                 if effect ~= nil and effect >= hex.at then
                     ends = effect + span
                 elseif refused ~= nil and last ~= nil and last.spell == name and last.oid == oid and refused >= last.at and hex.at <= last.at then
-                    ends = (effect or now) + span
+                    local brief = span
+                    for other, known in pairs(magic.spells) do
+                        if known.role == "DEBUFF" and tactics.kin(name, other) then
+                            brief = math.min(brief, (known.buff_time or 0) * 1000)
+                        end
+                    end
+                    ends = (effect or now) + brief
                 end
                 if ends ~= nil then
                     brain:laid(bot, oid, name, ends)

@@ -854,6 +854,24 @@ return {
         local stout = hands.wield(crew, mage, order)
         bench.equal(stout ~= nil and stout.spell, curse, "a mob that takes many blows is cursed first")
     end },
+    { "a mage curses a mob before the strike that only waits a beat for it", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage4", 10, 10)
+        local mage = bench.join(crew, "mage", "mage4", 12, 13)
+        warded(crew, lead)
+        warded(crew, mage)
+        local mob = bench.mob(crew, 1, 10, 6, { hp = 3000000, max_hp = 3000000, damage = 100, defense = -70 })
+        mob.marks = { ["중독"] = crew.now + 30000, ["노도성황"] = crew.now + 30000, ["만파지독"] = crew.now + 30000 }
+        lead.ready["삼매진화"], mage.ready["삼매진화"] = crew.now + 60000, crew.now + 60000
+        bench.ready(crew)
+        local order = crew.orders.mage
+        local cast  = hands.wield(crew, mage, order)
+        bench.equal(cast ~= nil and cast.spell, order.curse.spell, "the curse goes out while the strikes are ready")
+        mob.cursed = true
+        bench.ready(crew)
+        local after = hands.wield(crew, mage, order)
+        bench.equal(after ~= nil and after.kind == "cast" and after.spell ~= order.curse.spell, true, "then it strikes")
+    end },
     { "a mage crew whose lead fights at the hp its charge leaves still curses while nothing is about to kill it", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "mage99", 10, 10)
@@ -2276,6 +2294,20 @@ return {
         crew.mobs[1].marks = { ["마비"] = crew.now + 20000 }
         crew.mobs[1].casts = nil
         bench.equal(hands.stun(crew, mend, crew.orders.mend), nil, "not twice")
+    end },
+    { "a mage waits out the server's buff tick before paralysing a mob whose area stun just ran out", function()
+        local tick = require("crew.data.combat").buff_tick
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage99", 10, 10, { hp = 300, mp = 0 })
+        local mend = bench.join(crew, "mend", "mage99", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 2000, period = 1000 })
+        bench.ready(crew)
+        crew.mobs[1].marks = { ["만파지독"] = crew.now - 1 }
+        bench.equal(tactics.stilled(crew, crew.mobs[1]), false, "the mob counts as free")
+        bench.equal(hands.stun(crew, mend, crew.orders.mend), nil, "the server may still hold the area stun")
+        crew.mobs[1].marks = { ["만파지독"] = crew.now - tick }
+        local action = hands.stun(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.spell, "마비", "paralyse after the tick")
     end },
     { "a mage poisons a mob only when the poison deals more over the mob's life than its best cast now", function()
         local crew = bench.crew()

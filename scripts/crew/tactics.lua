@@ -627,7 +627,7 @@ end
 
 function M.hexed(crew, mob, name)
     for other, ends in pairs(mob.marks or {}) do
-        if ends > crew.now and kin(name, other) then
+        if ends + combat.buff_tick > crew.now and M.kin(name, other) then
             return true
         end
     end
