@@ -1719,6 +1719,19 @@ return {
         bench.equal(tactics.lasts(crew, mend, crew.orders.mend, mend.hp, mend.facing, nil, true), math.huge, "no blow comes")
         bench.equal(mend.owed, nil, "nothing owed")
     end },
+    { "a mob in front of a striker on the top row does not strike from behind", function()
+        local function lowest(y)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "lead", "warrior4", 10, y)
+            lead.facing = 3
+            bench.mob(crew, 1, 10, y + 1, { acted = crew.now })
+            bench.ready(crew)
+            local _, least = tactics.lasts(crew, lead, crew.orders.lead, lead.max_hp, lead.facing)
+            return lead.max_hp - least
+        end
+        assert(lowest(5) > 0, "the mob in front lands blows")
+        bench.equal(lowest(0), lowest(5), "the same blows on the top row")
+    end },
     { "a healer out of mana beside a mob guards itself before it charges", function()
         local crew, lead, mend, more = trio()
         warded(crew, lead)
