@@ -134,4 +134,26 @@ return {
         bench.equal(#peril.shunned(strong, 250, perils, {}, 1000, native), 0, "beaten")
         bench.equal(peril.shunned(strong, 250, {}, { ["9"] = true, ["8"] = false }, 0, native)[1], 9, "the map I fled")
     end },
+    { "a body with no means of escape bars from its way every mob it cannot beat, one with the means only those that would catch or fell it", function()
+        local function count(found)
+            local seen = {}
+            for _, id in ipairs(found) do
+                seen[id] = true
+            end
+            return seen
+        end
+        local body     = crew(100000, 0)
+        local step     = 250
+        local held     = count(peril.barred({ body }, step, nil))
+        local stranded = count(peril.barred({ body }, step, body))
+        local more     = 0
+        for _, id in ipairs(peril.unbeaten(body)) do
+            bench.equal(stranded[id], true, "an unbeaten mob is barred")
+            more = more + (held[id] == nil and 1 or 0)
+        end
+        for id in pairs(held) do
+            bench.equal(stranded[id], true, "what was barred stays barred")
+        end
+        bench.equal(more > 0, true, "mobs too slow to catch it are barred only without the means")
+    end }
 }

@@ -65,6 +65,22 @@ function M.perilous(crews, step)
     return list
 end
 
+function M.barred(crews, step, stranded)
+    local found = {}
+    for _, id in ipairs(M.perilous(crews, step)) do
+        found[id] = true
+    end
+    for _, id in ipairs(stranded ~= nil and M.unbeaten(stranded) or {}) do
+        found[id] = true
+    end
+    local list = {}
+    for id in pairs(found) do
+        list[#list + 1] = id
+    end
+    table.sort(list)
+    return list
+end
+
 function M.shunned(crew, step, perils, fled, now, native)
     local found = {}
     for map, seen in pairs(perils) do

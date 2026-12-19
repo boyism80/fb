@@ -274,7 +274,7 @@ trip.dangers = function(brain, bot)
             tostring(beside))
     end
     local step   = (seen.pace or {}).step or combat.walk
-    local sign   = table.concat(key, "|") .. "|" .. step
+    local sign   = table.concat(key, "|") .. "|" .. step .. "|" .. tostring(mine.self.means)
     local beside = yield.crew(here)
     if wary[owner] == nil or wary[owner].sign ~= sign then
         table.insert(alone, 1, beside)
@@ -285,7 +285,7 @@ trip.dangers = function(brain, bot)
                 menaces[id] = { hit = tactics.soak(((mob.least or mob.damage or 0) + (mob.damage or 0)) / 2, built[1].defense or 0), period = mob.speed }
             end
         end
-        wary[owner] = { sign = sign, perilous = peril.perilous(alone, step), menaces = menaces }
+        wary[owner] = { sign = sign, perilous = peril.barred(alone, step, mine.self.means == false and yield.crew({ built[1] }) or nil), menaces = menaces }
     end
     return { threats = peril.threats(beside, brain:mobs(bot) or {}, step), perilous = wary[owner].perilous, menaces = wary[owner].menaces, shunned = {} }
 end
