@@ -603,6 +603,9 @@ function M.landing(crew, from, over, face)
         local tx, ty = over.x + field.DX[side], over.y + field.DY[side]
         local key    = ty * map.width + tx
         local inside = tx >= 0 and ty >= 0 and tx < map.width and ty < map.height
+        if inside and map.warped ~= nil and map.warped:byte(key + 1) ~= 0 and crew.taken[key] == nil then
+            return nil
+        end
         if inside and map.open[key] == true and crew.taken[key] == nil then
             if map.land[key] ~= map.land[from.y * map.width + from.x] then
                 return nil

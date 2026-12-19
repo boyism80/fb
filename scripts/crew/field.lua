@@ -58,6 +58,7 @@ function M.new(grid)
         land    = land,
         walks   = {},
         exits   = grid.exits or {},
+        warped  = grid.warped,
         hunting = grid.hunting ~= false,
         terrain = terrain,
         most    = 2 * M.RADIUS * (M.RADIUS + 1) + 1

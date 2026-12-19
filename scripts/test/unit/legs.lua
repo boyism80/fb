@@ -909,6 +909,8 @@ return {
         bench.equal(crew.advance, false, "a hunted mob beside is fought, not walked past")
         crew, lead = landed({ { 0, 10 }, { 1, 10 }, { 1, 9 } })
         bench.equal(legs.advance(crew, lead, crew.orders.lead), nil, "one standing on the door onward waits to be carried over")
+        lead.stood = { x = lead.x, y = lead.y, at = crew.now - 2 * crew.pace }
+        bench.equal(legs.advance(crew, lead, crew.orders.lead) ~= nil, true, "one the door never carried over steps off it to walk in again")
     end },
     { "with a floor onward and no mob the crew walks to its door and waits there", function()
         local crew, lead, mend = onward()

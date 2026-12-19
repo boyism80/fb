@@ -2782,4 +2782,18 @@ return {
         act = scene(false, 1000)
         bench.equal(act ~= nil and act.spell ~= "극진화열참주'첨", true, "one weak mob that either spell kills: never the cross spell")
     end },
+    { "a vault whose first free landing is a warp tile is not made, since the leap would land on it and never be carried over", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        bench.join(crew, "mate", "poet4", 12, 10)
+        bench.mob(crew, 1, 11, 10, { damage = 100 })
+        bench.ready(crew)
+        local over   = crew.mobs[1]
+        local face   = field.toward(lead.x, lead.y, over.x, over.y)
+        local tx, ty = hands.landing(crew, lead, over, face)
+        bench.equal(tx ~= nil and (tx ~= 12 or ty ~= 10), true, "the tile behind is held, a side tile is landed on")
+        local key         = ty * crew.field.width + tx
+        crew.field.warped = string.rep("\0", key) .. "\1" .. string.rep("\0", crew.field.width * crew.field.height - key - 1)
+        bench.equal(hands.landing(crew, lead, over, face), nil, "the side tile is a warp")
+    end }
 }

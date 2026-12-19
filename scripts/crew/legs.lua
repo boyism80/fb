@@ -608,8 +608,9 @@ function M.advance(crew, me, order)
     local best, least = nil, steps[here]
     if least == nil then
         for _, exit in ipairs(map.exits) do
-            if exit.x == me.x and exit.y == me.y and exit.dest == crew.bound.map then
-                return nil, crew.now + crew.pace
+            local since = me.stood ~= nil and me.stood.at or crew.now
+            if exit.x == me.x and exit.y == me.y and exit.dest == crew.bound.map and crew.now - since < 2 * crew.pace then
+                return nil, since + 2 * crew.pace
             end
         end
         for direction = 1, 4 do
