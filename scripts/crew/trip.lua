@@ -457,8 +457,24 @@ function M.go(brain, bot, destination, danger, short, fleeing)
             end
             bot:sleep(M.pace)
         end
+        if cure == nil and struck then
+            local seen  = brain:observe(bot)
+            local heals = {}
+            for _, learned in ipairs(seen.spells or {}) do
+                local spell = magic.spells[learned.name]
+                if spell ~= nil and spell.role == "HEAL" then
+                    heals[#heals + 1] = string.format("%s:%s", learned.name, tostring(type(spell.mp) == "function" and spell.mp(seen) or spell.mp))
+                end
+            end
+            log("debug",
+                string.format("[crew:trip] bot=%s struck unmended hp=%.0f/%.0f mp=%.0f/%.0f ghost=%s heals=%s at map=%.0f event=%s", bot:name(), hp, seen.max_hp or 0, seen.mp or 0,
+                    seen.max_mp or 0, tostring(seen.ghost), table.concat(heals, ","), bot:map(), tostring(event.type)))
+        end
         if event.type == "JUMPED" then
             log("debug", string.format("[crew:trip] bot=%s jumped by %s to map=%.0f %.0f,%.0f", bot:name(), tostring(event.detail), event.map, event.x, event.y))
+        end
+        if event.type == "FELL" then
+            log("debug", string.format("[crew:trip] bot=%s fell on the way at map=%.0f %.0f,%.0f peak=%.0f", bot:name(), event.map, event.x, event.y, peak))
         end
         local verdict = nil
         local met     = event.type == "OCCUPIED" and M.blocked(brain, bot, destination, detour, event, since)

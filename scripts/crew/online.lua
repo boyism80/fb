@@ -1546,6 +1546,10 @@ local function act(brain, bot, crew, me, action)
     elseif action.kind == "cast" then
         pcall(function()
             local struck, seen = 0, 0
+            local prey, hexed  = crew.mobs[action.prey], 0
+            for _, mob in pairs(crew.mobs) do
+                hexed = hexed + (mob.cursed == true and 1 or 0)
+            end
             for _, nuke in ipairs((crew.orders[me.name] or {}).nukes or {}) do
                 if nuke.spell == action.spell then
                     for _ in pairs(crew.mobs) do
@@ -1564,8 +1568,9 @@ local function act(brain, bot, crew, me, action)
                 end
             end
             log("debug",
-                string.format("[crew:act] bot=%s cast=%s to=%s hp=%.0f mp=%.0f maxhp=%.0f maxmp=%.0f at=%.0f,%.0f struck=%.0f seen=%.0f", me.name, tostring(action.spell),
-                    tostring(action.target), me.hp, me.mp, me.max_hp, me.max_mp, me.x, me.y, struck, seen))
+                string.format("[crew:act] bot=%s cast=%s to=%s hp=%.0f mp=%.0f maxhp=%.0f maxmp=%.0f at=%.0f,%.0f struck=%.0f seen=%.0f prey=%s cursed=%s preyhp=%.0f hexed=%.0f",
+                    me.name, tostring(action.spell), tostring(action.target), me.hp, me.mp, me.max_hp, me.max_mp, me.x, me.y, struck, seen, tostring(action.prey),
+                    tostring(prey ~= nil and prey.cursed == true), prey ~= nil and prey.hp or -1, hexed))
             local order = crew.orders[me.name]
             local lead  = order ~= nil and order.lead ~= nil and crew.members[order.lead] or nil
             if order ~= nil and order.steady ~= nil and order.legs ~= "engage" and lead ~= nil and lead ~= me then

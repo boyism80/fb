@@ -14,9 +14,11 @@ local CASES = {
         response = resp.item_update,
         cast_type = "NORMAL",
         pre = function(caster, _, state)
+            log("debug", string.format("[skill_test:loot] %s at=%s,%s", "start", tostring(caster:position()[1]), tostring(caster:position()[2])))
             caster:create_item(ITEM_NAME, ITEM_COUNT)
             caster:money(MONEY_AMOUNT)
             caster:move("BOTTOM")
+            log("debug", string.format("[skill_test:loot] %s at=%s,%s", "moved bottom", tostring(caster:position()[1]), tostring(caster:position()[2])))
 
             caster:request(resp.item_remove,
                 protocol.item_drop(1, true),
@@ -31,11 +33,13 @@ local CASES = {
                 end)
 
             caster:move("TOP")
+            log("debug", string.format("[skill_test:loot] %s at=%s,%s", "moved top", tostring(caster:position()[1]), tostring(caster:position()[2])))
             caster:direction("BOTTOM")
             caster:set_current_hp_mp(10000, 1000)
             state.expected_mp = caster:mp() - 30
         end,
         condition = function(packet)
+            log("debug", string.format("[skill_test:loot] update name=%s count=%s index=%s", tostring(packet.name), tostring(packet.count), tostring(packet.index)))
             if packet.name ~= nil
                 and string.find(packet.name, ITEM_NAME, 1, true) == 1
                 and packet.count == ITEM_COUNT then

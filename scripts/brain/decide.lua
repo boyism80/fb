@@ -341,8 +341,11 @@ local function gained(brain, bot, mine, theirs, alone)
     local before = pick(brain, bot, others)
     local rate   = joined ~= nil and joined.rate or 0
     local gain   = math.min(rate - (before ~= nil and before.rate or 0), rate - (alone ~= nil and alone.rate or 0))
-    log("debug", string.format("[brain:offer] bot=%s with=%s ground=%s joined=%.0f before=%.0f alone=%.0f", bot:name(), theirs.name, tostring(joined ~= nil and joined.name), rate,
-        before ~= nil and before.rate or 0, alone ~= nil and alone.rate or 0))
+    log("debug",
+        string.format("[brain:offer] bot=%s with=%s ground=%s joined=%.0f before=%.0f alone=%.0f crowd=%.2f/%.2f/%.2f grounds=%s/%s/%s", bot:name(), theirs.name,
+            tostring(joined ~= nil and joined.name), rate, before ~= nil and before.rate or 0, alone ~= nil and alone.rate or 0, joined ~= nil and joined.crowd or 0,
+            before ~= nil and before.crowd or 0, alone ~= nil and alone.crowd or 0, tostring(joined ~= nil and joined.name), tostring(before ~= nil and before.name),
+            tostring(alone ~= nil and alone.name)))
     return gain
 end
 
