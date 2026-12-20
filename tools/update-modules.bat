@@ -5,7 +5,7 @@ REM Pinned refs — keep server/fb/Dockerfile ARG defaults in sync when bumping 
 set JSONCPP_REF=1.9.6
 set RABBITMQ_REF=v0.14.0
 set ZLIB_REF=v1.2.9
-set CPP_ASYNC_REF=v1.1.5
+set CPP_ASYNC_REF=v1.1.6
 set BOOST_REF=boost-1.84.0
 set AHO_CORASICK_REF=b4fb360ef2764bf0cd22daaa62dd4bfd18b8ad0c
 
@@ -128,6 +128,8 @@ if not exist "%~2" (
     )
 ) else if not "%~3"=="" (
     pushd "%~2"
+    REM Repoint origin first: an older clone may still track upstream, which lacks fork-only tags.
+    git remote set-url origin "%~1"
     git fetch origin --tags
     git checkout "%~3"
     popd
