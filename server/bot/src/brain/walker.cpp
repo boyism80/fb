@@ -22,17 +22,35 @@ constexpr auto STEP_TIMEOUT = 5s;
 
 void brain::act(uint32_t bot, std::string_view activity)
 {
-    if (this->_recording == false)
-        return;
-
     auto lock  = std::lock_guard(this->_mutex);
     auto found = this->_minds.find(bot);
     if (found == this->_minds.end())
         return;
 
+    found->second.acted = clock::now();
+    found->second.paused.reset();
+    if (this->_recording == false)
+        return;
+
     auto& activities = found->second.activities;
     if (activities.empty() || activities.back() != activity)
         activities.emplace_back(activity);
+}
+
+void brain::idle(uint32_t bot, const std::string& reason, bool awaits)
+{
+    auto lock  = std::lock_guard(this->_mutex);
+    auto found = this->_minds.find(bot);
+    if (found == this->_minds.end())
+        return;
+
+    auto  now     = clock::now();
+    auto& paused  = found->second.paused;
+    auto  awaited = paused.has_value() && paused->awaits;
+    if (awaits || awaited)
+        found->second.acted = now;
+
+    paused = pause{reason, awaits, awaits && awaited ? paused->since : now};
 }
 
 void brain::casting(uint32_t bot)
@@ -165,9 +183,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             co_return event{"COURTED", map, here};
 
         auto level = bot->level();
-        auto plan  = co_await this->offload<std::optional<atlas::plan>>([&atlas, map, here, &destination, level, &detour]() {
-            return atlas.route(map, here, destination.maps, level, detour.closed, detour.perilous, detour.shunned);
-        });
+        auto plan  = atlas.route(map, here, destination.maps, level, detour.closed, detour.perilous, detour.shunned);
         if (plan.has_value() == false)
             co_return event{"NO_ROUTE", map, here};
 
@@ -197,6 +213,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
                 if (usable)
                 {
                     this->jumping(bot->id, jump.spell.empty() ? jump.item : jump.spell);
+                    this->act(bot->id, "cast");
                     try
                     {
                         if (jump.spell.empty())
@@ -401,6 +418,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             auto started       = clock::now();
             auto interruptible = bot->interruptible();
             bot->interruptible(false);
+            this->act(bot->id, "walk");
             try
             {
                 step = co_await bot->first_of({CONFIRM, POSITION, MAP, WORLDS}, *bot->make<game_reqs::move>(directions->at(index), 0, from), STEP_TIMEOUT);

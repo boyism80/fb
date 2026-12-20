@@ -10,7 +10,6 @@
 #include <async/task.h>
 #include <async/task_completion_source.h>
 #include <boost/asio/post.hpp>
-#include <boost/asio/thread_pool.hpp>
 
 #include <chrono>
 #include <cstdint>
@@ -81,6 +80,14 @@ public:
         std::string               reason;
         ACTION                    kind = ACTION::TASK;
         std::chrono::milliseconds revisit{0};
+        bool                      awaits = false;
+    };
+
+    struct pause
+    {
+        std::string       reason;
+        bool              awaits = false;
+        clock::time_point since  = clock::now();
     };
 
     struct transition
@@ -273,6 +280,7 @@ public:
         uint64_t                                        session     = 0;
         std::unordered_map<std::string, fb::lua::value> memory;
         std::deque<death>                               died;
+        uint32_t                                        falls = 0;
         std::unordered_map<std::string, pace>           paces;
         uint32_t                                        failures = 0;
         std::string                                     jumped;
@@ -286,6 +294,8 @@ public:
         std::unordered_set<uint32_t>                    noticed;
         std::unordered_map<std::string, record>         records;
         std::vector<std::string>                        activities;
+        clock::time_point                               acted = clock::now();
+        std::optional<pause>                            paused;
         std::optional<clock::time_point>                casted;
         std::optional<clock::time_point>                swung;
         uint32_t                                        closed = 0;
@@ -299,7 +309,6 @@ private:
     uint64_t                                                                            _sessions = 0;
     const bool                                                                          _recording;
     std::unordered_map<uint64_t, std::shared_ptr<async::task_completion_source<bool>>>  _loops;
-    static boost::asio::thread_pool&                                                    workers();
     inline static std::mutex                                                            _ledger_mutex;
     static void                                                                         parley(Json::Value message);
     static void                                                                         bargain(const Json::Value& message, std::vector<Json::Value>& replies, std::vector<std::string>& alerted);
@@ -332,6 +341,7 @@ public:
     async::task<bool>                                    synced(std::shared_ptr<game_bot> bot);
     async::task<event>                                   talk(std::shared_ptr<game_bot> bot, std::shared_ptr<fb::protocol::header> opening, std::vector<answer> answers);
     void                                                 act(uint32_t bot, std::string_view activity);
+    void                                                 idle(uint32_t bot, const std::string& reason, bool awaits);
     void                                                 casting(uint32_t bot);
     void                                                 swinging(uint32_t bot);
     void                                                 close(game_bot& bot);
@@ -391,23 +401,6 @@ public:
             return std::nullopt;
 
         return fn(found->second);
-    }
-
-    template <typename T>
-    async::task<T> offload(std::function<T()> fn)
-    {
-        auto promise = std::make_shared<async::task_completion_source<T>>();
-        boost::asio::post(brain::workers(), [promise, fn = std::move(fn)]() {
-            try
-            {
-                promise->set_value(fn());
-            }
-            catch (...)
-            {
-                promise->set_exception(std::current_exception());
-            }
-        });
-        co_return co_await promise->task();
     }
 
 private:

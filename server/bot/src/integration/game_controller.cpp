@@ -35,6 +35,8 @@ using namespace fb::bot::integration;
 using table = fb::model::table;
 using namespace fb::model::enum_value;
 
+constexpr auto RECONNECT_TIMEOUT = std::chrono::seconds(60);
+
 game_bot_controller::game_bot_controller(bot_container& container) :
     fb::bot::game_bot_controller(container)
 {
@@ -659,7 +661,35 @@ async::task<void> game_bot_controller::on_bot_connected(game_bot& bot)
 async::task<void> game_bot_controller::on_bot_disconnected(game_bot& bot)
 {
     fb::logger::debug("Bot {} disconnected from integration testing (bot_id={} inited={})", bot.name(), bot.id, bot.inited());
-    co_return;
+    auto attached = bot.attached();
+    if (attached == nullptr)
+        co_return;
+
+    auto traits = attached->read(bot.id, [](const fb::bot::brain::mind& mind) {
+        return mind.traits;
+    });
+    attached->detach(bot);
+    bot.wake();
+    if (bot.quit() || traits.has_value() == false)
+        co_return;
+
+    auto builder = bot.thread()->new_builder<void>();
+    builder.func = [attached, traits = traits.value(), lost = bot.shared_from_this_as<game_bot>()](auto&) -> async::task<void> {
+        try
+        {
+            if (lost->away() > std::chrono::milliseconds(0))
+                co_await lost->thread()->sleep(lost->away());
+
+            auto created = co_await lost->login(fb::model::timespan(RECONNECT_TIMEOUT));
+            if (created != nullptr)
+                attached->attach(*created, traits);
+        }
+        catch (const std::exception& e)
+        {
+            fb::logger::warn("bot reconnect failed: bot={} error={}", lost->name(), e.what());
+        }
+    };
+    builder.enqueue();
 }
 
 async::task<std::shared_ptr<fb::bot::game_bot>> fb::bot::game_bot::login(const fb::model::timespan& timeout)

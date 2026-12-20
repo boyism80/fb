@@ -264,31 +264,33 @@ private:
 
     atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj);
 
-    uint64_t                 fingerprint() const;
-    bool                     load_gates(const std::string& path, uint64_t fingerprint) const;
-    void                     build_gates() const;
-    void                     save_gates(const std::string& path, uint64_t fingerprint) const;
-    void                     index_gates() const;
-    void                     gates() const;
-    std::vector<uint32_t>    flood(uint16_t map, const position& from) const;
-    std::vector<edge>        exits(uint16_t map, const position& from, const std::vector<uint32_t>& flooded) const;
-    edges_ptr                landed(uint16_t map, const position& at) const;
-    plane                    toward(uint16_t map, const std::vector<aim>& aims) const;
-    std::optional<uint32_t>  within(uint16_t map, const position& from, const std::vector<uint32_t>& flooded, const position& goal, uint16_t range) const;
-    bearing_ptr              chart(const std::vector<aim>& aims) const;
-    bearing_ptr              table(const std::vector<aim>& aims) const;
-    course_ptr               course(const std::unordered_set<uint16_t>& targets) const;
-    static std::string       signature(const std::vector<aim>& aims);
-    std::vector<landfall>    landings(uint16_t from, const std::vector<teleport>& teleports) const;
-    static bool              areal();
-    void                     areas() const;
-    void                     build_areas() const;
-    uint64_t                 cell_key(uint16_t map, const grid& ground, const position& at) const;
-    std::optional<uint32_t>  area_of(uint16_t map, const position& at) const;
-    std::vector<uint32_t>    measure(uint16_t map, const grid& ground, const position& from, const std::vector<uint32_t>& targets, std::vector<uint32_t>& scratch) const;
-    std::vector<outlet>      departures(uint16_t map, const position& at) const;
-    outlets_ptr              settled(uint16_t map, const position& at) const;
-    const std::vector<bool>& lanes(uint16_t map) const;
+    uint64_t                               fingerprint() const;
+    bool                                   load_gates(const std::string& path, uint64_t fingerprint) const;
+    void                                   build_gates() const;
+    void                                   save_gates(const std::string& path, uint64_t fingerprint) const;
+    void                                   index_gates() const;
+    void                                   gates() const;
+    std::vector<uint32_t>                  flood(uint16_t map, const position& from) const;
+    std::vector<edge>                      exits(uint16_t map, const position& from, const std::vector<uint32_t>& flooded) const;
+    edges_ptr                              landed(uint16_t map, const position& at) const;
+    plane                                  toward(uint16_t map, const std::vector<aim>& aims) const;
+    std::optional<uint32_t>                within(uint16_t map, const position& from, const std::vector<uint32_t>& flooded, const position& goal, uint16_t range) const;
+    bearing_ptr                            chart(const std::vector<aim>& aims) const;
+    bearing_ptr                            table(const std::vector<aim>& aims) const;
+    course_ptr                             course(const std::unordered_set<uint16_t>& targets) const;
+    static std::string                     signature(const std::vector<aim>& aims);
+    std::vector<landfall>                  landings(uint16_t from, const std::vector<teleport>& teleports) const;
+    static bool                            areal();
+    void                                   areas() const;
+    void                                   build_areas() const;
+    uint64_t                               cell_key(uint16_t map, const grid& ground, const position& at) const;
+    std::optional<uint32_t>                area_of(uint16_t map, const position& at) const;
+    std::vector<uint32_t>                  measure(uint16_t map, const grid& ground, const position& from, const std::vector<uint32_t>& targets, std::vector<uint32_t>& scratch) const;
+    std::unordered_set<uint16_t>           roam(uint16_t from, const position& at, uint8_t level, const std::unordered_set<uint64_t>& closed, const std::unordered_set<uint32_t>& perilous, const std::unordered_set<uint16_t>& shunned) const;
+    std::unordered_map<uint16_t, uint32_t> tread(uint16_t from, const position& at, uint8_t level, const std::unordered_set<uint64_t>& closed, const std::unordered_set<uint32_t>& perilous, const std::unordered_set<uint16_t>& shunned, const std::vector<teleport>& teleports, const std::unordered_map<uint32_t, double>& tolls) const;
+    std::vector<outlet>                    departures(uint16_t map, const position& at) const;
+    outlets_ptr                            settled(uint16_t map, const position& at) const;
+    const std::vector<bool>&               lanes(uint16_t map) const;
 
 public:
     static const atlas&                                     get();

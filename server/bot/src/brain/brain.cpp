@@ -439,6 +439,9 @@ async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
         }
 
         if (progressed == false)
+            this->idle(bot->id, next.has_value() ? std::format("{}/{}", next->task, next->reason) : std::string{}, next.has_value() && next->awaits);
+
+        if (progressed == false)
             std::ignore = co_await bot->changed(next.has_value() ? next->revisit : std::chrono::milliseconds{0});
     }
 
@@ -498,6 +501,7 @@ void brain::die(const game_bot& bot)
     auto found = this->_minds.find(bot.id);
     if (found != this->_minds.end() && bot.last_death().has_value())
         found->second.died.push_back(*bot.last_death());
+    found->second.falls++;
 }
 
 std::chrono::duration<double> brain::lifetime()
@@ -1019,12 +1023,6 @@ void brain::bargain(const Json::Value& message, std::vector<Json::Value>& replie
                 _reserved.erase(held);
         }
     }
-}
-
-boost::asio::thread_pool& brain::workers()
-{
-    static auto pool = boost::asio::thread_pool{std::max(1u, std::thread::hardware_concurrency())};
-    return pool;
 }
 
 void brain::parley(Json::Value message)
@@ -1679,6 +1677,10 @@ async::task<std::optional<brain::decision>> brain::think(std::shared_ptr<game_bo
 
             lua_getfield(L, -1, "revisit");
             next.revisit = std::chrono::milliseconds(static_cast<int64_t>(std::ceil(lua_tonumber(L, -1))));
+            lua_pop(L, 1);
+
+            lua_getfield(L, -1, "awaits");
+            next.awaits = lua_toboolean(L, -1) != 0;
             lua_pop(L, 1);
 
             if (state.has_value())

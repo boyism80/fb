@@ -115,6 +115,27 @@ void game_bot::inited(bool value)
     this->_inited = value;
 }
 
+bool game_bot::quit() const
+{
+    return this->_quit;
+}
+
+std::chrono::milliseconds game_bot::away() const
+{
+    return this->_away;
+}
+
+void game_bot::away(std::chrono::milliseconds value)
+{
+    this->_away = value;
+}
+
+void game_bot::leave()
+{
+    this->_quit = true;
+    this->close();
+}
+
 bool game_bot::accepts(const fb::protocol::header& packet) const
 {
     if (this->_brain.expired())
@@ -1192,6 +1213,90 @@ void game_bot::remove_item(uint8_t slot)
         this->_shed[std::string(game_bot::item_stem(found->second.name))] = ++this->_sheds;
     if (this->_items.erase(slot) > 0)
         this->announce("items");
+}
+
+void game_bot::wear(std::string_view name)
+{
+    using ITEM_TYPE       = fb::model::enum_value::ITEM_TYPE;
+    using EQUIPMENT_PARTS = fb::model::enum_value::EQUIPMENT_PARTS;
+    auto stem             = std::string(game_bot::item_stem(name));
+    for (auto& [_, model] : fb::model::table::item)
+    {
+        if (dynamic_cast<const fb::model::equipment*>(&model) == nullptr || fb::model::text(model.name) != stem)
+            continue;
+
+        auto parts = EQUIPMENT_PARTS::WEAPON;
+        switch (model.type)
+        {
+        case ITEM_TYPE::ARMOR:
+            parts = EQUIPMENT_PARTS::ARMOR;
+            break;
+        case ITEM_TYPE::SHIELD:
+            parts = EQUIPMENT_PARTS::SHIELD;
+            break;
+        case ITEM_TYPE::HELMET:
+            parts = EQUIPMENT_PARTS::HELMET;
+            break;
+        case ITEM_TYPE::RING:
+            parts = this->_gear.contains(EQUIPMENT_PARTS::LEFT_HAND) ? EQUIPMENT_PARTS::RIGHT_HAND : EQUIPMENT_PARTS::LEFT_HAND;
+            break;
+        case ITEM_TYPE::AUXILIARY:
+            parts = this->_gear.contains(EQUIPMENT_PARTS::LEFT_AUX) ? EQUIPMENT_PARTS::RIGHT_AUX : EQUIPMENT_PARTS::LEFT_AUX;
+            break;
+        default:
+            break;
+        }
+
+        this->_gear[parts] = stem;
+        this->announce("items");
+        break;
+    }
+}
+
+void game_bot::strip(fb::model::enum_value::EQUIPMENT_PARTS parts)
+{
+    if (this->_gear.erase(parts) > 0)
+        this->announce("items");
+}
+
+std::vector<std::string> game_bot::gear(fb::model::enum_value::ITEM_TYPE type) const
+{
+    using ITEM_TYPE       = fb::model::enum_value::ITEM_TYPE;
+    using EQUIPMENT_PARTS = fb::model::enum_value::EQUIPMENT_PARTS;
+    auto slots            = std::vector<EQUIPMENT_PARTS>{};
+    switch (type)
+    {
+    case ITEM_TYPE::WEAPON:
+        slots = {EQUIPMENT_PARTS::WEAPON};
+        break;
+    case ITEM_TYPE::ARMOR:
+        slots = {EQUIPMENT_PARTS::ARMOR};
+        break;
+    case ITEM_TYPE::SHIELD:
+        slots = {EQUIPMENT_PARTS::SHIELD};
+        break;
+    case ITEM_TYPE::HELMET:
+        slots = {EQUIPMENT_PARTS::HELMET};
+        break;
+    case ITEM_TYPE::RING:
+        slots = {EQUIPMENT_PARTS::LEFT_HAND, EQUIPMENT_PARTS::RIGHT_HAND};
+        break;
+    case ITEM_TYPE::AUXILIARY:
+        slots = {EQUIPMENT_PARTS::LEFT_AUX, EQUIPMENT_PARTS::RIGHT_AUX};
+        break;
+    default:
+        break;
+    }
+
+    auto names = std::vector<std::string>{};
+    for (auto parts : slots)
+    {
+        auto found = this->_gear.find(parts);
+        if (found != this->_gear.end())
+            names.push_back(found->second);
+    }
+
+    return names;
 }
 
 uint64_t game_bot::shed(std::string_view name) const

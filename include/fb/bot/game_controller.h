@@ -181,6 +181,14 @@ private:
         if (response.parts == EQUIPMENT_PARTS::WEAPON)
             bot.set_weapon_dress(0);
 
+        bot.strip(response.parts);
+        co_return;
+    }
+
+    template <fb::protocol::CLIENT_VERSION V>
+    async::task<void> on_item_update_slot(game_bot& bot, const game_resp::item_update_slot<V>& response)
+    {
+        bot.wear(response.name);
         co_return;
     }
 

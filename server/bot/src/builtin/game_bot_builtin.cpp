@@ -164,6 +164,7 @@ IMPLEMENT_LUA_EXTENSION(game_bot, "fb.bot")
 {"map_move",                 builtin::game_bot::builtin_map_move},
 {"transfer",                 builtin::game_bot::builtin_transfer},
 {"logout",                   builtin::game_bot::builtin_logout},
+{"drop",                     builtin::game_bot::builtin_drop},
 {"login",                    builtin::game_bot::builtin_login},
 {"create_item",              builtin::game_bot::builtin_create_item},
 {"equip",                    builtin::game_bot::builtin_equip},
@@ -1347,6 +1348,29 @@ int builtin::game_bot::builtin_logout(lua_State* L)
     builder.resume = [lua, result]() -> async::task<int> {
         lua->pushboolean(*result);
         co_return 1;
+    };
+    return builder.run();
+}
+
+int builtin::game_bot::builtin_drop(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
+    if (bot == nullptr)
+        return 0;
+
+    auto away     = std::chrono::milliseconds(lua->is_number(2) ? static_cast<int64_t>(lua->tointeger(2)) : 0);
+    auto builder  = lua->new_co_builder();
+    builder.yield = [bot = bot.shared(), away]() -> async::task<void> {
+        bot->away(away);
+        bot->close();
+        co_return;
+    };
+    builder.resume = []() -> async::task<int> {
+        co_return 0;
     };
     return builder.run();
 }

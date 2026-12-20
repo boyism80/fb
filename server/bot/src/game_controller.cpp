@@ -111,6 +111,10 @@ game_bot_controller::game_bot_controller(bot_container& container) :
         return this->on_item_unequip(bot, response);
     });
 
+    this->bind<game_resp::item_update_slot>([this](game_bot& bot, auto& response) {
+        return this->on_item_update_slot(bot, response);
+    });
+
     this->bind(&game_bot_controller::on_item_remove);
     this->bind<game_resp::internal_info>([this](game_bot& bot, auto& response) {
         return this->on_internal_info(bot, response);
@@ -680,7 +684,7 @@ async::task<bool> game_bot::logout(const fb::model::timespan& timeout)
         co_return false;
 
     // A real client logs out by closing the socket; the server saves and releases the session on its own.
-    this->close();
+    this->leave();
 
     auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout.total_milliseconds());
     while (controller.contains(id))

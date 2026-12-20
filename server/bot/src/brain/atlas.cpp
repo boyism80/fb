@@ -280,6 +280,7 @@ atlas::atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj) :
     }
 
     fb::logger::info("brain atlas: warp_maps={} spawn_maps={}", this->_warps.size(), this->_spawns.size());
+    this->areas();
 }
 
 std::vector<uint16_t> atlas::habitats(const std::unordered_set<std::string>& names) const
@@ -1459,7 +1460,7 @@ std::optional<atlas::plan> atlas::route(uint16_t                            from
 
 bool atlas::areal()
 {
-    static const auto chosen = fb::config<std::string>("brain:route", "gates") == "areas";
+    static const auto chosen = fb::config<std::string>("brain:route", "areas") == "areas";
     return chosen;
 }
 
@@ -1564,8 +1565,8 @@ std::optional<atlas::plan> atlas::trail(uint16_t                            from
         fatal.emplace(map, found);
         return found;
     };
-    auto allowed = [&](const warp& hop, uint32_t into) {
-        return into != UNREACHED && level >= hop.min_level && level <= hop.max_level && closed.contains(atlas::gate(hop.map, hop.before)) == false &&
+    auto allowed = [&](const warp& hop) {
+        return level >= hop.min_level && level <= hop.max_level && closed.contains(atlas::gate(hop.map, hop.before)) == false &&
                (deadly(hop.dest) || shunned.contains(hop.dest) && targets.contains(hop.dest) == false) == false;
     };
     auto wanted = [&targets, &shunned](const warp& hop) {
@@ -1596,7 +1597,7 @@ std::optional<atlas::plan> atlas::trail(uint16_t                            from
         open.push({cost + rest, cost, next});
     };
     auto cross = [&](const warp& hop, uint32_t into, uint32_t inward, uint32_t cost, uint32_t prior) {
-        if (allowed(hop, into) == false)
+        if (allowed(hop) == false)
             return;
 
         if (wanted(hop))
@@ -1605,7 +1606,8 @@ std::optional<atlas::plan> atlas::trail(uint16_t                            from
                 finish = visit{cost, prior, &hop};
             return;
         }
-        relax(into, cost + inward, prior, &hop);
+        if (into != UNREACHED)
+            relax(into, cost + inward, prior, &hop);
     };
 
     if (auto outs = this->_area_doors.find(from); outs != this->_area_doors.end())
@@ -1666,6 +1668,9 @@ std::unordered_set<uint16_t> atlas::reach(uint16_t                            fr
                                           const std::unordered_set<uint32_t>& perilous,
                                           const std::unordered_set<uint16_t>& shunned) const
 {
+    if (atlas::areal())
+        return this->roam(from, at, level, closed, perilous, shunned);
+
     this->gates();
     auto fatal  = std::unordered_map<uint16_t, bool>{};
     auto deadly = [this, &perilous, &fatal](uint16_t map) {
@@ -1725,6 +1730,9 @@ std::unordered_map<uint16_t, uint32_t> atlas::distances(uint16_t                
                                                         const std::vector<teleport>&                teleports,
                                                         const std::unordered_map<uint32_t, double>& tolls) const
 {
+    if (atlas::areal())
+        return this->tread(from, at, level, closed, perilous, shunned, teleports, tolls);
+
     this->gates();
     auto rates = std::unordered_map<uint16_t, double>{};
     auto rate  = [this, &tolls, &rates](uint16_t map) {
@@ -1802,6 +1810,182 @@ std::unordered_map<uint16_t, uint32_t> atlas::distances(uint16_t                
             continue;
 
         spread(this->_hops[current]->dest, cost, this->_onward[this->_landing[current]]);
+    }
+    return result;
+}
+
+std::unordered_set<uint16_t> atlas::roam(uint16_t                            from,
+                                         const position&                     at,
+                                         uint8_t                             level,
+                                         const std::unordered_set<uint64_t>& closed,
+                                         const std::unordered_set<uint32_t>& perilous,
+                                         const std::unordered_set<uint16_t>& shunned) const
+{
+    this->areas();
+    auto fatal  = std::unordered_map<uint16_t, bool>{};
+    auto deadly = [this, &perilous, &fatal](uint16_t map) {
+        auto known = fatal.find(map);
+        if (known != fatal.end())
+            return known->second;
+
+        auto& spawns = this->spawns(map);
+        auto  found  = std::any_of(spawns.begin(), spawns.end(), [&perilous](const spawn& spawn) {
+            return perilous.contains(spawn.mob);
+        });
+        fatal.emplace(map, found);
+        return found;
+    };
+
+    auto result = std::unordered_set<uint16_t>{};
+    if (shunned.contains(from) == false)
+        result.insert(from);
+
+    auto seen  = std::vector<bool>(this->_areas.size(), false);
+    auto open  = std::vector<uint32_t>{};
+    auto enter = [&seen, &open](uint32_t next) {
+        if (seen[next])
+            return;
+
+        seen[next] = true;
+        open.push_back(next);
+    };
+    auto cross = [&](const warp& hop, uint32_t into) {
+        if (level < hop.min_level || level > hop.max_level || closed.contains(atlas::gate(hop.map, hop.before)) || shunned.contains(hop.dest))
+            return;
+
+        result.insert(hop.dest);
+        if (into != UNREACHED && deadly(hop.dest) == false)
+            enter(into);
+    };
+
+    for (auto& way : this->departures(from, at))
+    {
+        cross(*way.door->hop, way.door->into);
+    }
+
+    while (open.empty() == false)
+    {
+        auto current = open.back();
+        open.pop_back();
+        for (auto index = this->_area_out_offsets[current]; index < this->_area_out_offsets[current + 1]; index++)
+        {
+            enter(this->_area_out[index].node);
+        }
+        for (auto index = this->_area_cross_offsets[current]; index < this->_area_cross_offsets[current + 1]; index++)
+        {
+            auto& way = this->_area_cross[index];
+            cross(*way.hop, way.into);
+        }
+    }
+    return result;
+}
+
+std::unordered_map<uint16_t, uint32_t> atlas::tread(uint16_t                                    from,
+                                                    const position&                             at,
+                                                    uint8_t                                     level,
+                                                    const std::unordered_set<uint64_t>&         closed,
+                                                    const std::unordered_set<uint32_t>&         perilous,
+                                                    const std::unordered_set<uint16_t>&         shunned,
+                                                    const std::vector<teleport>&                teleports,
+                                                    const std::unordered_map<uint32_t, double>& tolls) const
+{
+    this->areas();
+    auto rates = std::unordered_map<uint16_t, double>{};
+    auto rate  = [this, &tolls, &rates](uint16_t map) {
+        auto known = rates.find(map);
+        if (known != rates.end())
+            return known->second;
+
+        auto ground = this->find_grid(map);
+        auto area   = ground != nullptr ? static_cast<double>(ground->width) * ground->height : 0.0;
+        auto found  = 0.0;
+        for (auto& spawn : this->spawns(map))
+        {
+            auto toll = tolls.find(spawn.mob);
+            if (toll != tolls.end() && area > 0)
+                found += spawn.count * toll->second / area;
+        }
+        rates.emplace(map, found);
+        return found;
+    };
+    auto fatal  = std::unordered_map<uint16_t, bool>{};
+    auto deadly = [this, &perilous, &fatal](uint16_t map) {
+        auto known = fatal.find(map);
+        if (known != fatal.end())
+            return known->second;
+
+        auto& spawns = this->spawns(map);
+        auto  found  = std::any_of(spawns.begin(), spawns.end(), [&perilous](const spawn& spawn) {
+            return perilous.contains(spawn.mob);
+        });
+        fatal.emplace(map, found);
+        return found;
+    };
+
+    using node  = std::pair<uint32_t, uint32_t>;
+    auto costs  = std::vector<uint32_t>(this->_areas.size(), UNREACHED);
+    auto open   = std::priority_queue<node, std::vector<node>, std::greater<node>>{};
+    auto result = std::unordered_map<uint16_t, uint32_t>{};
+    auto walked = [&rate](uint16_t map, uint32_t steps) {
+        return steps + static_cast<uint32_t>(steps * rate(map));
+    };
+    auto relax = [&costs, &open](uint32_t next, uint32_t cost) {
+        if (cost >= costs[next])
+            return;
+
+        costs[next] = cost;
+        open.push({cost, next});
+    };
+    auto arrive = [&](uint16_t map, uint32_t cost) {
+        if (shunned.contains(map) == false)
+        {
+            auto [known, fresh] = result.try_emplace(map, cost);
+            if (fresh == false && cost < known->second)
+                known->second = cost;
+        }
+        return map == from || deadly(map) == false;
+    };
+    auto cross = [&](const warp& hop, uint32_t into, uint32_t inward, uint32_t cost) {
+        if (level < hop.min_level || level > hop.max_level || closed.contains(atlas::gate(hop.map, hop.before)) || shunned.contains(hop.dest))
+            return;
+
+        if (arrive(hop.dest, cost) && into != UNREACHED)
+            relax(into, cost + walked(hop.dest, inward));
+    };
+    auto leave = [&](uint16_t map, uint32_t cost, const std::vector<outlet>& ways) {
+        if (arrive(map, cost) == false)
+            return;
+
+        for (auto& way : ways)
+        {
+            cross(*way.door->hop, way.door->into, way.door->inward, cost + walked(map, way.steps - 1) + 1);
+        }
+    };
+
+    leave(from, 0, this->departures(from, at));
+    for (auto& fall : this->landings(from, teleports))
+    {
+        leave(fall.dest, teleports[fall.index].cost, *this->settled(fall.dest, fall.landing));
+    }
+
+    while (open.empty() == false)
+    {
+        auto [cost, current] = open.top();
+        open.pop();
+        if (cost > costs[current])
+            continue;
+
+        auto map = this->_areas[current].map;
+        for (auto index = this->_area_out_offsets[current]; index < this->_area_out_offsets[current + 1]; index++)
+        {
+            auto& way = this->_area_out[index];
+            relax(way.node, cost + walked(map, way.steps));
+        }
+        for (auto index = this->_area_cross_offsets[current]; index < this->_area_cross_offsets[current + 1]; index++)
+        {
+            auto& way = this->_area_cross[index];
+            cross(*way.hop, way.into, way.inward, cost + walked(map, way.steps - 1) + 1);
+        }
     }
     return result;
 }
@@ -2319,24 +2503,50 @@ void atlas::build_areas() const
         }
     }
 
-    auto landings = std::unordered_map<uint64_t, std::optional<std::pair<uint32_t, uint32_t>>>{};
-    auto land     = [&](uint16_t dest, const position& after) -> std::optional<std::pair<uint32_t, uint32_t>> {
+    using landfalls = std::vector<std::pair<uint32_t, uint32_t>>;
+    auto landings   = std::unordered_map<uint64_t, landfalls>{};
+    auto land       = [&](uint16_t dest, const position& after) -> const landfalls& {
         auto key   = atlas::gate(dest, after);
         auto known = landings.find(key);
         if (known != landings.end())
             return known->second;
 
-        auto ground = this->find_grid(dest);
-        auto into   = ground != nullptr ? this->area_of(dest, after) : std::optional<uint32_t>{};
-        auto value  = std::optional<std::pair<uint32_t, uint32_t>>{};
-        if (into.has_value())
+        auto& value  = landings[key];
+        auto  ground = this->find_grid(dest);
+        if (ground == nullptr)
+            return value;
+
+        auto found = std::vector<uint32_t>{};
+        if (this->warp_at(dest, after))
         {
-            auto& center = this->_areas[into.value()].center;
+            for (auto& [direction, back] : sides)
+            {
+                auto next = atlas::forward(after, direction);
+                if (next.x >= ground->width || next.y >= ground->height || ground->movable(next) == false || this->warp_at(dest, next))
+                    continue;
+
+                if (ground->passable(after, direction) == false && ground->passable(next, back) == false)
+                    continue;
+
+                auto into = this->area_of(dest, next);
+                if (into.has_value() && std::find(found.begin(), found.end(), into.value()) == found.end())
+                    found.push_back(into.value());
+            }
+        }
+        else
+        {
+            auto into = this->area_of(dest, after);
+            if (into.has_value())
+                found.push_back(into.value());
+        }
+
+        for (auto into : found)
+        {
+            auto& center = this->_areas[into].center;
             auto  steps  = this->measure(dest, *ground, after, {static_cast<uint32_t>(center.y * ground->width + center.x)}, scratch);
             if (steps[0] != UNREACHED)
-                value = std::pair{into.value(), steps[0]};
+                value.push_back({into, steps[0]});
         }
-        landings.emplace(key, value);
         return value;
     };
 
@@ -2356,38 +2566,58 @@ void atlas::build_areas() const
         this->_area_out[placed[way.from]++] = edge{way.to, way.steps};
     }
 
-    this->_area_cross_offsets.assign(this->_areas.size() + 1, 0);
+    auto crossed = std::vector<std::pair<uint32_t, area_cross>>{};
     for (auto& cross : crossings)
     {
-        this->_area_cross_offsets[cross.from + 1]++;
+        this->_area_leaps[cross.dest].push_back(area_leap{cross.from, cross.steps, cross.after});
+        auto& falls = land(cross.dest, cross.after);
+        if (falls.empty())
+            crossed.push_back({
+                cross.from,
+                area_cross{cross.hop, cross.steps, UNREACHED, UNREACHED}
+            });
+
+        for (auto& [into, inward] : falls)
+        {
+            keep(cross.from, into, cross.steps + inward);
+            crossed.push_back({
+                cross.from,
+                area_cross{cross.hop, cross.steps, into, inward}
+            });
+        }
+    }
+
+    this->_area_cross_offsets.assign(this->_areas.size() + 1, 0);
+    for (auto& [from, way] : crossed)
+    {
+        this->_area_cross_offsets[from + 1]++;
     }
     for (auto index = size_t{1}; index < this->_area_cross_offsets.size(); index++)
     {
         this->_area_cross_offsets[index] += this->_area_cross_offsets[index - 1];
     }
-    this->_area_cross.assign(crossings.size(), area_cross{});
+    this->_area_cross.assign(crossed.size(), area_cross{});
     placed.assign(this->_area_cross_offsets.begin(), this->_area_cross_offsets.end() - 1);
-    for (auto& cross : crossings)
+    for (auto& [from, way] : crossed)
     {
-        this->_area_leaps[cross.dest].push_back(area_leap{cross.from, cross.steps, cross.after});
-        auto known = land(cross.dest, cross.after);
-        if (known.has_value())
-            keep(cross.from, known->first, cross.steps + known->second);
-
-        this->_area_cross[placed[cross.from]++] = area_cross{cross.hop, cross.steps, known.has_value() ? known->first : UNREACHED, known.has_value() ? known->second : UNREACHED};
+        this->_area_cross[placed[from]++] = way;
     }
 
     for (auto& [map, outs] : this->_area_doors)
     {
+        auto landed = std::vector<area_door>{};
         for (auto& out : outs)
         {
-            auto known = land(out.dest, out.after);
-            if (known.has_value())
+            auto& falls = land(out.dest, out.after);
+            if (falls.empty())
+                landed.push_back(out);
+
+            for (auto& [into, inward] : falls)
             {
-                out.into   = known->first;
-                out.inward = known->second;
+                landed.push_back(area_door{out.hop, out.door, out.dest, out.after, into, inward});
             }
         }
+        outs = std::move(landed);
     }
 
     this->_area_in_offsets.assign(this->_areas.size() + 1, 0);

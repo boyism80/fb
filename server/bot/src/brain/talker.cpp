@@ -6,6 +6,7 @@
 
 #include <fb/logger.h>
 
+#include <algorithm>
 #include <chrono>
 #include <exception>
 #include <string>
@@ -35,6 +36,7 @@ async::task<brain::event> brain::talk(std::shared_ptr<game_bot> bot, std::shared
         auto closed     = std::optional<fb::bot::integration::dialog_bot>{};
         auto closed_ext = std::optional<fb::bot::integration::dialog_ext_bot>{};
         auto before     = bot->last_dialog(closed, closed_ext);
+        this->act(bot->id, "talk");
         bot->send(*opening);
         co_await settle();
         if (bot->aborted())
@@ -72,13 +74,23 @@ async::task<brain::event> brain::talk(std::shared_ptr<game_bot> bot, std::shared
         else if (asked)
         {
             auto& chosen = answers[index++];
-            auto  type   = menu->type == dialog_type::pursuit ? fb::game::dialog::type::PURSUIT : fb::game::dialog::type::MENU;
+            this->act(bot->id, "talk");
+            auto type = menu->type == dialog_type::pursuit ? fb::game::dialog::type::PURSUIT : fb::game::dialog::type::MENU;
             bot->send(*bot->make<game_reqs::dialog>(type, uint8_t{0}, std::string{}, chosen.index, uint16_t{0}, chosen.name));
         }
         else if (listed)
         {
             auto& chosen = answers[index++];
-            bot->send(*bot->make<game_reqs::dialog_list>(list_type::LIST, uint8_t{0}, std::string{}, chosen.index, DIALOG_RESULT::NEXT));
+            auto  named  = std::find(ext->list_lists.begin(), ext->list_lists.end(), chosen.name);
+            auto  picked = chosen.name.empty() ? chosen.index : static_cast<uint16_t>(named - ext->list_lists.begin() + 1);
+            if (chosen.name.empty() == false && named == ext->list_lists.end())
+            {
+                result = "UNANSWERED";
+                break;
+            }
+
+            this->act(bot->id, "talk");
+            bot->send(*bot->make<game_reqs::dialog_list>(list_type::LIST, uint8_t{0}, std::string{}, picked, DIALOG_RESULT::NEXT));
         }
         else if (paged)
         {

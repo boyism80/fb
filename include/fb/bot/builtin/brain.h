@@ -26,6 +26,7 @@ struct brain
     static int builtin_observe(lua_State* L);
     static int builtin_route(lua_State* L);
     static int builtin_reach(lua_State* L);
+    static int builtin_yield(lua_State* L);
     static int builtin_warp_at(lua_State* L);
     static int builtin_untangle(lua_State* L);
     static int builtin_direct(lua_State* L);
@@ -52,6 +53,9 @@ struct brain
     static int builtin_watch(lua_State* L);
     static int builtin_items(lua_State* L);
     static int builtin_activities(lua_State* L);
+    static int builtin_idle(lua_State* L);
+    static int builtin_idling(lua_State* L);
+    static int builtin_falls(lua_State* L);
     static int builtin_grid(lua_State* L);
     static int builtin_links(lua_State* L);
     static int builtin_steps(lua_State* L);

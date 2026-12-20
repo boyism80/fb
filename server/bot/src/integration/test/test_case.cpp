@@ -219,7 +219,7 @@ async::task<void> bot_integration_test::on_finished()
             continue;
 
         bot_ids.push_back(bot->id);
-        bot->close();
+        bot->leave();
     }
 
     auto deadline = std::chrono::steady_clock::now() + 10s;
