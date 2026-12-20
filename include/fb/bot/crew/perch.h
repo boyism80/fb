@@ -18,26 +18,6 @@ namespace fb::bot::crew {
 class perch
 {
 public:
-    struct mob
-    {
-        int                 x      = 0;
-        int                 y      = 0;
-        double              wake   = 0;
-        bool                hunted = false;
-        std::vector<double> harms;
-    };
-
-    struct cell
-    {
-        int                 x    = 0;
-        int                 y    = 0;
-        double              hits = 0;
-        double              wake = 0;
-        std::vector<double> rivals;
-    };
-
-public:
-    static int builtin_perch(lua_State* L);
     static int builtin_angles(lua_State* L);
 };
 

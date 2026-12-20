@@ -537,7 +537,7 @@ function M.toll(crew, mob, step)
     return found
 end
 
-function M.kept(crew, map)
+function M.site(map)
     if M.maps == nil then
         M.maps = {}
         for _, bundle in ipairs(hunting.bundles) do
@@ -546,7 +546,11 @@ function M.kept(crew, map)
             end
         end
     end
-    local floor = M.maps[map]
+    return M.maps[map]
+end
+
+function M.kept(crew, map)
+    local floor = M.site(map)
     local found = floor ~= nil and M.floor(crew, floor) or nil
     if found == nil then
         return nil

@@ -124,6 +124,98 @@ int legs::builtin_plan(lua_State* L)
     auto buckets = std::vector<std::vector<int>>(static_cast<size_t>(std::max(most, 0)) + 1);
     auto best    = -1;
     auto top     = 0.0;
+    auto fight   = lua_isnumber(L, 16) != 0;
+    auto swing   = fight ? lua_tonumber(L, 16) : 0.0;
+    auto ready   = fight ? lua_tonumber(L, 17) : 0.0;
+    auto toll    = fight ? lua_tonumber(L, 18) : 0.0;
+    auto scores  = std::vector<double>(static_cast<size_t>(side) * side, 0.0);
+    auto ties    = std::vector<double>(static_cast<size_t>(side) * side, 0.0);
+    auto aim     = -1;
+    auto peak    = 0.0;
+    auto bond    = 0.0;
+    auto yield   = 0.0;
+    auto paid    = 0.0;
+    auto flow    = 0;
+    auto dodge   = false;
+    auto edge    = 0.0;
+    auto near    = std::vector<int>(static_cast<size_t>(side) * side, -1);
+    auto dues    = std::vector<int>(static_cast<size_t>(side) * side, 0);
+    auto heads   = std::vector<int>(static_cast<size_t>(side) * side, 0);
+    auto direct  = false;
+    if (fight)
+    {
+        auto queue   = std::vector<int>{origin};
+        near[origin] = 0;
+        for (auto head = size_t{0}; head < queue.size(); head++)
+        {
+            auto cell  = queue[head];
+            auto level = near[cell];
+            if (level >= limit)
+                continue;
+
+            auto cx     = x + cell % side - limit;
+            auto cy     = y + cell / side - limit;
+            auto key    = static_cast<size_t>(cy) * ground->width + cx;
+            auto arrive = now + level * pace;
+            auto leave  = arrive + pace + slack;
+            for (auto direction = 0; direction < 4; direction++)
+            {
+                if ((ground->sides[key] & legs::SIDES[direction]) == 0)
+                    continue;
+
+                auto tx = cx + legs::DX[direction];
+                auto ty = cy + legs::DY[direction];
+                if (std::abs(tx - x) > limit || std::abs(ty - y) > limit)
+                    continue;
+
+                lua_rawgeti(L, 3, ty * ground->width + tx);
+                auto taken = lua_isnil(L, -1) == false;
+                lua_pop(L, 1);
+                if (taken)
+                    continue;
+
+                auto to    = (ty - y + limit) * side + (tx - x + limit);
+                auto total = dues[cell] + (view->at(tx, ty) < leave ? view->blows(tx, ty, arrive, leave) : 0);
+                if (near[to] >= 0 && (near[to] != level + 1 || dues[to] <= total))
+                    continue;
+
+                if (near[to] < 0)
+                    queue.push_back(to);
+
+                near[to]  = level + 1;
+                dues[to]  = total;
+                heads[to] = cell == origin ? direction + 1 : heads[cell];
+            }
+        }
+    }
+
+    auto roomy = [&](int fx, int fy, int bx, int by) {
+        auto seen = std::vector<int>{fy * ground->width + fx};
+        for (auto head = size_t{0}; head < seen.size() && static_cast<int>(seen.size()) < limit; head++)
+        {
+            auto sx = seen[head] % ground->width;
+            auto sy = seen[head] / ground->width;
+            for (auto direction = 0; direction < 4; direction++)
+            {
+                if ((ground->sides[seen[head]] & legs::SIDES[direction]) == 0)
+                    continue;
+
+                auto nx  = sx + legs::DX[direction];
+                auto ny  = sy + legs::DY[direction];
+                auto key = ny * ground->width + nx;
+                if ((nx == bx && ny == by) || std::find(seen.begin(), seen.end(), key) != seen.end())
+                    continue;
+
+                lua_rawgeti(L, 3, key);
+                auto vacant = lua_isnil(L, -1) || (nx == x && ny == y);
+                lua_pop(L, 1);
+                if (vacant)
+                    seen.push_back(key);
+            }
+        }
+
+        return static_cast<int>(seen.size()) >= limit;
+    };
 
     cost[origin] = 0;
     buckets[0].push_back(origin);
@@ -167,12 +259,125 @@ int legs::builtin_plan(lua_State* L)
                 lua_pushnumber(L, fine);
 
             lua_pushboolean(L, vaulted[cell]);
-            lua_call(L, 4, 1);
-            auto worth = lua_tonumber(L, -1);
-            lua_pop(L, 1);
+            lua_pushnumber(L, spare);
+            lua_pushnumber(L, blows + rest);
+            lua_pushinteger(L, blows);
+            lua_pushinteger(L, level);
+            lua_call(L, 8, fight ? 2 : 1);
+            auto worth = lua_tonumber(L, fight ? -2 : -1);
+            auto gain  = fight ? lua_tonumber(L, -1) : 0.0;
+            auto armed = fight && lua_isnil(L, -1) == false;
+            lua_pop(L, fight ? 2 : 1);
 
-            auto score = (spare > cap ? cap : spare) * ground->space(key) - (blows + rest) * fine * exposed - level + worth;
-            if (best < 0 || score > top)
+            auto room  = (spare > cap ? cap : spare) * ground->space(key);
+            auto score = (fight ? 0.0 : room) - (blows + rest) * fine * exposed - level + worth;
+            if (fight)
+            {
+                scores[cell] = score;
+                ties[cell]   = room;
+                if (best < 0 || score > top || (score == top && room > edge))
+                {
+                    best = cell;
+                    top  = score;
+                    edge = room;
+                }
+
+                for (auto pass = 0; pass < 2 && armed && swing > 0; pass++)
+                {
+                    auto steps = pass == 0 ? level : near[cell];
+                    auto owed  = pass == 0 ? blows : dues[cell];
+                    auto slots = limit - steps;
+                    if (slots <= 0 || (pass == 1 && (steps < 0 || steps >= level || owed > most)))
+                        continue;
+
+                    auto start = now + steps * pace;
+                    auto close = start + slots * pace;
+                    auto away  = std::vector<uint8_t>(static_cast<size_t>(slots), 0);
+                    auto taken = 0;
+                    auto kept  = 0;
+                    auto clear = false;
+                    auto first = view->at(cx, cy);
+                    auto quiet = first >= close;
+                    for (auto direction = 0; direction < 4 && quiet == false && clear == false; direction++)
+                    {
+                        if ((ground->sides[key] & legs::SIDES[direction]) == 0)
+                            continue;
+
+                        auto nx = cx + legs::DX[direction];
+                        auto ny = cy + legs::DY[direction];
+                        lua_rawgeti(L, 3, ny * ground->width + nx);
+                        auto vacant = lua_isnil(L, -1) || (nx == x && ny == y);
+                        lua_pop(L, 1);
+                        if (vacant && view->blows(nx, ny, now, first + pace) == 0 && roomy(nx, ny, cx, cy))
+                            clear = true;
+                    }
+
+                    for (auto slot = 0; slot < slots && quiet == false; slot++)
+                    {
+                        auto from = start + slot * pace + (slot == 0 && steps > 0 ? slack : 0);
+                        auto hits = view->blows(cx, cy, from, start + (slot + 1) * pace);
+                        if (hits == 0)
+                            continue;
+
+                        taken      += hits;
+                        auto early  = slack > 0 && view->blows(cx, cy, from, from + slack) > 0;
+                        auto free   = clear || (slot == 0 && cell != origin);
+                        if (free == false)
+                        {
+                            kept += hits;
+                        }
+                        else
+                        {
+                            away[slot] = 1;
+                            if (early && slot > 0)
+                                away[slot - 1] = 1;
+                        }
+                    }
+
+                    auto stays = 0;
+                    for (auto at = std::max(start, now + ready); at < close; at += swing)
+                    {
+                        stays++;
+                    }
+
+                    auto runs = 0;
+                    auto at   = std::max(start, now + ready);
+                    while (at < close)
+                    {
+                        auto slot = static_cast<int>((at - start) / pace);
+                        if (slot >= slots)
+                            break;
+
+                        if (away[slot] != 0)
+                        {
+                            at = start + (slot + 1) * pace;
+                        }
+                        else
+                        {
+                            runs++;
+                            at += swing;
+                        }
+                    }
+
+                    auto stood = stays * gain - taken * fine * toll;
+                    auto fled  = runs * gain - kept * fine * toll;
+                    auto value = (fled >= stood ? fled : stood) - owed * fine * exposed;
+                    auto total = value - steps + worth;
+                    auto hurt  = fled >= stood ? kept : taken;
+                    if (aim < 0 || total > peak || (total == peak && hurt < paid))
+                    {
+                        aim    = cell;
+                        peak   = total;
+                        bond   = value;
+                        yield  = gain;
+                        paid   = hurt;
+                        flow   = fled >= stood ? 2 : 1;
+                        dodge  = fled >= stood && away[0] != 0;
+                        direct = pass == 1;
+                    }
+                }
+            }
+            else if (best < 0 || score > top)
             {
                 best = cell;
                 top  = score;
@@ -242,7 +447,93 @@ int legs::builtin_plan(lua_State* L)
         }
     }
 
-    if (best < 0 || first[best] == 0)
+    auto hold = false;
+    if (fight && aim >= 0 && bond > 0)
+    {
+        auto apart = std::vector<int>(static_cast<size_t>(side * side), -1);
+        auto queue = std::vector<int>{aim};
+        apart[aim] = 0;
+        for (auto index = size_t(0); index < queue.size(); index++)
+        {
+            auto cell = queue[index];
+            for (auto direction = 0; direction < 4; direction++)
+            {
+                auto tx = cell % side + legs::DX[direction];
+                auto ty = cell / side + legs::DY[direction];
+                if (tx < 0 || ty < 0 || tx >= side || ty >= side)
+                    continue;
+
+                auto to = ty * side + tx;
+                if (cost[to] < 0 || apart[to] >= 0)
+                    continue;
+
+                apart[to] = apart[cell] + 1;
+                queue.push_back(to);
+            }
+        }
+
+        best = -1;
+        for (auto cell = 0; cell < side * side; cell++)
+        {
+            if (cost[cell] < 0 || apart[cell] < 0)
+                continue;
+
+            auto late  = levels[cell] + apart[cell] + (cell == origin ? 1 : 0) - levels[aim];
+            auto after = bond - (late > 0 ? late : 0) * pace / swing * yield;
+            auto score = scores[cell] + (after > 0 ? after : 0);
+            if (best < 0 || score > top || (score == top && ties[cell] > edge))
+            {
+                best = cell;
+                top  = score;
+                edge = ties[cell];
+            }
+        }
+    }
+
+    if (fight && aim >= 0 && peak >= top)
+    {
+        best = aim;
+        top  = peak;
+        if (direct)
+        {
+            first[aim]  = heads[aim];
+            cost[aim]   = dues[aim];
+            levels[aim] = near[aim];
+            leaped[aim] = 0;
+        }
+
+        if (dodge && aim == origin && lua_toboolean(L, 19) != 0)
+        {
+            auto side_best = -1;
+            for (auto direction = 0; direction < 4; direction++)
+            {
+                auto nx = legs::DX[direction];
+                auto ny = legs::DY[direction];
+                auto to = (ny + limit) * side + (nx + limit);
+                if (cost[to] < 0 || levels[to] != 1 || first[to] != direction + 1 || leaped[to] != 0)
+                    continue;
+
+                if (view->blows(x + nx, y + ny, now, now + pace + slack) > 0)
+                    continue;
+
+                if (side_best < 0 || scores[to] > scores[side_best] || (scores[to] == scores[side_best] && ties[to] > ties[side_best]))
+                    side_best = to;
+            }
+
+            if (side_best >= 0)
+                best = side_best;
+        }
+        else if (dodge && levels[aim] == 1)
+        {
+            hold = true;
+        }
+    }
+    else
+    {
+        flow = 0;
+    }
+
+    if (best < 0 || first[best] == 0 || hold)
         lua_pushnil(L);
     else
         lua_pushinteger(L, first[best]);
@@ -259,7 +550,10 @@ int legs::builtin_plan(lua_State* L)
     lua_pushinteger(L, y + best / side - limit);
     lua_pushnumber(L, top);
     lua_pushboolean(L, leaped[best] != 0);
-    return 6;
+    lua_pushinteger(L, levels[best]);
+    lua_pushinteger(L, flow);
+    lua_pushboolean(L, hold);
+    return 9;
 }
 
 int engine::builtin_open(lua_State* L)
@@ -317,8 +611,6 @@ int engine::builtin_open(lua_State* L)
     lua_setfield(L, -2, "beside");
     lua_pushcfunction(L, press::builtin_nearing);
     lua_setfield(L, -2, "nearing");
-    lua_pushcfunction(L, perch::builtin_perch);
-    lua_setfield(L, -2, "perch");
     lua_pushcfunction(L, perch::builtin_angles);
     lua_setfield(L, -2, "angles");
     lua_pushcfunction(L, activity::builtin_activity);

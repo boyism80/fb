@@ -1706,6 +1706,7 @@ function M.run(brain, bot)
     local parting                       = nil
     local fall, last                    = {}, nil
     local paced, sway                   = {}, 0
+    local scenes                        = {}
     local fled                          = nil
     local tasked                        = nil
     local schooled                      = {}
@@ -2067,6 +2068,20 @@ function M.run(brain, bot)
                         M.strides[name] = { fx = me.x, fy = me.y, tx = tx, ty = ty, at = now }
                     end)
                     brain:step(bot, direction - 1)
+                    local scene = 0
+                    for oid, mob in pairs(crew.mobs) do
+                        scene = scene + oid * (mob.x * crew.field.height + mob.y + 1)
+                    end
+                    for _, member in pairs(crew.members) do
+                        if member ~= me then
+                            scene = scene + #member.name * (member.x * crew.field.height + member.y + 1)
+                        end
+                    end
+                    local still = scenes[#scenes - 1] == scene
+                    scenes[#scenes + 1] = scene
+                    if #scenes > 3 then
+                        table.remove(scenes, 1)
+                    end
                     local back = paced[#paced - 1]
                     paced[#paced + 1] = key
                     if #paced > 3 then
@@ -2092,8 +2107,10 @@ function M.run(brain, bot)
                             end
                         end
                         log("debug",
-                            string.format("[crew:sway] bot=%s from=%.0f,%.0f to=%.0f,%.0f modes=%s chase=%s pile=%s want=%s cornered=%s near=%s pressed=%.0f sides=%s others=%s",
-                                name, me.x, me.y, tx, ty, table.concat(order.modes or {}, "+"), me.chase ~= nil and string.format("%.0f,%.0f", me.chase.x, me.chase.y) or "-",
+                            string.format(
+                                "[crew:sway] bot=%s still=%s from=%.0f,%.0f to=%.0f,%.0f modes=%s chase=%s pile=%s want=%s cornered=%s near=%s pressed=%.0f sides=%s others=%s",
+                                name, tostring(still), me.x, me.y, tx, ty, table.concat(order.modes or {}, "+"),
+                                me.chase ~= nil and string.format("%.0f,%.0f", me.chase.x, me.chase.y) or "-",
                                 order.pile ~= nil and string.format("%.0f,%.0f", order.pile.x, order.pile.y) or "-",
                                 type(me.want) == "table" and string.format("%.0f,%.0f", me.want.x or -1, me.want.y or -1) or tostring(me.want), tostring(me.cornered),
                                 sketch(crew, me),

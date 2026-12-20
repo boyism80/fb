@@ -54,21 +54,6 @@ function M.affords(crew, me, order, cost, face)
     return false
 end
 
-function M.armed(crew, me, order)
-    local now    = crew.now
-    local drink  = order.drink ~= nil and (order.charge == nil or me.mp < order.charge.mp) and supplies[order.drink] or nil
-    local bottle = drink ~= nil and math.max(1, drink.mp or 0) or 0
-    local stock  = drink ~= nil and (me.stock[order.drink] or 0) or 0
-    for _, strike in ipairs({ order.strike, table.unpack(order.spares or {}) }) do
-        local short = math.max(0, strike.mp - me.mp)
-        if (me.ready[strike.spell] or 0) <= now and (short == 0 or (bottle > 0 and math.ceil(short / bottle) <= stock)) and
-            M.affords(crew, me, order, math.floor(me.hp * (strike.cost or 0))) then
-            return true
-        end
-    end
-    return false
-end
-
 function M.doom(crew, me, order, prey)
     local doom = order.doom
     if doom == nil or order.bereft == true or order.cure <= 0 or (me.ready[doom.spell] or 0) > crew.now or me.mp < doom.mp or
@@ -274,12 +259,12 @@ function M.burst(crew, me, order)
     elseif blast.fire == true then
         local swelled = blast.physical ~= true or crew.aural == false or M.swelled(crew, me)
         local charge  = order.charge
-        if blast.drain == true and charge ~= nil and me.mp < me.max_mp and me.mp >= charge.mp and blast.ripe == true and
+        if blast.drain == true and charge ~= nil and me.mp < me.max_mp and me.mp >= charge.mp and
             tactics.stands(crew, me, order, me.hp - math.min(charge.cost, me.hp)) then
             return { kind = "cast", spell = charge.spell }
-        elseif swelled and primed == false and blast.ripe == true and blast.heal ~= true then
+        elseif swelled and primed == false then
             return { kind = "cast", spell = surge.spell }
-        elseif swelled and primed and blast.held > 0 and blast.ripe == true and blast.heal ~= true then
+        elseif swelled and primed and blast.held > 0 then
             local usual  = crew.blasted or { sum = 0, count = 0 }
             crew.blasted = { sum = usual.sum + blast.held, count = usual.count + 1 }
             for _, mob in pairs(crew.mobs) do
@@ -448,9 +433,8 @@ function M.wield(crew, me, order)
             return burst
         end
         pcall(function()
-            local said = string.format("need=%.0f mp=%.0f fire=%s ripe=%s heal=%s held=%s primed=%s swelled=%s", need, me.mp, tostring(blast.fire), tostring(blast.ripe),
-                tostring(blast.heal),
-                tostring(blast.held), tostring(primed), tostring(blast.physical ~= true or crew.aural == false or M.swelled(crew, me)))
+            local said = string.format("need=%.0f mp=%.0f fire=%s held=%s primed=%s swelled=%s", need, me.mp, tostring(blast.fire), tostring(blast.held), tostring(primed),
+                tostring(blast.physical ~= true or crew.aural == false or M.swelled(crew, me)))
             if blast.told ~= said then
                 blast.told = said
                 log("debug", string.format("[crew:herd] bot=%s at=%.0f,%.0f hp=%.0f %s", me.name, me.x, me.y, me.hp, said))
@@ -778,15 +762,16 @@ end
 
 M.raised = {}
 
-function M.doomed(crew, body, mend, raiser)
+function M.dooms(crew, body, mend, raiser)
     local need = crew.orders[body.name].blow - combat.penalty.revive_hp
     if need < 0 then
-        return false
+        return 0
     end
     local now   = crew.now
     local known = M.raised[raiser or body.name] or {}
     local lands = known.lands or crew.beat
     local span  = mend > 0 and math.max(lands + crew.beat + math.ceil(need / mend) * crew.beat + crew.margin, known.stands or 0) or math.huge
+    local blows = 0
     for _, mob in pairs(crew.mobs) do
         local gap    = abs(mob.x - body.x) + abs(mob.y - body.y)
         local strike = mob.acted + mob.period
@@ -796,13 +781,17 @@ function M.doomed(crew, body, mend, raiser)
                 strike = strike + math.ceil((now + lands - strike) / mob.period) * mob.period
             end
             if busy(crew, mob, body) == false and strike < now + span then
-                return true
+                blows = blows + 1
             end
         elseif (gap - 1) * mob.period < span and coming(crew, mob, body, gap) then
-            return true
+            blows = blows + 1
         end
     end
-    return false
+    return blows
+end
+
+function M.doomed(crew, body, mend, raiser)
+    return M.dooms(crew, body, mend, raiser) > 0
 end
 
 local function timed(crew, me)

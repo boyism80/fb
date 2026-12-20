@@ -333,7 +333,11 @@ async::task<void> game_bot_controller::on_direction(game_bot& bot, const game_re
 
 async::task<void> game_bot_controller::on_position(game_bot& bot, const game_resp::position& response)
 {
+    auto refused = bot.position() != response.abs;
     bot.set_position(response.abs);
+    if (refused)
+        bot.send(*bot.make<game_reqs::direction>(bot.direction()));
+
     co_return;
 }
 

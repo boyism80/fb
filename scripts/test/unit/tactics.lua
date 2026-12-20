@@ -570,23 +570,6 @@ return {
         bench.equal(mob.blocked, true, "another mob stands on the only step")
         bench.equal(danger.at(danger.view(crew, "lead"), 9, 7) < math.huge, true, "now it hits whoever is beside it")
     end },
-    { "a striker steps in on a mob about to act when the wait costs more damage than the blow", function()
-        local function dares(hp, late, damage, between)
-            local crew = bench.crew(30, 30)
-            local lead = bench.join(crew, "lead", "warrior63", 10, 10, { swing = 300 })
-            bench.join(crew, "mend", "poet63", 10, between and 11 or 7)
-            local mob = bench.mob(crew, 1, 10, 12, { damage = damage, period = 1000, acted = crew.now - late, dealt = { lead = 1 } })
-            lead.hp   = math.floor(lead.max_hp * hp)
-            bench.ready(crew)
-            return tactics.dares(crew, lead, crew.orders.lead, mob)
-        end
-        bench.equal(dares(1, 700, 1000), true, "at full hp the heals overflow: the blow costs no strike, the wait does")
-        bench.equal(dares(0.5, 700, 1000), false, "short of hp a heavy blow is strike fuel lost: waits for a mob due soon")
-        bench.equal(dares(0.5, 9000, 1000), true, "a mob long overdue is not waited for")
-        bench.equal(dares(0.5, 700, 70), true, "a light blow costs less than the swings lost")
-        bench.equal(dares(0.02, 700, 70), false, "a blow that shortens its life is not taken")
-        bench.equal(dares(0.5, 700, 1000, true), true, "a mob whose way in a crewmate shuts never comes: not waited for")
-    end },
     { "a tile that cuts the lead off from ground it could step to costs the member on it, open ground costs nothing", function()
         local walls = {}
         for x = 0, 20 do

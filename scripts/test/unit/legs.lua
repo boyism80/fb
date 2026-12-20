@@ -18,10 +18,12 @@ local function leaving()
     return crew, lead, mend, more
 end
 
-local function herd(crew, lead)
-    local blast            = crew.blast
-    crew.blaster           = lead.name
-    blast.step, blast.rise = tactics.drive(crew, lead, combat.sight, blast.way)
+local function herd(crew, lead, fresh)
+    local blast  = crew.blast
+    crew.blaster = lead.name
+    blast.bound  = blast.bound or {}
+    blast.fresh  = fresh or 0
+    blast.pace   = 1
     return legs.run(crew, lead, crew.orders.lead)
 end
 
@@ -181,18 +183,33 @@ return {
         end
         assert(lead.x == 16, "the lead stayed")
     end },
-    { "a member keeps its tile a step inside its reach of the lead and steps in only past it", function()
+    { "a member keeps its tile within its reach of the lead and steps in only past it", function()
         local crew = bench.crew(21, 21)
         bench.join(crew, "lead", "warrior4", 10, 10)
-        local mend = bench.join(crew, "mend", "poet4", 10, 7)
+        local mend = bench.join(crew, "mend", "poet4", 10, 6)
         bench.ready(crew)
-        bench.equal(legs.run(crew, mend, crew.orders.mend), 3, "past the margin: a step toward the lead")
-        mend.y = 8
+        bench.equal(legs.run(crew, mend, crew.orders.mend), 3, "past its reach: a step toward the lead")
+        mend.y   = 7
+        crew.now = crew.now + 1000
         bench.ready(crew)
-        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "inside the margin: it stays")
-        mend.x = 12
+        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "at its reach: it stays")
+        mend.x   = 12
+        crew.now = crew.now + 1000
         bench.ready(crew)
-        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "anywhere inside the margin: it stays")
+        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "anywhere inside its reach: it stays")
+    end },
+    { "a healer in reach of both tiles its lead trades between does not move as the lead steps back and forth", function()
+        local crew = bench.crew(21, 21)
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend = bench.join(crew, "mend", "poet4", 7, 12)
+        bench.mob(crew, 1, 12, 10, { damage = 100 })
+        bench.ready(crew)
+        for turn = 1, 6 do
+            lead.x   = turn % 2 == 1 and 11 or 10
+            crew.now = crew.now + 1000
+            bench.ready(crew)
+            bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "turn " .. turn)
+        end
     end },
     { "no mobs: a healer walled off on the lead's side walks around the wall", function()
         local crew = bench.crew(21, 21, { { 6, 5 }, { 6, 6 }, { 5, 7 }, { 6, 7 } })
@@ -229,12 +246,19 @@ return {
         bench.ready(crew)
         local direction = legs.run(crew, mend, crew.orders.mend)
         assert(direction ~= nil, "stood out of reach with the aura on")
-        local tx, ty = require("crew.field").walk(crew.field, mend.x, mend.y, direction)
-        assert(math.max(math.abs(tx - 10), math.abs(ty - 10)) < 4, "step did not close on the striker")
+        for _ = 1, 8 do
+            if direction == nil then
+                break
+            end
+            mend.x, mend.y = after(mend, direction)
+            bench.ready(crew)
+            direction = legs.run(crew, mend, crew.orders.mend)
+        end
+        assert(math.max(math.abs(mend.x - 10), math.abs(mend.y - 10)) < 4, "it did not close on the striker")
     end },
     { "a striker closing on a mob lines up for its pull when that takes fewer steps than walking up", function()
         local crew = bench.crew(40, 40)
-        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10, { swing = 1000 })
         bench.join(crew, "mend", "poet4", 10, 13)
         bench.join(crew, "more", "poet4", 12, 13)
         bench.mob(crew, 1, 14, 11)
@@ -306,9 +330,9 @@ return {
         assert(step ~= nil, "stood under the blow")
         assert(step ~= 4, "stepped away from its healer's sight")
     end },
-    { "a striker fighting beside a mob takes one step onto a lane for its pull, and no more than one", function()
+    { "a striker fighting beside a mob steps onto a lane for its pull while that outweighs the swings missed", function()
         local crew = bench.crew(40, 40)
-        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10, { swing = 1000 })
         bench.join(crew, "mend", "poet4", 10, 13)
         bench.join(crew, "more", "poet4", 12, 13)
         bench.mob(crew, 1, 10, 9)
@@ -317,7 +341,10 @@ return {
         bench.equal(legs.run(crew, lead, crew.orders.lead), 3, "one step onto the far mob's row")
         crew.mobs[2].y = 12
         bench.ready(crew)
-        bench.equal(legs.run(crew, lead, crew.orders.lead), nil, "two steps off: stays in the fight")
+        bench.equal(legs.run(crew, lead, crew.orders.lead), 3, "two steps off: goes while the pull outweighs the swings missed")
+        lead.swing = 1e10
+        bench.ready(crew)
+        bench.equal(legs.run(crew, lead, crew.orders.lead), nil, "two steps off: stays when its swings are worth more")
     end },
     { "a healer with a mob beside it counts as unable to follow", function()
         local crew = bench.crew(60, 60)
@@ -382,21 +409,23 @@ return {
         local direction, _ = legs.run(crew, rogue, order)
         bench.equal(direction, nil, "no step")
         bench.equal(rogue.boxed, true, "boxed")
-        bench.equal(rogue.leap ~= nil and rogue.leap.face, field.toward(10, 10, 11, 10), "vault toward open ground")
-        bench.equal(rogue.breakout ~= nil and (rogue.breakout.y ~= 10 or rogue.breakout.x > 16), true, "the goal is out of the corridor")
+        bench.equal(rogue.leap, nil, "blows it stands: it fights where it is")
+        for _, mob in pairs(crew.mobs) do
+            mob.damage, mob.acted, mob.period = 60000, crew.now, 5000
+        end
+        bench.ready(crew)
+        legs.run(crew, rogue, order)
+        bench.equal(rogue.leap ~= nil and rogue.leap.face, field.toward(10, 10, 11, 10), "blows it does not stand: vault toward open ground")
         local hands = require("crew.hands")
         rogue.ready[order.strike.spell] = crew.now + 100000
         local action = hands.escape(crew, rogue, order)
         bench.equal(action ~= nil and action.spell, "비영승보", "the hands vault")
-        local goal = rogue.breakout
-        rogue.x    = 12
+        rogue.x = 12
         bench.ready(crew)
         legs.run(crew, rogue, order)
         bench.equal(rogue.leap ~= nil and rogue.leap.face, field.toward(12, 10, 13, 10), "on toward open ground")
-        bench.equal(rogue.breakout.x == goal.x and rogue.breakout.y == goal.y, true, "the goal is kept")
         rogue.x                                        = 10
         crew.mobs[2].x, crew.mobs[3].x, crew.mobs[4].x = 11, 14, 15
-        rogue.breakout                                 = nil
         rogue.ready[order.strike.spell]                = 0
         for _, mob in pairs(crew.mobs) do
             mob.acted = crew.now
@@ -445,9 +474,9 @@ return {
             bench.mob(crew, 2, 21, 10, { damage = 2000 })
             bench.ready(crew)
             legs.run(crew, rogue, crew.orders.rogue)
-            return rogue.leap ~= nil and rogue.leap.face or nil, rogue.breakout
+            return rogue.leap ~= nil and rogue.leap.face or nil
         end
-        bench.equal(vault(0), field.toward(20, 10, 21, 10), "no healer: toward the wider room")
+        bench.equal(vault(0) ~= nil, true, "no healer: out of the pocket")
         bench.equal(vault(1), field.toward(20, 10, 19, 10), "one healer: toward it")
         bench.equal(vault(4), field.toward(20, 10, 19, 10), "four healers: toward them")
     end },
@@ -716,13 +745,14 @@ return {
         local direction = legs.run(crew, me, crew.orders.mend)
         bench.equal(direction, 2, "direction")
     end },
-    { "a healer in reach and in sight with no mobs closes to two steps of its lead, then stays", function()
+    { "a healer in reach and in sight of its lead with no mobs stays where it is", function()
         local crew = bench.crew()
         bench.join(crew, "lead", "warrior4", 10, 10)
         local me = bench.join(crew, "mend", "poet4", 10, 13)
         bench.ready(crew)
-        bench.equal(legs.run(crew, me, crew.orders.mend), 1, "direction")
-        me.y = 12
+        bench.equal(legs.run(crew, me, crew.orders.mend), nil, "at its reach")
+        me.y     = 12
+        crew.now = crew.now + 1000
         bench.ready(crew)
         bench.equal(legs.run(crew, me, crew.orders.mend), nil, "at two steps")
     end },
@@ -830,39 +860,32 @@ return {
         crew.now = crew.now + 2 * crew.pace
         bench.equal(legs.run(crew, me, crew.orders.lead), 3, "moves to the next door")
     end },
-    { "a striker gathering for its blast walks toward the door onward beside a mob that keeps striking it, keeping the mob in reach", function()
+    { "a striker gathering for its blast walks toward the door onward only while new mobs are expected there", function()
         local crew, lead = onward()
-        bench.mob(crew, 1, 10, 9, { dealt = { lead = 1 }, acted = crew.now - 745 })
+        bench.mob(crew, 1, 12, 10, { dealt = { lead = 1 }, period = 100000 })
+        bench.ready(crew)
+        crew.blast = { spell = "포효검황", held = 1, since = 0, way = field.onto(crew.field, 7), bound = { [1] = true } }
+        bench.equal(herd(crew, lead, 0) ~= 4, true, "none expected: no step away from the mob it holds")
+        bench.equal(herd(crew, lead, 1), 4, "one expected a step: toward the door")
+    end },
+    { "a striker gathering for a blast that deals more from nearer steps toward the mobs in its reach", function()
+        local crew, lead = onward()
+        bench.mob(crew, 1, 10, 5, { period = 100000 })
         bench.ready(crew)
         crew.blast = { spell = "포효검황", held = 1, since = 0, way = field.onto(crew.field, 7) }
-        bench.equal(herd(crew, lead), 4, "toward the door")
+        bench.equal(herd(crew, lead, 0), 1, "toward the mob")
     end },
-    { "a striker gathering for its blast waits for a drawn mob at the edge of its sight or steps to take it in, and gives it up once it stops coming", function()
+    { "a striker gathering for its blast gives up a drawn mob that stopped coming", function()
         local crew, lead = onward()
-        local mob        = bench.mob(crew, 1, 18, 10, { dealt = { lead = 1 } })
+        local mob        = bench.mob(crew, 1, 19, 10, { dealt = { lead = 1 } })
         bench.ready(crew)
         crew.mobs[1].dealt = { lead = 1 }
         crew.blast         = { spell = "포효검황", held = 0, since = 0, way = field.onto(crew.field, 7) }
-        bench.equal(herd(crew, lead), nil, "waits")
-        mob.x = 17
-        bench.equal(herd(crew, lead), 4, "walks on once it is inside")
-        mob.x    = 19
-        crew.now = crew.now + mob.period
-        bench.equal(herd(crew, lead), 2, "steps toward one just out of reach to take it in")
+        herd(crew, lead, 0)
+        bench.equal(crew.mobs[1].dealt ~= nil, true, "kept while it may still come")
         crew.now = crew.now + 2 * mob.period
-        bench.equal(herd(crew, lead), 4, "walks on")
+        herd(crew, lead, 0)
         bench.equal(crew.mobs[1].dealt, nil, "given up")
-    end },
-    { "a striker gathering for its blast does not step toward the door when a mob in reach would fall out of it, but steps aside to take one more in", function()
-        local crew, lead = onward()
-        bench.mob(crew, 1, 18, 10)
-        bench.mob(crew, 2, 11, 18)
-        bench.ready(crew)
-        crew.blast      = { spell = "포효검황", held = 1, since = 0, way = field.onto(crew.field, 7) }
-        local direction = herd(crew, lead)
-        bench.equal(direction ~= 4, true, "the door step loses the mob at the edge")
-        bench.equal(crew.blast.rise, 3, "a step takes the one below in")
-        bench.equal(direction, 3, "down to take it in")
     end },
     { "a member that landed on the way back steps off it onto the floor before walking on", function()
         local function landed(spots)
@@ -1457,7 +1480,7 @@ return {
         lead.want = 1
         local direction, wake = legs.run(crew, lead, crew.orders.lead)
         bench.equal(direction, nil, "direction")
-        bench.equal(wake, math.huge, "sleeps until a side opens")
+        bench.equal(wake, crew.now + crew.pace, "judged again at the next pace")
         bench.equal(lead.boxed, true, "boxed")
         bench.equal(lead.want, nil, "no tile wanted while boxed")
         bench.equal(lead.engaged, crew.now, "engaged")
@@ -1485,19 +1508,31 @@ return {
         crew.orders.lead.pile = { oid = 7, x = 10, y = 10, oids = { 7 }, price = 100 }
         bench.equal(legs.boxed(crew, lead, crew.orders.lead), false, "pile underfoot")
     end },
-    { "a crew with no melee striker keeps off the mobs: its lead casts from a tile in sight and steps off a mob beside it", function()
+    { "a crew with no melee striker weighs the blows due: its lead casts from a tile in sight and steps off a mob beside it only when the blow costs more than the step", function()
         local crew = bench.crew(30, 21)
         local lead = bench.join(crew, "lead", "mage99", 10, 10, { swing = 1 })
         bench.join(crew, "mend", "mage99", 8, 10, { swing = 1 })
         bench.mob(crew, 1, 14, 10, { damage = 100 })
         bench.ready(crew)
-        bench.equal(crew.orders.lead.legs, "range", "range legs")
+        bench.equal(crew.orders.lead.legs, "engage", "the lead takes the attack-tile score")
         bench.equal(crew.pocket, nil, "no pocket")
-        bench.equal(legs.run(crew, lead, crew.orders.lead), nil, "holds where it sees the mob")
+        local first  = legs.run(crew, lead, crew.orders.lead)
+        local fx, fy = lead.x, lead.y
+        if first ~= nil then
+            fx, fy = after(lead, first)
+        end
+        bench.equal(math.abs(fx - 14) + math.abs(fy - 10) >= 4, true, "does not close on a mob it already reaches")
+        bench.equal(field.sees(crew.field, fx, fy, 14, 10), true, "keeps the mob in sight")
         crew.mobs[1].x = 11
         bench.ready(crew)
+        bench.equal(legs.run(crew, lead, crew.orders.lead), nil, "a blow it shrugs off beside it: casts on from where it stands")
+        crew = bench.crew(30, 21)
+        lead = bench.join(crew, "lead", "mage99", 10, 10, { swing = 1 })
+        bench.join(crew, "mend", "mage99", 8, 10, { swing = 1 })
+        bench.mob(crew, 1, 11, 10, { damage = 100000 })
+        bench.ready(crew)
         local direction = legs.run(crew, lead, crew.orders.lead)
-        assert(direction ~= nil, "stays beside the mob")
+        assert(direction ~= nil, "stays beside a mob whose blow fells it")
         local x, y = after(lead, direction)
         assert(math.abs(x - 11) + math.abs(y - 10) > 1, "steps beside the mob")
         crew = bench.crew(30, 21)
@@ -1605,11 +1640,11 @@ return {
         px, py, taken, ex, ey = plan({ { oid = 5, x = 9, y = 10 }, { oid = 6, x = 10, y = 9 } })
         bench.equal(px == x and py == y and taken == blows and ex == gx and ey == gy, true, "a pile off the way")
     end },
-    { "a striker that cannot stand the worst blow does not step in between mobs for a pile, a striker that can still does", function()
+    { "a striker that cannot stand the worst blow does not step in between mobs for a pile, a striker that can walks round to the side of one mob", function()
         local function step(hp)
             local crew = bench.crew(30, 30)
             local lead = bench.join(crew, "lead", "warrior63", 10, 10)
-            bench.join(crew, "mend", "poet63", 14, 17)
+            bench.join(crew, "mend", "poet63", 13, 10)
             bench.mob(crew, 1, 9, 11, { damage = 1000, period = 1000, acted = crew.now - 600 })
             bench.mob(crew, 2, 10, 12, { damage = 1000, period = 1000, acted = crew.now - 600 })
             lead.hp = hp
@@ -1623,7 +1658,7 @@ return {
         local x, y = step(158)
         bench.equal(x == 10 and y == 11, false, "frail: not between the mobs")
         x, y = step(4000)
-        bench.equal(x == 10 and y == 11, true, "sound: steps in")
+        bench.equal(x == 10 and y == 9, true, "sound: round to the side of one mob")
     end },
     { "a walk to a pile steps only onto tiles that hold, and gives the beat to the fight when none does", function()
         local function step(hp)
@@ -1632,10 +1667,10 @@ return {
             bench.join(crew, "mend", "poet63", 14, 7)
             bench.mob(crew, 1, 11, 11, { damage = 1000, period = 1000, acted = crew.now - 600 })
             lead.hp = hp
+            crew.dropped, crew.since = 1000, crew.now - 100000
+            lead.piles = { { x = 10, y = 14, own = true, oid = 77, oids = { 77 }, price = 10000 } }
             bench.ready(crew)
             local order     = crew.orders.lead
-            order.pile      = { x = 10, y = 14, own = true, oid = 77 }
-            order.modes     = { "gather", "engage" }
             local direction = legs.run(crew, lead, order)
             return direction ~= nil and after(lead, direction) or 10, direction ~= nil and select(2, after(lead, direction)) or 10
         end
@@ -1688,84 +1723,13 @@ return {
         step       = legs.run(crew, lead, crew.orders.lead)
         bench.equal(step ~= 4, true, "a mob that will not die in time: no step deeper either")
     end },
-    { "a caster walks to the tile between two mobs that cannot strike for a while, and to no tile beside one mob or beside mobs that can", function()
-        local function scene(change, second)
-            local crew = bench.crew()
-            bench.join(crew, "a", "mage99", 8, 10)
-            local me   = bench.join(crew, "b", "mage99", 10, 10)
-            local held = { hp = 20000, max_hp = 20000, damage = 300, period = 1000, acted = crew.now, marks = { ["마비"] = crew.now + 20000 } }
-            for key, value in pairs(change or {}) do
-                held[key] = value
-            end
-            bench.mob(crew, 1, 13, 9, held)
-            if second ~= false then
-                bench.mob(crew, 2, 13, 11, held)
-            end
-            bench.ready(crew)
-            me.ready["헬파이어"] = crew.now + 60000
-            bench.ready(crew)
-            return crew, me
-        end
-        local crew, me = scene()
-        bench.equal(me.perch ~= nil and me.perch.x == 13 and me.perch.y == 10, true, "the tile that touches both")
-        bench.equal(crew.orders.b.modes[1], "perch", "the walk there comes first")
-        bench.equal((legs.run(crew, me, crew.orders.b)), 2, "a step toward it")
-        local kept = me.perch
-        me.x       = 11
-        bench.ready(crew)
-        bench.equal(me.perch, kept, "the tile is kept on the way")
-        crew, me = scene(nil, false)
-        bench.equal(me.perch, nil, "one mob is no reason to stand beside it")
-        crew, me = scene({ marks = {} })
-        bench.equal(me.perch, nil, "mobs that can strike at once are not stood between")
-        crew, me = scene({ damage = 67000 })
-        bench.equal(me.perch, nil, "mobs whose blows it cannot take if they wake are not stood between")
-    end },
-    { "a caster takes the tile between two held mobs with its big bolt ready and with hp for one of their blows, not with less", function()
-        local function scene(hp)
-            local crew = bench.crew()
-            bench.join(crew, "a", "mage99", 8, 10)
-            local me   = bench.join(crew, "b", "mage99", 10, 10)
-            local held = { hp = 20000, max_hp = 20000, damage = 300, period = 1000, acted = crew.now, marks = { ["마비"] = crew.now + 20000 } }
-            bench.mob(crew, 1, 13, 9, held)
-            bench.mob(crew, 2, 13, 11, held)
-            bench.ready(crew)
-            if hp ~= nil then
-                me.hp = crew.orders.b.blow * combat.critical.factor * hp // 1
-                bench.ready(crew)
-            end
-            return me
-        end
-        bench.equal(scene().perch ~= nil, true, "a bolt that comes back once in a while does not outweigh the needle on two")
-        bench.equal(scene(1.5).perch ~= nil, true, "hp for one blow but not for two is enough beside mobs that cannot strike")
-        bench.equal(scene(0.9).perch, nil, "hp short of one blow is not")
-    end },
-    { "a caster on its tile stays while the mobs beside it cannot strike and leaves before they can", function()
-        local crew = bench.crew()
-        bench.join(crew, "a", "mage99", 8, 10)
-        local me   = bench.join(crew, "b", "mage99", 13, 10)
-        local held = { hp = 20000, max_hp = 20000, damage = 300, period = 1000, acted = crew.now, marks = { ["마비"] = crew.now + 20000 } }
-        local one  = bench.mob(crew, 1, 13, 9, held)
-        local two  = bench.mob(crew, 2, 13, 11, { hp = 20000, max_hp = 20000, damage = 300, period = 1000, acted = crew.now, marks = { ["마비"] = crew.now + 20000 } })
-        bench.ready(crew)
-        me.ready["헬파이어"] = crew.now + 60000
-        bench.ready(crew)
-        local step, wake = legs.run(crew, me, crew.orders.b)
-        bench.equal(step, nil, "it stands")
-        bench.equal(wake > crew.now + 10000, true, "until the mobs are about to wake")
-        one.marks["마비"], two.marks["마비"] = crew.now + 100, crew.now + 100
-        one.acted, two.acted = crew.now - 1000, crew.now - 1000
-        bench.ready(crew)
-        bench.equal(me.perch, nil, "the tile is given up as they wake")
-        bench.equal((legs.run(crew, me, crew.orders.b)) ~= nil, true, "and it steps away")
-    end },
     { "a healer behind the lead in a corridor steps back to leave it room, and holds its place in the open", function()
         local field = require("crew.field")
         local function stepped(walls)
             local crew = bench.crew(21, 21, walls)
             bench.join(crew, "lead", "warrior4", 10, 10)
             local mend = bench.join(crew, "mend", "poet4", 8, 10)
-            bench.mob(crew, 1, 13, 10)
+            bench.mob(crew, 1, 11, 10)
             bench.ready(crew)
             local step = legs.run(crew, mend, crew.orders.mend)
             return step ~= nil and mend.x + field.DX[step] or mend.x
