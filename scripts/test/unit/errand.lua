@@ -138,7 +138,7 @@ return {
             return stats[name]
         end
         local worn = errand.worn({ { type = "ARMOR", names = { "누더기" } } }, model)
-        bench.equal(worn.ARMOR, 1, "worn")
+        bench.equal(worn.ARMOR, "누더기", "worn")
         bench.equal(#errand.goods({ { name = "가죽남자갑옷", count = 1 } }, {}, model, worn), 0, "an upgrade stays")
         worn = errand.worn({ { type = "ARMOR", names = { "비단옷" } } }, model)
         bench.equal(#errand.goods({ { name = "가죽남자갑옷", count = 1 } }, {}, model, worn), 1, "worse than worn is sold")
@@ -268,6 +268,34 @@ return {
         end)
         bench.equal(kit.WEAPON, "목도", "a blade in the bag is owned")
         bench.equal(kit.ARMOR, nil, "the failing armor is not")
+    end },
+    { "gear is ranked by the hunting rate it gives, and a second ring slot is filled", function()
+        local stats = function(name)
+            return ({ ["붉은색반지"] = { type = "RING", hit = 2, bonus = 2 }, ["흑심반지"] = { type = "RING", defense = 10, bonus = 3 } })[name]
+        end
+        local rates = { ["붉은색반지"] = 1665, ["흑심반지"] = 1581 }
+        local worth = function(name)
+            return rates[name] or 0
+        end
+        local sound = function()
+            return false
+        end
+        bench.equal(errand.above("흑심반지", "붉은색반지", stats), true, "with no rate the defense decides")
+        bench.equal(errand.above("붉은색반지", "흑심반지", stats, worth), true, "the faster hunt wins over the defense")
+        local one = { { type = "RING", names = { "흑심반지" } }, { type = "RING", names = {} } }
+        local two = { { type = "RING", names = { "흑심반지" } }, { type = "RING", names = { "흑심반지" } } }
+        bench.equal(errand.kit(one, {}, stats, sound, worth).RING, nil, "an open ring slot leaves nothing to replace")
+        bench.equal(errand.kit(two, {}, stats, sound, worth).RING, "흑심반지", "two worn rings leave the lesser one to replace")
+        bench.equal(errand.kit(one, { { name = "붉은색반지", type = "RING" } }, stats, sound, worth).RING, "흑심반지", "a ring in the bag fills the open slot")
+        bench.equal(errand.lost(one, { { name = "흑심반지", type = "RING" } }, {}, { level = 50 }, stats, worth), "흑심반지", "the same ring goes into the open slot")
+        bench.equal(errand.lost(two, { { name = "붉은색반지", type = "RING" } }, {}, { level = 50 }, stats, worth), "붉은색반지", "a faster ring replaces a worn one")
+        bench.equal(errand.lost(two, { { name = "붉은색반지", type = "RING" } }, {}, { level = 50 }, stats), nil, "with no rate the worn defense stays")
+        local outfits = { ["붉은색반지"] = { type = "RING", price = 1200, npcs = { "털보" } }, ["흑심반지"] = { type = "RING", price = 2200, npcs = { "털보" } } }
+        local picks   = errand.outfits({}, outfits, { level = 50 }, stats, worth).RING
+        bench.equal(#picks, 1, "the dearer and slower ring is dropped")
+        bench.equal(picks[1].name, "붉은색반지", "the cheaper and faster ring is offered")
+        bench.equal(errand.worn(one, stats, worth).RING, false, "an open slot takes any ring")
+        bench.equal(#errand.goods({ { name = "붉은색반지", count = 1 } }, {}, stats, errand.worn(two, stats, worth), nil, worth), 0, "a faster ring than the worn one is not listed")
     end },
     { "a stacked supply takes one new slot and each pack of drink its own", function()
         local held = { ["동동주"] = 3 }

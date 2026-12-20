@@ -168,4 +168,14 @@ return {
         assert(first < 0.3, string.format("%.3fs the first choice", first))
         assert(each < 0.0002, string.format("%.6fs a choice", each))
     end },
+    { "a lone swinger counts the time to heal back what each kill costs", function()
+        local spells = {}
+        for _, spell in ipairs({ "누리의기원", "대지의기원", "이중공격", "백열장", "선풍각", "신의축복", "후면공격", "측면공격", "삼중공격", "하늘의기원", "신검합일" }) do
+            spells[spell] = true
+        end
+        local crew = ground.crew({ { max_hp = 3228, max_mp = 733, defense = -38, swing = 217.62, spells = spells, sip = supplies["동동주"].mp } })
+        local mild = ground.worth(named("부여사슴굴"), crew)
+        local hard = ground.worth(named("고구려자호굴"), crew)
+        bench.equal(mild ~= nil and hard ~= nil and mild.rate > hard.rate, true, "the ground that barely hurts outpays the one that drains it")
+    end },
 }

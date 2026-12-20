@@ -638,24 +638,30 @@ function Stage:deliver()
     self.queue = rest
 end
 
+function Stage:fell()
+    local world, crew = self.world, self.crew
+    for name, at in pairs(self.scene.fall or {}) do
+        local life = self.bots[name].life
+        if world.now >= at and life.dead ~= true then
+            life.hp, life.dead      = 0, true
+            crew.members[name].away = true
+            world:remove(life)
+        end
+    end
+end
+
 function Stage:run()
     local world, crew = self.world, self.crew
     local span        = self.scene.span * 1000
     crew.beat         = self.scene.beat or 1000 / 3
     crew.swing        = self.scene.swing or 500
+    self:fell()
     self:observe()
     occupy(crew)
     local plan = -1
     while world.now < span do
         world:advance(TICK)
-        for name, at in pairs(self.scene.fall or {}) do
-            local life = self.bots[name].life
-            if world.now >= at and life.dead ~= true then
-                life.hp, life.dead      = 0, true
-                crew.members[name].away = true
-                world:remove(life)
-            end
-        end
+        self:fell()
         for name, at in pairs(self.scene.short or {}) do
             if world.now >= at and crew.members[name].short ~= true then
                 crew.members[name].short = true

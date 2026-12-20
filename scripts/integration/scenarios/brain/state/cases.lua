@@ -497,6 +497,14 @@ function M.roaming(ctx, names, watch, solo, grown, ground)
     local told, fought, grouped, watched = {}, 0, 0, 0
     local purse                          = {}
     local idle                           = idler()
+    local halts, waits                   = {}, {}
+    unit.halts, unit.waits               = halts, waits
+    unit.crew                            = function(bot, mind)
+        local ok, seen = pcall(function()
+            return mind:observe(bot)
+        end)
+        return ok and seen ~= nil and members(seen.group) or {}
+    end
     while watched < watch do
         for index = 1, #names do
             local bot      = ctx:bot(index - 1)
@@ -512,8 +520,8 @@ function M.roaming(ctx, names, watch, solo, grown, ground)
                     end
                     purse[index] = { money = seen.money or 0, level = seen.level or 0, spells = #(seen.spells or {}), had = had, exp = seen.exp or 0 }
                 end
-                purse[index].deaths = (purse[index].deaths or 0) + ((seen.ghost == true and purse[index].ghost ~= true) and 1 or 0)
-                purse[index].ghost  = seen.ghost == true
+                purse[index].fell   = purse[index].fell or minds[index]:falls(bot)
+                purse[index].deaths = minds[index]:falls(bot) - purse[index].fell
                 purse[index].now    = seen.money or 0
                 purse[index].grown  = seen.level or 0
                 purse[index].gained = seen.exp or 0
@@ -563,6 +571,12 @@ function M.roaming(ctx, names, watch, solo, grown, ground)
         deaths     = deaths + (kept.deaths or 0)
         if grown == true and (kept.grown or 0) <= (kept.level or 0) and (kept.known or 0) <= (kept.spells or 0) and (kept.now or 0) <= (kept.money or 0) then
             stalled[#stalled + 1] = names[index]
+        end
+        if halts[index] ~= nil then
+            stalled[#stalled + 1] = string.format("%s:%s:%.0fs", names[index], halts[index].reason, halts[index].span / 1000)
+        end
+        if waits[index] ~= nil then
+            log("debug", string.format("[crew:wait] %s reason=%s longest=%.0fs", names[index], waits[index].reason, waits[index].span / 1000))
         end
     end
     log("debug", string.format("[crew:roam] verdict deaths=%d stalled=%s", deaths, table.concat(stalled, ",")))

@@ -4,6 +4,7 @@ local spells = require("crew.data.spells")
 local M = {}
 
 local TICK     = 1000
+local IDLE     = 5000
 local SAMPLE   = 5000
 local POST     = 2000
 local KEEP     = 120
@@ -257,6 +258,39 @@ function M.open(ctx, key, names, base)
     return unit
 end
 
+function M.stalls(ctx, base, count, minds, halts, waits, crew)
+    local pauses = {}
+    for index = 1, count do
+        local bot = ctx:bot(base + index - 1)
+        pauses[bot:name()] = minds[index]:idling(bot)
+    end
+    for index = 1, count do
+        local bot   = ctx:bot(base + index - 1)
+        local pause = pauses[bot:name()]
+        if pause ~= nil and pause.span >= IDLE then
+            local alone = true
+            if pause.awaits ~= true and pause.reason:sub(1, 5) == "CREW/" then
+                local mates = crew ~= nil and crew(bot, minds[index]) or pauses
+                for mate in pairs(mates) do
+                    alone = alone and (mate == bot:name() or (pauses[mate] ~= nil and pauses[mate].span >= IDLE))
+                end
+            end
+            local kept = pause.awaits and waits or halts
+            if alone then
+                local longest = kept[index]
+                if longest == nil or longest.last ~= pause.reason then
+                    log("debug", string.format("[crew:%s] bot=%s reason=%s map=%s", pause.awaits and "wait" or "halt", bot:name(), pause.reason, tostring(bot:map())))
+                end
+                if longest == nil or pause.span > longest.span then
+                    longest = { reason = pause.reason, span = pause.span }
+                end
+                longest.last = pause.reason
+                kept[index]  = longest
+            end
+        end
+    end
+end
+
 function M.sample(unit, minds)
     local ctx  = unit.ctx
     local lead = minds[1]:observe(ctx:bot(unit.base))
@@ -265,6 +299,8 @@ function M.sample(unit, minds)
     end
     unit.ticked = lead.now
     local now = nil
+    unit.halts, unit.waits = unit.halts or {}, unit.waits or {}
+    M.stalls(ctx, unit.base, #unit.members, minds, unit.halts, unit.waits, unit.crew)
     for index, member in ipairs(unit.members) do
         local bot  = ctx:bot(unit.base + index - 1)
         local mind = minds[index]
