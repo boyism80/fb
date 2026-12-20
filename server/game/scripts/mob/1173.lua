@@ -3,10 +3,6 @@
 local quest = require('lib.quest')
 
 return {
-    on_mob_action = function(me, you)
-        return false
-    end,
-
 
     on_mob_die = function(me)
         me:chat(text('SCRIPT_MOB_1173_B0389182'), CHAT_TYPE.NORMAL, true)
@@ -28,10 +24,11 @@ return {
         if me:mkitem('소호의증표', 1) == nil then
             me:dialog(mob, text('SCRIPT_MOB_1173_5E49A0C5', id2item(20141):name()), { prev = false, next = false })
         end
-    end
+    end,
 
-    -- on_mob_attack = function(me, you)
-    -- end,
+    on_init = function(model)
+        model:die('on_mob_die')
+    end,
 
     -- on_mob_spell_hit = function(me, you, spell)
     -- end,

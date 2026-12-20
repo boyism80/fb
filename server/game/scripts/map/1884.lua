@@ -5,7 +5,11 @@ return {
     -- on_map_init = function(me)
     -- end,
 
-    on_map_move = function(me)
+    on_init = function(model)
+        model:walk({ quest = quest.QUEST_RED_CLAY, chance = quest.RED_CLAY_WALK_CHANCE }, 'on_red_clay')
+    end,
+
+    on_red_clay = function(me)
         quest.red_clay_on_move(me)
     end,
 

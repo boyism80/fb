@@ -360,6 +360,10 @@ function Life:mp_down(value)
     self.inner.mp = math.max(0, (self.inner.mp or 0) - value)
 end
 
+function Life:hp_down(value)
+    self.inner.hp = math.max(0, self.inner.hp - value)
+end
+
 function Life:mp_up(value)
     self.inner.mp = math.min(self.inner.max_mp or 0, (self.inner.mp or 0) + value)
 end
@@ -526,7 +530,7 @@ function Life:harmable(you)
     return you ~= nil and (you:is(self.inner.world.enums.OBJECT_TYPE.MOB) or self:is(self.inner.world.enums.OBJECT_TYPE.CHARACTER) == false)
 end
 
-function Life:fade_buffs()
+function Life:fade()
     local inner = self.inner
     local faded = {}
     for name, buff in pairs(inner.buffs) do

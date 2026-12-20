@@ -7,6 +7,10 @@ local spell = require('lib.spell')
 -- 운기 지속 효과
 
 return {
+    on_init = function(model)
+        model:concast('on_concast')
+    end,
+
     on_cast = function(me, sp)
         local mp = 30
         local sound = 2

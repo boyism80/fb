@@ -62,32 +62,38 @@ async::task<void> gear_timer::handle(const fb::model::datetime& now, std::thread
                 if (ch->items.equipment(part) != equipment)
                     continue;
 
-                if (!lua)
+                auto hooks = this->server.hooks.item(equipment->model().id);
+                if (hooks == nullptr)
+                    continue;
+
+                for (auto& func : hooks->concasts)
                 {
-                    lua = this->server.lua.open();
                     if (!lua)
-                        continue;
-                }
+                    {
+                        lua = this->server.lua.open();
+                        if (!lua)
+                            continue;
+                    }
 
-                try
-                {
-                    auto& model = equipment->model();
-                    if (lua->load("scripts/item/{}.lua", model.id) == false || lua->func("on_concast") == false)
-                        continue;
+                    try
+                    {
+                        if (lua->load(hooks->path) == false || lua->func(func) == false)
+                            continue;
 
-                    lua->pushobject(ch);
-                    lua->pushobject(equipment);
-                    std::ignore = co_await lua->call(2);
-                }
-                catch (std::exception& e)
-                {
-                    lua = fb::lua::context::guard{};
-                    fb::logger::warn("gear_timer: on_concast failed (map={}): {}", map->id, e.what());
-                }
-                catch (...)
-                {
-                    lua = fb::lua::context::guard{};
-                    fb::logger::warn("gear_timer: on_concast failed (map={})", map->id);
+                        lua->pushobject(ch);
+                        lua->pushobject(equipment);
+                        std::ignore = co_await lua->call(2);
+                    }
+                    catch (std::exception& e)
+                    {
+                        lua = fb::lua::context::guard{};
+                        fb::logger::warn("gear_timer: {} failed (map={}): {}", func, map->id, e.what());
+                    }
+                    catch (...)
+                    {
+                        lua = fb::lua::context::guard{};
+                        fb::logger::warn("gear_timer: {} failed (map={})", func, map->id);
+                    }
                 }
             }
         }

@@ -138,68 +138,55 @@ async::task<EQUIPMENT_PARTS> items::wear(std::shared_ptr<fb::game::equipment> eq
     if (before == nullptr)
         co_return parts;
 
-    this->deactivate(parts, before);
+    co_await this->deactivate(parts, before);
     std::ignore = co_await this->add(before);
     co_return parts;
 }
 
-std::shared_ptr<equipment> items::equipment_off(EQUIPMENT_PARTS parts)
+async::task<std::shared_ptr<equipment>> items::equipment_off(EQUIPMENT_PARTS parts)
 {
     auto equipment = this->put(parts, nullptr);
     if (equipment != nullptr)
-        this->deactivate(parts, equipment);
+        co_await this->deactivate(parts, equipment);
 
-    return equipment;
+    co_return equipment;
 }
 
-void items::deactivate(EQUIPMENT_PARTS parts, const std::shared_ptr<fb::game::equipment>& equipment)
+async::task<void> items::deactivate(EQUIPMENT_PARTS parts, std::shared_ptr<fb::game::equipment> equipment)
 {
     auto owner = this->_owner.lock();
     if (owner == nullptr)
-        return;
+        co_return;
 
     owner->stat.hp(owner->stat.hp(), false);
     owner->stat.mp(owner->stat.mp(), false);
     owner->update(UPDATE_STATE_LEVEL::ALL);
+    co_await owner->on_gear_changed(parts);
 
-    auto& model = equipment->model();
-    auto  path  = std::format("scripts/item/{}.lua", model.id);
-    auto  func  = "on_deactivated";
-
-    auto lua = owner->server.lua.open(path, func);
+    auto lua = owner->server.lua.open(std::format("scripts/item/{}.lua", equipment->model().id), "on_unwear");
     if (lua)
     {
         lua->pushobject(*owner);
-        lua->pushinteger(parts);
         lua->pushobject(*equipment);
-        fb::lua::run_async(std::move(lua), 3);
-    }
-
-    auto inactive = owner->server.lua.open("scripts/interaction.lua", "on_equipment_inactive");
-    if (inactive)
-    {
-        inactive->pushobject(*owner);
-        inactive->pushinteger(parts);
-        inactive->pushobject(*equipment);
-        fb::lua::run_async(std::move(inactive), 3);
+        fb::lua::run_async(std::move(lua), 2);
     }
 
     owner->show();
 }
 
-bool items::wear_down(EQUIPMENT_PARTS parts, uint32_t value)
+async::task<bool> items::wear_down(EQUIPMENT_PARTS parts, uint32_t value)
 {
     auto owner = this->_owner.lock();
     if (owner == nullptr)
-        return false;
+        co_return false;
 
     auto equipment = this->equipment(parts);
     if (equipment == nullptr || equipment->durability_down(value) == false)
-        return false;
+        co_return false;
 
-    this->equipment_off(parts);
+    std::ignore = co_await this->equipment_off(parts);
     owner->message(_TEXT(MESSAGE_EQUIPMENT_BROKEN, equipment->name()));
-    return true;
+    co_return true;
 }
 
 bool items::warm(const fb::game::item& item) const
@@ -704,7 +691,7 @@ async::task<uint8_t> items::inactive(EQUIPMENT_PARTS parts)
     if (this->free() == false)
         co_return 0xFF;
 
-    auto item = this->equipment_off(parts);
+    auto item = co_await this->equipment_off(parts);
     if (item == nullptr)
         co_return 0xFF;
 
@@ -1259,19 +1246,19 @@ async::task<void> items::drop_on_death()
 
     for (auto& [parts, equipment] : this->equipments())
     {
-        if (equipment == nullptr || this->wear_down(parts, wear(equipment->model())))
+        if (equipment == nullptr || co_await this->wear_down(parts, wear(equipment->model())))
             continue;
 
         if (droppable(equipment->model()))
         {
-            this->equipment_off(parts);
+            std::ignore = co_await this->equipment_off(parts);
             equipment->container(nullptr);
             equipment->death_uid(owner->id);
             std::ignore = co_await equipment->map(owner->map(), owner->position());
         }
         else if (this->free())
         {
-            this->equipment_off(parts);
+            std::ignore = co_await this->equipment_off(parts);
             std::ignore = co_await this->add(equipment);
         }
     }
@@ -1460,7 +1447,7 @@ async::task<void> items::remove_expired()
     {
         if (equipment != nullptr && equipment->expired())
         {
-            auto expired = this->equipment_off(parts);
+            auto expired = co_await this->equipment_off(parts);
             if (expired == nullptr)
                 continue;
 

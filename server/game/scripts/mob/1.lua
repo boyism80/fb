@@ -52,7 +52,7 @@ local function run_beginner_path_squirrel(me, count)
 end
 
 return {
-    -- on_mob_attack = function(me, you)
+    -- on_init = function(model)
     -- end,
 
     -- on_mob_die = function(me)

@@ -10,6 +10,7 @@
 #include <fb/game/map.h>
 #include <fb/game/match.h>
 #include <fb/game/protocol.h>
+#include <fb/game/script_hooks.h>
 #include <fb/game/service/bulletin.h>
 #include <fb/game/service/mail.h>
 #include <fb/game/service/property.h>
@@ -181,6 +182,7 @@ public:
     group::container                                       groups;
     match::container                                       matches;
     state_machine::container                               state_machines;
+    script_hooks::container                                hooks;
     service::mail                                          mail;
     service::bulletin                                      bulletin;
     service::system_storage                                system_storage;

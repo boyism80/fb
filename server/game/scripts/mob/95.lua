@@ -1,7 +1,7 @@
 -- mob: 문지기다람쥐
 
 return {
-    -- on_mob_attack = function(me, you)
+    -- on_init = function(model)
     -- end,
 
     -- on_mob_die = function(me)

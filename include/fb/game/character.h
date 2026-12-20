@@ -487,12 +487,14 @@ private:
     void                            enqueue_death_warp();
     [[nodiscard]] async::task<void> ride(mob& horse, uint16_t ridable_id = 1);
     void                            restrict_super_hide();
+    async::task<void>               invoke_map_walk(fb::game::map& map);
 
 protected:
     void                       on_direction_changed() override final;
     void                       on_map_entered(fb::game::map& map) override final;
     void                       on_map_left(fb::game::map& map) override final;
-    void                       on_swing(uint32_t attack_count) override final;
+    async::task<void>          on_swing(uint32_t attack_count) override final;
+    script_hooks::ptr          strike_hooks() const override final;
     OBJECT_TYPE                strike_type() const override final;
     std::vector<strike_target> strike_targets(const std::shared_ptr<life>& victim, const strike_effect& effect) const override final;
     void                       swing_sound() override final;
@@ -638,6 +640,7 @@ public:
     void                                         holyday_screen(uint8_t screen, uint8_t hair, fb::model::enum_value::DIRECTION direction, const fb::model::point<uint8_t>& position);
     void                                         weapon_damage(uint16_t value);
     uint16_t                                     weapon_damage() const;
+    async::task<void>                            on_gear_changed(EQUIPMENT_PARTS parts);
     void                                         detect(bool value);
     bool                                         detect() const;
     [[nodiscard]] async::task<bool>              reward(const std::vector<fb::model::dsl>& reward);

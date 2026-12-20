@@ -4,35 +4,23 @@ local chilsung = require('lib.chilsung_entrance')
 
 -- Well tiles near 단오집 (머리감기 warp).
 local WELL = {
-    ['38,3'] = true,
-    ['38,4'] = true,
-    ['38,5'] = true,
-    ['38,6'] = true,
-    ['39,3'] = true,
-    ['39,6'] = true,
-    ['39,7'] = true,
-    ['40,2'] = true,
-    ['40,7'] = true,
-    ['41,2'] = true,
-    ['42,2'] = true,
-    ['42,7'] = true,
-    ['43,3'] = true,
-    ['43,6'] = true,
+    { 38, 3, 38, 6 },
+    { 39, 3, 39, 3 },
+    { 39, 6, 39, 7 },
+    { 40, 2, 42, 2 },
+    { 40, 7, 40, 7 },
+    { 42, 7, 42, 7 },
+    { 43, 3, 43, 3 },
+    { 43, 6, 43, 6 },
 }
 
 return {
+    on_init = function(model)
+        model:walk({ event = '단오', area = WELL }, 'on_wash_hair')
+    end,
+
     -- Warp dest script for 칠성당 entrance tiles (59,42)/(60,42).
     on_enter_chilsungdang = chilsung.try_enter,
 
-    on_map_move = function(me)
-        if not festival.is('단오') then
-            return
-        end
-
-        local x, y = me:position()
-        if WELL[string.format('%d,%d', x, y)] ~= true then
-            return
-        end
-        festival.wash_hair(me)
-    end,
+    on_wash_hair = festival.wash_hair,
 }

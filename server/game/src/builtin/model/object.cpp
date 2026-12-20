@@ -15,6 +15,7 @@ IMPLEMENT_LUA_EXTENSION(fb::model::object, "fb.model.object")
 {"look",                builtin::model::object::builtin_look},
 {"color",               builtin::model::object::builtin_color},
 {"appearance",          builtin::model::object::builtin_appearance},
+{"strike",              builtin::model::object::builtin_strike},
 END_LUA_EXTENSION;
 // clang-format on
 
@@ -108,4 +109,18 @@ int builtin::model::object::builtin_appearance(lua_State* L)
         lua->pushnil();
         return 1;
     }
+}
+
+int builtin::model::object::builtin_strike(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto hooks = lua->env<script_hooks>(script_hooks::REGISTRY_KEY);
+    if (hooks == nullptr)
+        return luaL_error(L, "strike is only available in on_init");
+
+    hooks->strikes.push_back(script_hook{.chance = lua_tonumber(L, 2), .func = lua->tostring(3)});
+    return 0;
 }

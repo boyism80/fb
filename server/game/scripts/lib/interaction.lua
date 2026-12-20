@@ -36,7 +36,7 @@ function M.string_split(self, delimiter)
 end
 
 function M.any_action(me)
-    me:fade_buffs()
+    me:fade()
 end
 
 return M

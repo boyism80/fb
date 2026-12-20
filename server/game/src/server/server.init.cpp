@@ -425,6 +425,7 @@ fb::game::server::server(boost::asio::io_context& io_context, uint16_t port) :
     groups(*this),
     matches(*this),
     state_machines(*this),
+    hooks(*this),
     mail(*this),
     bulletin(*this),
     system_storage(*this),
@@ -516,6 +517,7 @@ async::task<void> fb::game::server::on_start()
     co_await this->init_thread_params();
     co_await this->state_machines.load();
     co_await this->init_map_scripts();
+    co_await this->hooks.load();
     this->init_handlers();
     this->init_timers();
     this->weather.sync();

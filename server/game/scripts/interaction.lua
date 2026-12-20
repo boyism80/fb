@@ -429,24 +429,6 @@ return {
         broadcast(text('SCRIPT_INTERACTION_B9B7CD58', victim:name(), killer:name()), MESSAGE_TYPE.WORLD)
     end,
 
-    on_equipment_active = function(me, parts, equipment)
-        if parts == EQUIPMENT_PARTS.WEAPON and me:weapon_damage() > 0 then
-            me:message(text('SCRIPT_INTERACTION_94D6FE5F'))
-            me:weapon_damage(0)
-        end
-
-        lib.any_action(me)
-    end,
-
-    on_equipment_inactive = function(me, parts, equipment)
-        if parts == EQUIPMENT_PARTS.WEAPON and me:weapon_damage() > 0 then
-            me:message(text('SCRIPT_INTERACTION_94D6FE5F'))
-            me:weapon_damage(0)
-        end
-
-        lib.any_action(me)
-    end,
-
     on_loot = function(me)
         for _, buff_name in pairs(spell.relative_buff_name('투명')) do
             if me:isbuff(buff_name) then
@@ -488,14 +470,6 @@ return {
             end
             lib.any_action(me)
         end
-    end,
-
-    on_move = function(me)
-        lib.any_action(me)
-    end,
-
-    on_direction = function(me)
-        lib.any_action(me)
     end,
 
     on_chat = function(me, message)

@@ -5,7 +5,11 @@ return {
     -- on_map_init = function(me)
     -- end,
 
-    on_map_move = function(me)
+    on_init = function(model)
+        model:walk({ quest = quest.QUEST_GHOST, chance = quest.GHOST_TALISMAN_WALK_CHANCE }, 'on_ghost_talisman')
+    end,
+
+    on_ghost_talisman = function(me)
         quest.ghost_talisman_on_move(me)
     end,
 

@@ -16,6 +16,7 @@ IMPLEMENT_LUA_EXTENSION(fb::model::map, "fb.model.map")
 {"named",               builtin::model::map::builtin_named},
 {"root",                builtin::model::map::builtin_root},
 {"cardinal",            builtin::model::map::builtin_cardinal},
+{"walk",                builtin::model::map::builtin_walk},
 {"revive",              builtin::model::map::builtin_revive},
 {"option",              builtin::model::map::builtin_option},
 {"siege_castle",        builtin::model::map::builtin_siege_castle},
@@ -320,4 +321,74 @@ int builtin::model::map::builtin_instance_capacity(lua_State* L)
         lua->pushinteger(model->instance_capacity.value());
 
     return 1;
+}
+
+int builtin::model::map::builtin_walk(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto hooks = lua->env<script_hooks>(script_hooks::REGISTRY_KEY);
+    if (hooks == nullptr)
+        return luaL_error(L, "walk is only available in on_init");
+
+    if (lua_istable(L, 2) == false)
+    {
+        hooks->walks.push_back(map_walk{.func = lua->tostring(2)});
+        return 0;
+    }
+
+    auto walk = map_walk{.func = lua->tostring(3)};
+
+    lua_getfield(L, 2, "quest");
+    if (lua_isnumber(L, -1))
+        walk.quest = static_cast<uint32_t>(lua_tointeger(L, -1));
+    lua_pop(L, 1);
+
+    lua_getfield(L, 2, "event");
+    if (lua_isstring(L, -1))
+        walk.event = lua_tostring(L, -1);
+    lua_pop(L, 1);
+    if (walk.event.empty() == false && table::event->contains(walk.event) == false)
+        return luaL_error(L, "walk event %s does not exist", walk.event.c_str());
+
+    lua_getfield(L, 2, "chance");
+    if (lua_isnumber(L, -1))
+        walk.chance = lua_tonumber(L, -1);
+    lua_pop(L, 1);
+
+    lua_getfield(L, 2, "tile");
+    if (lua_istable(L, -1))
+    {
+        lua_rawgeti(L, -1, 1);
+        lua_rawgeti(L, -2, 2);
+        walk.tiles = std::make_pair(static_cast<uint16_t>(lua_tointeger(L, -2)), static_cast<uint16_t>(lua_tointeger(L, -1)));
+        lua_pop(L, 2);
+    }
+    lua_pop(L, 1);
+
+    lua_getfield(L, 2, "area");
+    if (lua_istable(L, -1))
+    {
+        auto count = lua_rawlen(L, -1);
+        for (auto i = 1; i <= static_cast<int>(count); i++)
+        {
+            lua_rawgeti(L, -1, i);
+            lua_rawgeti(L, -1, 1);
+            lua_rawgeti(L, -2, 2);
+            lua_rawgeti(L, -3, 3);
+            lua_rawgeti(L, -4, 4);
+            auto left   = static_cast<uint16_t>(lua_tointeger(L, -4));
+            auto top    = static_cast<uint16_t>(lua_tointeger(L, -3));
+            auto right  = static_cast<uint16_t>(lua_tointeger(L, -2));
+            auto bottom = static_cast<uint16_t>(lua_tointeger(L, -1));
+            walk.areas.push_back(fb::model::area<uint16_t>(left, top, right + 1, bottom + 1));
+            lua_pop(L, 5);
+        }
+    }
+    lua_pop(L, 1);
+
+    hooks->walks.push_back(std::move(walk));
+    return 0;
 }

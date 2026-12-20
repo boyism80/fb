@@ -95,12 +95,12 @@ public:
     ~items();
 
 private:
-    equipment_ptr put(EQUIPMENT_PARTS parts, equipment_ptr equipment);
-    void          deactivate(EQUIPMENT_PARTS parts, const equipment_ptr& equipment);
-    bool          fits(const std::map<uint8_t, uint16_t>& costs, const std::unordered_map<uint32_t, uint16_t>& rewards) const;
-    void          notify_equipment_swap(EQUIPMENT_PARTS parts, const equipment_ptr& before, const equipment_ptr& after);
-    void          write_item_log(std::string_view event, const fb::game::item& item, uint16_t count, uint8_t index, std::optional<ITEM_DELETE_TYPE> attr = std::nullopt) const;
-    bool          warm(const fb::game::item& item) const;
+    equipment_ptr     put(EQUIPMENT_PARTS parts, equipment_ptr equipment);
+    async::task<void> deactivate(EQUIPMENT_PARTS parts, equipment_ptr equipment);
+    bool              fits(const std::map<uint8_t, uint16_t>& costs, const std::unordered_map<uint32_t, uint16_t>& rewards) const;
+    void              notify_equipment_swap(EQUIPMENT_PARTS parts, const equipment_ptr& before, const equipment_ptr& after);
+    void              write_item_log(std::string_view event, const fb::game::item& item, uint16_t count, uint8_t index, std::optional<ITEM_DELETE_TYPE> attr = std::nullopt) const;
+    bool              warm(const fb::game::item& item) const;
 
 public:
     void                                            owner(character_ptr owner);
@@ -120,8 +120,8 @@ public:
     [[nodiscard]] async::task<item_ptr>             active(uint8_t index);
     [[nodiscard]] async::task<uint8_t>              inactive(EQUIPMENT_PARTS parts);
     [[nodiscard]] async::task<EQUIPMENT_PARTS>      wear(equipment_ptr equipment);
-    equipment_ptr                                   equipment_off(EQUIPMENT_PARTS parts);
-    bool                                            wear_down(EQUIPMENT_PARTS parts, uint32_t value);
+    [[nodiscard]] async::task<equipment_ptr>        equipment_off(EQUIPMENT_PARTS parts);
+    [[nodiscard]] async::task<bool>                 wear_down(EQUIPMENT_PARTS parts, uint32_t value);
     uint8_t                                         index(const fb::model::item& item) const;
     uint8_t                                         index(const item_ptr& item) const;
     std::vector<uint8_t>                            index_all(const item_ptr& item) const;

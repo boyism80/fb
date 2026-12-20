@@ -1099,7 +1099,7 @@ int builtin::character::builtin_equipment_off(lua_State* L)
         }
         else
         {
-            *item = ch.items.equipment_off(parts);
+            *item = co_await ch.items.equipment_off(parts);
         }
 
         co_return;

@@ -9,13 +9,13 @@ local LINES = {
 }
 
 return {
-    on_mob_attack = function(me, you)
-        if me == nil then
-            return
-        end
-        if math.random(1, 3) == 1 then
-            me:chat(LINES[math.random(1, #LINES)])
-        end
+    on_init = function(model)
+        model:die('on_mob_die')
+        model:strike(1 / 3, 'on_strike')
+    end,
+
+    on_strike = function(me, you)
+        me:chat(LINES[math.random(1, #LINES)])
     end,
 
     on_mob_die = function(me)
@@ -24,9 +24,6 @@ return {
         end
         me:chat(text('SCRIPT_MOB_1345_6C6FC0D3'))
     end,
-
-    -- on_mob_action = function(me, you)
-    -- end,
 
     -- on_mob_kill = function(me, mobs)
     -- end,

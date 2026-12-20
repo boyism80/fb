@@ -3,17 +3,13 @@
 local dragon_weapon = require('lib.dragon_weapon')
 
 return {
-    on_mob_action = function(me, you)
-        return false
-    end,
-
 
 
     on_mob_kill = function(me, mobs)
         dragon_weapon.on_king_kill(me, mobs, '용겸제일봉')
     end,
 
-    -- on_mob_attack = function(me, you)
+    -- on_init = function(model)
     -- end,
 
     -- on_mob_die = function(me)

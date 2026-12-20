@@ -171,13 +171,6 @@ void character::on_direction_changed()
 {
     if (this->spectate != nullptr)
         this->spectate->sync_direction();
-
-    auto lua = this->server.lua.open("scripts/interaction.lua", "on_direction");
-    if (lua)
-    {
-        lua->pushobject(*this);
-        fb::lua::run_async(std::move(lua), 1);
-    }
 }
 
 void character::on_map_entered(fb::game::map& map)
@@ -572,27 +565,20 @@ async::task<void> character::attack(DURATION duration, std::shared_ptr<life> vic
     co_return;
 }
 
-void character::on_swing(uint32_t attack_count)
+async::task<void> character::on_swing(uint32_t attack_count)
+{
+    // Handle weapon durability
+    if (attack_count > 0)
+        std::ignore = co_await this->items.wear_down(EQUIPMENT_PARTS::WEAPON, attack_count);
+}
+
+script_hooks::ptr character::strike_hooks() const
 {
     auto weapon = this->items.weapon();
     if (weapon == nullptr)
-        return;
+        return nullptr;
 
-    auto& model = weapon->model();
-    auto  path  = std::format("scripts/item/{}.lua", model.id);
-    auto  func  = "on_attack";
-
-    auto weapon_lua = this->server.lua.open(path, func);
-    if (weapon_lua)
-    {
-        weapon_lua->pushobject(this);
-        weapon_lua->pushobject(weapon);
-        fb::lua::run_async(std::move(weapon_lua), 2);
-    }
-
-    // Handle weapon durability
-    if (attack_count > 0)
-        this->items.wear_down(EQUIPMENT_PARTS::WEAPON, attack_count);
+    return this->server.hooks.item(weapon->model().id);
 }
 
 OBJECT_TYPE character::strike_type() const
@@ -603,7 +589,7 @@ OBJECT_TYPE character::strike_type() const
         return life::strike_type();
 }
 
-std::vector<life::strike_target> character::strike_targets(const std::shared_ptr<life>& victim, const strike_effect& effect) const
+std::vector<fb::game::life::strike_target> character::strike_targets(const std::shared_ptr<life>& victim, const strike_effect& effect) const
 {
     auto weapon = this->items.weapon();
     if (weapon == nullptr)
@@ -1579,29 +1565,34 @@ async::task<bool> character::move(DIRECTION direction)
     if (co_await object::move(direction) == false)
         co_return false;
 
-    {
-        auto lua = this->server.lua.open("scripts/interaction.lua", "on_move");
-        if (lua)
-        {
-            lua->pushobject(*this);
-            std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<character>(), 1);
-        }
-    }
+    co_await this->buffs.fade(false);
 
     auto map = this->_map;
     if (map != nullptr)
-    {
-        auto& map_model = map->model();
-        auto  path      = std::format("scripts/map/{}.lua", map_model.id);
-        auto  map_lua   = this->server.lua.open(path, "on_map_move");
-        if (map_lua)
-        {
-            map_lua->pushobject(*this);
-            std::ignore = co_await fb::lua::call(std::move(map_lua), this->weak_from_this_as<character>(), 1);
-        }
-    }
+        co_await this->invoke_map_walk(*map);
 
     co_return true;
+}
+
+async::task<void> character::invoke_map_walk(fb::game::map& map)
+{
+    auto hooks = this->server.hooks.map(map.model().id);
+    if (hooks == nullptr)
+        co_return;
+
+    auto position = this->_position;
+    for (auto& walk : hooks->walks)
+    {
+        if (walk.matched(*this, map, position) == false || bernoulli(walk.chance) == false)
+            continue;
+
+        auto lua = this->server.lua.open(hooks->path, walk.func);
+        if (!lua)
+            continue;
+
+        lua->pushobject(*this);
+        std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<character>(), 1);
+    }
 }
 
 async::task<bool> character::move(const fb::model::point16_t& before, uint8_t walk_queue_slot)
@@ -2250,7 +2241,10 @@ void character::hit(uint64_t value, const std::shared_ptr<life>& attacker, const
     if (opts.shared == false && this->companions.share_hit(*this, value, attacker, opts, settle))
         return;
 
+    auto alive = this->alive();
     life::hit(value, attacker, opts, settle);
+    if (alive && attacker != nullptr && this->stat.hp() != 0)
+        settle.worn_characters.push_back(this->shared_from_this_as<character>());
 
     // Defer kill/death_warp until after invoke_on_mob_damaged so later target
     // checks still see a stable thread affinity for this attack frame.
@@ -2439,6 +2433,17 @@ void character::weapon_damage(uint16_t value)
 uint16_t character::weapon_damage() const
 {
     return this->_weapon_damage;
+}
+
+async::task<void> character::on_gear_changed(EQUIPMENT_PARTS parts)
+{
+    if (parts == EQUIPMENT_PARTS::WEAPON && this->_weapon_damage > 0)
+    {
+        this->message(_TEXT(SCRIPT_INTERACTION_94D6FE5F));
+        this->_weapon_damage = 0;
+    }
+
+    co_await this->buffs.fade(false);
 }
 
 void character::detect(bool value)

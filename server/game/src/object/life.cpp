@@ -125,27 +125,32 @@ async::task<void> life::settle_deaths(mob_vector dead)
 
     for (auto& [id, mobs] : groups)
     {
-        std::ignore = co_await this->server.actors.address(mobs.front()).enter([this, id](mob& front) -> async::task<void> {
-            auto path = std::format("scripts/mob/{}.lua", id);
-            auto func = "on_mob_die";
-            auto lua  = this->server.lua.open(path, func);
-            if (!lua)
-                co_return;
+        auto hooks = this->server.hooks.mob(id);
+        if (hooks != nullptr && hooks->dies.empty() == false)
+        {
+            std::ignore = co_await this->server.actors.address(mobs.front()).enter([this, id, hooks](mob& front) -> async::task<void> {
+                for (auto& func : hooks->dies)
+                {
+                    auto lua = this->server.lua.open(hooks->path, func);
+                    if (!lua)
+                        continue;
 
-            lua->pushobject(front);
-            try
-            {
-                std::ignore = co_await fb::lua::call(std::move(lua), front.weak_from_this_as<mob>(), 1);
-            }
-            catch (std::exception& e)
-            {
-                fb::logger::fatal("error in ON_MOB_DIE_{}: {}", id, e.what());
-            }
-            catch (...)
-            {
-                fb::logger::fatal("unknown error in ON_MOB_DIE_{}", id);
-            }
-        });
+                    lua->pushobject(front);
+                    try
+                    {
+                        std::ignore = co_await fb::lua::call(std::move(lua), front.weak_from_this_as<mob>(), 1);
+                    }
+                    catch (std::exception& e)
+                    {
+                        fb::logger::fatal("error in {} of mob {}: {}", func, id, e.what());
+                    }
+                    catch (...)
+                    {
+                        fb::logger::fatal("unknown error in {} of mob {}", func, id);
+                    }
+                }
+            });
+        }
 
         co_await this->reward_kill(id, mobs);
         for (auto& m : mobs)
@@ -171,6 +176,7 @@ async::task<void> life::damage_to(const damage_list& targets)
 async::task<void> life::damage_to(const damage_list& targets, const damage_opts& opts)
 {
     auto settle = this->damage_targets(targets, opts, this->shared_from_this_as<life>());
+    co_await this->settle_wear(settle.worn_characters);
     co_await this->invoke_on_buff_damaged(targets);
     co_await this->invoke_on_mob_damaged(targets);
     co_await this->settle_character_deaths(settle.dead_characters, this->shared_from_this_as<life>());
@@ -218,43 +224,69 @@ async::task<void> life::settle_character_deaths(const character_vector& dead, st
     }
 }
 
+async::task<void> life::settle_wear(const character_vector& worn)
+{
+    for (auto& ch : worn)
+    {
+        if (ch == nullptr)
+            continue;
+
+        std::ignore = co_await character::container::address(ch).enter([](character& wearer) -> async::task<void> {
+            if (wearer.alive() == false)
+                co_return;
+
+            for (auto& [parts, equipment] : wearer.items.equipments())
+            {
+                std::ignore = co_await wearer.items.wear_down(parts, 1);
+            }
+        });
+    }
+}
+
 async::task<void> life::invoke_on_buff_damaged(const damage_list& targets)
 {
     auto attacker = this->shared_from_this_as<life>();
     for (auto& [target, value] : targets)
     {
-        if (target == nullptr || target->buffs.size() == 0)
+        if (target == nullptr)
             continue;
 
         std::ignore = co_await this->server.actors.address(target).enter([attacker](life& damaged) -> async::task<void> {
-            auto ids = std::vector<uint32_t>{};
+            auto hooked = std::vector<std::pair<uint32_t, script_hooks::ptr>>{};
             for (auto& [id, _] : damaged.buffs)
-                ids.push_back(id);
-
-            for (auto id : ids)
             {
-                auto buff = damaged.buffs.find(id);
-                if (buff == nullptr)
-                    continue;
+                auto hooks = damaged.server.hooks.spell(id);
+                if (hooks != nullptr && hooks->damaged.empty() == false)
+                    hooked.push_back({id, hooks});
+            }
 
-                auto lua = damaged.server.lua.open(std::format("scripts/spell/{}.lua", id), "on_damaged");
-                if (!lua)
-                    continue;
+            for (auto& [id, hooks] : hooked)
+            {
+                for (auto& func : hooks->damaged)
+                {
+                    auto buff = damaged.buffs.find(id);
+                    if (buff == nullptr)
+                        break;
 
-                lua->pushobject(damaged);
-                lua->pushobject(attacker);
-                lua->pushobject(buff->model());
-                try
-                {
-                    std::ignore = co_await fb::lua::call(std::move(lua), damaged.weak_from_this_as<life>(), 3);
-                }
-                catch (std::exception& e)
-                {
-                    fb::logger::warn("error in on_damaged {}: {}", id, e.what());
-                }
-                catch (...)
-                {
-                    fb::logger::warn("unknown error in on_damaged {}", id);
+                    auto lua = damaged.server.lua.open(hooks->path, func);
+                    if (!lua)
+                        continue;
+
+                    lua->pushobject(damaged);
+                    lua->pushobject(attacker);
+                    lua->pushobject(buff->model());
+                    try
+                    {
+                        std::ignore = co_await fb::lua::call(std::move(lua), damaged.weak_from_this_as<life>(), 3);
+                    }
+                    catch (std::exception& e)
+                    {
+                        fb::logger::warn("error in {} of spell {}: {}", func, id, e.what());
+                    }
+                    catch (...)
+                    {
+                        fb::logger::warn("unknown error in {} of spell {}", func, id);
+                    }
                 }
             }
         });
@@ -269,25 +301,32 @@ async::task<void> life::invoke_on_mob_damaged(const damage_list& targets)
         if (target == nullptr || target->is(OBJECT_TYPE::MOB) == false)
             continue;
 
-        auto m      = std::static_pointer_cast<mob>(target);
-        std::ignore = co_await this->server.actors.address(m).enter([this, &attacker](mob& damaged) -> async::task<void> {
-            auto lua = this->server.lua.open(std::format("scripts/mob/{}.lua", damaged.model().id), "on_mob_damaged");
-            if (!lua)
-                co_return;
+        auto m     = std::static_pointer_cast<mob>(target);
+        auto hooks = this->server.hooks.mob(m->model().id);
+        if (hooks == nullptr || hooks->damaged.empty())
+            continue;
 
-            lua->pushobject(damaged);
-            lua->pushobject(attacker);
-            try
+        std::ignore = co_await this->server.actors.address(m).enter([this, &attacker, hooks](mob& damaged) -> async::task<void> {
+            for (auto& func : hooks->damaged)
             {
-                std::ignore = co_await fb::lua::call(std::move(lua), damaged.weak_from_this_as<mob>(), 2);
-            }
-            catch (std::exception& e)
-            {
-                fb::logger::warn("error in on_mob_damaged {}: {}", damaged.model().id, e.what());
-            }
-            catch (...)
-            {
-                fb::logger::warn("unknown error in on_mob_damaged {}", damaged.model().id);
+                auto lua = this->server.lua.open(hooks->path, func);
+                if (!lua)
+                    continue;
+
+                lua->pushobject(damaged);
+                lua->pushobject(attacker);
+                try
+                {
+                    std::ignore = co_await fb::lua::call(std::move(lua), damaged.weak_from_this_as<mob>(), 2);
+                }
+                catch (std::exception& e)
+                {
+                    fb::logger::warn("error in {} {}: {}", func, damaged.model().id, e.what());
+                }
+                catch (...)
+                {
+                    fb::logger::warn("unknown error in {} {}", func, damaged.model().id);
+                }
             }
         });
     }
@@ -304,28 +343,60 @@ async::task<void> life::attack(DURATION duration, std::shared_ptr<life> victim)
     this->action(ACTION::ATTACK, DURATION::ATTACK);
     this->swing_sound();
 
-    auto swings = this->strike_total().swings;
+    auto swings = this->buffs.strike().swings;
     auto hits   = uint32_t{0};
     for (auto swing = 0; swing <= swings && this->_map != nullptr; swing++)
     {
-        auto effect = this->strike_total();
+        auto effect = this->buffs.strike();
         auto landed = uint32_t{0};
         for (auto& target : this->strike_targets(victim, effect))
         {
-            landed += co_await this->strike(target, effect.rate);
+            auto hit = co_await this->strike(target, effect.rate);
+            if (hit > 0 && target.facing == FACING::FRONT)
+                this->on_hit(target.target);
+
+            landed += hit;
         }
 
-        co_await this->fade_buffs(landed > 0);
+        co_await this->buffs.fade(landed > 0);
         hits += landed;
     }
 
     this->listener.on_attack(*this, duration);
-    this->on_swing(hits);
+    co_await this->on_swing(hits);
     co_return;
 }
 
-void life::on_swing(uint32_t attack_count)
-{ }
+async::task<void> life::on_swing(uint32_t attack_count)
+{
+    co_return;
+}
+
+script_hooks::ptr life::strike_hooks() const
+{
+    return nullptr;
+}
+
+void life::on_hit(const std::shared_ptr<life>& you)
+{
+    auto hooks = this->strike_hooks();
+    if (hooks == nullptr)
+        return;
+
+    for (auto& strike : hooks->strikes)
+    {
+        if (bernoulli(strike.chance) == false)
+            continue;
+
+        auto lua = this->server.lua.open(hooks->path, strike.func);
+        if (!lua)
+            continue;
+
+        lua->pushobject(this);
+        lua->pushobject(you);
+        fb::lua::run_async(std::move(lua), 2);
+    }
+}
 
 OBJECT_TYPE life::strike_type() const
 {
@@ -399,21 +470,6 @@ const character* life::controller() const
     return nullptr;
 }
 
-strike_effect life::strike_total() const
-{
-    auto total = strike_effect{};
-    for (auto& [id, buff] : this->buffs)
-    {
-        auto& effect  = buff->strike();
-        total.rate   *= effect.rate;
-        total.side    = total.side || effect.side;
-        total.back    = total.back || effect.back;
-        total.swings += effect.swings;
-    }
-
-    return total;
-}
-
 async::task<uint32_t> life::strike(const strike_target& target, float rate)
 {
     auto& you = *target.target;
@@ -431,22 +487,6 @@ async::task<uint32_t> life::strike(const strike_target& target, float rate)
     opts.rate     = static_cast<float>(rate * bonus);
     co_await this->damage_to({damage_target(target.target, this->normal_attack_damage(size))}, opts);
     co_return 1;
-}
-
-async::task<void> life::fade_buffs(bool hit)
-{
-    auto faded = std::vector<uint32_t>{};
-    for (auto& [id, buff] : this->buffs)
-    {
-        auto& effect = buff->strike();
-        if (effect.fade_action || (hit && effect.fade_hit))
-            faded.push_back(id);
-    }
-
-    for (auto id : faded)
-    {
-        std::ignore = co_await this->buffs.remove(id);
-    }
 }
 
 uint64_t life::exp() const

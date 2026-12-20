@@ -125,17 +125,15 @@ async::task<bool> fb::game::equipment::active()
         }
     }
 
-    auto parts  = co_await owner->items.wear(this->shared_from_this_as<fb::game::equipment>());
-    std::ignore = co_await fb::game::item::active();
+    auto parts = co_await owner->items.wear(this->shared_from_this_as<fb::game::equipment>());
+    co_await owner->on_gear_changed(parts);
 
-    // Execute equipment activation script
-    auto lua = this->server.lua.open("scripts/interaction.lua", "on_equipment_active");
+    auto lua = this->server.lua.open(std::format("scripts/item/{}.lua", this->model().id), "on_wear");
     if (lua)
     {
         lua->pushobject(owner);
-        lua->pushinteger(parts);
         lua->pushobject(*this);
-        fb::lua::run_async(std::move(lua), 3);
+        fb::lua::run_async(std::move(lua), 2);
     }
 
     co_return true;

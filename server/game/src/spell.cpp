@@ -480,6 +480,37 @@ async::task<bool> buffs::remove(const fb::model::spell& spell)
     co_return co_await this->remove(spell.id);
 }
 
+strike_effect buffs::strike() const
+{
+    auto total = strike_effect{};
+    for (auto& [id, buff] : *this)
+    {
+        auto& effect  = buff->strike();
+        total.rate   *= effect.rate;
+        total.side    = total.side || effect.side;
+        total.back    = total.back || effect.back;
+        total.swings += effect.swings;
+    }
+
+    return total;
+}
+
+async::task<void> buffs::fade(bool hit)
+{
+    auto faded = std::vector<uint32_t>{};
+    for (auto& [id, buff] : *this)
+    {
+        auto& effect = buff->strike();
+        if (effect.fade_action || (hit && effect.fade_hit))
+            faded.push_back(id);
+    }
+
+    for (auto id : faded)
+    {
+        std::ignore = co_await this->remove(id);
+    }
+}
+
 std::shared_ptr<buff> buffs::operator[] (uint32_t id) const
 {
     if (this->contains(id) == false)

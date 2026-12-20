@@ -21,6 +21,7 @@ async::task<bool> direction<V>::handle(fb::socket<character>& session, game_reqs
     if (ch->direction(request.value) == false)
         co_return false;
 
+    co_await ch->buffs.fade(false);
     co_return true;
 }
 

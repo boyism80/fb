@@ -1,10 +1,10 @@
 -- item: 시력회복의귀걸이
 
 return {
-    -- on_activated = function(me, item)
+    -- on_wear = function(me, item)
     -- end,
 
-    -- on_deactivated = function(me, item)
+    -- on_unwear = function(me, item)
     -- end,
 
     on_concast = function(me, item)
@@ -13,6 +13,7 @@ return {
         end
     end,
 
-    -- on_attack = function(me, item)
-    -- end
+    on_init = function(model)
+        model:concast('on_concast')
+    end
 }

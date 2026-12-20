@@ -15,7 +15,7 @@ return {
             me:message(text('SCRIPT_SPELL_113_CD896AFB'))
             return
         end
-        me:hp(me:hp() - hp_cost)
+        me:hp_down(hp_cost)
         spell.damage(me, front, sp, { damage = damage, mp = 0, sound = 8, effect = 32 })
     end,
 

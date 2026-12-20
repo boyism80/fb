@@ -15,7 +15,8 @@ return {
             return
         end
 
-        me:hp(me:hp() // 2)
+        local current = me:hp()
+        me:hp_down(current - current // 2)
         if me:is(OBJECT_TYPE.CHARACTER) then
             me:spell(sp):delay(delay)
         end

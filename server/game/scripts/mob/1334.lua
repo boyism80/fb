@@ -24,6 +24,10 @@ local function try_feather_drop(me, you)
 end
 
 return {
+    on_init = function(model)
+        model:damaged('on_mob_damaged')
+    end,
+
     on_mob_damaged = function(me, you)
         try_feather_drop(me, you)
     end,

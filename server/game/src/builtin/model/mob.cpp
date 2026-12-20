@@ -15,6 +15,9 @@ IMPLEMENT_LUA_EXTENSION(fb::model::mob, "fb.model.mob")
 {"damage",              builtin::model::mob::builtin_damage},
 {"drop",                builtin::model::mob::builtin_drop},
 {"exp",                 builtin::model::mob::builtin_exp},
+{"idle",                builtin::model::mob::builtin_idle},
+{"damaged",             builtin::model::mob::builtin_damaged},
+{"die",                 builtin::model::mob::builtin_die},
 END_LUA_EXTENSION;
 // clang-format on
 
@@ -112,4 +115,46 @@ int builtin::model::mob::builtin_exp(lua_State* L)
 
     lua->pushinteger(static_cast<lua_Integer>(mob->exp));
     return 1;
+}
+
+int builtin::model::mob::builtin_idle(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto hooks = lua->env<script_hooks>(script_hooks::REGISTRY_KEY);
+    if (hooks == nullptr)
+        return luaL_error(L, "idle is only available in on_init");
+
+    hooks->idles.push_back(script_hook{.chance = lua_tonumber(L, 2), .func = lua->tostring(3)});
+    return 0;
+}
+
+int builtin::model::mob::builtin_damaged(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto hooks = lua->env<script_hooks>(script_hooks::REGISTRY_KEY);
+    if (hooks == nullptr)
+        return luaL_error(L, "damaged is only available in on_init");
+
+    hooks->damaged.push_back(lua->tostring(2));
+    return 0;
+}
+
+int builtin::model::mob::builtin_die(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto hooks = lua->env<script_hooks>(script_hooks::REGISTRY_KEY);
+    if (hooks == nullptr)
+        return luaL_error(L, "die is only available in on_init");
+
+    hooks->dies.push_back(lua->tostring(2));
+    return 0;
 }

@@ -3,6 +3,10 @@ local quest = require('lib.quest')
 local festival = require('lib.festival')
 
 return {
+    on_init = function(model)
+        model:die('on_mob_die')
+    end,
+
     -- 설날 only: 50% chance to drop 잡초풀 x1-3 on the ground.
     on_mob_die = function(me)
         if me == nil then

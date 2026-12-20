@@ -89,13 +89,6 @@ function M.on_bridge_leave(me)
 end
 
 function M.on_step(me)
-    if me == nil then
-        return
-    end
-    if not festival.is('칠석') then
-        return
-    end
-
     local t = datetime()
     if t == nil or M.BRIDGE_HOURS[t.hour or 0] ~= true then
         return
@@ -106,15 +99,11 @@ function M.on_step(me)
     end
 
     local map = me:map()
-    if map == nil or map:model():id() ~= M.MAP_ID then
+    if map == nil then
         return
     end
 
     local x, y = me:position()
-    if y ~= M.BRIDGE_Y or x < M.BRIDGE_X1 or x > M.BRIDGE_X2 then
-        return
-    end
-
     if map:at(x, y + 2) == nil then
         me:map(map, x, y + 2)
     end

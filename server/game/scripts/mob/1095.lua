@@ -3,12 +3,11 @@
 local quest = require('lib.quest')
 
 return {
-    on_mob_action = function(me, you)
-        math.randomseed(seed())
-        if math.random() > 0.1 then
-            return
-        end
+    on_init = function(model)
+        model:idle(0.1, 'on_challenge')
+    end,
 
+    on_challenge = function(me, you)
         if you == nil then
             return
         end
@@ -118,9 +117,6 @@ return {
         me:push_achievement(19, text('SCRIPT_MOB_1033_F7E25439', id2mob(1095):name()), 7, 1)
         me:dialog(mob, text('SCRIPT_MOB_1033_E2072B07'), { prev = false, next = true })
     end
-
-    -- on_mob_attack = function(me, you)
-    -- end,
 
     -- on_mob_die = function(me)
     -- end,

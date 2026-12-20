@@ -2,6 +2,10 @@
 local spell = require('lib.spell')
 
 return {
+    on_init = function(model)
+        model:concast('on_concast')
+    end,
+
     on_cast = function(me, you, sp)
         local mp = 0
         local sound = 68

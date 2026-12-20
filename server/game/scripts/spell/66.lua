@@ -2,6 +2,10 @@
 -- Buff from 달맞이다리 / 오작교: periodic HP/MP regen while active.
 
 return {
+    on_init = function(model)
+        model:concast('on_concast')
+    end,
+
     on_cast = function(me, you, sp)
         local target = you or me
         if target == nil then
@@ -23,13 +27,13 @@ return {
         local maxhp = me:maxhp()
         local heal_hp = math.max(1, maxhp // 100)
         if me:hp() < maxhp - heal_hp then
-            me:hp(me:hp() + heal_hp)
+            me:heal(heal_hp)
         end
 
         local maxmp = me:maxmp()
         local heal_mp = math.max(1, maxmp // 100)
         if me:mp() < maxmp - heal_mp then
-            me:mp(me:mp() + heal_mp)
+            me:mp_up(heal_mp)
         end
     end
 }

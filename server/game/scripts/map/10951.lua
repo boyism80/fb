@@ -1,32 +1,16 @@
 -- map: 세시호수
 
-local festival = require('lib.festival')
-
 local TILE_MIN = 10238
 local TILE_MAX = 10240
+local CARP_CHANCE = 0.1
 local ITEM_NET_ID = 242
 
 return {
-    on_map_move = function(me)
-        if not festival.is('칠석') then
-            return
-        end
+    on_init = function(model)
+        model:walk({ event = '칠석', tile = { TILE_MIN, TILE_MAX }, chance = CARP_CHANCE }, 'on_catch_carp')
+    end,
 
-        local map = me:map()
-        if map == nil then
-            return
-        end
-
-        local x, y = me:position()
-        local tile_id = map:tile(x, y)
-        if tile_id == nil or tile_id < TILE_MIN or tile_id > TILE_MAX then
-            return
-        end
-
-        if math.random(1, 10) ~= 1 then
-            return
-        end
-
+    on_catch_carp = function(me)
         if me:has_items('잉어', 1) then
             return
         end

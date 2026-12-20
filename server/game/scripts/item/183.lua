@@ -1,15 +1,15 @@
 -- item: 투사의칼
 
 return {
-    -- on_activated = function(me, item)
+    -- on_wear = function(me, item)
     -- end,
 
-    -- on_deactivated = function(me, item)
+    -- on_unwear = function(me, item)
     -- end,
 
     -- on_concast = function(me, item)
     -- end,
 
-    -- on_attack = function(me, item)
+    -- on_init = function(model)
     -- end
 }

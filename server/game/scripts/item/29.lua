@@ -3,32 +3,26 @@
 local spell = require('lib.spell')
 
 return {
-    -- on_activated = function(me, item)
+    -- on_wear = function(me, item)
     -- end,
 
-    -- on_deactivated = function(me, item)
+    -- on_unwear = function(me, item)
     -- end,
 
     -- on_concast = function(me, item)
     -- end,
 
-    on_attack = function(me, item)
-        math.randomseed(seed())
-        if math.random() > 0.3 then
-            return false
-        end
+    on_init = function(model)
+        model:strike(0.3, 'on_strike')
+    end,
 
-        local front = me:front(OBJECT_TYPE.LIFE)
-        if front == nil then
+    on_strike = function(me, you)
+        if you:isbuff(table.unpack(spell.relative_buff_name('마비'))) then
             return
         end
 
-        if front:isbuff(table.unpack(spell.relative_buff_name('마비'))) then
-            return
-        end
-
-        front:sound(70)
-        front:effect(1)
-        front:buff('마비', 20, me)
+        you:sound(70)
+        you:effect(1)
+        you:buff('마비', 20, me)
     end
 }

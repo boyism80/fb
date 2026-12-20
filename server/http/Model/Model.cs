@@ -1641,10 +1641,6 @@ namespace Fb.Model
         public uint Durability { get; set; }
         [JsonProperty("repair")]
         public double? Repair { get; set; }
-        [JsonProperty("dress_script")]
-        public string DressScript { get; set; }
-        [JsonProperty("undress_script")]
-        public string UndressScript { get; set; }
         [JsonProperty("hit")]
         public sbyte Hit { get; set; }
         [JsonProperty("damage")]
@@ -1737,8 +1733,6 @@ namespace Fb.Model
         public Range<ulong> DamageLarge { get; set; }
         [JsonProperty("sound")]
         public ushort Sound { get; set; }
-        [JsonProperty("spell")]
-        public uint? Spell { get; set; }
         [JsonProperty("rename")]
         public uint? Rename { get; set; }
     }

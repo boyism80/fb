@@ -15,6 +15,7 @@ struct life
     static int builtin_damage(lua_State* L);
     static int builtin_mp_up(lua_State* L);
     static int builtin_mp_down(lua_State* L);
+    static int builtin_hp_down(lua_State* L);
     static int builtin_action(lua_State* L);
     static int builtin_spell(lua_State* L);
     static int builtin_spells(lua_State* L);
@@ -65,7 +66,7 @@ struct life
     static int builtin_speed(lua_State* L);
     static int builtin_normal_attack_damage(lua_State* L);
     static int builtin_harmable(lua_State* L);
-    static int builtin_fade_buffs(lua_State* L);
+    static int builtin_fade(lua_State* L);
     static int builtin_update(lua_State* L);
 };
 

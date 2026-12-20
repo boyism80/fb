@@ -29,6 +29,7 @@ async::task<void> reload_tables::handle(const internal_resp::ReloadTables& messa
         fb::logger::info("Data tables reloaded");
 
         co_await this->server.maps.rebuild_rezens();
+        co_await this->server.hooks.load();
 
         this->server.characters.foreach_enqueue(
             [](auto& ch) -> async::task<void> {

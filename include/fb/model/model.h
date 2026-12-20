@@ -7108,8 +7108,6 @@ public:
     const uint16_t dress;
     const uint32_t durability;
     const std::optional<double> repair;
-    const std::string dress_script;
-    const std::string undress_script;
     const int8_t hit;
     const int8_t damage;
     const uint8_t strength;
@@ -7131,8 +7129,6 @@ public:
         dress(fb::model::build<uint16_t>(json["dress"])),
         durability(fb::model::build<uint32_t>(json["durability"])),
         repair(fb::model::build<std::optional<double>>(json["repair"])),
-        dress_script(fb::model::build<std::string>(json["dress_script"])),
-        undress_script(fb::model::build<std::string>(json["undress_script"])),
         hit(fb::model::build<int8_t>(json["hit"])),
         damage(fb::model::build<int8_t>(json["damage"])),
         strength(fb::model::build<uint8_t>(json["strength"])),
@@ -7334,7 +7330,6 @@ public:
     const range<uint64_t> damage_small;
     const range<uint64_t> damage_large;
     const uint16_t sound;
-    const std::optional<uint32_t> spell;
     const std::optional<uint32_t> rename;
 #endif
 
@@ -7346,7 +7341,6 @@ public:
         damage_small(fb::model::build<range<uint64_t>>(json["damage_small"])),
         damage_large(fb::model::build<range<uint64_t>>(json["damage_large"])),
         sound(fb::model::build<uint16_t>(json["sound"])),
-        spell(fb::model::build<std::optional<uint32_t>>(json["spell"])),
         rename(fb::model::build<std::optional<uint32_t>>(json["rename"]))
 #ifdef DECLARE_WEAPON_INITIALIZER
 DECLARE_WEAPON_INITIALIZER

@@ -5,7 +5,11 @@ return {
     -- on_map_init = function(me)
     -- end,
 
-    on_map_move = function(me)
+    on_init = function(model)
+        model:walk({ quest = quest.QUEST_MOUNTAIN_GOD, chance = quest.MOUNTAIN_TREASURE_FABRIC_WALK_CHANCE }, 'on_treasure_fabric')
+    end,
+
+    on_treasure_fabric = function(me)
         quest.mountain_treasure_fabric_on_move(me)
     end,
 

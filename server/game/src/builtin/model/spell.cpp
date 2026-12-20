@@ -9,6 +9,8 @@ IMPLEMENT_LUA_EXTENSION(fb::model::spell, "fb.model.spell")
 {"type",                builtin::model::spell::builtin_type},
 {"name",                builtin::model::spell::builtin_name},
 {"named",               builtin::model::spell::builtin_named},
+{"concast",             builtin::model::spell::builtin_concast},
+{"damaged",             builtin::model::spell::builtin_damaged},
 {"message",             builtin::model::spell::builtin_message},
 END_LUA_EXTENSION;
 // clang-format on
@@ -67,4 +69,32 @@ int builtin::model::spell::builtin_message(lua_State* L)
 
     lua->pushstring(spell->message.has_value() ? fb::model::text(*spell->message) : std::string{});
     return 1;
+}
+
+int builtin::model::spell::builtin_concast(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto hooks = lua->env<script_hooks>(script_hooks::REGISTRY_KEY);
+    if (hooks == nullptr)
+        return luaL_error(L, "concast is only available in on_init");
+
+    hooks->concasts.push_back(lua->tostring(2));
+    return 0;
+}
+
+int builtin::model::spell::builtin_damaged(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto hooks = lua->env<script_hooks>(script_hooks::REGISTRY_KEY);
+    if (hooks == nullptr)
+        return luaL_error(L, "damaged is only available in on_init");
+
+    hooks->damaged.push_back(lua->tostring(2));
+    return 0;
 }

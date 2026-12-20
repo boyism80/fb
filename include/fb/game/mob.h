@@ -131,6 +131,9 @@ private:
     [[nodiscard]] async::task<void> drop_model_items(const fb::model::mob& model, const fb::model::point16_t& position, std::vector<uint32_t>& oids);
     [[nodiscard]] async::task<void> drop_held_items(std::vector<uint32_t>& oids);
 
+protected:
+    script_hooks::ptr strike_hooks() const override final;
+
 public:
     const fb::model::mob& model() const override;
     spawn_type            type() const;
@@ -140,7 +143,6 @@ public:
     [[nodiscard]] async::task<bool> move_step(const fb::model::point16_t& position);
 
     [[nodiscard]] async::task<void>              action(fb::model::datetime now);
-    async::task<void>                            attack(DURATION duration = DURATION::ATTACK, std::shared_ptr<fb::game::life> victim = nullptr) override final;
     const fb::model::datetime&                   action_time() const;
     void                                         action_time(const fb::model::datetime& dt);
     std::shared_ptr<fb::game::life>              target() const;

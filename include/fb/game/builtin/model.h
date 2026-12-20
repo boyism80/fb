@@ -13,6 +13,7 @@ struct object
     static int builtin_look(lua_State* L);
     static int builtin_color(lua_State* L);
     static int builtin_appearance(lua_State* L);
+    static int builtin_strike(lua_State* L);
 };
 
 struct life
@@ -37,6 +38,7 @@ struct item
 struct equipment
 {
     static int builtin_dress(lua_State* L);
+    static int builtin_concast(lua_State* L);
 };
 
 struct weapon
@@ -63,6 +65,9 @@ struct mob
     static int builtin_damage(lua_State* L);
     static int builtin_drop(lua_State* L);
     static int builtin_exp(lua_State* L);
+    static int builtin_idle(lua_State* L);
+    static int builtin_damaged(lua_State* L);
+    static int builtin_die(lua_State* L);
 };
 
 struct map
@@ -72,6 +77,7 @@ struct map
     static int builtin_named(lua_State* L);
     static int builtin_root(lua_State* L);
     static int builtin_cardinal(lua_State* L);
+    static int builtin_walk(lua_State* L);
     static int builtin_revive(lua_State* L);
     static int builtin_option(lua_State* L);
     static int builtin_siege_castle(lua_State* L);
@@ -86,6 +92,8 @@ struct spell
     static int builtin_type(lua_State* L);
     static int builtin_name(lua_State* L);
     static int builtin_named(lua_State* L);
+    static int builtin_concast(lua_State* L);
+    static int builtin_damaged(lua_State* L);
     static int builtin_message(lua_State* L);
 };
 

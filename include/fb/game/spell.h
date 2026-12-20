@@ -154,6 +154,8 @@ public:
     [[nodiscard]] async::task<std::shared_ptr<buff>> push_back(const fb::model::spell& spell, uint32_t seconds, const std::shared_ptr<fb::game::object>& caster = nullptr);
     [[nodiscard]] async::task<bool>                  remove(uint32_t id);
     [[nodiscard]] async::task<bool>                  remove(const fb::model::spell& spell);
+    strike_effect                                    strike() const;
+    async::task<void>                                fade(bool hit);
 
     std::shared_ptr<buff> operator[] (uint32_t id) const;
 };

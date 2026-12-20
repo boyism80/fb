@@ -116,17 +116,16 @@ local function string_split(self, delimiter)
     return interaction.string_split(self, delimiter)
 end
 
-function M.moved_two_steps(me, key)
-    local x, y = me:position()
-    local stored_x, stored_y, check = string.match(me:var(key) or '', '^(%d+),(%d+),(%d)$')
-    if check ~= '1' then
-        me:var(key, string.format('%d,%d,1', x, y))
-        return false
-    else
-        me:var(key, string.format('%d,%d,0', x, y))
-        return x ~= tonumber(stored_x) or y ~= tonumber(stored_y)
-    end
-end
+M.RED_CLAY_WALK_CHANCE = 0.0025
+M.CHEONGSIMCHO_WALK_CHANCE = 0.05
+M.GREATWALL_WALK_CHANCE = 0.045
+M.CROWN_PRINCE_TOYS_WALK_CHANCE = 0.03
+M.DONGCHUNG_INSAM_WALK_CHANCE = 0.02
+M.GHOST_TALISMAN_WALK_CHANCE = 0.05
+M.GODDESS_DEW_WALK_CHANCE = 0.05
+M.MANRIHYANG_SEED_WALK_CHANCE = 0.155
+M.MOUNTAIN_TREASURE_MAP_WALK_CHANCE = 0.00075
+M.MOUNTAIN_TREASURE_FABRIC_WALK_CHANCE = 1.0
 
 function M.red_clay_on_move(me)
     local RED_CLAY_ACHIEVEMENT_ID = 22
@@ -139,39 +138,30 @@ function M.red_clay_on_move(me)
         return
     end
 
-    if not M.moved_two_steps(me, 'red_clay_move') then
+    if quest:progress() + 1 > RED_CLAY_MAX_PROGRESS then
+        me:chat(text('SCRIPT_LIB_QUEST_E11B5DEF'))
         return
     end
 
-    local r1 = math.random(1, 1000)
-    local s1 = math.random(1, 500)
-    local lucky = r1 <= 50 and s1 <= 50
-    if lucky then
-        if quest:progress() + 1 > RED_CLAY_MAX_PROGRESS then
-            me:chat(text('SCRIPT_LIB_QUEST_E11B5DEF'))
-            return
-        end
+    me:action(ACTION_GATHER, DURATION_GATHER, 0)
+    me:sound(SOUND_RED_CLAY)
+    quest:inc_progress(1)
+    me:push_achievement(RED_CLAY_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_CC382176', quest:progress(), id2spell(6009):name()), 6, 1)
+    me:chat(text('SCRIPT_LIB_QUEST_07319E6E'))
 
-        me:action(ACTION_GATHER, DURATION_GATHER, 0)
-        me:sound(SOUND_RED_CLAY)
-        quest:inc_progress(1)
-        me:push_achievement(RED_CLAY_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_CC382176', quest:progress(), id2spell(6009):name()), 6, 1)
-        me:chat(text('SCRIPT_LIB_QUEST_07319E6E'))
-
-        local mega_lucky = r1 <= 10 and s1 <= 10
-        if mega_lucky then
-            sleep(1000)
-            me:chat(text('SCRIPT_LIB_QUEST_5936C570'))
-            sleep(1000)
-            me:chat(text('SCRIPT_LIB_QUEST_C1D4E66C'))
-            sleep(1000)
-            me:chat(text('SCRIPT_LIB_QUEST_AF6BF2FC'))
-            if me:mkitem('여신의방패', 1) ~= nil then
-                me:message(text('SCRIPT_LIB_QUEST_ADAEEA69'))
-                me:hp(me:maxhp())
-                me:mp(me:maxmp())
-                broadcast(text('SCRIPT_LIB_QUEST_6A4C749B', me:name()), MESSAGE_TYPE.WORLD, BROADCAST_TYPE.WORLD)
-            end
+    local mega_lucky = math.random(1, 5) == 1 and math.random(1, 5) == 1
+    if mega_lucky then
+        sleep(1000)
+        me:chat(text('SCRIPT_LIB_QUEST_5936C570'))
+        sleep(1000)
+        me:chat(text('SCRIPT_LIB_QUEST_C1D4E66C'))
+        sleep(1000)
+        me:chat(text('SCRIPT_LIB_QUEST_AF6BF2FC'))
+        if me:mkitem('여신의방패', 1) ~= nil then
+            me:message(text('SCRIPT_LIB_QUEST_ADAEEA69'))
+            me:hp(me:maxhp())
+            me:mp(me:maxmp())
+            broadcast(text('SCRIPT_LIB_QUEST_6A4C749B', me:name()), MESSAGE_TYPE.WORLD, BROADCAST_TYPE.WORLD)
         end
     end
 end
@@ -194,17 +184,9 @@ function M.cheongsimcho_on_move(me)
         return
     end
 
-    if not M.moved_two_steps(me, 'cheongsimcho_move') then
-        return
-    end
-
     local item = me:item(ITEM_CHEONGSIMCHO)
     local count = (item ~= nil) and item:count() or 0
     if count >= CHEONGSIMCHO_MAX then
-        return
-    end
-
-    if math.random(1, 100) > 10 then
         return
     end
 
@@ -225,14 +207,6 @@ function M.greatwall_repair_on_move(me)
 
     local quest = me:quest(M.QUEST_GREATWALL)
     if quest == nil or quest:completed() then
-        return
-    end
-
-    if not M.moved_two_steps(me, 'greatwall_repair_move') then
-        return
-    end
-
-    if math.random(1, 100) > 9 then
         return
     end
 
@@ -271,15 +245,6 @@ function M.crown_prince_toys_on_move(me, item_name, msg)
         return
     end
 
-    if not M.moved_two_steps(me, 'crown_prince_toys_move:' .. item_name) then
-        return
-    end
-
-    local r = math.random(1, 100)
-    if r < 50 or r > 55 then
-        return
-    end
-
     if me:mkitem(item_name, 1) == nil then
         return
     end
@@ -299,15 +264,6 @@ function M.dongchung_insam_on_move(me, item_name, msg)
 
     local item = me:item(item_name)
     if item ~= nil and item:count() >= 1 then
-        return
-    end
-
-    if not M.moved_two_steps(me, 'dongchung_insam_move:' .. item_name) then
-        return
-    end
-
-    local r = math.random(1, 100)
-    if r < 50 or r > 53 then
         return
     end
 
@@ -333,14 +289,6 @@ function M.ghost_talisman_on_move(me)
         return
     end
 
-    if not M.moved_two_steps(me, 'ghost_talisman_move') then
-        return
-    end
-
-    if math.random(1, 100) > 10 then
-        return
-    end
-
     if not me:rmitem('귀신퇴치부적', 1, ITEM_DELETE_TYPE.GIVE) then
         return
     end
@@ -348,23 +296,23 @@ function M.ghost_talisman_on_move(me)
     me:dialog(nil, text('SCRIPT_LIB_QUEST_834D9D69'), { prev = false, next = true })
 end
 
-function M.goddess_dew_on_move(me)
-    local ITEM_DEW = '여신의이슬'
-    local DEW_ACHIEVEMENT_ID = 42
-    local TOTEM_WATER_MAX = 50
-    local TOTEM_WATER_MADE = TOTEM_WATER_MAX + 1
+local GODDESS_DEW_ITEM = '여신의이슬'
+local GODDESS_DEW_ACHIEVEMENT_ID = 42
+local GODDESS_DEW_WATER_MAX = 50
+local GODDESS_DEW_WATER_MADE = GODDESS_DEW_WATER_MAX + 1
 
+local function goddess_dew_quest(me)
     local quest = me:quest(M.QUEST_TOTEM_CLOTHES)
     if quest == nil or quest:completed() then
-        return
+        return nil
     end
     if quest:step() ~= 1 then
-        return
+        return nil
     end
 
-    local item = me:item(ITEM_DEW)
+    local item = me:item(GODDESS_DEW_ITEM)
     if item ~= nil and item:count() > 0 then
-        return
+        return nil
     end
 
     local legacy = string_split(quest:param() or '', ',')
@@ -372,43 +320,56 @@ function M.goddess_dew_on_move(me)
         quest:progress(tonumber(legacy[4]) or 0)
         quest:param('')
     end
+    return quest
+end
+
+function M.goddess_dew_drop_on_move(me)
+    local quest = goddess_dew_quest(me)
+    if quest == nil then
+        return
+    end
 
     local water = quest:progress()
-    if water >= TOTEM_WATER_MADE then
+    if water >= GODDESS_DEW_WATER_MAX then
+        return
+    end
+
+    water = water + 1
+    quest:progress(water)
+    if water >= GODDESS_DEW_WATER_MAX then
+        return
+    end
+
+    if math.random(1, 10) <= 9 then
+        me:push_achievement(GODDESS_DEW_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_972CF763', water), 7, 16)
+        me:dialog(nil, text('SCRIPT_LIB_QUEST_4B9C07BC'), { prev = false, next = true })
+    else
+        quest:progress(water - 1)
+        me:dialog(nil, text('SCRIPT_LIB_QUEST_78459CC9'), { prev = false, next = true })
+    end
+end
+
+function M.goddess_dew_on_move(me)
+    local quest = goddess_dew_quest(me)
+    if quest == nil then
+        return
+    end
+
+    local water = quest:progress()
+    if water >= GODDESS_DEW_WATER_MADE then
         quest:progress(0)
         return
     end
-    if water < TOTEM_WATER_MAX then
-        if not M.moved_two_steps(me, 'goddess_dew_move') then
-            return
-        end
-
-        if math.random(1, 100) > 10 then
-            return
-        end
-
-        water = water + 1
-        quest:progress(water)
-
-        if water < TOTEM_WATER_MAX then
-            if math.random(1, 10) <= 9 then
-                me:push_achievement(DEW_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_972CF763', water), 7, 16)
-                me:dialog(nil, text('SCRIPT_LIB_QUEST_4B9C07BC'), { prev = false, next = true })
-            else
-                water = water - 1
-                quest:progress(water)
-                me:dialog(nil, text('SCRIPT_LIB_QUEST_78459CC9'), { prev = false, next = true })
-            end
-            return
-        end
+    if water < GODDESS_DEW_WATER_MAX then
+        return
     end
 
-    if me:mkitem(ITEM_DEW, 1) == nil then
+    if me:mkitem(GODDESS_DEW_ITEM, 1) == nil then
         me:message(text('SCRIPT_LIB_QUEST_C5169C3D'))
         return
     end
-    quest:progress(TOTEM_WATER_MADE)
-    me:push_achievement(DEW_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_04C01D2E'), 7, 16)
+    quest:progress(GODDESS_DEW_WATER_MADE)
+    me:push_achievement(GODDESS_DEW_ACHIEVEMENT_ID, text('SCRIPT_LIB_QUEST_04C01D2E'), 7, 16)
     me:dialog(nil, text('SCRIPT_LIB_QUEST_7B7B7895'), { prev = false, next = true })
 end
 
@@ -426,15 +387,6 @@ function M.manrihyang_seed_on_move(me)
 
     local seed_item = me:item(ITEM_SEED)
     if seed_item == nil or seed_item:count() < 1 then
-        return
-    end
-
-    if not M.moved_two_steps(me, 'manrihyang_seed_move') then
-        return
-    end
-
-    local r = math.random(1, 100)
-    if r < 40 or r > 70 then
         return
     end
 
@@ -508,16 +460,6 @@ end
 function M.mountain_treasure_map_on_move(me)
     local stage = treasure_stage(me:quest(M.QUEST_MOUNTAIN_GOD))
     if stage ~= 'map' and stage ~= 'spot' then
-        return
-    end
-
-    if not M.moved_two_steps(me, 'mountain_treasure_move') then
-        return
-    end
-
-    local r = math.random(1, 100)
-    local rate = math.random(1, 100)
-    if r > 3 or rate > 5 then
         return
     end
 

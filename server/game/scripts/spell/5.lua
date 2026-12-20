@@ -21,7 +21,7 @@ return {
             return
         end
 
-        me:mp(me:mp() + mp)
+        me:mp_up(mp)
     end,
 
     -- on_buff = function(me, sp)

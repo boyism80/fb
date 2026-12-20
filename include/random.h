@@ -12,4 +12,12 @@ T random(T min, T max)
     return dist(gen);
 }
 
+inline bool bernoulli(double probability)
+{
+    static thread_local auto gen = std::mt19937(std::random_device{}());
+
+    std::bernoulli_distribution dist(probability);
+    return dist(gen);
+}
+
 #endif // !__RANDOM_H__

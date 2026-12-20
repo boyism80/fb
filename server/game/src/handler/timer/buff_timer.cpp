@@ -67,30 +67,34 @@ async::task<void> buff_timer::handle(const fb::model::datetime& now, std::thread
                 }
 
                 auto& model = buff->model();
-                auto  path  = std::format("scripts/spell/{}.lua", model.id);
-                auto  func  = "on_concast";
-
-                auto lua = this->server.lua.open(path, func);
-                if (!lua)
+                auto  hooks = this->server.hooks.spell(model.id);
+                if (hooks == nullptr)
                     continue;
 
-                // A caster on another map gets no credit; on_concast receives nil and applies damage only.
-                // thread() is compared first because map() may only be read on the caster's own thread.
-                auto caster = buff->caster.lock();
-                if (caster != nullptr && (caster->thread() != obj->thread() || caster->map() != obj->map()))
-                    caster = nullptr;
-
-                lua->pushobject(obj);
-                lua->pushobject(caster);
-                lua->pushobject(buff);
-
-                try
+                for (auto& func : hooks->concasts)
                 {
-                    std::ignore = co_await lua->call(3);
-                }
-                catch (std::exception& e)
-                {
-                    fb::logger::warn("buff_timer: on_concast failed (map={}, spell={}): {}", map_id, model.id, e.what());
+                    auto lua = this->server.lua.open(hooks->path, func);
+                    if (!lua)
+                        continue;
+
+                    // A caster on another map gets no credit; on_concast receives nil and applies damage only.
+                    // thread() is compared first because map() may only be read on the caster's own thread.
+                    auto caster = buff->caster.lock();
+                    if (caster != nullptr && (caster->thread() != obj->thread() || caster->map() != obj->map()))
+                        caster = nullptr;
+
+                    lua->pushobject(obj);
+                    lua->pushobject(caster);
+                    lua->pushobject(buff);
+
+                    try
+                    {
+                        std::ignore = co_await lua->call(3);
+                    }
+                    catch (std::exception& e)
+                    {
+                        fb::logger::warn("buff_timer: {} failed (map={}, spell={}): {}", func, map_id, model.id, e.what());
+                    }
                 }
             }
 

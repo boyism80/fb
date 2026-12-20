@@ -264,6 +264,13 @@ uint64_t fb::game::stat::heal(uint64_t value, fb::game::object* from, bool notif
     return this->hp() - before;
 }
 
+uint64_t fb::game::stat::hp_down(uint64_t value, bool notify)
+{
+    auto before = this->hp();
+    this->hp(before - std::min(value, before), notify);
+    return before - this->hp();
+}
+
 uint64_t fb::game::stat::damage(uint64_t value, std::shared_ptr<fb::game::object> from, bool critical, float rate, bool physical, bool fixed, bool notify)
 {
     if (from != nullptr && from->is(OBJECT_TYPE::CHARACTER))
@@ -802,14 +809,6 @@ uint64_t character_stat::damage(uint64_t value, std::shared_ptr<fb::game::object
             continue;
 
         mob->target(std::static_pointer_cast<fb::game::life>(from));
-    }
-
-    if (this->hp() == 0)
-        return result;
-
-    for (auto& [parts, equipment] : this->owner.items.equipments())
-    {
-        this->owner.items.wear_down(parts, 1);
     }
 
     return result;

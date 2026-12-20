@@ -113,6 +113,7 @@ public:
     virtual uint64_t hp() const;
     virtual void     hp(uint64_t value, bool notify = true);
     virtual uint64_t heal(uint64_t value, fb::game::object* from = nullptr, bool notify = true);
+    virtual uint64_t hp_down(uint64_t value, bool notify = true);
     virtual uint64_t damage(uint64_t value, std::shared_ptr<fb::game::object> from = nullptr, bool critical = false, float rate = 1.0f, bool physical = true, bool fixed = false, bool notify = true);
     virtual uint64_t mp() const;
     virtual void     mp(uint64_t value, bool notify = true);

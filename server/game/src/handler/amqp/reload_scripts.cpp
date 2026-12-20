@@ -76,6 +76,7 @@ async::task<void> reload_scripts::handle(const internal_resp::ReloadScripts& mes
             }
 
             co_await this->server.lua.patch_scripts(files);
+            co_await this->server.hooks.load();
         }
 
         fb::logger::info("Scripts reloaded ({})", message.script_paths.size());

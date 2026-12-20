@@ -578,6 +578,21 @@ return {
         report(me, true, step)
     end,
 
+    verify_position = function(me, step, map_id, x, y)
+        local map = me:map()
+        local now_x, now_y = me:position()
+        local now_map = map ~= nil and map:model():id() or 0
+        if now_map ~= tonumber(map_id) or now_x ~= tonumber(x) or now_y ~= tonumber(y) then
+            return report(me, false, step, string.format('map=%d x=%d y=%d', now_map, now_x, now_y))
+        end
+        report(me, true, step)
+    end,
+
+    set_weapon_damage = function(me, step, value)
+        me:weapon_damage(tonumber(value))
+        report(me, me:weapon_damage() == tonumber(value), step)
+    end,
+
     verify_weapon_damage = function(me, step, expected)
         local want = tonumber(expected)
         local now  = me:weapon_damage()

@@ -26,6 +26,7 @@ IMPLEMENT_LUA_EXTENSION(fb::game::life, "fb.game.life")
 {"damage",               builtin::life::builtin_damage},
 {"mp_up",                builtin::life::builtin_mp_up},
 {"mp_down",              builtin::life::builtin_mp_down},
+{"hp_down",              builtin::life::builtin_hp_down},
 {"action",               builtin::life::builtin_action},
 {"spell",                builtin::life::builtin_spell},
 {"spells",               builtin::life::builtin_spells},
@@ -76,7 +77,7 @@ IMPLEMENT_LUA_EXTENSION(fb::game::life, "fb.game.life")
 {"speed",                builtin::life::builtin_speed},
 {"normal_attack_damage", builtin::life::builtin_normal_attack_damage},
 {"harmable",             builtin::life::builtin_harmable},
-{"fade_buffs",           builtin::life::builtin_fade_buffs},
+{"fade",                 builtin::life::builtin_fade},
 {"update",               builtin::life::builtin_update},
 END_LUA_EXTENSION; // clang-format on
 
@@ -413,6 +414,32 @@ int builtin::life::builtin_mp_down(lua_State* L)
     auto builder  = lua->new_co_builder(obj);
     builder.yield = [=](fb::game::life& obj) -> async::task<void> {
         std::ignore = obj.stat.mp_down(value, nullptr, notify);
+        co_return;
+    };
+
+    builder.resume = []() -> async::task<int> {
+        co_return 0;
+    };
+
+    return builder.run();
+}
+
+int builtin::life::builtin_hp_down(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto argc = lua->argc();
+    auto obj  = lua->toref<fb::game::life>(1);
+    if (obj.expired())
+        return 0;
+
+    auto value    = lua->touint64(2);
+    auto notify   = argc < 3 || lua->toboolean(3);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        std::ignore = obj.stat.hp_down(value, notify);
         co_return;
     };
 
@@ -2107,7 +2134,7 @@ int builtin::life::builtin_harmable(lua_State* L)
     return builder.run();
 }
 
-int builtin::life::builtin_fade_buffs(lua_State* L)
+int builtin::life::builtin_fade(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -2119,7 +2146,7 @@ int builtin::life::builtin_fade_buffs(lua_State* L)
 
     auto builder  = lua->new_co_builder(me);
     builder.yield = [](fb::game::life& me) -> async::task<void> {
-        co_await me.fade_buffs(false);
+        co_await me.buffs.fade(false);
     };
 
     builder.resume = []() -> async::task<int> {

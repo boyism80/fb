@@ -3,11 +3,13 @@
 
 #include <fb/game/crowd_control.h>
 #include <fb/game/object.h>
+#include <fb/game/script_hooks.h>
 #include <fb/game/stat.h>
 
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -45,6 +47,7 @@ public:
     {
         mob_vector       dead_mobs;
         character_vector dead_characters;
+        character_vector worn_characters;
     };
 
     enum class FACING : uint8_t
@@ -89,13 +92,15 @@ protected:
     async::task<void>                  invoke_on_mob_damaged(const damage_list& targets);
     async::task<void>                  invoke_on_buff_damaged(const damage_list& targets);
     async::task<void>                  settle_character_deaths(const character_vector& dead, std::shared_ptr<life> killer);
-    virtual void                       on_swing(uint32_t attack_count);
+    async::task<void>                  settle_wear(const character_vector& worn);
+    virtual async::task<void>          on_swing(uint32_t attack_count);
+    virtual script_hooks::ptr          strike_hooks() const;
+    void                               on_hit(const std::shared_ptr<life>& you);
     virtual OBJECT_TYPE                strike_type() const;
     virtual std::vector<strike_target> strike_targets(const std::shared_ptr<life>& victim, const strike_effect& effect) const;
     virtual void                       swing_sound();
     virtual float                      enchant_rate() const;
     virtual const character*           controller() const;
-    strike_effect                      strike_total() const;
     async::task<uint32_t>              strike(const strike_target& target, float rate);
 
 public:
@@ -126,7 +131,6 @@ public:
     virtual bool              calculate_miss(life& you, FACING facing) const;
     bool                      harmable(const life& you) const;
     bool                      harmable(const character& you) const;
-    async::task<void>         fade_buffs(bool hit);
     uint32_t                  damage_rate() const;
     void                      damage_rate(uint32_t value);
     uint32_t                  skill_damage_rate() const;

@@ -1,7 +1,7 @@
 -- mob: 종성인성초
 
 return {
-    -- on_mob_attack = function(me, you)
+    -- on_init = function(model)
     -- end,
 
     -- on_mob_die = function(me)

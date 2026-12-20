@@ -4,9 +4,6 @@ return {
     -- on_map_init = function(me)
     -- end,
 
-    -- on_map_move = function(me)
-    -- end,
-
     -- on_map_enter = function(me)
     -- end,
 

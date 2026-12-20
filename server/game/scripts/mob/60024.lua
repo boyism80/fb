@@ -6,7 +6,7 @@ local WINE = '국화주'
 local RESET_X = 52
 local RESET_Y = 247
 local CHAT = text('SCRIPT_MOB_60024_9914C1E4', id2item(60057):name())
-local CHAT_CHANCE = 30
+local CHAT_CHANCE = 1 / 30
 
 local function handle_hit(me, you)
     if you == nil or not you:is(OBJECT_TYPE.CHARACTER) then
@@ -31,10 +31,13 @@ local function handle_hit(me, you)
 end
 
 return {
-    on_mob_action = function(me)
-        if math.random(1, CHAT_CHANCE) == 1 then
-            me:chat(CHAT)
-        end
+    on_init = function(model)
+        model:idle(CHAT_CHANCE, 'on_chat')
+        model:damaged('on_mob_damaged')
+    end,
+
+    on_chat = function(me)
+        me:chat(CHAT)
     end,
 
     on_mob_damaged = function(me, you)

@@ -313,71 +313,66 @@ async::task<void> mob::action(fb::model::datetime now)
     if (now < this->_action_time + model.speed)
         co_return;
 
-    // Claim this speed interval before script/AI so on_mob_action matches model.speed.
+    // Claim this speed interval before script/AI so idle hooks match model.speed.
     this->_action_time = now;
 
     auto target = this->target();
     if (target == nullptr)
         this->_target = {};
 
-    auto path = std::format("scripts/mob/{}.lua", model.id);
-    auto lua  = this->server.lua.open(path, "on_mob_action");
-    if (lua)
+    auto hooks = this->server.hooks.mob(model.id);
+    if (hooks != nullptr)
     {
-        lua->pushobject(this);
-        if (target != nullptr)
-            lua->pushobject(target);
-        else
-            lua->pushnil();
-
-        auto weak          = this->weak_from_this();
-        this->_action_busy = true;
-        try
+        auto& path = hooks->path;
+        auto  weak = this->weak_from_this();
+        for (auto& idle : hooks->idles)
         {
-            std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<mob>(), 2);
-        }
-        catch (std::exception& e)
-        {
-            fb::logger::warn(e.what());
-        }
-        catch (...)
-        {
-            fb::logger::warn("unknown error in on_mob_action {}", model.id);
-        }
+            if (bernoulli(idle.chance) == false)
+                continue;
 
-        auto shared = weak.lock();
-        if (shared == nullptr)
-            co_return;
+            auto lua = this->server.lua.open(path, idle.func);
+            if (!lua)
+                continue;
 
-        this->_action_busy = false;
-        now                = this->server.now();
-        this->_action_time = now;
-        auto blinded       = ENUM_IN(static_cast<CROWD_CONTROL>(this->cc), CROWD_CONTROL::SIGHT);
-        if (this->alive() == false || this->map() == nullptr || this->paralysis() || blinded)
-            co_return;
+            lua->pushobject(this);
+            if (target != nullptr)
+                lua->pushobject(target);
+            else
+                lua->pushnil();
+
+            this->_action_busy = true;
+            try
+            {
+                std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<mob>(), 2);
+            }
+            catch (std::exception& e)
+            {
+                fb::logger::warn(e.what());
+            }
+            catch (...)
+            {
+                fb::logger::warn("unknown error in idle {} {}", model.id, idle.func);
+            }
+
+            auto shared = weak.lock();
+            if (shared == nullptr)
+                co_return;
+
+            this->_action_busy = false;
+            now                = this->server.now();
+            this->_action_time = now;
+            auto blinded       = ENUM_IN(static_cast<CROWD_CONTROL>(this->cc), CROWD_CONTROL::SIGHT);
+            if (this->alive() == false || this->map() == nullptr || this->paralysis() || blinded)
+                co_return;
+        }
     }
 
     co_await this->AI(now);
 }
 
-async::task<void> mob::attack(DURATION duration, std::shared_ptr<fb::game::life> victim)
+script_hooks::ptr mob::strike_hooks() const
 {
-    auto& model = this->model();
-    auto  path  = std::format("scripts/mob/{}.lua", model.id);
-    auto  lua   = this->server.lua.open(path, "on_mob_attack");
-    if (lua)
-    {
-        lua->pushobject(this);
-        if (victim != nullptr)
-            lua->pushobject(victim);
-        else
-            lua->pushnil();
-
-        std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<mob>(), 2);
-    }
-
-    co_await life::attack(duration, victim);
-    co_return;
+    return this->server.hooks.mob(this->model().id);
 }
 
 const fb::model::datetime& mob::action_time() const
@@ -524,6 +519,7 @@ async::task<void> mob::damage_to(const damage_list& targets, const damage_opts& 
 {
     // Damage is always applied as this mob (not redirected to owner).
     auto settle = this->damage_targets(targets, opts, this->shared_from_this_as<life>());
+    co_await this->settle_wear(settle.worn_characters);
     co_await this->settle_character_deaths(settle.dead_characters, this->shared_from_this_as<life>());
     if (settle.dead_mobs.empty())
         co_return;
@@ -763,15 +759,6 @@ async::task<bool> mob::move(DIRECTION direction)
 
     if (co_await fb::game::object::move(direction) == false)
         co_return false;
-
-    auto& model = this->model();
-    auto  path  = std::format("scripts/mob/{}.lua", model.id);
-    auto  lua   = this->server.lua.open(path, "on_mob_move");
-    if (lua)
-    {
-        lua->pushobject(this);
-        std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<mob>(), 1);
-    }
 
     co_return true;
 }

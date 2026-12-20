@@ -1,7 +1,7 @@
 -- mob: 무슈후슈'갈
 
 return {
-    -- on_mob_attack = function(me, you)
+    -- on_init = function(model)
     -- end,
 
     -- on_mob_die = function(me)

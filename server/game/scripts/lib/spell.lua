@@ -1201,7 +1201,7 @@ function M.damage_area(me, you, spell, opts)
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
 
     if hp > 0 then
-        me:hp(me:hp() - hp, false)
+        me:hp_down(hp, false)
     end
     me:update()
 
