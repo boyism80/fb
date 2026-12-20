@@ -292,6 +292,15 @@ int legs::builtin_plan(lua_State* L)
 
                     auto start = now + steps * pace;
                     auto close = start + slots * pace;
+                    auto stays = 0;
+                    for (auto at = std::max(start, now + ready); at < close; at += swing)
+                    {
+                        stays++;
+                    }
+
+                    if (aim >= 0 && stays * gain - owed * fine * exposed - steps + worth < peak)
+                        continue;
+
                     auto away  = std::vector<uint8_t>(static_cast<size_t>(slots), 0);
                     auto taken = 0;
                     auto kept  = 0;
@@ -332,12 +341,6 @@ int legs::builtin_plan(lua_State* L)
                             if (early && slot > 0)
                                 away[slot - 1] = 1;
                         }
-                    }
-
-                    auto stays = 0;
-                    for (auto at = std::max(start, now + ready); at < close; at += swing)
-                    {
-                        stays++;
                     }
 
                     auto runs = 0;

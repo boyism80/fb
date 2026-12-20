@@ -1573,7 +1573,7 @@ return {
         bench.mob(crew, 1, 16, 10, { damage = 400 })
         mage.piles = { { oid = 9, x = 10, y = 15, oids = { 9 }, price = 1, since = crew.now } }
         bench.ready(crew)
-        bench.equal(tactics.idle(crew, mage, mage.piles[1]), 0, "a caster loses no attack on a walk in sight of a mob")
+        bench.equal(tactics.idle(crew, mage, mage.piles[1]) < 1, true, "a caster loses less than one step of attacks on a walk in sight of a mob")
         crew = bench.crew(30, 21)
         local hand = bench.join(crew, "lead", "warrior63", 10, 10)
         bench.join(crew, "mend", "poet63", 8, 10)

@@ -197,7 +197,10 @@ function Stage:join(entry)
     for _, spell in ipairs(profile.spells) do
         member.spells[spell] = true
     end
-    member.stock   = entry.stock or {}
+    member.stock = {}
+    for item, count in pairs(entry.stock or {}) do
+        member.stock[item] = count
+    end
     member.dry     = next(member.stock) == nil
     member.scrolls = entry.scrolls or { ["노란비서"] = 200 }
     member.defense = profile.defense or 0
@@ -616,7 +619,7 @@ function Stage:pulse(bot)
             me.swung       = action.kind == "swing" and now + crew.swing or me.swung
             me.casting     = action.kind ~= "swing" and action.kind ~= "turn" and now + crew.beat or me.casting
             bot.hands_free = math.min(action.kind == "swing" and math.max(me.casting or 0, now) or math.max(me.casting or 0, now + crew.beat),
-                order.swings and math.max(me.swung or now, now) or math.huge)
+                me.nigh == true and math.max(me.swung or now, now) or math.huge)
             bot.hands_wake = bot.hands_free
             if action.face ~= nil then
                 me.facing = action.face

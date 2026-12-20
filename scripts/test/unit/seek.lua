@@ -54,7 +54,7 @@ return {
         local crew = { member("a", "WARRIOR", 50), member("b", "POET", 44) }
         bench.equal(seek.fits(crew, { member("e", "MAGE", 49) }), true, "within five of both")
         bench.equal(seek.fits(crew, { member("e", "MAGE", 51) }), false, "seven above the poet")
-        bench.equal(seek.fits(crew, { member("e", "MAGE", 49, 1) }), false, "another tier")
+        bench.equal(seek.fits(crew, { member("e", "MAGE", 49, 1) }), true, "another tier joins too")
     end },
     { "candidates are near, not barred, and ordered by level closeness then name", function()
         local mine    = { member("me", "WARRIOR", 50) }

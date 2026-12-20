@@ -61,9 +61,10 @@ function M.holds(crew, view, me, x, y, from)
     local last   = math.max((me.swung or -math.huge) - crew.swing, (me.casting or -math.huge) - crew.beat)
     local here   = me.x == x and me.y == y
     local acted  = stood ~= nil and stood.x == x and stood.y == y and here and last >= stood.at
-    if margin > crew.margin and order ~= nil and order.swings and acted == false and (here or margin <= crew.margin + crew.pace) then
+    if margin > crew.margin and order ~= nil and acted == false and (here or margin <= crew.margin + crew.pace) then
         local act = math.max(from, math.min(me.swung or 0, me.casting or 0))
-        margin    = math.max(crew.margin, math.min(margin, M.at(view, x, y) - act - crew.margin))
+        local cut = margin - math.max(crew.margin, math.min(margin, M.at(view, x, y) - act - crew.margin))
+        margin    = margin - cut * crew.bents[me.name].melee
     end
     return engine.holds(view.native, crew.field.terrain, crew.taken, me, x, y, from, crew.pace, math.floor(margin),
         math.min(crew.horizon, 2 * math.ceil(view.period / crew.pace)))

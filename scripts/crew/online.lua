@@ -1575,7 +1575,7 @@ local function act(brain, bot, crew, me, action)
                     tostring(prey ~= nil and prey.cursed == true), prey ~= nil and prey.hp or -1, hexed))
             local order = crew.orders[me.name]
             local lead  = order ~= nil and order.lead ~= nil and crew.members[order.lead] or nil
-            if order ~= nil and order.steady ~= nil and order.legs ~= "engage" and lead ~= nil and lead ~= me then
+            if order ~= nil and order.steady ~= nil and lead ~= nil and lead ~= me then
                 log("debug",
                     string.format("[crew:tendview] bot=%s cast=%s lead=%s hp=%.0f/%.0f percent=%s slack=%s verge=%s peril=%s pressed=%s dead=%s", me.name, tostring(action.spell),
                         lead.name,
@@ -2166,7 +2166,7 @@ function M.run(brain, bot)
                 me.swung   = action.kind == "swing" and now + crew.swing or me.swung
                 me.casting = action.kind ~= "swing" and action.kind ~= "turn" and now + crew.beat or me.casting
                 hands_free = math.min(action.kind == "swing" and math.max(me.casting or 0, now) or math.max(me.casting or 0, now + crew.beat),
-                    order.swings and math.max(me.swung or now, now) or math.huge)
+                    me.nigh == true and math.max(me.swung or now, now) or math.huge)
                 if action.recall == true then
                     parting = { leaving = crew.leaving, at = now }
                     local landed = brain:jump(bot, action.spell or action.item)

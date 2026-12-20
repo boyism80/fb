@@ -157,12 +157,13 @@ function sweep(file, scene)
                 print(string.format("  seed %d %s died %.1fs falls %d %s", seed, name, (bot.died or 0) / 1000, bot.falls, bot.fate))
             end
             for spell, record in pairs(bot.casts) do
-                if spell == "백호참" then
-                    add(name .. ".strikes", record.landed)
-                end
+                add(name .. ".casts." .. spell, record.landed)
             end
         end
-        add("legs_ms", report.cost.legs.mean)
+        for part, spent in pairs(report.cost) do
+            add("cost." .. part, spent.mean * spent.count)
+            add("count." .. part, spent.count)
+        end
         add("load_ms_per_bot_s", report.load)
     end
     local parts = {}

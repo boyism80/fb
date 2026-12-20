@@ -1,6 +1,8 @@
 local bench    = require("test.bench")
 local tactics  = require("crew.tactics")
 local hands    = require("crew.hands")
+local legs     = require("crew.legs")
+local field    = require("crew.field")
 local supplies = require("crew.data.items")
 
 local function trio()
@@ -28,8 +30,14 @@ return {
         bench.join(crew, "small", "warrior4", 11, 10, { max_hp = 800, hp = 800, swing = 342, spells = { ["대지의기원"] = true } })
         bench.ready(crew)
         bench.equal(crew.lead, "big", "the stronger leads")
-        bench.equal(crew.orders.small.legs, "engage", "the other warrior closes in")
-        bench.equal(crew.orders.small.swings, true, "and swings")
+        bench.mob(crew, 1, 14, 10, { damage = 1, hp = 100000, max_hp = 100000 })
+        bench.ready(crew)
+        local small = crew.members.small
+        bench.equal(legs.run(crew, small, crew.orders.small), 2, "the other warrior closes in")
+        crew.mobs[1].x = 12
+        small.casting  = crew.now + crew.beat
+        bench.ready(crew)
+        bench.equal(hands.act(crew, small, crew.orders.small).kind, "swing", "and swings")
     end },
     { "every member takes the lead the chief names, even one that counts itself stronger", function()
         local crew = bench.crew()
@@ -152,20 +160,22 @@ return {
         bench.equal(#both.wards, 3, "it wards the whole crew")
         bench.equal(crew.orders.mend.guard ~= nil, true, "the plain healer is unchanged")
     end },
-    { "a member off the lead with a strike and a heal closes in only while its harm beats the heals its blows take from the lead", function()
-        local legs = {}
-        for _, damage in ipairs({ 10, 100000000 }) do
+    { "a member off the lead with a strike and a heal closes in on blows it stands and keeps off blows it does not", function()
+        local function step(damage)
             local crew = bench.crew()
-            bench.join(crew, "first", "knight", 10, 10)
-            bench.join(crew, "second", "knight", 10, 13)
+            bench.join(crew, "first", "knight", 10, 10, { swing = 20000 })
+            bench.join(crew, "second", "knight", 10, 13, { swing = 20000 })
             bench.join(crew, "mend", "poet4", 12, 13)
-            bench.mob(crew, 1, 10, 9, { damage = damage, period = 1000 })
+            bench.mob(crew, 1, 8, 14, { damage = damage, period = 1000 })
             bench.ready(crew)
-            tactics.review(crew)
-            legs[#legs + 1] = crew.orders[crew.lead == "first" and "second" or "first"].legs
+            local me   = crew.members[crew.lead == "first" and "second" or "first"]
+            local mob  = crew.mobs[1]
+            local face = legs.run(crew, me, crew.orders[me.name])
+            local x, y = me.x + (face and field.DX[face] or 0), me.y + (face and field.DY[face] or 0)
+            return math.abs(mob.x - x) + math.abs(mob.y - y) - math.abs(mob.x - me.x) - math.abs(mob.y - me.y)
         end
-        bench.equal(legs[1], "engage", "blows the spare heals cover")
-        bench.equal(legs[2], "follow", "blows that would take the lead's heals")
+        bench.equal(step(10) < 0, true, "closes in on weak blows")
+        bench.equal(step(100000000) < 0, false, "not on blows that kill")
     end },
     { "of an old strike and the one that replaces it the new one is used", function()
         local crew, lead = trio()
@@ -229,15 +239,15 @@ return {
         mend.mp = supplies["동동주"].mp
         warded(crew)
         tactics.review(crew)
-        local action = hands.wield(crew, mend, crew.orders.mend)
+        local action = hands.act(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.spell, "공력주입", "pours first")
         bench.equal(action.target, "lead", "into the lead")
         mend.mp, lead.mp = 0, lead.max_mp
         tactics.review(crew)
-        action = hands.wield(crew, mend, crew.orders.mend)
+        action = hands.act(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.item, "동동주", "drinks")
         mend.mp = mend.mp + supplies["동동주"].mp
-        action = hands.wield(crew, mend, crew.orders.mend)
+        action = hands.act(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.spell, "공력증강", "charges")
     end },
     { "a healer with no drink to start its charge again does not pour", function()
@@ -247,7 +257,7 @@ return {
         mend.mp = crew.orders.mend.charge.mp
         warded(crew)
         tactics.review(crew)
-        local action = hands.wield(crew, mend, crew.orders.mend)
+        local action = hands.act(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.spell, "공력증강", "charges")
     end },
     { "a full healer does not charge and a thirsty one does", function()
@@ -273,7 +283,7 @@ return {
         mend.mp = crew.orders.mend.guard.mp
         warded(crew)
         tactics.review(crew)
-        local action = hands.wield(crew, mend, crew.orders.mend)
+        local action = hands.act(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.spell, crew.orders.mend.guard.spell, "guards")
     end },
     { "the big heal goes to one healer at a time", function()
