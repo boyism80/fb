@@ -586,9 +586,10 @@ end
 
 local function dregs(thirst, owned)
     if thirst == nil then
-        return nil
+        return nil, 0
     end
-    return errand.dregs(thirst.self, thirst.course.lap, thirst.beat, require("crew.loot").kinds(thirst.bundle, owned) - thirst.free, owned)
+    local short = require("crew.loot").kinds(thirst.bundle, owned) - thirst.free
+    return errand.dregs(thirst.self, thirst.course.lap, thirst.beat, short, owned), short
 end
 
 local function town(brain, bot, level, npcs)
@@ -706,6 +707,14 @@ local function worn(brain, bot, servicing, wear)
     return kept.past or {}
 end
 
+function M.holds(brain, bot, name)
+    local count = bot:item_count(name) or 0
+    for _, slot in ipairs(brain:worn(bot)) do
+        count = count + (slot.names[1] == name and 1 or 0)
+    end
+    return count
+end
+
 local function plan(brain, bot, seen, tried)
     local servicing = brain:recall(bot, "servicing")
     local given     = M.given[bot:name()]
@@ -713,8 +722,10 @@ local function plan(brain, bot, seen, tried)
     local traded    = M.traded[bot:name()]
     local done      = traded ~= nil and servicing ~= nil and traded.at == servicing.at and traded.items or {}
     local function open(source, name, npcs)
-        local key = source .. ":" .. name
-        return dropped[key] == nil and done[key] == nil and tried[key] == nil and #brain:npcs(bot, npcs) > 0
+        local key  = source .. ":" .. name
+        local owed = math.max(tonumber(done[key]) or 0, tonumber(tried[key]) or 0)
+        local shut = source == "buy" and M.holds(brain, bot, name) < owed or source ~= "buy" and (done[key] ~= nil or tried[key] ~= nil)
+        return dropped[key] == nil and shut == false and #brain:npcs(bot, npcs) > 0
     end
     local learned = known(seen)
     local function stats(name)
@@ -727,9 +738,11 @@ local function plan(brain, bot, seen, tried)
         return (bot:item_count(name) or 0) + (awaited[name] or 0)
     end
     local thirst         = thirsting(bot, seen, learned)
-    local stock, takings = errand.goods(brain:inventory(bot), keep, stats, errand.worn(brain:worn(bot), stats), dregs(thirst, owned)), 0
+    local valued         = require("crew.lesson").value(brain, bot)
+    local spare, short   = dregs(thirst, owned)
+    local stock, takings = errand.goods(brain:inventory(bot), keep, stats, errand.worn(brain:worn(bot), stats, valued), spare, valued), 0
     for _, good in ipairs(stock) do
-        if open("sell", good.name, good.npcs) and town(brain, bot, seen.level or 0, good.npcs) then
+        if (good.packs == nil or short > 0) and open("sell", good.name, good.npcs) and town(brain, bot, seen.level or 0, good.npcs) then
             takings = takings + good.value
         end
     end
@@ -785,11 +798,22 @@ local function plan(brain, bot, seen, tried)
     end
     local goods = {}
     for _, good in ipairs(stock) do
-        if open("sell", good.name, good.npcs) and (visited[table.concat(good.npcs, ",")] == true or town(brain, bot, seen.level or 0, good.npcs)) then
+        if open("sell", good.name, good.npcs) and (visited[table.concat(good.npcs, ",")] == true or ((good.packs == nil or short > 0) and town(brain, bot, seen.level or 0, good.npcs))) then
             goods[#goods + 1] = good
         end
     end
     return errand.plan(goods, wanted, bank, mend)
+end
+
+local function seekers(brain, bot)
+    local count = 0
+    for _, sight in ipairs(brain:prey(bot)) do
+        local kind = sight.id ~= nil and hunting.mobs[sight.id] or nil
+        if kind == nil or (combat.attacks[kind.attack] or combat.attacks.NONE).seeks then
+            count = count + 1
+        end
+    end
+    return count
 end
 
 function M.unsupplied(servicing, floor, ghost, grouped, mobs, shops)
@@ -807,7 +831,7 @@ function M.lacking(brain, bot)
         shops = shops + (#brain:npcs(bot, order.npcs) > 0 and 1 or 0)
     end
     return M.unsupplied(brain:recall(bot, "servicing"), floors[bot:map()], seen.ghost,
-        #require("crew.online").names(seen.group) > 0 or require("crew.online").plans[bot:name()] ~= nil, #brain:prey(bot), shops)
+        #require("crew.online").names(seen.group) > 0 or require("crew.online").plans[bot:name()] ~= nil, seekers(brain, bot), shops)
 end
 
 function M.due(brain, bot)
@@ -815,7 +839,7 @@ function M.due(brain, bot)
         return false, false
     end
     local seen = brain:observe(bot)
-    if seen.ghost == true or seen.dialog == true or #brain:prey(bot) > 0 then
+    if seen.ghost == true or seen.dialog == true or seekers(brain, bot) > 0 then
         return false, false
     end
     local batch = plan(brain, bot, seen, {})
@@ -1107,6 +1131,10 @@ function acts.talk(brain, bot, order)
     local here = bot:position()
     local spot = M.shop(brain:npcs(bot, order.npcs), bot:map(), here[1], here[2])
     local npc  = spot ~= nil and brain:npc(bot, spot.name) or nil
+    if spot ~= nil and npc == nil then
+        synced(brain, bot)
+        npc = brain:npc(bot, spot.name)
+    end
     if npc == nil then
         return "failed", "NO_NPC"
     end
@@ -1551,6 +1579,12 @@ function M.run(brain, bot)
         end
         local queue = list.new()
         list.put(queue, batch, "back", "bot")
+        local held = {}
+        for _, order in ipairs(list.view(queue)) do
+            if order.kind == "say" and order.source == "buy" and held[order.item] == nil then
+                held[order.item] = M.holds(brain, bot, order.item)
+            end
+        end
         local ended = M.perform(brain, bot, queue) == "idle"
         for _, order in ipairs(list.view(queue)) do
             if order.kind == "say" or order.kind == "bank" or order.kind == "repair" then
@@ -1564,13 +1598,16 @@ function M.run(brain, bot)
                     given.items[key] = true
                 end
                 if order.state ~= "waiting" and order.state ~= "stopped" then
-                    tried[key] = true
+                    if order.source == "buy" then
+                        held[order.item] = held[order.item] + order.count
+                    end
+                    tried[key] = order.source == "buy" and held[order.item] or true
                     local traded = M.traded[name]
                     if traded == nil or servicing == nil or traded.at ~= servicing.at then
                         traded         = { at = servicing ~= nil and servicing.at or nil, items = {} }
                         M.traded[name] = traded
                     end
-                    traded.items[key] = true
+                    traded.items[key] = tried[key]
                 end
             end
             if order.state == "failed" then

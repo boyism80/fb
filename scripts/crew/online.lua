@@ -627,7 +627,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
         if M.bare[me.name] == true and me.dead == false then
             me.wear = errand.lost(brain:worn(bot), brain:inventory(bot), brain:recall(bot, "refused") or {}, seen, function(name)
                 return brain:item(name)
-            end)
+            end, lesson.value(brain, bot))
             pcall(function()
                 local worn = {}
                 for _, slot in ipairs(brain:worn(bot)) do
@@ -850,12 +850,14 @@ local function muster(brain, bot, crew, me, seen, map, now)
     crew.missing = missing
     local gate   = open ~= nil and open.gate or nil
     if absent > 0 and crew.gate ~= true and inside[map] == true and gate ~= nil then
+        local posted = {}
         for _, entry in ipairs(roster) do
-            local strayed = type(entry.profile) == "table" and inside[entry.map] ~= true and M.holding(entry.profile, gate) == false
-            for _, name in ipairs(missing) do
-                if strayed and name == entry.name then
-                    crew.fled = crew.fled or { by = name, why = "missing", at = now }
-                end
+            posted[entry.name] = entry
+        end
+        for _, name in ipairs(missing) do
+            local entry = posted[name]
+            if entry == nil or (type(entry.profile) == "table" and inside[entry.map] ~= true and M.holding(entry.profile, gate) == false) then
+                crew.fled = crew.fled or { by = name, why = "missing", at = now }
             end
         end
     end
@@ -2233,6 +2235,9 @@ function M.run(brain, bot)
         spent      = spent + (clock() - start)
         wakes      = wakes + 1
         local wake = math.min(legs_free, hands_free) - now
+        if brain.idle ~= nil then
+            brain:idle(bot, order ~= nil and "CREW/" .. table.concat(order.modes or {}, "+") or "CREW/", false)
+        end
         bot:sleep(math.floor(math.max(wake, M.tick)))
     end
 end

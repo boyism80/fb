@@ -271,7 +271,15 @@ local function stranded(crew)
     local width      = map.width
     for _, member in pairs(crew.members) do
         if state.present(member) then
-            lands[map.land[member.y * width + member.x] or false] = true
+            local own = map.land[member.y * width + member.x]
+            lands[own or false] = true
+            for direction = 1, own == nil and #field.DX or 0 do
+                local x, y = member.x + field.DX[direction], member.y + field.DY[direction]
+                local key  = y * width + x
+                if x >= 0 and y >= 0 and x < width and y < map.height and map.open[key] == true then
+                    lands[map.land[key] or false] = true
+                end
+            end
         end
     end
     local found = nil
@@ -1312,7 +1320,7 @@ local function armed(own)
     return own.strike ~= nil or own.spares ~= nil or own.sweeps ~= nil or own.leaps ~= nil or own.cloak ~= nil or own.keeps ~= nil or own.doom ~= nil
 end
 
-local function melee(member, own)
+function M.melee(member, own)
     return armed(own) or (member.swing or 0) >= hit(own)
 end
 
@@ -1493,7 +1501,7 @@ function M.assign(crew)
     end
     for _, name in ipairs(names) do
         local own     = kits[name]
-        local close   = melee(crew.members[name], own)
+        local close   = M.melee(crew.members[name], own)
         local apart   = name ~= lead or close == false
         local strikes = armed(own) or (crew.members[name].swing or 0) > 0
         local wards   = {}
@@ -1614,14 +1622,12 @@ function M.pocket(crew)
     end
     local inside       = { [start] = true }
     local queue, depth = { start }, { 0 }
-    local head         = 1
+    local head, wide   = 1, false
     while head <= #queue do
         local key, level = queue[head], depth[head]
         head             = head + 1
-        if level >= crew.horizon then
-            return
-        end
-        for direction = 1, 4 do
+        wide             = wide or level >= crew.horizon
+        for direction = 1, level < crew.horizon and 4 or 0 do
             local tx, _, to = field.walk(map, key % map.width, key // map.width, direction)
             if tx ~= nil and inside[to] == nil and taken[to] == nil then
                 if near[to] then
@@ -1630,6 +1636,27 @@ function M.pocket(crew)
                 inside[to]                           = true
                 queue[#queue + 1], depth[#depth + 1] = to, level + 1
             end
+        end
+    end
+    if wide then
+        local past         = { [start] = true }
+        local found        = false
+        queue, depth, head = { start }, { 0 }, 1
+        while head <= #queue and found == false do
+            local key, level = queue[head], depth[head]
+            head             = head + 1
+            for direction = 1, level < crew.horizon and 4 or 0 do
+                local tx, _, to = field.walk(map, key % map.width, key // map.width, direction)
+                local holder    = tx ~= nil and taken[to] or nil
+                if tx ~= nil and past[to] == nil and (holder == nil or crew.members[holder.name] == holder) then
+                    found                                = found or (near[to] == true and holder == nil)
+                    past[to]                             = true
+                    queue[#queue + 1], depth[#depth + 1] = to, level + 1
+                end
+            end
+        end
+        if found == false then
+            return
         end
     end
     crew.pocket = inside
@@ -3157,7 +3184,7 @@ function M.stance(crew)
     local spare  = math.max(0, (plan.cure or 0) - plan.blow / crew.tempo)
     for _, name in ipairs(names) do
         local order, member = crew.orders[name], crew.members[name]
-        if name ~= lead.name and order ~= nil and order.strike ~= nil and order.steady ~= nil and state.present(member) and melee(member, order) then
+        if name ~= lead.name and order ~= nil and order.strike ~= nil and order.steady ~= nil and state.present(member) and M.melee(member, order) then
             local taken = order.blow / crew.tempo
             local cost  = math.max(0, taken - spare) * fuel
             order.legs  = crew.bents[name].near > cost and "engage" or "follow"

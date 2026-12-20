@@ -15,6 +15,12 @@ function M.dress()
     return {}
 end
 
+function M.value()
+    return function()
+        return 0
+    end
+end
+
 local function stages(class, beast, level, spell, cost, horizon)
     local last, lessons = horizon, {}
     for _, entry in ipairs(M.lessons(class, beast)) do
@@ -88,7 +94,7 @@ function M.kit(brain, bot, seen)
     end, function(name)
         local left = wear[name]
         return ((brain:item(name) or {}).repair or 0) == 0 and left ~= nil and left <= math.max(0, (base[name] or 100) - left)
-    end)
+    end, M.value(brain, bot))
     brain:remember(bot, "kit", found)
     return found
 end
@@ -102,6 +108,9 @@ function M.judge(brain, bot)
     for kind, name in pairs(kit) do
         names[#names + 1] = kind .. "=" .. name
     end
+    for index, slot in ipairs(brain:worn(bot)) do
+        names[#names + 1] = index .. "=" .. tostring(slot.names[1])
+    end
     table.sort(names)
     local kept  = brain:recall(bot, "pledge") or {}
     local stamp = string.format("%d:%d:%s", seen.level or 0, #(seen.spells or {}), table.concat(names, ","))
@@ -112,6 +121,12 @@ function M.judge(brain, bot)
     for _, art in ipairs(tutorial.arts) do
         if kept[art.spell] == nil then
             kept[art.spell] = M.gains(brain, bot, art.spell, art.price)
+        end
+    end
+    kept.paid = {}
+    for _, entry in ipairs(M.open(seen)) do
+        if entry.money > 0 then
+            kept.paid[entry.name] = M.gains(brain, bot, entry.name, entry.money, entry.npc ~= nil and { entry.npc } or nil)
         end
     end
     kept.gear = M.dress(brain, bot, kit)
@@ -219,11 +234,14 @@ end
 function M.ledger(brain, bot, seen)
     local learned, early, late = known(seen), {}, {}
     local missed               = (brain:recall(bot, "lesson") or {}).missed or {}
+    local kept, bought         = brain:recall(bot, "pledge") or {}, {}
+    local paid                 = kept.paid or {}
     for _, entry in ipairs(M.open(seen)) do
-        local list      = entry.level < job.level and entry.money == 0 and early or late
-        list[#list + 1] = { kind = "learn", entry = entry }
+        if entry.money == 0 or paid[entry.name] == nil or worth(paid[entry.name]) >= 0 then
+            local list      = entry.level < job.level and entry.money == 0 and early or late
+            list[#list + 1] = { kind = "learn", entry = entry }
+        end
     end
-    local kept, bought = brain:recall(bot, "pledge") or {}, {}
     for _, art in ipairs(tutorial.arts) do
         local held = (bot:item_count(art.item) or 0) > 0
         local key  = string.format("art:%s:%d:%s", art.spell, seen.level or 0, tostring(held))

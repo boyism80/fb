@@ -55,13 +55,17 @@ end
 
 local function body(member, beat)
     local full  = { hp = member.max_hp, mp = member.max_mp, max_hp = member.max_hp, max_mp = member.max_mp }
+    local close = member.close
+    if close == nil then
+        close = tactics.melee(member, tactics.kit(member))
+    end
     local found = {
         member = member,
         full = full,
         sip = member.sip or 0,
         casts = {},
         curse = 0,
-        swing = member.swing or 0,
+        swing = close and (member.swing or 0) or 0,
         mend = 0,
         self = 0,
         bite = (member.bite or 0) / beat
@@ -129,7 +133,7 @@ local function body(member, beat)
     table.sort(found.flanks, function(a, b)
         return a > b
     end)
-    found.melee = found.swing > 0
+    found.melee = (member.swing or 0) > 0
     for _, cast in ipairs(found.casts) do
         found.melee = found.melee or cast.front
     end
@@ -321,6 +325,14 @@ local function speed(crew, mob, crowd)
     return base + strikes, used, heal
 end
 
+local function mending(crew, taken, supply)
+    local lead = crew.lead
+    if #crew.bodies > 1 or supply <= 0 or lead.swing <= 0 then
+        return 0
+    end
+    return taken / supply
+end
+
 local floors = setmetatable({}, { __mode = "k" })
 
 local function facts(floor)
@@ -431,7 +443,7 @@ local function rated(crew, floor, whole, dared)
             local taken             = burden * quick
             if quick < math.huge and (taken < lead.member.max_hp - crew.blow or burden < supply) then
                 spent = taken + used * quick
-                kill  = quick
+                kill  = quick + mending(crew, taken, supply)
             end
         end
         crew.blow = base
