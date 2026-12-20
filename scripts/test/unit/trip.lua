@@ -172,6 +172,15 @@ return {
         seen.mp, seen.ghost = 100, true
         bench.equal(trip.salve(seen, some), nil, "a ghost")
     end },
+    { "a walker does not stop for a heal slower than what it regains by itself", function()
+        local none = function()
+            return 0
+        end
+        local seen = { max_hp = 4000, hp = 1000, mp = 1000, spells = { { name = "천공의기원", slot = 4 } } }
+        bench.equal((trip.salve(seen, none) or {}).spell, "천공의기원", "a heal worth the stop")
+        seen.max_hp, seen.hp = 1400000, 1000000
+        bench.equal(trip.salve(seen, none), nil, "a drop in a large body")
+    end },
     { "arrival ends a walk and a hop goes on", function()
         local detour = trip.detour()
         bench.equal(trip.react(detour, { type = "ARRIVED" }, true), "arrived", "arrived")

@@ -383,11 +383,13 @@ function M.salve(seen, owned)
     if seen.ghost == true or (seen.max_hp or 0) <= 0 then
         return nil
     end
-    local best = nil
+    local best  = nil
+    local cycle = ((seen.pace or {}).step or combat.walk) + M.pace
+    local least = seen.max_hp * balance.recovery.hp.rate / balance.recovery.hp.every * cycle
     for _, learned in ipairs(seen.spells or {}) do
         local spell = magic.spells[learned.name]
         local mp    = spell ~= nil and (type(spell.mp) == "function" and spell.mp(seen) or spell.mp) or nil
-        if spell ~= nil and spell.role == "HEAL" and type(spell.hp) == "number" and type(mp) == "number" and mp <= (seen.mp or 0) and (best == nil or spell.hp > best.hp) then
+        if spell ~= nil and spell.role == "HEAL" and type(spell.hp) == "number" and type(mp) == "number" and spell.hp > least and mp <= (seen.mp or 0) and (best == nil or spell.hp > best.hp) then
             best = { spell = learned.name, slot = learned.slot, hp = math.min(spell.hp, seen.max_hp) }
         end
     end
@@ -395,7 +397,7 @@ function M.salve(seen, owned)
         return best
     end
     for name, item in pairs(items) do
-        if (item.hp or 0) > 0 and (item.mp or 0) <= 0 and owned(name) > 0 and (best == nil or item.hp > best.hp) then
+        if (item.hp or 0) > least and (item.mp or 0) <= 0 and owned(name) > 0 and (best == nil or item.hp > best.hp) then
             best = { item = name, hp = math.min(item.hp, seen.max_hp) }
         end
     end
