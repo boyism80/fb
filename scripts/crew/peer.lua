@@ -23,7 +23,7 @@ local function band(floors, value)
 end
 
 function M.same(a, b)
-    if (a.promotion or 0) ~= (b.promotion or 0) or math.abs(a.level - b.level) > combat.party.apart then
+    if math.abs(a.level - b.level) > combat.party.apart then
         return false
     end
     local mine, theirs = BANDS[a.class], BANDS[b.class]
