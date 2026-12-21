@@ -110,15 +110,18 @@ private:
     async::task<bool> place(map_ptr map, std::optional<fb::model::point16_t> position, map_options options);
     async::task<void> invoke_map_character_hook(const fb::model::map& map_model, std::string_view hook);
 
+    bool acts() const;
+
 protected:
-    virtual void on_direction_changed();
-    virtual void on_map_entered(fb::game::map& map);
-    virtual void on_map_left(fb::game::map& map);
+    virtual async::task<void> teardown(DESTROY_TYPE destroy_type);
+    virtual void              on_direction_changed();
+    virtual void              on_map_entered(fb::game::map& map);
+    virtual void              on_map_left(fb::game::map& map);
 
 public:
     virtual void on_init();
 
-    [[nodiscard]] virtual async::task<void>                 destroy(DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT);
+    [[nodiscard]] async::task<void>                         destroy(DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT);
     virtual size_t                                          send(const fb::stream& stream, bool encrypt = true, bool wrap = true);
     virtual size_t                                          send(const fb::protocol::header& response, bool encrypt = true, bool wrap = true);
     uint32_t                                                oid() const;

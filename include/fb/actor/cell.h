@@ -54,6 +54,7 @@ public:
     bool              arrived() const;
     bool              running() const;
     bool              stopping() const;
+    bool              finished() const;
     fb::thread*       executor() const;
     bool              resume(std::coroutine_handle<> handle);
     void              depart(fb::thread& destination);

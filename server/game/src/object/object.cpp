@@ -139,7 +139,26 @@ bool object::hidden(ROLE role) const
 void object::on_init()
 { }
 
+bool object::acts() const
+{
+    return this->is(OBJECT_TYPE::MOB) || this->is(OBJECT_TYPE::NPC);
+}
+
 async::task<void> object::destroy(DESTROY_TYPE destroy_type)
+{
+    if (this->acts() == false)
+    {
+        co_await this->teardown(destroy_type);
+        co_return;
+    }
+
+    auto self   = this->shared_from_this_as<object>();
+    std::ignore = co_await this->server.actors.stop(this->server.actors.address(self), [destroy_type](object& leaving) {
+        return leaving.teardown(destroy_type);
+    });
+}
+
+async::task<void> object::teardown(DESTROY_TYPE destroy_type)
 {
     co_await this->server.destroy(*this, destroy_type);
 }
@@ -365,7 +384,7 @@ async::task<void> object::invoke_map_character_hook(const fb::model::map& map_mo
         co_return;
 
     lua->pushobject(*this);
-    std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<object>(), 1);
+    std::ignore = co_await fb::lua::call(std::move(lua), 1);
 }
 
 async::task<std::optional<std::vector<fb::lua::value>>> object::script(std::string path, std::string func, std::vector<fb::lua::value> args)
@@ -391,7 +410,7 @@ async::task<std::optional<std::vector<fb::lua::value>>> object::script(std::stri
         arg.push(*lua);
     }
 
-    co_return co_await fb::lua::call(std::move(lua), this->weak_from_this_as<object>(), static_cast<int>(args.size()) + 1);
+    co_return co_await fb::lua::call(std::move(lua), static_cast<int>(args.size()) + 1);
 }
 
 void object::update_sector()
@@ -495,6 +514,25 @@ async::task<bool> object::map(map_ptr map, std::optional<fb::model::point16_t> p
     {
     }
 
+    if (this->_map == nullptr && map != nullptr && this->acts())
+    {
+        auto self = this->shared_from_this_as<object>();
+        if (this->server.actors.owns(self) == false)
+        {
+            auto me     = this->server.actors.spawn(self, *map->thread());
+            auto placed = co_await me.enter([&](object& placing) {
+                return placing.map(map, position, options);
+            });
+
+            if (placed.value_or(false))
+                co_return true;
+
+            std::ignore = co_await this->server.actors.stop(me, [](object&) {
+            });
+            co_return false;
+        }
+    }
+
     if (map != nullptr && position.has_value() == false)
         position = map->model().spawn_position();
 
@@ -514,11 +552,6 @@ async::task<bool> object::map(map_ptr map, std::optional<fb::model::point16_t> p
         if (this->_map != from)
         {
             co_await this->invoke_map_character_hook(this->_map->model(), "on_map_enter");
-
-            // on_map_enter may call me:map() (e.g. castle evict), which switches this
-            // coroutine onto the destination thread. Re-anchor to the object's current
-            // thread before returning so the caller's assert_thread / name() stay valid.
-            co_await this->server.threads.switching(this->weak_from_this_as<object>());
         }
 
         if (options.after)
@@ -543,7 +576,6 @@ async::task<bool> object::map(map_ptr map, std::optional<fb::model::point16_t> p
 
 async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t> position, map_options options)
 {
-    auto weak         = this->weak_from_this_as<object>();
     auto requested    = position.value_or(fb::model::point16_t{0, 0});
     auto destroy_type = options.destroy_type;
     auto notify       = options.notify;
@@ -593,7 +625,6 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
                 this->_map = nullptr;
             }
 
-            co_await this->server.threads.switching(weak);
             this->_position = fb::model::point16_t(1, 1);
             co_return true;
         }

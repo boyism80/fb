@@ -87,7 +87,7 @@ protected:
     virtual ~life();
 
     damage_settle                      damage_targets(const damage_list& targets, const damage_opts& opts, std::shared_ptr<life> attacker);
-    async::task<void>                  settle_deaths(mob_vector dead);
+    async::task<void>                  settle_deaths(fb::actor::ref<life> killer, mob_vector dead);
     virtual async::task<void>          reward_kill(uint32_t id, const mob_vector& mobs);
     async::task<void>                  invoke_on_mob_damaged(const damage_list& targets);
     async::task<void>                  invoke_on_buff_damaged(const damage_list& targets);

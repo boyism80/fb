@@ -1591,7 +1591,7 @@ async::task<void> character::invoke_map_walk(fb::game::map& map)
             continue;
 
         lua->pushobject(*this);
-        std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<character>(), 1);
+        std::ignore = co_await fb::lua::call(std::move(lua), 1);
     }
 }
 
@@ -1999,7 +1999,7 @@ async::task<void> character::settle_death(std::shared_ptr<fb::game::object> kill
                 lua->pushobject(*this);
                 try
                 {
-                    std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<character>(), 2);
+                    std::ignore = co_await fb::lua::call(std::move(lua), 2);
                 }
                 catch (std::exception& e)
                 {
@@ -2136,7 +2136,7 @@ async::task<void> character::reward_kill(uint32_t id, const mob_vector& mobs)
 
     try
     {
-        std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<character>(), 2);
+        std::ignore = co_await fb::lua::call(std::move(lua), 2);
     }
     catch (std::exception& e)
     {

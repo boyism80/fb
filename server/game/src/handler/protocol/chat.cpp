@@ -72,7 +72,7 @@ async::task<bool> chat<V>::try_command(fb::actor::self<character> ch, std::weak_
 
     lua->pushobject(*ch);
     lua->pushstring(request.message);
-    auto results = co_await fb::lua::call(std::move(lua), weak, 2);
+    auto results = co_await fb::lua::call(std::move(lua), 2);
 
     if (weak.expired())
         co_return true;

@@ -36,9 +36,14 @@ std::shared_ptr<cell> registry::add(const void* key, std::shared_ptr<void> objec
     found->second.emplace(key, made);
     {
         auto lock = std::unique_lock(this->_index_mutex);
-        std::erase_if(this->_index, [](const auto& item) {
-            return item.second.object.expired();
-        });
+        if (this->_index.size() >= this->_sweep)
+        {
+            std::erase_if(this->_index, [](const auto& item) {
+                return item.second.object.expired();
+            });
+
+            this->_sweep = this->_index.size() * 2 + 1;
+        }
 
         this->_index.insert_or_assign(key, entry{std::move(listed), made});
     }

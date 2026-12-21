@@ -81,7 +81,7 @@ async::task<bool> move<V>::handle(fb::socket<character>& session, DIRECTION dire
             if (lua)
             {
                 lua->pushobject(*ch);
-                std::ignore = co_await fb::lua::call(std::move(lua), ch->weak_from_this_as<fb::game::character>(), 1);
+                std::ignore = co_await fb::lua::call(std::move(lua), 1);
             }
         }
 

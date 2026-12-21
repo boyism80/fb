@@ -6,6 +6,7 @@
 #include <fb/actor/cell.h>
 #include <fb/actor/ref.h>
 #include <fb/execution_context.h>
+#include <fb/logger.h>
 #include <fb/thread.h>
 
 #include <concepts>
@@ -63,6 +64,7 @@ private:
     std::unordered_map<const fb::thread*, table> _tables;
     mutable std::shared_mutex                    _index_mutex;
     std::unordered_map<const void*, entry>       _index;
+    size_t                                       _sweep = 0;
 
 public:
     explicit registry(const std::vector<fb::thread*>& executors);
@@ -113,6 +115,22 @@ public:
     }
 
     template <typename T>
+    [[nodiscard]] bool owns(const std::shared_ptr<T>& object) const
+    {
+        return object != nullptr && this->indexed(registry::key(object.get()), object) != nullptr;
+    }
+
+    template <typename T>
+    [[nodiscard]] bool finished(const std::shared_ptr<T>& object) const
+    {
+        if (object == nullptr)
+            return false;
+
+        auto owner = this->indexed(registry::key(object.get()), object);
+        return owner != nullptr && owner->finished();
+    }
+
+    template <typename T>
     [[nodiscard]] migration migrate(const std::shared_ptr<T>& object, fb::thread& destination)
     {
         return this->move(registry::key(object.get()), destination);
@@ -122,16 +140,16 @@ public:
     [[nodiscard]] async::task<bool> stop(ref<T> target, F teardown)
     {
         auto frame = execution_context::active();
-        if (frame == nullptr || frame->homed() == false)
-            throw std::logic_error("a flow that is not at its home cannot stop an actor");
+        if (frame == nullptr)
+            frame = execution_context::create();
 
-        execution_context::checkpoint();
         auto owner = target._owner.lock();
-        if (owner == nullptr)
+        if (owner == nullptr || frame->tears(*owner))
             co_return false;
 
-        auto ran   = false;
-        auto child = frame->teardown(owner);
+        auto ran     = false;
+        auto settled = false;
+        auto child   = frame->teardown(owner);
         for (auto hop = size_t{0}; hop < MAX_HOPS; ++hop)
         {
             auto reached = std::optional<bool>{};
@@ -156,12 +174,15 @@ public:
 
             if (reached.has_value())
             {
-                ran = reached.value();
+                ran     = reached.value();
+                settled = true;
                 break;
             }
         }
 
-        execution_context::checkpoint();
+        if (settled == false)
+            fb::logger::fatal("an actor kept moving and was not stopped");
+
         co_return ran;
     }
 

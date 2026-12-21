@@ -43,7 +43,7 @@ async::task<void> character::clan::on_changed()
     if (lua)
     {
         lua->pushobject(this->_owner);
-        std::ignore = co_await fb::lua::call(std::move(lua), this->_owner.weak_from_this_as<character>(), 1);
+        std::ignore = co_await fb::lua::call(std::move(lua), 1);
     }
 }
 

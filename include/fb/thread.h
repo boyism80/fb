@@ -40,17 +40,11 @@ namespace fb {
 class thread_container;
 class thread_switch_awaiter;
 
-template <typename PivotT>
-class pivot_switch_awaiter;
-
 class thread : public fb::lua::luable
 {
 private:
     friend class thread_container;
     friend class thread_switch_awaiter;
-
-    template <typename PivotT>
-    friend class pivot_switch_awaiter;
 
 public:
     LUA_PROTOTYPE

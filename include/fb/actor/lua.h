@@ -55,14 +55,18 @@ fb::lua::context::target_builder<T> fb::lua::context::new_co_builder(fb::actor::
 template <typename T>
 fb::actor::ref<T> fb::lua::context::toref(int offset)
 {
-    return this->executor.actors.address(this->touserdata<T>(offset));
+    auto object = this->touserdata<T>(offset);
+    if (this->executor.actors.finished(object))
+        return fb::actor::ref<T>{};
+
+    return this->executor.actors.address(std::move(object));
 }
 
 template <typename T>
 fb::actor::local<T> fb::lua::context::tolocal(int offset)
 {
     auto object = this->touserdata<T>(offset);
-    if (object == nullptr)
+    if (object == nullptr || this->executor.actors.finished(object))
         return fb::actor::local<T>(nullptr);
 
     auto found = this->executor.actors.ref_of(object);

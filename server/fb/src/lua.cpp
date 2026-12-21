@@ -1677,14 +1677,13 @@ void fb::lua::run_async(context::guard g, int argc)
         });
 }
 
-async::task<std::vector<value>> fb::lua::call(context::guard g, std::weak_ptr<fb::thread_switchable> pivot, int argc)
+async::task<std::vector<value>> fb::lua::call(context::guard g, int argc)
 {
     auto results = std::vector<value>{};
     if (!g)
         co_return results;
 
-    auto& threads = g->executor.threads;
-    auto  error   = std::exception_ptr{};
+    auto error = std::exception_ptr{};
     try
     {
         std::ignore = co_await g->call(argc);
@@ -1700,7 +1699,6 @@ async::task<std::vector<value>> fb::lua::call(context::guard g, std::weak_ptr<fb
     }
 
     g = context::guard{};
-    co_await threads.follow(std::move(pivot));
     if (error)
         std::rethrow_exception(error);
 

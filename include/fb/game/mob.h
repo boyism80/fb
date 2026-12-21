@@ -101,7 +101,6 @@ private:
     std::weak_ptr<mob>                    _body;
     std::vector<std::weak_ptr<mob>>       _parts;
     MOB_PARTS_MODE                        _parts_mode = MOB_PARTS_MODE::PARTS;
-    bool                                  _destroying = false;
     const spawn_type                      _spawn_type;
     std::optional<character_appearance<>> _mimicry;
     std::string                           _custom_name;
@@ -142,6 +141,7 @@ public:
     bool                            near_target(const std::shared_ptr<fb::game::life>& target, DIRECTION& out) const;
     [[nodiscard]] async::task<bool> move_step(const fb::model::point16_t& position);
 
+    bool                                         ready(const fb::model::datetime& now) const;
     [[nodiscard]] async::task<void>              action(fb::model::datetime now);
     const fb::model::datetime&                   action_time() const;
     void                                         action_time(const fb::model::datetime& dt);
@@ -157,7 +157,7 @@ public:
     async::task<void>                            damage_to(const damage_list& targets) override final;
     async::task<void>                            damage_to(const damage_list& targets, const damage_opts& opts) override final;
     [[nodiscard]] async::task<void>              die();
-    async::task<void>                            destroy(DESTROY_TYPE destroy_type = DESTROY_TYPE::DEFAULT) override final;
+    async::task<void>                            teardown(DESTROY_TYPE destroy_type) override final;
     void                                         assert_thread() const override final;
     [[nodiscard]] async::task<bool>              move(DIRECTION direction) override final;
     const item_vector_t&                         items() const;

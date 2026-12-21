@@ -52,13 +52,18 @@ async::task<void> mob_action_timer::handle(const fb::model::datetime& now, std::
                 if (mob->paralysis())
                     continue;
 
-                async::awaitable_then(mob->action(now), [mob](async::awaitable_result<void> result) {
+                if (mob->ready(now) == false)
+                    continue;
+
+                auto me = this->server.actors.ref_of(mob);
+                if (me.has_value() == false)
+                    continue;
+
+                me->post([now](fb::game::mob& acting) -> async::task<void> {
                     try
                     {
-                        result();
+                        co_await acting.action(now);
                     }
-                    catch (const fb::cancelled&)
-                    { }
                     catch (const std::exception& e)
                     {
                         fb::logger::warn(std::format("mob action error: {}", e.what()));

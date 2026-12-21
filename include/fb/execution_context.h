@@ -49,6 +49,7 @@ public:
     [[nodiscard]] bool cancelled() const;
     [[nodiscard]] bool homed() const;
     [[nodiscard]] bool admits(const fb::actor::cell& cell) const;
+    [[nodiscard]] bool tears(const fb::actor::cell& cell) const;
 
     [[nodiscard]] fb::thread* home() const;
     void                      home(fb::thread* value);

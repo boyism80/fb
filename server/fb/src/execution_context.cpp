@@ -195,6 +195,11 @@ bool execution_context::admits(const fb::actor::cell& cell) const
     return cell.running() || (this->_tearing.get() == &cell && cell.stopping());
 }
 
+bool execution_context::tears(const fb::actor::cell& cell) const
+{
+    return this->_tearing.get() == &cell;
+}
+
 bool execution_context::homed() const
 {
     if (this->_actor != nullptr)

@@ -424,7 +424,7 @@ async::task<void> matchmaker::notify_dequeued(ticket_state ticket, std::string r
         else
             lua->pushstring(reason);
 
-        std::ignore = co_await fb::lua::call(std::move(lua), weak, 4);
+        std::ignore = co_await fb::lua::call(std::move(lua), 4);
     }
 }
 
@@ -466,7 +466,7 @@ async::task<void> matchmaker::confirm(uint64_t match_id)
         lua->pushobject(ptr);
         lua->pushinteger(static_cast<lua_Integer>(match_id));
         lua->pushinteger(match_type);
-        std::ignore = co_await fb::lua::call(std::move(lua), weak, 3);
+        std::ignore = co_await fb::lua::call(std::move(lua), 3);
     }
 }
 
@@ -552,7 +552,7 @@ async::task<void> matchmaker::decline(uint64_t match_id)
         lua->pushobject(ptr);
         lua->pushinteger(static_cast<lua_Integer>(match_id));
         lua->pushinteger(match_type);
-        std::ignore = co_await fb::lua::call(std::move(lua), weak, 3);
+        std::ignore = co_await fb::lua::call(std::move(lua), 3);
     }
 }
 

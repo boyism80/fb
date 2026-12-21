@@ -106,7 +106,7 @@ void life::hit(uint64_t value, const std::shared_ptr<life>& attacker, const dama
     this->stat.damage(value, attacker, opts.critical, opts.rate, opts.physical, opts.fixed, opts.notify);
 }
 
-async::task<void> life::settle_deaths(mob_vector dead)
+async::task<void> life::settle_deaths(fb::actor::ref<life> killer, mob_vector dead)
 {
     auto groups = std::unordered_map<uint32_t, mob_vector>{};
     for (auto& m : dead)
@@ -116,7 +116,9 @@ async::task<void> life::settle_deaths(mob_vector dead)
 
         if (m->type() == mob::spawn_type::SUMMONED || m->type() == mob::spawn_type::CLONE)
         {
-            co_await m->die();
+            std::ignore = co_await this->server.actors.address(m).enter([](mob& target) {
+                return target.die();
+            });
             continue;
         }
 
@@ -138,7 +140,7 @@ async::task<void> life::settle_deaths(mob_vector dead)
                     lua->pushobject(front);
                     try
                     {
-                        std::ignore = co_await fb::lua::call(std::move(lua), front.weak_from_this_as<mob>(), 1);
+                        std::ignore = co_await fb::lua::call(std::move(lua), 1);
                     }
                     catch (std::exception& e)
                     {
@@ -152,7 +154,17 @@ async::task<void> life::settle_deaths(mob_vector dead)
             });
         }
 
-        co_await this->reward_kill(id, mobs);
+        try
+        {
+            std::ignore = co_await killer.enter([id, &mobs](life& rewarded) {
+                return rewarded.reward_kill(id, mobs);
+            });
+        }
+        catch (std::exception& e)
+        {
+            fb::logger::fatal("error in the kill reward of mob {}: {}", id, e.what());
+        }
+
         for (auto& m : mobs)
         {
             std::ignore = co_await this->server.actors.address(m).enter([](mob& target) {
@@ -181,7 +193,7 @@ async::task<void> life::damage_to(const damage_list& targets, const damage_opts&
     co_await this->invoke_on_mob_damaged(targets);
     co_await this->settle_character_deaths(settle.dead_characters, this->shared_from_this_as<life>());
     if (settle.dead_mobs.empty() == false)
-        co_await this->settle_deaths(std::move(settle.dead_mobs));
+        co_await this->settle_deaths(this->server.actors.address(this->shared_from_this_as<life>()), std::move(settle.dead_mobs));
 
     co_return;
 }
@@ -196,7 +208,7 @@ async::task<void> life::damage(uint64_t value, const damage_opts& opts)
         nullptr);
     co_await this->settle_character_deaths(settle.dead_characters, nullptr);
     if (settle.dead_mobs.empty() == false)
-        co_await this->settle_deaths(std::move(settle.dead_mobs));
+        co_await this->settle_deaths(this->server.actors.address(this->shared_from_this_as<life>()), std::move(settle.dead_mobs));
 
     co_return;
 }
@@ -277,7 +289,7 @@ async::task<void> life::invoke_on_buff_damaged(const damage_list& targets)
                     lua->pushobject(buff->model());
                     try
                     {
-                        std::ignore = co_await fb::lua::call(std::move(lua), damaged.weak_from_this_as<life>(), 3);
+                        std::ignore = co_await fb::lua::call(std::move(lua), 3);
                     }
                     catch (std::exception& e)
                     {
@@ -317,7 +329,7 @@ async::task<void> life::invoke_on_mob_damaged(const damage_list& targets)
                 lua->pushobject(attacker);
                 try
                 {
-                    std::ignore = co_await fb::lua::call(std::move(lua), damaged.weak_from_this_as<mob>(), 2);
+                    std::ignore = co_await fb::lua::call(std::move(lua), 2);
                 }
                 catch (std::exception& e)
                 {

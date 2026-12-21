@@ -291,6 +291,17 @@ void mob::detach_owner()
     });
 }
 
+bool mob::ready(const fb::model::datetime& now) const
+{
+    if (this->_action_busy)
+        return false;
+
+    if (ENUM_IN(static_cast<CROWD_CONTROL>(this->cc), CROWD_CONTROL::SIGHT))
+        return false;
+
+    return now >= this->_action_time + this->model().speed;
+}
+
 async::task<void> mob::action(fb::model::datetime now)
 {
     if (this->_action_busy)
@@ -343,7 +354,7 @@ async::task<void> mob::action(fb::model::datetime now)
             this->_action_busy = true;
             try
             {
-                std::ignore = co_await fb::lua::call(std::move(lua), this->weak_from_this_as<mob>(), 2);
+                std::ignore = co_await fb::lua::call(std::move(lua), 2);
             }
             catch (std::exception& e)
             {
@@ -524,11 +535,14 @@ async::task<void> mob::damage_to(const damage_list& targets, const damage_opts& 
     if (settle.dead_mobs.empty())
         co_return;
 
-    auto owner = this->owner.here();
-    if ((this->_spawn_type == spawn_type::SUMMONED || this->_spawn_type == spawn_type::CLONE) && owner != nullptr)
-        co_await owner->settle_deaths(std::move(settle.dead_mobs));
-    else
-        co_await this->settle_deaths(std::move(settle.dead_mobs));
+    auto killer = this->shared_from_this_as<life>();
+    if (this->_spawn_type == spawn_type::SUMMONED || this->_spawn_type == spawn_type::CLONE)
+    {
+        if (auto owner = this->owner.here(); owner != nullptr)
+            killer = owner;
+    }
+
+    co_await this->settle_deaths(this->server.actors.address(killer), std::move(settle.dead_mobs));
 }
 
 async::task<void> mob::drop_model_items(const fb::model::mob& model, const fb::model::point16_t& position, std::vector<uint32_t>& oids)
@@ -633,23 +647,22 @@ async::task<void> mob::die()
     co_await this->destroy(DESTROY_TYPE::DEAD);
 }
 
-async::task<void> mob::destroy(DESTROY_TYPE destroy_type)
+async::task<void> mob::teardown(DESTROY_TYPE destroy_type)
 {
-    if (this->_destroying)
-    {
-        co_await object::destroy(destroy_type);
-        co_return;
-    }
-
-    this->_destroying = true;
-
     // Death settlement drops these first; every other way out (despawn, script destroy, a summon's end) lands here.
     if (this->_items.empty() == false)
     {
-        auto oids = std::vector<uint32_t>{};
-        co_await this->drop_held_items(oids);
-        if (!oids.empty() && this->map() != nullptr)
-            this->map()->bulk_update(oids);
+        try
+        {
+            auto oids = std::vector<uint32_t>{};
+            co_await this->drop_held_items(oids);
+            if (!oids.empty() && this->map() != nullptr)
+                this->map()->bulk_update(oids);
+        }
+        catch (std::exception& e)
+        {
+            fb::logger::fatal("mob {} lost its items while leaving: {}", this->model().id, e.what());
+        }
     }
 
     if (this->_parts.empty() == false)
@@ -666,7 +679,14 @@ async::task<void> mob::destroy(DESTROY_TYPE destroy_type)
                 continue;
 
             part->kill(destroy_type);
-            co_await part->destroy(destroy_type);
+            try
+            {
+                co_await part->destroy(destroy_type);
+            }
+            catch (std::exception& e)
+            {
+                fb::logger::fatal("a part of mob {} failed to leave: {}", this->model().id, e.what());
+            }
         }
     }
 
@@ -676,7 +696,7 @@ async::task<void> mob::destroy(DESTROY_TYPE destroy_type)
         this->_body.reset();
     }
 
-    co_await object::destroy(destroy_type);
+    co_await object::teardown(destroy_type);
 }
 
 void mob::assert_thread() const

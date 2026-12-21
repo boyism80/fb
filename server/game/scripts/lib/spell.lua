@@ -943,7 +943,7 @@ function M.attack_cast(me, you, spell, opts)
     end
 
     if damaged then
-        me:hp(math.max(10, me:hp() - hp), false)
+        me:hp(math.max(10, (me:hp() or 0) - hp), false)
     end
     me:update()
 

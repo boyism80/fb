@@ -243,8 +243,10 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
         params.state = STATE::NORMAL;
 
     auto ch      = this->server.template make<character>(params);
-    auto builder = this->server.threads.template new_builder<fb::actor::ref<character>>(ch->template weak_from_this_as<character>());
-    builder.func = [this, ch, &resp, revive, target_map](auto&) -> async::task<fb::actor::ref<character>> {
+    auto thread  = target_map->thread();
+    auto builder = thread->template new_builder<fb::actor::ref<character>>();
+    builder.func = [this, ch, &resp, revive, thread](auto&) -> async::task<fb::actor::ref<character>> {
+        ch->thread(thread);
         ch->home.restore(resp.character.map, fb::model::point16_t{static_cast<uint16_t>(resp.character.position.x), static_cast<uint16_t>(resp.character.position.y)});
         ch->items.deposited(resp.character.deposited_money);
         ch->stat.base_hp(resp.character.base_hp, false);
@@ -256,9 +258,6 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
         ch->stat.base_int(resp.character.intelligence, false);
         ch->stat.base_speed(resp.character.speed, false);
 
-        auto thread = target_map->thread();
-        ch->thread(thread);
-        co_await thread->switching();
         co_return this->server.actors.spawn(ch, *thread);
     };
 

@@ -80,13 +80,15 @@ async::task<void> fb::game::server::unload(character& ch)
 
 async::task<bool> fb::game::server::on_disconnected(fb::socket<character>& socket)
 {
-    auto session = socket.data_ptr();
-    if (session == nullptr)
-        co_return false;
+    {
+        auto session = socket.data_ptr();
+        if (session == nullptr)
+            co_return false;
 
-    // A character still loading is cleaned up and logged out by the login handler.
-    if (session->abort_login())
-        co_return false;
+        // A character still loading is cleaned up and logged out by the login handler.
+        if (session->abort_login())
+            co_return false;
+    }
 
     auto world       = uint32_t{0};
     auto name        = std::string();
@@ -140,6 +142,7 @@ async::task<bool> fb::game::server::on_disconnected(fb::socket<character>& socke
         this->log.write("logout", log_data);
 
         co_await this->unload(ch);
+        socket.data(nullptr);
     });
 
     socket.data(nullptr);

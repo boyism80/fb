@@ -459,7 +459,7 @@ async::task<bool> buffs::remove(uint32_t id)
         lua->pushobject(model);
         try
         {
-            std::ignore = co_await fb::lua::call(std::move(lua), this->_owner.weak_from_this_as<fb::game::object>(), 2);
+            std::ignore = co_await fb::lua::call(std::move(lua), 2);
         }
         catch (...)
         {

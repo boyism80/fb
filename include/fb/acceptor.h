@@ -253,12 +253,13 @@ private:
                     }
                     else
                     {
-                        auto builder    = this->threads.new_builder(weak);
-                        builder.context = execution_context::token(std::move(frame));
-                        builder.func    = [this, serve](auto& thread) {
-                            if (this->homing())
-                                execution_context::active()->home(&thread);
+                        auto thread = socket.thread();
+                        if (this->homing())
+                            frame->home(thread);
 
+                        auto builder    = thread->template new_builder<void>();
+                        builder.context = execution_context::token(std::move(frame));
+                        builder.func    = [serve](auto&) {
                             return serve();
                         };
 
@@ -363,21 +364,17 @@ private:
     {
         auto socket_ptr = socket.template shared_from_this_as<fb::socket<T>>();
 
-        if (socket_ptr->data_ptr() != nullptr)
+        try
         {
-            try
-            {
-                auto weak = socket_ptr->template weak_from_this_as<fb::socket<T>>();
-                co_await this->threads.switching(weak);
-            }
-            catch (std::exception& e)
-            {
-                fb::logger::fatal("failed to switch thread context: {}", e.what());
-            }
-            catch (...)
-            {
-                fb::logger::fatal("failed to switch thread context: unknown exception");
-            }
+            co_await socket_ptr->thread()->switching();
+        }
+        catch (std::exception& e)
+        {
+            fb::logger::fatal("failed to switch thread context: {}", e.what());
+        }
+        catch (...)
+        {
+            fb::logger::fatal("failed to switch thread context: unknown exception");
         }
 
         try

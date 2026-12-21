@@ -359,18 +359,7 @@ public:
 
     virtual fb::thread* thread() const override
     {
-        if constexpr (std::is_base_of_v<fb::thread_switchable, T>)
-        {
-            auto data = this->data_ptr();
-            if (data != nullptr)
-                return data->thread();
-            else
-                return this->_executor.threads.modular(this->fd());
-        }
-        else
-        {
-            return this->_executor.threads.modular(this->fd());
-        }
+        return this->_executor.threads.modular(this->fd());
     }
 
     void update_last_packet_time(const fb::model::datetime& now)
