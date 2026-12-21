@@ -62,6 +62,7 @@ function M.new(scene)
         },
         latency = scene.latency or 0,
     }, Stage)
+    stage.crew.map      = scene.map
     stage.crew.margin   = scene.margin or (2 * stage.latency + TICK)
     stage.crew.onward   = scene.onward ~= nil and { map = scene.onward } or nil
     stage.crew.last     = scene.last == true
@@ -204,13 +205,11 @@ function Stage:join(entry)
     member.dry     = next(member.stock) == nil
     member.scrolls = entry.scrolls or { ["노란비서"] = 200 }
     member.defense = profile.defense or 0
-    if profile.weapon ~= nil then
-        local learned = {}
-        for _, spell in ipairs(profile.spells) do
-            table.insert(learned, { name = spell })
-        end
-        member.swing = body.swing({ spells = learned, self = { hit = profile.hit or 0 } }, profile.weapon)
+    local learned  = {}
+    for _, spell in ipairs(profile.spells) do
+        table.insert(learned, { name = spell })
     end
+    member.swing = body.swing({ spells = learned, self = { hit = profile.hit or 0 } }, profile.weapon)
     self.bots[name] = {
         name = name,
         life = life,
@@ -454,7 +453,7 @@ function Stage:send(bot, action)
     table.insert(self.queue, action)
 end
 
-function Stage:stride(bot, direction)
+function Stage:stride(bot, direction, wake)
     local crew, me = self.crew, bot.member
     local tx, ty   = field.walk(crew.field, me.x, me.y, direction)
     if tx == nil then
@@ -467,7 +466,7 @@ function Stage:stride(bot, direction)
     me.x, me.y, me.heading, me.facing = tx, ty, direction, direction
     crew.rev                          = crew.rev + 1
     occupy(crew)
-    bot.legs_free = crew.now + crew.pace
+    bot.legs_free = math.max(crew.now + crew.pace, wake or 0)
     self:send(bot, { kind = "step", direction = direction })
 end
 
@@ -512,6 +511,7 @@ function Stage:apply(action)
         local target = action.target ~= nil and self.bots[action.target] or nil
         local prey   = action.prey ~= nil and world.mobs[action.prey] or nil
         local hp, mp = life.hp, life.mp
+        local x, y   = life.x, life.y
         local before = target ~= nil and target.life.hp or nil
         casting.cast(world, life.facade, action.spell, (target ~= nil and target.life.facade) or (prey ~= nil and prey.facade) or nil)
         local record = bot.casts[action.spell] or { sent = 0, landed = 0, healed = 0, spilled = 0 }
@@ -526,7 +526,7 @@ function Stage:apply(action)
         end
         bot.casts[action.spell] = record
         bot.cast_at             = self.world.now
-        if life.x ~= bot.member.x or life.y ~= bot.member.y then
+        if life.x ~= x or life.y ~= y then
             bot.member.x, bot.member.y = life.x, life.y
             bot.member.facing          = life.facing + 1
             self.crew.rev              = self.crew.rev + 1
@@ -608,7 +608,7 @@ function Stage:pulse(bot)
             occupy(crew)
             self:note("left", bot.name, me.x .. "," .. me.y)
         elseif direction ~= nil then
-            self:stride(bot, direction)
+            self:stride(bot, direction, wake)
         end
     end
     if now >= bot.hands_free and (crew.rev ~= bot.hands_rev or now >= (bot.hands_wake or math.huge)) then

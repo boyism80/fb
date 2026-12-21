@@ -68,7 +68,17 @@ local function kit(member)
             elseif spell.role == "STRIKE" and spell.cone ~= nil and spell.delay ~= nil then
                 found.sweeps = found.sweeps or {}
                 table.insert(found.sweeps,
-                    { spell = name, mp = number(spell.mp), cone = spell.cone, land = spell.land, cost = spell.hp_cost, delay = spell.delay * 1000, damage = spell.damage })
+                    {
+                        spell = name,
+                        mp = number(spell.mp),
+                        cone = spell.cone,
+                        land = spell.land,
+                        cost = spell.hp_cost,
+                        delay = spell.delay * 1000,
+                        damage = spell.damage,
+                        physical =
+                            spell.physical
+                    })
             elseif blasting(spell) then
                 local least  = type(spell.mp) == "function" and spell.mp({ hp = 0, mp = 0 }) or number(spell.mp)
                 found.blasts = found.blasts or {}
@@ -219,25 +229,53 @@ end
 
 M.kit = kit
 
-function M.angles(crew, sweep)
-    local map = crew.field
-    return engine.angles(crew.mobs, map.open, crew.taken, map.width, map.height, sweep.cone, sweep.land)
+function M.pace(crew)
+    if (crew.harm or 0) > 0 then
+        return crew.harm / math.max(crew.fought or 0, crew.pace)
+    end
+    local pace = 0
+    for _, power in pairs(crew.powers or {}) do
+        pace = pace + power.total
+    end
+    return pace
 end
 
-function M.angle(crew, sweep, x, y)
-    local map, width, at = crew.field, crew.field.width, {}
-    for _, mob in pairs(crew.mobs) do
-        local key = mob.y * width + mob.x
-        at[key]   = (at[key] or 0) + 1
+function M.faces(sweep)
+    M.turned    = M.turned or setmetatable({}, { __mode = "k" })
+    local faces = M.turned[sweep.cone]
+    if faces == nil then
+        faces = {}
+        for face = 1, 4 do
+            local dx, dy, tiles = field.DX[face], field.DY[face], {}
+            for _, tile in ipairs(sweep.cone) do
+                tiles[#tiles + 1] = dx * tile[1] - dy * tile[2]
+                tiles[#tiles + 1] = dy * tile[1] + dx * tile[2]
+            end
+            faces[face] = tiles
+        end
+        M.turned[sweep.cone] = faces
     end
-    local best = nil
+    return faces
+end
+
+function M.angle(crew, sweep, x, y, at)
+    local map, width = crew.field, crew.field.width
+    if at == nil then
+        at = {}
+        for _, mob in pairs(crew.mobs) do
+            local key = mob.y * width + mob.x
+            at[key]   = (at[key] or 0) + 1
+        end
+    end
+    local faces = M.faces(sweep)
+    local best  = nil
     for face = 1, 4 do
         local dx, dy = field.DX[face], field.DY[face]
         local lx, ly = x + dx * (sweep.land or 0), y + dy * (sweep.land or 0)
         if sweep.land == nil or (lx >= 0 and ly >= 0 and lx < map.width and ly < map.height and map.open[ly * width + lx] == true and crew.taken[ly * width + lx] == nil) then
-            local count = 0
-            for _, tile in ipairs(sweep.cone) do
-                local mx, my = x + dx * tile[1] - dy * tile[2], y + dy * tile[1] + dx * tile[2]
+            local count, tiles = 0, faces[face]
+            for index = 1, #tiles, 2 do
+                local mx, my = x + tiles[index], y + tiles[index + 1]
                 if mx >= 0 and my >= 0 and mx < map.width and my < map.height then
                     count = count + (at[my * width + mx] or 0)
                 end
@@ -1300,14 +1338,6 @@ local function hit(own)
     return most
 end
 
-local function armed(own)
-    return own.strike ~= nil or own.spares ~= nil or own.sweeps ~= nil or own.leaps ~= nil or own.cloak ~= nil or own.keeps ~= nil or own.doom ~= nil
-end
-
-function M.melee(member, own)
-    return armed(own) or (member.swing or 0) >= hit(own)
-end
-
 function M.urge(crew, member, charge)
     local urge = 1
     for _, name in ipairs(charge.ratios) do
@@ -1379,6 +1409,7 @@ function M.firepower(crew, member, own, fed, clock)
     local total = (member.swing or 0) * (own.cloak ~= nil and own.cloak.rate or 1) * splash / crew.swing
     local near  = total
     local close = total
+    local base  = total
     if own.strike ~= nil then
         add(math.min(member.max_hp * own.strike.cost, fed * crew.beat) * own.strike.rate, crew.beat, 1)
     end
@@ -1400,7 +1431,7 @@ function M.firepower(crew, member, own, fed, clock)
         close       = close + cast.damage / crew.beat * share * math.max(0, sight - cast.reach) / (sight - 1)
         left        = left - share
     end
-    return total, near, close
+    return total, near, close, base
 end
 
 function M.bent(crew, member, own, fed, fuel)
@@ -1469,6 +1500,8 @@ function M.assign(crew)
             end
         end
         local fed         = strikers > 0 and pool / strikers or 0
+        crew.pool         = pool
+        crew.strikers     = strikers
         local bent        = M.bent(crew, crew.members[name], kits[name], fed, fuel or 1)
         local total, near = M.firepower(crew, crew.members[name], kits[name], fed)
         local best        = lead ~= nil and crew.bents[lead] or nil
@@ -1723,6 +1756,10 @@ function M.scout(crew)
             return
         end
     end
+    crew.goal = M.patrol(crew, lead)
+end
+
+function M.patrol(crew, lead)
     crew.scouted         = crew.scouted or {}
     local best, age, gap = nil, nil, nil
     for index, post in ipairs(field.posts(crew.field)) do
@@ -1735,7 +1772,7 @@ function M.scout(crew)
             best, age, gap = post, seen, apart
         end
     end
-    crew.goal = best
+    return best
 end
 
 function M.raisable(member, order)
@@ -2162,15 +2199,113 @@ local function fired(crew)
     return false
 end
 
+function M.rings(reach)
+    M.offsets   = M.offsets or {}
+    local index = reach.x * 1000 + reach.y
+    local found = M.offsets[index]
+    if found == nil then
+        found = {}
+        for dy = -reach.y, reach.y do
+            for dx = -reach.x, reach.x do
+                if dx ~= 0 or dy ~= 0 then
+                    found[#found + 1] = { dx = dx, dy = dy, gap = abs(dx) + abs(dy) }
+                end
+            end
+        end
+        table.sort(found, function(a, b)
+            if a.gap ~= b.gap then
+                return a.gap < b.gap
+            end
+            if a.dy ~= b.dy then
+                return a.dy < b.dy
+            end
+            return a.dx < b.dx
+        end)
+        M.offsets[index] = found
+    end
+    return found
+end
+
+function M.forgone(crew, lead, order, site)
+    local intake, count = 0, 0
+    for _, entry in ipairs(site.mobs or {}) do
+        local mob  = hunting.mobs[entry.id]
+        local kind = mob ~= nil and (combat.attacks[mob.attack] or combat.attacks.NONE) or combat.attacks.NONE
+        count      = count + entry.count
+        if kind.hits == true and (mob.damage or 0) > 0 and (mob.speed or 0) > 0 then
+            intake = intake + entry.count * M.soak(mob.damage, lead.armor or lead.defense or 0) / mob.speed
+        end
+    end
+    intake                  = count > 0 and intake / count or 0
+    local fed               = (crew.strikers or 0) > 0 and math.max(0, (crew.pool or 0) - intake * combat.adjacent) / crew.strikers or 0
+    local plain, _, _, base = M.firepower(crew, lead, setmetatable({ blasts = {} }, { __index = order }), fed)
+    return plain - base
+end
+
+function M.prospect(crew, plan, lead, order, ratio, harm)
+    local site = crew.map ~= nil and require("crew.yield").site(crew.map) or nil
+    if site == nil or (site.density or 0) <= 0 then
+        return nil
+    end
+    local seek, still, life, slow = 0, 0, 0, combat.walk
+    for _, entry in ipairs(site.mobs) do
+        local mob = hunting.mobs[entry.id]
+        if mob ~= nil and (mob.hp or 0) > 0 then
+            life = life + entry.count * mob.hp
+            if (combat.attacks[mob.attack] or combat.attacks.NONE).seeks == true then
+                seek = seek + entry.count
+                slow = math.max(slow, mob.speed or 0)
+            else
+                still = still + entry.count
+            end
+        end
+    end
+    local whole = seek + still
+    if whole == 0 then
+        return nil
+    end
+    life          = life / whole
+    local area    = whole / site.density
+    local strip   = combat.sight.x + combat.sight.y + 1
+    local screen  = (2 * combat.sight.x + 1) * (2 * combat.sight.y + 1)
+    local seekers = site.density * ratio * seek / whole
+    local others  = site.density * ratio * still / whole
+    local lures   = order.draw ~= nil and slow / crew.beat or 0
+    local body    = setmetatable({ x = 0, y = 0, hp = lead.max_hp, mp = lead.max_mp }, { __index = lead })
+    local spot    = { x = 0, y = 0 }
+    local function dealt(count)
+        local total, gap = 0, 0
+        for index, offset in ipairs(M.rings(plan.reach)) do
+            if index > count then
+                break
+            end
+            spot.x, spot.y = offset.dx, offset.dy
+            total          = total + math.min(M.amount(plan.damage, body, spot), life)
+            gap            = offset.gap
+        end
+        return total, gap
+    end
+    local best = nil
+    for step = 0, math.ceil(math.max(0, area - screen) / strip) do
+        local seen       = math.min(area, screen + step * strip)
+        local count      = math.floor(math.min(whole * ratio, seekers * seen + math.min(others * seen, step * lures)))
+        local total, gap = dealt(count)
+        local worth      = (total - harm * step * slow) / (step * slow + gap * slow + plan.delay)
+        if best == nil or worth > best.worth then
+            best = { worth = worth, goal = step > 0 and count or 0, aim = count, still = best ~= nil and best.still or worth, slow = slow }
+        end
+    end
+    return best
+end
+
 function M.blast(crew)
     local now                      = crew.now
     local heard                    = crew.heard or {}
     local plan, owner, lead, order = nil, nil, nil, nil
-    local support                  = 0
-    local turned, locked           = 0, false
     crew.saving                    = nil
     local swell                    = false
     crew.aural                     = false
+    crew.ratios                    = crew.ratios or {}
     for _, name in ipairs(crew.roster) do
         local healer = crew.members[name]
         crew.aural   = crew.aural or crew.orders[name].aura ~= nil
@@ -2182,57 +2317,56 @@ function M.blast(crew)
             names[#names + 1] = name
         end
     end
-    local function rank(name)
-        if (name == crew.blaster and crew.blast ~= nil) or (heard[name] or {}).herding == true then
-            return 0
-        end
-        return 1
+    table.sort(names)
+    local locked = false
+    local sighted = 0
+    for _ in pairs(crew.mobs) do
+        sighted = sighted + 1
     end
-    table.sort(names, function(a, b)
-        if rank(a) ~= rank(b) then
-            return rank(a) < rank(b)
+    crew.spared = crew.spared or {}
+    for spell, spare in pairs(crew.spared) do
+        if spare.map ~= crew.map or sighted > spare.count then
+            crew.spared[spell] = nil
         end
-        return a < b
-    end)
-    crew.armed = crew.armed or {}
+    end
     for _, name in ipairs(names) do
         local member, own = crew.members[name], crew.orders[name]
         local surge       = own.surge or { mp = 0 }
         local primed      = surge.spell == nil or (member.buffs[surge.spell] or 0) > now or (member.ready[surge.spell] or 0) <= now
         for _, blast in ipairs(own.blasts) do
             local wait = (member.ready[blast.spell] or 0) - now
-            local key  = name .. ":" .. blast.spell
-            if crew.armed[key] == true and wait > 0 then
-                crew.landed = now
-            end
-            crew.armed[key] = wait <= 0
             if state.present(member) and (blast.physical ~= true or swell or crew.aural == false) then
-                crew.saving   = (crew.saving == nil or wait < crew.saving) and wait or crew.saving
+                crew.saving   = blast.physical == true and (crew.saving == nil or wait < crew.saving) and wait or crew.saving
                 local begun   = crew.blast ~= nil and crew.blaster == name and crew.blast.spell == blast.spell
                 local salve   = own.steady
-                local turn    = member.ready[blast.spell] or 0
                 local backing = own.cure + (salve ~= nil and member.mp >= salve.mp and salve.hp / crew.beat or 0)
                 local aided   = blast.physical ~= true or crew.aural == false or crew.aura ~= nil or crew.auror ~= nil
                 local fueled  = begun or member.mp >= blast.mp + surge.mp
                 local backed  = (own.bereft ~= true or salve ~= nil) and backing > 0
                 local calm    = crew.advance ~= true and crew.leaving == nil and next(crew.rising) == nil
-                if wait <= 0 and primed and aided and fueled and backed and next(crew.mobs) ~= nil and calm and
-                    (plan == nil or (owner ~= name and locked == false and turn < turned)) then
-                    plan, owner, lead, order, support = blast, name, member, own, backing
-                    turned, locked                    = turn, rank(name) == 0
+                local spared  = begun == false and crew.spared[blast.spell] ~= nil
+                if wait <= 0 and primed and aided and fueled and backed and calm and spared == false and (plan == nil or (locked == false and (begun or blast.delay < plan.delay))) then
+                    plan, owner, lead, order = blast, name, member, own
+                    locked                   = begun
                 end
-                pcall(function()
-                    local said  = string.format("ready=%s primed=%s aided=%s fueled=%s backed=%s mobs=%s calm=%s", tostring(wait <= 0), tostring(primed), tostring(aided),
-                        tostring(fueled),
-                        tostring(backed), tostring(next(crew.mobs) ~= nil), tostring(calm))
-                    crew.barred = crew.barred or {}
-                    if crew.barred[key] ~= said then
-                        crew.barred[key] = said
-                        log("debug", string.format("[crew:blast] self=%s bot=%s spell=%s gate %s", tostring(crew.self), name, blast.spell, said))
-                    end
-                end)
             end
         end
+    end
+    local kept = crew.blast
+    if plan ~= nil and (kept == nil or kept.spell ~= plan.spell or crew.blaster ~= owner) then
+        kept = {
+            spell = plan.spell,
+            mp = plan.mp,
+            reach = plan.reach,
+            since = now,
+            physical = plan.physical,
+            drain = plan.drain,
+            steps = 0,
+            x = lead.x,
+            y = lead.y,
+            ratio = crew.ratios[crew.map] or 1,
+            start = crew.ratios[crew.map] or 1
+        }
     end
     if plan == nil then
         if crew.blast ~= nil then
@@ -2241,177 +2375,148 @@ function M.blast(crew)
         crew.blast, crew.blaster, crew.firing = nil, nil, fired(crew)
         return
     end
-    local kept = crew.blast
-    if kept == nil or kept.spell ~= plan.spell or crew.blaster ~= owner then
-        kept = { spell = plan.spell, mp = plan.mp, reach = plan.reach, since = now, physical = plan.physical, drain = plan.drain }
-        kept.follow = crew.landed ~= nil and now - crew.landed <= crew.pace and crew.landed or nil
+    crew.blaster = owner
+    kept.first   = kept.first or {}
+    kept.bound   = kept.bound or {}
+    if kept.x ~= lead.x or kept.y ~= lead.y then
+        kept.steps, kept.x, kept.y = kept.steps + 1, lead.x, lead.y
     end
-    crew.blaster     = owner
-    kept.first       = kept.first or {}
-    kept.bound       = kept.bound or {}
-    local held, seen = 0, 0
-    local pack       = {}
-    local step       = math.huge
+    local held, met = 0, 0
+    local stride    = crew.pace
+    local coming    = 0
+    local width     = crew.field.width
+    local body      = setmetatable({ x = lead.x, y = lead.y }, { __index = lead })
+    local top       = setmetatable({ x = lead.x, y = lead.y, hp = lead.max_hp }, { __index = lead })
+    local lost      = 0
+    local struck    = setmetatable({ x = lead.x, y = lead.y, hp = math.max(0, lead.hp - order.blow) }, { __index = lead })
+    local value     = 0
+    local dent      = 0
+    local harm      = 0
+    local stray     = nil
     for oid, mob in pairs(crew.mobs) do
         local dx, dy = mob.x - lead.x, mob.y - lead.y
-        local gap    = abs(dx) + abs(dy)
-        if abs(dx) <= combat.sight.x and abs(dy) <= combat.sight.y then
-            seen = seen + 1
-        end
-        local first = kept.first[oid]
+        local first  = kept.first[oid]
         if first == nil then
             first           = { x = mob.x, y = mob.y, at = now }
             kept.first[oid] = first
         end
-        if M.aggro(crew, oid) == owner or gap == 1 or gap < abs(first.x - lead.x) + abs(first.y - lead.y) then
+        local chases = mob.aims == nil and danger.comes(mob) and M.nearest(crew, mob, lead, abs(dx) + abs(dy))
+        if chases or M.aggro(crew, oid) == owner or abs(dx) + abs(dy) == 1 or abs(dx) + abs(dy) < abs(first.x - lead.x) + abs(first.y - lead.y) then
             kept.bound[oid] = true
         end
+        local comes = (kept.bound[oid] == true or now - first.at < mob.period) and (mob.still or 0) <= now
+        local holds = abs(dx) <= plan.reach.x and abs(dy) <= plan.reach.y
+        if kept.bound[oid] ~= true and holds == false and (stray == nil or (stray.oid ~= (kept.trail or {}).oid and (oid == (kept.trail or {}).oid or abs(dx) + abs(dy) < abs(stray.x - lead.x) + abs(stray.y - lead.y)))) then
+            stray = mob
+        end
+        coming = comes and coming + 1 or coming
+        stride = (comes or holds) and (mob.still or 0) <= now and math.max(stride, mob.period) or stride
+        harm   = abs(dx) + abs(dy) == 1 and harm + order.blow / mob.period or harm
         if abs(dx) <= plan.reach.x and abs(dy) <= plan.reach.y then
-            held            = held + 1
-            local comes     = (kept.bound[oid] == true or now - first.at < mob.period) and (mob.still or 0) <= now
-            pack[#pack + 1] = { mob = mob, dx = dx, dy = dy, gap = gap, bound = comes }
-            if comes then
-                step = math.min(step, mob.period)
-            end
+            held  = held + 1
+            value = value + math.min(M.amount(plan.damage, body, mob), mob.hp)
+            dent  = dent + math.min(M.amount(plan.damage, body, mob), mob.hp) - math.min(M.amount(plan.damage, struck, mob), mob.hp)
+            lost  = lost + math.min(M.amount(plan.damage, top, mob), mob.hp) - math.min(M.amount(plan.damage, body, mob), mob.hp)
         end
     end
-    table.sort(pack, function(a, b)
-        if a.gap ~= b.gap then
-            return a.gap < b.gap
-        end
-        return a.mob.oid < b.mob.oid
-    end)
-    crew.scouted         = crew.scouted or {}
-    local goal, age, gap = nil, nil, nil
+    for oid in pairs(kept.first) do
+        met    = met + 1
+        coming = crew.mobs[oid] == nil and kept.bound[oid] == true and (crew.lost or {})[oid] ~= nil and coming + 1 or coming
+    end
+    crew.scouted    = crew.scouted or {}
+    local goal, gap = nil, nil
+    local site      = crew.map ~= nil and require("crew.yield").site(crew.map) or { mobs = {}, density = 0 }
+    local strip     = combat.sight.x + combat.sight.y + 1
+    local screen    = (2 * combat.sight.x + 1) * (2 * combat.sight.y + 1)
+    if kept.steps > (kept.gauged or 0) and (site.density or 0) > 0 then
+        local ratio = math.min(1, met / (site.density * (screen + kept.steps * strip)))
+        kept.gauged = kept.steps
+        kept.ratio  = ratio
+    end
     for index, post in ipairs(field.posts(crew.field)) do
         local apart = abs(post.x - lead.x) + abs(post.y - lead.y)
         if apart <= 1 then
             crew.scouted[index] = now
         end
-        local seen = crew.scouted[index] or 0
-        if seen < kept.since and (goal == nil or seen < age or (seen == age and apart < gap)) then
-            goal, age, gap = post, seen, apart
+        local fresh = crew.scouted[index] == nil or crew.scouted[index] < (crew.entered or 0)
+        if fresh and (goal == nil or (goal ~= kept.post and (post == kept.post or apart < gap))) then
+            goal, gap = post, apart
         end
     end
-    local way = crew.onward ~= nil and field.onto(crew.field, crew.onward.map) or nil
-    kept.way  = way
-    if way == nil and goal ~= nil and kept.post ~= goal then
+    local way   = crew.onward ~= nil and field.onto(crew.field, crew.onward.map) or nil
+    kept.way    = way
+    way         = way ~= nil and (way.steps[lead.y * width + lead.x] or 0) > 1 and way or nil
+    local trail = kept.trail
+    if stray ~= nil and (trail == nil or trail.oid ~= stray.oid or trail.x ~= stray.x or trail.y ~= stray.y) then
+        trail = { oid = stray.oid, x = stray.x, y = stray.y, steps = field.flow(crew.field, stray.x, stray.y) }
+        stray = trail.steps[lead.y * width + lead.x] ~= nil and stray or nil
+    end
+    if stray ~= nil then
+        kept.post, kept.trail = nil, trail
+    elseif way ~= nil then
+        kept.post, kept.trail = nil, way
+    elseif goal ~= nil and kept.post ~= goal then
         kept.post, kept.trail = goal, { steps = field.flow(crew.field, goal.x, goal.y) }
     end
-    local far   = way ~= nil and (way.steps[lead.y * crew.field.width + lead.x] or 0) - 1 or goal ~= nil and gap or 0
-    local site  = crew.map ~= nil and require("crew.yield").site(crew.map) or nil
-    local whole = 0
-    local known = 0
-    for _, entry in ipairs(site ~= nil and site.mobs or {}) do
-        whole = whole + entry.count
+    kept.pace = M.pace(crew)
+    if kept.floor == nil then
+        local forgone = M.forgone(crew, lead, order, site)
+        kept.floor    = M.prospect(crew, plan, lead, order, kept.ratio, forgone) or { goal = 0, unknown = true }
     end
-    for _ in pairs(crew.mobs) do
-        known = known + 1
-    end
-    kept.fresh = far > 0 and whole > known and (site.density or 0) * (whole - known) / whole * (combat.sight.x + combat.sight.y + 1) or 0
-    local body = setmetatable({ x = lead.x, y = lead.y }, { __index = lead })
-    local link = {}
-    local spot = setmetatable({}, link)
-    local function sum(hp, passed)
-        body.hp           = hp
-        local total, harm = 0, 0
-        local ring, room  = 1, 4
-        for index, entry in ipairs(pack) do
-            if index > room then
-                ring = ring + 1
-                room = room + 4 * ring
-            end
-            local dx, dy = entry.dx, entry.dy
-            if entry.bound then
-                dx, dy = M.closed(dx, dy, passed // entry.mob.period, ring)
-            end
-            link.__index   = entry.mob
-            spot.x, spot.y = lead.x + dx, lead.y + dy
-            total          = total + M.amount(plan.damage, body, spot)
-            if abs(dx) + abs(dy) == 1 then
-                harm = harm + order.blow / entry.mob.period
-            end
-        end
-        return total, harm
-    end
-    local span        = now - kept.since + plan.delay
-    local value, harm = sum(lead.hp, 0)
-    local rate        = value / span
-    local each        = held > 0 and value / held or M.amount(plan.damage, lead, nil)
-    local here        = (way or kept.trail or {}).steps
-    local lost        = 0
-    for direction = 1, far > 0 and 4 or 0 do
-        local tx, ty, key = field.walk(crew.field, lead.x, lead.y, direction)
-        if tx ~= nil and (here[key] or math.huge) < (here[lead.y * crew.field.width + lead.x] or math.huge) then
-            lost = 0
-            for _, entry in ipairs(pack) do
-                local dx, dy = M.closed(entry.mob.x - tx, entry.mob.y - ty, entry.bound and crew.pace // entry.mob.period or 0, 1)
-                if abs(dx) > plan.reach.x or abs(dy) > plan.reach.y then
-                    lost = lost + 1
-                end
-            end
-            break
-        end
-    end
-    local seek = (kept.fresh - lost) * each / crew.pace > rate
-    kept.seek  = seek
-    if kept.fire ~= true and (kept.due == nil or held > kept.most) then
-        local ahead, top = 0, rate
-        local hp, last   = lead.hp, support > harm and (lead.max_hp - lead.hp) / (support - harm) or 0
-        local step       = step < math.huge and step or crew.beat
-        for _, entry in ipairs(pack) do
-            last = math.max(last, entry.bound and (entry.gap - 1) * entry.mob.period or 0)
-        end
-        for passed = step, last, step do
-            hp = math.min(lead.max_hp, hp + (support - harm) * step)
-            if hp - M.amount(plan.cost, { hp = hp, max_hp = lead.max_hp }) <= harm * crew.beat then
-                break
-            end
-            local later
-            later, harm = sum(hp, passed)
-            if later / (span + passed) > top then
-                top, ahead = later / (span + passed), passed
-            end
-        end
-        kept.due, kept.most = now + ahead, held
-    end
-    local wait = now < kept.due
-    local shut = true
-    for direction = 1, 4 do
-        local tx, _, key = field.walk(crew.field, lead.x, lead.y, direction)
-        shut             = shut and (tx == nil or crew.taken[key] ~= nil)
-    end
-    local usual   = crew.blasted
-    local least   = math.max(crew.catch, usual ~= nil and usual.sum / usual.count / 2 or 0)
-    local trapped = shut or (lead.cornered or 0) > 0
-    if kept.follow ~= nil and now - kept.follow >= crew.pace then
-        kept.fire   = held >= least or kept.fire
-        kept.follow = nil
-    end
-    local fire = kept.follow == nil and (kept.fire == true or (held > 0 and (trapped or (wait == false and seek == false))))
-    if (fire and held < least) or (fire == false and seen < least) then
+    local floor = kept.floor
+    if (floor.goal == 0 or (way == nil and goal == nil)) and (floor.unknown == true or held == 0) and kept.fire ~= true then
         pcall(function()
-            if crew.blast == nil then return end
             log("debug",
-                string.format("[crew:blast] self=%s bot=%s spell=%s end=few held=%d seen=%d least=%.0f fire=%s", tostring(crew.self), owner, plan.spell, held, seen, least,
-                    tostring(fire)))
+                string.format("[crew:blast] self=%s bot=%s spell=%s end=sparse met=%d steps=%d ratio=%.2f", tostring(crew.self), owner, plan.spell, met, kept.steps, kept.ratio))
         end)
+        if crew.blast == kept and floor.unknown ~= true then
+            crew.ratios[crew.map] = kept.ratio
+        end
         crew.blast, crew.blaster, crew.firing = nil, nil, fired(crew)
         return
     end
-    kept.held = held
-    kept.fire = fire
-    kept.pace = 0
-    if (crew.harm or 0) > 0 then
-        kept.pace = crew.harm / math.max(crew.fought or 0, crew.pace)
-    else
-        for _, power in pairs(crew.powers or {}) do
-            kept.pace = kept.pace + power.total
-        end
+    kept.goal   = floor.goal
+    local ratio = kept.ratio
+    local far   = stray ~= nil and kept.trail.steps[lead.y * width + lead.x] or way ~= nil and (way.steps[lead.y * width + lead.x] or 0) - 1 or goal ~= nil and gap or 0
+    local whole = 0
+    for _, entry in ipairs(site.mobs) do
+        whole = whole + entry.count
     end
+    local here   = (kept.trail or {}).steps or {}
+    local onward = false
+    local penned = {}
+    for _, mob in pairs(crew.mobs) do
+        penned[mob.y * width + mob.x] = true
+    end
+    for direction = 1, far > 0 and 4 or 0 do
+        local tx, ty, key = field.walk(crew.field, lead.x, lead.y, direction)
+        onward            = onward or (tx ~= nil and here[key] ~= nil and penned[key] == nil)
+    end
+    local ground = (stray ~= nil or ((way ~= nil or goal ~= nil) and whole * kept.start > met)) and held < kept.goal
+    kept.boxed   = ground and onward == false and (kept.boxed or now) or nil
+    local seek   = ground and (kept.boxed == nil or now - kept.boxed < stride)
+    local due    = whole * ratio > met and (site.density or 0) * (whole * ratio - met) / whole * strip or 0
+    kept.fresh   = seek and math.max(due, (kept.goal - held) / math.max(1, far)) or 0
+    kept.seek    = seek
+    local paid   = M.amount(plan.cost, lead)
+    local spent  = lead.hp - paid <= harm * crew.beat
+    kept.rose    = held > (kept.crowd or 0) and now or kept.rose or kept.since
+    kept.crowd   = math.max(kept.crowd or 0, held)
+    kept.grew    = value > (kept.top or 0) and now or kept.grew or kept.since
+    kept.top     = math.max(kept.top or 0, value)
+    local short  = math.max(0, (floor.aim or 0) - held)
+    local wait   = (now < kept.grew + stride or (coming > held and now < kept.rose + stride * short)) and spent == false
+    local fire   = kept.fire == true or (held > 0 and ((wait == false and seek == false and lost <= 0) or spent))
+    kept.held    = held
+    kept.fire    = fire
+    kept.stride  = stride
+    kept.coming  = coming
+    kept.dent    = dent
     pcall(function()
-        local said = string.format("held=%d seen=%d value=%.0f wait=%s seek=%s fresh=%.3f fire=%s trapped=%s least=%.0f", held, seen, value, tostring(wait), tostring(seek),
-            kept.fresh, tostring(kept.fire), tostring(trapped), least)
+        local said = string.format("held=%d met=%d goal=%d ratio=%.2f value=%.0f wait=%s seek=%s fresh=%.3f fire=%s onward=%s boxed=%s far=%d pace=%.0f lost=%.0f", held, met,
+            kept.goal, ratio, value, tostring(wait),
+            tostring(seek),
+            kept.fresh, tostring(kept.fire), tostring(onward), tostring(kept.boxed ~= nil), far, kept.pace, lost)
         if kept.said ~= said then
             kept.said = said
             log("debug",
@@ -2722,7 +2827,14 @@ function M.command(crew)
             crew.auror = name
         end
     end
-    crew.firer   = crew.keeper or crew.auror
+    local swell = crew.members[crew.blaster or ""]
+    crew.firer  = nil
+    for _, name in ipairs(crew.keeper ~= nil and { crew.keeper, table.unpack(ready) } or ready) do
+        local healer, aura = crew.members[name], crew.orders[name].aura
+        if crew.firer == nil and (swell == nil or (abs(healer.x - swell.x) <= aura.reach.x and abs(healer.y - swell.y) <= aura.reach.y)) then
+            crew.firer = name
+        end
+    end
     local holder = crew.burst ~= nil and crew.members[crew.burst] or nil
     local order  = holder ~= nil and crew.orders[crew.burst] or nil
     if holder == nil or holder.dead == true or order.burst == nil or (holder.ready[order.burst.spell] or 0) > crew.now then

@@ -55,17 +55,13 @@ end
 
 local function body(member, beat)
     local full  = { hp = member.max_hp, mp = member.max_mp, max_hp = member.max_hp, max_mp = member.max_mp }
-    local close = member.close
-    if close == nil then
-        close = tactics.melee(member, tactics.kit(member))
-    end
     local found = {
         member = member,
         full = full,
         sip = member.sip or 0,
         casts = {},
         curse = 0,
-        swing = close and (member.swing or 0) or 0,
+        swing = member.swing or 0,
         mend = 0,
         self = 0,
         bite = (member.bite or 0) / beat
@@ -285,7 +281,7 @@ local function rates(crew, mob, crowd)
             if hit > 0 then
                 local count = math.max(1, math.min(crowd, cast.reach * (crew.density or 0)))
                 if cast.cost > 0 then
-                    made.strikes[#made.strikes + 1] = { ratio = hit / cast.cost, cap = hit / cast.period }
+                    made.strikes[#made.strikes + 1] = { ratio = hit / cast.cost, cap = hit / cast.period, front = cast.front }
                 else
                     made.attack = math.max(made.attack, hit * count / cast.period)
                 end
@@ -327,10 +323,16 @@ end
 
 local function mending(crew, taken, supply)
     local lead = crew.lead
-    if #crew.bodies > 1 or supply <= 0 or lead.swing <= 0 then
+    if #crew.bodies > 1 or supply <= 0 then
         return 0
     end
-    return taken / supply
+    local near, far = lead.hits, lead.attack
+    for _, line in ipairs(lead.strikes) do
+        local rate = math.min(line.cap, supply * line.ratio)
+        near       = line.front and near + rate or near
+        far        = line.front and far or far + rate
+    end
+    return near > 0 and taken / supply * near / (near + far) or 0
 end
 
 local floors = setmetatable({}, { __mode = "k" })

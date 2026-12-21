@@ -32,6 +32,7 @@ return {
     supply        = { margin = 1.2 },
     adjacent      = 4,
     sight         = { x = 8, y = 7 },
+    sweep         = { start = 0.8, floor = 0.6 },
     switch        = { melee = 1.1, ranged = 1.3 },
     attacks       = {
         AGGRESSIVE = { hits = true, seeks = true, flee = 0 },

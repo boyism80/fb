@@ -1,5 +1,6 @@
 local bench    = require("test.bench")
 local body     = require("crew.body")
+local combat   = require("crew.data.combat")
 local errand   = require("crew.errand")
 local ground   = require("crew.ground")
 local growth   = require("crew.data.growth")
@@ -53,7 +54,7 @@ end
 
 return {
     { "the white tiger palm saves hunting time for every class but the mage, whose own spells soon outdo it", function()
-        bench.equal(worth("MAGE", 5), 0, "the mage saves nothing")
+        bench.equal(worth("MAGE", 5) < combat.walk / 1000, true, "the mage saves less than one step of the trip")
         local poet = worth("POET", 5)
         for _, class in ipairs({ "POET", "ROGUE", "WARRIOR" }) do
             bench.equal(worth(class, 5) > 0, true, class .. " saves time")

@@ -716,6 +716,7 @@ local function grown(mine, level, lessons, spell, outfit)
         local new, old = outfit.data, outfit.old or {}
         self.defense   = (self.defense or 0) - (new.defense or 0) + (old.defense or 0)
         self.max_hp    = (self.max_hp or 0) + (new.hp or 0) - (old.hp or 0)
+        self.max_mp    = (self.max_mp or 0) + (new.mp or 0) - (old.mp or 0)
         self.hit       = (self.hit or 0) + (new.hit or 0) - (old.hit or 0)
         self.dam       = (self.dam or 0) + (new.bonus or 0) - (old.bonus or 0)
         gear           = { { type = outfit.type, names = { outfit.name } } }
@@ -753,17 +754,13 @@ local function rated(brain, bot, spell, purse, level, lessons, outfit)
     if mine == nil or mine.world == nil then
         return nil
     end
-    local seen = brain:observe(bot)
-    local body = grown(mine, level or mine.self.level, lessons or {}, spell, outfit)
-    local sip  = errand.sip(body.self.max_mp or 0, purse, function(name)
+    local seen  = brain:observe(bot)
+    local body  = grown(mine, level or mine.self.level, lessons or {}, spell, outfit)
+    local sip   = errand.sip(body.self.max_mp or 0, purse, function(name)
         return bot:item_count(name) or 0
     end, seen.capacity or 0)
-    local with = bodies(brain, { body })[1]
-    with.sip   = sip
-    if outfit ~= nil then
-        local worn = bodies(brain, { grown(mine, level or mine.self.level, lessons or {}, spell) })[1]
-        with.close = tactics.melee(worn, tactics.kit(worn)) or tactics.melee(with, tactics.kit(with))
-    end
+    local with  = bodies(brain, { body })[1]
+    with.sip    = sip
     local world = body.world
     local key   = string.format("%s|%s|%s|%s", bot:name(), tostring(world.map), tostring(brain:region(world.map, world.x, world.y)), traits(with))
     local found = worths[key]
@@ -877,7 +874,7 @@ function lesson.value(brain, bot)
         local rate = kept.rates[name]
         local data = rate == nil and brain:item(name) or nil
         if data ~= nil then
-            local old = { defense = 0, hp = 0, hit = 0, bonus = 0 }
+            local old = { defense = 0, hp = 0, mp = 0, hit = 0, bonus = 0 }
             for _, slot in ipairs(brain:worn(bot)) do
                 local worn = slot.type == data.type and slot.names[1] ~= nil and brain:item(slot.names[1]) or nil
                 for stat in pairs(worn ~= nil and old or {}) do

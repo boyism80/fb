@@ -337,7 +337,7 @@ return {
         tactics.review(crew)
         bench.equal(crew.orders.lead.sustain, -1, "sustain without healers")
     end },
-    { "a sweep counts the mobs on its tiles for every tile and facing", function()
+    { "a sweep counts the mobs on its tiles for its best facing", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "warrior4", 10, 10)
         bench.mob(crew, 1, 11, 10)
@@ -345,7 +345,7 @@ return {
         bench.mob(crew, 3, 12, 11)
         bench.mob(crew, 4, 10, 9)
         bench.ready(crew)
-        local angle = tactics.angles(crew, crew.orders.lead.sweeps[2])[lead.y * crew.field.width + lead.x]
+        local angle = tactics.angle(crew, crew.orders.lead.sweeps[2], lead.x, lead.y)
         bench.equal(angle.hits, 3, "hits")
         bench.equal(angle.face, 2, "face")
     end },

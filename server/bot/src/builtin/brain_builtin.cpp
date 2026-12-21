@@ -1677,6 +1677,9 @@ int builtin::brain::builtin_item(lua_State* L)
         lua->pushstring("hp");
         lua->pushinteger(equipment->base_hp);
         lua->settable(-3);
+        lua->pushstring("mp");
+        lua->pushinteger(equipment->base_mp);
+        lua->settable(-3);
         lua->pushstring("hit");
         lua->pushinteger(equipment->hit);
         lua->settable(-3);

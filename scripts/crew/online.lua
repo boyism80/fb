@@ -1138,7 +1138,7 @@ local function ledger(brain, bot, me, action, now)
         local asked = brain:recall(bot, "ledger")
         local since = type(asked) == "table" and asked.since or nil
         if book == nil or book.since ~= since then
-            book = { since = since, strikes = 0, uses = {} }
+            book = { since = since, strikes = 0, uses = {}, hits = {} }
         end
         book.checked     = now
         M.books[me.name] = book
@@ -1154,9 +1154,16 @@ local function ledger(brain, bot, me, action, now)
     if spell ~= nil and spell.role == "STRIKE" then
         book.strikes = book.strikes + 1
     end
+    if spell ~= nil and action.count ~= nil then
+        local hits              = book.hits[action.spell] or {}
+        hits[#hits + 1]         = action.count
+        book.hits[action.spell] = hits
+        book.published          = nil
+    end
     if book.published == nil or now - book.published >= 2000 then
         book.published = now
-        brain:remember(bot, "ledger", { since = book.since, kills = M.felled[me.name] or 0, strikes = book.strikes, strike_hp = 0, cast = 0, damage = 0, uses = book.uses })
+        brain:remember(bot, "ledger",
+            { since = book.since, kills = M.felled[me.name] or 0, strikes = book.strikes, strike_hp = 0, cast = 0, damage = 0, uses = book.uses, hits = book.hits })
     end
 end
 
@@ -2116,7 +2123,7 @@ function M.run(brain, bot)
                                 sketch(crew, me),
                                 me.pressed or 0, table.concat(sides, " "), table.concat(others, " ")))
                     end
-                    legs_free             = now + crew.pace
+                    legs_free             = math.max(now + crew.pace, wake or 0)
                     me.x, me.y, me.facing = tx, ty, direction
                     state.occupy(crew)
                     steps = steps + 1

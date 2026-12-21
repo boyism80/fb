@@ -1111,7 +1111,7 @@ function M.gathering(ctx, names, floor, ground, watch, town)
     return passed
 end
 
-function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits, fall)
+function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits, fall, bars)
     local bundle = bundle_named(ground_name)
     if bundle == nil and free ~= true then
         log("fatal", string.format("[brain:forced] unknown ground %s", tostring(ground_name)))
@@ -1145,6 +1145,7 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
             return false
         end
     end
+    ctx:bot(0):chat("/리스폰 1")
     local probe = brain.new()
     local facts = bind(probe, ctx:bot(0))
     for index = 1, #names do
@@ -1219,7 +1220,8 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
     local first   = nil
     local grave   = nil
     local chosen  = ground_name
-    while watched < (watch or GROUP_WATCH) and left == nil and (grave == nil or grave.back == nil) do
+    local short   = nil
+    while watched < (watch or GROUP_WATCH) and left == nil and short == nil and (grave == nil or grave.back == nil) do
         local spots = {}
         for index = 1, #names do
             spots[index] = ctx:bot(index - 1):map()
@@ -1283,11 +1285,21 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
         if plan ~= nil and (free == true or plan.name == ground_name) then
             pinned = pinned + 1
         end
+        for index = 1, #names do
+            local book = minds[index]:recall(ctx:bot(index - 1), "ledger")
+            for spell, hits in pairs(type(book) == "table" and book.since == unit.since and book.hits or {}) do
+                for order, hit in ipairs(hits) do
+                    if short == nil and (bars or {})[spell] ~= nil and hit < bars[spell] then
+                        short = string.format("%s %s#%d hit=%d bar=%d", names[index], spell, order, hit, bars[spell])
+                    end
+                end
+            end
+        end
         live.sample(unit, minds)
         ctx:sleep(1000)
         watched = watched + 1000
     end
-    local passed = engaged and stayed > 0 and fought > 0 and pinned > 0 and left == nil and (fall == nil or (grave ~= nil and grave.back ~= nil))
+    local passed = engaged and stayed > 0 and fought > 0 and pinned > 0 and left == nil and short == nil and (fall == nil or (grave ~= nil and grave.back ~= nil))
     if fall ~= nil then
         log("debug", string.format("[brain:grave] first=%s map=%s fell=%s entered=%s back=%s", tostring(first), tostring(grave ~= nil and grave.map or nil),
             tostring(grave ~= nil and grave.at // 1000 or nil), tostring(grave ~= nil and grave.entered ~= nil and grave.entered // 1000 or nil),
@@ -1297,9 +1309,9 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
     for index = 1, #names do
         expect.release(ctx, index - 1, minds[index], TIMEOUT)
     end
-    log(passed and "debug" or "fatal", string.format("[brain:forced] %s ground=%s hub=%s engaged=%s stayed=%ds fought=%d pinned=%d watched=%ds left=%s",
+    log(passed and "debug" or "fatal", string.format("[brain:forced] %s ground=%s hub=%s engaged=%s stayed=%ds fought=%d pinned=%d watched=%ds left=%s short=%s",
         passed and "SUCCESS" or "FAILED", tostring(chosen), tostring(start), tostring(engaged), stayed, fought, pinned,
-        watched // 1000, tostring(left)))
+        watched // 1000, tostring(left), tostring(short)))
     return passed
 end
 

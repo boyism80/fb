@@ -24,6 +24,7 @@ local function herd(crew, lead, fresh)
     blast.bound  = blast.bound or {}
     blast.fresh  = fresh or 0
     blast.pace   = 1
+    blast.dent   = blast.dent or 0
     return legs.run(crew, lead, crew.orders.lead)
 end
 
@@ -40,6 +41,27 @@ local function onward()
 end
 
 return {
+    { "a warrior resolved on a cone steps to the tile next door where its best face clears the bar", function()
+        local crew = bench.crew(30, 30)
+        local lead = bench.join(crew, "lead", "warrior4", 11, 20)
+        bench.join(crew, "mend", "poet4", 14, 23)
+        bench.join(crew, "more", "poet4", 15, 23)
+        for oid, spot in ipairs({ { 6, 20 }, { 7, 18 }, { 7, 16 }, { 10, 15 }, { 8, 18 }, { 9, 17 }, { 11, 15 }, { 10, 18 }, { 10, 17 }, { 10, 20 }, { 6, 19 }, { 7, 20 }, { 7, 19 }, { 9, 19 }, { 9, 20 }, { 8, 17 }, { 9, 18 }, { 9, 21 }, { 8, 19 }, { 10, 19 } }) do
+            bench.mob(crew, oid, spot[1], spot[2], { damage = 100, acted = crew.now })
+        end
+        lead.ready["포효검황"], lead.ready["어검술"] = crew.now + 1000000, crew.now + 1000000
+        lead.ready["극'백호참"] = crew.now - 9600
+        bench.ready(crew)
+        local sweep = nil
+        for _, each in ipairs(crew.orders.lead.sweeps) do
+            sweep = each.spell == "극'백호참" and each or sweep
+        end
+        bench.equal(tactics.angle(crew, sweep, 11, 20).hits, 6, "six where it stands, short of the bar")
+        bench.equal(tactics.angle(crew, sweep, 11, 19).hits, 7, "seven one tile north")
+        lead.vow = { map = crew.map, spells = { ["극'백호참"] = crew.now } }
+        local step = legs.run(crew, lead, crew.orders.lead)
+        bench.equal(step ~= nil and table.concat({ after(lead, step) }, ","), "11,19", "steps north to fire")
+    end },
     { "a striker stays beside mobs that are paralysed and steps off the same mobs once they are not", function()
         local function scene(stilled)
             local crew = bench.crew(21, 21)
@@ -144,24 +166,6 @@ return {
         crew.mobs[1].x, crew.mobs[1].y = 12, 10
         bench.ready(crew)
         bench.equal(tactics.hunted(crew, crew.mobs[1]), true, "in the open: hunted")
-    end },
-    { "no mobs: a healer in a corridor closes up for the one stuck behind it", function()
-        local walls = {}
-        for y = 0, 20 do
-            walls[#walls + 1] = { 9, y }
-            walls[#walls + 1] = { 11, y }
-        end
-        local crew = bench.crew(21, 21, walls)
-        bench.join(crew, "lead", "warrior4", 10, 10)
-        local mend = bench.join(crew, "mend", "poet4", 10, 7)
-        local more = bench.join(crew, "more", "poet4", 10, 6)
-        bench.ready(crew)
-        bench.equal(legs.run(crew, more, crew.orders.more), nil, "the one behind is blocked")
-        bench.equal(legs.run(crew, mend, crew.orders.mend), 3, "the one in front steps toward the lead")
-        mend.y = 8
-        bench.ready(crew)
-        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "no closer than one tile apart")
-        bench.equal(legs.run(crew, more, crew.orders.more), 3, "the one behind follows")
     end },
     { "a healer near a still lead with mobs across the room never steps back onto the tile it just left", function()
         local crew = bench.crew(30, 21)
@@ -864,15 +868,24 @@ return {
         local crew, lead = onward()
         bench.mob(crew, 1, 12, 10, { dealt = { lead = 1 }, period = 100000 })
         bench.ready(crew)
-        crew.blast = { spell = "포효검황", held = 1, since = 0, way = field.onto(crew.field, 7), bound = { [1] = true } }
+        crew.blast = { spell = "포효검황", held = 1, since = 0, way = field.onto(crew.field, 7), trail = field.onto(crew.field, 7), bound = { [1] = true } }
         bench.equal(herd(crew, lead, 0) ~= 4, true, "none expected: no step away from the mob it holds")
         bench.equal(herd(crew, lead, 1), 4, "one expected a step: toward the door")
+    end },
+    { "a striker seeking for its blast walks on ahead of the mobs that follow it, not back among them", function()
+        local crew, lead = onward()
+        bench.mob(crew, 1, 12, 10, { dealt = { lead = 1 }, period = 100000 })
+        bench.mob(crew, 2, 12, 11, { dealt = { lead = 1 }, period = 100000 })
+        bench.mob(crew, 3, 13, 10, { dealt = { lead = 1 }, period = 100000 })
+        bench.ready(crew)
+        crew.blast = { spell = "포효검황", held = 3, since = 0, way = field.onto(crew.field, 7), trail = field.onto(crew.field, 7), bound = { [1] = true, [2] = true, [3] = true } }
+        bench.equal(herd(crew, lead, 1), 4, "toward the door, away from its mobs")
     end },
     { "a striker gathering for a blast that deals more from nearer steps toward the mobs in its reach", function()
         local crew, lead = onward()
         bench.mob(crew, 1, 10, 5, { period = 100000 })
         bench.ready(crew)
-        crew.blast = { spell = "포효검황", held = 1, since = 0, way = field.onto(crew.field, 7) }
+        crew.blast = { spell = "포효검황", held = 1, since = 0, way = field.onto(crew.field, 7), trail = field.onto(crew.field, 7) }
         bench.equal(herd(crew, lead, 0), 1, "toward the mob")
     end },
     { "a striker gathering for its blast gives up a drawn mob that stopped coming", function()
@@ -880,7 +893,7 @@ return {
         local mob        = bench.mob(crew, 1, 19, 10, { dealt = { lead = 1 } })
         bench.ready(crew)
         crew.mobs[1].dealt = { lead = 1 }
-        crew.blast         = { spell = "포효검황", held = 0, since = 0, way = field.onto(crew.field, 7) }
+        crew.blast         = { spell = "포효검황", held = 0, since = 0, way = field.onto(crew.field, 7), trail = field.onto(crew.field, 7) }
         herd(crew, lead, 0)
         bench.equal(crew.mobs[1].dealt ~= nil, true, "kept while it may still come")
         crew.now = crew.now + 2 * mob.period

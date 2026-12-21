@@ -2,7 +2,6 @@
 #include <cmath>
 #include <fb/bot/crew/activity.h>
 #include <fb/bot/crew/legs.h>
-#include <fb/bot/crew/perch.h>
 #include <fb/bot/crew/press.h>
 #include <limits>
 #include <vector>
@@ -614,8 +613,6 @@ int engine::builtin_open(lua_State* L)
     lua_setfield(L, -2, "beside");
     lua_pushcfunction(L, press::builtin_nearing);
     lua_setfield(L, -2, "nearing");
-    lua_pushcfunction(L, perch::builtin_angles);
-    lua_setfield(L, -2, "angles");
     lua_pushcfunction(L, activity::builtin_activity);
     lua_setfield(L, -2, "activity");
     lua_pushcfunction(L, activity::builtin_fact);
