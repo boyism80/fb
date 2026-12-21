@@ -10,6 +10,10 @@ local spell = require('lib.spell')
 local server = require('lib.server')
 
 local HIT = 500
+local ACTOR_FROM_MAP = 2389
+local ACTOR_TO_MAP = 2391
+local ACTOR_INSTANCE_MAP = 2390
+local ACTOR_BUFF_SEC = 20
 
 local function report(me, ok, step, detail)
     local prefix = ok and 'CL:PASS:' or 'CL:FAIL:'
@@ -37,6 +41,39 @@ local function find_mob(me, oid)
         end
     end
     return nil
+end
+
+local function free_tile(me, map, x, y)
+    for distance = 4, 2, -1 do
+        for dx = -distance, distance do
+            for _, dy in ipairs({ distance - math.abs(dx), math.abs(dx) - distance }) do
+                local tx, ty = x + dx, y + dy
+                if tx >= 0 and ty >= 0 and map:movable(me, tx, ty) then
+                    return tx, ty
+                end
+            end
+        end
+    end
+    return nil
+end
+
+local function buff_left(obj, name)
+    for _, buff in pairs(obj:buffs()) do
+        if buff:model():named(name) then
+            return buff:time()
+        end
+    end
+    return 0
+end
+
+local function alive_count(map, type, name)
+    local count = 0
+    for _, obj in pairs(map:objects(type)) do
+        if (name == nil or obj:name() == name) and (type ~= OBJECT_TYPE.MOB or (obj:hp() or 0) > 0) then
+            count = count + 1
+        end
+    end
+    return count
 end
 
 local function harden(mob, extra_hp)
@@ -2379,5 +2416,154 @@ return {
         end
         report(me, kept == '20261115:3' and year > 0, step,
             string.format('kept=%s year=%s', tostring(kept), tostring(year)))
+    end
+    ,
+
+    actor_mob_move = function(me, step)
+        local from, to = id2map(ACTOR_FROM_MAP), id2map(ACTOR_TO_MAP)
+        if from == nil or to == nil then
+            return report(me, false, step, 'map missing')
+        end
+        if me:map(from) ~= true then
+            return report(me, false, step, 'cannot enter the first map')
+        end
+        local x, y = me:position()
+        local walker = me:spawn_mob('다람쥐', x, y, { owned = false })
+        local frozen = me:spawn_mob('다람쥐', x, y, { owned = false })
+        if walker == nil or frozen == nil then
+            return report(me, false, step, 'spawn failed')
+        end
+        harden(walker, 100000)
+        harden(frozen, 100000)
+        frozen:buff('마비', ACTOR_BUFF_SEC, me)
+        if me:map(to) ~= true then
+            return report(me, false, step, 'cannot enter the second map')
+        end
+        x, y = me:position()
+        local tx, ty = free_tile(me, to, x, y)
+        if tx == nil then
+            return report(me, false, step, string.format('no free tile near %d,%d', x, y))
+        end
+        if walker:map(to, { tx, ty }) ~= true or frozen:map(to, { x, y }) ~= true then
+            return report(me, false, step, 'mob did not move')
+        end
+        walker:target(me)
+        report(me, true, step, string.format('%d %d %d %d', walker:oid(), frozen:oid(), tx, ty))
+    end,
+
+    actor_mob_check = function(me, step, walker_oid, frozen_oid, start_x, start_y)
+        local walker, frozen = find_mob(me, walker_oid), find_mob(me, frozen_oid)
+        if walker == nil or frozen == nil then
+            return report(me, false, step, 'mob lost after the move')
+        end
+        local x, y = me:position()
+        local wx, wy = walker:position()
+        local distance = math.abs(wx - x) + math.abs(wy - y)
+        local start = math.abs(tonumber(start_x) - x) + math.abs(tonumber(start_y) - y)
+        local left = buff_left(frozen, '마비')
+        local target = walker:target()
+        walker:destroy()
+        frozen:destroy()
+        report(me, distance < start and left > 0 and left < ACTOR_BUFF_SEC, step,
+            string.format('distance=%d>%d paralysis=%d target=%s', start, distance, left, tostring(target ~= nil)))
+    end,
+
+    actor_last_hit = function(me, step)
+        local x, y = me:position()
+        local target = me:spawn_mob('다람쥐', x, y, { owned = false })
+        if target == nil then
+            return report(me, false, step, 'spawn failed')
+        end
+        local before = target:hp()
+        me:damage_to(target, before * 100, { critical = false, rate = 1.0, physical = true, fixed = true })
+        local after = target:hp() or 0
+        report(me, after == 0, step, string.format('hp %d>%d', before, after))
+    end,
+
+    actor_count_named = function(me, step, name, expect)
+        local map = me:map()
+        if map == nil then
+            return report(me, false, step, 'no map')
+        end
+        local mobs = alive_count(map, OBJECT_TYPE.MOB, name)
+        local npcs = alive_count(map, OBJECT_TYPE.NPC, name)
+        for _, obj in pairs(map:objects(OBJECT_TYPE.MOB)) do
+            if obj:name() == name then
+                obj:destroy()
+            end
+        end
+        report(me, mobs >= tonumber(expect) and npcs == 0, step, string.format('mobs=%d npcs=%d', mobs, npcs))
+    end,
+
+    actor_summon_kill = function(me, step)
+        local from, to = id2map(ACTOR_FROM_MAP), id2map(ACTOR_TO_MAP)
+        if from == nil or to == nil then
+            return report(me, false, step, 'map missing')
+        end
+        if me:map(from) ~= true then
+            return report(me, false, step, 'cannot enter the first map')
+        end
+        local x, y = me:position()
+        local victim = me:spawn_mob('다람쥐', x, y, { owned = false })
+        local summon = me:spawn_mob('다람쥐', x, y)
+        if victim == nil or summon == nil then
+            return report(me, false, step, 'spawn failed')
+        end
+        local before = me:exp()
+        summon:damage_to(victim, victim:hp() * 100, { critical = false, rate = 1.0, physical = true, fixed = true })
+        local moved = me:map(to)
+        report(me, moved == true, step, tostring(before))
+    end,
+
+    actor_summon_check = function(me, step, before)
+        local exp = me:exp()
+        local map = me:map()
+        report(me, exp > tonumber(before) and map ~= nil and map:id() == ACTOR_TO_MAP, step,
+            string.format('exp %s>%d', before, exp))
+    end,
+
+    actor_instance_open = function(me, step)
+        local source = id2map(ACTOR_INSTANCE_MAP)
+        if source == nil then
+            return report(me, false, step, 'map missing')
+        end
+        local instance = source:clone()
+        if instance == nil then
+            return report(me, false, step, 'clone failed')
+        end
+        if me:map(instance) ~= true then
+            instance:destroy()
+            return report(me, false, step, 'cannot enter the instance')
+        end
+        report(me, true, step, tostring(instance:id()))
+    end,
+
+    actor_instance_close = function(me, step)
+        local map = me:map()
+        if map == nil or map:instance() ~= true then
+            return report(me, false, step, 'not in an instance')
+        end
+        local mobs = alive_count(map, OBJECT_TYPE.MOB)
+        local npcs = alive_count(map, OBJECT_TYPE.NPC)
+        local left = me:map(id2map(ACTOR_FROM_MAP))
+        local destroyed = map:destroy()
+        report(me, mobs > 0 and npcs > 0 and left == true and destroyed == true, step,
+            string.format('mobs=%d npcs=%d', mobs, npcs))
+    end,
+
+    actor_bench_enter = function(me, step)
+        local map = id2map(ACTOR_FROM_MAP)
+        report(me, map ~= nil and me:map(map) == true, step)
+    end,
+
+    actor_bench_spawn = function(me, step, count)
+        local x, y = me:position()
+        local spawned = 0
+        for _ = 1, tonumber(count) do
+            if me:spawn_mob('다람쥐', x, y, { owned = false, notify = false }) ~= nil then
+                spawned = spawned + 1
+            end
+        end
+        report(me, spawned == tonumber(count), step, tostring(spawned))
     end
 }
