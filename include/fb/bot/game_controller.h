@@ -155,7 +155,6 @@ private:
         }
         else
         {
-            bot.set_position(point<uint16_t>(response.x, response.y));
             bot.set_direction(static_cast<DIRECTION>(response.direction));
             bot.set_disguised(response.disguised);
             bot.set_gender(response.gender);

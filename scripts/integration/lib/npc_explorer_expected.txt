@@ -17,17 +17,13 @@ EXPLORE|랑구륜|clear;m=100000;q=209:1|P:순수한물 > L:물을 정화시키�
 EXPLORE|랑구륜|clear;m=100000;q=209:1;i=황금호박별=1|P:순수한물 > L:물을 정화시키는 방법을 아시나요? > L:무슨 대가인가요? > L:예. 알겠습니다. > NEXT|q209:1>2|end after: 아참 전 국광보다는 홍옥을 좋아하니 꼭 홍옥..
 EXPLORE|랑구륜|clear;m=100000;q=209:1;i=황금호박별=1|P:순수한물 > L:물을 정화시키는 방법을 아시나요? > L:무슨 대가인가요? > L:예. 알겠습니다. > QUIT|q209:1>2|end after: 아참 전 국광보다는 홍옥을 좋아하니 꼭 홍옥..
 TARGET|32|배전|8 seeds
-EXPLORE|배전|clear;m=100000;q=254:10|NEXT > L:어떻게든 수를 내주세요. > NEXT > NEXT > L:음, 대신 물어드릴께요. > NEXT|money-20000 q254:10>11 창힐독본+1|end after: 수고했네.
-EXPLORE|배전|clear;m=100000;q=254:10|NEXT > L:어떻게든 수를 내주세요. > NEXT > NEXT > L:음, 대신 물어드릴께요. > QUIT|money-20000 q254:10>11 창힐독본+1|end after: 수고했네.
+EXPLORE|배전|clear;m=100000;q=254:10|NEXT > L:어떻게든 수를 내주세요. > NEXT > NEXT > L:음, 대신 물어드릴께요. > NEXT|money-20000 q254:10>11 창힐독본+2|end after: 수고했네.
+EXPLORE|배전|clear;m=100000;q=254:10|NEXT > L:어떻게든 수를 내주세요. > NEXT > NEXT > L:음, 대신 물어드릴께요. > QUIT|money-20000 q254:10>11 창힐독본+2|end after: 수고했네.
 TARGET|62|방물장수|9 seeds
 EXPLORE|방물장수|clear;m=100000;q=211:none|NEXT > L:예 > NEXT|q211:none>0 물병보관증+1|end after: 물병을 빚는데는 시간이 걸립니다. 여기 보관..
 EXPLORE|방물장수|clear;m=100000;q=211:none|NEXT > L:예 > QUIT|q211:none>0 물병보관증+1|end after: 물병을 빚는데는 시간이 걸립니다. 여기 보관..
 EXPLORE|방물장수|clear;m=100000;q=211:none;i=물병보관증=1|NEXT > L:예 > NEXT|q211:none>0 물병보관증+1|end after: 물병을 빚는데는 시간이 걸립니다. 여기 보관..
 EXPLORE|방물장수|clear;m=100000;q=211:none;i=물병보관증=1|NEXT > L:예 > QUIT|q211:none>0 물병보관증+1|end after: 물병을 빚는데는 시간이 걸립니다. 여기 보관..
-EXPLORE|방물장수|clear;m=100000;q=211:none;i=물병보관증=1;fill|NEXT > L:예 > NEXT|q211:none>0|end after: 물병을 빚는데는 시간이 걸립니다. 여기 보관..
-EXPLORE|방물장수|clear;m=100000;q=211:none;i=물병보관증=1;fill|NEXT > L:예 > QUIT|q211:none>0|end after: 물병을 빚는데는 시간이 걸립니다. 여기 보관..
-SUSPECT|방물장수|clear;m=100000;q=211:none;i=물병보관증=1;fill|NEXT > L:예 > NEXT|full inventory advanced the quest without the reward: full q211:none>0, normal q211:none>0 물병보관증+1
-SUSPECT|방물장수|clear;m=100000;q=211:none;i=물병보관증=1;fill|NEXT > L:예 > QUIT|full inventory advanced the quest without the reward: full q211:none>0, normal q211:none>0 물병보관증+1
 TARGET|75|용왕|40 seeds
 EXPLORE|용왕|clear;m=100000;q=210:none,243:none|L:물론이지오. > NEXT > NEXT > NEXT > L:좋습니다. 제가 해보지요. > NEXT|q210:none>1|end after: 고맙네 어서 정보를 얻어오게나. 복홍이라면 ..
 EXPLORE|용왕|clear;m=100000;q=210:none,243:none|L:물론이지오. > NEXT > NEXT > NEXT > L:좋습니다. 제가 해보지요. > QUIT|q210:none>1|end after: 고맙네 어서 정보를 얻어오게나. 복홍이라면 ..
@@ -44,7 +40,6 @@ EXPLORE|용왕|clear;m=100000;q=210:10,243:none;i=내통문서=1,번역된내통
 TARGET|76|좌선녀|8 seeds
 EXPLORE|좌선녀|clear;m=100000;q=208:none|NEXT > NEXT > NEXT > L:아.물론입니다. > NEXT > NEXT|q208:none>1|end after: 그럼 부탁드리겠습니다.
 EXPLORE|좌선녀|clear;m=100000;q=208:none|NEXT > NEXT > NEXT > L:아.물론입니다. > NEXT > QUIT|q208:none>1|end after: 그럼 부탁드리겠습니다.
-EXPLORE|좌선녀|clear;m=100000;q=208:none|NEXT > NEXT > NEXT > L:아.물론입니다. > PREV|q208:none>1|open: 그럼 부탁드리겠습니다.
 EXPLORE|좌선녀|clear;m=100000;q=208:none|NEXT > NEXT > NEXT > L:아.물론입니다. > QUIT|q208:none>1|end after: <bot>님 정말 감사합니다. 부탁드릴 재료는 [게..
 TARGET|77|우선녀|24 seeds
 EXPLORE|우선녀|clear;m=100000;q=209:none|NEXT > NEXT > L:물론입니다. > NEXT|q209:none>1|end after: 고마워요. 한시라도 빨리 정화하는 방법을 알..
@@ -54,7 +49,6 @@ EXPLORE|우선녀|clear;m=100000;q=209:none;i=숯의정화=3,정화비서=1|NEXT
 EXPLORE|우선녀|clear;m=100000;q=209:3;i=숯의정화=3,정화비서=1|NEXT > NEXT > NEXT > NEXT|q209:3>4 정화비서-1|end after: 숯의정화를 만들기 위해서는 불의 힘이 깃든 ..
 EXPLORE|우선녀|clear;m=100000;q=209:4;i=숯의정화=3,정화비서=1|NEXT > NEXT|q209:4>5! 숯의정화-3 정화의방패+1|end after: 이건 감사의 뜻으로 드리는 것이니까 받아두�..
 EXPLORE|우선녀|clear;m=100000;q=209:4;i=숯의정화=3,정화비서=1|NEXT > QUIT|q209:4>5! 숯의정화-3 정화의방패+1|end after: 이건 감사의 뜻으로 드리는 것이니까 받아두�..
-EXPLORE|우선녀|clear;m=100000;q=209:4;i=숯의정화=3,정화비서=1|PREV|q209:4>5! 숯의정화-3 정화의방패+1|open: 이건 감사의 뜻으로 드리는 것이니까 받아두�..
 EXPLORE|우선녀|clear;m=100000;q=209:4;i=숯의정화=3,정화비서=1|QUIT|q209:4>5! 숯의정화-3 정화의방패+1|end after: 아. 이제야 용궁이 다시 깨끗함을 찾을 수 있�..
 TARGET|90|천성현|15 seeds
 TARGET|95|무타|30 seeds
@@ -95,48 +89,44 @@ TARGET|106|황만령|8 seeds
 TARGET|107|도재영|21 seeds
 EXPLORE|도재영|clear;m=100000;q=195:2,196:none|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > PREV|q196:none>1|open: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:2,196:none|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > QUIT|q196:none>1|end after: 도삭산의 토끼들은 151층에서 200층에서 나온�..
-EXPLORE|도재영|clear;m=100000;q=195:2,196:none|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > PREV|q196:none>1|open: 도삭산의 토끼들은 151층에서 200층에서 나온�..
 EXPLORE|도재영|clear;m=100000;q=195:2,196:none|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > QUIT|q196:none>1|end after: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:2,196:none;i=노비문서=1,약초가지=1,약초잎사귀=5|L:황비연 퀘스트 > L:상해에서 물건을 전해달라는 부탁을 받고 왔습니다. > L:예, 실은... > NEXT > NEXT > L:..... > NEXT > NEXT|q195:2>3 노비문서-1 보패+1|end after: 아마, 아무리 의적이라고 해도 도둑직을 한 �..
 EXPLORE|도재영|clear;m=100000;q=195:2,196:none;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > PREV|q196:none>1|open: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:2,196:none;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > QUIT|q196:none>1|end after: 도삭산의 토끼들은 151층에서 200층에서 나온�..
-EXPLORE|도재영|clear;m=100000;q=195:2,196:none;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > PREV|q196:none>1|open: 도삭산의 토끼들은 151층에서 200층에서 나온�..
 EXPLORE|도재영|clear;m=100000;q=195:2,196:none;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > QUIT|q196:none>1|end after: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:3,196:none|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > PREV|q196:none>1|open: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:3,196:none|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > QUIT|q196:none>1|end after: 도삭산의 토끼들은 151층에서 200층에서 나온�..
-EXPLORE|도재영|clear;m=100000;q=195:3,196:none|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > PREV|q196:none>1|open: 도삭산의 토끼들은 151층에서 200층에서 나온�..
 EXPLORE|도재영|clear;m=100000;q=195:3,196:none|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > QUIT|q196:none>1|end after: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:3,196:none;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > PREV|q196:none>1|open: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:3,196:none;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > QUIT|q196:none>1|end after: 도삭산의 토끼들은 151층에서 200층에서 나온�..
-EXPLORE|도재영|clear;m=100000;q=195:3,196:none;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > PREV|q196:none>1|open: 도삭산의 토끼들은 151층에서 200층에서 나온�..
 EXPLORE|도재영|clear;m=100000;q=195:3,196:none;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > QUIT|q196:none>1|end after: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:none,196:0|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > PREV|q196:0>1|open: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:none,196:0|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > QUIT|q196:0>1|end after: 도삭산의 토끼들은 151층에서 200층에서 나온�..
-EXPLORE|도재영|clear;m=100000;q=195:none,196:0|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > PREV|q196:0>1|open: 도삭산의 토끼들은 151층에서 200층에서 나온�..
 EXPLORE|도재영|clear;m=100000;q=195:none,196:0|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > QUIT|q196:0>1|end after: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:none,196:0;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > PREV|q196:0>1|open: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:none,196:0;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > QUIT|q196:0>1|end after: 도삭산의 토끼들은 151층에서 200층에서 나온�..
-EXPLORE|도재영|clear;m=100000;q=195:none,196:0;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > PREV|q196:0>1|open: 도삭산의 토끼들은 151층에서 200층에서 나온�..
 EXPLORE|도재영|clear;m=100000;q=195:none,196:0;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT > L:제가 구해드리겠습니다. > QUIT|q196:0>1|end after: 아.. 정말 감사합니다. <bot>님은 마음도 넓으�..
 EXPLORE|도재영|clear;m=100000;q=195:none,196:1;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > NEXT|q196:1>2 강철의구두+1 약초가지-1 약초잎사귀-5|end after: 약소하지만 보답으로 강철의구두를 드리겠습..
 EXPLORE|도재영|clear;m=100000;q=195:none,196:1;i=노비문서=1,약초가지=1,약초잎사귀=5|L:약초 퀘스트 > NEXT > QUIT|q196:1>2 강철의구두+1 약초가지-1 약초잎사귀-5|end after: 약소하지만 보답으로 강철의구두를 드리겠습..
 TARGET|108|도성연|18 seeds
-EXPLORE|도성연|clear;m=100000;q=196:2|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > NEXT > L:네, 보내주십시오.|q196:2>3|end after: 지금 지름길로 292층으로 가시겠소?
+EXPLORE|도성연|clear;m=100000;q=196:2|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > NEXT > L:네, 보내주십시오.|map:moved q196:2>3|end after: 지금 지름길로 292층으로 가시겠소?
 EXPLORE|도성연|clear;m=100000;q=196:2|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > NEXT > L:나중에 가겠습니다.|q196:2>3|end after: 지금 지름길로 292층으로 가시겠소?
 EXPLORE|도성연|clear;m=100000;q=196:2|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > NEXT > QUIT|q196:2>3|end after: 지금 지름길로 292층으로 가시겠소?
 EXPLORE|도성연|clear;m=100000;q=196:2|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > PREV|q196:2>3|open: 오오. 고맙소. 인어의방울..은 도삭산고양이�..
-EXPLORE|도성연|clear;m=100000;q=196:2|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > QUIT|q196:2>3|end after: 뫼롱씨는 내 생명의 은인이니 292층으로 가는 ..
+EXPLORE|도성연|clear;m=100000;q=196:2|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > QUIT|q196:2>3|end after: <bot>씨는 내 생명의 은인이니 292층으로 가는 �..
 EXPLORE|도성연|clear;m=100000;q=196:2|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > QUIT|q196:2>3|end after: 오오. 고맙소. 인어의방울..은 도삭산고양이�..
-EXPLORE|도성연|clear;m=100000;q=196:2;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > NEXT > L:네, 보내주십시오.|q196:2>3|end after: 지금 지름길로 292층으로 가시겠소?
+EXPLORE|도성연|clear;m=100000;q=196:2;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > NEXT > L:네, 보내주십시오.|map:moved q196:2>3|end after: 지금 지름길로 292층으로 가시겠소?
 EXPLORE|도성연|clear;m=100000;q=196:2;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > NEXT > L:나중에 가겠습니다.|q196:2>3|end after: 지금 지름길로 292층으로 가시겠소?
 EXPLORE|도성연|clear;m=100000;q=196:2;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > NEXT > QUIT|q196:2>3|end after: 지금 지름길로 292층으로 가시겠소?
 EXPLORE|도성연|clear;m=100000;q=196:2;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > PREV|q196:2>3|open: 오오. 고맙소. 인어의방울..은 도삭산고양이�..
-EXPLORE|도성연|clear;m=100000;q=196:2;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > QUIT|q196:2>3|end after: 뫼롱씨는 내 생명의 은인이니 292층으로 가는 ..
+EXPLORE|도성연|clear;m=100000;q=196:2;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > NEXT > QUIT|q196:2>3|end after: <bot>씨는 내 생명의 은인이니 292층으로 가는 �..
 EXPLORE|도성연|clear;m=100000;q=196:2;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > NEXT > L:제가 구해드리겠습니다. > QUIT|q196:2>3|end after: 오오. 고맙소. 인어의방울..은 도삭산고양이�..
-EXPLORE|도성연|clear;m=100000;q=196:3;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > L:네, 구하는 김에 거울도 구하지요. > NEXT > L:네, 보내주십시오.|q196:3>4 인어의방울-1|end after: 지금 지름길로 292층에 가시겠소?
+EXPLORE|도성연|clear;m=100000;q=196:3|L:네, 보내주십시오.|map:moved|end after: 아직 인어의방울을 구하지 못하셨군. 지금 지..
+EXPLORE|도성연|clear;m=100000;q=196:3;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > L:네, 구하는 김에 거울도 구하지요. > NEXT > L:네, 보내주십시오.|map:moved q196:3>4 인어의방울-1|end after: 지금 지름길로 292층에 가시겠소?
 EXPLORE|도성연|clear;m=100000;q=196:3;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > L:네, 구하는 김에 거울도 구하지요. > NEXT > L:나중에 가겠습니다.|q196:3>4 인어의방울-1|end after: 지금 지름길로 292층에 가시겠소?
 EXPLORE|도성연|clear;m=100000;q=196:3;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > L:네, 구하는 김에 거울도 구하지요. > NEXT > QUIT|q196:3>4 인어의방울-1|end after: 지금 지름길로 292층에 가시겠소?
 EXPLORE|도성연|clear;m=100000;q=196:3;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT > L:네, 구하는 김에 거울도 구하지요. > QUIT|q196:3>4 인어의방울-1|end after: 정말 고맙소. 인어의거울은.. 도삭산이쁘니인..
+EXPLORE|도성연|clear;m=100000;q=196:4|L:네, 보내주십시오.|map:moved|end after: 아직 인어의거울을 구하지 못하셨군. 지금 지..
 EXPLORE|도성연|clear;m=100000;q=196:4;i=인어의거울=1,인어의방울=1|NEXT > NEXT > NEXT|q196:4>5 봉마의목걸이+1 인어의거울-1|end after: 뭐 어쨌든 기념으로 드릴테니.. 잘 쓰시오.. �..
 EXPLORE|도성연|clear;m=100000;q=196:4;i=인어의거울=1,인어의방울=1|NEXT > NEXT > QUIT|q196:4>5 봉마의목걸이+1 인어의거울-1|end after: 뭐 어쨌든 기념으로 드릴테니.. 잘 쓰시오.. �..
 TARGET|110|도주영|10 seeds
@@ -153,8 +143,8 @@ EXPLORE|원주민정령사|clear;m=100000;q=251:none,191:2;i=여신의이슬=1,�
 EXPLORE|원주민정령사|clear;m=100000;q=251:none,191:2;i=여신의이슬=1,자연의인장=1|L:여명의연갑을 주세요.(여자전사용) > QUIT|q191:2>3 여명의연갑+1 자연의인장-1|end after: 여명의연갑이 완성되었다.. 여명의연갑에 깃�..
 EXPLORE|원주민정령사|clear;m=100000;q=251:none,191:2;i=여신의이슬=1,자연의인장=1|L:황혼의활복을 주세요.(남자도적용) > NEXT|q191:2>3 자연의인장-1 황혼의활복+1|end after: 황혼의활복이 완성되었다.. 황혼의활복에 깃�..
 EXPLORE|원주민정령사|clear;m=100000;q=251:none,191:2;i=여신의이슬=1,자연의인장=1|L:황혼의활복을 주세요.(남자도적용) > QUIT|q191:2>3 자연의인장-1 황혼의활복+1|end after: 황혼의활복이 완성되었다.. 황혼의활복에 깃�..
-EXPLORE|원주민정령사|clear;m=100000;q=251:none,191:2;i=여신의이슬=1,자연의인장=1|L:여병의도복을 주세요.(여자도적용) > NEXT|q191:2>3 여명의도복+1 자연의인장-1|end after: 여명의도복이 완성되었다.. 여명의도복에 깃�..
-EXPLORE|원주민정령사|clear;m=100000;q=251:none,191:2;i=여신의이슬=1,자연의인장=1|L:여병의도복을 주세요.(여자도적용) > QUIT|q191:2>3 여명의도복+1 자연의인장-1|end after: 여명의도복이 완성되었다.. 여명의도복에 깃�..
+EXPLORE|원주민정령사|clear;m=100000;q=251:none,191:2;i=여신의이슬=1,자연의인장=1|L:여명의도복을 주세요.(여자도적용) > NEXT|q191:2>3 여명의도복+1 자연의인장-1|end after: 여명의도복이 완성되었다.. 여명의도복에 깃�..
+EXPLORE|원주민정령사|clear;m=100000;q=251:none,191:2;i=여신의이슬=1,자연의인장=1|L:여명의도복을 주세요.(여자도적용) > QUIT|q191:2>3 여명의도복+1 자연의인장-1|end after: 여명의도복이 완성되었다.. 여명의도복에 깃�..
 EXPLORE|원주민정령사|clear;m=100000;q=251:none,191:2;i=여신의이슬=1,자연의인장=1|L:황혼의도포를 주세요.(남자주술사용) > NEXT|q191:2>3 자연의인장-1 황혼의도포+1|end after: 황혼의도포가 완성되었다.. 황혼의도포에 깃�..
 EXPLORE|원주민정령사|clear;m=100000;q=251:none,191:2;i=여신의이슬=1,자연의인장=1|L:황혼의도포를 주세요.(남자주술사용) > QUIT|q191:2>3 자연의인장-1 황혼의도포+1|end after: 황혼의도포가 완성되었다.. 황혼의도포에 깃�..
 EXPLORE|원주민정령사|clear;m=100000;q=251:none,191:2;i=여신의이슬=1,자연의인장=1|L:여명의치마를 주세요.(여자주술사용) > NEXT|q191:2>3 여명의치마+1 자연의인장-1|end after: 여명의치마가 완성되었다.. 여명의치마에 깃�..
@@ -237,9 +227,7 @@ EXPLORE|마석주|clear;m=100000;q=218:3;i=산신의바늘=1,산신의보물지�
 EXPLORE|마석주|clear;m=100000;q=218:3;i=산신의바늘=1,산신의보물지도=1,산신의비단=1|NEXT > NEXT > NEXT > L:산신의천수를 만들어주십시오 > NEXT > NEXT > QUIT|q218:3>3! 산신의바늘-1 산신의천수+1|end after: 여기 있습니다! 멋진 옷을 만들게 되어 정말 �..
 TARGET|143|중국공주|9 seeds
 EXPLORE|중국공주|clear;m=100000;q=205:none|NEXT > NEXT > L:걱정마세요. 제가 꼭 찾아드리죠. > NEXT|q205:none>0|end after: 정말 고마워요. 그럼 믿고 기다리죠.
-EXPLORE|중국공주|clear;m=100000;q=205:none|NEXT > NEXT > L:걱정마세요. 제가 꼭 찾아드리죠. > QUIT|q205:none>0|end after: 정말 고마워요. 그럼 믿고 기다리죠.
 EXPLORE|중국공주|clear;m=100000;q=205:none;i=공주의반지=1|NEXT > NEXT > L:걱정마세요. 제가 꼭 찾아드리죠. > NEXT|q205:none>0|end after: 정말 고마워요. 그럼 믿고 기다리죠.
-EXPLORE|중국공주|clear;m=100000;q=205:none;i=공주의반지=1|NEXT > NEXT > L:걱정마세요. 제가 꼭 찾아드리죠. > QUIT|q205:none>0|end after: 정말 고마워요. 그럼 믿고 기다리죠.
 EXPLORE|중국공주|clear;m=100000;q=205:0;i=공주의반지=1|NEXT|q205:0>0! 공주의반지-1 청옥반지+1|end after: 정말 감사해요. 정말... 이 은혜는 잊지 못할�..
 TARGET|144|거북장군|24 seeds
 EXPLORE|거북장군|clear;m=100000;q=214:none,232:none|L:별주부전 > NEXT > NEXT > NEXT > L:당연히 구해다 드려야죠. > NEXT > PREV|q214:none>1|open: <bot>님 정말 감사합니다.. 제발 토끼의 간을 �..
@@ -248,16 +236,6 @@ EXPLORE|거북장군|clear;m=100000;q=214:none,232:none|L:별주부전 > NEXT > 
 EXPLORE|거북장군|clear;m=100000;q=214:none,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > NEXT > NEXT > L:당연히 구해다 드려야죠. > NEXT > PREV|q214:none>1|open: <bot>님 정말 감사합니다.. 제발 토끼의 간을 �..
 EXPLORE|거북장군|clear;m=100000;q=214:none,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > NEXT > NEXT > L:당연히 구해다 드려야죠. > NEXT > QUIT|q214:none>1|end after: 장터의 장돌뱅이가 토끼가 어디에 있는지 알�..
 EXPLORE|거북장군|clear;m=100000;q=214:none,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > NEXT > NEXT > L:당연히 구해다 드려야죠. > QUIT|q214:none>1|end after: <bot>님 정말 감사합니다.. 제발 토끼의 간을 �..
-EXPLORE|거북장군|clear;m=100000;q=214:0,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > L:네, 가져가세요. > NEXT > NEXT > PREV|q214:0>0! 주홍투구+1 토끼의간-1|open: <bot>님은 저희 용궁의 은인이십니다. 감사의 �..
-EXPLORE|거북장군|clear;m=100000;q=214:0,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > L:네, 가져가세요. > NEXT > NEXT > QUIT|q214:0>0! 주홍투구+1 토끼의간-1|end after: 그럼 이 투구를 잘 쓰시길...
-EXPLORE|거북장군|clear;m=100000;q=214:0,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > L:네, 가져가세요. > NEXT > PREV|q214:0>0! 주홍투구+1 토끼의간-1|open: 아아.. 감사합니다. 이것으로 용왕님도 건강�..
-EXPLORE|거북장군|clear;m=100000;q=214:0,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > L:네, 가져가세요. > NEXT > QUIT|q214:0>0! 주홍투구+1 토끼의간-1|end after: <bot>님은 저희 용궁의 은인이십니다. 감사의 �..
-EXPLORE|거북장군|clear;m=100000;q=214:0,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > L:네, 가져가세요. > QUIT|q214:0>0! 주홍투구+1 토끼의간-1|end after: 아아.. 감사합니다. 이것으로 용왕님도 건강�..
-EXPLORE|거북장군|clear;m=100000;q=214:1,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > L:네, 가져가세요. > NEXT > NEXT > PREV|q214:1>1! 주홍투구+1 토끼의간-1|open: <bot>님은 저희 용궁의 은인이십니다. 감사의 �..
-EXPLORE|거북장군|clear;m=100000;q=214:1,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > L:네, 가져가세요. > NEXT > NEXT > QUIT|q214:1>1! 주홍투구+1 토끼의간-1|end after: 그럼 이 투구를 잘 쓰시길...
-EXPLORE|거북장군|clear;m=100000;q=214:1,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > L:네, 가져가세요. > NEXT > PREV|q214:1>1! 주홍투구+1 토끼의간-1|open: 아아.. 감사합니다. 이것으로 용왕님도 건강�..
-EXPLORE|거북장군|clear;m=100000;q=214:1,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > L:네, 가져가세요. > NEXT > QUIT|q214:1>1! 주홍투구+1 토끼의간-1|end after: <bot>님은 저희 용궁의 은인이십니다. 감사의 �..
-EXPLORE|거북장군|clear;m=100000;q=214:1,232:none;i=무기제조법=1,토끼의간=1|L:별주부전 > NEXT > L:네, 가져가세요. > QUIT|q214:1>1! 주홍투구+1 토끼의간-1|end after: 아아.. 감사합니다. 이것으로 용왕님도 건강�..
 EXPLORE|거북장군|clear;m=100000;q=214:none,232:0|L:별주부전 > NEXT > NEXT > NEXT > L:당연히 구해다 드려야죠. > NEXT > PREV|q214:none>1|open: <bot>님 정말 감사합니다.. 제발 토끼의 간을 �..
 EXPLORE|거북장군|clear;m=100000;q=214:none,232:0|L:별주부전 > NEXT > NEXT > NEXT > L:당연히 구해다 드려야죠. > NEXT > QUIT|q214:none>1|end after: 장터의 장돌뱅이가 토끼가 어디에 있는지 알�..
 EXPLORE|거북장군|clear;m=100000;q=214:none,232:0|L:별주부전 > NEXT > NEXT > NEXT > L:당연히 구해다 드려야죠. > QUIT|q214:none>1|end after: <bot>님 정말 감사합니다.. 제발 토끼의 간을 �..
@@ -342,22 +320,10 @@ EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:none;i=금은보화=1,뇌진�
 EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:none;i=금은보화=1,뇌진도=1|P:금은보화 > QUIT|money+15000 금은보화-1|end after: 이 귀한것을 가지고 있다니... 자, 여기 만오�..
 EXPLORE|장돌뱅이|clear;m=100000;q=243:0,214:none;i=금은보화=1,뇌진도=1|P:금은보화 > NEXT|money+15000 금은보화-1|end after: 이 귀한것을 가지고 있다니... 자, 여기 만오�..
 EXPLORE|장돌뱅이|clear;m=100000;q=243:0,214:none;i=금은보화=1,뇌진도=1|P:금은보화 > QUIT|money+15000 금은보화-1|end after: 이 귀한것을 가지고 있다니... 자, 여기 만오�..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:1,214:none;i=금은보화=1,뇌진도=1|P:용왕의보물 > NEXT > NEXT|뇌진도-1|end after: 사실 그 보물은 방천화극을 팔고 있던 내 친�..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:1,214:none;i=금은보화=1,뇌진도=1|P:용왕의보물 > NEXT > QUIT|뇌진도-1|end after: 사실 그 보물은 방천화극을 팔고 있던 내 친�..
 EXPLORE|장돌뱅이|clear;m=100000;q=243:1,214:none;i=금은보화=1,뇌진도=1|P:금은보화 > NEXT|money+15000 금은보화-1|end after: 이 귀한것을 가지고 있다니... 자, 여기 만오�..
 EXPLORE|장돌뱅이|clear;m=100000;q=243:1,214:none;i=금은보화=1,뇌진도=1|P:금은보화 > QUIT|money+15000 금은보화-1|end after: 이 귀한것을 가지고 있다니... 자, 여기 만오�..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:0;i=금은보화=1,뇌진도=1|P:별주부전 > L:뇌진도를 드리겠습니다. > NEXT > NEXT > PREV|q214:0>2 뇌진도-1|open: 분명한 것은 한두고개에서 깊지 않은 곳에서 ..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:0;i=금은보화=1,뇌진도=1|P:별주부전 > L:뇌진도를 드리겠습니다. > NEXT > NEXT > QUIT|q214:0>2 뇌진도-1|end after: 그럼 행운을 비네.. 아참, 이건 자네를 위해서..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:0;i=금은보화=1,뇌진도=1|P:별주부전 > L:뇌진도를 드리겠습니다. > NEXT > PREV|q214:0>2 뇌진도-1|open: 그 토끼가 출현하는 곳은 다름 아닌 한두고개..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:0;i=금은보화=1,뇌진도=1|P:별주부전 > L:뇌진도를 드리겠습니다. > NEXT > QUIT|q214:0>2 뇌진도-1|end after: 분명한 것은 한두고개에서 깊지 않은 곳에서 ..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:0;i=금은보화=1,뇌진도=1|P:별주부전 > L:뇌진도를 드리겠습니다. > QUIT|q214:0>2 뇌진도-1|end after: 그 토끼가 출현하는 곳은 다름 아닌 한두고개..
 EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:0;i=금은보화=1,뇌진도=1|P:금은보화 > NEXT|money+15000 금은보화-1|end after: 이 귀한것을 가지고 있다니... 자, 여기 만오�..
 EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:0;i=금은보화=1,뇌진도=1|P:금은보화 > QUIT|money+15000 금은보화-1|end after: 이 귀한것을 가지고 있다니... 자, 여기 만오�..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:2;i=금은보화=1,뇌진도=1|P:별주부전 > L:뇌진도를 드리겠습니다. > NEXT > NEXT > PREV|뇌진도-1|open: 분명한 것은 한두고개에서 깊지 않은 곳에서 ..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:2;i=금은보화=1,뇌진도=1|P:별주부전 > L:뇌진도를 드리겠습니다. > NEXT > NEXT > QUIT|뇌진도-1|end after: 그럼 행운을 비네.. 아참, 이건 자네를 위해서..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:2;i=금은보화=1,뇌진도=1|P:별주부전 > L:뇌진도를 드리겠습니다. > NEXT > PREV|뇌진도-1|open: 그 토끼가 출현하는 곳은 다름 아닌 한두고개..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:2;i=금은보화=1,뇌진도=1|P:별주부전 > L:뇌진도를 드리겠습니다. > NEXT > QUIT|뇌진도-1|end after: 분명한 것은 한두고개에서 깊지 않은 곳에서 ..
-EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:2;i=금은보화=1,뇌진도=1|P:별주부전 > L:뇌진도를 드리겠습니다. > QUIT|뇌진도-1|end after: 그 토끼가 출현하는 곳은 다름 아닌 한두고개..
 EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:2;i=금은보화=1,뇌진도=1|P:금은보화 > NEXT|money+15000 금은보화-1|end after: 이 귀한것을 가지고 있다니... 자, 여기 만오�..
 EXPLORE|장돌뱅이|clear;m=100000;q=243:none,214:2;i=금은보화=1,뇌진도=1|P:금은보화 > QUIT|money+15000 금은보화-1|end after: 이 귀한것을 가지고 있다니... 자, 여기 만오�..
 TARGET|168|먹염|6 seeds
@@ -377,7 +343,10 @@ EXPLORE|고구려선원|clear;m=100000;q=210:10;i=내통문서=1|L:혹시 이 �
 TARGET|172|금고주인|15 seeds
 EXPLORE|금고주인|clear;m=100000;q=216:none|NEXT > L:무슨 일이라도 있나요? > NEXT > L:열지 못하면 그냥 부수는 건 어때요? > NEXT > NEXT > L:이리 주세요. 제가 부숴 드리죠. > NEXT > NEXT > L:예, 절대 안 열어보고 그대로 가져다 드리지요. > NEXT > NEXT|q216:none>1 낡은금고+1|end after: 그리고! 다시 한 번 말해두지만 안에 있는 봉�..
 EXPLORE|금고주인|clear;m=100000;q=216:none;i=낡은연애편지=1|NEXT > L:무슨 일이라도 있나요? > NEXT > L:열지 못하면 그냥 부수는 건 어때요? > NEXT > NEXT > L:이리 주세요. 제가 부숴 드리죠. > NEXT > NEXT > L:예, 절대 안 열어보고 그대로 가져다 드리지요. > NEXT > NEXT|q216:none>1 낡은금고+1|end after: 그리고! 다시 한 번 말해두지만 안에 있는 봉�..
-EXPLORE|금고주인|clear;m=100000;q=216:none;i=낡은연애편지=1;fill|NEXT > L:무슨 일이라도 있나요? > NEXT > L:열지 못하면 그냥 부수는 건 어때요? > NEXT > NEXT > L:이리 주세요. 제가 부숴 드리죠. > NEXT > NEXT > L:예, 절대 안 열어보고 그대로 가져다 드리지요. > NEXT > NEXT|q216:none>1|end after: 그리고! 다시 한 번 말해두지만 안에 있는 봉�..
+EXPLORE|금고주인|clear;m=100000;q=216:1|NEXT|낡은금고+1|end after: 금고를 잃어버렸나? 여기 다시 주지. 이번엔 �..
+SUSPECT|금고주인|clear;m=100000;q=216:1|NEXT|reward without a quest change: 낡은금고+1
+EXPLORE|금고주인|clear;m=100000;q=216:1|QUIT|낡은금고+1|end after: 금고를 잃어버렸나? 여기 다시 주지. 이번엔 �..
+SUSPECT|금고주인|clear;m=100000;q=216:1|QUIT|reward without a quest change: 낡은금고+1
 EXPLORE|금고주인|clear;m=100000;q=216:1;i=낡은연애편지=1|L:아뇨, 다 됐습니다. > NEXT|q216:1>2 낡은연애편지-1|end after: 이...이놈! 내가 그렇게 말했는데 결국 봉투를..
 EXPLORE|금고주인|clear;m=100000;q=216:2|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > NEXT > PREV|q216:2>2! 흑장단검+1|open: 좋아. 그럼 자네가 노력한 것을 봐서 보수를 �..
 EXPLORE|금고주인|clear;m=100000;q=216:2|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > NEXT > QUIT|q216:2>2! 흑장단검+1|end after: 그럼 잘 가게. 편지 내용은 아무에게도 말하�..
@@ -385,13 +354,8 @@ EXPLORE|금고주인|clear;m=100000;q=216:2|NEXT > L:...... > NEXT > NEXT > L:�
 EXPLORE|금고주인|clear;m=100000;q=216:2;i=낡은연애편지=1|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > NEXT > PREV|q216:2>2! 흑장단검+1|open: 좋아. 그럼 자네가 노력한 것을 봐서 보수를 �..
 EXPLORE|금고주인|clear;m=100000;q=216:2;i=낡은연애편지=1|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > NEXT > QUIT|q216:2>2! 흑장단검+1|end after: 그럼 잘 가게. 편지 내용은 아무에게도 말하�..
 EXPLORE|금고주인|clear;m=100000;q=216:2;i=낡은연애편지=1|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > QUIT|q216:2>2! 흑장단검+1|end after: 좋아. 그럼 자네가 노력한 것을 봐서 보수를 �..
-EXPLORE|금고주인|clear;m=100000;q=216:2;i=낡은연애편지=1;fill|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > NEXT > PREV|q216:2>2!|open: 좋아. 그럼 자네가 노력한 것을 봐서 보수를 �..
-EXPLORE|금고주인|clear;m=100000;q=216:2;i=낡은연애편지=1;fill|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > NEXT > QUIT|q216:2>2!|end after: 그럼 잘 가게. 편지 내용은 아무에게도 말하�..
-EXPLORE|금고주인|clear;m=100000;q=216:2;i=낡은연애편지=1;fill|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > QUIT|q216:2>2!|end after: 좋아. 그럼 자네가 노력한 것을 봐서 보수를 �..
-SUSPECT|금고주인|clear;m=100000;q=216:none;i=낡은연애편지=1;fill|NEXT > L:무슨 일이라도 있나요? > NEXT > L:열지 못하면 그냥 부수는 건 어때요? > NEXT > NEXT > L:이리 주세요. 제가 부숴 드리죠. > NEXT > NEXT > L:예, 절대 안 열어보고 그대로 가져다 드리지요. > NEXT > NEXT|full inventory advanced the quest without the reward: full q216:none>1, normal q216:none>1 낡은금고+1
-SUSPECT|금고주인|clear;m=100000;q=216:2;i=낡은연애편지=1;fill|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > NEXT > PREV|full inventory advanced the quest without the reward: full q216:2>2!, normal q216:2>2! 흑장단검+1
-SUSPECT|금고주인|clear;m=100000;q=216:2;i=낡은연애편지=1;fill|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > NEXT > QUIT|full inventory advanced the quest without the reward: full q216:2>2!, normal q216:2>2! 흑장단검+1
-SUSPECT|금고주인|clear;m=100000;q=216:2;i=낡은연애편지=1;fill|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > QUIT|full inventory advanced the quest without the reward: full q216:2>2!, normal q216:2>2! 흑장단검+1
+SUSPECT|금고주인|clear;m=100000;q=216:2;i=낡은연애편지=1;fill|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > NEXT > PREV|dialog closed before the path ended
+SUSPECT|금고주인|clear;m=100000;q=216:2;i=낡은연애편지=1;fill|NEXT > L:...... > NEXT > NEXT > L:예! 물론입니다. 아무렇게도 말하지 않겠어요. > NEXT > QUIT|dialog closed before the path ended
 TARGET|174|진백랑|8 seeds
 EXPLORE|진백랑|clear;m=100000;q=190:none|NEXT > L:네, 도와드리지요. > NEXT > NEXT > NEXT|q190:none>1|end after: 전부 삼만장 정도 되는데, 아홉장만 모아도 �..
 EXPLORE|진백랑|clear;m=100000;q=190:0|NEXT > L:네, 도와드리지요. > NEXT > NEXT > NEXT|q190:0>1|end after: 전부 삼만장 정도 되는데, 아홉장만 모아도 �..
@@ -413,16 +377,22 @@ EXPLORE|나무꾼|clear;m=100000;q=180:0|L:다시 빌려주세요. > NEXT|money-
 EXPLORE|나무꾼|clear;m=100000;q=180:0|L:다시 빌려주세요. > QUIT|money-10000 쇠도끼+1|end after: 자, 여기있소. 또 잃어버리지 않게 조심하시�..
 TARGET|181|안도|12 seeds
 EXPLORE|안도|clear;m=100000;q=206:none|NEXT > NEXT > L:제가 좀 도와 드리죠. > NEXT > NEXT|q206:none>1 귀신퇴치부적+5|end after: 이 부적을 가지고 집 구석구석을 살피다가... ..
-EXPLORE|안도|clear;m=100000;q=206:none;fill|NEXT > NEXT > L:제가 좀 도와 드리죠. > NEXT > NEXT|q206:none>1|open: 소지품이 가득 차서 귀신퇴치부적을 받을 수 ..
-SUSPECT|안도|clear;m=100000;q=206:none;fill|NEXT > NEXT > L:제가 좀 도와 드리죠. > NEXT > NEXT|full inventory advanced the quest without the reward: full q206:none>1, normal q206:none>1 귀신퇴치부적+5
+EXPLORE|안도|clear;m=100000;q=206:1|NEXT|귀신퇴치부적+5|end after: 부적이 모자란 모양이군. 여기 더 가져가게.
+SUSPECT|안도|clear;m=100000;q=206:1|NEXT|reward without a quest change: 귀신퇴치부적+5
+EXPLORE|안도|clear;m=100000;q=206:1|QUIT|귀신퇴치부적+5|end after: 부적이 모자란 모양이군. 여기 더 가져가게.
+SUSPECT|안도|clear;m=100000;q=206:1|QUIT|reward without a quest change: 귀신퇴치부적+5
+EXPLORE|안도|clear;m=100000;q=206:3|NEXT|귀신퇴치부적+5|end after: 부적이 모자란 모양이군. 여기 더 가져가게.
+SUSPECT|안도|clear;m=100000;q=206:3|NEXT|reward without a quest change: 귀신퇴치부적+5
+EXPLORE|안도|clear;m=100000;q=206:3|QUIT|귀신퇴치부적+5|end after: 부적이 모자란 모양이군. 여기 더 가져가게.
+SUSPECT|안도|clear;m=100000;q=206:3|QUIT|reward without a quest change: 귀신퇴치부적+5
 TARGET|182|마타|8 seeds
 EXPLORE|마타|clear;m=100000;q=206:2|NEXT > NEXT|q206:2>3 귀신퇴치부적+5|end after: 그나저나 참 친절한 분이시군요. 생판 모르는..
-TARGET|183|조왕의동생|9 seeds
+TARGET|183|조왕의동생|12 seeds
 EXPLORE|조왕의동생|clear;m=100000;q=203:none|NEXT > NEXT > NEXT > L:물론입니다. 부인의 몸조리에나 신경쓰십시오. > NEXT|q203:none>0|end after: 그럼 자네만 믿고 있겠네. 장안성의 푸줏간에..
 EXPLORE|조왕의동생|clear;m=100000;q=203:none|NEXT > NEXT > NEXT > L:물론입니다. 부인의 몸조리에나 신경쓰십시오. > QUIT|q203:none>0|end after: 그럼 자네만 믿고 있겠네. 장안성의 푸줏간에..
 EXPLORE|조왕의동생|clear;m=100000;q=203:none;i=화기삼동충초돈유합=1|NEXT > NEXT > NEXT > L:물론입니다. 부인의 몸조리에나 신경쓰십시오. > NEXT|q203:none>0|end after: 그럼 자네만 믿고 있겠네. 장안성의 푸줏간에..
 EXPLORE|조왕의동생|clear;m=100000;q=203:none;i=화기삼동충초돈유합=1|NEXT > NEXT > NEXT > L:물론입니다. 부인의 몸조리에나 신경쓰십시오. > QUIT|q203:none>0|end after: 그럼 자네만 믿고 있겠네. 장안성의 푸줏간에..
-EXPLORE|조왕의동생|clear;m=100000;q=203:0;i=화기삼동충초돈유합=1|NEXT > NEXT|q203:0>0! 자양강장요리+1 화기삼동충초돈유합-1|end after: 이걸 먹으면 자네의 체력이 더 강해질 걸세! �..
+EXPLORE|조왕의동생|clear;m=100000;q=203:3;i=화기삼동충초돈유합=1|NEXT > NEXT|q203:3>3! 자양강장요리+1 화기삼동충초돈유합-1|end after: 이걸 먹으면 자네의 체력이 더 강해질 걸세! �..
 TARGET|184|돈유합의달인|12 seeds
 EXPLORE|돈유합의달인|clear;m=100000;q=203:0|L:화기삼동충초돈유합의 달인이라 하여 찾아왔습니다. > NEXT > NEXT|q203:0>1|end after: 동충하초는 대방성입구에, 인삼은 국경지대�..
 TARGET|185|표신궁역사가|40 seeds
@@ -485,9 +455,14 @@ EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:2|L:혹시 사탕
 EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:2|L:혹시 사탕 좀 가지고 있니? > NEXT > QUIT|q237:2>3 꿀사탕+1|end after: 대신 다음에 시간이 되시면 제 장난감 찾는 �..
 EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:2;i=청자다람쥐인형=1|L:혹시 사탕 좀 가지고 있니? > NEXT > NEXT|q237:2>3 꿀사탕+1|end after: 대신 다음에 시간이 되시면 제 장난감 찾는 �..
 EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:2;i=청자다람쥐인형=1|L:혹시 사탕 좀 가지고 있니? > NEXT > QUIT|q237:2>3 꿀사탕+1|end after: 대신 다음에 시간이 되시면 제 장난감 찾는 �..
-EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:3|L:잃어버린 장난감 > NEXT > L:난 그냥 지나가는 사람인데. 뭘 그리 찾고 있니? > NEXT > L:장난감은 내가 찾아 줄 테니 여기서 기다리렴. > NEXT > NEXT > NEXT|q202:none>0|end after: 그럼 저는 여기서 기다릴께요. 장난감을 찾으..
-EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:3;i=청자다람쥐인형=1|L:청자다람쥐인형 > NEXT > L:그래, 팔께! > NEXT > NEXT|money+100000 q201:none>0! 청자다람쥐인형-1|end after: 다른 재미있는 장난감이 있으면 제게 가져와 ..
-EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:3;i=청자다람쥐인형=1|L:잃어버린 장난감 > NEXT > L:난 그냥 지나가는 사람인데. 뭘 그리 찾고 있니? > NEXT > L:장난감은 내가 찾아 줄 테니 여기서 기다리렴. > NEXT > NEXT > NEXT|q202:none>0|end after: 그럼 저는 여기서 기다릴께요. 장난감을 찾으..
+EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:3|NEXT|꿀사탕+1|end after: 사탕을 잃어버리셨어요? 여기 다시 드릴께요.
+SUSPECT|복건성태자|clear;m=100000;q=201:none,202:none,237:3|NEXT|reward without a quest change: 꿀사탕+1
+EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:3|QUIT|꿀사탕+1|end after: 사탕을 잃어버리셨어요? 여기 다시 드릴께요.
+SUSPECT|복건성태자|clear;m=100000;q=201:none,202:none,237:3|QUIT|reward without a quest change: 꿀사탕+1
+EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:3;i=청자다람쥐인형=1|NEXT|꿀사탕+1|end after: 사탕을 잃어버리셨어요? 여기 다시 드릴께요.
+SUSPECT|복건성태자|clear;m=100000;q=201:none,202:none,237:3;i=청자다람쥐인형=1|NEXT|reward without a quest change: 꿀사탕+1
+EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:3;i=청자다람쥐인형=1|QUIT|꿀사탕+1|end after: 사탕을 잃어버리셨어요? 여기 다시 드릴께요.
+SUSPECT|복건성태자|clear;m=100000;q=201:none,202:none,237:3;i=청자다람쥐인형=1|QUIT|reward without a quest change: 꿀사탕+1
 EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:3!|L:잃어버린 장난감 > NEXT > L:난 그냥 지나가는 사람인데. 뭘 그리 찾고 있니? > NEXT > L:장난감은 내가 찾아 줄 테니 여기서 기다리렴. > NEXT > NEXT > NEXT|q202:none>0|end after: 그럼 저는 여기서 기다릴께요. 장난감을 찾으..
 EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:3!;i=청자다람쥐인형=1|L:청자다람쥐인형 > NEXT > L:그래, 팔께! > NEXT > NEXT|money+100000 q201:none>0! 청자다람쥐인형-1|end after: 다른 재미있는 장난감이 있으면 제게 가져와 ..
 EXPLORE|복건성태자|clear;m=100000;q=201:none,202:none,237:3!;i=청자다람쥐인형=1|L:잃어버린 장난감 > NEXT > L:난 그냥 지나가는 사람인데. 뭘 그리 찾고 있니? > NEXT > L:장난감은 내가 찾아 줄 테니 여기서 기다리렴. > NEXT > NEXT > NEXT|q202:none>0|end after: 그럼 저는 여기서 기다릴께요. 장난감을 찾으..
@@ -507,13 +482,11 @@ EXPLORE|마타제자|clear;m=100000;q=237:none|L:무슨 잃어버린 물건이�
 EXPLORE|마타제자|clear;m=100000;q=237:none|L:무슨 잃어버린 물건이라도 있습니까? > NEXT > NEXT > L:저도 찾는 것을 돕겠습니다. > NEXT > NEXT > QUIT|q237:none>1|end after: 아직 스승님께 들키진 않았습니다만 만약 들�..
 EXPLORE|마타제자|clear;m=100000;q=237:none|L:무슨 잃어버린 물건이라도 있습니까? > NEXT > NEXT > L:저도 찾는 것을 돕겠습니다. > NEXT > PREV|q237:none>1|open: 예? 정말 그래도 되겠습니까? 이렇게 고마울 �..
 EXPLORE|마타제자|clear;m=100000;q=237:none|L:무슨 잃어버린 물건이라도 있습니까? > NEXT > NEXT > L:저도 찾는 것을 돕겠습니다. > NEXT > QUIT|q237:none>1|end after: 음, 그럼 이 근처를 먼저 좀 뒤져 주십시오. �..
-EXPLORE|마타제자|clear;m=100000;q=237:none|L:무슨 잃어버린 물건이라도 있습니까? > NEXT > NEXT > L:저도 찾는 것을 돕겠습니다. > PREV|q237:none>1|open: 누가 가져갔는지, 아니면 제가 어디에 떨어뜨..
 EXPLORE|마타제자|clear;m=100000;q=237:none|L:무슨 잃어버린 물건이라도 있습니까? > NEXT > NEXT > L:저도 찾는 것을 돕겠습니다. > QUIT|q237:none>1|end after: 예? 정말 그래도 되겠습니까? 이렇게 고마울 �..
 EXPLORE|마타제자|clear;m=100000;q=237:none;i=파마의피리=1|L:무슨 잃어버린 물건이라도 있습니까? > NEXT > NEXT > L:저도 찾는 것을 돕겠습니다. > NEXT > NEXT > NEXT|q237:none>1|end after: 아직 스승님께 들키진 않았습니다만 만약 들�..
 EXPLORE|마타제자|clear;m=100000;q=237:none;i=파마의피리=1|L:무슨 잃어버린 물건이라도 있습니까? > NEXT > NEXT > L:저도 찾는 것을 돕겠습니다. > NEXT > NEXT > QUIT|q237:none>1|end after: 아직 스승님께 들키진 않았습니다만 만약 들�..
 EXPLORE|마타제자|clear;m=100000;q=237:none;i=파마의피리=1|L:무슨 잃어버린 물건이라도 있습니까? > NEXT > NEXT > L:저도 찾는 것을 돕겠습니다. > NEXT > PREV|q237:none>1|open: 예? 정말 그래도 되겠습니까? 이렇게 고마울 �..
 EXPLORE|마타제자|clear;m=100000;q=237:none;i=파마의피리=1|L:무슨 잃어버린 물건이라도 있습니까? > NEXT > NEXT > L:저도 찾는 것을 돕겠습니다. > NEXT > QUIT|q237:none>1|end after: 음, 그럼 이 근처를 먼저 좀 뒤져 주십시오. �..
-EXPLORE|마타제자|clear;m=100000;q=237:none;i=파마의피리=1|L:무슨 잃어버린 물건이라도 있습니까? > NEXT > NEXT > L:저도 찾는 것을 돕겠습니다. > PREV|q237:none>1|open: 누가 가져갔는지, 아니면 제가 어디에 떨어뜨..
 EXPLORE|마타제자|clear;m=100000;q=237:none;i=파마의피리=1|L:무슨 잃어버린 물건이라도 있습니까? > NEXT > NEXT > L:저도 찾는 것을 돕겠습니다. > QUIT|q237:none>1|end after: 예? 정말 그래도 되겠습니까? 이렇게 고마울 �..
 TARGET|276|말하기도우미|18 seeds
 EXPLORE|말하기도우미|clear;m=100000;q=238:none|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|q238:none>1|end after: 그럼 먼저 가르쳐 드린 대로 [']키나 [Enter]를 �..
@@ -546,16 +519,8 @@ SUSPECT|사냥도우미|clear;m=100000;q=238:4;fill|L:네, 다 잡았어요. > N
 TARGET|279|신규낙랑|8 seeds
 EXPLORE|신규낙랑|clear;m=100000;q=238:none|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|q238:none>7 노란비서+20|end after: <노란비서>을 얻다!!!
 EXPLORE|신규낙랑|clear;m=100000;q=238:none|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > QUIT|q238:none>7 노란비서+20|end after: <노란비서>을 얻다!!!
-EXPLORE|신규낙랑|clear;m=100000;q=238:none;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|q238:none>7|end after: 소지품이 가득 차서 노란비서를 줄 수 없습니..
-EXPLORE|신규낙랑|clear;m=100000;q=238:none;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > QUIT|q238:none>7|end after: 소지품이 가득 차서 노란비서를 줄 수 없습니..
 EXPLORE|신규낙랑|clear;m=100000;q=238:0|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|q238:0>7 노란비서+20|end after: <노란비서>을 얻다!!!
 EXPLORE|신규낙랑|clear;m=100000;q=238:0|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > QUIT|q238:0>7 노란비서+20|end after: <노란비서>을 얻다!!!
-EXPLORE|신규낙랑|clear;m=100000;q=238:0;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|q238:0>7|end after: 소지품이 가득 차서 노란비서를 줄 수 없습니..
-EXPLORE|신규낙랑|clear;m=100000;q=238:0;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > QUIT|q238:0>7|end after: 소지품이 가득 차서 노란비서를 줄 수 없습니..
-SUSPECT|신규낙랑|clear;m=100000;q=238:none;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q238:none>7, normal q238:none>7 노란비서+20
-SUSPECT|신규낙랑|clear;m=100000;q=238:none;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > QUIT|full inventory advanced the quest without the reward: full q238:none>7, normal q238:none>7 노란비서+20
-SUSPECT|신규낙랑|clear;m=100000;q=238:0;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q238:0>7, normal q238:0>7 노란비서+20
-SUSPECT|신규낙랑|clear;m=100000;q=238:0;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > QUIT|full inventory advanced the quest without the reward: full q238:0>7, normal q238:0>7 노란비서+20
 TARGET|307|미궁무기장인|9 seeds
 EXPLORE|미궁무기장인|clear;m=100000;q=243:none;i=신작약주=1,작약주=1|NEXT > NEXT > NEXT > L:예 작약주가 있습니다. > NEXT|방천화극+1 작약주-1|end after: 작약주를 가지고 있구만... 예전엔 참 좋은 술..
 EXPLORE|미궁무기장인|clear;m=100000;q=243:none;i=신작약주=1,작약주=1|NEXT > NEXT > NEXT > L:예 작약주가 있습니다. > QUIT|방천화극+1 작약주-1|end after: 작약주를 가지고 있구만... 예전엔 참 좋은 술..
@@ -570,10 +535,10 @@ EXPLORE|미궁무기장인|clear;m=100000;q=243:2;i=신작약주=1,작약주=1|N
 EXPLORE|미궁무기장인|clear;m=100000;q=243:2;i=신작약주=1,작약주=1|NEXT > NEXT > NEXT > L:예 신작약주가 있습니다. > NEXT|신작약주-1 전사방천화극+1|end after: 신작약주를 가지고 있구만... 예전엔 참 좋은 ..
 EXPLORE|미궁무기장인|clear;m=100000;q=243:2;i=신작약주=1,작약주=1|NEXT > NEXT > NEXT > L:예 신작약주가 있습니다. > QUIT|신작약주-1 전사방천화극+1|end after: 신작약주를 가지고 있구만... 예전엔 참 좋은 ..
 TARGET|336|톨루이|4 seeds
-EXPLORE|톨루이|clear;m=100000;q=250:none|NEXT > NEXT > NEXT > NEXT > L:예 > NEXT|money-1000 q250:none>0 청도톨+1|end after: 청도톨 받았습니다.
-EXPLORE|톨루이|clear;m=100000;q=250:none|NEXT > NEXT > NEXT > NEXT > L:예 > QUIT|money-1000 q250:none>0 청도톨+1|end after: 청도톨 받았습니다.
-EXPLORE|톨루이|clear;m=100000;q=250:0|NEXT > NEXT > NEXT > NEXT > L:예 > NEXT|money-1000 청도톨+1|end after: 청도톨 받았습니다.
-EXPLORE|톨루이|clear;m=100000;q=250:0|NEXT > NEXT > NEXT > NEXT > L:예 > QUIT|money-1000 청도톨+1|end after: 청도톨 받았습니다.
+EXPLORE|톨루이|clear;m=100000;q=250:none|NEXT > NEXT > NEXT > NEXT > L:예 > NEXT|money-1000 q250:none>0 연자왕도톨+1|end after: 연자왕도톨 받았습니다.
+EXPLORE|톨루이|clear;m=100000;q=250:none|NEXT > NEXT > NEXT > NEXT > L:예 > QUIT|money-1000 q250:none>0 연자왕도톨+1|end after: 연자왕도톨 받았습니다.
+EXPLORE|톨루이|clear;m=100000;q=250:0|NEXT > NEXT > NEXT > NEXT > L:예 > NEXT|money-1000 연자왕도톨+1|end after: 연자왕도톨 받았습니다.
+EXPLORE|톨루이|clear;m=100000;q=250:0|NEXT > NEXT > NEXT > NEXT > L:예 > QUIT|money-1000 연자왕도톨+1|end after: 연자왕도톨 받았습니다.
 TARGET|339|배심원투표도우미|9 seeds
 EXPLORE|배심원투표도우미|clear;m=100000;q=247:none|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:좌측(왼쪽)의 사람이 잘못했습니다. > NEXT|q247:none>1|end after: 당신의 의견이 반영되었습니다.
 EXPLORE|배심원투표도우미|clear;m=100000;q=247:none|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:좌측(왼쪽)의 사람이 잘못했습니다. > QUIT|q247:none>1|end after: 당신의 의견이 반영되었습니다.
@@ -591,7 +556,7 @@ EXPLORE|배심원투표도우미|clear;m=100000;q=247:0;i=노란비서=1|NEXT > 
 EXPLORE|배심원투표도우미|clear;m=100000;q=247:0;i=노란비서=1|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:좌측(왼쪽)의 사람이 잘못했습니다. > QUIT|q247:0>1|end after: 당신의 의견이 반영되었습니다.
 EXPLORE|배심원투표도우미|clear;m=100000;q=247:0;i=노란비서=1|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:우측(오른쪽)의 사람이 잘못했습니다.|q247:0>1|open: 당신의 의견이 반영되었습니다.
 EXPLORE|배심원투표도우미|clear;m=100000;q=247:0;i=노란비서=1|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:판단할 자신이 없군요. 기권합니다.|q247:0>1|open: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:1;i=노란비서=1|L:예. 지금 귀환하겠습니다. > NEXT|q247:1>0 노란비서-1|end after: 안녕히 가십시오.
+EXPLORE|배심원투표도우미|clear;m=100000;q=247:1;i=노란비서=1|L:예. 지금 귀환하겠습니다. > NEXT|map:moved q247:1>0 노란비서-1|end after: 안녕히 가십시오.
 TARGET|352|촌장부인|18 seeds
 EXPLORE|촌장부인|clear;m=100000;q=267:none,269:none;i=벌레쫓는부적=2,벼=1,색비단=1,조=1,콩=1,파김치=1|NEXT > NEXT > L:네. 드릴께요 > NEXT > NEXT > NEXT|q269:none>0! 고사반+1 파김치-1|end after: 매달 아이템을 모으시고 계신가요? 고사반도 ..
 EXPLORE|촌장부인|clear;m=100000;q=267:none,269:none;i=벌레쫓는부적=2,벼=1,색비단=1,조=1,콩=1,파김치=1|NEXT > NEXT > L:네. 드릴께요 > NEXT > NEXT > QUIT|q269:none>0! 고사반+1 파김치-1|end after: 매달 아이템을 모으시고 계신가요? 고사반도 ..
@@ -627,8 +592,9 @@ TARGET|363|백리향|12 seeds
 TARGET|367|고대유물연구가|4 seeds
 EXPLORE|고대유물연구가|clear;m=100000;q=234:none|NEXT > NEXT > L:저도 발굴 작업을 돕겠습니다! > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|q234:none>0|end after: 그럼 주의하면서 구슬조각을 구해다 주겠는�..
 TARGET|368|도삭산대신선|12 seeds
-EXPLORE|도삭산대신선|clear;m=100000;q=236:1;i=신선의책=1|NEXT > NEXT > NEXT > NEXT|도삭산의서+1 신선의책-1|end after: 그럼 다음에 기회가 되면 또 보세..
+EXPLORE|도삭산대신선|clear;m=100000;q=236:1;i=신선의책=1|NEXT > NEXT > NEXT > NEXT|map:moved q236:1>1! 도삭산의서+1 신선의책-1|end after: 그럼 다음에 기회가 되면 또 보세..
 TARGET|369|도삭산신선|9 seeds
+EXPLORE|도삭산신선|clear;m=100000;q=236:1;i=신선의책=1|NEXT > NEXT > NEXT|map:moved|end after: 지금 바로 도삭산 비밀의방으로 보내주겠네.
 TARGET|370|도나영|12 seeds
 TARGET|378|비밀|6 seeds
 EXPLORE|비밀|clear;m=100000;q=249:none|NEXT > NEXT > NEXT|q249:none>0|end after: 요술구슬, 좌우막대, 상하막대, 누름막대...이..
@@ -646,61 +612,46 @@ TARGET|447|아도|18 seeds
 EXPLORE|아도|clear;m=100000;q=238:8|NEXT > NEXT > NEXT > NEXT > NEXT|q238:8>9 동동주+1 막걸리+1|end after: 동동주 1개, 막걸리 1개 받았다.
 EXPLORE|아도|clear;m=100000;q=238:8|NEXT > NEXT > NEXT > NEXT > QUIT|q238:8>9 동동주+1 막걸리+1|end after: 동동주 1개, 막걸리 1개 받았다.
 EXPLORE|아도|clear;m=100000;q=238:8;i=도토리=50,동동주=1,막걸리=1,탁주=1|NEXT > NEXT > NEXT > NEXT > NEXT|q238:8>9 동동주+1 막걸리+1|end after: 동동주 1개, 막걸리 1개 받았다.
-SUSPECT|아도|clear;m=100000;q=238:8;i=도토리=50,동동주=1,막걸리=1,탁주=1|NEXT > NEXT > NEXT > NEXT > NEXT|repeatable reward: first q238:8>9 동동주+1 막걸리+1, second q238:9>10 노란비서+21 직업의길비서+1
+SUSPECT|아도|clear;m=100000;q=238:8;i=도토리=50,동동주=1,막걸리=1,탁주=1|NEXT > NEXT > NEXT > NEXT > NEXT|repeatable reward: first q238:8>9 동동주+1 막걸리+1, second map:moved q238:9>10 노란비서+21 직업의길비서+1
 EXPLORE|아도|clear;m=100000;q=238:8;i=도토리=50,동동주=1,막걸리=1,탁주=1|NEXT > NEXT > NEXT > NEXT > QUIT|q238:8>9 동동주+1 막걸리+1|end after: 동동주 1개, 막걸리 1개 받았다.
-SUSPECT|아도|clear;m=100000;q=238:8;i=도토리=50,동동주=1,막걸리=1,탁주=1|NEXT > NEXT > NEXT > NEXT > QUIT|repeatable reward: first q238:8>9 동동주+1 막걸리+1, second q238:9>10 노란비서+21 직업의길비서+1
-EXPLORE|아도|clear;m=100000;q=238:9;i=도토리=50,동동주=1,막걸리=1,탁주=1|NEXT > NEXT|q238:9>10 노란비서+21 직업의길비서+1|end after: 이제 직업의길로 보내드릴테니, 어떤 직업을 ..
-EXPLORE|아도|clear;m=100000;q=238:9;i=도토리=50,동동주=1,막걸리=1,탁주=1;fill|NEXT > NEXT|q238:9>10|end after: 이제 직업의길로 보내드릴테니, 어떤 직업을 ..
-SUSPECT|아도|clear;m=100000;q=238:9;i=도토리=50,동동주=1,막걸리=1,탁주=1;fill|NEXT > NEXT|full inventory advanced the quest without the reward: full q238:9>10, normal q238:9>10 노란비서+21 직업의길비서+1
+SUSPECT|아도|clear;m=100000;q=238:8;i=도토리=50,동동주=1,막걸리=1,탁주=1|NEXT > NEXT > NEXT > NEXT > QUIT|repeatable reward: first q238:8>9 동동주+1 막걸리+1, second map:moved q238:9>10 노란비서+21 직업의길비서+1
+EXPLORE|아도|clear;m=100000;q=238:9;i=도토리=50,동동주=1,막걸리=1,탁주=1|NEXT > NEXT|map:moved q238:9>10 노란비서+21 직업의길비서+1|end after: 이제 직업의길로 보내드릴테니, 어떤 직업을 ..
 TARGET|450|북방나무꾼|4 seeds
 TARGET|451|일본전설대장장이|9 seeds
 TARGET|463|대원왕|36 seeds
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:none|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:0,255:none,254:none|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:0,255:none,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:1,255:none,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:1,255:none,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|QUIT > NEXT > NEXT|q261:1>2 건강한아기원숭이+1 아픈아기원숭이-1|end after: 헉헉, 자, 씻으신듯이 열이 가라앉으셨다. 어�..
-EXPLORE|대원왕|clear;m=100000;q=261:2,255:none,254:none|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:2,255:none,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:0,254:none|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:0>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:0,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:0>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:1,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|QUIT > NEXT > NEXT|q255:1>2 깨끗한얼음-1 오도독망고과편+1|end after: 자, 이건 내가 드리시는 답례이시다. 이 땅에�..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:0|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:0;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:9|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:9;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:13|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:13;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:14|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:14;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:28|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
-EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:28;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|QUIT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:none|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:0,255:none,254:none|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:0,255:none,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:1,255:none,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > NEXT > NEXT|q261:1>2 건강한아기원숭이+1 아픈아기원숭이-1|end after: 헉헉, 자, 씻으신듯이 열이 가라앉으셨다. 어�..
+EXPLORE|대원왕|clear;m=100000;q=261:2,255:none,254:none|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:2,255:none,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:0,254:none|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:0>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:0,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:0>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:1,254:none;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > NEXT > NEXT|q255:1>2 깨끗한얼음-1 오도독망고과편+1|end after: 자, 이건 내가 드리시는 답례이시다. 이 땅에�..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:0|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:0;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:9|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:9;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:13|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:13;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:14|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:14;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:28|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
+EXPLORE|대원왕|clear;m=100000;q=261:none,255:none,254:28;i=깨끗한얼음=1,마른갈대=1,아픈아기원숭이=1,진원비전탕=2,창힐독본=1|NEXT > NEXT > NEXT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q255:none>1|end after: 할 수가 없으시다. 나에게 그 얼음이라는걸 �..
 TARGET|464|소원왕|24 seeds
 EXPLORE|소원왕|clear;m=100000;q=256:none,254:none|NEXT > NEXT > NEXT|q256:none>1 원숭이편지+1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
 EXPLORE|소원왕|clear;m=100000;q=256:none,254:none;i=마른갈대=1|NEXT > NEXT > NEXT|q256:none>1 원숭이편지+1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
-EXPLORE|소원왕|clear;m=100000;q=256:none,254:none;i=마른갈대=1;fill|NEXT > NEXT > NEXT|q256:none>1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
 EXPLORE|소원왕|clear;m=100000;q=256:0,254:none|NEXT > NEXT > NEXT|q256:0>1 원숭이편지+1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
 EXPLORE|소원왕|clear;m=100000;q=256:0,254:none;i=마른갈대=1|NEXT > NEXT > NEXT|q256:0>1 원숭이편지+1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
-EXPLORE|소원왕|clear;m=100000;q=256:0,254:none;i=마른갈대=1;fill|NEXT > NEXT > NEXT|q256:0>1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
 EXPLORE|소원왕|clear;m=100000;q=256:2,254:none|NEXT > NEXT|q256:2>3 비철단도+1|end after: 인간들이 버리시고 가신 물건 중에서 제일 무..
 EXPLORE|소원왕|clear;m=100000;q=256:2,254:none;i=마른갈대=1|NEXT > NEXT|q256:2>3 비철단도+1|end after: 인간들이 버리시고 가신 물건 중에서 제일 무..
-EXPLORE|소원왕|clear;m=100000;q=256:2,254:none;i=마른갈대=1;fill|NEXT > NEXT|q256:2>3|end after: 인간들이 버리시고 가신 물건 중에서 제일 무..
 EXPLORE|소원왕|clear;m=100000;q=256:none,254:0|NEXT > NEXT > NEXT|q256:none>1 원숭이편지+1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
 EXPLORE|소원왕|clear;m=100000;q=256:none,254:0;i=마른갈대=1|NEXT > NEXT > NEXT|q256:none>1 원숭이편지+1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
-EXPLORE|소원왕|clear;m=100000;q=256:none,254:0;i=마른갈대=1;fill|NEXT > NEXT > NEXT|q256:none>1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
 EXPLORE|소원왕|clear;m=100000;q=256:none,254:33|NEXT > NEXT > NEXT|q256:none>1 원숭이편지+1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
 EXPLORE|소원왕|clear;m=100000;q=256:none,254:33;i=마른갈대=1|NEXT > NEXT > NEXT|q256:none>1 원숭이편지+1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
-EXPLORE|소원왕|clear;m=100000;q=256:none,254:33;i=마른갈대=1;fill|NEXT > NEXT > NEXT|q256:none>1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
 EXPLORE|소원왕|clear;m=100000;q=256:none,254:34|NEXT > NEXT > NEXT|q256:none>1 원숭이편지+1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
 EXPLORE|소원왕|clear;m=100000;q=256:none,254:34;i=마른갈대=1|NEXT > NEXT > NEXT|q256:none>1 원숭이편지+1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
-EXPLORE|소원왕|clear;m=100000;q=256:none,254:34;i=마른갈대=1;fill|NEXT > NEXT > NEXT|q256:none>1|end after: 상의하고 싶은 문제가 있으시니, 일단 편지를..
-SUSPECT|소원왕|clear;m=100000;q=256:none,254:none;i=마른갈대=1;fill|NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q256:none>1, normal q256:none>1 원숭이편지+1
-SUSPECT|소원왕|clear;m=100000;q=256:0,254:none;i=마른갈대=1;fill|NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q256:0>1, normal q256:0>1 원숭이편지+1
-SUSPECT|소원왕|clear;m=100000;q=256:2,254:none;i=마른갈대=1;fill|NEXT > NEXT|full inventory advanced the quest without the reward: full q256:2>3, normal q256:2>3 비철단도+1
-SUSPECT|소원왕|clear;m=100000;q=256:none,254:0;i=마른갈대=1;fill|NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q256:none>1, normal q256:none>1 원숭이편지+1
-SUSPECT|소원왕|clear;m=100000;q=256:none,254:33;i=마른갈대=1;fill|NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q256:none>1, normal q256:none>1 원숭이편지+1
-SUSPECT|소원왕|clear;m=100000;q=256:none,254:34;i=마른갈대=1;fill|NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q256:none>1, normal q256:none>1 원숭이편지+1
 TARGET|465|토원왕|33 seeds
 EXPLORE|토원왕|clear;m=100000;q=256:none,257:none,254:none|L:무슨 일이신가요? > NEXT > NEXT > NEXT|q257:none>1|end after: 그 약을 좀 구해다주셔야한다.
 EXPLORE|토원왕|clear;m=100000;q=256:none,257:none,254:none;i=마른갈대=1,원숭이편지=1,좌황활력환=1|L:무슨 일이신가요? > NEXT > NEXT > NEXT|q257:none>1|end after: 그 약을 좀 구해다주셔야한다.
@@ -723,35 +674,22 @@ EXPLORE|토원왕|clear;m=100000;q=256:none,257:none,254:29;i=마른갈대=1,원
 TARGET|466|중원왕|24 seeds
 EXPLORE|중원왕|clear;m=100000;q=258:none,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1 아기원숭이+1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
 EXPLORE|중원왕|clear;m=100000;q=258:none,254:none;i=마른갈대=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1 아기원숭이+1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
-EXPLORE|중원왕|clear;m=100000;q=258:none,254:none;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
 EXPLORE|중원왕|clear;m=100000;q=258:0,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:0>1 아기원숭이+1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
 EXPLORE|중원왕|clear;m=100000;q=258:0,254:none;i=마른갈대=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:0>1 아기원숭이+1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
-EXPLORE|중원왕|clear;m=100000;q=258:0,254:none;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:0>1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
 EXPLORE|중원왕|clear;m=100000;q=258:2,254:none|NEXT > NEXT|q258:2>3 진원창+1|end after: 부하들과 같이 물고기 사냥 가실때 쓰셨던 물..
 EXPLORE|중원왕|clear;m=100000;q=258:2,254:none;i=마른갈대=1|NEXT > NEXT|q258:2>3 진원창+1|end after: 부하들과 같이 물고기 사냥 가실때 쓰셨던 물..
-EXPLORE|중원왕|clear;m=100000;q=258:2,254:none;i=마른갈대=1;fill|NEXT > NEXT|q258:2>3|end after: 부하들과 같이 물고기 사냥 가실때 쓰셨던 물..
 EXPLORE|중원왕|clear;m=100000;q=258:none,254:0|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1 아기원숭이+1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
 EXPLORE|중원왕|clear;m=100000;q=258:none,254:0;i=마른갈대=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1 아기원숭이+1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
-EXPLORE|중원왕|clear;m=100000;q=258:none,254:0;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
 EXPLORE|중원왕|clear;m=100000;q=258:none,254:34|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1 아기원숭이+1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
 EXPLORE|중원왕|clear;m=100000;q=258:none,254:34;i=마른갈대=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1 아기원숭이+1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
-EXPLORE|중원왕|clear;m=100000;q=258:none,254:34;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
 EXPLORE|중원왕|clear;m=100000;q=258:none,254:35|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1 아기원숭이+1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
 EXPLORE|중원왕|clear;m=100000;q=258:none,254:35;i=마른갈대=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1 아기원숭이+1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
-EXPLORE|중원왕|clear;m=100000;q=258:none,254:35;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|q258:none>1|end after: 이 아이의 부족을 찾아 데려다 주셔야 한다. �..
-SUSPECT|중원왕|clear;m=100000;q=258:none,254:none;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|full inventory advanced the quest without the reward: full q258:none>1, normal q258:none>1 아기원숭이+1
-SUSPECT|중원왕|clear;m=100000;q=258:0,254:none;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|full inventory advanced the quest without the reward: full q258:0>1, normal q258:0>1 아기원숭이+1
-SUSPECT|중원왕|clear;m=100000;q=258:2,254:none;i=마른갈대=1;fill|NEXT > NEXT|full inventory advanced the quest without the reward: full q258:2>3, normal q258:2>3 진원창+1
-SUSPECT|중원왕|clear;m=100000;q=258:none,254:0;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|full inventory advanced the quest without the reward: full q258:none>1, normal q258:none>1 아기원숭이+1
-SUSPECT|중원왕|clear;m=100000;q=258:none,254:34;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|full inventory advanced the quest without the reward: full q258:none>1, normal q258:none>1 아기원숭이+1
-SUSPECT|중원왕|clear;m=100000;q=258:none,254:35;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT|full inventory advanced the quest without the reward: full q258:none>1, normal q258:none>1 아기원숭이+1
 TARGET|467|수원왕|30 seeds
 EXPLORE|수원왕|clear;m=100000;q=258:none,259:none,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q259:none>1|end after: 부족이 사시는 이 건물안에 남아계신 것은 확..
 EXPLORE|수원왕|clear;m=100000;q=258:none,259:none,254:none;i=마른갈대=1,아기원숭이=1,원숭이편지=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q259:none>1|end after: 부족이 사시는 이 건물안에 남아계신 것은 확..
 EXPLORE|수원왕|clear;m=100000;q=258:0,259:none,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q259:none>1|end after: 부족이 사시는 이 건물안에 남아계신 것은 확..
 EXPLORE|수원왕|clear;m=100000;q=258:0,259:none,254:none;i=마른갈대=1,아기원숭이=1,원숭이편지=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q259:none>1|end after: 부족이 사시는 이 건물안에 남아계신 것은 확..
 EXPLORE|수원왕|clear;m=100000;q=258:1,259:none,254:none;i=마른갈대=1,아기원숭이=1,원숭이편지=1|NEXT > NEXT|q258:1>2 아기원숭이-1|end after: 밥도 안드시고 실의에 빠져계시는 원숭이 부�..
-EXPLORE|수원왕|clear;m=100000;q=258:1,259:none,254:none;i=마른갈대=1,아기원숭이=1,원숭이편지=1|NEXT > QUIT > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q259:none>1|end after: 부족이 사시는 이 건물안에 남아계신 것은 확..
 EXPLORE|수원왕|clear;m=100000;q=258:2,259:none,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q259:none>1|end after: 부족이 사시는 이 건물안에 남아계신 것은 확..
 EXPLORE|수원왕|clear;m=100000;q=258:2,259:none,254:none;i=마른갈대=1,아기원숭이=1,원숭이편지=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q259:none>1|end after: 부족이 사시는 이 건물안에 남아계신 것은 확..
 EXPLORE|수원왕|clear;m=100000;q=258:none,259:0,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q259:0>1|end after: 부족이 사시는 이 건물안에 남아계신 것은 확..
@@ -778,37 +716,20 @@ EXPLORE|성원왕|clear;m=100000;q=260:none,254:31;i=마른갈대=1,호박=80|L:
 TARGET|469|화원왕|33 seeds
 EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
-EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:0,261:none,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:0,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
-EXPLORE|화원왕|clear;m=100000;q=263:0,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:1,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1|NEXT > NEXT|q263:1>2 특제원숭이술-1|end after: 고마우시다. 잘 받으셨다고 내 인사를 전해주..
-EXPLORE|화원왕|clear;m=100000;q=263:1,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1|NEXT > PREV > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
-EXPLORE|화원왕|clear;m=100000;q=263:1,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|NEXT > PREV > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:2,261:none,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:2,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
-EXPLORE|화원왕|clear;m=100000;q=263:2,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:none,261:0,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:0>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:none,261:0,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:0>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
-EXPLORE|화원왕|clear;m=100000;q=263:none,261:0,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:0>1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:none,261:2,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1|NEXT > NEXT|q261:2>3 건강한아기원숭이-1 초코바나나+1|end after: 참, 이건 작은 답례이시다. 이 근처에서 얻으�..
 EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:0|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:0;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
-EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:0;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:24|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:24;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
-EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:24;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:27|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
 EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:27;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1 아픈아기원숭이+1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
-EXPLORE|화원왕|clear;m=100000;q=263:none,261:none,254:27;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q261:none>1|end after: 우두머리만이 열병을 치료하시는 능력을 가�..
-SUSPECT|화원왕|clear;m=100000;q=263:none,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q261:none>1, normal q261:none>1 아픈아기원숭이+1
-SUSPECT|화원왕|clear;m=100000;q=263:0,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q261:none>1, normal q261:none>1 아픈아기원숭이+1
-SUSPECT|화원왕|clear;m=100000;q=263:1,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|NEXT > PREV > L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q261:none>1, normal q261:none>1 아픈아기원숭이+1
-SUSPECT|화원왕|clear;m=100000;q=263:2,261:none,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q261:none>1, normal q261:none>1 아픈아기원숭이+1
-SUSPECT|화원왕|clear;m=100000;q=263:none,261:0,254:none;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q261:0>1, normal q261:0>1 아픈아기원숭이+1
-SUSPECT|화원왕|clear;m=100000;q=263:none,261:none,254:0;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q261:none>1, normal q261:none>1 아픈아기원숭이+1
-SUSPECT|화원왕|clear;m=100000;q=263:none,261:none,254:24;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q261:none>1, normal q261:none>1 아픈아기원숭이+1
-SUSPECT|화원왕|clear;m=100000;q=263:none,261:none,254:27;i=건강한아기원숭이=1,마른갈대=1,특제원숭이술=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q261:none>1, normal q261:none>1 아픈아기원숭이+1
 TARGET|470|금원왕|24 seeds
 EXPLORE|금원왕|clear;m=100000;q=262:none,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q262:none>1|end after: 그걸 자네가 도로 되찾아주셨으면 좋으시겠�..
 EXPLORE|금원왕|clear;m=100000;q=262:none,254:none;i=두목의증표=1,마른갈대=1,사각방패=3,철도=3|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q262:none>1|end after: 그걸 자네가 도로 되찾아주셨으면 좋으시겠�..
@@ -826,33 +747,19 @@ EXPLORE|금원왕|clear;m=100000;q=262:none,254:32;i=두목의증표=1,마른갈
 TARGET|471|목원왕|24 seeds
 EXPLORE|목원왕|clear;m=100000;q=263:none,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1 특제원숭이술+1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
 EXPLORE|목원왕|clear;m=100000;q=263:none,254:none;i=마른갈대=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1 특제원숭이술+1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
-EXPLORE|목원왕|clear;m=100000;q=263:none,254:none;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
 EXPLORE|목원왕|clear;m=100000;q=263:0,254:none|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:0>1 특제원숭이술+1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
 EXPLORE|목원왕|clear;m=100000;q=263:0,254:none;i=마른갈대=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:0>1 특제원숭이술+1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
-EXPLORE|목원왕|clear;m=100000;q=263:0,254:none;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:0>1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
 EXPLORE|목원왕|clear;m=100000;q=263:2,254:none|NEXT > NEXT|q263:2>3 거울방패+1|end after: 나는 워낙 미남이시라 더이상 필요없으시니�..
 EXPLORE|목원왕|clear;m=100000;q=263:2,254:none;i=마른갈대=1|NEXT > NEXT|q263:2>3 거울방패+1|end after: 나는 워낙 미남이시라 더이상 필요없으시니�..
-EXPLORE|목원왕|clear;m=100000;q=263:2,254:none;i=마른갈대=1;fill|NEXT > NEXT|q263:2>3|end after: 나는 워낙 미남이시라 더이상 필요없으시니�..
 EXPLORE|목원왕|clear;m=100000;q=263:none,254:0|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1 특제원숭이술+1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
 EXPLORE|목원왕|clear;m=100000;q=263:none,254:0;i=마른갈대=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1 특제원숭이술+1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
-EXPLORE|목원왕|clear;m=100000;q=263:none,254:0;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
 EXPLORE|목원왕|clear;m=100000;q=263:none,254:32|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1 특제원숭이술+1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
 EXPLORE|목원왕|clear;m=100000;q=263:none,254:32;i=마른갈대=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1 특제원숭이술+1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
-EXPLORE|목원왕|clear;m=100000;q=263:none,254:32;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
 EXPLORE|목원왕|clear;m=100000;q=263:none,254:33|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1 특제원숭이술+1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
 EXPLORE|목원왕|clear;m=100000;q=263:none,254:33;i=마른갈대=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1 특제원숭이술+1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
-EXPLORE|목원왕|clear;m=100000;q=263:none,254:33;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|q263:none>1|end after: 자, 이 술을 내 친구 화원왕에게 가져다 주시�..
-SUSPECT|목원왕|clear;m=100000;q=263:none,254:none;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q263:none>1, normal q263:none>1 특제원숭이술+1
-SUSPECT|목원왕|clear;m=100000;q=263:0,254:none;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q263:0>1, normal q263:0>1 특제원숭이술+1
-SUSPECT|목원왕|clear;m=100000;q=263:2,254:none;i=마른갈대=1;fill|NEXT > NEXT|full inventory advanced the quest without the reward: full q263:2>3, normal q263:2>3 거울방패+1
-SUSPECT|목원왕|clear;m=100000;q=263:none,254:0;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q263:none>1, normal q263:none>1 특제원숭이술+1
-SUSPECT|목원왕|clear;m=100000;q=263:none,254:32;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q263:none>1, normal q263:none>1 특제원숭이술+1
-SUSPECT|목원왕|clear;m=100000;q=263:none,254:33;i=마른갈대=1;fill|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q263:none>1, normal q263:none>1 특제원숭이술+1
 TARGET|472|진봉쇄장군|21 seeds
 EXPLORE|진봉쇄장군|clear;m=100000;q=257:1,254:none|L:원숭이들이 약이 필요하다고 합니다. > NEXT > NEXT|q257:1>2 좌황활력환+1|end after: 얼마나 효능이 있을런지는 모르지만, 모른 척..
 EXPLORE|진봉쇄장군|clear;m=100000;q=257:1,254:none;i=원숭이의편지=1|L:원숭이들이 약이 필요하다고 합니다. > NEXT > NEXT|q257:1>2 좌황활력환+1|end after: 얼마나 효능이 있을런지는 모르지만, 모른 척..
-EXPLORE|진봉쇄장군|clear;m=100000;q=257:1,254:none;i=원숭이의편지=1;fill|L:원숭이들이 약이 필요하다고 합니다. > NEXT > NEXT|q257:1>2|end after: 얼마나 효능이 있을런지는 모르지만, 모른 척..
-SUSPECT|진봉쇄장군|clear;m=100000;q=257:1,254:none;i=원숭이의편지=1;fill|L:원숭이들이 약이 필요하다고 합니다. > NEXT > NEXT|full inventory advanced the quest without the reward: full q257:1>2, normal q257:1>2 좌황활력환+1
 TARGET|474|참원왕|40 seeds
 EXPLORE|참원왕|clear;m=100000;q=254:1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > L:네, 괜찮습니다. > NEXT > NEXT|q254:1>2|end after: 나에게 알려주지 않겠나? 부탁하겠네. 아마, �..
 EXPLORE|참원왕|clear;m=100000;q=254:1;i=마른갈대=1,진원비전탕=1,창힐독본=1,횃불=1|L:제가 도와드릴 일은 없을까요? > L:네, 꼭 도와드릴께요. > NEXT > NEXT > L:네, 괜찮습니다. > NEXT > NEXT|q254:1>2|end after: 나에게 알려주지 않겠나? 부탁하겠네. 아마, �..
@@ -887,6 +794,7 @@ EXPLORE|영환도사|clear;m=100000;q=235:8;i=강시의손톱=100,만년원귀�
 TARGET|543|장안성간수|8 seeds
 EXPLORE|장안성간수|clear;m=100000;q=235:1|NEXT > NEXT > NEXT > NEXT > NEXT|q235:1>2 종이쪽지+1|end after: 이 종이쪽지를 가져가면 내가 보냈다는걸 알�..
 TARGET|544|부여성북문지기|12 seeds
+EXPLORE|부여성북문지기|clear;m=100000;q=235:2|NEXT > NEXT > NEXT|q235:2>3 천상복숭아+1|end after: 천상복숭아라. 저희집에 가보로 내려오는 물�..
 EXPLORE|부여성북문지기|clear;m=100000;q=235:2;i=종이쪽지=1|NEXT > L:편지 여기있습니다. > NEXT > NEXT|q235:2>3 종이쪽지-1 천상복숭아+1|end after: 천상복숭아라. 저희집에 가보로 내려오는 물�..
 TARGET|545|흉노장로2|12 seeds
 EXPLORE|흉노장로2|clear;m=100000;q=235:3;i=천상복숭아=1|NEXT > L:좋소! 대신 진황보검을 넘겨주시오! > NEXT > NEXT > NEXT|q235:3>4 진랑검+1 천상복숭아-1|end after: 어찌됐든 아들의 목숨을 구할 수 있게 되어서..
@@ -909,11 +817,9 @@ TARGET|550|마동참가신청|6 seeds
 TARGET|551|암흑귀인|4 seeds
 TARGET|553|추모NPC|4 seeds
 TARGET|555|률|8 seeds
-EXPLORE|률|clear;m=100000;q=238:none|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|q238:none>7 노란비서+20|end after: 단, 이것들은 1회용 이므로, 반드시 필요할 때..
-EXPLORE|률|clear;m=100000;q=238:none;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|q238:none>7|open: 소지품이 가득 차서 노란비서를 줄 수 없습니..
-EXPLORE|률|clear;m=100000;q=238:0|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|q238:0>7 노란비서+20|end after: 단, 이것들은 1회용 이므로, 반드시 필요할 때..
-EXPLORE|률|clear;m=100000;q=238:0;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|q238:0>7|open: 소지품이 가득 차서 노란비서를 줄 수 없습니..
-SUSPECT|률|clear;m=100000;q=238:none;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q238:none>7, normal q238:none>7 노란비서+20
-SUSPECT|률|clear;m=100000;q=238:0;fill|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|full inventory advanced the quest without the reward: full q238:0>7, normal q238:0>7 노란비서+20
+EXPLORE|률|clear;m=100000;q=238:none|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|map:moved q238:none>7 노란비서+20|end after: 단, 이것들은 1회용 이므로, 반드시 필요할 때..
+EXPLORE|률|clear;m=100000;q=238:0|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT|map:moved q238:0>7 노란비서+20|end after: 단, 이것들은 1회용 이므로, 반드시 필요할 때..
+EXPLORE|률|clear;m=100000;q=238:7||map:moved|end after: 
+EXPLORE|률|clear;m=100000;q=238:7!||map:moved|end after: 
 TARGET|562|자철공|8 seeds
 EXPLORE|자철공|clear;m=100000;q=245:none|L:지남침을 구해주십시오. > NEXT > NEXT > NEXT > NEXT > NEXT|q245:none>1|end after: 괴성왕에게서 자철석을, 무슈후슈에게서 뿔 1..

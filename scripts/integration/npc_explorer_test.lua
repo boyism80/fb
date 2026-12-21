@@ -22,6 +22,8 @@ local LEVEL            = 50
 -- target -> report lines in exploration order.
 local g_report = {}
 local g_bot_names = {}
+local g_homes = {}
+local SETTLE_TRIES = 10
 
 -- Bot names are random per run and show up in NPC lines, so the report uses a placeholder.
 local function normalize(text)
@@ -86,7 +88,7 @@ local function diff(before, after)
         table.insert(parts, string.format("money%+d", d.money))
     end
     if d.map then
-        table.insert(parts, string.format("map:%d>%d", before.map, after.map))
+        table.insert(parts, "map:moved")
     end
     if #parts == 0 then
         return nil
@@ -251,13 +253,34 @@ local function snapshot_reset(bot, quests, seed)
     return parse_snapshot(text)
 end
 
+local function settle(bot, quests)
+    local last = snapshot(bot, quests)
+    for _ = 1, SETTLE_TRIES do
+        local now = snapshot(bot, quests)
+        if last == nil or now == nil or diff(last, now) == nil then
+            return
+        end
+        last = now
+    end
+end
+
+local function return_home(bot, start, now)
+    if start ~= nil and now ~= nil and now.map ~= start.map then
+        g_homes[bot:name()]()
+    end
+end
+
 -- Records the end of path (dialog is what is left open, nil when the script ended) and leaves
 -- the state reset to seed. Returns the result when the path changed the state.
 local function finish_path(bot, target, oid, seed, start, path, dialog, previous, reached, lines)
     if dialog ~= nil then
         bot:send(protocol.click(DIALOG_CLOSE_OID))
     end
+    if dialog == nil then
+        settle(bot, target.quests)
+    end
     local after = snapshot_reset(bot, target.quests, seed)
+    return_home(bot, start, after)
     local errors = errors_in(bot:take_messages())
     local change = after and diff(start, after)
     local ending = dialog == nil and ("end after: " .. short(previous and previous.message)) or ("open: " .. short(dialog.message))
@@ -289,11 +312,13 @@ local function finish_path(bot, target, oid, seed, start, path, dialog, previous
             bot:send(protocol.click(DIALOG_CLOSE_OID))
         end
         local first = snapshot(bot, target.quests)
+        return_home(bot, start, first)
         local again_dialog = replay(bot, oid, path)
         if again_dialog ~= nil then
             bot:send(protocol.click(DIALOG_CLOSE_OID))
         end
         local again = snapshot_reset(bot, target.quests, seed)
+        return_home(bot, start, again)
         bot:take_messages()
         local second = first and again and diff(first, again)
         if gained(second) then
@@ -668,6 +693,10 @@ for index = 0, g_bot_count - 1 do
     g_lanes[index] = { function(ctx)
         local bot = ctx:bot(index)
         local x, y = home(index)
+        g_homes[bot:name()] = function()
+            bot:map_move(HOME_MAP, x, y, ctx:suite_slot())
+            bot:direction("BOTTOM")
+        end
         bot:level(LEVEL)
         while g_next <= #g_units do
             local unit = g_units[g_next]

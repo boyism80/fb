@@ -98,6 +98,7 @@ local function apply_state(me, spec)
         end
         -- Bots are created with a random gender, and some rewards depend on it.
         me:gender(GENDER.MALE)
+        me:rmspell()
     end
     if parts.i ~= nil then
         for name, count in parts.i:sub(3):gmatch('([^,=]+)=(%d+)') do
