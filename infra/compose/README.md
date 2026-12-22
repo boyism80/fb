@@ -32,7 +32,7 @@ bash tools/compose-up.sh
 | Profile | Services |
 |---------|----------|
 | `infra` | mysql, redis, rabbitmq |
-| `app` | internal, write-back, log, marketplace, matchmaking, admin-tool, gateway, login, game, game-cross, crash-watch |
+| `app` | internal, write-back, log, marketplace, web, matchmaking, admin-tool, gateway, login, game, game-cross, crash-watch |
 
 Infra only:
 

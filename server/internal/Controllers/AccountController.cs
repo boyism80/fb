@@ -23,13 +23,15 @@ namespace Internal.Controllers
         private readonly LogService _logService;
         private readonly RedisDistributedLockService _distributedLock;
         private readonly PasswordAttemptService _passwordAttempts;
+        private readonly RedisService _redisService;
 
         public AccountController(IMapper mapper,
             DbContext dbContext,
             ILogger<AccountController> logger,
             LogService logService,
             RedisDistributedLockService distributedLock,
-            PasswordAttemptService passwordAttempts)
+            PasswordAttemptService passwordAttempts,
+            RedisService redisService)
         {
             _mapper = mapper;
             _dbContext = dbContext;
@@ -37,6 +39,7 @@ namespace Internal.Controllers
             _logService = logService;
             _distributedLock = distributedLock;
             _passwordAttempts = passwordAttempts;
+            _redisService = redisService;
         }
 
         [HttpGet("{world}/uid/{name}")]
@@ -334,9 +337,26 @@ namespace Internal.Controllers
                     };
                 }
 
+                var nexonAccount = (uint?)null;
+                if (string.IsNullOrEmpty(request.NexonId) == false)
+                {
+                    var key = NexonAccount.ConfirmationKey(NexonAccount.Normalize(request.NexonId), request.Ip);
+                    nexonAccount = (uint?)await _redisService.GetUnifiedConnection().Connection.StringGetAsync(key);
+                    if (nexonAccount == null)
+                    {
+                        await transaction.RollbackAsync();
+                        return new Response.MakeCharacter
+                        {
+                            Success = false,
+                            NexonIdRefused = true
+                        };
+                    }
+                }
+
                 var ch = await _dbContext.Character.Get(world, request.Uid) ??
                     throw new Exception($"user {request.Uid} not found");
 
+                ch.NexonAccount = nexonAccount;
                 ch.Hair = request.Hair;
                 ch.Face = request.Face;
                 ch.Gender = request.Gender;

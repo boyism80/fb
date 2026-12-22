@@ -54,7 +54,18 @@ async::task<bool> complete<V>::handle(fb::socket<fb::login::session>& session, l
         auto&& response =
             co_await this->server.http.post("internal",
                                             "/account/make",
-                                            internal_reqs::MakeCharacter{world, session_data->pk, request.hair, request.gender, request.nation, request.divine_beast, face});
+                                            internal_reqs::MakeCharacter{world,
+                                                                         session_data->pk,
+                                                                         request.hair,
+                                                                         request.gender,
+                                                                         request.nation,
+                                                                         request.divine_beast,
+                                                                         face,
+                                                                         request.nexon_id,
+                                                                         session.ip()});
+
+        if (response.nexon_id_refused)
+            throw id_exception(_TEXT(MESSAGE_REQUEST_UNCONFIRMED));
 
         if (response.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_ALREADY_EXISTS));

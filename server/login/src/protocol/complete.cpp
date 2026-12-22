@@ -14,6 +14,8 @@ void complete<V>::deserialize(fb::stream_reader<big_endian>& reader)
     this->gender       = reader.read<uint8_t>();
     this->nation       = reader.read<uint8_t>();
     this->divine_beast = reader.read<uint8_t>();
+    if (reader.readable_size() > 0)
+        this->nexon_id = reader.read<std::string, uint8_t>();
 }
 
 template <>
@@ -32,7 +34,7 @@ void complete<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& 
             this->nation       = reader.read<uint8_t>();
             this->divine_beast = reader.read<uint8_t>();
             if (reader.readable_size() > 0)
-                reader.read<std::string, uint8_t>();
+                this->nexon_id = reader.read<std::string, uint8_t>();
 
             while (reader.readable_size() > 0)
             {
@@ -51,7 +53,7 @@ void complete<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& 
     this->divine_beast = reader.read<uint8_t>();
     this->face         = 0;
     if (reader.readable_size() > 0)
-        reader.read<std::string, uint8_t>();
+        this->nexon_id = reader.read<std::string, uint8_t>();
 
     while (reader.readable_size() > 0)
     {

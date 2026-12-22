@@ -99,6 +99,8 @@ table MakeCharacter {
   nation: ubyte;
   divine_beast: ubyte;
   face: ubyte;
+  nexon_id: string;
+  ip: string;
 }
 
 
@@ -130,6 +132,15 @@ table WriteArticle {
   title: string;
   contents: string;
   role: ubyte;
+}
+
+
+table IssueBulletinTicket {
+  world: uint;
+  user: uint;
+  role: ubyte;
+  sections: [uint];
+  ui_mode: ubyte;
 }
 
 

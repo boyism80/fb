@@ -5013,6 +5013,89 @@ using global::System;
 using global::System.Collections.Generic;
 using global::Google.FlatBuffers;
 
+public struct IssueBulletinTicket : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static IssueBulletinTicket GetRootAsIssueBulletinTicket(ByteBuffer _bb) { return GetRootAsIssueBulletinTicket(_bb, new IssueBulletinTicket()); }
+  public static IssueBulletinTicket GetRootAsIssueBulletinTicket(ByteBuffer _bb, IssueBulletinTicket obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public IssueBulletinTicket __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public uint World { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+  public uint User { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+  public byte Role { get { int o = __p.__offset(8); return o != 0 ? __p.bb.Get(o + __p.bb_pos) : (byte)0; } }
+  public uint Sections(int j) { int o = __p.__offset(10); return o != 0 ? __p.bb.GetUint(__p.__vector(o) + j * 4) : (uint)0; }
+  public int SectionsLength { get { int o = __p.__offset(10); return o != 0 ? __p.__vector_len(o) : 0; } }
+#if ENABLE_SPAN_T
+  public Span<uint> GetSectionsBytes() { return __p.__vector_as_span<uint>(10, 4); }
+#else
+  public ArraySegment<byte>? GetSectionsBytes() { return __p.__vector_as_arraysegment(10); }
+#endif
+  public uint[] GetSectionsArray() { return __p.__vector_as_array<uint>(10); }
+  public byte UiMode { get { int o = __p.__offset(12); return o != 0 ? __p.bb.Get(o + __p.bb_pos) : (byte)0; } }
+
+  public static Offset<fb.protocol.@internal.request.raw.IssueBulletinTicket> CreateIssueBulletinTicket(FlatBufferBuilder builder,
+      uint world = 0,
+      uint user = 0,
+      byte role = 0,
+      VectorOffset sectionsOffset = default(VectorOffset),
+      byte ui_mode = 0) {
+    builder.StartTable(5);
+    IssueBulletinTicket.AddSections(builder, sectionsOffset);
+    IssueBulletinTicket.AddUser(builder, user);
+    IssueBulletinTicket.AddWorld(builder, world);
+    IssueBulletinTicket.AddUiMode(builder, ui_mode);
+    IssueBulletinTicket.AddRole(builder, role);
+    return IssueBulletinTicket.EndIssueBulletinTicket(builder);
+  }
+
+  public static void StartIssueBulletinTicket(FlatBufferBuilder builder) { builder.StartTable(5); }
+  public static void AddWorld(FlatBufferBuilder builder, uint world) { builder.AddUint(0, world, 0); }
+  public static void AddUser(FlatBufferBuilder builder, uint user) { builder.AddUint(1, user, 0); }
+  public static void AddRole(FlatBufferBuilder builder, byte role) { builder.AddByte(2, role, 0); }
+  public static void AddSections(FlatBufferBuilder builder, VectorOffset sectionsOffset) { builder.AddOffset(3, sectionsOffset.Value, 0); }
+  public static VectorOffset CreateSectionsVector(FlatBufferBuilder builder, uint[] data) { builder.StartVector(4, data.Length, 4); for (int i = data.Length - 1; i >= 0; i--) builder.AddUint(data[i]); return builder.EndVector(); }
+  public static VectorOffset CreateSectionsVectorBlock(FlatBufferBuilder builder, uint[] data) { builder.StartVector(4, data.Length, 4); builder.Add(data); return builder.EndVector(); }
+  public static VectorOffset CreateSectionsVectorBlock(FlatBufferBuilder builder, ArraySegment<uint> data) { builder.StartVector(4, data.Count, 4); builder.Add(data); return builder.EndVector(); }
+  public static VectorOffset CreateSectionsVectorBlock(FlatBufferBuilder builder, IntPtr dataPtr, int sizeInBytes) { builder.StartVector(1, sizeInBytes, 1); builder.Add<uint>(dataPtr, sizeInBytes); return builder.EndVector(); }
+  public static void StartSectionsVector(FlatBufferBuilder builder, int numElems) { builder.StartVector(4, numElems, 4); }
+  public static void AddUiMode(FlatBufferBuilder builder, byte uiMode) { builder.AddByte(4, uiMode, 0); }
+  public static Offset<fb.protocol.@internal.request.raw.IssueBulletinTicket> EndIssueBulletinTicket(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.@internal.request.raw.IssueBulletinTicket>(o);
+  }
+}
+
+
+static public class IssueBulletinTicketVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*World*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyField(tablePos, 6 /*User*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyField(tablePos, 8 /*Role*/, 1 /*byte*/, 1, false)
+      && verifier.VerifyVectorOfData(tablePos, 10 /*Sections*/, 4 /*uint*/, false)
+      && verifier.VerifyField(tablePos, 12 /*UiMode*/, 1 /*byte*/, 1, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.@internal.request.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
 public struct JoinClan : IFlatbufferObject
 {
   private Table __p;
@@ -5602,6 +5685,20 @@ public struct MakeCharacter : IFlatbufferObject
   public byte Nation { get { int o = __p.__offset(12); return o != 0 ? __p.bb.Get(o + __p.bb_pos) : (byte)0; } }
   public byte DivineBeast { get { int o = __p.__offset(14); return o != 0 ? __p.bb.Get(o + __p.bb_pos) : (byte)0; } }
   public byte Face { get { int o = __p.__offset(16); return o != 0 ? __p.bb.Get(o + __p.bb_pos) : (byte)0; } }
+  public string NexonId { get { int o = __p.__offset(18); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
+#if ENABLE_SPAN_T
+  public Span<byte> GetNexonIdBytes() { return __p.__vector_as_span<byte>(18, 1); }
+#else
+  public ArraySegment<byte>? GetNexonIdBytes() { return __p.__vector_as_arraysegment(18); }
+#endif
+  public byte[] GetNexonIdArray() { return __p.__vector_as_array<byte>(18); }
+  public string Ip { get { int o = __p.__offset(20); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
+#if ENABLE_SPAN_T
+  public Span<byte> GetIpBytes() { return __p.__vector_as_span<byte>(20, 1); }
+#else
+  public ArraySegment<byte>? GetIpBytes() { return __p.__vector_as_arraysegment(20); }
+#endif
+  public byte[] GetIpArray() { return __p.__vector_as_array<byte>(20); }
 
   public static Offset<fb.protocol.@internal.request.raw.MakeCharacter> CreateMakeCharacter(FlatBufferBuilder builder,
       uint world = 0,
@@ -5610,8 +5707,12 @@ public struct MakeCharacter : IFlatbufferObject
       byte gender = 0,
       byte nation = 0,
       byte divine_beast = 0,
-      byte face = 0) {
-    builder.StartTable(7);
+      byte face = 0,
+      StringOffset nexon_idOffset = default(StringOffset),
+      StringOffset ipOffset = default(StringOffset)) {
+    builder.StartTable(9);
+    MakeCharacter.AddIp(builder, ipOffset);
+    MakeCharacter.AddNexonId(builder, nexon_idOffset);
     MakeCharacter.AddUid(builder, uid);
     MakeCharacter.AddWorld(builder, world);
     MakeCharacter.AddHair(builder, hair);
@@ -5622,7 +5723,7 @@ public struct MakeCharacter : IFlatbufferObject
     return MakeCharacter.EndMakeCharacter(builder);
   }
 
-  public static void StartMakeCharacter(FlatBufferBuilder builder) { builder.StartTable(7); }
+  public static void StartMakeCharacter(FlatBufferBuilder builder) { builder.StartTable(9); }
   public static void AddWorld(FlatBufferBuilder builder, uint world) { builder.AddUint(0, world, 0); }
   public static void AddUid(FlatBufferBuilder builder, uint uid) { builder.AddUint(1, uid, 0); }
   public static void AddHair(FlatBufferBuilder builder, ushort hair) { builder.AddUshort(2, hair, 0); }
@@ -5630,6 +5731,8 @@ public struct MakeCharacter : IFlatbufferObject
   public static void AddNation(FlatBufferBuilder builder, byte nation) { builder.AddByte(4, nation, 0); }
   public static void AddDivineBeast(FlatBufferBuilder builder, byte divineBeast) { builder.AddByte(5, divineBeast, 0); }
   public static void AddFace(FlatBufferBuilder builder, byte face) { builder.AddByte(6, face, 0); }
+  public static void AddNexonId(FlatBufferBuilder builder, StringOffset nexonIdOffset) { builder.AddOffset(7, nexonIdOffset.Value, 0); }
+  public static void AddIp(FlatBufferBuilder builder, StringOffset ipOffset) { builder.AddOffset(8, ipOffset.Value, 0); }
   public static Offset<fb.protocol.@internal.request.raw.MakeCharacter> EndMakeCharacter(FlatBufferBuilder builder) {
     int o = builder.EndTable();
     return new Offset<fb.protocol.@internal.request.raw.MakeCharacter>(o);
@@ -5649,6 +5752,8 @@ static public class MakeCharacterVerify
       && verifier.VerifyField(tablePos, 12 /*Nation*/, 1 /*byte*/, 1, false)
       && verifier.VerifyField(tablePos, 14 /*DivineBeast*/, 1 /*byte*/, 1, false)
       && verifier.VerifyField(tablePos, 16 /*Face*/, 1 /*byte*/, 1, false)
+      && verifier.VerifyString(tablePos, 18 /*NexonId*/, false)
+      && verifier.VerifyString(tablePos, 20 /*Ip*/, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }
@@ -9950,6 +10055,63 @@ using global::System;
 using global::System.Collections.Generic;
 using global::Google.FlatBuffers;
 
+public struct IssueBulletinTicket : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static IssueBulletinTicket GetRootAsIssueBulletinTicket(ByteBuffer _bb) { return GetRootAsIssueBulletinTicket(_bb, new IssueBulletinTicket()); }
+  public static IssueBulletinTicket GetRootAsIssueBulletinTicket(ByteBuffer _bb, IssueBulletinTicket obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public IssueBulletinTicket __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public string Ticket { get { int o = __p.__offset(4); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
+#if ENABLE_SPAN_T
+  public Span<byte> GetTicketBytes() { return __p.__vector_as_span<byte>(4, 1); }
+#else
+  public ArraySegment<byte>? GetTicketBytes() { return __p.__vector_as_arraysegment(4); }
+#endif
+  public byte[] GetTicketArray() { return __p.__vector_as_array<byte>(4); }
+
+  public static Offset<fb.protocol.@internal.response.raw.IssueBulletinTicket> CreateIssueBulletinTicket(FlatBufferBuilder builder,
+      StringOffset ticketOffset = default(StringOffset)) {
+    builder.StartTable(1);
+    IssueBulletinTicket.AddTicket(builder, ticketOffset);
+    return IssueBulletinTicket.EndIssueBulletinTicket(builder);
+  }
+
+  public static void StartIssueBulletinTicket(FlatBufferBuilder builder) { builder.StartTable(1); }
+  public static void AddTicket(FlatBufferBuilder builder, StringOffset ticketOffset) { builder.AddOffset(0, ticketOffset.Value, 0); }
+  public static Offset<fb.protocol.@internal.response.raw.IssueBulletinTicket> EndIssueBulletinTicket(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.@internal.response.raw.IssueBulletinTicket>(o);
+  }
+}
+
+
+static public class IssueBulletinTicketVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyString(tablePos, 4 /*Ticket*/, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.@internal.response.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
 public struct KickOut : IFlatbufferObject
 {
   private Table __p;
@@ -10246,16 +10408,20 @@ public struct MakeCharacter : IFlatbufferObject
   public MakeCharacter __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
 
   public bool Success { get { int o = __p.__offset(4); return o != 0 ? 0!=__p.bb.Get(o + __p.bb_pos) : (bool)false; } }
+  public bool NexonIdRefused { get { int o = __p.__offset(6); return o != 0 ? 0!=__p.bb.Get(o + __p.bb_pos) : (bool)false; } }
 
   public static Offset<fb.protocol.@internal.response.raw.MakeCharacter> CreateMakeCharacter(FlatBufferBuilder builder,
-      bool success = false) {
-    builder.StartTable(1);
+      bool success = false,
+      bool nexon_id_refused = false) {
+    builder.StartTable(2);
+    MakeCharacter.AddNexonIdRefused(builder, nexon_id_refused);
     MakeCharacter.AddSuccess(builder, success);
     return MakeCharacter.EndMakeCharacter(builder);
   }
 
-  public static void StartMakeCharacter(FlatBufferBuilder builder) { builder.StartTable(1); }
+  public static void StartMakeCharacter(FlatBufferBuilder builder) { builder.StartTable(2); }
   public static void AddSuccess(FlatBufferBuilder builder, bool success) { builder.AddBool(0, success, false); }
+  public static void AddNexonIdRefused(FlatBufferBuilder builder, bool nexonIdRefused) { builder.AddBool(1, nexonIdRefused, false); }
   public static Offset<fb.protocol.@internal.response.raw.MakeCharacter> EndMakeCharacter(FlatBufferBuilder builder) {
     int o = builder.EndTable();
     return new Offset<fb.protocol.@internal.response.raw.MakeCharacter>(o);
@@ -10269,6 +10435,7 @@ static public class MakeCharacterVerify
   {
     return verifier.VerifyTableStart(tablePos)
       && verifier.VerifyField(tablePos, 4 /*Success*/, 1 /*bool*/, 1, false)
+      && verifier.VerifyField(tablePos, 6 /*NexonIdRefused*/, 1 /*bool*/, 1, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }

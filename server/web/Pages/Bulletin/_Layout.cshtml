@@ -1,0 +1,20 @@
+@{
+    var mode = ViewData[BulletinPageModel.SkinCookie] ?? Context.Request.Cookies[BulletinPageModel.SkinCookie];
+    var skin = nameof(Http.Model.ClientUiMode.New).Equals(mode) ? "new" : "old";
+}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>게시판</title>
+    <link rel="stylesheet" href="~/bulletin/bulletin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/bulletin/@skin/skin.css" asp-append-version="true" />
+</head>
+<body>
+    <div id="board" class="@ViewData["Board"]">
+        @RenderBody()
+    </div>
+    <script src="~/bulletin/bulletin.js" asp-append-version="true"></script>
+</body>
+</html>

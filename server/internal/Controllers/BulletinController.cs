@@ -2,8 +2,11 @@
 using fb.protocol.@internal;
 using Fb.Model.EnumValue;
 using Http;
+using Http.Model;
 using Http.Service;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using System.Security.Cryptography;
 using Request = fb.protocol.@internal.request;
 using Response = fb.protocol.@internal.response;
 
@@ -17,6 +20,7 @@ namespace Internal.Controllers
         private readonly IMapper _mapper;
         private readonly DbContext _dbContext;
         private readonly BulletinService _bulletinService;
+        private readonly RedisService _redisService;
         private readonly ILogger<BulletinController> _logger;
 
         public BulletinController(
@@ -24,12 +28,14 @@ namespace Internal.Controllers
             IMapper mapper,
             DbContext dbContext,
             BulletinService bulletinService,
+            RedisService redisService,
             ILogger<BulletinController> logger)
         {
             _configuration = configuration;
             _mapper = mapper;
             _dbContext = dbContext;
             _bulletinService = bulletinService;
+            _redisService = redisService;
             _logger = logger;
         }
 
@@ -71,6 +77,25 @@ namespace Internal.Controllers
                     Success = false
                 };
             }
+        }
+
+        [HttpPost("ticket")]
+        public async Task<Response.IssueBulletinTicket> IssueTicket(Request.IssueBulletinTicket request)
+        {
+            var ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(BulletinTicket.KeySize));
+            var value = JsonConvert.SerializeObject(new BulletinTicket
+            {
+                World = request.World,
+                User = request.User,
+                Role = (Role)request.Role,
+                Sections = request.Sections,
+                UiMode = (ClientUiMode)request.UiMode
+            });
+            await _redisService.GetUnifiedConnection().Connection.StringSetAsync(BulletinTicket.RedisKey(ticket), value, BulletinTicket.Ttl);
+            return new Response.IssueBulletinTicket
+            {
+                Ticket = ticket
+            };
         }
 
         [HttpPost("write")]
