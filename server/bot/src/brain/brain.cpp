@@ -2,6 +2,8 @@
 
 #include <fb/bot/builtin/brain.h>
 #include <fb/bot/builtin/integration_test.h>
+#include <fb/bot/crew/herd.h>
+#include <fb/bot/crew/hoard.h>
 #include <fb/bot/game_controller.h>
 #include <fb/encoding.h>
 #include <fb/bot/integration/lua_integration_model.h>
@@ -171,6 +173,8 @@ void brain::detach(game_bot& bot)
     brain::vacate(bot.name());
     if (bot.attached().get() == this)
         bot.attached(nullptr);
+    crew::herd::leave(bot.id);
+    crew::hoard::leave(bot.id);
 }
 
 void brain::release()
@@ -443,6 +447,12 @@ async::task<void> brain::run(std::shared_ptr<game_bot> bot, uint64_t session)
 
         if (progressed == false)
             std::ignore = co_await bot->changed(next.has_value() ? next->revisit : std::chrono::milliseconds{0});
+    }
+
+    if (this->active(bot->id) == false)
+    {
+        crew::herd::leave(bot->id);
+        crew::hoard::leave(bot->id);
     }
 
     auto finished = std::shared_ptr<async::task_completion_source<bool>>{};
