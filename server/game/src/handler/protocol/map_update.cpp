@@ -23,18 +23,12 @@ async::task<bool> map_update<V>::handle(fb::socket<character>& session, game_req
     if (request.size.width > fb::game::map::MAX_UPDATE_WIDTH || request.size.height > fb::game::map::MAX_UPDATE_HEIGHT)
         co_return true;
 
-    if constexpr (V == fb::protocol::CLIENT_VERSION::v550)
-    {
-        auto stream = this->server.maps.map_update_stream(*ch, *map, request.begin, request.size, request.crc);
-        if (stream.has_value())
-            ch->send(*stream);
-        else if ((*map)(request.begin.x, request.begin.y) != nullptr)
-            ch->send(game_resp::map_update(*map, request.begin, fb::model::size8_t(1, 1)));
-    }
-    else
-    {
-        ch->update_map(*map, request.begin, request.size, request.crc);
-    }
+    auto stream = this->server.maps.map_update_stream(*ch, *map, request.begin, request.size, request.crc);
+    if (stream.has_value())
+        ch->send(*stream);
+    else if ((*map)(request.begin.x, request.begin.y) != nullptr)
+        ch->send(game_resp::map_update(*map, request.begin, fb::model::size8_t(1, 1)));
+
     co_return true;
 }
 
