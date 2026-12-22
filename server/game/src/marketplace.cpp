@@ -480,7 +480,7 @@ async::task<std::vector<marketplace::listing>> marketplace::get_listings(const s
         throw std::runtime_error(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_GET_LISTINGS, resp.error));
 
     // Convert response listings to marketplace::listing
-    std::vector<marketplace::listing> result;
+    auto result = std::vector<marketplace::listing>{};
     result.reserve(resp.listings.size());
 
     for (const auto& listing : resp.listings)

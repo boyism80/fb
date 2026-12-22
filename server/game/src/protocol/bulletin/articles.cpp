@@ -46,12 +46,12 @@ void bulletin_articles::deserialize(fb::stream_reader<big_endian>& reader)
     this->bulletin_id   = reader.read<uint16_t>();
     this->bulletin_name = reader.read<std::string, uint8_t>();
 
-    uint8_t count = reader.read<uint8_t>();
+    auto count = reader.read<uint8_t>();
     this->articles.clear();
 
     for (int i = 0; i < count; i++)
     {
-        article_data article;
+        auto article = article_data{};
         reader.read<uint8_t>(); // article flag
         article.id    = reader.read<uint16_t>();
         article.uname = reader.read<std::string, uint8_t>();

@@ -156,8 +156,8 @@ class async_generator
         {
             if (this->signal != nullptr)
             {
-                std::exception_ptr completion_exception{};
-                std::ignore = this->signal->try_set_value(completion_exception);
+                auto completion_exception = std::exception_ptr{};
+                std::ignore               = this->signal->try_set_value(completion_exception);
             }
         }
     };
@@ -367,8 +367,8 @@ public:
         {
             if (this->signal != nullptr)
             {
-                std::exception_ptr completion_exception{};
-                std::ignore = this->signal->try_set_value(completion_exception);
+                auto completion_exception = std::exception_ptr{};
+                std::ignore               = this->signal->try_set_value(completion_exception);
             }
         }
     };

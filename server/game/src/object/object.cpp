@@ -658,7 +658,7 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
                 }
             }
 
-            map_options leave_options;
+            auto leave_options         = map_options{};
             leave_options.destroy_type = destroy_type;
             std::ignore                = co_await this->map(nullptr, std::nullopt, leave_options);
         }

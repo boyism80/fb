@@ -116,7 +116,7 @@ public:
 
     uint8_t free_size() const
     {
-        uint8_t count = 0;
+        auto count = uint8_t{0};
         for (int i = 0; i < CONTAINER_CAPACITY; i++)
         {
             if (this->_elements[i] == nullptr && this->reserved(i) == false)

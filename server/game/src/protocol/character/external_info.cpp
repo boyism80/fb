@@ -138,7 +138,7 @@ void external_info<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian
     writer.write<std::string>(table::promotion[this->ch.cls()][this->ch.promotion()].name.has_value() ? fb::model::text(*table::promotion[this->ch.cls()][this->ch.promotion()].name) : std::string{});
     writer.write<std::string>(this->ch.name());
 
-    fb::game::character_appearance<CLIENT_VERSION::v651> appearance;
+    auto appearance = fb::game::character_appearance<CLIENT_VERSION::v651>{};
     if (this->ch.mimicry().has_value())
     {
         appearance = this->ch.mimicry().value();
@@ -268,11 +268,11 @@ void external_info<V>::deserialize(fb::stream_reader<big_endian>& reader)
     this->trade_option   = reader.read<uint8_t>();
     reader.read<uint32_t>();
 
-    uint8_t achievement_count = reader.read<uint8_t>();
+    auto achievement_count = reader.read<uint8_t>();
     this->achievements.clear();
     for (int i = 0; i < achievement_count; i++)
     {
-        achievement_data achievement;
+        auto achievement  = achievement_data{};
         achievement.icon  = reader.read<uint8_t>();
         achievement.color = reader.read<uint8_t>();
         achievement.text  = reader.read<std::string, uint8_t>();
@@ -347,11 +347,11 @@ void external_info<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endi
     reader.read<uint16_t>();
     reader.read<std::string, uint8_t>();
 
-    uint8_t achievement_count = reader.read<uint8_t>();
+    auto achievement_count = reader.read<uint8_t>();
     this->achievements.clear();
     for (int i = 0; i < achievement_count; i++)
     {
-        achievement_data achievement;
+        auto achievement  = achievement_data{};
         achievement.icon  = reader.read<uint8_t>();
         achievement.color = reader.read<uint8_t>();
         achievement.text  = reader.read<std::string, uint8_t>();

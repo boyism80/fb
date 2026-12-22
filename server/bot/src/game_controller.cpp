@@ -560,7 +560,7 @@ bool game_bot_controller::has_transfer_context(uint32_t source_bot_id) const
 
 bool game_bot_controller::invoke_transfer_context(uint32_t source_bot_id, std::shared_ptr<game_bot> bot)
 {
-    std::shared_ptr<transfer_context> context;
+    auto context = std::shared_ptr<transfer_context>{};
     {
         auto lock = std::lock_guard(this->_transfer_mutex);
         if (this->_transfer_contexts.contains(source_bot_id) == false)

@@ -40,8 +40,8 @@ void unknown_4f<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>
     this->entries.reserve(n);
     for (uint8_t i = 0; i < n; ++i)
     {
-        unknown_4f_entry e;
-        e.id = reader.read<uint32_t>();
+        auto e = unknown_4f_entry{};
+        e.id   = reader.read<uint32_t>();
         if (e.id == 0)
         {
             e.pad = reader.read<uint32_t>();

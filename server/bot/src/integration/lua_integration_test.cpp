@@ -81,7 +81,7 @@ int lua_integration_test::lua_register_test(lua_State* L)
     if (filename.ends_with(".lua") == false)
         filename += filename.ends_with("_test") ? ".lua" : "_test.lua";
 
-    discovery_script script{.path = ctx->base_dir / filename};
+    auto script = discovery_script{.path = ctx->base_dir / filename};
 
     if (lua_istable(L, 2))
     {
@@ -153,8 +153,8 @@ void lua_integration_test::append_package_path(lua_State* L, const char* path)
 
 lua_integration_test::suite_def lua_integration_test::parse_suite_table(lua_State* L, int table_index)
 {
-    lua_integration_test::suite_def suite;
-    const auto                      idx = lua_absindex(L, table_index);
+    auto       suite = lua_integration_test::suite_def{};
+    const auto idx   = lua_absindex(L, table_index);
 
     if (lua_getfield(L, idx, "name"); lua_isstring(L, -1))
         suite.name = lua_tostring(L, -1);
@@ -251,7 +251,7 @@ lua_integration_test::suite_def lua_integration_test::parse_suite_table(lua_Stat
             {
                 if (lua_getfield(L, -1, "parallel"); lua_istable(L, -1))
                 {
-                    lua_integration_test::scenario_item item;
+                    auto item = lua_integration_test::scenario_item{};
                     lua_pushnil(L);
                     while (lua_next(L, -2) != 0)
                     {
@@ -358,7 +358,7 @@ uint32_t lua_integration_test::peek_bot_count(const std::filesystem::path& scrip
     lua_register(L, "text", fb::bot::builtin::model::builtin_text);
     append_package_path(L, "../../scripts/?.lua;../../scripts/?/init.lua;scripts/?.lua;scripts/?/init.lua");
 
-    suite_capture capture;
+    auto capture = suite_capture{};
     lua_pushlightuserdata(L, &capture);
     lua_pushcclosure(L, lua_test_suite, 1);
     lua_setglobal(L, "test_suite");
@@ -395,7 +395,7 @@ std::vector<lua_integration_test::discovered_script> lua_integration_test::catal
     auto* L = luaL_newstate();
     luaL_openlibs(L);
 
-    discovery_context context{.base_dir = base_dir.value()};
+    auto context = discovery_context{.base_dir = base_dir.value()};
 
     lua_pushlightuserdata(L, &context);
     lua_pushcclosure(L, lua_register_test, 1);
@@ -416,7 +416,7 @@ std::vector<lua_integration_test::discovered_script> lua_integration_test::catal
 
     lua_close(L);
 
-    std::vector<discovered_script> result;
+    auto result = std::vector<discovered_script>{};
     result.reserve(context.scripts.size());
     for (auto& script : context.scripts)
     {
@@ -434,7 +434,7 @@ std::vector<lua_integration_test::discovered_script> lua_integration_test::disco
 {
     auto scripts = catalog();
 
-    std::vector<discovered_script> result;
+    auto result = std::vector<discovered_script>{};
     result.reserve(scripts.size());
     for (auto& script : scripts)
     {
@@ -685,8 +685,8 @@ async::task<void> lua_integration_test::invoke_lua_hook(int lua_ref, fb::bot::ga
 
     ctx->pushobject(this);
 
-    auto                               bots = this->get_test_bots();
-    std::shared_ptr<fb::bot::game_bot> pushed_bot;
+    auto bots       = this->get_test_bots();
+    auto pushed_bot = std::shared_ptr<fb::bot::game_bot>{};
     for (auto& test_bot : bots)
     {
         if (test_bot.get() == &bot)
@@ -751,7 +751,7 @@ async::task<bool> lua_integration_test::run_lua_function(int func_ref)
     lua_rawgeti(*ctx, LUA_REGISTRYINDEX, func_ref);
     this->push_ctx(*ctx);
 
-    bool result = false;
+    auto result = false;
     try
     {
         std::ignore = co_await ctx->call(1);
@@ -830,7 +830,7 @@ generator<bot_integration_test::scenario_t> lua_integration_test::on_generate_sc
     {
         if (scenario.is_parallel())
         {
-            std::vector<std::pair<uint32_t, scenario_t>> pairs;
+            auto pairs = std::vector<std::pair<uint32_t, scenario_t>>{};
             for (const auto& item : scenario.parallel)
             {
                 auto ref = item.function_ref;

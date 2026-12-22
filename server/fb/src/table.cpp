@@ -17,12 +17,12 @@ using namespace fb::table;
 
 bool fb::table::load(std::string_view path, Json::Value& json)
 {
-    std::ifstream ifstream;
+    auto ifstream = std::ifstream{};
     ifstream.open(std::string(path));
     if (ifstream.is_open() == false)
         return false;
 
-    Json::Reader reader;
+    auto reader = Json::Reader{};
     if (reader.parse(ifstream, json) == false)
     {
         ifstream.close();
@@ -47,7 +47,7 @@ uint32_t fb::table::load(std::string_view path, const handle_callback& callback,
         int                                                              read = 0;
     };
 
-    fb::synchronized<work_data> work;
+    auto work = fb::synchronized<work_data>{};
 
     for (auto i = data.begin(); i != data.end(); i++)
     {
@@ -63,7 +63,7 @@ uint32_t fb::table::load(std::string_view path, const handle_callback& callback,
             auto key  = Json::Value{};
             auto data = Json::Value{};
 
-            bool queue_empty = false;
+            auto queue_empty = false;
             {
                 auto  guard = work.enter_write();
                 auto& w     = guard.value();

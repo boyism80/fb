@@ -22,11 +22,11 @@ async::task<void> updated_group::handle(const internal_resp::UpdatedGroup& messa
     if (message.target.has_value())
         target = message.target.value().name;
 
-    std::optional<std::string> new_member = std::nullopt;
+    auto new_member = std::optional<std::string>{};
     if (message.new_member.has_value())
         new_member = message.new_member.value().name;
 
-    std::optional<std::string> deleted_member = std::nullopt;
+    auto deleted_member = std::optional<std::string>{};
     if (message.deleted_member.has_value())
         deleted_member = message.deleted_member.value().name;
 

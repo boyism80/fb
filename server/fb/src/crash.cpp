@@ -35,7 +35,7 @@ extern "C" char _end[] __attribute__((visibility("hidden")));
 void fb::crash::write_bytes(const void* data, size_t size)
 {
 #ifdef _WIN32
-    DWORD written = 0;
+    auto written = DWORD{0};
     if (_err != INVALID_HANDLE_VALUE)
         WriteFile(_err, data, static_cast<DWORD>(size), &written, nullptr);
 
@@ -56,9 +56,9 @@ void fb::crash::write_bytes(const void* data, size_t size)
 #ifdef _WIN32
 void fb::crash::write_dump(EXCEPTION_POINTERS* info)
 {
-    HANDLE  process = GetCurrentProcess();
-    HANDLE  thread  = GetCurrentThread();
-    CONTEXT ctx{};
+    auto process = GetCurrentProcess();
+    auto thread  = GetCurrentThread();
+    auto ctx     = CONTEXT{};
     if (info != nullptr && info->ContextRecord != nullptr)
         ctx = *info->ContextRecord;
     else
@@ -67,7 +67,7 @@ void fb::crash::write_dump(EXCEPTION_POINTERS* info)
     SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES);
     SymInitialize(process, nullptr, TRUE);
 
-    STACKFRAME64 frame{};
+    auto frame = STACKFRAME64{};
 #ifdef _WIN64
     auto machine           = IMAGE_FILE_MACHINE_AMD64;
     frame.AddrPC.Offset    = ctx.Rip;
@@ -100,13 +100,13 @@ void fb::crash::write_dump(EXCEPTION_POINTERS* info)
         std::memset(symbol_storage, 0, sizeof(symbol_storage));
         symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
         symbol->MaxNameLen   = 255;
-        DWORD64 displacement = 0;
-        int     n            = 0;
+        auto displacement    = DWORD64{0};
+        auto n               = 0;
         if (SymFromAddr(process, frame.AddrPC.Offset, &displacement, symbol))
         {
-            IMAGEHLP_LINE64 src{};
-            DWORD           line_disp = 0;
-            src.SizeOfStruct          = sizeof(src);
+            auto src         = IMAGEHLP_LINE64{};
+            auto line_disp   = DWORD{0};
+            src.SizeOfStruct = sizeof(src);
             if (SymGetLineFromAddr64(process, frame.AddrPC.Offset, &line_disp, &src) && src.FileName != nullptr)
             {
                 n = std::snprintf(line, sizeof(line), "#%d %s +0x%llx at %s:%lu\n", i, symbol->Name, static_cast<unsigned long long>(displacement), src.FileName, src.LineNumber);
@@ -227,8 +227,8 @@ void fb::crash::write_dump()
                 auto timed_out = false;
                 while (true)
                 {
-                    pollfd fd{pipe_fds[0], POLLIN, 0};
-                    auto   ready = ::poll(&fd, 1, 10000);
+                    auto fd    = pollfd{pipe_fds[0], POLLIN, 0};
+                    auto ready = ::poll(&fd, 1, 10000);
                     if (ready > 0)
                     {
                         auto n = ::read(pipe_fds[0], buffer, sizeof(buffer));

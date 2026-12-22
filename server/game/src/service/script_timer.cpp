@@ -42,7 +42,7 @@ void service::script_timer::erase(uint64_t id)
 
 bool service::script_timer::cancel(uint32_t map_id, uint64_t id)
 {
-    std::shared_ptr<fb::timer> timer;
+    auto timer = std::shared_ptr<fb::timer>{};
     {
         auto _  = std::lock_guard(this->_mutex);
         auto it = this->_by_id.find(id);
@@ -64,7 +64,7 @@ bool service::script_timer::cancel(uint32_t map_id, std::string_view name)
     if (name.empty())
         return false;
 
-    std::shared_ptr<fb::timer> timer;
+    auto timer = std::shared_ptr<fb::timer>{};
     {
         auto _   = std::lock_guard(this->_mutex);
         auto key = key_t{map_id, std::string(name)};

@@ -885,8 +885,8 @@ void fb::lua::context::resume(int argc, int* n)
 
     if (state != LUA_OK)
     {
-        const char* raw     = lua_tostring(*this, -1);
-        auto        message = std::format("lua error message : {}", raw != nullptr ? std::string_view{raw} : std::string_view{});
+        auto raw     = lua_tostring(*this, -1);
+        auto message = std::format("lua error message : {}", raw != nullptr ? std::string_view{raw} : std::string_view{});
         lua_pop(*this, 1);
         this->fail(std::make_exception_ptr(std::runtime_error(message)), this->script_path());
         this->finish_resume();
@@ -1046,7 +1046,7 @@ int fb::lua::context::co_builder::run()
     auto       resume_fn  = std::move(this->resume);
     const auto has_resume = static_cast<bool>(resume_fn);
 
-    int  sync_result = 0;
+    auto sync_result = 0;
     auto lua_ptr     = &this->_lua;
 
     auto lease    = std::weak_ptr<char>(this->_lua._lease);
@@ -1228,7 +1228,7 @@ bool root::dump(std::string_view path)
     if (lua_pcall(*this, 0, 1, 0) != LUA_OK)
     {
         this->_loading--;
-        const char* error = lua_tostring(*this, -1);
+        auto error = lua_tostring(*this, -1);
         fb::logger::warn("cannot load script {}: {}", path_str, error != nullptr ? error : "");
         lua_pop(*this, 1);
         this->_bytecodes[path_str].clear();
@@ -1268,7 +1268,7 @@ bool root::load_module(lua_State* L, std::string_view path)
     }
     else if (lua_pcall(L, 0, 1, 0) != LUA_OK)
     {
-        const char* error = lua_tostring(L, -1);
+        auto error = lua_tostring(L, -1);
         fb::logger::warn("cannot load script {}: {}", path_str, error != nullptr ? error : "");
         lua_pop(L, 1);
     }
@@ -1296,7 +1296,7 @@ bool root::validate(std::string_view path, const std::vector<uint8_t>& bytes)
     auto chunk = std::format("@{}", path);
     if (luaL_loadbuffer(*this, reinterpret_cast<const char*>(bytes.data()), bytes.size(), chunk.c_str()) != LUA_OK)
     {
-        const char* error = lua_tostring(*this, -1);
+        auto error = lua_tostring(*this, -1);
         fb::logger::warn("invalid script {}: {}", path, error != nullptr ? error : "");
         lua_pop(*this, 1);
         return false;
@@ -1306,7 +1306,7 @@ bool root::validate(std::string_view path, const std::vector<uint8_t>& bytes)
     auto valid  = lua_pcall(*this, 0, 1, 0) == LUA_OK;
     if (valid == false)
     {
-        const char* error = lua_tostring(*this, -1);
+        auto error = lua_tostring(*this, -1);
         fb::logger::warn("invalid script {}: {}", path, error != nullptr ? error : "");
     }
     else if (lua_istable(*this, -1) == false)
@@ -1828,7 +1828,7 @@ async::task<void> fb::lua::context_pool::patch_scripts(const std::vector<script_
         {
             auto temp  = path;
             temp      += ".tmp";
-            std::error_code ec;
+            auto ec    = std::error_code{};
             std::filesystem::remove(temp, ec);
 
             if (bytes.has_value())

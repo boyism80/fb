@@ -55,7 +55,7 @@ std::string cash::inven_name() const
 
 async::task<std::shared_ptr<cash>> cash::replace(uint64_t value)
 {
-    std::shared_ptr<cash> result = nullptr;
+    auto result = std::shared_ptr<cash>{};
     if (this->empty())
     {
         result = nullptr;
@@ -71,7 +71,7 @@ async::task<std::shared_ptr<cash>> cash::replace(uint64_t value)
 
 async::task<uint64_t> cash::reduce(uint64_t value)
 {
-    uint64_t reduce = std::min<uint64_t>(this->value, value);
+    auto reduce = std::min<uint64_t>(this->value, value);
 
     std::ignore = co_await this->replace(this->value - reduce);
     co_return this->value;

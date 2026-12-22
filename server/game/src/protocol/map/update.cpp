@@ -75,7 +75,7 @@ void map_update::serialize(fb::stream_writer<big_endian>& writer) const
     writer.write<uint8_t>(this->size.width);
     writer.write<uint8_t>(this->size.height);
 
-    uint32_t map_size = this->size.width * this->size.height * sizeof(uint16_t) * 3; // tile id, block, object
+    auto map_size = static_cast<uint32_t>(this->size.width * this->size.height * sizeof(uint16_t) * 3); // tile id, block, object
     for (int row = this->begin.y; row < this->begin.y + this->size.height; row++)
     {
         for (int col = this->begin.x; col < this->begin.x + this->size.width; col++)
@@ -99,7 +99,7 @@ void map_update::deserialize(fb::stream_reader<big_endian>& reader)
 {
     header::deserialize(reader);
 
-    uint8_t effect_flag = reader.read<uint8_t>();
+    auto effect_flag = reader.read<uint8_t>();
     if (effect_flag == 0x04)
     {
         this->effect = reader.read<uint8_t>();
@@ -116,11 +116,11 @@ void map_update::deserialize(fb::stream_reader<big_endian>& reader)
 
     // Fully implement map tile data
     this->tiles.clear();
-    uint32_t tile_count = this->width * this->height;
+    auto tile_count = this->width * this->height;
 
     for (uint32_t i = 0; i < tile_count; i++)
     {
-        tile_data tile;
+        auto tile    = tile_data{};
         tile.id      = reader.read<uint16_t>();
         tile.blocked = reader.read<uint16_t>();
         tile.object  = reader.read<uint16_t>();

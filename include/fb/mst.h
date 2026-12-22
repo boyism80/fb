@@ -145,7 +145,7 @@ public:
 
     const mst<T>& root() const
     {
-        const mst* node = this;
+        auto node = this;
         while (node->parent != nullptr)
         {
             node = node->parent;

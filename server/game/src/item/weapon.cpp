@@ -27,8 +27,8 @@ const fb::model::weapon& fb::game::weapon::model() const
 
 std::string fb::game::weapon::mid_message() const
 {
-    std::stringstream sstream;
-    auto&             model = this->model();
+    auto  sstream = std::stringstream{};
+    auto& model   = this->model();
 
     sstream << _TEXT(MESSAGE_WEAPON_DAMAGE) << std::to_string(model.damage_small.min) << 'm' << std::to_string(model.damage_small.max) << std::endl;
     sstream << "　　　  　 　L:　" << std::to_string(model.damage_large.min) << 'm' << std::to_string(model.damage_large.max) << std::endl;
@@ -53,7 +53,7 @@ std::string fb::game::weapon::trade_name() const
 {
     auto  sstream    = std::stringstream();
     auto& model      = this->model();
-    float percentage = this->_durability / float(model.durability) * 100;
+    auto  percentage = this->_durability / float(model.durability) * 100;
 
     sstream << this->_custom_name.value_or(fb::model::text(model.name)) << '(' << std::fixed << std::setprecision(1) << percentage << "%)";
 

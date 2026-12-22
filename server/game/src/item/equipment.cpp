@@ -37,9 +37,9 @@ const fb::model::equipment& fb::game::equipment::model() const
 
 std::string fb::game::equipment::trade_name() const
 {
-    std::stringstream sstream;
-    auto&             model      = this->model();
-    float             percentage = this->_durability / float(model.durability) * 100;
+    auto  sstream    = std::stringstream{};
+    auto& model      = this->model();
+    auto  percentage = this->_durability / float(model.durability) * 100;
     sstream << fb::model::text(model.name) << '(' << std::fixed << std::setprecision(1) << percentage << "%)";
 
     return sstream.str();
@@ -178,8 +178,8 @@ std::string fb::game::equipment::mid_message() const
 
 std::string fb::game::equipment::tip_message() const
 {
-    std::stringstream sstream;
-    auto&             model = this->model();
+    auto  sstream = std::stringstream{};
+    auto& model   = this->model();
 
     sstream << this->name() << std::endl;
     sstream << _TEXT(MESSAGE_EQUIPMENT_DURABILITY) << std::to_string(this->_durability) << '/' << std::to_string(model.durability) << ' ' << std::fixed << std::setprecision(1)
@@ -219,7 +219,7 @@ std::string fb::game::equipment::tip_message() const
         sstream << std::left << std::setw(14) << std::endl
                 << _TEXT(MESSAGE_EQUIPMENT_HEALING) << std::to_string(model.healing_cycle);
 
-    std::stringstream class_stream;
+    auto class_stream = std::stringstream{};
 
     class_stream << std::endl
                  << std::setw(14) << std::left;

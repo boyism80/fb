@@ -90,7 +90,7 @@ std::optional<fb::model::datetime> fb::model::event::lunar_occurrence(uint16_t y
 {
     try
     {
-        fb::model::lunar_date date{};
+        auto date  = fb::model::lunar_date{};
         date.year  = year;
         date.month = month;
         date.day   = day;
@@ -127,8 +127,8 @@ bool fb::model::event::is_active(const fb::model::datetime& now_utc) const
 
     if (this->lunar)
     {
-        fb::model::lunar_date anchor{};
-        fb::model::lunar_date now_lunar{};
+        auto anchor    = fb::model::lunar_date{};
+        auto now_lunar = fb::model::lunar_date{};
         try
         {
             anchor    = this->start.to_lunar();

@@ -22,8 +22,8 @@ void service::schedule::init()
 {
     auto now = this->server.now();
 
-    uint32_t index          = 0;
-    auto     schedule_table = table::schedule;
+    auto index          = uint32_t{0};
+    auto schedule_table = table::schedule;
     for (const auto& entry : schedule_table)
     {
         auto next = entry.next_execution(now);

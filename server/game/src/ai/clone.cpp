@@ -18,7 +18,7 @@ async::task<bool> clone_ai::execute(mob& mob_obj, const datetime& now)
     if (mob_obj.sight(*owner) == false)
         co_return true;
 
-    DIRECTION direction;
+    auto direction = DIRECTION{};
     if (mob_obj.near_target(owner, direction) == false)
     {
         if (co_await mob_obj.move_step(owner->position()) == false)

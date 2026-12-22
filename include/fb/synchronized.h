@@ -35,7 +35,7 @@ public:
         co_await this->acquire();
         try
         {
-            T result = co_await func();
+            auto result = co_await func();
             this->release();
             co_return result;
         }
@@ -55,9 +55,9 @@ private:
     // otherwise release() could see a pending acquirer before it is queued and pop an empty queue.
     async::task<void> acquire()
     {
-        std::shared_ptr<async::task_completion_source<void>> tcs;
+        auto tcs = std::shared_ptr<async::task_completion_source<void>>{};
         {
-            std::lock_guard lk(this->_mutex);
+            auto lk = std::lock_guard(this->_mutex);
             if (this->_count > 0)
             {
                 this->_count--;
@@ -73,9 +73,9 @@ private:
 
     void release()
     {
-        std::shared_ptr<async::task_completion_source<void>> next;
+        auto next = std::shared_ptr<async::task_completion_source<void>>{};
         {
-            std::lock_guard lk(this->_mutex);
+            auto lk = std::lock_guard(this->_mutex);
             if (this->_waiters.empty())
             {
                 this->_count++;
@@ -131,7 +131,7 @@ public:
         {
             auto tcs = std::make_shared<async::task_completion_source<void>>();
             {
-                std::lock_guard lk(this->_mutex);
+                auto lk = std::lock_guard(this->_mutex);
                 if (this->_writer == false && this->_writers_waiting == 0)
                 {
                     this->_reader_count++;
@@ -149,7 +149,7 @@ public:
     {
         auto waiters = std::vector<waiter>{};
         {
-            std::lock_guard lk(this->_mutex);
+            auto lk = std::lock_guard(this->_mutex);
             this->_reader_count--;
             if (this->_reader_count == 0)
                 waiters = this->ready_waiters();
@@ -160,10 +160,10 @@ public:
 
     async::task<void> lock()
     {
-        uint64_t ticket = 0;
+        auto ticket = uint64_t{0};
         {
-            std::lock_guard lk(this->_mutex);
-            ticket = this->_next++;
+            auto lk = std::lock_guard(this->_mutex);
+            ticket  = this->_next++;
             this->_writers_waiting++;
         }
 
@@ -171,7 +171,7 @@ public:
         {
             auto tcs = std::make_shared<async::task_completion_source<void>>();
             {
-                std::lock_guard lk(this->_mutex);
+                auto lk = std::lock_guard(this->_mutex);
                 if (this->_reader_count == 0 && this->_writer == false && ticket == this->_serve)
                 {
                     this->_writer = true;
@@ -191,7 +191,7 @@ public:
     {
         auto waiters = std::vector<waiter>{};
         {
-            std::lock_guard lk(this->_mutex);
+            auto lk       = std::lock_guard(this->_mutex);
             this->_writer = false;
             waiters       = this->ready_waiters();
         }
@@ -201,7 +201,7 @@ public:
 
     bool try_lock_shared()
     {
-        std::lock_guard lk(this->_mutex);
+        auto lk = std::lock_guard(this->_mutex);
         if (this->_writer == false && this->_writers_waiting == 0)
         {
             this->_reader_count++;
@@ -213,7 +213,7 @@ public:
 
     bool try_lock()
     {
-        std::lock_guard lk(this->_mutex);
+        auto lk = std::lock_guard(this->_mutex);
         if (this->_reader_count == 0 && this->_writer == false && this->_writers_waiting == 0)
         {
             this->_writer = true;
@@ -633,7 +633,7 @@ public:
     ~recursive_synchronized()                             = default;
     template <typename Func> auto lock(Func&& fn) -> decltype(fn(std::declval<ValueType&>()))
     {
-        std::lock_guard<std::recursive_mutex> lock(this->_mutex);
+        auto lock = std::lock_guard<std::recursive_mutex>(this->_mutex);
 
         if constexpr (std::is_void_v<decltype(fn(this->_value))>)
         {
@@ -648,7 +648,7 @@ public:
     template <typename Func>
     auto write(Func&& fn) -> decltype(fn(std::declval<ValueType&>()))
     {
-        std::lock_guard<std::recursive_mutex> lock(this->_mutex);
+        auto lock = std::lock_guard<std::recursive_mutex>(this->_mutex);
 
         if constexpr (std::is_void_v<decltype(fn(this->_value))>)
         {
@@ -663,7 +663,7 @@ public:
     template <typename Func>
     auto read(Func&& fn) const -> decltype(fn(std::declval<const ValueType&>()))
     {
-        std::lock_guard<std::recursive_mutex> lock(this->_mutex);
+        auto lock = std::lock_guard<std::recursive_mutex>(this->_mutex);
 
         if constexpr (std::is_void_v<decltype(fn(this->_value))>)
         {

@@ -75,7 +75,7 @@ async::task<bool> ai::execute(mob& mob_obj, const datetime& now)
     }
     else
     {
-        DIRECTION direction;
+        auto direction = DIRECTION{};
         if (mob_obj.near_target(owner, direction))
         {
             mob_obj.direction(direction);
@@ -120,16 +120,16 @@ uint64_t ai::threat(const std::shared_ptr<life>& attacker) const
 
 std::shared_ptr<life> ai::strongest_attacker(mob& mob_obj, bool adjacent) const
 {
-    auto                  current     = mob_obj.target();
-    std::shared_ptr<life> best_target = nullptr;
-    uint64_t              best_threat = 0;
+    auto current     = mob_obj.target();
+    auto best_target = std::shared_ptr<life>{};
+    auto best_threat = uint64_t{0};
     for (const auto& [weak, amount] : this->_threats)
     {
         auto attacker = weak.lock();
         if (attacker == nullptr || mob_obj.targetable(*attacker) == false)
             continue;
 
-        DIRECTION attack_dir;
+        auto attack_dir = DIRECTION{};
         if (adjacent && !mob_obj.near_target(attacker, attack_dir))
             continue; // Skip if not in attack range
 
@@ -153,8 +153,8 @@ std::shared_ptr<life> ai::retarget(mob& mob_obj) const
     if (current == nullptr || current == leader)
         return leader;
 
-    DIRECTION direction;
-    auto      percent = mob_obj.near_target(leader, direction) ? MELEE_SWITCH_PERCENT : RANGED_SWITCH_PERCENT;
+    auto direction = DIRECTION{};
+    auto percent   = mob_obj.near_target(leader, direction) ? MELEE_SWITCH_PERCENT : RANGED_SWITCH_PERCENT;
     if (this->threat(leader) * 100 > this->threat(current) * percent)
         return leader;
 
@@ -217,7 +217,7 @@ std::shared_ptr<life> ai::select_target(mob& mob_obj, const datetime& now)
 
 async::task<bool> ai::attack_adjacent(mob& mob_obj, std::shared_ptr<life> target)
 {
-    DIRECTION direction;
+    auto direction = DIRECTION{};
     if (target == nullptr || mob_obj.near_target(target, direction) == false)
         co_return false;
 
@@ -302,7 +302,7 @@ std::shared_ptr<life> ai::find_target_in_range(mob& mob_obj, const datetime& now
         if (mob_obj.targetable(*potential_target) == false)
             continue;
 
-        DIRECTION attack_dir;
+        auto attack_dir = DIRECTION{};
         if (!mob_obj.near_target(potential_target, attack_dir))
             continue; // Skip if not in attack range
 
@@ -388,14 +388,14 @@ async::task<void> ai::run_from_target(mob& mob_obj, std::shared_ptr<life> target
     {
         const auto mob_pos     = mob_obj.position();
         const auto target_pos  = target->position();
-        const int  dist_before = std::abs(static_cast<int>(mob_pos.x) - static_cast<int>(target_pos.x)) + std::abs(static_cast<int>(mob_pos.y) - static_cast<int>(target_pos.y));
+        const auto dist_before = std::abs(static_cast<int>(mob_pos.x) - static_cast<int>(target_pos.x)) + std::abs(static_cast<int>(mob_pos.y) - static_cast<int>(target_pos.y));
 
-        bool moved = false;
+        auto moved = false;
 
         // tier 0: move away (+1 manhattan), tier 1: lateral (0), tier 2: toward (-1, last resort)
         for (int tier = 0; tier < 3 && !moved; tier++)
         {
-            const int want_delta = (tier == 0) ? 1 : (tier == 1 ? 0 : -1);
+            const auto want_delta = (tier == 0) ? 1 : (tier == 1 ? 0 : -1);
 
             for (auto dir : all_dirs)
             {
@@ -403,8 +403,8 @@ async::task<void> ai::run_from_target(mob& mob_obj, std::shared_ptr<life> target
                     continue;
 
                 const auto next       = mob_obj.side_position(dir);
-                const int  dist_after = std::abs(static_cast<int>(next.x) - static_cast<int>(target_pos.x)) + std::abs(static_cast<int>(next.y) - static_cast<int>(target_pos.y));
-                const int  delta      = dist_after - dist_before;
+                const auto dist_after = std::abs(static_cast<int>(next.x) - static_cast<int>(target_pos.x)) + std::abs(static_cast<int>(next.y) - static_cast<int>(target_pos.y));
+                const auto delta      = dist_after - dist_before;
 
                 if (delta != want_delta)
                     continue;

@@ -24,7 +24,7 @@ namespace {
 std::vector<uint8_t> inflate_bytes(const uint8_t* in, size_t in_size)
 {
     auto run = [&](int window_bits) -> std::vector<uint8_t> {
-        z_stream stream{};
+        auto stream = z_stream{};
         if (inflateInit2(&stream, window_bits) != Z_OK)
             throw std::runtime_error("zlib inflateInit failed");
 
@@ -32,7 +32,7 @@ std::vector<uint8_t> inflate_bytes(const uint8_t* in, size_t in_size)
         stream.avail_in = static_cast<uInt>(in_size);
 
         auto out = std::vector<uint8_t>(in_size * 4 + 64);
-        int  ret = Z_OK;
+        auto ret = Z_OK;
         do
         {
             if (stream.total_out >= out.size())

@@ -66,12 +66,12 @@ void encryption::crypt(const uint8_t* src, uint8_t* dst, uint32_t size, const ui
         current_dst += sizeof(uint32_t);
     }
 
-    uint32_t unset_size = size & 3;
+    auto unset_size = size & 3;
     if (unset_size == 0)
         return;
 
-    uint32_t result = unset_size - 1;
-    uint32_t cvtint_val;
+    auto result     = unset_size - 1;
+    auto cvtint_val = uint32_t{0};
     std::memcpy(&cvtint_val, key + (num_loop % ksize) * sizeof(uint32_t), sizeof(uint32_t));
 
     switch (unset_size)
@@ -82,7 +82,8 @@ void encryption::crypt(const uint8_t* src, uint8_t* dst, uint32_t size, const ui
 
     case 2:
     {
-        uint16_t src_val, dst_val;
+        auto src_val = uint16_t{0};
+        auto dst_val = uint16_t{0};
         std::memcpy(&src_val, current_src, sizeof(uint16_t));
         result  = cvtint_val ^ src_val;
         dst_val = static_cast<uint16_t>(result);
@@ -93,7 +94,8 @@ void encryption::crypt(const uint8_t* src, uint8_t* dst, uint32_t size, const ui
 
     case 3:
     {
-        uint16_t src_val, dst_val;
+        auto src_val = uint16_t{0};
+        auto dst_val = uint16_t{0};
         std::memcpy(&src_val, current_src, sizeof(uint16_t));
         dst_val = static_cast<uint16_t>(cvtint_val ^ src_val);
         std::memcpy(current_dst, &dst_val, sizeof(uint16_t));
@@ -133,7 +135,7 @@ uint32_t encryption::encrypt(stream& data, uint32_t offset, uint32_t size)
         this->crypt(buffer_dst.get() + 2, buffer_dst.get() + 2, size - 1, ((const uint8_t*)HEX_TABLE[this->_pattern]) + this->_sequence * 4, 1);
     }
 
-    uint32_t new_size = size + 1;
+    auto new_size = size + 1;
 
     buffer_dst[new_size] = 0;
     data.erase(data.begin() + offset, data.begin() + offset + size);
@@ -164,8 +166,8 @@ uint32_t encryption::decrypt(stream& data, uint32_t offset, uint32_t size)
 
     try
     {
-        buffer_dst[0]    = buffer_src[0];
-        uint8_t sequence = buffer_src[1];
+        buffer_dst[0] = buffer_src[0];
+        auto sequence = buffer_src[1];
 
         if (size <= 2)
             throw nullptr;
@@ -173,8 +175,8 @@ uint32_t encryption::decrypt(stream& data, uint32_t offset, uint32_t size)
         this->crypt(buffer_src + 2, buffer_dst.get() + 1, size - 2, ((const uint8_t*)HEX_TABLE[this->_pattern]) + sequence * 4, 1);
         for (int i = 0, loop = (size - 3) / KEY_SIZE + 1; i < loop; i++)
         {
-            uint8_t* offset = buffer_dst.get() + (KEY_SIZE * i) + 1;
-            auto     block  = static_cast<uint8_t>(i);
+            auto offset = buffer_dst.get() + (KEY_SIZE * i) + 1;
+            auto block  = static_cast<uint8_t>(i);
             if (block == sequence)
                 continue;
 
@@ -186,7 +188,7 @@ uint32_t encryption::decrypt(stream& data, uint32_t offset, uint32_t size)
     catch (...)
     { }
 
-    uint32_t new_size = size - 1;
+    auto new_size = size - 1;
 
     buffer_dst[new_size] = 0;
     data.erase(data.begin() + offset, data.begin() + offset + size);

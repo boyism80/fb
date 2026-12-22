@@ -60,7 +60,7 @@ void map_worlds::deserialize(fb::stream_reader<big_endian>& reader)
     this->points.clear();
     for (int i = 0; i < this->world_count; i++)
     {
-        world_point point;
+        auto point        = world_point{};
         point.offset_x    = reader.read<uint16_t>();
         point.offset_y    = reader.read<uint16_t>();
         point.name        = reader.read<std::string, uint8_t>();
@@ -69,11 +69,11 @@ void map_worlds::deserialize(fb::stream_reader<big_endian>& reader)
         point.index       = reader.read<uint16_t>();
         point.point_id    = reader.read<uint16_t>();
 
-        uint16_t group_count = reader.read<uint16_t>();
+        auto group_count = reader.read<uint16_t>();
         point.group_points.clear();
         for (int j = 0; j < group_count; j++)
         {
-            uint16_t group_point_id = reader.read<uint16_t>();
+            auto group_point_id = reader.read<uint16_t>();
             point.group_points.push_back(group_point_id);
         }
 

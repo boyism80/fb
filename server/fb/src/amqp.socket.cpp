@@ -82,7 +82,7 @@ bool socket::connect(std::string_view hostname, uint16_t port, std::string_view 
 
 queue& socket::declare_queue(bool durable, bool exclusive, bool auto_delete, bool quorum, fb::thread_container& threads)
 {
-    amqp_table_t arguments = amqp_empty_table;
+    auto arguments = amqp_empty_table;
 
     // Set quorum queue type if requested
     // Use static storage for table entry to ensure it remains valid during amqp_queue_declare call
@@ -102,7 +102,7 @@ queue& socket::declare_queue(bool durable, bool exclusive, bool auto_delete, boo
     auto reply = amqp_get_rpc_reply(this->_conn);
     if (reply.reply_type != AMQP_RESPONSE_NORMAL)
     {
-        std::string error_detail;
+        auto error_detail = std::string{};
         if (reply.reply_type == AMQP_RESPONSE_SERVER_EXCEPTION)
         {
             error_detail = "Queue declaration failed (PRECONDITION_FAILED).";
@@ -137,16 +137,16 @@ bool socket::publish(std::string_view exchange, std::string_view routing_key, co
     if (this->_conn == nullptr)
         return false;
 
-    auto         exchange_str      = std::string(exchange);
-    auto         routing_key_str   = std::string(routing_key);
-    amqp_bytes_t exchange_bytes    = amqp_cstring_bytes(exchange_str.c_str());
-    amqp_bytes_t routing_key_bytes = amqp_cstring_bytes(routing_key_str.c_str());
-    amqp_bytes_t message_bytes;
-    message_bytes.len   = message.size();
-    message_bytes.bytes = const_cast<void*>(static_cast<const void*>(message.data()));
+    auto exchange_str      = std::string(exchange);
+    auto routing_key_str   = std::string(routing_key);
+    auto exchange_bytes    = amqp_cstring_bytes(exchange_str.c_str());
+    auto routing_key_bytes = amqp_cstring_bytes(routing_key_str.c_str());
+    auto message_bytes     = amqp_bytes_t{};
+    message_bytes.len      = message.size();
+    message_bytes.bytes    = const_cast<void*>(static_cast<const void*>(message.data()));
 
     // Use default properties if not provided
-    amqp_basic_properties_t default_props;
+    auto default_props = amqp_basic_properties_t{};
     if (properties == nullptr)
     {
         default_props._flags        = AMQP_BASIC_DELIVERY_MODE_FLAG;
@@ -155,14 +155,14 @@ bool socket::publish(std::string_view exchange, std::string_view routing_key, co
         properties                  = &default_props;
     }
 
-    int result = amqp_basic_publish(this->_conn,
-                                    1, // channel
-                                    exchange_bytes,
-                                    routing_key_bytes,
-                                    0, // mandatory
-                                    0, // immediate
-                                    properties,
-                                    message_bytes);
+    auto result = amqp_basic_publish(this->_conn,
+                                     1, // channel
+                                     exchange_bytes,
+                                     routing_key_bytes,
+                                     0, // mandatory
+                                     0, // immediate
+                                     properties,
+                                     message_bytes);
 
     if (result != 0)
         return false;
@@ -174,7 +174,7 @@ bool socket::publish(std::string_view exchange, std::string_view routing_key, co
     auto timeout = timeval{.tv_sec = 5, .tv_usec = 0};
     while (true)
     {
-        amqp_frame_t frame;
+        auto frame = amqp_frame_t{};
         if (amqp_simple_wait_frame_noblock(this->_conn, &frame, &timeout) != AMQP_STATUS_OK)
             return false;
 
@@ -207,8 +207,8 @@ bool socket::select(const timeval* timeout)
 {
     amqp_maybe_release_buffers(this->_conn);
 
-    amqp_envelope_t envelope;
-    auto            ret = amqp_consume_message(this->_conn, &envelope, timeout, 0);
+    auto envelope = amqp_envelope_t{};
+    auto ret      = amqp_consume_message(this->_conn, &envelope, timeout, 0);
     if (ret.reply_type == AMQP_RESPONSE_NORMAL)
     {
         auto consumer_tag_bytes_c = static_cast<char*>(envelope.consumer_tag.bytes);
@@ -237,7 +237,7 @@ bool socket::select(const timeval* timeout)
     if (ret.library_error != AMQP_STATUS_UNEXPECTED_STATE)
         throw std::runtime_error(std::format("amqp_consume_message failed: {}", amqp_error_string2(ret.library_error)));
 
-    amqp_frame_t frame;
+    auto frame = amqp_frame_t{};
     if (amqp_simple_wait_frame(this->_conn, &frame) != AMQP_STATUS_OK)
         throw std::runtime_error("amqp_simple_wait_frame failed");
 
@@ -251,8 +251,8 @@ bool socket::select(const timeval* timeout)
 
     case AMQP_BASIC_RETURN_METHOD:
     {
-        amqp_message_t message;
-        ret = amqp_read_message(this->_conn, frame.channel, &message, 0);
+        auto message = amqp_message_t{};
+        ret          = amqp_read_message(this->_conn, frame.channel, &message, 0);
         if (AMQP_RESPONSE_NORMAL != ret.reply_type)
             throw std::runtime_error("AMQP_BASIC_RETURN_METHOD");
 

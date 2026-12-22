@@ -14,7 +14,7 @@ void connection_ack<V>::deserialize(fb::stream_reader<big_endian>& reader)
     char             buf[max_name_len];
 
     reader.read(buf, max_name_len);
-    size_t len = 0;
+    auto len = size_t{0};
     while (len < max_name_len && buf[len] != '\0')
     {
         ++len;
@@ -41,10 +41,10 @@ void connection_ack<V>::serialize(fb::stream_writer<big_endian>& writer) const
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
 
-    const size_t len = std::min(this->client_name.size(), max_name_len - 1);
+    const auto len = std::min(this->client_name.size(), max_name_len - 1);
     writer.write(this->client_name.data(), len);
 
-    uint8_t null_byte = 0;
+    auto null_byte = uint8_t{0};
     writer.write(&null_byte, 1);
 }
 #endif

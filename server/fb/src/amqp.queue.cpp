@@ -31,13 +31,13 @@ queue::~queue()
 bool queue::bind(std::string_view exchange, std::string_view route)
 {
     // Create amqp_bytes_t directly from string_view (no conversion needed for exchange)
-    amqp_bytes_t exchange_bytes;
+    auto exchange_bytes  = amqp_bytes_t{};
     exchange_bytes.len   = exchange.size();
     exchange_bytes.bytes = const_cast<void*>(static_cast<const void*>(exchange.data()));
 
     // route needs conversion only for member assignment at the end
-    auto         route_str = std::string(route);
-    amqp_bytes_t route_bytes;
+    auto route_str    = std::string(route);
+    auto route_bytes  = amqp_bytes_t{};
     route_bytes.len   = route.size();
     route_bytes.bytes = const_cast<void*>(static_cast<const void*>(route.data()));
 

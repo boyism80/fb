@@ -160,7 +160,7 @@ void character_appearance<fb::protocol::CLIENT_VERSION::v651>::serialize(fb::str
     else
         writer.write<uint16_t>(this->hair);
 
-    uint8_t slot7 = this->hair_style;
+    auto slot7 = this->hair_style;
     if (slot7 == 0)
         slot7 = static_cast<uint8_t>(this->hair);
 

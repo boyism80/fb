@@ -26,7 +26,6 @@
 #include <stdexcept>
 #include <string_view>
 #include <tuple>
-#include <type_traits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -110,7 +109,7 @@ void map::container::insert(const std::shared_ptr<fb::game::map>& map)
 
 void map::container::erase(uint32_t id)
 {
-    std::shared_ptr<fb::game::map> erased;
+    auto erased = std::shared_ptr<fb::game::map>{};
     this->_maps.write([&](registry& registry) {
         erased = registry.find(id);
         if (erased != nullptr && erased->is_instance())
@@ -841,25 +840,25 @@ async::task<void> map::container::rebuild_rezens()
 
 void map::container::erase_map_cache(uint32_t map_id, const fb::model::point16_t& point)
 {
-    std::unique_lock lock(this->_update_cache_mutex);
+    auto lock = std::unique_lock(this->_update_cache_mutex);
 
-    std::vector<uint64_t> to_erase;
+    auto to_erase = std::vector<uint64_t>{};
     for (auto hash : this->_update_cache.keys())
     {
         const auto entry_map_id = static_cast<uint32_t>(hash >> 48);
         if (entry_map_id != map_id)
             continue;
 
-        const uint16_t pos_x  = (hash >> 32) & 0xFFFF;
-        const uint16_t pos_y  = (hash >> 16) & 0xFFFF;
-        const uint8_t  width  = (hash >> 8) & 0xFF;
-        const uint8_t  height = hash & 0xFF;
-        auto           area   = fb::model::area<uint16_t>(pos_x, pos_y, pos_x + width, pos_y + height);
+        const auto pos_x  = static_cast<uint16_t>((hash >> 32) & 0xFFFF);
+        const auto pos_y  = static_cast<uint16_t>((hash >> 16) & 0xFFFF);
+        const auto width  = static_cast<uint8_t>((hash >> 8) & 0xFF);
+        const auto height = static_cast<uint8_t>(hash & 0xFF);
+        auto       area   = fb::model::area<uint16_t>(pos_x, pos_y, pos_x + width, pos_y + height);
         if (area.contains(point))
             to_erase.push_back(hash);
     }
 
-    for (uint64_t hash : to_erase)
+    for (auto hash : to_erase)
     {
         this->_update_cache.erase(hash);
     }
@@ -883,8 +882,8 @@ map::container::map_update_stream(character& ch, const fb::game::map& map, const
     const auto hash = static_cast<uint64_t>(map.model().id) << 48 | static_cast<uint64_t>(position.x) << 32 | static_cast<uint64_t>(position.y) << 16 |
                       static_cast<uint64_t>(size.width) << 8 | static_cast<uint64_t>(size.height);
 
-    std::optional<fb::stream> stream;
-    auto                      apply_cache_bytes = [&stream, crc](const auto& cache_bytes) {
+    auto stream            = std::optional<fb::stream>{};
+    auto apply_cache_bytes = [&stream, crc](const auto& cache_bytes) {
         if (cache_bytes.crc == crc)
             return;
 
@@ -892,12 +891,12 @@ map::container::map_update_stream(character& ch, const fb::game::map& map, const
     };
 
     {
-        std::shared_lock lock(this->_update_cache_mutex);
+        auto lock = std::shared_lock(this->_update_cache_mutex);
         if (this->_update_cache.try_read(hash, apply_cache_bytes))
             return stream;
     }
 
-    std::unique_lock lock(this->_update_cache_mutex);
+    auto lock = std::unique_lock(this->_update_cache_mutex);
     this->_update_cache.write(hash, apply_cache_bytes, [&map, &position, &size, hash]() {
         auto bytes = fb::game::map::cache_bytes();
         bytes.hash = hash;
@@ -916,28 +915,28 @@ map::container::map_update_stream(character& ch, const fb::game::map& map, const
 void map::container::update_map_cache(uint32_t map_id, const fb::model::area<uint16_t>& area)
 {
     {
-        std::unique_lock lock(this->_update_cache_mutex);
+        auto lock = std::unique_lock(this->_update_cache_mutex);
 
-        std::vector<uint64_t> to_erase;
+        auto to_erase = std::vector<uint64_t>{};
         for (auto hash : _update_cache.keys())
         {
             const auto entry_map_id = static_cast<uint32_t>(hash >> 48);
             if (entry_map_id != map_id)
                 continue;
 
-            const uint16_t e_left     = (hash >> 32) & 0xFFFF;
-            const uint16_t e_top      = (hash >> 16) & 0xFFFF;
-            const uint8_t  e_w        = (hash >> 8) & 0xFF;
-            const uint8_t  e_h        = hash & 0xFF;
-            const uint16_t e_right    = static_cast<uint16_t>(e_left + e_w);
-            const uint16_t e_bottom   = static_cast<uint16_t>(e_top + e_h);
-            const auto     entry_rect = fb::model::area<uint16_t>(e_left, e_top, e_right, e_bottom);
+            const auto e_left     = static_cast<uint16_t>((hash >> 32) & 0xFFFF);
+            const auto e_top      = static_cast<uint16_t>((hash >> 16) & 0xFFFF);
+            const auto e_w        = static_cast<uint8_t>((hash >> 8) & 0xFF);
+            const auto e_h        = static_cast<uint8_t>(hash & 0xFF);
+            const auto e_right    = static_cast<uint16_t>(e_left + e_w);
+            const auto e_bottom   = static_cast<uint16_t>(e_top + e_h);
+            const auto entry_rect = fb::model::area<uint16_t>(e_left, e_top, e_right, e_bottom);
 
             if (entry_rect.intersects(area))
                 to_erase.push_back(hash);
         }
 
-        for (uint64_t hash : to_erase)
+        for (auto hash : to_erase)
         {
             this->_update_cache.erase(hash);
         }
@@ -958,10 +957,10 @@ void map::container::update_map_cache(uint32_t map_id, const fb::model::area<uin
             viewers.push_back(std::static_pointer_cast<character>(obj.shared()));
     }
 
-    const uint16_t             w = area.right > area.left ? static_cast<uint16_t>(area.right - area.left) : 0;
-    const uint16_t             h = area.bottom > area.top ? static_cast<uint16_t>(area.bottom - area.top) : 0;
-    const fb::model::point16_t begin(area.left, area.top);
-    const fb::model::size8_t   size(static_cast<uint8_t>(w > 255 ? 255 : w), static_cast<uint8_t>(h > 255 ? 255 : h));
+    const auto w     = static_cast<uint16_t>(area.right > area.left ? area.right - area.left : 0);
+    const auto h     = static_cast<uint16_t>(area.bottom > area.top ? area.bottom - area.top : 0);
+    const auto begin = fb::model::point16_t(area.left, area.top);
+    const auto size  = fb::model::size8_t(static_cast<uint8_t>(w > 255 ? 255 : w), static_cast<uint8_t>(h > 255 ? 255 : h));
 
     for (const auto& ch : viewers)
     {

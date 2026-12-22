@@ -1120,7 +1120,7 @@ bool items::has(const fb::model::item& model, uint16_t count) const
     else
     {
         /* Non-BUNDLE: multiple slots possible, capacity 1 each; count slots. */
-        uint32_t slot_count = 0;
+        auto slot_count = uint32_t{0};
         for (int i = 0; i < CONTAINER_CAPACITY; i++)
         {
             auto slot_item = this->at(i);
@@ -1137,7 +1137,7 @@ bool items::has(const std::vector<std::pair<const fb::model::item*, uint16_t>>& 
     if (required.empty())
         return true;
 
-    std::unordered_map<uint32_t, uint32_t> counts;
+    auto counts = std::unordered_map<uint32_t, uint32_t>{};
     for (int i = 0; i < CONTAINER_CAPACITY; i++)
     {
         auto slot_item = this->at(i);

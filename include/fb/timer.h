@@ -68,7 +68,7 @@ public:
 
     bool try_begin_run()
     {
-        bool expected = false;
+        auto expected = false;
         return this->_running.compare_exchange_strong(expected, true, std::memory_order_acq_rel);
     }
 

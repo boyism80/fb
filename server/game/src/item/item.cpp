@@ -78,8 +78,8 @@ async::task<bool> item::map(std::shared_ptr<fb::game::map> map, std::optional<fb
 
 std::string item::tip_message() const
 {
-    std::stringstream sstream;
-    auto&             model = this->model();
+    auto  sstream = std::stringstream{};
+    auto& model   = this->model();
 
     sstream << _TEXT(MESSAGE_ITEM_PRICE) << model.price;
     if (model.desc.has_value())

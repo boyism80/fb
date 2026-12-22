@@ -95,7 +95,7 @@ void dialog_slot::deserialize(fb::stream_reader<big_endian>& reader)
     reader.read<uint8_t>();  // color (duplicate)
     this->message = reader.read<std::string, uint16_t>();
     reader.read<uint16_t>(); // 0xFFFF
-    uint8_t slot_count = reader.read<uint8_t>();
+    auto slot_count = reader.read<uint8_t>();
 
     this->slots.clear();
     for (int i = 0; i < slot_count; i++)

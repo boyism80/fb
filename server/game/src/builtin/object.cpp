@@ -252,7 +252,8 @@ int builtin::object::builtin_position(lua_State* L)
     }
     else
     {
-        uint16_t x, y;
+        auto x = uint16_t{0};
+        auto y = uint16_t{0};
         if (lua->is_table(2))
         {
             lua->rawgeti(2, 1);
@@ -425,7 +426,7 @@ int builtin::object::builtin_buff(lua_State* L)
     if (obj.expired())
         return 0;
 
-    const fb::model::spell* model = nullptr;
+    auto model = static_cast<const fb::model::spell*>(nullptr);
     if (lua->is_userdata<fb::model::spell>(2))
     {
         model = lua->touserdata<fb::model::spell>(2).get();

@@ -9,8 +9,8 @@ namespace fb::bot::integration {
 void bulletin_bot::deserialize(fb::stream_reader<big_endian>& reader)
 {
     header::deserialize(reader);
-    uint8_t type_byte = reader.read<uint8_t>();
-    this->type        = static_cast<bulletin_type>(type_byte);
+    auto type_byte = reader.read<uint8_t>();
+    this->type     = static_cast<bulletin_type>(type_byte);
 
     switch (this->type)
     {
@@ -34,12 +34,12 @@ void bulletin_bot::deserialize(fb::stream_reader<big_endian>& reader)
         this->articles_bulletin_id   = reader.read<uint16_t>();
         this->articles_bulletin_name = reader.read<std::string, uint8_t>();
 
-        uint8_t count = reader.read<uint8_t>();
+        auto count = reader.read<uint8_t>();
         this->articles.clear();
 
         for (int i = 0; i < count; i++)
         {
-            article_data article;
+            auto article = article_data{};
             reader.read<uint8_t>(); // article flag
             article.id    = reader.read<uint16_t>();
             article.uname = reader.read<std::string, uint8_t>();
@@ -73,12 +73,12 @@ void bulletin_bot::deserialize(fb::stream_reader<big_endian>& reader)
         reader.read<uint16_t>(); // 0xFFFF
         this->mails_mail_name = reader.read<std::string, uint8_t>();
 
-        uint8_t count = reader.read<uint8_t>();
+        auto count = reader.read<uint8_t>();
         this->mails.clear();
 
         for (int i = 0; i < count; i++)
         {
-            mail_data mail;
+            auto mail        = mail_data{};
             mail.unread      = reader.read<bool>();
             mail.id          = reader.read<uint16_t>();
             mail.sender_name = reader.read<std::string, uint8_t>();

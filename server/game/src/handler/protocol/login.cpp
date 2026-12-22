@@ -44,7 +44,7 @@ void login<V>::init_items(const std::vector<internal::Item>& response, character
 {
     for (auto& x : response)
     {
-        std::optional<fb::model::datetime> expire_time = std::nullopt;
+        auto expire_time = std::optional<fb::model::datetime>{};
         if (x.expire_time.has_value())
             expire_time = fb::model::datetime(x.expire_time.value());
 
@@ -338,7 +338,7 @@ login<V>::load(const game_reqs::login<V>& request, const internal_resp::Init& re
     ch->group.refresh_portrait();
     std::ignore = co_await this->server.clans.attach(*ch);
 
-    bool inserted = this->server.characters.insert(ch);
+    auto inserted = this->server.characters.insert(ch);
     if (inserted == false)
     {
         this->server.matches.leave(*ch);
@@ -531,7 +531,7 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
     session.encryption(request.enc_type, request.enc_key);
     fb::logger::info("{} has connected.", request.name);
 
-    bool exists = this->server.characters.contains(request.id);
+    auto exists = this->server.characters.contains(request.id);
     if (exists)
     {
         fb::logger::fatal("Character {} already exists in server during initial insert - disconnecting duplicate session", request.name);

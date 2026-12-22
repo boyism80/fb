@@ -119,9 +119,9 @@ private:
         boost::asio::post(io_context, [this] {
             while (true)
             {
-                pending_task task;
+                auto task = pending_task{};
                 {
-                    std::lock_guard lock(this->_queue_mutex);
+                    auto lock = std::lock_guard(this->_queue_mutex);
                     if (this->_queue.empty() || this->_in_flight.load(std::memory_order_relaxed) >= this->_max_concurrent)
                         break;
 
@@ -169,7 +169,7 @@ private:
                 if (ec || *released)
                     return;
 
-                boost::system::error_code cancel_ec;
+                auto cancel_ec = boost::system::error_code{};
                 socket.cancel(cancel_ec);
             });
         }
@@ -180,7 +180,7 @@ private:
                 return;
 
             *this->_released = true;
-            boost::system::error_code ec;
+            auto ec          = boost::system::error_code{};
             this->_timer.cancel(ec);
         }
 
@@ -196,7 +196,7 @@ private:
 
     static void close_http_socket(boost::asio::ip::tcp::socket& socket)
     {
-        boost::system::error_code ec;
+        auto ec = boost::system::error_code{};
         socket.shutdown(boost::asio::ip::tcp::socket::shutdown_both, ec);
         socket.close(ec);
     }
@@ -224,7 +224,7 @@ private:
         auto resolver = boost::asio::ip::tcp::resolver{executor};
         auto socket   = boost::asio::ip::tcp::socket{executor};
 
-        http_request_deadline deadline{executor, socket, timeout};
+        auto deadline = http_request_deadline{executor, socket, timeout};
 
         const auto results = co_await resolver.async_resolve(endpoint.host, endpoint.port, boost::asio::use_awaitable);
         co_await boost::asio::async_connect(socket, results, boost::asio::use_awaitable);
@@ -304,7 +304,7 @@ private:
             auto resolver = boost::asio::ip::tcp::resolver{executor};
             auto socket   = boost::asio::ip::tcp::socket{executor};
 
-            http_request_deadline deadline{executor, socket, timeout};
+            auto deadline = http_request_deadline{executor, socket, timeout};
 
             const auto results = co_await resolver.async_resolve(endpoint.host, endpoint.port, boost::asio::use_awaitable);
             co_await boost::asio::async_connect(socket, results, boost::asio::use_awaitable);
@@ -513,7 +513,7 @@ private:
             {"Content-Type", "application/octet-stream"},
         };
 
-        pending_task task = [this, promise, host_str, path_str, headers]() {
+        auto task = pending_task([this, promise, host_str, path_str, headers]() {
             auto& ctx = static_cast<boost::asio::io_context&>(this->_executor);
             boost::asio::co_spawn(boost::asio::make_strand(ctx),
                                   this->boost_get_raw_async(host_str, path_str, headers, 5s),
@@ -538,12 +538,12 @@ private:
                                       this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
                                       this->pump();
                                   });
-        };
+        });
 
-        bool trigger;
+        auto trigger = false;
         {
-            std::lock_guard lock(this->_queue_mutex);
-            trigger = this->_queue.empty();
+            auto lock = std::lock_guard(this->_queue_mutex);
+            trigger   = this->_queue.empty();
             this->_queue.push(std::move(task));
         }
 
@@ -651,7 +651,7 @@ public:
         auto promise      = std::make_shared<async::task_completion_source<std::vector<uint8_t>>>();
         auto headers      = std::map<std::string, std::string>{};
 
-        pending_task task = [this, promise, host = std::move(host), path = std::move(path), headers]() {
+        auto task = pending_task([this, promise, host = std::move(host), path = std::move(path), headers]() {
             auto& ctx = static_cast<boost::asio::io_context&>(this->_executor);
             boost::asio::co_spawn(boost::asio::make_strand(ctx),
                                   this->boost_get_raw_async(host, path, headers, std::chrono::seconds{30}),
@@ -668,12 +668,12 @@ public:
                                       this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
                                       this->pump();
                                   });
-        };
+        });
 
-        bool trigger;
+        auto trigger = false;
         {
-            std::lock_guard lock(this->_queue_mutex);
-            trigger = this->_queue.empty();
+            auto lock = std::lock_guard(this->_queue_mutex);
+            trigger   = this->_queue.empty();
             this->_queue.push(std::move(task));
         }
 
@@ -703,7 +703,7 @@ private:
 
         auto body_vec = std::vector<uint8_t>(stream_req.begin(), stream_req.end());
 
-        pending_task task = [this, promise, host, path, headers, body_vec]() {
+        auto task = pending_task([this, promise, host, path, headers, body_vec]() {
             auto& ctx = static_cast<boost::asio::io_context&>(this->_executor);
             boost::asio::co_spawn(boost::asio::make_strand(ctx),
                                   this->boost_post_raw_async(host, path, headers, request_timeout<Request>::value, body_vec),
@@ -728,12 +728,12 @@ private:
                                       this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
                                       this->pump();
                                   });
-        };
+        });
 
-        bool trigger;
+        auto trigger = false;
         {
-            std::lock_guard lock(this->_queue_mutex);
-            trigger = this->_queue.empty();
+            auto lock = std::lock_guard(this->_queue_mutex);
+            trigger   = this->_queue.empty();
             this->_queue.push(std::move(task));
         }
 
@@ -755,7 +755,7 @@ private:
 
         auto body = std::vector<uint8_t>(data.begin(), data.end());
 
-        pending_task task = [this, promise, url_str, path_str, headers, body]() {
+        auto task = pending_task([this, promise, url_str, path_str, headers, body]() {
             auto& ctx = static_cast<boost::asio::io_context&>(this->_executor);
             boost::asio::co_spawn(boost::asio::make_strand(ctx),
                                   this->boost_post_raw_async(url_str, path_str, headers, std::chrono::seconds{30}, body),
@@ -772,12 +772,12 @@ private:
                                       this->_in_flight.fetch_sub(1, std::memory_order_relaxed);
                                       this->pump();
                                   });
-        };
+        });
 
-        bool trigger;
+        auto trigger = false;
         {
-            std::lock_guard lock(this->_queue_mutex);
-            trigger = this->_queue.empty();
+            auto lock = std::lock_guard(this->_queue_mutex);
+            trigger   = this->_queue.empty();
             this->_queue.push(std::move(task));
         }
 

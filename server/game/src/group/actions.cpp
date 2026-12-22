@@ -121,11 +121,11 @@ async::task<void> group::container::toggle_member(character& actor, std::string_
     if (resp.target.has_value())
         target = resp.target.value().name;
 
-    std::optional<std::string> new_member = std::nullopt;
+    auto new_member = std::optional<std::string>{};
     if (resp.new_member.has_value())
         new_member = resp.new_member.value().name;
 
-    std::optional<std::string> deleted_member = std::nullopt;
+    auto deleted_member = std::optional<std::string>{};
     if (resp.deleted_member.has_value())
         deleted_member = resp.deleted_member.value().name;
 
@@ -170,11 +170,11 @@ async::task<void> group::container::leave_member(character& leaver)
     if (resp.target.has_value())
         target = resp.target.value().name;
 
-    std::optional<std::string> new_member = std::nullopt;
+    auto new_member = std::optional<std::string>{};
     if (resp.new_member.has_value())
         new_member = resp.new_member.value().name;
 
-    std::optional<std::string> deleted_member = std::nullopt;
+    auto deleted_member = std::optional<std::string>{};
     if (resp.deleted_member.has_value())
         deleted_member = resp.deleted_member.value().name;
 

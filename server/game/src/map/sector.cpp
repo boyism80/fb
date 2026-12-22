@@ -106,7 +106,7 @@ void sector::container::load(const fb::model::size16_t& map_size, const fb::mode
 
 bool sector::container::activated(uint32_t index) const
 {
-    for (const sector* sector_ptr : this->nears(index))
+    for (const auto* sector_ptr : this->nears(index))
     {
         if (sector_ptr->occupied())
             return true;
@@ -143,7 +143,7 @@ std::vector<const sector*> sector::container::actives() const
         if (sector_ref.occupied() == false)
             continue;
 
-        for (const sector* neighbor : this->nears(sector_ref.id()))
+        for (const auto* neighbor : this->nears(sector_ref.id()))
         {
             if (visited[neighbor->id()])
                 continue;
@@ -262,7 +262,7 @@ std::vector<std::shared_ptr<fb::game::object>> sector::container::objects(const 
 {
     auto   result       = std::vector<std::shared_ptr<fb::game::object>>();
     auto&& near_sectors = this->nears(pivot);
-    for (const sector* sector_ptr : near_sectors)
+    for (const auto* sector_ptr : near_sectors)
     {
         for (auto& obj : *sector_ptr)
         {
@@ -277,7 +277,7 @@ std::vector<std::shared_ptr<fb::game::object>> sector::container::objects(const 
 std::vector<std::shared_ptr<fb::game::object>> sector::container::objects(OBJECT_TYPE type) const
 {
     auto result = std::vector<std::shared_ptr<fb::game::object>>();
-    for (const sector* sector_ptr : this->actives())
+    for (const auto* sector_ptr : this->actives())
     {
         std::copy_if(sector_ptr->begin(), sector_ptr->end(), std::back_inserter(result), [type](const std::shared_ptr<fb::game::object>& x) {
             return x->is(type);

@@ -108,11 +108,11 @@ void dialog_buy::deserialize(fb::stream_reader<big_endian>& reader)
     this->message = reader.read<std::string, uint16_t>();
     this->pursuit = reader.read<uint16_t>();
 
-    uint16_t entry_count = reader.read<uint16_t>();
+    auto entry_count = reader.read<uint16_t>();
     this->entries.clear();
     for (uint16_t i = 0; i < entry_count; i++)
     {
-        entry_data entry;
+        auto entry  = entry_data{};
         entry.name  = reader.read<std::string, uint8_t>();
         entry.value = reader.read<std::string, uint8_t>();
         this->entries.push_back(std::move(entry));

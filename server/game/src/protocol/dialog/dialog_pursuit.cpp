@@ -99,7 +99,7 @@ void dialog_pursuit::deserialize(fb::stream_reader<big_endian>& reader)
     this->message = reader.read<std::string, uint16_t>();
     this->pursuit = reader.read<uint16_t>();
 
-    uint16_t option_count = reader.read<uint16_t>();
+    auto option_count = reader.read<uint16_t>();
     this->options.clear();
     for (uint16_t i = 0; i < option_count; i++)
     {

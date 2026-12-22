@@ -84,8 +84,8 @@ void fb::logger::flush(std::chrono::milliseconds timeout)
 
 void fb::logger::writer_run()
 {
-    auto  current = std::string{};
-    FILE* fp      = nullptr;
+    auto current = std::string{};
+    auto fp      = static_cast<FILE*>(nullptr);
 
     while (true)
     {

@@ -350,7 +350,7 @@ int lua_builder_move(lua_State* L)
     auto direction       = enum_parse<DIRECTION>(lua.tostring(1));
     auto walk_queue_slot = static_cast<uint32_t>(lua.tointeger(2));
 
-    fb::model::point<uint16_t> position{};
+    auto position = fb::model::point<uint16_t>{};
     if (lua.is_table(3))
     {
         lua.rawgeti(3, 1);
@@ -467,7 +467,7 @@ void register_manual_builders(lua_State* L)
         if (lua.is_table(1) == false)
             luaL_error(L, "item_combine expects a table of slot indices");
 
-        std::vector<uint8_t> indices;
+        auto indices = std::vector<uint8_t>{};
         for (int i = 1;; ++i)
         {
             lua.rawgeti(1, i);

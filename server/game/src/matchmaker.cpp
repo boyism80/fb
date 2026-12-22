@@ -651,7 +651,7 @@ async::task<void> matchmaker::enqueue(uint32_t match_type)
         co_return;
     };
 
-    mp_resp::Enqueue resp;
+    auto resp = mp_resp::Enqueue{};
     {
         auto http_error = std::optional<std::exception_ptr>{};
         try

@@ -25,7 +25,7 @@ namespace po = boost::program_options;
 int main(int argc, char** argv)
 {
     // Parse command line options
-    po::options_description desc("Bot Test Options");
+    auto desc = po::options_description("Bot Test Options");
     desc.add_options()("help,h",
                        "Show help message")("mode,m", po::value<string>()->default_value("load"), "Test mode: 'load' for load testing, 'integration' for integration testing")(
         "config,c",
@@ -62,7 +62,7 @@ int main(int argc, char** argv)
         po::value<uint32_t>()->default_value(0),
         "Agent: integration seats. 0 uses thread:logic in the config")("max-bots", po::value<uint32_t>()->default_value(500), "Agent: load test bot capacity");
 
-    po::variables_map vm;
+    auto vm = po::variables_map{};
     try
     {
         po::store(po::parse_command_line(argc, argv, desc), vm);

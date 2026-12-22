@@ -905,7 +905,7 @@ int builtin::character::builtin_items(lua_State* L)
     if (ch.expired())
         return 0;
 
-    std::optional<std::string> filter_name;
+    auto filter_name = std::optional<std::string>{};
     if (lua->argc() >= 2 && lua->is_string(2))
         filter_name = lua->tostring(2);
 
@@ -1253,7 +1253,7 @@ int builtin::character::builtin_mkitem(lua_State* L)
             co_return;
         }
 
-        std::optional<fb::model::datetime> expire_time = std::nullopt;
+        auto expire_time = std::optional<fb::model::datetime>{};
         if (expire_seconds > 0)
             expire_time = server.now() + fb::model::timespan(std::chrono::seconds(expire_seconds));
 
@@ -2016,7 +2016,7 @@ int builtin::character::builtin_mimic(lua_State* L)
         if (!lua->is_table(2))
             return 0;
 
-        fb::game::character_appearance<> appearance;
+        auto appearance = fb::game::character_appearance<>{};
         lua->pushstring("disguise");
         lua->rawget(2);
         if (lua->is_number(-1))
@@ -3791,8 +3791,8 @@ int builtin::character::builtin_spawn_mob(lua_State* L)
         return 1;
     }
 
-    uint16_t x = 0;
-    uint16_t y = 0;
+    auto x = uint16_t{0};
+    auto y = uint16_t{0};
     if (lua->is_table(3))
     {
         lua->rawgeti(3, 1);
@@ -3860,8 +3860,8 @@ int builtin::character::builtin_spawn_clone(lua_State* L)
         return 1;
     }
 
-    uint16_t x = 0;
-    uint16_t y = 0;
+    auto x = uint16_t{0};
+    auto y = uint16_t{0};
     if (argc >= 3 && lua->is_table(3))
     {
         lua->rawgeti(3, 1);
@@ -5478,8 +5478,8 @@ int builtin::character::builtin_c2s_relay(lua_State* L)
         }
         else
         {
-            fb::stream                    stream;
-            fb::stream_writer<big_endian> writer(stream);
+            auto stream = fb::stream{};
+            auto writer = fb::stream_writer<big_endian>(stream);
             writer.write<uint8_t>(0x0C);
             writer.write<uint32_t>(ch.oid());
             payload.assign(reinterpret_cast<const char*>(stream.data()), stream.size());
@@ -5519,7 +5519,7 @@ int builtin::character::builtin_user_info(lua_State* L)
         "친구",
     };
 
-    std::array<std::string, 8> strings;
+    auto strings = std::array<std::string, 8>{};
     for (size_t i = 0; i < strings.size(); ++i)
     {
         strings[i] = lua->tostring(static_cast<int>(3 + i), k_defaults[i]);
@@ -7137,7 +7137,7 @@ int fb::game::builtin::character::builtin_remove_quest(lua_State* L)
         return 1;
     }
 
-    std::optional<uint32_t> quest_id;
+    auto quest_id = std::optional<uint32_t>{};
     if (lua_isinteger(L, 2))
     {
         quest_id = lua->tointeger<uint32_t>(2, 0, fb::game::quest::MAX_VALUE);
@@ -8028,7 +8028,7 @@ int builtin::character::builtin_marketplace_search(lua_State* L)
         return 1;
     }
 
-    marketplace::search_option option;
+    auto option = marketplace::search_option{};
 
     // Read option table
     lua_pushstring(*lua, "item_name");
@@ -8154,8 +8154,8 @@ int builtin::character::builtin_marketplace_get_listings(lua_State* L)
         return 1;
     }
 
-    std::vector<uint64_t> listing_ids;
-    auto                  table_size = lua->rawlen(2);
+    auto listing_ids = std::vector<uint64_t>{};
+    auto table_size  = lua->rawlen(2);
     listing_ids.reserve(table_size);
     for (int i = 1; i <= table_size; i++)
     {

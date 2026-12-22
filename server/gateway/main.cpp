@@ -30,10 +30,10 @@ int main(int argc, char** argv)
 
     try
     {
-        po::options_description desc("Gateway Server Options");
+        auto desc = po::options_description("Gateway Server Options");
         desc.add_options()("help,h", "Show help message")("config,c", po::value<std::string>()->default_value("config.json"), "Configuration file path");
 
-        po::variables_map vm;
+        auto vm = po::variables_map{};
         po::store(po::parse_command_line(argc, argv, desc), vm);
         po::notify(vm);
 

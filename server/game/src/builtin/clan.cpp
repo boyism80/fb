@@ -148,7 +148,8 @@ int builtin::clan::builtin_nears(lua_State* L)
     if (map == nullptr)
         return 0;
 
-    uint16_t x, y;
+    auto x = uint16_t{0};
+    auto y = uint16_t{0};
     if (!lua->is_table(3))
         return 0;
 
@@ -581,7 +582,7 @@ int builtin::clan::builtin_is_allied(lua_State* L)
     if (clan == nullptr)
         return 0;
 
-    std::optional<uint32_t> other_id;
+    auto other_id = std::optional<uint32_t>{};
     if (lua->is_number(2))
         other_id = static_cast<uint32_t>(lua->tointeger(2));
     else if (auto other = lua->touserdata<fb::game::clan>(2); other != nullptr)
@@ -606,7 +607,7 @@ int builtin::clan::builtin_is_hostile(lua_State* L)
     if (clan == nullptr)
         return 0;
 
-    std::optional<uint32_t> other_id;
+    auto other_id = std::optional<uint32_t>{};
     if (lua->is_number(2))
         other_id = static_cast<uint32_t>(lua->tointeger(2));
     else if (auto other = lua->touserdata<fb::game::clan>(2); other != nullptr)
@@ -635,7 +636,7 @@ int builtin::clan::builtin_request_ally(lua_State* L)
     if (requester.expired())
         return 0;
 
-    std::optional<uint32_t> target_clan_id;
+    auto target_clan_id = std::optional<uint32_t>{};
     if (lua->is_number(3))
         target_clan_id = static_cast<uint32_t>(lua->tointeger(3));
     else if (auto other = lua->touserdata<fb::game::clan>(3); other != nullptr)
@@ -692,7 +693,7 @@ int builtin::clan::builtin_break_ally(lua_State* L)
     if (requester.expired())
         return 0;
 
-    std::optional<uint32_t> target_clan_id;
+    auto target_clan_id = std::optional<uint32_t>{};
     if (lua->is_number(3))
         target_clan_id = static_cast<uint32_t>(lua->tointeger(3));
     else if (auto other = lua->touserdata<fb::game::clan>(3); other != nullptr)
@@ -749,7 +750,7 @@ int builtin::clan::builtin_declare_enemy(lua_State* L)
     if (requester.expired())
         return 0;
 
-    std::optional<uint32_t> target_clan_id;
+    auto target_clan_id = std::optional<uint32_t>{};
     if (lua->is_number(3))
         target_clan_id = static_cast<uint32_t>(lua->tointeger(3));
     else if (auto other = lua->touserdata<fb::game::clan>(3); other != nullptr)
@@ -806,7 +807,7 @@ int builtin::clan::builtin_end_enemy(lua_State* L)
     if (requester.expired())
         return 0;
 
-    std::optional<uint32_t> target_clan_id;
+    auto target_clan_id = std::optional<uint32_t>{};
     if (lua->is_number(3))
         target_clan_id = static_cast<uint32_t>(lua->tointeger(3));
     else if (auto other = lua->touserdata<fb::game::clan>(3); other != nullptr)

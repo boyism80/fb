@@ -18,11 +18,11 @@ void fb::model::___ability::build_stacked_exp()
 {
     this->_stacked_exp.clear();
 
-    std::unordered_map<fb::model::enum_value::CLASS, std::unordered_map<uint8_t, uint64_t>> intra;
+    auto intra = std::unordered_map<fb::model::enum_value::CLASS, std::unordered_map<uint8_t, uint64_t>>{};
 
     for (auto& [cls, levels] : *this)
     {
-        std::vector<uint8_t> sorted;
+        auto sorted = std::vector<uint8_t>{};
         sorted.reserve(levels.size());
         for (auto& [level, ability] : levels)
         {

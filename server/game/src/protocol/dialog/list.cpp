@@ -109,7 +109,7 @@ void dialog_list::deserialize(fb::stream_reader<big_endian>& reader)
     if (this->type_echo == static_cast<uint8_t>(fb::game::dialog::list_type::LIST))
         this->message = reader.read<std::string, uint16_t>();
 
-    uint8_t list_count = reader.read<uint8_t>();
+    auto list_count = reader.read<uint8_t>();
     this->lists.clear();
     for (int i = 0; i < list_count; i++)
     {

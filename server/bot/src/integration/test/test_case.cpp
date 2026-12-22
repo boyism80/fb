@@ -211,8 +211,8 @@ bool bot_integration_test::serial() const
 
 async::task<void> bot_integration_test::on_finished()
 {
-    auto                  bots = this->get_test_bots();
-    std::vector<uint32_t> bot_ids;
+    auto bots    = this->get_test_bots();
+    auto bot_ids = std::vector<uint32_t>{};
     for (auto& bot : bots)
     {
         if (bot == nullptr)

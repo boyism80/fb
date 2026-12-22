@@ -58,7 +58,7 @@ public:
 
             if (auto controller = controller_weak.lock())
             {
-                std::shared_ptr<game_bot> bot;
+                auto bot = std::shared_ptr<game_bot>{};
                 controller->read_bots([&](const auto& bots) {
                     auto it = bots.find(source_bot_id);
                     if (it != bots.end())

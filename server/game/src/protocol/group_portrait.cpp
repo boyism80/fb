@@ -24,7 +24,7 @@ group_portrait<CLIENT_VERSION::v651>::group_portrait(std::string name, uint32_t 
     subtype(3),
     count(1),
     entries([&] {
-        group_portrait_entry e;
+        auto e   = group_portrait_entry{};
         e.name   = std::move(name);
         e.cur_hp = cur_hp;
         return std::vector<group_portrait_entry>{std::move(e)};
@@ -48,7 +48,7 @@ void group_portrait<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_end
     this->entries.clear();
     if (this->subtype == 3)
     {
-        group_portrait_entry e;
+        auto e      = group_portrait_entry{};
         e.name      = reader.read<std::string, uint8_t>();
         e.cur_hp    = reader.read<uint32_t>();
         this->count = 1;
@@ -60,7 +60,7 @@ void group_portrait<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_end
     this->entries.reserve(this->count);
     for (uint8_t i = 0; i < this->count; ++i)
     {
-        group_portrait_entry e;
+        auto e            = group_portrait_entry{};
         e.name            = reader.read<std::string, uint8_t>();
         e.leader          = reader.read<uint8_t>();
         e.hair            = reader.read<uint16_t>();

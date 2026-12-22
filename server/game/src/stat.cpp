@@ -291,7 +291,7 @@ uint64_t fb::game::stat::damage(uint64_t value, std::shared_ptr<fb::game::object
     if (this->owner.invincible())
         return 0;
 
-    uint64_t final_value = value;
+    auto final_value = value;
     if (!fixed && from != nullptr && from->is(OBJECT_TYPE::LIFE))
     {
         auto attacker = std::static_pointer_cast<fb::game::life>(from);

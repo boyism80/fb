@@ -75,8 +75,8 @@ void map::load_tiles(const void* data, size_t size, const std::vector<fb::model:
     if (this->_size.height == 0)
         throw std::runtime_error(_TEXT(MESSAGE_MAP_INVALID_DATA, fb::model::text(this->model().name)));
 
-    uint32_t map_size = this->_size.width * this->_size.height;
-    this->_tiles      = std::make_unique<tile[]>(map_size);
+    auto map_size = static_cast<uint32_t>(this->_size.width * this->_size.height);
+    this->_tiles  = std::make_unique<tile[]>(map_size);
     if (this->_tiles == nullptr)
         throw std::runtime_error(_TEXT(MESSAGE_MAP_TILE_ALLOCATION_FAILED, fb::model::text(this->model().name)));
 
@@ -445,7 +445,7 @@ void map::bulk_update(const std::vector<uint32_t>& oids)
         if (obj == nullptr)
             continue;
 
-        for (const sector* sector : this->sectors.nears(obj->position()))
+        for (const auto* sector : this->sectors.nears(obj->position()))
         {
             affected.insert(sector);
         }

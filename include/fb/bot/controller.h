@@ -287,9 +287,9 @@ public:
                 stream.consume(reader.seek());
                 reader.seek(0);
 
-                std::shared_ptr<fb::protocol::header> protocol;
-                handle_func                           handler;
-                deserilze_func                        deserializer;
+                auto protocol     = std::shared_ptr<fb::protocol::header>{};
+                auto handler      = handle_func{};
+                auto deserializer = deserilze_func{};
 
                 {
                     auto shared_lock = std::shared_lock<std::shared_mutex>(this->_handler_mutex);
@@ -377,7 +377,7 @@ public:
 
         // Keep the bot alive while close handling (and the awaiting recv) finish.
         // Erasing the last map entry without this destroys the object mid-co_await.
-        std::shared_ptr<BotType> bot_ptr;
+        auto bot_ptr = std::shared_ptr<BotType>{};
         {
             auto guard = this->_bots.enter_read();
             auto it    = guard.value().find(bot_id);
@@ -697,7 +697,7 @@ async::task<std::shared_ptr<fb::protocol::header>> bot<BotType>::request_by_opco
                                                               },
                                                           .matched =
                                                               [context, response_opcode, version = target->client_version(), clone = std::move(clone)](const auto& opcode) {
-                                                                  std::shared_ptr<fb::protocol::header> response;
+                                                                  auto response = std::shared_ptr<fb::protocol::header>{};
                                                                   if (clone)
                                                                   {
                                                                       response = clone(opcode);

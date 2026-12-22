@@ -109,7 +109,7 @@ public:
 
     std::vector<HashType> keys() const
     {
-        std::vector<HashType> out;
+        auto out = std::vector<HashType>{};
         out.reserve(this->super::size());
         for (auto it = this->super::begin(); it != this->super::end(); ++it)
         {
@@ -925,7 +925,7 @@ public:
 
     std::vector<HashType> keys() const
     {
-        std::vector<HashType> out;
+        auto out = std::vector<HashType>{};
         for (const auto& b : _buckets)
         {
             auto k = b->keys();

@@ -31,7 +31,7 @@ void listener_impl::on_message(character& me, std::string_view message, MESSAGE_
 
 void listener_impl::on_option_changed(character& me, OPTION option, bool enabled)
 {
-    std::stringstream sstream;
+    auto sstream = std::stringstream{};
 
     switch (option)
     {

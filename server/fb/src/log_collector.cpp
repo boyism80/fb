@@ -54,7 +54,7 @@ void log_collector::write(std::string_view event_type, const Json::Value& data)
 {
     try
     {
-        Json::Value entry;
+        auto entry           = Json::Value{};
         entry["timestamp"]   = fb::model::datetime::utc_now().to_string();
         entry["event"]       = std::string(event_type);
         entry["server_id"]   = this->_server_id;
@@ -64,7 +64,7 @@ void log_collector::write(std::string_view event_type, const Json::Value& data)
         if (auto* ctx = context::local::try_get())
             entry["transaction_id"] = ctx->transaction_id;
 
-        std::lock_guard<std::mutex> lock(this->_buffer_mutex);
+        auto lock = std::lock_guard<std::mutex>(this->_buffer_mutex);
         this->_buffer.push_back(std::move(entry));
     }
     catch (const std::exception& e)
@@ -90,9 +90,9 @@ void log_collector::worker_run()
 
     while (!this->_stop_requested.load(std::memory_order_relaxed))
     {
-        std::vector<Json::Value> batch;
+        auto batch = std::vector<Json::Value>{};
         {
-            std::unique_lock<std::mutex> lock(this->_buffer_mutex);
+            auto lock = std::unique_lock<std::mutex>(this->_buffer_mutex);
             this->_buffer_cv.wait_for(lock, batch_interval, [this] {
                 return this->_stop_requested.load(std::memory_order_relaxed) || !this->_buffer.empty();
             });
@@ -112,7 +112,7 @@ void log_collector::worker_run()
         auto sent = this->publish(batch);
         if (sent < batch.size())
         {
-            std::unique_lock<std::mutex> lock(this->_buffer_mutex);
+            auto lock = std::unique_lock<std::mutex>(this->_buffer_mutex);
             this->_buffer.insert(this->_buffer.begin(), std::make_move_iterator(batch.begin() + static_cast<std::ptrdiff_t>(sent)), std::make_move_iterator(batch.end()));
             if (this->_buffer.size() > MAX_BUFFERED_LOGS)
             {
@@ -131,9 +131,9 @@ void log_collector::worker_run()
     this->_next_connect = {};
     while (true)
     {
-        std::vector<Json::Value> batch;
+        auto batch = std::vector<Json::Value>{};
         {
-            std::lock_guard<std::mutex> lock(this->_buffer_mutex);
+            auto lock = std::lock_guard<std::mutex>(this->_buffer_mutex);
             if (this->_buffer.empty())
                 break;
 
@@ -149,7 +149,7 @@ void log_collector::worker_run()
         auto sent = this->publish(batch);
         if (sent < batch.size())
         {
-            std::lock_guard<std::mutex> lock(this->_buffer_mutex);
+            auto lock = std::lock_guard<std::mutex>(this->_buffer_mutex);
             fb::logger::warn("Dropped final {} log entries on shutdown", batch.size() - sent + this->_buffer.size());
             break;
         }
@@ -175,20 +175,20 @@ size_t log_collector::publish(const std::vector<Json::Value>& batch)
         this->_amqp = std::move(amqp);
     }
 
-    Json::StreamWriterBuilder builder;
+    auto builder           = Json::StreamWriterBuilder{};
     builder["emitUTF8"]    = true;
     builder["indentation"] = "";
     auto writer            = std::unique_ptr<Json::StreamWriter>(builder.newStreamWriter());
     auto routing_key       = this->get_routing_key();
 
-    size_t sent = 0;
+    auto sent = size_t{0};
     while (sent < batch.size())
     {
-        auto   body  = std::string("[");
-        size_t count = 0;
+        auto body  = std::string("[");
+        auto count = size_t{0};
         while (sent + count < batch.size())
         {
-            std::ostringstream stream;
+            auto stream = std::ostringstream{};
             writer->write(batch[sent + count], &stream);
             auto entry = stream.str();
             if (entry.size() + 2 > MAX_BATCH_BYTES)

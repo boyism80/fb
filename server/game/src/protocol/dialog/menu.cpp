@@ -109,7 +109,7 @@ void dialog_menu::deserialize(fb::stream_reader<big_endian>& reader)
     if (this->type_echo == static_cast<uint8_t>(fb::game::dialog::type::MENU))
         this->ext = reader.read<std::string, uint8_t>();
 
-    uint8_t menu_count = reader.read<uint8_t>();
+    auto menu_count = reader.read<uint8_t>();
     this->menus.clear();
     for (int i = 0; i < menu_count; i++)
     {

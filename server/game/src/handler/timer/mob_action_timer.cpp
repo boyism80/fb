@@ -31,7 +31,7 @@ async::task<void> mob_action_timer::handle(const fb::model::datetime& now, std::
         if (map->active == false)
             continue;
 
-        for (const sector* sector : map->sectors.actives())
+        for (const auto* sector : map->sectors.actives())
         {
             auto targets = std::vector<std::shared_ptr<fb::game::mob>>();
             targets.reserve(sector->size());

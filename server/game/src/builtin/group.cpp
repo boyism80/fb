@@ -85,7 +85,8 @@ int builtin::group::builtin_nears(lua_State* L)
     if (map == nullptr)
         return 0;
 
-    uint16_t x, y;
+    auto x = uint16_t{0};
+    auto y = uint16_t{0};
     if (!lua->is_table(3))
         return 0;
 
@@ -104,7 +105,7 @@ int builtin::group::builtin_nears(lua_State* L)
     }
 
     lua->new_table();
-    int i = 0;
+    auto i = 0;
     for (auto& weak_ptr : nears)
     {
         auto shared_ptr = weak_ptr.lock();

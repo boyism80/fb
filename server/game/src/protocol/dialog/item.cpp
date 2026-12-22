@@ -103,14 +103,14 @@ void dialog_item::deserialize(fb::stream_reader<big_endian>& reader)
     reader.read<uint8_t>();  // obj type flag
     reader.read<uint16_t>(); // look (duplicate)
     reader.read<uint8_t>();  // color (duplicate)
-    this->message       = reader.read<std::string, uint16_t>();
-    this->pursuit       = reader.read<uint16_t>();
-    uint16_t item_count = reader.read<uint16_t>();
+    this->message   = reader.read<std::string, uint16_t>();
+    this->pursuit   = reader.read<uint16_t>();
+    auto item_count = reader.read<uint16_t>();
 
     this->items.clear();
     for (int i = 0; i < item_count; i++)
     {
-        item_data item;
+        auto item  = item_data{};
         item.look  = reader.read<uint16_t>();
         item.color = reader.read<uint8_t>();
         item.value = reader.read<uint32_t>();

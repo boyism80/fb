@@ -168,8 +168,8 @@ thread* thread_container::least_loaded() const
     if (this->_logic_threads.empty())
         return nullptr;
 
-    thread* result   = nullptr;
-    size_t  min_size = SIZE_MAX;
+    auto result   = static_cast<thread*>(nullptr);
+    auto min_size = SIZE_MAX;
 
     for (auto& [id, thread] : this->_logic_threads)
     {

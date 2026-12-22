@@ -91,7 +91,7 @@ protected:
         boost::asio::co_spawn(
             exec,
             [weak_this, fn, interval]() -> boost::asio::awaitable<void> {
-                boost::asio::steady_timer timer(co_await boost::asio::this_coro::executor);
+                auto timer = boost::asio::steady_timer(co_await boost::asio::this_coro::executor);
 
                 while (true)
                 {
@@ -193,7 +193,7 @@ protected:
         boost::asio::co_spawn(
             exec,
             [weak_this, fn = std::move(fn), interval]() -> boost::asio::awaitable<void> {
-                boost::asio::steady_timer timer(co_await boost::asio::this_coro::executor);
+                auto timer = boost::asio::steady_timer(co_await boost::asio::this_coro::executor);
 
                 while (true)
                 {

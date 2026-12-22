@@ -582,8 +582,8 @@ int builtin::game_bot::builtin_item_base_price(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    auto                           name = lua->tostring(2);
-    fb::bot::game_bot::simple_item item(name, 0);
+    auto name = lua->tostring(2);
+    auto item = fb::bot::game_bot::simple_item(name, 0);
     lua->pushinteger(static_cast<lua_Integer>(item.get_price(static_cast<fb::bot::game_bot_controller&>(bot->controller))));
     return 1;
 }
@@ -953,8 +953,8 @@ int builtin::game_bot::builtin_request(lua_State* L)
     if (bot == nullptr)
         return 0;
 
-    auto*                                 response_entry = lua_protocol::to_response_token(L, 2);
-    std::shared_ptr<fb::protocol::header> request;
+    auto* response_entry = lua_protocol::to_response_token(L, 2);
+    auto  request        = std::shared_ptr<fb::protocol::header>{};
     if (lua->argc() >= 3 && lua->is_nil(3) == false)
         request = lua_protocol::to_request(L, 3, bot->client_version());
 
@@ -1008,7 +1008,7 @@ int builtin::game_bot::builtin_request(lua_State* L)
             return accepted;
         };
 
-        std::function<std::shared_ptr<fb::protocol::header>(const fb::protocol::header&)> clone;
+        auto clone = std::function<std::shared_ptr<fb::protocol::header>(const fb::protocol::header&)>{};
         if (response_entry->clone != nullptr)
             clone = [response_entry, version](const fb::protocol::header& header) {
                 return response_entry->clone(header, version);
@@ -1051,8 +1051,8 @@ int builtin::game_bot::builtin_request_on(lua_State* L)
     if (listener == nullptr)
         return 0;
 
-    auto*                                 response_entry = lua_protocol::to_response_token(L, 3);
-    std::shared_ptr<fb::protocol::header> request;
+    auto* response_entry = lua_protocol::to_response_token(L, 3);
+    auto  request        = std::shared_ptr<fb::protocol::header>{};
     if (lua->argc() >= 4 && lua->is_nil(4) == false)
         request = lua_protocol::to_request(L, 4, sender->client_version());
 
@@ -1107,7 +1107,7 @@ int builtin::game_bot::builtin_request_on(lua_State* L)
             return accepted;
         };
 
-        std::function<std::shared_ptr<fb::protocol::header>(const fb::protocol::header&)> clone;
+        auto clone = std::function<std::shared_ptr<fb::protocol::header>(const fb::protocol::header&)>{};
         if (response_entry->clone != nullptr)
             clone = [response_entry, listener_version](const fb::protocol::header& header) {
                 return response_entry->clone(header, listener_version);
@@ -1255,7 +1255,7 @@ int builtin::game_bot::builtin_map_move(lua_State* L)
     auto y       = require_integer<uint16_t>(L, lua, 4);
     auto bot_ptr = bot.shared();
 
-    std::optional<uint32_t> slot;
+    auto slot = std::optional<uint32_t>{};
     if (lua_gettop(L) >= 5 && lua_isnil(L, 5) == false)
         slot = require_integer<uint32_t>(L, lua, 5);
 
@@ -1631,8 +1631,8 @@ int builtin::game_bot::builtin_setup_bot_stats(lua_State* L)
     auto max_hp = require_integer<int>(L, lua, 2);
     auto max_mp = require_integer<int>(L, lua, 3);
 
-    std::optional<int> current_hp;
-    std::optional<int> current_mp;
+    auto current_hp = std::optional<int>{};
+    auto current_mp = std::optional<int>{};
     if (lua->argc() >= 4 && lua->is_nil(4) == false)
         current_hp = require_integer<int>(L, lua, 4);
     if (lua->argc() >= 5 && lua->is_nil(5) == false)

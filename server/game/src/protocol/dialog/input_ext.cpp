@@ -69,7 +69,7 @@ dialog_input_ext<V>::dialog_input_ext(appearance_ptr&&           appearance,
 template <CLIENT_VERSION V>
 void dialog_input_ext<V>::serialize(fb::stream_writer<big_endian>& writer) const
 {
-    uint8_t type_value;
+    auto type_value = uint8_t{0};
     if (this->password)
     {
         type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::INPUT_PASSWORD : fb::game::dialog::list_type::INPUT_PASSWORD_NO_MSG);
@@ -99,7 +99,7 @@ void dialog_input_ext<V>::serialize(fb::stream_writer<big_endian>& writer) const
 template <>
 void dialog_input_ext<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writer) const
 {
-    uint8_t type_value;
+    auto type_value = uint8_t{0};
     if (this->password)
     {
         type_value = static_cast<uint8_t>(this->message.has_value() ? fb::game::dialog::list_type::INPUT_PASSWORD : fb::game::dialog::list_type::INPUT_PASSWORD_NO_MSG);

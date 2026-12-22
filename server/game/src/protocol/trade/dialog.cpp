@@ -23,7 +23,7 @@ void trade_dialog<V>::serialize(fb::stream_writer<big_endian>& writer) const
     const auto& promotion = table::promotion[me.cls()][me.promotion()];
     auto        cname     = promotion.name.has_value() ? fb::model::text(*promotion.name) : std::string{};
 
-    std::stringstream sstream;
+    auto sstream = std::stringstream{};
     sstream << this->me.name() << '(' << cname.c_str() << ')';
 
     writer.write<uint8_t>(opcode);
@@ -39,7 +39,7 @@ void trade_dialog<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>
     const auto& promotion = table::promotion[me.cls()][me.promotion()];
     auto        cname     = promotion.name.has_value() ? fb::model::text(*promotion.name) : std::string{};
 
-    std::stringstream sstream;
+    auto sstream = std::stringstream{};
     sstream << this->me.name() << '(' << cname.c_str() << ')';
 
     writer.write<uint8_t>(opcode);

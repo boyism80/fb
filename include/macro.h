@@ -43,8 +43,6 @@ constexpr T operator&= (T& flag1, const T& flag2)
     return flag1;
 }
 
-// Restricted to non-const enums: otherwise T deduces as `const E` for const operands
-// (e.g. boost::describe's `~mod_any_access`) and the assignment below is ill-formed.
 template <typename T, typename = typename std::enable_if<std::is_enum<T>::value && !std::is_const<T>::value, T>::type>
 constexpr T operator~(T& flag)
 {

@@ -190,7 +190,7 @@ inline void load_config_file()
     if (ifstream.is_open() == false)
         throw std::runtime_error("cannot load config file " + config_path);
 
-    Json::Reader reader;
+    auto reader = Json::Reader{};
     if (reader.parse(ifstream, config_root()) == false)
         throw std::runtime_error("cannot parse json config file " + config_path);
 }
@@ -241,7 +241,7 @@ inline static typename config_value_type<T>::type config(std::string_view k)
 template <typename T>
 inline static T config(std::string_view k, T default_value)
 {
-    const Json::Value& node = config_node(k);
+    const auto& node = config_node(k);
     if (node.isNull())
         return default_value;
 

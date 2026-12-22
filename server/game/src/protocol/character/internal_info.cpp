@@ -92,9 +92,9 @@ void internal_info<V>::serialize_header(fb::stream_writer<big_endian>& writer) c
 
     writer.template write<uint8_t>(this->ch.options.enabled(OPTION::GROUP));
 
-    auto     cls      = this->ch.cls();
-    auto     level    = this->ch.level();
-    uint64_t remained = 0;
+    auto cls      = this->ch.cls();
+    auto level    = this->ch.level();
+    auto remained = uint64_t{0};
     if (table::ability->contains(cls) && table::ability[cls].contains(level) && table::ability[cls].contains(static_cast<uint8_t>(level + 1)))
     {
         remained = table::ability->stacked_exp(cls, level) - this->ch.exp();
@@ -221,7 +221,7 @@ void internal_info<V>::deserialize(fb::stream_reader<big_endian>& reader)
     this->equipments.clear();
     for (int i = 0; i < 5; i++)
     {
-        equipment_data equip;
+        auto equip  = equipment_data{};
         equip.look  = reader.read<uint16_t>();
         equip.color = reader.read<uint8_t>();
         this->equipments.push_back(equip);
@@ -231,11 +231,11 @@ void internal_info<V>::deserialize(fb::stream_reader<big_endian>& reader)
     this->trade_option      = reader.read<uint8_t>();
     this->pk_protect_option = reader.read<uint8_t>();
 
-    uint8_t achievement_count = reader.read<uint8_t>();
+    auto achievement_count = reader.read<uint8_t>();
     this->achievements.clear();
     for (int i = 0; i < achievement_count; i++)
     {
-        achievement_data achievement;
+        auto achievement  = achievement_data{};
         achievement.look  = reader.read<uint8_t>();
         achievement.color = reader.read<uint8_t>();
         achievement.text  = reader.read<std::string, uint8_t>();
@@ -263,7 +263,7 @@ void internal_info<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endi
     this->equipments.clear();
     for (int i = 0; i < 9; i++)
     {
-        equipment_data equip;
+        auto equip           = equipment_data{};
         equip.look           = reader.read<uint16_t>();
         equip.color          = reader.read<uint8_t>();
         equip.name_a         = reader.read<std::string, uint8_t>();
@@ -275,11 +275,11 @@ void internal_info<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endi
     this->trade_option      = reader.read<uint8_t>();
     this->pk_protect_option = reader.read<uint8_t>();
 
-    uint8_t achievement_count = reader.read<uint8_t>();
+    auto achievement_count = reader.read<uint8_t>();
     this->achievements.clear();
     for (int i = 0; i < achievement_count; i++)
     {
-        achievement_data achievement;
+        auto achievement  = achievement_data{};
         achievement.look  = reader.read<uint8_t>();
         achievement.color = reader.read<uint8_t>();
         achievement.text  = reader.read<std::string, uint8_t>();

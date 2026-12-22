@@ -18,7 +18,7 @@ void listener_impl::send_equipment_on(character& me, const item& item, EQUIPMENT
         me.send(game_resp::item_update_slot<V>(me, parts));
     });
 
-    std::stringstream sstream;
+    auto sstream = std::stringstream{};
     switch (parts)
     {
     case EQUIPMENT_PARTS::WEAPON:

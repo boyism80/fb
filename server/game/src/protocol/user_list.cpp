@@ -81,10 +81,10 @@ void user_list::deserialize(fb::stream_reader<big_endian>& reader)
     this->users.clear();
     for (int i = 0; i < user_count; i++)
     {
-        user_data user;
-        auto      nation_cls = reader.read<uint8_t>();
-        user.nation          = nation_cls / 0x10;
-        user.cls             = nation_cls % 0x10;
+        auto user       = user_data{};
+        auto nation_cls = reader.read<uint8_t>();
+        user.nation     = nation_cls / 0x10;
+        user.cls        = nation_cls % 0x10;
 
         user.promotion = reader.read<uint8_t>() / 0x10;
         user.color     = reader.read<uint8_t>();

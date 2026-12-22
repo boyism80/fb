@@ -39,7 +39,7 @@ void outbound_buffer::append(std::shared_ptr<fb::tcp_socket> endpoint, fb::strea
 
     auto overflow = false;
     {
-        std::lock_guard lock(this->_state->mutex);
+        auto lock = std::lock_guard(this->_state->mutex);
 
         auto& slot = this->_state->pending[endpoint.get()];
         if (slot.endpoint == nullptr)
@@ -57,7 +57,7 @@ void outbound_buffer::append(std::shared_ptr<fb::tcp_socket> endpoint, fb::strea
 
 void outbound_buffer::flush()
 {
-    std::lock_guard lock(this->_state->mutex);
+    auto lock = std::lock_guard(this->_state->mutex);
 
     if (this->_state->pending.empty())
         return;

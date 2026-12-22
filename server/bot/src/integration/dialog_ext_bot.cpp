@@ -67,8 +67,8 @@ void dialog_ext_bot::deserialize(fb::stream_reader<big_endian>& reader)
 void dialog_ext_bot::deserialize(fb::stream_reader<big_endian>& reader, fb::protocol::CLIENT_VERSION version)
 {
     header::deserialize(reader);
-    uint8_t type_byte = reader.read<uint8_t>();
-    this->type        = static_cast<dialog_ext_type>(type_byte);
+    auto type_byte = reader.read<uint8_t>();
+    this->type     = static_cast<dialog_ext_type>(type_byte);
 
     switch (this->type)
     {
@@ -119,7 +119,7 @@ void dialog_ext_bot::deserialize(fb::stream_reader<big_endian>& reader, fb::prot
         if (this->type == dialog_ext_type::list)
             this->message = reader.read<std::string, uint16_t>();
 
-        uint8_t list_count = reader.read<uint8_t>();
+        auto list_count = reader.read<uint8_t>();
         this->list_lists.clear();
         for (uint8_t i = 0; i < list_count; i++)
         {

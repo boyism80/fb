@@ -131,7 +131,7 @@ void game_bot_controller::pin_bot_to_seat(uint32_t bot_id, bot_integration_test*
     if (seat == nullptr)
         return;
 
-    std::shared_ptr<base_bot> bot;
+    auto bot = std::shared_ptr<base_bot>{};
     this->read_bots([&](const auto& bots) {
         auto it = bots.find(bot_id);
         if (it != bots.end())
@@ -185,7 +185,7 @@ void game_bot_controller::own(uint32_t bot_id, bot_integration_test* test)
 
 void game_bot_controller::move_owner(uint32_t old_bot_id, uint32_t new_bot_id)
 {
-    bot_integration_test* test = nullptr;
+    auto test = static_cast<bot_integration_test*>(nullptr);
     {
         auto lock = std::lock_guard(this->_schedule_mutex);
         auto it   = this->_bot_owners.find(old_bot_id);
@@ -236,7 +236,7 @@ void game_bot_controller::enqueue_test(std::unique_ptr<bot_integration_test> tes
 
 void game_bot_controller::try_schedule_parallel()
 {
-    std::vector<bot_integration_test*> to_start;
+    auto to_start = std::vector<bot_integration_test*>{};
 
     {
         auto lock = std::lock_guard(this->_schedule_mutex);
@@ -342,8 +342,8 @@ void game_bot_controller::on_test_complete(bot_integration_test* test, bool succ
 {
     auto seconds = 0.0;
     {
-        auto        lock = std::lock_guard(this->_results_mutex);
-        test_result result;
+        auto lock      = std::lock_guard(this->_results_mutex);
+        auto result    = test_result{};
         result.name    = test->name();
         result.success = success;
         result.message = success ? "PASSED" : "FAILED";
@@ -371,10 +371,10 @@ void game_bot_controller::on_test_complete(bot_integration_test* test, bool succ
 
     this->clear_ownership_for_test(test);
 
-    bool parallel_done     = false;
-    bool start_serial_next = false;
-    bool continue_serial   = false;
-    bool finish            = false;
+    auto parallel_done     = false;
+    auto start_serial_next = false;
+    auto continue_serial   = false;
+    auto finish            = false;
 
     {
         auto lock = std::lock_guard(this->_schedule_mutex);
@@ -429,8 +429,8 @@ void game_bot_controller::on_test_complete(bot_integration_test* test, bool succ
 
 void game_bot_controller::start_serial_phase()
 {
-    bot_integration_test* test   = nullptr;
-    bool                  finish = false;
+    auto test   = static_cast<bot_integration_test*>(nullptr);
+    auto finish = false;
     {
         auto lock                   = std::lock_guard(this->_schedule_mutex);
         this->_serial_phase_started = true;
@@ -466,7 +466,7 @@ void game_bot_controller::start_serial_phase()
 
 void game_bot_controller::finish_suite_if_done()
 {
-    bool finish = false;
+    auto finish = false;
     {
         auto lock = std::lock_guard(this->_schedule_mutex);
         if (this->_finished)
@@ -637,7 +637,7 @@ async::task<void> game_bot_controller::on_bot_connected(game_bot& bot)
         if (seat != nullptr && seat->id() != std::this_thread::get_id())
             co_await seat->switching();
 
-        std::shared_ptr<game_bot> bot_shared;
+        auto bot_shared = std::shared_ptr<game_bot>{};
         {
             auto guard = this->_bots.enter_read();
             auto it    = guard.value().find(bot.id);
@@ -786,9 +786,9 @@ void game_bot_controller::print_final_test_results()
 {
     fb::logger::info(fb::console::color::cyan, "=== INTEGRATION TEST RESULTS ===");
 
-    int total_tests  = 0;
-    int passed_tests = 0;
-    int failed_tests = 0;
+    auto total_tests  = 0;
+    auto passed_tests = 0;
+    auto failed_tests = 0;
 
     {
         auto lock   = std::lock_guard(this->_results_mutex);

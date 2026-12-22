@@ -34,7 +34,7 @@ auto async_await_task(async::task<void> task, CompletionToken&& token)
             auto work     = boost::asio::make_work_guard(executor);
 
             async::awaitable_then(std::move(task), [handler = std::move(handler), executor, work = std::move(work)](async::awaitable_result<void> result) mutable {
-                std::exception_ptr ep;
+                auto ep = std::exception_ptr{};
                 try
                 {
                     result();
@@ -70,8 +70,8 @@ auto async_await_task(async::task<T> task, CompletionToken&& token)
             auto work     = boost::asio::make_work_guard(executor);
 
             async::awaitable_then(std::move(task), [handler = std::move(handler), executor, work = std::move(work)](async::awaitable_result<T> result) mutable {
-                std::exception_ptr ep;
-                auto               value = std::optional<T>{};
+                auto ep    = std::exception_ptr{};
+                auto value = std::optional<T>{};
                 try
                 {
                     value = result();

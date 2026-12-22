@@ -1084,8 +1084,8 @@ int builtin::map::builtin_spawn_mob(lua_State* L)
     if (map.expired())
         return 0;
 
-    auto                  option = lua->is_table(3) ? 4 : 5;
-    const fb::model::mob* model  = nullptr;
+    auto option = lua->is_table(3) ? 4 : 5;
+    auto model  = static_cast<const fb::model::mob*>(nullptr);
     if (lua->is_string(2))
     {
         model = table::mob->name2mob(lua->tostring(2), lua->tostring(option, "locale", "ko"));
@@ -1105,8 +1105,8 @@ int builtin::map::builtin_spawn_mob(lua_State* L)
         return 1;
     }
 
-    uint16_t x = 0;
-    uint16_t y = 0;
+    auto x = uint16_t{0};
+    auto y = uint16_t{0};
     if (lua->is_table(3))
     {
         lua->rawgeti(3, 1);
@@ -1187,8 +1187,8 @@ int builtin::map::builtin_mkitem(lua_State* L)
         return 1;
     }
 
-    uint16_t x = 0;
-    uint16_t y = 0;
+    auto x = uint16_t{0};
+    auto y = uint16_t{0};
     if (lua->is_table(3))
     {
         lua->rawgeti(3, 1);

@@ -1146,8 +1146,8 @@ uint64_t character::add_exp(uint64_t value, bool limit, bool notify)
     if (limit)
         value = this->limited_exp(value);
 
-    auto     capacity = std::numeric_limits<uint64_t>::max() - this->_experience;
-    uint64_t lack     = 0;
+    auto capacity = std::numeric_limits<uint64_t>::max() - this->_experience;
+    auto lack     = uint64_t{0};
 
     try
     {
@@ -1209,7 +1209,7 @@ uint64_t character::reduce_exp(uint64_t value)
 {
     if (this->_experience < value)
     {
-        uint64_t lack     = value - this->_experience;
+        auto lack         = value - this->_experience;
         this->_experience = 0;
         this->update(UPDATE_STATE_LEVEL::EXP_MONEY);
         return lack;
@@ -1271,8 +1271,8 @@ uint64_t character::money_free_space() const
 
 uint64_t character::money_add(uint64_t value) // Returns remaining value that could not be added
 {
-    uint64_t capacity = this->money_free_space();
-    uint64_t lack     = 0;
+    auto capacity = this->money_free_space();
+    auto lack     = uint64_t{0};
     if (value > capacity)
     {
         this->money(this->_money + capacity);

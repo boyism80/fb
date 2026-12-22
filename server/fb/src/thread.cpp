@@ -43,11 +43,11 @@ void fb::thread::on_thread(uint8_t index)
     auto next_idle = fb::model::datetime::utc_now() + this->_term.load();
     while (this->_exit == false)
     {
-        std::function<void()> func;
+        auto func = std::function<void()>{};
 
         {
-            std::unique_lock<std::mutex> wake(this->_wake_mutex);
-            auto                         ready = [this]() {
+            auto wake  = std::unique_lock<std::mutex>(this->_wake_mutex);
+            auto ready = [this]() {
                 auto guard = this->_queue.enter_read();
                 return guard.value().empty() == false || this->_exit.load();
             };
@@ -95,11 +95,11 @@ void fb::thread::on_thread(uint8_t index)
     // exit() leaves the queue behind. Callbacks still in it, including lock wakeups, run before join.
     while (true)
     {
-        std::function<void()> func;
+        auto func = std::function<void()>{};
         {
-            std::lock_guard<std::mutex> wake(this->_wake_mutex);
-            auto                        guard = this->_queue.enter_write();
-            auto&                       queue = guard.value();
+            auto  wake  = std::lock_guard<std::mutex>(this->_wake_mutex);
+            auto  guard = this->_queue.enter_write();
+            auto& queue = guard.value();
             if (queue.empty())
                 break;
 
@@ -120,7 +120,7 @@ void fb::thread::run(const std::function<void()>& fn)
 
 bool fb::thread::try_push(std::function<void()>& fn)
 {
-    std::lock_guard<std::mutex> wake(this->_wake_mutex);
+    auto wake = std::lock_guard<std::mutex>(this->_wake_mutex);
     if (this->_exit)
         return false;
 
@@ -267,7 +267,7 @@ void fb::thread::join()
 
 void fb::thread::exit()
 {
-    std::lock_guard<std::mutex> wake(this->_wake_mutex);
+    auto wake = std::lock_guard<std::mutex>(this->_wake_mutex);
     if (this->_exit)
         return;
 
@@ -452,7 +452,7 @@ size_t fb::thread::queue_size() const
 
 std::string fb::thread::to_string() const
 {
-    std::ostringstream oss;
+    auto oss = std::ostringstream{};
     oss << "thread[" << static_cast<int>(this->_index) << ":" << this->_thread.get_id() << "]";
     return oss.str();
 }

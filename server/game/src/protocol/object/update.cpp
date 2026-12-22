@@ -89,9 +89,9 @@ void update<V>::deserialize(fb::stream_reader<big_endian>& reader)
 
     for (int i = 0; i < this->object_count; i++)
     {
-        object_data obj;
-        obj.x = reader.read<uint16_t>();
-        obj.y = reader.read<uint16_t>();
+        auto obj = object_data{};
+        obj.x    = reader.read<uint16_t>();
+        obj.y    = reader.read<uint16_t>();
         if constexpr (V == CLIENT_VERSION::v651)
         {
             obj.direction = reader.read<uint8_t>();

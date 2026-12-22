@@ -39,14 +39,14 @@ std::string fb::cp949(std::string_view utf8)
 
     return std::string(mbs.data());
 #else
-    size_t src_size = utf8.length();
-    char*  src      = const_cast<char*>(utf8.data());
+    auto src_size = utf8.length();
+    auto src      = const_cast<char*>(utf8.data());
 
-    size_t dst_size = src_size * 2;
-    auto   dst_vec  = std::vector<char>(dst_size, 0);
-    char*  dst      = dst_vec.data();
+    auto dst_size = src_size * 2;
+    auto dst_vec  = std::vector<char>(dst_size, 0);
+    auto dst      = dst_vec.data();
 
-    iconv_t cd = iconv_open("CP949", "UTF-8");
+    auto cd = iconv_open("CP949", "UTF-8");
     while (src_size > 0)
     {
         if (iconv(cd, &src, &src_size, &dst, &dst_size) != static_cast<size_t>(-1))
@@ -95,14 +95,14 @@ std::string fb::utf8(std::string_view cp949)
 
     return std::string(mbs.data());
 #else
-    size_t src_size = cp949.length();
-    char*  src      = const_cast<char*>(cp949.data());
+    auto src_size = cp949.length();
+    auto src      = const_cast<char*>(cp949.data());
 
-    size_t dst_size = src_size * 2;
-    auto   dst_vec  = std::vector<char>(dst_size, 0);
-    char*  dst      = dst_vec.data();
+    auto dst_size = src_size * 2;
+    auto dst_vec  = std::vector<char>(dst_size, 0);
+    auto dst      = dst_vec.data();
 
-    iconv_t cd = iconv_open("UTF-8", "CP949");
+    auto cd = iconv_open("UTF-8", "CP949");
     while (src_size > 0)
     {
         if (iconv(cd, &src, &src_size, &dst, &dst_size) != static_cast<size_t>(-1))
@@ -133,7 +133,7 @@ std::wstring fb::W(std::string_view m)
 
     return std::wstring(wide.data());
 #else
-    std::wstring_convert<std::codecvt_utf8<wchar_t>> conv;
+    auto conv = std::wstring_convert<std::codecvt_utf8<wchar_t>>{};
     return conv.from_bytes(m.data(), m.data() + m.length());
 #endif
 }
@@ -148,7 +148,7 @@ std::string fb::M(const std::wstring& w)
 
     return std::string(mbs.data());
 #else
-    std::wstring_convert<std::codecvt_utf8<wchar_t>> conv;
+    auto conv = std::wstring_convert<std::codecvt_utf8<wchar_t>>{};
     return conv.to_bytes(w);
 #endif
 }
@@ -242,7 +242,7 @@ bool is_hangul_syllable_bytes(uint8_t lead, uint8_t trail)
     if (!is_cp949_lead(lead) || !is_cp949_trail(trail))
         return false;
 
-    char32_t cp = 0;
+    auto cp = char32_t{0};
     if (!cp949_pair_to_codepoint(lead, trail, cp))
         return false;
 
@@ -288,7 +288,7 @@ bool fb::assert_korean(std::string_view cp949, bool completed)
             if (!is_cp949_lead(lead) || !is_cp949_trail(trail))
                 return false;
 
-            char32_t cp = 0;
+            auto cp = char32_t{0};
             if (!cp949_pair_to_codepoint(lead, trail, cp))
                 return false;
 

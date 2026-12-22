@@ -45,12 +45,12 @@ void bulletin_mails::deserialize(fb::stream_reader<big_endian>& reader)
     reader.read<uint16_t>(); // 0xFFFF
     this->mail_name = reader.read<std::string, uint8_t>();
 
-    uint8_t count = reader.read<uint8_t>();
+    auto count = reader.read<uint8_t>();
     this->mails.clear();
 
     for (int i = 0; i < count; i++)
     {
-        mail_data mail;
+        auto mail   = mail_data{};
         mail.unread = reader.read<bool>();
         mail.id     = reader.read<uint16_t>();
         mail.sender = reader.read<std::string, uint8_t>();

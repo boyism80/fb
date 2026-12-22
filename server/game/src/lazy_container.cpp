@@ -127,8 +127,8 @@ async::task<typename lazy_container<Entity, NumBuckets, Key>::guard> lazy_contai
         co_return guard{};
     }
 
-    entity_ptr loaded;
-    auto       failed = false;
+    auto loaded = entity_ptr{};
+    auto failed = false;
     try
     {
         loaded = co_await this->fetch(id);

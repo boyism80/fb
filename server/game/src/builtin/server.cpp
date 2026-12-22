@@ -165,7 +165,7 @@ int builtin::server::builtin_time_forward(lua_State* L)
         return 2;
     }
 
-    fb::model::timespan delta;
+    auto delta = fb::model::timespan{};
     try
     {
         delta = fb::model::timespan(value);
@@ -218,7 +218,7 @@ int builtin::server::builtin_time_backward(lua_State* L)
         return 2;
     }
 
-    fb::model::timespan delta;
+    auto delta = fb::model::timespan{};
     try
     {
         delta = fb::model::timespan(value);
@@ -1174,7 +1174,7 @@ int builtin::server::builtin_mknpc(lua_State* L)
     if (model == nullptr)
         return 0;
 
-    std::shared_ptr<fb::game::map> map = nullptr;
+    auto map = std::shared_ptr<fb::game::map>{};
     if (lua->is_string(2))
     {
         auto name      = lua->tostring(2);
@@ -1209,9 +1209,9 @@ int builtin::server::builtin_mknpc(lua_State* L)
         return 0;
     }
 
-    uint16_t x         = 0;
-    uint16_t y         = 0;
-    auto     direction = lua->toenum(option, "direction", DIRECTION::BOTTOM);
+    auto x         = uint16_t{0};
+    auto y         = uint16_t{0};
+    auto direction = lua->toenum(option, "direction", DIRECTION::BOTTOM);
     if (argc < 3)
     {
         x = y = 0;
@@ -1505,9 +1505,9 @@ int builtin::server::builtin_regex(lua_State* L)
 
     lua->new_table();
 
-    std::regex           named_group_regex(R"((\?P<(\w+)>))");
-    std::sregex_iterator iter(pattern.begin(), pattern.end(), named_group_regex);
-    std::sregex_iterator end;
+    auto named_group_regex = std::regex(R"((\?P<(\w+)>))");
+    auto iter              = std::sregex_iterator(pattern.begin(), pattern.end(), named_group_regex);
+    auto end               = std::sregex_iterator{};
 
     while (iter != end)
     {
@@ -1546,7 +1546,7 @@ int builtin::server::builtin_exp_multiplier(lua_State* L)
     else
     {
         // Set multiplier - send request to internal server
-        const double multiplier = static_cast<double>(lua->tonumber(1));
+        const auto multiplier = static_cast<double>(lua->tonumber(1));
 
         auto success  = std::make_shared<bool>(false);
         auto error    = std::make_shared<std::string>();
@@ -1592,7 +1592,7 @@ int builtin::server::builtin_drop_rate_multiplier(lua_State* L)
     else
     {
         // Set multiplier - send request to internal server
-        const double multiplier = static_cast<double>(lua->tonumber(1));
+        const auto multiplier = static_cast<double>(lua->tonumber(1));
 
         auto success  = std::make_shared<bool>(false);
         auto error    = std::make_shared<std::string>();
@@ -1767,8 +1767,8 @@ int builtin::server::builtin_property(lua_State* L)
 
     if (argc == 1)
     {
-        Json::Value value;
-        bool        found = false;
+        auto value = Json::Value{};
+        auto found = false;
         {
             auto guard = srv.property.enter_read();
             auto it    = guard.value().find(key);
@@ -1799,11 +1799,11 @@ int builtin::server::builtin_property(lua_State* L)
 
     if (argc >= 2)
     {
-        int t = lua_type(L, 2);
+        auto t = lua_type(L, 2);
         if (t == LUA_TSTRING)
         {
-            const char* s = lua_tostring(L, 2);
-            Json::Value val(s ? s : "");
+            auto s   = lua_tostring(L, 2);
+            auto val = Json::Value(s ? s : "");
             {
                 auto guard         = srv.property.enter_write();
                 guard.value()[key] = val;
@@ -1811,7 +1811,7 @@ int builtin::server::builtin_property(lua_State* L)
         }
         else if (t == LUA_TNUMBER)
         {
-            double n = lua_tonumber(L, 2);
+            auto n = lua_tonumber(L, 2);
             {
                 auto guard         = srv.property.enter_write();
                 guard.value()[key] = Json::Value(n);
@@ -1819,7 +1819,7 @@ int builtin::server::builtin_property(lua_State* L)
         }
         else if (t == LUA_TBOOLEAN)
         {
-            bool b = lua_toboolean(L, 2) != 0;
+            auto b = lua_toboolean(L, 2) != 0;
             {
                 auto guard         = srv.property.enter_write();
                 guard.value()[key] = Json::Value(b);

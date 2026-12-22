@@ -177,7 +177,7 @@ uint8_t fb::game::server::brightness(uint8_t hours, uint8_t minutes)
         return 20;
 
     const auto t = static_cast<uint32_t>(minutes) * 60u;
-    double     v;
+    auto       v = 0.0;
     if (t <= 1200)
         v = 1.0 - (static_cast<double>(450 * t / 3600) * 0.0043333336);
     else if (t <= 2400)
@@ -334,7 +334,7 @@ async::task<void> fb::game::server::save(fb::thread& thread)
     {
         for (size_t offset = 0; offset < characters.size(); offset += SAVE_BATCH_CHUNK_SIZE)
         {
-            const size_t chunk_end = (std::min)(offset + SAVE_BATCH_CHUNK_SIZE, characters.size());
+            const auto chunk_end = (std::min)(offset + SAVE_BATCH_CHUNK_SIZE, characters.size());
 
             auto saving = std::vector<std::pair<std::weak_ptr<character>, std::shared_ptr<fb::async_shared_mutex>>>{};
             auto batch  = std::vector<internal::SavePayload>{};

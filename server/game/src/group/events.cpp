@@ -412,7 +412,7 @@ game_resp::group_portrait_entry group::container::portrait_entry(const character
 {
     auto look = character_appearance<fb::protocol::CLIENT_VERSION::v651>::from(ch);
 
-    game_resp::group_portrait_entry e;
+    auto e           = game_resp::group_portrait_entry{};
     e.name           = ch.name();
     e.leader         = leader ? 1 : 0;
     e.hair           = static_cast<uint16_t>(200 + look.face);

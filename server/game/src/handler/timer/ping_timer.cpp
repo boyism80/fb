@@ -26,8 +26,8 @@ async::task<void> ping_timer::handle(const fb::model::datetime& now, std::thread
     if (params == nullptr)
         co_return;
 
-    static thread_local std::mt19937        rng(std::random_device{}());
-    std::uniform_int_distribution<uint32_t> dist(0, UINT32_MAX);
+    static thread_local std::mt19937 rng(std::random_device{}());
+    auto                             dist = std::uniform_int_distribution<uint32_t>(0, UINT32_MAX);
 
     co_await params->characters.foreach_async([now, ping_interval, &dist](auto& ch) -> async::task<void> {
         if (ch == nullptr)

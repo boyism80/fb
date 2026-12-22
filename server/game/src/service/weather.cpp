@@ -81,7 +81,7 @@ void service::weather::rebuild_segments(uint32_t seed, int month, int day)
     auto n = 1u + (rng() % (max_extra + 1u));
 
     uint8_t hours[4]    = {};
-    uint8_t hour_count  = 0;
+    auto    hour_count  = uint8_t{0};
     hours[hour_count++] = 0;
     while (hour_count < n)
     {
@@ -115,8 +115,8 @@ void service::weather::rebuild_segments(uint32_t seed, int month, int day)
     this->_segments.reserve(hour_count);
     for (uint8_t i = 0; i < hour_count; ++i)
     {
-        auto         r = rng() % total;
-        weather_type t = weather_type::NORMAL;
+        auto r = rng() % total;
+        auto t = weather_type::NORMAL;
         if (r >= w.normal && r < w.normal + w.rain)
             t = weather_type::RAIN;
         else if (r >= w.normal + w.rain)

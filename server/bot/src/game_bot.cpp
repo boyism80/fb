@@ -1759,8 +1759,8 @@ async::task<std::vector<spawned_monster_info>> game_bot::spawn_monsters_relative
     auto expected_look    = table::mob->name2mob(monster_name_str)->look;
     auto expected_color   = table::mob->name2mob(monster_name_str)->color;
 
-    auto                              caster_pos = this->position();
-    std::vector<spawned_monster_info> spawned_monsters;
+    auto caster_pos       = this->position();
+    auto spawned_monsters = std::vector<spawned_monster_info>{};
 
     for (const auto& [rel_x, rel_y] : relative_positions)
     {
@@ -1937,7 +1937,7 @@ async::task<uint8_t> game_bot::learn_spell(std::string_view spell_name, std::chr
 async::task<size_t> game_bot::learn_spells(const std::vector<std::string>& spell_names, std::chrono::milliseconds timeout)
 {
 
-    size_t learned_count = 0;
+    auto learned_count = size_t{0};
     for (const auto& spell_name : spell_names)
     {
         auto index = co_await this->learn_spell(spell_name, timeout);
@@ -2277,8 +2277,8 @@ std::string game_bot::simple_item::get_equipment_info(const game_bot_controller&
             return "";
         }
 
-        std::stringstream sstream;
-        auto&             model = static_cast<fb::model::equipment&>(*item_model);
+        auto  sstream = std::stringstream{};
+        auto& model   = static_cast<fb::model::equipment&>(*item_model);
 
         sstream << name << std::endl;
         sstream << _TEXT(MESSAGE_EQUIPMENT_DURABILITY) << std::to_string(model.durability) << '/' << std::to_string(model.durability) << ' ' << std::fixed << std::setprecision(1)
