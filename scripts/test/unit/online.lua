@@ -668,6 +668,122 @@ return {
         bench.equal(maps.mend, 7, "map")
         online.fields[1494], online.plans.mend, online.floors.mend, online.gates.mend = nil, nil, nil, nil
     end },
+    { "a healer at the gate goes in after a striker that fell on the first floor and raises it", function()
+        local online, brain, member, _, maps, seats = storied({ "lead" }, { 7 })
+        local mend                                  = member("mend")
+        seats.lead.dead                             = true
+        online.floors.mend, online.gates.mend       = { [7] = true }, 1494
+        assert(online.ready(brain, mend) == true, "not ready")
+        local _, why = online.run(brain, mend)
+        bench.equal(why, "MOVED", "leave")
+        bench.equal(maps.mend, 7, "map")
+        online.fields[1494], online.plans.mend, online.floors.mend, online.gates.mend = nil, nil, nil, nil
+    end },
+    { "a healer goes on after a striker that fell on the next floor", function()
+        local online, brain, member, _, maps, seats = storied({ "lead" })
+        local mend                                  = member("mend")
+        seats.lead.dead                             = true
+        assert(online.ready(brain, mend) == true, "not ready")
+        local _, why = online.run(brain, mend)
+        bench.equal(why, "MOVED", "leave")
+        bench.equal(maps.mend, 7, "map")
+        online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
+    end },
+    { "every death counts once, one raised between two looks and one after the brain is attached again too", function()
+        local online = require("crew.online")
+        local book   = { fell = 0 }
+        bench.equal(online.tally(book, 0), 0, "alive")
+        bench.equal(online.tally(book, 1), 1, "raised before the next look")
+        bench.equal(online.tally(book, 1), 0, "the same death")
+        bench.equal(online.tally(book, 0), 0, "attached again")
+        bench.equal(online.tally(book, 2), 2, "two since")
+        bench.equal(book.deaths, 3, "total")
+    end },
+    { "the live record keeps a death that was raised before the next look", function()
+        local live   = require("integration.scenarios.brain.state.live")
+        local falls  = 0
+        local bot    = {}
+        function bot:name()
+            return "one"
+        end
+        function bot:map()
+            return 1
+        end
+        local ctx = {}
+        function ctx:bot()
+            return bot
+        end
+        function ctx:progress()
+        end
+        local now, mind = 0, {}
+        function mind:observe()
+            now = now + 1000
+            return { now = now, hp = 100, max_hp = 100, mp = 10, max_mp = 10, ghost = false, map = 1, class = "WARRIOR", level = 99, exp = 0, group = "" }
+        end
+        function mind:falls()
+            return falls
+        end
+        for _, silent in ipairs({ "recall", "activities", "idling", "state", "progress" }) do
+            mind[silent] = function()
+                return nil
+            end
+        end
+        local named = id2map
+        id2map      = function()
+            return nil
+        end
+        local unit = live.open(ctx, 0, { "warrior4" }, 0)
+        live.sample(unit, { mind })
+        falls = 1
+        live.sample(unit, { mind })
+        live.sample(unit, { mind })
+        local once = unit.members[1].deaths
+        live.sample(unit, { setmetatable({}, { __index = mind }) })
+        id2map = named
+        bench.equal(once, 1, "deaths")
+        bench.equal(unit.members[1].deaths, 2, "a new brain that already fell once")
+    end },
+    { "a healer at the gate goes in for a striker that fell past the first floor", function()
+        local online, brain, member, _, maps, seats = storied({ "lead" }, { 7, 9 })
+        local mend                                  = member("mend")
+        local links                                 = brain.links
+        function brain:links(map)
+            return map == 7 and { 9, 1494 } or map == 9 and { 7 } or links(self, map)
+        end
+        online.links[7], online.links[9]      = nil, nil
+        maps.lead, seats.lead.dead            = 9, true
+        online.floors.mend, online.gates.mend = { [7] = true, [9] = true }, 1494
+        assert(online.ready(brain, mend) == true, "not ready")
+        online.run(brain, mend)
+        bench.equal(maps.mend, 7, "map")
+        online.links[7], online.links[9]                                              = nil, nil
+        online.fields[1494], online.plans.mend, online.floors.mend, online.gates.mend = nil, nil, nil, nil
+    end },
+    { "a fallen striker whose healers left the group no longer waits for them", function()
+        local online, brain, member, _, _, seats = storied()
+        local tactics                            = require("crew.tactics")
+        local lead                               = member("lead")
+        local crew                               = require("crew.state").new(require("crew.field").new(brain:grid()))
+        online.look(brain, lead, crew)
+        tactics.review(crew)
+        local observe, group = brain.observe, nil
+        function brain:observe(who)
+            local seen = observe(self, who)
+            seen.ghost = true
+            seen.group = group or seen.group
+            return seen
+        end
+        seats.lead.dead = true
+        lead:sleep(250)
+        online.look(brain, lead, crew)
+        tactics.review(crew)
+        bench.equal(crew.rising.lead ~= nil, true, "waits while they are in the group")
+        group = "group\n  * lead"
+        online.look(brain, lead, crew)
+        tactics.review(crew)
+        bench.equal(crew.rising.lead, nil, "goes to the shrine")
+        online.fields[1494], online.plans.lead, online.floors.lead = nil, nil, nil
+    end },
     { "a striker that went in first keeps its crew while the others are still at the gate", function()
         local online, brain, member = storied({ "lead" }, { 7 })
         local lead                  = member("lead")

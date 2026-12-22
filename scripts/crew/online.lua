@@ -353,6 +353,7 @@ local function course(brain, bot, crew, map)
     local plan                                    = M.plans[bot:name()]
     local gate                                    = M.gates[bot:name()]
     crew.onward, crew.route, crew.plan, crew.gate = nil, nil, nil, nil
+    crew.joined                                   = nil
     crew.pass                                     = false
     crew.map                                      = map
     crew.trek                                     = plan ~= nil and plan.trek ~= nil and plan.trek * crew.pace or nil
@@ -364,13 +365,17 @@ local function course(brain, bot, crew, map)
     for _, floor in ipairs(plan.floors) do
         inside[floor] = true
     end
-    crew.pass = lap.passing(plan.floors, grounds[plan.name] or {})[map] == true
+    local reach = links(brain)
+    crew.pass   = lap.passing(plan.floors, grounds[plan.name] or {})[map] == true
+    crew.joined = function(from, to)
+        return from == to or inside[from] ~= true or from == gate or lap.hop(reach, plan.floors, from, to) ~= nil
+    end
     if gate == map and inside[map] == nil then
         local first                     = plan.floors[1]
         crew.plan, crew.gate, crew.last = plan, true, false
         crew.onward                     = { map = first, target = first }
         crew.route                      = function(target)
-            return target == first and first or nil
+            return (target == first or lap.hop(reach, plan.floors, first, target) ~= nil) and first or nil
         end
         return inside
     end
@@ -384,7 +389,6 @@ local function course(brain, bot, crew, map)
     if #plan.floors < 2 then
         return inside
     end
-    local reach  = links(brain)
     crew.plan    = plan
     crew.route   = function(target)
         return lap.hop(reach, plan.floors, map, target)
@@ -862,6 +866,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
         end
     end
     for name, member in pairs(crew.members) do
+        member.parted = name ~= me.name and grouped[name] == nil or nil
         if present[name] ~= true and member.away ~= true and member.dead == true then
             log("debug", string.format("[crew] bot=%s away=%s", me.name, name))
             member.away, member.claim = true, nil
@@ -1132,13 +1137,21 @@ local function parting(crew, name, now)
     return { why = crew.leaving, at = scout.decided }
 end
 
+function M.tally(book, falls)
+    local kept  = book.fell or falls
+    local added = falls >= kept and falls - kept or falls
+    book.fell   = falls
+    book.deaths = (book.deaths or 0) + added
+    return added
+end
+
 local function ledger(brain, bot, me, action, now)
     local book = M.books[me.name]
     if book == nil or now - book.checked >= 2000 then
         local asked = brain:recall(bot, "ledger")
         local since = type(asked) == "table" and asked.since or nil
         if book == nil or book.since ~= since then
-            book = { since = since, strikes = 0, uses = {}, hits = {} }
+            book = { since = since, strikes = 0, uses = {}, hits = {}, fell = book ~= nil and book.fell or 0 }
         end
         book.checked     = now
         M.books[me.name] = book
@@ -1160,10 +1173,10 @@ local function ledger(brain, bot, me, action, now)
         book.hits[action.spell] = hits
         book.published          = nil
     end
-    if book.published == nil or now - book.published >= 2000 then
+    if M.tally(book, brain:falls(bot)) > 0 or book.published == nil or now - book.published >= 2000 then
         book.published = now
         brain:remember(bot, "ledger",
-            { since = book.since, kills = M.felled[me.name] or 0, strikes = book.strikes, strike_hp = 0, cast = 0, damage = 0, uses = book.uses, hits = book.hits })
+            { since = book.since, kills = M.felled[me.name] or 0, strikes = book.strikes, deaths = book.deaths, strike_hp = 0, cast = 0, damage = 0, uses = book.uses, hits = book.hits })
     end
 end
 

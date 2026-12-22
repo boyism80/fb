@@ -1194,6 +1194,62 @@ return {
         bench.ready(crew)
         bench.equal(crew.advance, false, "advance")
     end },
+    { "a mate fallen on another floor draws the crew there, one fallen here is raised first", function()
+        local crew, lead, mend, more             = onward()
+        crew.onward                              = nil
+        mend.spells["부활"], more.spells["부활"] = true, true
+        more.dead, more.elsewhere, more.mp       = true, 7, 0
+        bench.ready(crew)
+        bench.equal(crew.rising.more, "mend", "raiser")
+        bench.equal(crew.advance, true, "advance")
+        bench.equal(crew.bound.map, 7, "toward the fallen")
+        lead.dead = true
+        bench.ready(crew)
+        bench.equal(crew.raises.mend, "lead", "the one here first")
+        bench.equal(crew.advance, false, "stays for it")
+    end },
+    { "a living mate on a third floor does not hold the way to the fallen", function()
+        local crew, lead, mend, more = onward()
+        mend.spells["부활"]          = true
+        lead.dead, lead.elsewhere    = true, 7
+        more.elsewhere               = 9
+        bench.ready(crew)
+        bench.equal(crew.advance, true, "advance")
+        bench.equal(crew.bound.map, 7, "toward the fallen")
+        lead.dead = false
+        bench.ready(crew)
+        bench.equal(crew.advance, false, "with nobody fallen the crew gathers")
+    end },
+    { "a raiser short of mana fills it at the door before it goes to the fallen", function()
+        local crew, lead, mend, more           = onward()
+        mend.spells["부활"]                    = true
+        lead.dead, lead.elsewhere              = true, 7
+        more.elsewhere                         = 7
+        mend.x, mend.mp, mend.dry, mend.stock = 1, 0, false, { ["동동주"] = 1 }
+        bench.ready(crew)
+        bench.equal(crew.advance, true, "advance")
+        bench.equal(legs.run(crew, mend, crew.orders.mend), nil, "waits for its mana")
+        mend.mp = mend.max_mp
+        bench.ready(crew)
+        bench.equal(legs.run(crew, mend, crew.orders.mend), 4, "steps through")
+    end },
+    { "a raiser with no way to the fallen does not count, and one on its floor goes before a nearer one elsewhere", function()
+        local crew, lead, mend, more             = onward()
+        mend.spells["부활"], more.spells["부활"] = true, true
+        crew.map                                 = 5
+        lead.dead, lead.elsewhere                = true, 7
+        more.elsewhere                           = 7
+        more.x, mend.x                           = 20, 10
+        bench.ready(crew)
+        bench.equal(crew.rising.lead, "more", "on the same floor")
+        more.elsewhere = 9
+        crew.joined    = function()
+            return false
+        end
+        bench.ready(crew)
+        bench.equal(crew.rising.lead, nil, "nobody can come")
+        bench.equal(crew.advance, false, "no march")
+    end },
     { "gathered, the striker steps through at once and the healers go right behind it, never ahead", function()
         local crew, lead, mend, more = onward()
         lead.x, mend.x, more.x       = 1, 2, 3

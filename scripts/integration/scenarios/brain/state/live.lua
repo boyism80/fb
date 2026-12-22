@@ -1,5 +1,6 @@
 local json   = require("sim.world.json")
 local spells = require("crew.data.spells")
+local online = require("crew.online")
 
 local M = {}
 
@@ -315,10 +316,14 @@ function M.sample(unit, minds)
         if member.hp ~= nil and seen.ghost ~= true and member.ghost ~= true and seen.hp > member.hp then
             member.heal = member.heal + seen.hp - member.hp
         end
-        if seen.ghost == true and member.ghost == false then
-            member.deaths = member.deaths + 1
+        if member.mind ~= mind then
+            member.mind, member.fell = mind, 0
+        end
+        local fallen = online.tally(member, mind:falls(bot)) > 0
+        if fallen then
             tell(member.events, t, "death", string.format("%s 사망", bot:name()), map_name(seen.map))
-        elseif seen.ghost ~= true and member.ghost == true then
+        end
+        if seen.ghost ~= true and (fallen or member.ghost == true) then
             tell(member.events, t, "revive", string.format("%s 부활", bot:name()), map_name(seen.map))
         end
         member.hp     = seen.hp

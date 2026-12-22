@@ -1777,7 +1777,7 @@ end
 
 function M.raisable(member, order)
     local raise, charge = order ~= nil and order.raise or nil, order ~= nil and order.charge or nil
-    if raise == nil or member.away == true then
+    if raise == nil or member.away == true or member.parted == true then
         return false
     end
     if member.mp >= raise.mp then
@@ -1858,6 +1858,11 @@ local function ahead(one, other)
     return false
 end
 
+local function meets(crew, raiser, body)
+    local from, to = raiser.elsewhere or crew.map, body.elsewhere or crew.map
+    return from == to or crew.joined == nil or crew.joined(from, to)
+end
+
 function M.revival(crew)
     local fallen  = {}
     crew.raisable = false
@@ -1885,8 +1890,8 @@ function M.revival(crew)
             local best, most = nil, nil
             for other, order in pairs(crew.orders) do
                 local raiser = crew.members[other]
-                if raiser.dead ~= true and M.raisable(raiser, order) then
-                    local ease = { raises[other] == nil and 1 or 0, raiser.mp >= order.raise.mp and 1 or 0, raiser.peril or 0,
+                if raiser.dead ~= true and M.raisable(raiser, order) and meets(crew, raiser, body) then
+                    local ease = { raiser.elsewhere == body.elsewhere and 1 or 0, raises[other] == nil and 1 or 0, raiser.mp >= order.raise.mp and 1 or 0, raiser.peril or 0,
                         -(abs(raiser.x - body.x) + abs(raiser.y - body.y)) }
                     if best == nil or ahead(ease, most) or (ahead(most, ease) == false and other < best) then
                         best, most = other, ease
@@ -1894,7 +1899,11 @@ function M.revival(crew)
                 end
             end
             if best ~= nil then
-                rising[name], raises[best] = best, raises[best] or name
+                local held, near = crew.members[raises[best] or ""], crew.members[best].elsewhere
+                rising[name]     = best
+                if held == nil or (held.elsewhere ~= near and body.elsewhere == near) then
+                    raises[best] = name
+                end
             end
         end
     end
@@ -1974,6 +1983,21 @@ local function wanted(crew)
     return why or kept
 end
 
+local function downed(crew)
+    local found = nil
+    for name, member in pairs(crew.members) do
+        if member.dead == true then
+            if member.away == true or member.elsewhere == nil or crew.rising[name] == nil then
+                return nil, true
+            end
+            if found == nil or name == crew.lead or (found ~= crew.lead and name < found) then
+                found = name
+            end
+        end
+    end
+    return found ~= nil and crew.members[found].elsewhere or nil, false
+end
+
 function M.march(crew)
     local settled  = crew.settled
     local closed   = crew.closed
@@ -2011,9 +2035,14 @@ function M.march(crew)
         crew.go = false
         return
     end
+    local fallen, stuck = downed(crew)
+    if stuck then
+        return
+    end
     local onward = crew.onward
-    if lead.elsewhere ~= nil and crew.route ~= nil then
-        local hop = crew.route(lead.elsewhere)
+    local target = fallen or lead.elsewhere
+    if target ~= nil and crew.route ~= nil then
+        local hop = crew.route(target)
         onward    = hop ~= nil and { map = hop } or nil
     end
     local way = onward ~= nil and field.onto(crew.field, onward.map) or nil
@@ -2022,7 +2051,7 @@ function M.march(crew)
     end
     local count = 0
     for _, member in pairs(crew.members) do
-        if member.dead == true or (member.elsewhere ~= nil and member.elsewhere ~= onward.map) then
+        if fallen == nil and member.elsewhere ~= nil and member.elsewhere ~= onward.map then
             return
         end
         count = member.elsewhere == nil and count + 1 or count
