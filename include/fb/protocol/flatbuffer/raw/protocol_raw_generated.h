@@ -183,6 +183,9 @@ struct SaveBatchBuilder;
 struct WriteArticle;
 struct WriteArticleBuilder;
 
+struct IssueBulletinTicket;
+struct IssueBulletinTicketBuilder;
+
 struct DeleteArticle;
 struct DeleteArticleBuilder;
 
@@ -398,6 +401,9 @@ struct InitBuilder;
 
 struct MakeCharacter;
 struct MakeCharacterBuilder;
+
+struct IssueBulletinTicket;
+struct IssueBulletinTicketBuilder;
 
 struct ReserveName;
 struct ReserveNameBuilder;
@@ -5845,7 +5851,9 @@ struct MakeCharacter FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_GENDER = 10,
     VT_NATION = 12,
     VT_DIVINE_BEAST = 14,
-    VT_FACE = 16
+    VT_FACE = 16,
+    VT_NEXON_ID = 18,
+    VT_IP = 20
   };
   uint32_t world() const {
     return GetField<uint32_t>(VT_WORLD, 0);
@@ -5868,6 +5876,12 @@ struct MakeCharacter FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   uint8_t face() const {
     return GetField<uint8_t>(VT_FACE, 0);
   }
+  const ::flatbuffers::String *nexon_id() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_NEXON_ID);
+  }
+  const ::flatbuffers::String *ip() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_IP);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
@@ -5877,6 +5891,10 @@ struct MakeCharacter FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyField<uint8_t>(verifier, VT_NATION, 1) &&
            VerifyField<uint8_t>(verifier, VT_DIVINE_BEAST, 1) &&
            VerifyField<uint8_t>(verifier, VT_FACE, 1) &&
+           VerifyOffset(verifier, VT_NEXON_ID) &&
+           verifier.VerifyString(nexon_id()) &&
+           VerifyOffset(verifier, VT_IP) &&
+           verifier.VerifyString(ip()) &&
            verifier.EndTable();
   }
 };
@@ -5906,6 +5924,12 @@ struct MakeCharacterBuilder {
   void add_face(uint8_t face) {
     fbb_.AddElement<uint8_t>(MakeCharacter::VT_FACE, face, 0);
   }
+  void add_nexon_id(::flatbuffers::Offset<::flatbuffers::String> nexon_id) {
+    fbb_.AddOffset(MakeCharacter::VT_NEXON_ID, nexon_id);
+  }
+  void add_ip(::flatbuffers::Offset<::flatbuffers::String> ip) {
+    fbb_.AddOffset(MakeCharacter::VT_IP, ip);
+  }
   explicit MakeCharacterBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -5925,8 +5949,12 @@ inline ::flatbuffers::Offset<MakeCharacter> CreateMakeCharacter(
     uint8_t gender = 0,
     uint8_t nation = 0,
     uint8_t divine_beast = 0,
-    uint8_t face = 0) {
+    uint8_t face = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> nexon_id = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> ip = 0) {
   MakeCharacterBuilder builder_(_fbb);
+  builder_.add_ip(ip);
+  builder_.add_nexon_id(nexon_id);
   builder_.add_uid(uid);
   builder_.add_world(world);
   builder_.add_hair(hair);
@@ -5935,6 +5963,32 @@ inline ::flatbuffers::Offset<MakeCharacter> CreateMakeCharacter(
   builder_.add_nation(nation);
   builder_.add_gender(gender);
   return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<MakeCharacter> CreateMakeCharacterDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    uint32_t uid = 0,
+    uint16_t hair = 0,
+    uint8_t gender = 0,
+    uint8_t nation = 0,
+    uint8_t divine_beast = 0,
+    uint8_t face = 0,
+    const char *nexon_id = nullptr,
+    const char *ip = nullptr) {
+  auto nexon_id__ = nexon_id ? _fbb.CreateString(nexon_id) : 0;
+  auto ip__ = ip ? _fbb.CreateString(ip) : 0;
+  return fb::protocol::internal::request::raw::CreateMakeCharacter(
+      _fbb,
+      world,
+      uid,
+      hair,
+      gender,
+      nation,
+      divine_beast,
+      face,
+      nexon_id__,
+      ip__);
 }
 
 struct ReserveName FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -6263,6 +6317,105 @@ inline ::flatbuffers::Offset<WriteArticle> CreateWriteArticleDirect(
       title__,
       contents__,
       role);
+}
+
+struct IssueBulletinTicket FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef IssueBulletinTicketBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_WORLD = 4,
+    VT_USER = 6,
+    VT_ROLE = 8,
+    VT_SECTIONS = 10,
+    VT_UI_MODE = 12
+  };
+  uint32_t world() const {
+    return GetField<uint32_t>(VT_WORLD, 0);
+  }
+  uint32_t user() const {
+    return GetField<uint32_t>(VT_USER, 0);
+  }
+  uint8_t role() const {
+    return GetField<uint8_t>(VT_ROLE, 0);
+  }
+  const ::flatbuffers::Vector<uint32_t> *sections() const {
+    return GetPointer<const ::flatbuffers::Vector<uint32_t> *>(VT_SECTIONS);
+  }
+  uint8_t ui_mode() const {
+    return GetField<uint8_t>(VT_UI_MODE, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
+           VerifyField<uint32_t>(verifier, VT_USER, 4) &&
+           VerifyField<uint8_t>(verifier, VT_ROLE, 1) &&
+           VerifyOffset(verifier, VT_SECTIONS) &&
+           verifier.VerifyVector(sections()) &&
+           VerifyField<uint8_t>(verifier, VT_UI_MODE, 1) &&
+           verifier.EndTable();
+  }
+};
+
+struct IssueBulletinTicketBuilder {
+  typedef IssueBulletinTicket Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_world(uint32_t world) {
+    fbb_.AddElement<uint32_t>(IssueBulletinTicket::VT_WORLD, world, 0);
+  }
+  void add_user(uint32_t user) {
+    fbb_.AddElement<uint32_t>(IssueBulletinTicket::VT_USER, user, 0);
+  }
+  void add_role(uint8_t role) {
+    fbb_.AddElement<uint8_t>(IssueBulletinTicket::VT_ROLE, role, 0);
+  }
+  void add_sections(::flatbuffers::Offset<::flatbuffers::Vector<uint32_t>> sections) {
+    fbb_.AddOffset(IssueBulletinTicket::VT_SECTIONS, sections);
+  }
+  void add_ui_mode(uint8_t ui_mode) {
+    fbb_.AddElement<uint8_t>(IssueBulletinTicket::VT_UI_MODE, ui_mode, 0);
+  }
+  explicit IssueBulletinTicketBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<IssueBulletinTicket> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<IssueBulletinTicket>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<IssueBulletinTicket> CreateIssueBulletinTicket(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    uint32_t user = 0,
+    uint8_t role = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint32_t>> sections = 0,
+    uint8_t ui_mode = 0) {
+  IssueBulletinTicketBuilder builder_(_fbb);
+  builder_.add_sections(sections);
+  builder_.add_user(user);
+  builder_.add_world(world);
+  builder_.add_ui_mode(ui_mode);
+  builder_.add_role(role);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<IssueBulletinTicket> CreateIssueBulletinTicketDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    uint32_t user = 0,
+    uint8_t role = 0,
+    const std::vector<uint32_t> *sections = nullptr,
+    uint8_t ui_mode = 0) {
+  auto sections__ = sections ? _fbb.CreateVector<uint32_t>(*sections) : 0;
+  return fb::protocol::internal::request::raw::CreateIssueBulletinTicket(
+      _fbb,
+      world,
+      user,
+      role,
+      sections__,
+      ui_mode);
 }
 
 struct DeleteArticle FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -12065,14 +12218,19 @@ inline ::flatbuffers::Offset<Init> CreateInitDirect(
 struct MakeCharacter FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef MakeCharacterBuilder Builder;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
-    VT_SUCCESS = 4
+    VT_SUCCESS = 4,
+    VT_NEXON_ID_REFUSED = 6
   };
   bool success() const {
     return GetField<uint8_t>(VT_SUCCESS, 0) != 0;
   }
+  bool nexon_id_refused() const {
+    return GetField<uint8_t>(VT_NEXON_ID_REFUSED, 0) != 0;
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint8_t>(verifier, VT_SUCCESS, 1) &&
+           VerifyField<uint8_t>(verifier, VT_NEXON_ID_REFUSED, 1) &&
            verifier.EndTable();
   }
 };
@@ -12083,6 +12241,9 @@ struct MakeCharacterBuilder {
   ::flatbuffers::uoffset_t start_;
   void add_success(bool success) {
     fbb_.AddElement<uint8_t>(MakeCharacter::VT_SUCCESS, static_cast<uint8_t>(success), 0);
+  }
+  void add_nexon_id_refused(bool nexon_id_refused) {
+    fbb_.AddElement<uint8_t>(MakeCharacter::VT_NEXON_ID_REFUSED, static_cast<uint8_t>(nexon_id_refused), 0);
   }
   explicit MakeCharacterBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
@@ -12097,10 +12258,63 @@ struct MakeCharacterBuilder {
 
 inline ::flatbuffers::Offset<MakeCharacter> CreateMakeCharacter(
     ::flatbuffers::FlatBufferBuilder &_fbb,
-    bool success = false) {
+    bool success = false,
+    bool nexon_id_refused = false) {
   MakeCharacterBuilder builder_(_fbb);
+  builder_.add_nexon_id_refused(nexon_id_refused);
   builder_.add_success(success);
   return builder_.Finish();
+}
+
+struct IssueBulletinTicket FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef IssueBulletinTicketBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_TICKET = 4
+  };
+  const ::flatbuffers::String *ticket() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TICKET);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_TICKET) &&
+           verifier.VerifyString(ticket()) &&
+           verifier.EndTable();
+  }
+};
+
+struct IssueBulletinTicketBuilder {
+  typedef IssueBulletinTicket Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_ticket(::flatbuffers::Offset<::flatbuffers::String> ticket) {
+    fbb_.AddOffset(IssueBulletinTicket::VT_TICKET, ticket);
+  }
+  explicit IssueBulletinTicketBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<IssueBulletinTicket> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<IssueBulletinTicket>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<IssueBulletinTicket> CreateIssueBulletinTicket(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> ticket = 0) {
+  IssueBulletinTicketBuilder builder_(_fbb);
+  builder_.add_ticket(ticket);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<IssueBulletinTicket> CreateIssueBulletinTicketDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *ticket = nullptr) {
+  auto ticket__ = ticket ? _fbb.CreateString(ticket) : 0;
+  return fb::protocol::internal::response::raw::CreateIssueBulletinTicket(
+      _fbb,
+      ticket__);
 }
 
 struct ReserveName FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {

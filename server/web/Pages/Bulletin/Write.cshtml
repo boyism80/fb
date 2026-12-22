@@ -1,0 +1,20 @@
+@page "/bulletin/{section}/write"
+@model WriteModel
+@{
+    ViewData["Board"] = "write";
+}
+<span class="label board">게시판</span>
+<span class="label subject">제목</span>
+<div class="field section">@Model.SectionName</div>
+<form method="post" autocomplete="off">
+    <input class="field subject" name="title" value="@Model.Title" maxlength="@Fb.Model.ConstValue.Bulletin.TitleLength" autofocus />
+    <textarea class="list" name="contents" maxlength="@Fb.Model.ConstValue.Bulletin.ContentsLength">@Model.Contents</textarea>
+    <div class="buttons">
+        <button class="button send" title="보내기"></button>
+        <a class="button cancel" asp-page="/Bulletin/Articles" asp-route-section="@Model.Section" title="취소"></a>
+    </div>
+</form>
+@if (Model.Error != null)
+{
+    <div class="notice">@Model.Error</div>
+}

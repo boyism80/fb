@@ -6,6 +6,7 @@
 #include <fb/protocol/header.h>
 
 #include <cstdint>
+#include <string>
 
 namespace fb::protocol::login::request {
 
@@ -13,9 +14,9 @@ using namespace fb::model::enum_value;
 
 /**
  * C2S create character complete (opcode 0x04).
- * Primary layout (v550): hair u8 | gender u8 | nation u8 | divine_beast u8.
+ * Primary layout (v550): hair u8 | gender u8 | nation u8 | divine_beast u8 | nexon_id string8.
  * v651 NEW create UI: face_packed u16be (200+index) | hair u8 | gender | nation | divine
- * plus an optional extra string8. OLD 6.51 create still uses the four-u8 body.
+ * plus the same nexon_id string8. OLD 6.51 create still uses the four-u8 body.
  */
 template <CLIENT_VERSION V>
 class complete : public fb::protocol::header
@@ -25,11 +26,12 @@ public:
     FB_PROTOCOL_VERSION_TAGS(V);
 
 #ifndef BOT
-    uint8_t hair;
-    uint8_t gender;
-    uint8_t nation;
-    uint8_t divine_beast;
-    uint8_t face = 0;
+    uint8_t     hair;
+    uint8_t     gender;
+    uint8_t     nation;
+    uint8_t     divine_beast;
+    uint8_t     face = 0;
+    std::string nexon_id;
 #else
     const uint8_t hair;
     const uint8_t gender;

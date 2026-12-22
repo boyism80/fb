@@ -14,6 +14,7 @@ namespace Http.Model
     {
         public uint World { get; set; }
         public string Name { get; set; }
+        public uint? NexonAccount { get; set; }
         public string Pw { get; set; }
         public uint? Birth { get; set; }
         public Fb.Model.EnumValue.Role Role { get; set; }

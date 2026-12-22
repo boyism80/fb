@@ -164,6 +164,12 @@ table Init {
 
 table MakeCharacter {
   success: bool;
+  nexon_id_refused: bool;
+}
+
+
+table IssueBulletinTicket {
+  ticket: string;
 }
 
 

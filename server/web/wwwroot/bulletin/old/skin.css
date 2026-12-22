@@ -1,0 +1,22 @@
+#board { background: #050306 url(pattern.png); color: #fff; }
+.label { color: #e0a94a; }
+.articles .list, .article .list, .write .list { border-top: 1px solid #6b4a1c; }
+.buttons { padding-top: 12px; border-top: 1px solid #ffe7a8; background: url(bar.png); }
+.list { scrollbar-face-color: #c98b35; scrollbar-track-color: #3a2410; scrollbar-arrow-color: #ffe9b0; scrollbar-shadow-color: #5a3510; scrollbar-highlight-color: #e8b565; }
+@supports (scrollbar-color: auto) { .list { scrollbar-color: #c98b35 #3a2410; } }
+input.field { background: #2a1c0c; }
+.row { color: #fff; }
+.row.selected { background: #7a4a18; color: #ffe9b0; }
+.row.more { color: #ffd66b; }
+.button { width: 72px; height: 16px; }
+.button:hover { opacity: 0.85; }
+.button.off { opacity: 0.4; }
+.button.view { background-image: url(button-view.png); }
+.button.new { background-image: url(button-new.png); }
+.button.up { background-image: url(button-up.png); }
+.button.delete { background-image: url(button-delete.png); }
+.button.previous { background-image: url(button-previous.png); }
+.button.next { background-image: url(button-next.png); }
+.button.send { background-image: url(button-send.png); }
+.button.cancel { background-image: url(button-cancel.png); }
+.notice { border: 1px solid #c98b35; background: #1c1208; color: #ffe9b0; }

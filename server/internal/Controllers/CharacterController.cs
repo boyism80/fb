@@ -423,6 +423,7 @@ namespace Internal.Controllers
 
             var ch = _mapper.Map<Character>(data.Character);
             ch.Pw = existingCharacter.Pw;
+            ch.NexonAccount = existingCharacter.NexonAccount;
             ch.SnapshotTime = data.SnapshotTime;
             _dbContext.Character.Set(world, ch);
 

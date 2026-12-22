@@ -1,0 +1,52 @@
+@page "/bulletin/{section}/{id:int}"
+@model ArticleModel
+@{
+    ViewData["Board"] = "article";
+}
+<span class="label board">게시판</span>
+<div class="field section">@Model.SectionName</div>
+<span class="label from">보낸이</span>
+<div class="field from">@Model.Article.UserName</div>
+<span class="label date">날짜</span>
+<div class="field date">@Model.Article.CreatedDate.ToLocalTime().ToString("MM'/'dd")</div>
+<span class="label subject">제목</span>
+<div class="field subject">@Model.Article.Title</div>
+<div class="list contents" tabindex="0">@Model.Article.Contents</div>
+<div class="buttons">
+    @if (Model.Older != null)
+    {
+        <a class="button previous" asp-page="/Bulletin/Article" asp-route-section="@Model.Section" asp-route-id="@Model.Older" title="이전 글"></a>
+    }
+    else
+    {
+        <span class="button previous off"></span>
+    }
+    @if (Model.Writable)
+    {
+        <a class="button new" asp-page="/Bulletin/Write" asp-route-section="@Model.Section" title="새 글"></a>
+    }
+    else
+    {
+        <span class="button new off"></span>
+    }
+    <a class="button up" asp-page="/Bulletin/Articles" asp-route-section="@Model.Section" title="목록"></a>
+    @if (Model.Article.User == Model.Ticket.User)
+    {
+        <form method="post" asp-page="/Bulletin/Articles" asp-page-handler="Delete" asp-route-section="@Model.Section">
+            <input type="hidden" name="id" value="@Model.Article.Id" />
+            <button class="button delete" title="삭제"></button>
+        </form>
+    }
+    else
+    {
+        <span class="button delete off"></span>
+    }
+    @if (Model.Newer != null)
+    {
+        <a class="button next" asp-page="/Bulletin/Article" asp-route-section="@Model.Section" asp-route-id="@Model.Newer" title="다음 글"></a>
+    }
+    else
+    {
+        <span class="button next off"></span>
+    }
+</div>

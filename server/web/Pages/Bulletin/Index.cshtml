@@ -1,0 +1,14 @@
+@page "/bulletin"
+@model IndexModel
+@{
+    ViewData["Board"] = "sections";
+}
+<div class="list" tabindex="0">
+    @foreach (var board in Model.Sections)
+    {
+        <a class="row" asp-page="/Bulletin/Articles" asp-route-section="@board.Id">@Model.Text(board.Name)</a>
+    }
+</div>
+<div class="buttons">
+    <a class="button view" href="#" title="보기"></a>
+</div>

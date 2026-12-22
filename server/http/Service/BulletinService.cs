@@ -376,6 +376,20 @@ namespace Http.Service
             return articleList;
         }
 
+        public async Task<(uint? Older, uint? Newer)> GetAdjacentIdsAsync(uint world, uint section, uint id)
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<DbContext>();
+
+            await using var conn = dbContext.GetShardConnection(world, section);
+            return await conn.QuerySingleAsync<(uint?, uint?)>(
+                """
+                SELECT (SELECT MAX(`id`) FROM `bulletin` WHERE `section` = @section AND `deleted` = 0 AND `id` < @id),
+                       (SELECT MIN(`id`) FROM `bulletin` WHERE `section` = @section AND `deleted` = 0 AND `id` > @id)
+                """,
+                new { section, id });
+        }
+
         public Task<(Bulletin Article, bool Next)> GetArticleAsync(uint world, uint section, uint id)
         {
             return LoadArticleFromDatabase(world, section, id);

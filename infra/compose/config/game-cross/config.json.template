@@ -19,6 +19,9 @@
         "ip": "marketplace",
         "port": 3010
     },
+    "web": {
+        "url": "http://127.0.0.1:3020"
+    },
     "matchmaking": {
         "ip": "matchmaking",
         "port": 3340

@@ -67,6 +67,7 @@ namespace Http.Reepository
                     `id`,
                     `world`,
                     `name`,
+                    `nexon_account`,
                     `pw`,
                     `role`,
                     `birth`,
@@ -121,6 +122,7 @@ namespace Http.Reepository
                     {value.Id.Escape()},
                     {value.World.Escape()},
                     {value.Name.Escape()},
+                    {value.NexonAccount.Escape()},
                     {value.Pw.Escape()},
                     {value.Role.Escape()},
                     {value.Birth.Escape()},
@@ -172,6 +174,7 @@ namespace Http.Reepository
                     {value.FirstLoginDate.Escape()},
                     {value.SnapshotTime.Escape()})
                 ON DUPLICATE KEY UPDATE 
+                    `nexon_account`=VALUES(`nexon_account`),
                     `pw`=VALUES(`pw`),
                     `role`=VALUES(`role`),
                     `birth`=VALUES(`birth`),

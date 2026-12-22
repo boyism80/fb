@@ -1,0 +1,33 @@
+html, body { height: 100%; margin: 0; overflow: hidden; }
+#board { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; font: 12px/18px Gulim, "Malgun Gothic", sans-serif; }
+form { margin: 0; }
+.label, .field, .list, .buttons, .notice { position: absolute; box-sizing: border-box; }
+.label { left: 14px; width: 48px; height: 20px; line-height: 20px; }
+.label.date { left: auto; right: 74px; width: 36px; }
+.field { left: 66px; right: 14px; height: 20px; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.field.from { right: 120px; }
+.field.date { left: auto; right: 14px; width: 56px; }
+.board, .section { top: 8px; }
+.from, .label.date, .field.date, .write .subject { top: 30px; }
+.article .subject { top: 52px; }
+.list { left: 0; right: 0; top: 0; bottom: 40px; padding: 8px 14px; overflow-x: hidden; overflow-y: auto; outline: 0; }
+.articles .list { top: 34px; }
+.write .list { top: 58px; }
+.article .list { top: 78px; }
+.contents { white-space: pre-wrap; word-wrap: break-word; }
+input, textarea { margin: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; resize: none; }
+input.field { width: calc(100% - 80px); padding: 0 5px; }
+textarea.list { width: 100%; height: calc(100% - 98px); }
+.row { display: block; height: 18px; padding: 0 4px; overflow: hidden; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.row span { display: inline-block; height: 18px; overflow: hidden; vertical-align: top; }
+.row .id { width: 9%; }
+.row .date { width: 10%; }
+.row .author { width: 19%; }
+.row .title { width: 60%; text-overflow: ellipsis; }
+.more, .empty { text-align: center; }
+.empty { margin: 90px 0; }
+.buttons { left: 0; right: 0; bottom: 0; height: 40px; text-align: center; font-size: 0; }
+.buttons form { display: inline; }
+.button { display: inline-block; margin: 0 4px; padding: 0; border: 0; background-color: transparent; background-repeat: no-repeat; vertical-align: top; cursor: pointer; }
+.button.off { cursor: default; }
+.notice { left: 50%; top: 50%; width: 320px; margin: -30px 0 0 -160px; padding: 18px 12px; text-align: center; cursor: pointer; }

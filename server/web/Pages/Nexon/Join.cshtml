@@ -1,0 +1,40 @@
+@page "/nexon/join"
+@model JoinModel
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width" />
+    <title>넥슨클럽 가입</title>
+    <link rel="stylesheet" href="~/join.css" asp-append-version="true" />
+</head>
+<body>
+    <main>
+        <h1>넥슨클럽 가입</h1>
+        @if (Model.Joined)
+        {
+            <p class="done">가입했습니다. 게임의 넥슨클럽 창에 방금 만든 ID와 비밀번호를 입력하세요.</p>
+        }
+        else
+        {
+            <p>이 게임 서버에서만 쓰는 계정입니다. 다른 사이트에서 쓰는 비밀번호는 입력하지 마세요.</p>
+            <form method="post" autocomplete="off">
+                <label for="name">ID</label>
+                <input id="name" name="name" value="@Model.Name" maxlength="12" required autofocus />
+                <small>영문 소문자와 숫자 4~12자</small>
+                <label for="password">비밀번호</label>
+                <input id="password" name="password" type="password" maxlength="@JoinModel.MaxPasswordLength" required />
+                <small>영문과 숫자 @JoinModel.MinPasswordLength~@(JoinModel.MaxPasswordLength)자</small>
+                <label for="confirmation">비밀번호 확인</label>
+                <input id="confirmation" name="confirmation" type="password" maxlength="@JoinModel.MaxPasswordLength" required />
+                @if (Model.Error != null)
+                {
+                    <p class="error">@Model.Error</p>
+                }
+                <button type="submit">가입</button>
+            </form>
+        }
+    </main>
+</body>
+</html>

@@ -36,11 +36,13 @@ RMDIR /s /q "server\internal\json"
 RMDIR /s /q "server\admin-tool\json"
 RMDIR /s /q "server\marketplace\json"
 RMDIR /s /q "server\matchmaking\json"
+RMDIR /s /q "server\web\json"
 XCOPY "tools\data-converter\bin\output\C#\server\*.cs" "server\http\Model\*.cs"
 XCOPY "tools\data-converter\bin\output\json\server\*.json" "server\internal\json\*.json"
 XCOPY "tools\data-converter\bin\output\json\server\*.json" "server\admin-tool\json\*.json"
 XCOPY "tools\data-converter\bin\output\json\server\*.json" "server\marketplace\json\*.json"
 XCOPY "tools\data-converter\bin\output\json\server\*.json" "server\matchmaking\json\*.json"
+XCOPY "tools\data-converter\bin\output\json\server\*.json" "server\web\json\*.json"
 POPD
 
 GOTO SKIP_PAUSE

@@ -165,6 +165,36 @@ services:
     networks:
       - fb
 
+  web:
+    profiles: [app]
+    image: fb/web:local
+    build:
+      context: ../..
+      dockerfile: server/http/Dockerfile
+      args:
+        SERVICE: web
+        BUILD_TYPE: ${BUILD_TYPE:-Release}
+        DATA_IMAGE: fb/data:local
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      internal:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "3020"
+      TablePublish__DownloadBaseUrl: ${TABLE_PUBLISH_DOWNLOAD_BASE_URL:-}
+    volumes:
+      - ./config/web/appsettings.Development.json:/app/appsettings.Development.json:ro
+    ports:
+      - "${WEB_PORT:-3020}:3020"
+    networks:
+      - fb
+
   matchmaking:
     profiles: [app]
     image: fb/matchmaking:local
