@@ -178,7 +178,7 @@
 }
 
 [data-theme="light"] .bulletin-detail-label {
-    color: var(--accent-text);
+    color: var(--text-secondary);
 }
 
 .material-symbols-outlined {
@@ -417,7 +417,7 @@
 }
 
 .dash-table th.sortable-th-active {
-    color: var(--accent-color);
+    color: var(--text-primary);
 }
 
 .sortable-header {
@@ -474,12 +474,12 @@
 }
 
 .sort-indicator.sort-asc::before {
-    border-bottom-color: var(--accent-color);
+    border-bottom-color: var(--text-primary);
     opacity: 1;
 }
 
 .sort-indicator.sort-desc::after {
-    border-top-color: var(--accent-color);
+    border-top-color: var(--text-primary);
     opacity: 1;
 }
 
@@ -559,7 +559,7 @@
 }
 
 .action-link {
-    color: var(--accent-color);
+    color: var(--text-secondary);
     text-decoration: none;
     font-size: var(--font-size-metadata);
 }
@@ -627,7 +627,7 @@ h1:focus {
 
 a,
 .btn-link {
-    color: var(--accent-color);
+    color: var(--text-primary);
     text-decoration: none;
 }
 
@@ -636,7 +636,7 @@ a:hover,
     opacity: 0.85;
 }
 
-/* Buttons: achromatic fill, green only for text links */
+/* Buttons: achromatic fill */
 body .btn-primary,
 body .btn-neutral,
 body .btn-success,
@@ -701,7 +701,10 @@ body .btn-secondary:hover {
 }
 
 .text-link {
-    color: var(--accent-color);
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-decoration-color: var(--text-muted);
+    text-underline-offset: 0.2em;
     background: none;
     border: none;
     padding: 0;
@@ -993,7 +996,7 @@ label {
     border-radius: 999px;
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 0.6875rem;
-    color: var(--accent-color);
+    color: var(--text-secondary);
     letter-spacing: 0.02em;
 }
 
@@ -1279,14 +1282,14 @@ label {
 }
 
 .bulletin-title-link:hover {
-    color: var(--accent-color);
+    text-decoration: underline;
 }
 
 .bulletin-action-link {
     background: none;
     border: none;
     padding: 0;
-    color: var(--accent-color);
+    color: var(--text-primary);
     font-size: 0.75rem;
     cursor: pointer;
     text-decoration: none;
@@ -1372,7 +1375,7 @@ label {
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--accent-text);
+    color: var(--text-secondary);
 }
 
 .bulletin-detail-title {
@@ -1406,7 +1409,7 @@ label {
 }
 
 .bulletin-detail-meta-item:hover {
-    border-color: var(--accent-color);
+    border-color: var(--text-secondary);
 }
 
 .bulletin-detail-meta-item .material-symbols-outlined {
@@ -1415,7 +1418,7 @@ label {
 }
 
 .bulletin-detail-meta-author .material-symbols-outlined {
-    color: var(--accent-color);
+    color: var(--text-secondary);
 }
 
 .bulletin-detail-meta-item:not(.bulletin-detail-meta-author) .material-symbols-outlined {
@@ -1807,8 +1810,8 @@ button.text-link:disabled {
 }
 
 .dash-badge {
-    background: var(--accent-dim);
-    color: var(--accent-text);
+    background: var(--bg-hover);
+    color: var(--text-secondary);
     font-size: 0.6875rem;
     padding: 0.125rem 0.5rem;
     border-radius: 4px;
@@ -2000,7 +2003,7 @@ button.text-link:disabled {
 
 .server-kpi-value.accent,
 .server-kpi-tag.accent {
-    color: var(--accent-color);
+    color: var(--text-primary);
 }
 
 .server-kpi-tag {
@@ -2089,7 +2092,7 @@ button.text-link:disabled {
 
 .server-group-row.expanded .server-group-chevron,
 .server-group-chevron.open {
-    color: var(--accent-color);
+    color: var(--text-primary);
     transform: rotate(90deg);
 }
 
@@ -2099,13 +2102,13 @@ button.text-link:disabled {
 }
 
 .server-group-row.expanded .server-group-name {
-    color: var(--accent-color);
+    color: var(--text-primary);
 }
 
 .server-group-count {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 0.75rem;
-    color: var(--accent-color);
+    color: var(--text-secondary);
 }
 
 .server-group-status {
@@ -2152,7 +2155,7 @@ button.text-link:disabled {
 }
 
 .server-instance-world {
-    color: var(--accent-color);
+    color: var(--text-secondary);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 0.6875rem;
     width: 18%;
@@ -2388,7 +2391,7 @@ button.text-link:disabled {
 }
 
 .dash-notice-item:hover .dash-notice-title {
-    color: var(--accent-color);
+    text-decoration: underline;
 }
 
 .dash-notice-title {
@@ -2443,7 +2446,7 @@ button.text-link:disabled {
 }
 
 .dash-stat-tile-value.accent {
-    color: var(--accent-color);
+    color: var(--text-primary);
 }
 
 .dash-stat-tile-value.error {
@@ -2566,7 +2569,7 @@ a.dashboard-card:hover,
 
 .dashboard-card-link {
     font-size: var(--font-size-sm);
-    color: var(--accent-color);
+    color: var(--text-secondary);
     margin-top: 0.25rem;
 }
 
@@ -4405,7 +4408,7 @@ a.dashboard-card:hover,
 
 .user-detail-grant-btn .material-symbols-outlined {
     font-size: 1.125rem;
-    color: var(--accent-color);
+    color: var(--text-secondary);
 }
 
 .user-detail-role-btn .material-symbols-outlined,
@@ -4430,7 +4433,7 @@ a.dashboard-card:hover,
 
 .user-detail-level {
     font-family: 'JetBrains Mono', monospace;
-    color: var(--accent-color);
+    color: var(--text-primary);
 }
 
 .user-detail-status-sep {
@@ -4583,11 +4586,11 @@ a.dashboard-card:hover,
 
 .user-detail-mp-icon,
 .user-detail-mp-value {
-    color: #ffb175;
+    color: var(--text-primary);
 }
 
 .user-detail-mp-value .user-detail-kpi-sub {
-    color: rgba(255, 183, 117, 0.7);
+    color: var(--text-secondary);
 }
 
 .user-detail-kpi-tile-exp {
@@ -4804,7 +4807,7 @@ a.dashboard-card:hover,
 
 .user-detail-progress-fill {
     height: 100%;
-    background: var(--accent-color);
+    background: var(--text-secondary);
     border-radius: 999px;
 }
 
@@ -4965,7 +4968,7 @@ a.dashboard-card:hover,
 }
 
 .table-patch-dropzone:hover {
-    border-color: var(--accent-color);
+    border-color: var(--text-secondary);
     background: var(--bg-hover);
 }
 
@@ -5118,7 +5121,7 @@ a.dashboard-card:hover,
 }
 
 .script-patch-dropzone:hover {
-    border-color: var(--accent-color);
+    border-color: var(--text-secondary);
     background: var(--bg-hover);
 }
 
@@ -5233,8 +5236,8 @@ a.dashboard-card:hover,
     display: inline-flex;
     padding: 0.1rem 0.4rem;
     border-radius: 0.125rem;
-    background: rgba(61, 220, 132, 0.12);
-    color: var(--accent-color, #3ddc84);
+    background: var(--bg-hover);
+    color: var(--text-secondary);
     font-size: 0.75rem;
 }
 
@@ -5505,8 +5508,8 @@ a.dashboard-card:hover,
 }
 
 .maint-chip.accent {
-    border-color: var(--accent-color);
-    color: var(--accent-color);
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
 }
 
 .maint-chip .material-symbols-outlined {
@@ -5559,13 +5562,13 @@ a.dashboard-card:hover,
     align-items: center;
     gap: 0.25rem;
     padding: 0.125rem 0.5rem;
-    border: 1px solid color-mix(in srgb, var(--accent-color) 35%, transparent);
+    border: 1px solid var(--border-color);
     border-radius: 4px;
-    background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    background: var(--bg-hover);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 0.6875rem;
     font-weight: 500;
-    color: var(--accent-color);
+    color: var(--text-secondary);
     white-space: nowrap;
 }
 
@@ -5804,7 +5807,7 @@ a.dashboard-card:hover,
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 0.6875rem;
     font-weight: 600;
-    color: var(--accent-color);
+    color: var(--text-secondary);
 }
 
 .maint-picker-backdrop {
@@ -5857,7 +5860,7 @@ a.dashboard-card:hover,
 
 .maint-picker-search input:focus {
     outline: none;
-    border-color: var(--accent-color);
+    border-color: var(--text-primary);
 }
 
 .maint-picker-list {
@@ -5987,7 +5990,7 @@ a.dashboard-card:hover,
 }
 
 .maint-label .required {
-    color: var(--accent-color);
+    color: var(--error-text);
 }
 
 .maint-input,
@@ -6010,7 +6013,7 @@ a.dashboard-card:hover,
 .maint-input:focus,
 .maint-textarea:focus {
     outline: none;
-    border-color: var(--accent-color);
+    border-color: var(--text-primary);
     box-shadow: none;
 }
 
@@ -6274,7 +6277,7 @@ a.dashboard-card:hover,
 
 .maint-notice-add input:focus {
     outline: none;
-    border-color: var(--accent-color);
+    border-color: var(--text-primary);
 }
 
 .maint-form-footer {
@@ -6335,7 +6338,7 @@ a.dashboard-card:hover,
 }
 
 .maint-kv>div.accent>span:last-child {
-    color: var(--accent-color);
+    color: var(--text-primary);
     font-weight: 700;
 }
 
@@ -6362,7 +6365,7 @@ a.dashboard-card:hover,
 
 .maint-timeline-head .material-symbols-outlined {
     font-size: 0.9375rem;
-    color: var(--accent-color);
+    color: var(--text-secondary);
 }
 
 .maint-timeline {
@@ -6417,7 +6420,7 @@ a.dashboard-card:hover,
 }
 
 .maint-timeline li.start .maint-timeline-time {
-    color: var(--accent-color);
+    color: var(--text-primary);
     font-weight: 700;
 }
 

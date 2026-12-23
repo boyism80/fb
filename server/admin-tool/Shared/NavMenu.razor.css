@@ -76,7 +76,10 @@
     box-sizing: border-box;
 }
 
-.main-nav-desktop .nav-group-toggle:hover,
+.main-nav-desktop .nav-group-toggle:hover {
+    color: var(--text-primary);
+}
+
 .main-nav-desktop .nav-group-toggle.active {
     color: var(--accent-color);
 }
