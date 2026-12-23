@@ -270,6 +270,19 @@ namespace AdminTool.Services
             }
         }
 
+        public async Task<CharacterLook> LoadLookAsync(uint world, uint userId)
+        {
+            var character = await _dbContext.Character.Get(world, userId);
+            if (character == null)
+            {
+                return null;
+            }
+
+            var items = await LoadItemsAsync(world, userId);
+            var options = await LoadOptionsAsync(world, userId);
+            return CharacterLook.From(character, items.Equipped, options?.VisibleHelmet ?? true);
+        }
+
         public async Task<string> FindCharacterNameAsync(uint world, uint userId)
         {
             try

@@ -1,0 +1,156 @@
+@page "/looks"
+@using AdminTool.Services
+@using Microsoft.AspNetCore.Authorization
+@implements IAsyncDisposable
+@inject ClientArtService ClientArt
+@inject IServiceScopeFactory ScopeFactory
+@inject IJSRuntime JS
+@attribute [AuthorizeRole(Role.Admin)]
+
+@if (ClientArt.IsAvailable)
+{
+    <PageTitle>그림 미리보기 - FB ADMIN</PageTitle>
+
+    <HeadContent>
+        <link href="css/looks.css" rel="stylesheet" />
+    </HeadContent>
+
+    <div class="looks-page" @ref="root">
+        <div class="page-header">
+            <h1>그림 미리보기</h1>
+            <p data-ui="description">클라이언트 그림을 게임에 들어가지 않고 봅니다.</p>
+        </div>
+        <div class="looks-kinds" data-ui="kinds" role="group" aria-label="그림 종류"></div>
+        <div class="looks-columns">
+            <section class="card-bg">
+                <div class="looks-bar">
+                    <label class="looks-meta"><input type="checkbox" data-ui="listed" checked /> <span data-ui="listedName"></span></label>
+                    <label class="looks-meta"><input type="checkbox" data-ui="unlisted" checked /> 미등록 그림</label>
+                    <span class="looks-space"></span>
+                    <select data-ui="order" aria-label="정렬">
+                        <option value="picture">그림 번호순</option>
+                        <option value="id" data-ui="numberOrder"></option>
+                    </select>
+                </div>
+                <div class="looks-bar">
+                    <input type="search" data-ui="search" placeholder="이름 또는 번호" aria-label="이름 또는 번호" />
+                    <span class="looks-filters" data-ui="filters"></span>
+                </div>
+                <div class="looks-bar">
+                    <label class="looks-meta"><input type="checkbox" data-ui="missing" /> 그림 없는 것만</label>
+                    <label class="looks-meta" data-ui="sameGenderRow"><input type="checkbox" data-ui="sameGender" /> 성별에 맞는 것만</label>
+                    <span class="looks-space"></span>
+                    <span class="looks-meta" data-ui="count" role="status">그림을 읽는 중입니다.</span>
+                </div>
+                <div class="looks-grid" data-ui="grid"></div>
+                <div class="looks-pager" data-ui="pager"></div>
+            </section>
+            <aside class="card-bg looks-side">
+                <div class="looks-stage" data-ui="stage"></div>
+                <div data-ui="slots"></div>
+                <div class="looks-info" data-ui="info" hidden></div>
+                <div class="looks-row">
+                    <span class="looks-row-name">배경</span>
+                    <span class="looks-chips" data-ui="backgrounds"></span>
+                    <span class="looks-space"></span>
+                    <button type="button" data-ui="save">그림 저장</button>
+                </div>
+                <div class="looks-row">
+                    <span class="looks-row-name">버전</span>
+                    <span class="looks-chips" data-ui="versions"></span>
+                </div>
+                <div class="looks-row" data-ui="motionRow">
+                    <span class="looks-row-name">자세</span>
+                    <span class="looks-chips" data-ui="motions"></span>
+                    <span class="looks-space"></span>
+                    <button type="button" data-ui="turnLeft" aria-label="왼쪽으로 돌리기">◀</button>
+                    <button type="button" data-ui="turnRight" aria-label="오른쪽으로 돌리기">▶</button>
+                </div>
+                <div data-ui="person">
+                    <div class="looks-row">
+                        <span class="looks-chips" data-ui="genders"></span>
+                        <button type="button" class="looks-choice" data-ui="hair"></button>
+                        <button type="button" class="looks-choice" data-ui="hairColor"></button>
+                        <button type="button" class="looks-choice" data-ui="face"></button>
+                    </div>
+                    <div data-ui="personPicker"></div>
+                    <div class="looks-row">
+                        <button type="button" data-ui="undress">모두 벗기기</button>
+                        <button type="button" data-ui="undye">염색 모두 지우기</button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+}
+else
+{
+    <PageTitle>Not found</PageTitle>
+    <p role="alert">Sorry, there's nothing at this address.</p>
+}
+
+@code {
+
+    [CascadingParameter(Name = "SelectedWorld")]
+    private uint? selectedWorld { get; set; }
+
+    [SupplyParameterFromQuery]
+    public int? User { get; set; }
+
+    private ElementReference root;
+    private ClientArtBridge bridge;
+    private IJSObjectReference module;
+    private IJSObjectReference view;
+    private bool started;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (started || root.Context == null || (User.HasValue && selectedWorld.HasValue == false))
+        {
+            return;
+        }
+
+        started = true;
+        var look = User.HasValue ? await LoadLookAsync(selectedWorld.Value, (uint)User.Value) : null;
+        bridge = await ClientArtBridge.CreateAsync(JS, ClientArt);
+        module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/looks.js");
+        view = await module.InvokeAsync<IJSObjectReference>(
+            "open",
+            root,
+            bridge.Self,
+            LookCatalog.Create(ClientArt.ReadEffectUsage()),
+            look);
+    }
+
+    private async Task<CharacterLook> LoadLookAsync(uint world, uint user)
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<UserDetailService>().LoadLookAsync(world, user);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (view != null)
+            {
+                await view.InvokeVoidAsync("dispose");
+                await view.DisposeAsync();
+            }
+
+            if (module != null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        if (bridge != null)
+        {
+            await bridge.DisposeAsync();
+        }
+    }
+
+}

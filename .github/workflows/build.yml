@@ -804,6 +804,8 @@ jobs:
           SCRIPT_PUBLISH_DOWNLOAD_BASE_URL: ${{ secrets.SCRIPT_PUBLISH_DOWNLOAD_BASE_URL }}
           SCRIPT_PUBLISH_USERNAME: ${{ secrets.NAS_ID }}
           SCRIPT_PUBLISH_PASSWORD: ${{ secrets.NAS_PW }}
+          CLIENT_ART_SOURCE: https://github.com/boyism80/fb-assets/tree/v1/client-art
+          CLIENT_ART_TOKEN: ${{ secrets.ASSETS_TOKEN }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
         with:

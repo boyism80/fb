@@ -129,6 +129,19 @@ namespace AdminTool.Services
             }
         }
 
+        public static string FormatItemColor(Character character, Http.Model.Item item)
+        {
+            var model = Table.Item[item.Model];
+            var dye = model?.Type switch
+            {
+                ItemType.Armor => character.ArmorColor,
+                ItemType.Weapon => character.WeaponColor,
+                ItemType.Shield => character.ShieldColor,
+                _ => null
+            };
+            return dye.HasValue ? $"염색 {dye}" : $"기본 {model?.Color ?? 0}";
+        }
+
         public static string FormatMobName(uint mobId)
         {
             try
@@ -299,7 +312,7 @@ namespace AdminTool.Services
                     && promotions.TryGetValue(promotion, out var promo)
                     && !string.IsNullOrWhiteSpace(promo?.Name))
                 {
-                    return promo.Name;
+                    return promo.Name.ToText("ko");
                 }
             }
             catch

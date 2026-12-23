@@ -252,6 +252,8 @@ services:
       ScriptPublish__DownloadBaseUrl: ${SCRIPT_PUBLISH_DOWNLOAD_BASE_URL:-}
       ScriptPublish__Username: ${SCRIPT_PUBLISH_USERNAME:-${TABLE_PUBLISH_USERNAME:-}}
       ScriptPublish__Password: ${SCRIPT_PUBLISH_PASSWORD:-${TABLE_PUBLISH_PASSWORD:-}}
+      ClientArt__Source: ${CLIENT_ART_SOURCE:-}
+      ClientArt__Token: ${CLIENT_ART_TOKEN:-}
     volumes:
       - ./config/admin-tool/appsettings.Development.json:/app/appsettings.Development.json:ro
     ports:

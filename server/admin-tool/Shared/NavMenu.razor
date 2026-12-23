@@ -1,9 +1,11 @@
+@using AdminTool.Services
 @inject NavigationManager Navigation
+@inject ClientArtService ClientArt
 @implements IDisposable
 
 <nav class="main-nav" aria-label="주 메뉴">
     <div class="main-nav-desktop">
-        @foreach (var item in NavItems)
+        @foreach (var item in VisibleNavItems)
         {
             if (item.Children is { Length: > 0 })
             {
@@ -58,6 +60,7 @@
         new("users", "유저"),
         new("servers", "서버"),
         new("items", "아이템"),
+        new("looks", "그림"),
         new("marketplace", "거래소"),
         new("systemmail", "메일"),
         new("bulletin", "게시판"),
@@ -71,12 +74,14 @@
         new("maintenance", "점검")
     };
 
-    private static readonly NavChild[] FlatNavOptions = NavItems
+    private IEnumerable<NavItem> VisibleNavItems =>
+        NavItems.Where(item => item.Href != "looks" || ClientArt.IsAvailable);
+
+    private IEnumerable<NavChild> FlatNavOptions => VisibleNavItems
         .SelectMany(item =>
             item.Children is { Length: > 0 }
                 ? item.Children.Select(child => new NavChild(child.Href, $"{item.Label} / {child.Label}", child.Match))
-                : new[] { new NavChild(item.Href, item.Label, item.Match) })
-        .ToArray();
+                : new[] { new NavChild(item.Href, item.Label, item.Match) });
 
     private string CurrentSegment
     {

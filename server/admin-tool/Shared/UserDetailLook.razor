@@ -1,0 +1,84 @@
+@using AdminTool.Services
+@implements IAsyncDisposable
+@inject ClientArtService ClientArt
+@inject IJSRuntime JS
+
+@if (_drawable)
+{
+    <div class="looks-user @(Look != null ? "looks-user-columns" : "")" @ref="root">
+        @if (Look != null)
+        {
+            <div class="card-bg stitch-form-card looks-user-card">
+                <div class="stitch-form-card-header">
+                    <h2 class="dash-card-title">외형</h2>
+                    <span class="stitch-badge">5.50</span>
+                </div>
+                <div class="looks-stage"><canvas data-ui="character"></canvas></div>
+                <div class="looks-row">
+                    <button type="button" data-ui="turnLeft" aria-label="왼쪽으로 돌리기">◀</button>
+                    <button type="button" data-ui="turnRight" aria-label="오른쪽으로 돌리기">▶</button>
+                    <span class="looks-meta" data-ui="notice"></span>
+                    <span class="looks-space"></span>
+                    <a class="text-link" href="looks?user=@UserId">미리보기에서 열기</a>
+                </div>
+            </div>
+        }
+        @ChildContent(true)
+    </div>
+}
+else
+{
+    @ChildContent(false)
+}
+
+@code {
+
+    [Parameter]
+    public int UserId { get; set; }
+
+    [Parameter]
+    public CharacterLook Look { get; set; }
+
+    [Parameter]
+    public RenderFragment<bool> ChildContent { get; set; }
+
+    private bool _drawable;
+    private ElementReference root;
+    private ClientArtBridge bridge;
+    private IJSObjectReference module;
+
+    protected override void OnInitialized()
+    {
+        _drawable = ClientArt.IsAvailable;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _drawable)
+        {
+            bridge = await ClientArtBridge.CreateAsync(JS, ClientArt);
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/user-look.js");
+            await module.InvokeVoidAsync("open", root, bridge.Self, Look);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (module != null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        if (bridge != null)
+        {
+            await bridge.DisposeAsync();
+        }
+    }
+
+}

@@ -1,50 +1,72 @@
 @using AdminTool.Services
 
 <div class="user-detail-items">
-    <div class="card-bg stitch-form-card mb-4">
-        <div class="stitch-form-card-header">
-            <h2 class="dash-card-title">장착 아이템</h2>
-            <span class="stitch-badge">@Items.Equipped.Count 부위</span>
-        </div>
-        <div class="user-detail-card-content">
-            @if (Items.Equipped.Any())
-            {
-                <div class="dash-table-wrap">
-                    <table class="dash-table">
-                        <thead>
-                            <tr>
-                                <th>부위</th>
-                                <th>모델 ID</th>
-                                <th>아이템명</th>
-                                <th>수량</th>
-                                <th>내구도</th>
-                                <th>만료시간</th>
-                                <th>커스텀명</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in Items.Equipped)
-                            {
+    <UserDetailLook Context="drawn">
+        <div class="card-bg stitch-form-card mb-4">
+            <div class="stitch-form-card-header">
+                <h2 class="dash-card-title">장착 아이템</h2>
+                <span class="stitch-badge">@Items.Equipped.Count 부위</span>
+            </div>
+            <div class="user-detail-card-content">
+                @if (Items.Equipped.Any())
+                {
+                    <div class="dash-table-wrap">
+                        <table class="dash-table">
+                            <thead>
                                 <tr>
-                                    <td>@UserDetailDisplay.FormatPartsName(item.Parts)</td>
-                                    <td class="table-meta">@item.Model</td>
-                                    <td>@UserDetailDisplay.FormatItemName(item.Model)</td>
-                                    <td>@item.Count</td>
-                                    <td>@(item.Durability?.ToString() ?? "-")</td>
-                                    <td class="table-meta">@UserDetailDisplay.FormatDateTime(item.ExpireTime)</td>
-                                    <td>@(string.IsNullOrEmpty(item.CustomName) ? "-" : item.CustomName)</td>
+                                    @if (drawn)
+                                    {
+                                        <th>그림</th>
+                                    }
+                                    <th>부위</th>
+                                    <th>모델 ID</th>
+                                    <th>아이템명</th>
+                                    @if (drawn)
+                                    {
+                                        <th>색</th>
+                                    }
+                                    <th>수량</th>
+                                    <th>내구도</th>
+                                    <th>만료시간</th>
+                                    <th>커스텀명</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-            else
-            {
-                <p class="text-muted mb-0">장착된 아이템이 없습니다.</p>
-            }
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Items.Equipped)
+                                {
+                                    <tr>
+                                        @if (drawn)
+                                        {
+                                            <td>
+                                                <canvas width="1" height="1"
+                                                        data-look="@Fb.Model.Table.Item[item.Model]?.Look"
+                                                        data-color="@Fb.Model.Table.Item[item.Model]?.Color"></canvas>
+                                            </td>
+                                        }
+                                        <td>@UserDetailDisplay.FormatPartsName(item.Parts)</td>
+                                        <td class="table-meta">@item.Model</td>
+                                        <td>@UserDetailDisplay.FormatItemName(item.Model)</td>
+                                        @if (drawn)
+                                        {
+                                            <td class="table-meta">@UserDetailDisplay.FormatItemColor(Character, item)</td>
+                                        }
+                                        <td>@item.Count</td>
+                                        <td>@(item.Durability?.ToString() ?? "-")</td>
+                                        <td class="table-meta">@UserDetailDisplay.FormatDateTime(item.ExpireTime)</td>
+                                        <td>@(string.IsNullOrEmpty(item.CustomName) ? "-" : item.CustomName)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">장착된 아이템이 없습니다.</p>
+                }
+            </div>
         </div>
-    </div>
+    </UserDetailLook>
 
     <div class="card-bg stitch-form-card mb-4">
         <div class="stitch-form-card-header">
@@ -140,6 +162,9 @@
 </div>
 
 @code {
+
+    [Parameter, EditorRequired]
+    public Http.Model.Character Character { get; set; } = null!;
 
     [Parameter, EditorRequired]
     public UserDetailItemsData Items { get; set; } = null!;

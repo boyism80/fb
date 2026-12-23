@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ClientArt</RootNamespace>
+    <AssemblyName>client-art</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\map-editor\Format\DatArchive.cs" Link="Format\DatArchive.cs" />
+    <Compile Include="..\map-editor\Format\Epf.cs" Link="Format\Epf.cs" />
+  </ItemGroup>
+
+</Project>

@@ -10,6 +10,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using System.ComponentModel.DataAnnotations
 @inject IServiceScopeFactory ScopeFactory
+@inject ClientArtService ClientArt
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject SecurityService SecurityService
 @inject OpsNotifyService OpsNotifyService
@@ -20,6 +21,7 @@
 
 <HeadContent>
     <link href="css/user-detail.css" rel="stylesheet" asp-append-version="true" />
+    <link href="css/looks.css" rel="stylesheet" />
 </HeadContent>
 
 <UserDetailShell UserId="UserId"
@@ -46,7 +48,8 @@
                                     IsOnline="core.IsOnline"
                                     InventoryCount="itemCounts.Inventory"
                                     StorageCount="itemCounts.Storage"
-                                    StorageVaultCount="itemCounts.StorageVaults" />
+                                    StorageVaultCount="itemCounts.StorageVaults"
+                                    Look="look" />
                 break;
             case "character":
                 @if (collection != null)
@@ -66,7 +69,7 @@
             case "items":
                 @if (items != null)
                 {
-                    <UserDetailItemsTab Items="items" />
+                    <UserDetailItemsTab Character="core.Character" Items="items" />
                 }
                 else if (tabLoading)
                 {
@@ -281,6 +284,7 @@
 
     private UserDetailCore core;
     private UserDetailItemsData items;
+    private CharacterLook look;
     private UserDetailProgressData progress;
     private UserDetailCollectionData collection;
     private UserDetailSocialData social;
@@ -347,6 +351,7 @@
     {
         core = null;
         items = null;
+        look = null;
         progress = null;
         collection = null;
         social = null;
@@ -392,6 +397,7 @@
 
                 changeRoleButtonTitle = GetChangeRoleButtonTitle();
                 await LoadItemCountsAsync(userDetailService, selectedWorld.Value);
+                look = ClientArt.IsAvailable ? await userDetailService.LoadLookAsync(selectedWorld.Value, (uint)UserId) : null;
             }
 
             var tabKey = GetTabKey();
@@ -437,6 +443,7 @@
                 collection = await userDetailService.LoadCollectionAsync(world, (uint)UserId);
                 break;
             case "items":
+                items = null;
                 items = await userDetailService.LoadItemsAsync(world, (uint)UserId);
                 itemCounts = (
                     items.Inventory.Count,

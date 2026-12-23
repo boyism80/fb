@@ -163,6 +163,15 @@ module.exports = {
             "NAS_PW"
         ])
 
+        const clientArtSecret = new k8s.core.v1.Secret("admin-tool-client-art", {
+            metadata: { name: "admin-tool-client-art", namespace: namespace.metadata.name },
+            type: "Opaque",
+            stringData: {
+                source: secretOrEnv(stackConfig, "clientArtSource", ["CLIENT_ART_SOURCE"]),
+                token: secretOrEnv(stackConfig, "clientArtToken", ["CLIENT_ART_TOKEN"]),
+            },
+        }, { dependsOn: dependsOn })
+
         const tablePublishSecret = new k8s.core.v1.Secret("admin-tool-table-publish", {
             metadata: { name: "admin-tool-table-publish", namespace: namespace.metadata.name },
             type: "Opaque",
@@ -320,6 +329,24 @@ module.exports = {
                                             secretKeyRef: {
                                                 name: scriptPublishSecret.metadata.name,
                                                 key: 'password'
+                                            }
+                                        }
+                                    },
+                                    {
+                                        name: "ClientArt__Source",
+                                        valueFrom: {
+                                            secretKeyRef: {
+                                                name: clientArtSecret.metadata.name,
+                                                key: "source"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        name: "ClientArt__Token",
+                                        valueFrom: {
+                                            secretKeyRef: {
+                                                name: clientArtSecret.metadata.name,
+                                                key: "token"
                                             }
                                         }
                                     }],
