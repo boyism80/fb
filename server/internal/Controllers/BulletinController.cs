@@ -6,7 +6,6 @@ using Http.Model;
 using Http.Service;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
-using System.Security.Cryptography;
 using Request = fb.protocol.@internal.request;
 using Response = fb.protocol.@internal.response;
 
@@ -82,11 +81,12 @@ namespace Internal.Controllers
         [HttpPost("ticket")]
         public async Task<Response.IssueBulletinTicket> IssueTicket(Request.IssueBulletinTicket request)
         {
-            var ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(BulletinTicket.KeySize));
+            var ticket = WebTicket.Create();
             var value = JsonConvert.SerializeObject(new BulletinTicket
             {
                 World = request.World,
                 User = request.User,
+                Name = await _dbContext.Character.GetName(request.World, request.User),
                 Role = (Role)request.Role,
                 Sections = request.Sections,
                 UiMode = (ClientUiMode)request.UiMode

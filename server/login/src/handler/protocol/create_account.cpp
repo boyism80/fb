@@ -95,7 +95,7 @@ async::task<bool> create_account<V>::handle(fb::socket<fb::login::session>& sess
         if (response2.success == false)
             throw id_exception(_TEXT(MESSAGE_ACCOUNT_ALREADY_EXISTS));
 
-        this->server.send(session, response::message("", 0x00));
+        this->server.send(session, response::message(response1.ticket, 0x00));
         session_data->pk   = uid;
         session_data->name = name;
 

@@ -711,8 +711,7 @@ namespace Google.FlatBuffers
                 builder.Build(value.Nation),
                 builder.Build(value.DivineBeast),
                 builder.Build(value.Face),
-                builder.Build(value.NexonId),
-                builder.Build(value.Ip));
+                builder.Build(value.NexonId));
         }
         public static Offset<fb.protocol.@internal.request.raw.ReserveName> Build(this FlatBufferBuilder builder, fb.protocol.@internal.request.ReserveName value)
         {
@@ -1555,7 +1554,8 @@ namespace Google.FlatBuffers
 
             return fb.protocol.@internal.response.raw.ReserveName.CreateReserveName(builder,
                 builder.Build(value.Uid),
-                builder.Build(value.Success));
+                builder.Build(value.Success),
+                builder.Build(value.Ticket));
         }
         public static Offset<fb.protocol.@internal.response.raw.Save> Build(this FlatBufferBuilder builder, fb.protocol.@internal.response.Save value)
         {
@@ -4690,7 +4690,6 @@ namespace fb.protocol.@internal.request
         public byte DivineBeast { get; set; } = 0;
         public byte Face { get; set; } = 0;
         public string NexonId { get; set; } = string.Empty;
-        public string Ip { get; set; } = string.Empty;
 
         public MakeCharacter()
         { }
@@ -4705,7 +4704,6 @@ namespace fb.protocol.@internal.request
             DivineBeast = raw.DivineBeast;
             Face = raw.Face;
             NexonId = raw.NexonId;
-            Ip = raw.Ip;
         }
 
         public MakeCharacter(byte[] bytes) : this(fb.protocol.@internal.request.raw.MakeCharacter.GetRootAsMakeCharacter(new ByteBuffer(bytes)))
@@ -8069,6 +8067,7 @@ namespace fb.protocol.@internal.response
         public int ProtocolType => (int)FlatBufferProtocolType.ReserveName;
         public uint Uid { get; set; } = 0;
         public bool Success { get; set; } = false;
+        public string Ticket { get; set; } = string.Empty;
 
         public ReserveName()
         { }
@@ -8077,6 +8076,7 @@ namespace fb.protocol.@internal.response
         {
             Uid = raw.Uid;
             Success = raw.Success;
+            Ticket = raw.Ticket;
         }
 
         public ReserveName(byte[] bytes) : this(fb.protocol.@internal.response.raw.ReserveName.GetRootAsReserveName(new ByteBuffer(bytes)))

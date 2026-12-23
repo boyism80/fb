@@ -7,6 +7,7 @@ using Http.Reepository;
 using Http.Service;
 using Microsoft.AspNetCore.Mvc;
 using MySqlConnector;
+using Newtonsoft.Json;
 using System.Data;
 using Request = fb.protocol.@internal.request;
 using Response = fb.protocol.@internal.response;
@@ -158,7 +159,12 @@ namespace Internal.Controllers
                     new { name = request.Name, world = request.World },
                     transaction);
                 await transaction.CommitAsync();
-                return new Response.ReserveName { Success = true, Uid = Convert.ToUInt32(uid) };
+
+                var user = Convert.ToUInt32(uid);
+                var ticket = WebTicket.Create();
+                var value = JsonConvert.SerializeObject(new NexonTicket { World = request.World, User = user });
+                await _redisService.GetUnifiedConnection().Connection.StringSetAsync(NexonTicket.RedisKey(ticket), value, NexonTicket.Ttl);
+                return new Response.ReserveName { Success = true, Uid = user, Ticket = ticket };
             }
             catch (MySqlException e) when (e.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
             {
@@ -340,7 +346,7 @@ namespace Internal.Controllers
                 var nexonAccount = (uint?)null;
                 if (string.IsNullOrEmpty(request.NexonId) == false)
                 {
-                    var key = NexonAccount.ConfirmationKey(NexonAccount.Normalize(request.NexonId), request.Ip);
+                    var key = NexonAccount.ConfirmationKey(NexonAccount.Normalize(request.NexonId), request.Uid);
                     nexonAccount = (uint?)await _redisService.GetUnifiedConnection().Connection.StringGetAsync(key);
                     if (nexonAccount == null)
                     {

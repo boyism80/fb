@@ -61,8 +61,7 @@ async::task<bool> complete<V>::handle(fb::socket<fb::login::session>& session, l
                                                                          request.nation,
                                                                          request.divine_beast,
                                                                          face,
-                                                                         request.nexon_id,
-                                                                         session.ip()});
+                                                                         request.nexon_id});
 
         if (response.nexon_id_refused)
             throw id_exception(_TEXT(MESSAGE_REQUEST_UNCONFIRMED));

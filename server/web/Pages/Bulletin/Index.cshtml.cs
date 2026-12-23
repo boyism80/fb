@@ -1,11 +1,11 @@
 using Fb.Model;
-using Http.Service;
+using Web.Protection;
 
 namespace Web.Pages.Bulletin
 {
     public class IndexModel : BulletinPageModel
     {
-        public IndexModel(RedisService redisService, IConfiguration configuration) : base(redisService, configuration)
+        public IndexModel(TicketStore tickets, IConfiguration configuration) : base(tickets, configuration)
         {
         }
 

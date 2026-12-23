@@ -1,5 +1,6 @@
 @page "/nexon/join"
 @model JoinModel
+@using Http.Model
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -16,18 +17,22 @@
         {
             <p class="done">가입했습니다. 게임의 넥슨클럽 창에 방금 만든 ID와 비밀번호를 입력하세요.</p>
         }
+        else if (Model.Admitted == false)
+        {
+            <p>게임에서 캐릭터를 만들 때 나오는 넥슨클럽 창의 가입 버튼으로 열어야 합니다. 연 지 오래되었다면 게임에서 다시 여세요.</p>
+        }
         else
         {
             <p>이 게임 서버에서만 쓰는 계정입니다. 다른 사이트에서 쓰는 비밀번호는 입력하지 마세요.</p>
-            <form method="post" autocomplete="off">
+            <form method="post" asp-route-ticket="@Model.Ticket" autocomplete="off">
                 <label for="name">ID</label>
                 <input id="name" name="name" value="@Model.Name" maxlength="12" required autofocus />
                 <small>영문 소문자와 숫자 4~12자</small>
                 <label for="password">비밀번호</label>
-                <input id="password" name="password" type="password" maxlength="@JoinModel.MaxPasswordLength" required />
-                <small>영문과 숫자 @JoinModel.MinPasswordLength~@(JoinModel.MaxPasswordLength)자</small>
+                <input id="password" name="password" type="password" maxlength="@NexonAccount.MaxPasswordLength" required />
+                <small>영문과 숫자 @NexonAccount.MinPasswordLength~@(NexonAccount.MaxPasswordLength)자</small>
                 <label for="confirmation">비밀번호 확인</label>
-                <input id="confirmation" name="confirmation" type="password" maxlength="@JoinModel.MaxPasswordLength" required />
+                <input id="confirmation" name="confirmation" type="password" maxlength="@NexonAccount.MaxPasswordLength" required />
                 @if (Model.Error != null)
                 {
                     <p class="error">@Model.Error</p>

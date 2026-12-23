@@ -2,6 +2,7 @@ using Fb.Model.EnumValue;
 using Http;
 using Http.Service;
 using Microsoft.AspNetCore.Mvc;
+using Web.Protection;
 using Web.Services;
 
 namespace Web.Pages.Bulletin
@@ -11,7 +12,7 @@ namespace Web.Pages.Bulletin
         private readonly BulletinService _bulletinService;
         private readonly LogService _logService;
 
-        public WriteModel(BulletinService bulletinService, LogService logService, RedisService redisService, IConfiguration configuration) : base(redisService, configuration)
+        public WriteModel(BulletinService bulletinService, LogService logService, TicketStore tickets, IConfiguration configuration) : base(tickets, configuration)
         {
             _bulletinService = bulletinService;
             _logService = logService;

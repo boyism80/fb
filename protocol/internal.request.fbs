@@ -100,7 +100,6 @@ table MakeCharacter {
   divine_beast: ubyte;
   face: ubyte;
   nexon_id: string;
-  ip: string;
 }
 
 

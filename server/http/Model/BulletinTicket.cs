@@ -10,11 +10,11 @@ namespace Http.Model
 
     public class BulletinTicket
     {
-        public const int KeySize = 32;
         public static readonly TimeSpan Ttl = TimeSpan.FromMinutes(30);
 
         public uint World { get; set; }
         public uint User { get; set; }
+        public string Name { get; set; }
         public Role Role { get; set; }
         public List<uint> Sections { get; set; } = new();
         public ClientUiMode UiMode { get; set; }

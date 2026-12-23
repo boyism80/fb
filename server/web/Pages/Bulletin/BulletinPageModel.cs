@@ -1,11 +1,10 @@
 using Fb.Model;
 using Http.Extension;
 using Http.Model;
-using Http.Service;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Newtonsoft.Json;
+using Web.Protection;
 
 namespace Web.Pages.Bulletin
 {
@@ -15,12 +14,12 @@ namespace Web.Pages.Bulletin
         public const string SkinCookie = "skin";
         private const string TicketCookie = "boardinfo";
 
-        private readonly RedisService _redisService;
+        private readonly TicketStore _tickets;
         private readonly string _locale;
 
-        protected BulletinPageModel(RedisService redisService, IConfiguration configuration)
+        protected BulletinPageModel(TicketStore tickets, IConfiguration configuration)
         {
-            _redisService = redisService;
+            _tickets = tickets;
             _locale = configuration["Locale"] ?? "ko";
         }
 
@@ -43,19 +42,14 @@ namespace Web.Pages.Bulletin
 
         public override async Task OnPageHandlerExecutionAsync(PageHandlerExecutingContext context, PageHandlerExecutionDelegate next)
         {
-            var cookie = Request.Cookies[TicketCookie];
-            if (string.IsNullOrEmpty(cookie) == false)
-            {
-                var value = await _redisService.GetUnifiedConnection().Connection.StringGetAsync(BulletinTicket.RedisKey(cookie));
-                if (value.HasValue)
-                {
-                    Ticket = JsonConvert.DeserializeObject<BulletinTicket>(value);
-                }
-            }
-
+            Ticket = await _tickets.FindBulletinAsync(HttpContext, Request.Cookies[TicketCookie]);
             if (Ticket == null)
             {
                 context.Result = RedirectToPage("/Bulletin/Expired");
+            }
+            else if (await _tickets.TakeBulletinAsync(HttpContext, Ticket) == false)
+            {
+                context.Result = StatusCode(StatusCodes.Status429TooManyRequests);
             }
             else if (Table.Bulletin.ContainsKey(Section) == false)
             {

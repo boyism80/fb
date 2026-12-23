@@ -5852,8 +5852,7 @@ struct MakeCharacter FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_NATION = 12,
     VT_DIVINE_BEAST = 14,
     VT_FACE = 16,
-    VT_NEXON_ID = 18,
-    VT_IP = 20
+    VT_NEXON_ID = 18
   };
   uint32_t world() const {
     return GetField<uint32_t>(VT_WORLD, 0);
@@ -5879,9 +5878,6 @@ struct MakeCharacter FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *nexon_id() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NEXON_ID);
   }
-  const ::flatbuffers::String *ip() const {
-    return GetPointer<const ::flatbuffers::String *>(VT_IP);
-  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
@@ -5893,8 +5889,6 @@ struct MakeCharacter FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyField<uint8_t>(verifier, VT_FACE, 1) &&
            VerifyOffset(verifier, VT_NEXON_ID) &&
            verifier.VerifyString(nexon_id()) &&
-           VerifyOffset(verifier, VT_IP) &&
-           verifier.VerifyString(ip()) &&
            verifier.EndTable();
   }
 };
@@ -5927,9 +5921,6 @@ struct MakeCharacterBuilder {
   void add_nexon_id(::flatbuffers::Offset<::flatbuffers::String> nexon_id) {
     fbb_.AddOffset(MakeCharacter::VT_NEXON_ID, nexon_id);
   }
-  void add_ip(::flatbuffers::Offset<::flatbuffers::String> ip) {
-    fbb_.AddOffset(MakeCharacter::VT_IP, ip);
-  }
   explicit MakeCharacterBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -5950,10 +5941,8 @@ inline ::flatbuffers::Offset<MakeCharacter> CreateMakeCharacter(
     uint8_t nation = 0,
     uint8_t divine_beast = 0,
     uint8_t face = 0,
-    ::flatbuffers::Offset<::flatbuffers::String> nexon_id = 0,
-    ::flatbuffers::Offset<::flatbuffers::String> ip = 0) {
+    ::flatbuffers::Offset<::flatbuffers::String> nexon_id = 0) {
   MakeCharacterBuilder builder_(_fbb);
-  builder_.add_ip(ip);
   builder_.add_nexon_id(nexon_id);
   builder_.add_uid(uid);
   builder_.add_world(world);
@@ -5974,10 +5963,8 @@ inline ::flatbuffers::Offset<MakeCharacter> CreateMakeCharacterDirect(
     uint8_t nation = 0,
     uint8_t divine_beast = 0,
     uint8_t face = 0,
-    const char *nexon_id = nullptr,
-    const char *ip = nullptr) {
+    const char *nexon_id = nullptr) {
   auto nexon_id__ = nexon_id ? _fbb.CreateString(nexon_id) : 0;
-  auto ip__ = ip ? _fbb.CreateString(ip) : 0;
   return fb::protocol::internal::request::raw::CreateMakeCharacter(
       _fbb,
       world,
@@ -5987,8 +5974,7 @@ inline ::flatbuffers::Offset<MakeCharacter> CreateMakeCharacterDirect(
       nation,
       divine_beast,
       face,
-      nexon_id__,
-      ip__);
+      nexon_id__);
 }
 
 struct ReserveName FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -12321,7 +12307,8 @@ struct ReserveName FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   typedef ReserveNameBuilder Builder;
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_UID = 4,
-    VT_SUCCESS = 6
+    VT_SUCCESS = 6,
+    VT_TICKET = 8
   };
   uint32_t uid() const {
     return GetField<uint32_t>(VT_UID, 0);
@@ -12329,10 +12316,15 @@ struct ReserveName FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool success() const {
     return GetField<uint8_t>(VT_SUCCESS, 0) != 0;
   }
+  const ::flatbuffers::String *ticket() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TICKET);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint32_t>(verifier, VT_UID, 4) &&
            VerifyField<uint8_t>(verifier, VT_SUCCESS, 1) &&
+           VerifyOffset(verifier, VT_TICKET) &&
+           verifier.VerifyString(ticket()) &&
            verifier.EndTable();
   }
 };
@@ -12346,6 +12338,9 @@ struct ReserveNameBuilder {
   }
   void add_success(bool success) {
     fbb_.AddElement<uint8_t>(ReserveName::VT_SUCCESS, static_cast<uint8_t>(success), 0);
+  }
+  void add_ticket(::flatbuffers::Offset<::flatbuffers::String> ticket) {
+    fbb_.AddOffset(ReserveName::VT_TICKET, ticket);
   }
   explicit ReserveNameBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
@@ -12361,11 +12356,26 @@ struct ReserveNameBuilder {
 inline ::flatbuffers::Offset<ReserveName> CreateReserveName(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint32_t uid = 0,
-    bool success = false) {
+    bool success = false,
+    ::flatbuffers::Offset<::flatbuffers::String> ticket = 0) {
   ReserveNameBuilder builder_(_fbb);
+  builder_.add_ticket(ticket);
   builder_.add_uid(uid);
   builder_.add_success(success);
   return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<ReserveName> CreateReserveNameDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t uid = 0,
+    bool success = false,
+    const char *ticket = nullptr) {
+  auto ticket__ = ticket ? _fbb.CreateString(ticket) : 0;
+  return fb::protocol::internal::response::raw::CreateReserveName(
+      _fbb,
+      uid,
+      success,
+      ticket__);
 }
 
 struct Save FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {

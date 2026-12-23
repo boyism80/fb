@@ -176,6 +176,7 @@ table IssueBulletinTicket {
 table ReserveName {
   uid: uint;
   success: bool;
+  ticket: string;
 }
 
 table Save {

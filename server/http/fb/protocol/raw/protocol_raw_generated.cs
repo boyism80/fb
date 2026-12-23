@@ -5692,13 +5692,6 @@ public struct MakeCharacter : IFlatbufferObject
   public ArraySegment<byte>? GetNexonIdBytes() { return __p.__vector_as_arraysegment(18); }
 #endif
   public byte[] GetNexonIdArray() { return __p.__vector_as_array<byte>(18); }
-  public string Ip { get { int o = __p.__offset(20); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
-#if ENABLE_SPAN_T
-  public Span<byte> GetIpBytes() { return __p.__vector_as_span<byte>(20, 1); }
-#else
-  public ArraySegment<byte>? GetIpBytes() { return __p.__vector_as_arraysegment(20); }
-#endif
-  public byte[] GetIpArray() { return __p.__vector_as_array<byte>(20); }
 
   public static Offset<fb.protocol.@internal.request.raw.MakeCharacter> CreateMakeCharacter(FlatBufferBuilder builder,
       uint world = 0,
@@ -5708,10 +5701,8 @@ public struct MakeCharacter : IFlatbufferObject
       byte nation = 0,
       byte divine_beast = 0,
       byte face = 0,
-      StringOffset nexon_idOffset = default(StringOffset),
-      StringOffset ipOffset = default(StringOffset)) {
-    builder.StartTable(9);
-    MakeCharacter.AddIp(builder, ipOffset);
+      StringOffset nexon_idOffset = default(StringOffset)) {
+    builder.StartTable(8);
     MakeCharacter.AddNexonId(builder, nexon_idOffset);
     MakeCharacter.AddUid(builder, uid);
     MakeCharacter.AddWorld(builder, world);
@@ -5723,7 +5714,7 @@ public struct MakeCharacter : IFlatbufferObject
     return MakeCharacter.EndMakeCharacter(builder);
   }
 
-  public static void StartMakeCharacter(FlatBufferBuilder builder) { builder.StartTable(9); }
+  public static void StartMakeCharacter(FlatBufferBuilder builder) { builder.StartTable(8); }
   public static void AddWorld(FlatBufferBuilder builder, uint world) { builder.AddUint(0, world, 0); }
   public static void AddUid(FlatBufferBuilder builder, uint uid) { builder.AddUint(1, uid, 0); }
   public static void AddHair(FlatBufferBuilder builder, ushort hair) { builder.AddUshort(2, hair, 0); }
@@ -5732,7 +5723,6 @@ public struct MakeCharacter : IFlatbufferObject
   public static void AddDivineBeast(FlatBufferBuilder builder, byte divineBeast) { builder.AddByte(5, divineBeast, 0); }
   public static void AddFace(FlatBufferBuilder builder, byte face) { builder.AddByte(6, face, 0); }
   public static void AddNexonId(FlatBufferBuilder builder, StringOffset nexonIdOffset) { builder.AddOffset(7, nexonIdOffset.Value, 0); }
-  public static void AddIp(FlatBufferBuilder builder, StringOffset ipOffset) { builder.AddOffset(8, ipOffset.Value, 0); }
   public static Offset<fb.protocol.@internal.request.raw.MakeCharacter> EndMakeCharacter(FlatBufferBuilder builder) {
     int o = builder.EndTable();
     return new Offset<fb.protocol.@internal.request.raw.MakeCharacter>(o);
@@ -5753,7 +5743,6 @@ static public class MakeCharacterVerify
       && verifier.VerifyField(tablePos, 14 /*DivineBeast*/, 1 /*byte*/, 1, false)
       && verifier.VerifyField(tablePos, 16 /*Face*/, 1 /*byte*/, 1, false)
       && verifier.VerifyString(tablePos, 18 /*NexonId*/, false)
-      && verifier.VerifyString(tablePos, 20 /*Ip*/, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }
@@ -10775,19 +10764,29 @@ public struct ReserveName : IFlatbufferObject
 
   public uint Uid { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
   public bool Success { get { int o = __p.__offset(6); return o != 0 ? 0!=__p.bb.Get(o + __p.bb_pos) : (bool)false; } }
+  public string Ticket { get { int o = __p.__offset(8); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
+#if ENABLE_SPAN_T
+  public Span<byte> GetTicketBytes() { return __p.__vector_as_span<byte>(8, 1); }
+#else
+  public ArraySegment<byte>? GetTicketBytes() { return __p.__vector_as_arraysegment(8); }
+#endif
+  public byte[] GetTicketArray() { return __p.__vector_as_array<byte>(8); }
 
   public static Offset<fb.protocol.@internal.response.raw.ReserveName> CreateReserveName(FlatBufferBuilder builder,
       uint uid = 0,
-      bool success = false) {
-    builder.StartTable(2);
+      bool success = false,
+      StringOffset ticketOffset = default(StringOffset)) {
+    builder.StartTable(3);
+    ReserveName.AddTicket(builder, ticketOffset);
     ReserveName.AddUid(builder, uid);
     ReserveName.AddSuccess(builder, success);
     return ReserveName.EndReserveName(builder);
   }
 
-  public static void StartReserveName(FlatBufferBuilder builder) { builder.StartTable(2); }
+  public static void StartReserveName(FlatBufferBuilder builder) { builder.StartTable(3); }
   public static void AddUid(FlatBufferBuilder builder, uint uid) { builder.AddUint(0, uid, 0); }
   public static void AddSuccess(FlatBufferBuilder builder, bool success) { builder.AddBool(1, success, false); }
+  public static void AddTicket(FlatBufferBuilder builder, StringOffset ticketOffset) { builder.AddOffset(2, ticketOffset.Value, 0); }
   public static Offset<fb.protocol.@internal.response.raw.ReserveName> EndReserveName(FlatBufferBuilder builder) {
     int o = builder.EndTable();
     return new Offset<fb.protocol.@internal.response.raw.ReserveName>(o);
@@ -10802,6 +10801,7 @@ static public class ReserveNameVerify
     return verifier.VerifyTableStart(tablePos)
       && verifier.VerifyField(tablePos, 4 /*Uid*/, 4 /*uint*/, 4, false)
       && verifier.VerifyField(tablePos, 6 /*Success*/, 1 /*bool*/, 1, false)
+      && verifier.VerifyString(tablePos, 8 /*Ticket*/, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }

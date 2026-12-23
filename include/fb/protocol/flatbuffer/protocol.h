@@ -3043,21 +3043,20 @@ public:
     uint8_t divine_beast = 0;
     uint8_t face = 0;
     std::string nexon_id;
-    std::string ip;
 
 public:
     MakeCharacter() = default;
 
     MakeCharacter(const MakeCharacter& x)
-        : world(x.world), uid(x.uid), hair(x.hair), gender(x.gender), nation(x.nation), divine_beast(x.divine_beast), face(x.face), nexon_id(x.nexon_id), ip(x.ip)
+        : world(x.world), uid(x.uid), hair(x.hair), gender(x.gender), nation(x.nation), divine_beast(x.divine_beast), face(x.face), nexon_id(x.nexon_id)
     { }
 
-    MakeCharacter(uint32_t world, uint32_t uid, uint16_t hair, uint8_t gender, uint8_t nation, uint8_t divine_beast, uint8_t face, std::string_view nexon_id, std::string_view ip)
-        : world(world), uid(uid), hair(hair), gender(gender), nation(nation), divine_beast(divine_beast), face(face), nexon_id(std::string(nexon_id)), ip(std::string(ip))
+    MakeCharacter(uint32_t world, uint32_t uid, uint16_t hair, uint8_t gender, uint8_t nation, uint8_t divine_beast, uint8_t face, std::string_view nexon_id)
+        : world(world), uid(uid), hair(hair), gender(gender), nation(nation), divine_beast(divine_beast), face(face), nexon_id(std::string(nexon_id))
     { }
 
     MakeCharacter(const fb::protocol::internal::request::raw::MakeCharacter& raw)
-        : world(raw.world()), uid(raw.uid()), hair(raw.hair()), gender(raw.gender()), nation(raw.nation()), divine_beast(raw.divine_beast()), face(raw.face()), nexon_id(flatbuffers::option::decode(raw.nexon_id()->c_str())), ip(flatbuffers::option::decode(raw.ip()->c_str()))
+        : world(raw.world()), uid(raw.uid()), hair(raw.hair()), gender(raw.gender()), nation(raw.nation()), divine_beast(raw.divine_beast()), face(raw.face()), nexon_id(flatbuffers::option::decode(raw.nexon_id()->c_str()))
     { }
 
 public:
@@ -6339,20 +6338,21 @@ public:
 public:
     uint32_t uid = 0;
     bool success = false;
+    std::string ticket;
 
 public:
     ReserveName() = default;
 
     ReserveName(const ReserveName& x)
-        : uid(x.uid), success(x.success)
+        : uid(x.uid), success(x.success), ticket(x.ticket)
     { }
 
-    ReserveName(uint32_t uid, bool success)
-        : uid(uid), success(success)
+    ReserveName(uint32_t uid, bool success, std::string_view ticket)
+        : uid(uid), success(success), ticket(std::string(ticket))
     { }
 
     ReserveName(const fb::protocol::internal::response::raw::ReserveName& raw)
-        : uid(raw.uid()), success(raw.success())
+        : uid(raw.uid()), success(raw.success()), ticket(flatbuffers::option::decode(raw.ticket()->c_str()))
     { }
 
 public:
@@ -10169,8 +10169,7 @@ flatbuffers::Offset<fb::protocol::internal::request::raw::MakeCharacter> build<f
             flatbuffers::build<uint8_t>(builder, value.nation),
             flatbuffers::build<uint8_t>(builder, value.divine_beast),
             flatbuffers::build<uint8_t>(builder, value.face),
-            flatbuffers::build<std::string>(builder, value.nexon_id),
-            flatbuffers::build<std::string>(builder, value.ip));
+            flatbuffers::build<std::string>(builder, value.nexon_id));
 }
 template <>
 flatbuffers::Offset<fb::protocol::internal::request::raw::ReserveName> build<fb::protocol::internal::request::ReserveName>(FlatBufferBuilder& builder, const fb::protocol::internal::request::ReserveName& value)
@@ -10858,7 +10857,8 @@ flatbuffers::Offset<fb::protocol::internal::response::raw::ReserveName> build<fb
 {
     return fb::protocol::internal::response::raw::CreateReserveName(builder,
             flatbuffers::build<uint32_t>(builder, value.uid),
-            flatbuffers::build<bool>(builder, value.success));
+            flatbuffers::build<bool>(builder, value.success),
+            flatbuffers::build<std::string>(builder, value.ticket));
 }
 template <>
 flatbuffers::Offset<fb::protocol::internal::response::raw::Save> build<fb::protocol::internal::response::Save>(FlatBufferBuilder& builder, const fb::protocol::internal::response::Save& value)

@@ -1,5 +1,6 @@
 using Http.Service;
 using Microsoft.AspNetCore.Mvc;
+using Web.Protection;
 
 namespace Web.Pages.Bulletin
 {
@@ -7,7 +8,7 @@ namespace Web.Pages.Bulletin
     {
         private readonly BulletinService _bulletinService;
 
-        public ArticleModel(BulletinService bulletinService, RedisService redisService, IConfiguration configuration) : base(redisService, configuration)
+        public ArticleModel(BulletinService bulletinService, TicketStore tickets, IConfiguration configuration) : base(tickets, configuration)
         {
             _bulletinService = bulletinService;
         }
