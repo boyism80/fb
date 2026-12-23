@@ -28,6 +28,10 @@ spec:
               value: k8s
             - name: ASPNETCORE_HTTP_PORTS
               value: "80"
+            - name: DOTNET_GCHeapCount
+              value: "4"
+            - name: DOTNET_GCNoAffinitize
+              value: "1"
           volumeMounts:
             - name: config-volume
               mountPath: /app/appsettings.k8s.json

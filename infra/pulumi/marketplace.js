@@ -198,6 +198,14 @@ module.exports = {
                                     {
                                         name: 'ASPNETCORE_HTTP_PORTS',
                                         value: '80'
+                                    },
+                                    {
+                                        name: 'DOTNET_GCHeapCount',
+                                        value: '4'
+                                    },
+                                    {
+                                        name: 'DOTNET_GCNoAffinitize',
+                                        value: '1'
                                     }],
                                     volumeMounts: [{
                                         name: "config-volume",

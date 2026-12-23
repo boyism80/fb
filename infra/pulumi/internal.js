@@ -194,6 +194,14 @@ module.exports = {
                                         value: '80'
                                     },
                                     {
+                                        name: 'DOTNET_GCHeapCount',
+                                        value: '4'
+                                    },
+                                    {
+                                        name: 'DOTNET_GCNoAffinitize',
+                                        value: '1'
+                                    },
+                                    {
                                         name: 'DISCORD_BOT_TOKEN',
                                         valueFrom: {
                                             secretKeyRef: {

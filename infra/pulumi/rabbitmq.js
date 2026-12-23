@@ -157,6 +157,7 @@ RABBITMQ_SERVER_ERL_ARGS="+S 8:8"
                                         { name: "RABBITMQ_DEFAULT_PASS", value: "admin" },
                                         { name: "RABBITMQ_ERLANG_COOKIE", value: "secret-cookie" },
                                         { name: "RABBITMQ_USE_LONGNAME", value: "true" },
+                                        { name: "RABBITMQ_CTL_ERL_ARGS", value: "+S 1:1 +SDio 1 +A 1" },
                                         { name: "K8S_SERVICE_NAME", value: headlessServiceName },
                                         { name: "K8S_HOSTNAME_SUFFIX", value: pulumi.interpolate`.${headlessServiceName}.${namespace.metadata.name}.svc.cluster.local` },
                                         { name: "MY_POD_NAME", valueFrom: { fieldRef: { fieldPath: "metadata.name" } } },
