@@ -33,6 +33,10 @@ spec:
             - name: config-volume
               mountPath: /app/appsettings.k8s.json
               subPath: appsettings.k8s.json
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
           startupProbe:
             httpGet:
               path: /health/live

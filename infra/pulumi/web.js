@@ -146,6 +146,9 @@ module.exports = {
                                 { containerPort: 8080, name: "web" },
                                 { containerPort: 8081, name: "health" }
                             ],
+                            lifecycle: {
+                                preStop: { exec: { command: ["sleep", "5"] } }
+                            },
                             startupProbe: {
                                 httpGet: { path: "/health/live", port: "health" },
                                 initialDelaySeconds: 10,

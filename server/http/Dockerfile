@@ -23,4 +23,4 @@ COPY --chown=1654:1654 --from=data /fb/data/json/server/ /app/json/
 COPY --from=data /fb/assets/${SERVICE}/ /app/
 COPY infra/db/migrations /app/migrations
 WORKDIR /app
-ENTRYPOINT ["sh", "-c", "dotnet ${SERVICE}.dll"]
+ENTRYPOINT ["sh", "-c", "exec dotnet ${SERVICE}.dll"]

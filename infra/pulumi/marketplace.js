@@ -168,6 +168,9 @@ module.exports = {
                                     }
                                 },
                                 ports: [{ containerPort: 80, name: `marketplace` }],
+                                lifecycle: {
+                                    preStop: { exec: { command: ["sleep", "5"] } }
+                                },
                                 startupProbe: {
                                     httpGet: {
                                         path: "/health/live",
