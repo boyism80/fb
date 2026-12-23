@@ -56,3 +56,12 @@ logs/
 
 # bot atlas link cache
 server/bot/cache/
+
+# Client resources, placed by tools/update-assets from the private fb-assets repository
+/assets/
+resources/baram.ico
+resources/maps/maps.zip
+resources/meta/
+server/*/Meta.dat
+server/*/SObj.tbl
+server/web/wwwroot/bulletin/**/*.png

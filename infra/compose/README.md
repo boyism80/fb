@@ -6,6 +6,7 @@ Single-world development stack using Docker Compose.
 
 - Docker with Compose v2
 - Git submodules initialized
+- Read access to the private `fb-assets` repository (maps and client resources, fetched by `tools/update-assets.sh`)
 - Bash (Git Bash or WSL on Windows)
 
 ## Quick start

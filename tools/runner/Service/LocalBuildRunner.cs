@@ -38,6 +38,20 @@ namespace Runner.Service
             var distDir = Path.Combine(buildDir, "dist");
             Directory.CreateDirectory(distDir);
 
+            log("[assets] Updating assets..." + Environment.NewLine);
+            var assets = await ProcessRunner.RunAsync(
+                "cmd.exe",
+                "/c tools\\update-assets.bat",
+                workdir,
+                TimeSpan.FromMinutes(30),
+                line => log(line + Environment.NewLine),
+                cancellationToken);
+
+            if (assets.ExitCode != 0)
+            {
+                throw new BuildFailedException("update-assets", TrimOutput(assets));
+            }
+
             log("[cmake] Configuring CMake..." + Environment.NewLine);
             var configure = await RunToolAsync(
                 workdir,

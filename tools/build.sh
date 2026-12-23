@@ -5,6 +5,11 @@ BUILD_TYPE=${1:-Debug}
 
 echo "Building with type: $BUILD_TYPE"
 
+if ! bash "$(dirname "$0")/update-assets.sh"; then
+    echo "update assets failed"
+    exit 1
+fi
+
 bash "$(dirname "$0")/prune-build-cache.sh"
 
 pushd ..

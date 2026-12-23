@@ -14,6 +14,8 @@ fi
 
 BUILD_TYPE="${BUILD_TYPE:-Release}"
 
+bash "$ROOT/tools/update-assets.sh"
+
 echo "Building fb/data:local..."
 docker buildx build --load -t fb/data:local -f "$ROOT/server/fb/data/Dockerfile" "$ROOT"
 

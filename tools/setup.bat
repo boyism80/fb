@@ -375,6 +375,11 @@ echo [INFO] Created "%WRITEBACK_PATH%"
 :: ======================================================
 :: 11) Extract resources/maps/maps.zip into game/maps
 :: ====================================================== 
+call "%~dp0update-assets.bat"
+if errorlevel 1 (
+    echo [ERROR] Failed to update assets.
+    goto :ErrorExit
+)
 set "MAPS_ZIP=resources\maps\maps.zip"
 set "MAPS_DEST=game\maps"
 if not exist "%MAPS_ZIP%" (
