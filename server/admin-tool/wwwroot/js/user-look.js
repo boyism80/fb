@@ -1,43 +1,67 @@
 import * as art from './client-art.js';
 
-const VERSION = '550';
-
 export function open(root, bridge, look) {
-    show(root, bridge, look).catch(console.warn);
+    showIcons(root, bridge).catch(console.warn);
+    if (look) {
+        showCharacter(root, bridge, look);
+    }
 }
 
-async function show(root, bridge, look) {
+async function showIcons(root, bridge) {
     const icons = root.querySelectorAll('canvas[data-look]');
-    const load = (kind, needed) => needed ? art.loadPack(bridge, kind, VERSION) : null;
-    const [characters, mobs, items] = await Promise.all([
-        load('character', look), load('mob', look?.disguise != null), load('item', icons.length > 0)
-    ]);
-
+    if (!icons.length) {
+        return;
+    }
+    const items = await art.loadPack(bridge, 'item', art.VERSIONS[0]);
     for (const icon of icons) {
         const picture = art.itemPicture(items, Number(icon.dataset.look), Number(icon.dataset.color));
         if (picture) {
             art.paint(icon, picture, picture, 1);
         }
     }
-    if (look) {
-        showCharacter(root, characters, mobs, look);
-    }
 }
 
-function showCharacter(root, characters, mobs, look) {
+function showCharacter(root, bridge, look) {
     const canvas = root.querySelector('[data-ui=character]');
     const notice = root.querySelector('[data-ui=notice]');
+    const select = root.querySelector('[data-ui=version]');
     let direction = art.FRONT;
 
-    const draw = () => {
-        const box = art.characterBox(characters, VERSION, 'all');
+    const draw = async () => {
+        const version = select.value;
+        let packs;
+        try {
+            packs = await Promise.all([
+                art.loadPack(bridge, 'character', version),
+                look.disguise == null ? null : art.loadPack(bridge, 'mob', version)
+            ]);
+        } catch {
+            packs = null;
+        }
+        if (version !== select.value) {
+            return;
+        }
+        notice.textContent = '';
+        canvas.hidden = false;
+        if (!packs) {
+            canvas.hidden = true;
+            notice.textContent = '그림 파일을 읽지 못했습니다.';
+            return;
+        }
+
+        const [characters, mobs] = packs;
+        const box = art.characterBox(characters, version, 'all');
+        const zoom = art.STAGE_ZOOM[version];
         if (look.disguise == null) {
-            art.paint(canvas, art.characterPicture(characters, VERSION, art.dressed(characters, look), { direction }), box, art.STAGE_ZOOM[VERSION]);
+            const hair = version === '651' ? look.hair & 0xff : look.hair;
+            const worn = { ...art.dressed(characters, look), hair };
+            art.paint(canvas, art.characterPicture(characters, version, worn, { direction }), box, zoom);
         } else if (art.hasMob(mobs, look.disguise)) {
             const mob = art.mobBox(mobs, look.disguise, 'all');
-            const zoom = Math.min(art.STAGE_ZOOM[VERSION], box.width * art.STAGE_ZOOM[VERSION] / mob.width, box.height * art.STAGE_ZOOM[VERSION] / mob.height);
-            art.paint(canvas, art.mobPicture(mobs, look.disguise, look.armorDye ?? 0, direction), mob, zoom);
+            const fit = Math.min(zoom, box.width * zoom / mob.width, box.height * zoom / mob.height);
+            art.paint(canvas, art.mobPicture(mobs, look.disguise, look.armorDye ?? 0, direction), mob, fit);
         } else {
+            canvas.hidden = true;
             notice.textContent = `변신 그림 ${look.disguise}번이 없습니다.`;
         }
     };
@@ -45,6 +69,7 @@ function showCharacter(root, characters, mobs, look) {
         direction = (direction + steps) % 4;
         draw();
     };
+    select.onchange = draw;
     root.querySelector('[data-ui=turnLeft]').onclick = turn(1);
     root.querySelector('[data-ui=turnRight]').onclick = turn(3);
     draw();

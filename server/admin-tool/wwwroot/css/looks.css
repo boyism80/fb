@@ -15,14 +15,16 @@
     --looks-checker-light: #e2e2e2;
 }
 
-.looks-page [hidden] {
+.looks-page [hidden],
+.looks-user [hidden] {
     display: none !important;
 }
 
 .looks-page button,
 .looks-user button,
 .looks-page input[type="search"],
-.looks-page select {
+.looks-page select,
+.looks-user select {
     height: 32px;
     padding: 0 10px;
     border: 1px solid var(--border-color);
@@ -33,8 +35,13 @@
     font-size: 0.8125rem;
 }
 
-.looks-page select {
+.looks-page select,
+.looks-user select {
     padding-right: 2rem;
+}
+
+.looks-user-card select {
+    margin-block: -6px;
 }
 
 .looks-page input[type="search"] {
@@ -51,6 +58,7 @@
 .looks-page button:focus-visible,
 .looks-page input:focus-visible,
 .looks-page select:focus-visible,
+.looks-user select:focus-visible,
 .looks-user button:focus-visible {
     outline: 2px solid var(--text-primary);
     outline-offset: 1px;
@@ -168,11 +176,18 @@
 }
 
 .looks-card-image {
+    position: relative;
     display: grid;
     place-content: center;
     height: 136px;
     margin-bottom: 6px;
     overflow: hidden;
+}
+
+.looks-card-drop {
+    position: absolute;
+    top: 0;
+    left: 0;
 }
 
 .looks-page .looks-card-unlisted {

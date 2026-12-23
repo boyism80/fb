@@ -185,9 +185,13 @@ export function open(root, bridge, catalog, worn) {
     const character = (look, characterPose, only) => art.characterPicture(packs.character, state.version, look, characterPose, only);
     const characterBox = area => art.characterBox(packs.character, state.version, area);
 
+    function dropPicture(item, zoom, size) {
+        const picture = art.itemPicture(packs.item, item.look, item.color);
+        return picture && art.pictureCanvas(picture, zoom, size, size);
+    }
+
     function itemIcon(entry, zoom, size) {
-        const picture = art.itemPicture(packs.item, entry.look, entry.color);
-        return picture ? art.pictureCanvas(picture, zoom, size, size) : noPicture();
+        return dropPicture(entry, zoom, size) ?? noPicture();
     }
 
     function wearEntries() {
@@ -332,6 +336,11 @@ export function open(root, bridge, catalog, worn) {
         const image = element('span', 'looks-card-image');
         const missingText = state.kind !== 'wear' ? '그림 없음' : state.filter.wear === 'helmet' && state.version !== '651' ? '투구 안 그림' : '착용 그림 없음';
         image.append(entry.missing ? noPicture(missingText) : entry.draw());
+        const drop = state.kind === 'wear' && entry.id != null && dropPicture(entry.item, state.version === '550' ? 1.6 : 1, 44);
+        if (drop) {
+            drop.className = 'looks-card-drop';
+            image.append(drop);
+        }
         const label = entry.id == null ? '미등록' : entry.name;
         created.title = `${label} · ${entry.detail}` + (state.kind === 'drop' && entry.id != null ? ` · 번호 ${entry.id}` : '');
         created.append(image, element('b', '', label), element('span', 'looks-meta', entry.detail));
