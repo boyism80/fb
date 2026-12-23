@@ -21,6 +21,7 @@ function modes.list(...)
                 file = name,
                 index = index,
                 label = scene.label or "",
+                map = scene.map,
                 span = scene.span,
                 crew = #scene.crew,
                 seed = scene.seed or 1,

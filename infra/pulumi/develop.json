@@ -1973,6 +1973,11 @@
             "node": 32010
         }
     },
+    "measurer": {
+        "server": "http://192.168.0.7:8093",
+        "cpu": 64,
+        "memory": "32Gi"
+    },
     "matchmaking": {
         "port": {
             "cluster": 80

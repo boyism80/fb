@@ -14,6 +14,7 @@
   <div class="views">
     <a data-view="integration">통합 테스트</a>
     <a data-view="load">부하 테스트</a>
+    <a data-view="scenes">오프라인 시험</a>
     <a data-view="history">기록</a>
   </div>
   <div class="online off" id="online">Master 연결 중</div>
@@ -239,6 +240,48 @@
 </div>
 </section>
 
+<section class="view" id="scenes" hidden>
+<div class="page">
+  <div class="eyebrow">FB / scripts/test/scene</div>
+  <div class="title">
+    <div><h1>오프라인 시험</h1><p class="lead">게임 서버 없이 조 전투 장면을 여러 머신에서 나눠 돌리고, 고치기 전 커밋과 결과를 견줍니다.</p></div>
+    <span class="status" id="o-status">IDLE</span>
+  </div>
+  <div class="notice" id="o-notice" hidden></div>
+  <div class="stats">
+    <div class="card stat"><div class="k">장면 실행 / 전체</div><div class="v" id="o-progress">-</div><div class="meter"><i id="o-meter"></i></div><div class="s" id="o-base">-</div></div>
+    <div class="card stat"><div class="k">통과 / 실패 장면</div><div class="v" id="o-result">-</div><div class="s">목표로만 적힌 기준은 실패로 세지 않음</div></div>
+    <div class="card stat"><div class="k">경과</div><div class="v" id="o-elapsed">-</div><div class="s" id="o-started">-</div></div>
+  </div>
+  <div class="grid">
+    <div class="stack">
+      <div class="card"><div class="head"><h2>실행 설정</h2></div><div class="form">
+        <div class="fld"><label for="o-commit">비교할 커밋</label><select class="in" id="o-commit"></select></div>
+        <div class="fld"><label for="o-seeds">장면마다 씨앗 수</label><input class="in" id="o-seeds" type="number" min="1" max="1000" placeholder="장면 기본값"></div>
+        <p class="help">지금 작업 폴더의 스크립트를 시작 순간 그대로 떠서 보냅니다. 걸리는 시간을 재는 기준은 여기서 보지 않습니다.</p>
+        <div class="actions"><button class="btn go" id="o-start">실행</button><button class="btn" id="o-stop">중지</button></div>
+      </div></div>
+      <div class="card"><div class="head"><h2>머신</h2><span class="note" id="o-slots">-</span></div><div class="form machines" id="o-machines"></div></div>
+    </div>
+    <div class="card recent">
+      <div class="tabs" role="tablist" data-tabs="otab">
+        <button role="tab" data-tab="pick" aria-selected="true">장면 선택<em id="o-tab-pick"></em></button>
+        <button role="tab" data-tab="results" aria-selected="false">결과<em id="o-tab-results"></em></button>
+      </div>
+      <div class="panel" data-panel="otab:pick">
+        <div class="tools"><button class="btn sm" id="o-all">전체 선택</button><button class="btn sm" id="o-none">선택 해제</button><button class="btn sm" id="o-failed">실패만 다시 선택</button><button class="btn sm" id="o-reload">목록 다시 읽기</button><input class="search" id="o-search" placeholder="장면 이름 검색" aria-label="장면 검색"></div>
+        <div class="labels" id="o-files"></div>
+        <div class="tbl"><table><thead><tr><th>선택</th><th>장면</th><th class="num">씨앗</th><th class="num">게임 시간</th></tr></thead><tbody id="o-scenes"></tbody></table></div>
+      </div>
+      <div class="panel" data-panel="otab:results" hidden>
+        <div class="tbl"><table><thead><tr><th>장면</th><th>상태</th><th class="num">처치</th><th class="num">맞은 횟수</th><th class="num">사망</th></tr></thead><tbody id="o-rows"></tbody></table></div>
+        <div class="foot"><span>이전 → 지금 (차이 ± 표준오차) · 차이가 오차의 두 배를 넘으면 굵게 표시</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
 <section class="view" id="history" hidden>
 <div class="page">
   <div class="eyebrow">FB / logs/runs</div>
@@ -260,5 +303,6 @@
 
 <div class="footer"><span>REGISTER → SELECT → PARALLEL → SERIAL → RESULTS</span><span id="footer-rev"></span></div>
 <script src="js/app.js"></script>
+<script src="js/scenes.js"></script>
 </body>
 </html>

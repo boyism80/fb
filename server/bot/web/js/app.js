@@ -1276,7 +1276,7 @@ function bind() {
 
 bind();
 setInterval(tick, 250);
-show(['integration', 'load', 'history'].includes(location.hash.slice(1)) ? location.hash.slice(1) : store.get('fb.cluster.view', 'integration'));
+show(['integration', 'load', 'scenes', 'history'].includes(location.hash.slice(1)) ? location.hash.slice(1) : store.get('fb.cluster.view', 'integration'));
 loadCatalog();
 loadTargets();
 connect();

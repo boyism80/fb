@@ -4,6 +4,7 @@ import io
 import json
 import math
 import os
+import re
 import shutil
 import statistics
 import subprocess
@@ -23,6 +24,7 @@ SUFFIXES = {".cpp", ".h", ".lua", ".bat"}
 MARK = "@job "
 COMPARE = {"<=": lambda a, b: a <= b, ">=": lambda a, b: a >= b, "==": lambda a, b: a == b}
 TIMED = {"load", "cost"}
+LOW = {"creationflags": subprocess.BELOW_NORMAL_PRIORITY_CLASS} if os.name == "nt" else {"preexec_fn": lambda: os.nice(10)}
 METRICS = {
     "kills": lambda report: report["kills"],
     "hits": lambda report: sum(bot["attacked"] for bot in report["bots"].values()),
@@ -50,22 +52,37 @@ def snapshot(path):
                 shutil.copyfile(file, target)
 
 
+def git(*args):
+    ran = subprocess.run(["git", "--no-pager", *args], cwd=ROOT, capture_output=True)
+    if ran.returncode != 0:
+        raise Broken(ran.stderr.decode("utf-8", "replace").strip())
+    return ran.stdout
+
+
 def export(ref, path):
-    packed = subprocess.run(["git", "--no-pager", "archive", "--format=zip", ref, *SOURCES], cwd=ROOT, capture_output=True)
-    if packed.returncode != 0:
-        raise Broken(packed.stderr.decode("utf-8", "replace").strip())
-    with zipfile.ZipFile(io.BytesIO(packed.stdout)) as archive:
+    commit = git("rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}").decode().strip()
+    packed = git("archive", "--format=zip", commit, *SOURCES)
+    with zipfile.ZipFile(io.BytesIO(packed)) as archive:
         archive.extractall(path)
 
 
-def build(tree):
-    digest = hashlib.sha256()
-    files = [tree / "tools/luarun/luarun.cpp", tree / "tools/luarun/build.bat"]
-    files += sorted((tree / "server/bot/src/crew").glob("*.cpp")) + sorted((tree / "include/fb/bot/crew").glob("*.h"))
+def digest(tree):
+    tool = tree / "tools/luarun"
+    script = (tool / "build.bat").read_text(encoding="utf-8")
+    files = [tool / "luarun.cpp", tool / "build.bat"] + [tree / "server/bot/src/crew" / name for name in sorted(re.findall(r"crew\\(\w+\.cpp)", script))]
+    summed = hashlib.sha256()
     for file in files:
-        digest.update(file.name.encode())
-        digest.update(file.read_bytes().replace(b"\r\n", b"\n"))
-    runner = CACHE / f"{digest.hexdigest()[:16]}.exe"
+        text = file.read_bytes().replace(b"\r\n", b"\n")
+        summed.update(file.name.encode() + b"\0" + text)
+        for header in re.findall(rb"#include <(fb/bot/crew/\w+\.h)>", text):
+            included = tree / "include" / header.decode()
+            if included not in files:
+                files.append(included)
+    return summed.hexdigest()[:16]
+
+
+def build(tree):
+    runner = CACHE / f"{digest(tree)}.exe"
     if runner.exists():
         return runner
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -79,26 +96,27 @@ def build(tree):
         built = subprocess.run(["cmd", "/c", str(made / "build.bat")], capture_output=True)
         if built.returncode != 0:
             raise Broken("luarun does not build:\n" + (built.stdout + built.stderr).decode("mbcs", "replace"))
-        shutil.copyfile(made / "luarun.exe", runner.with_suffix(f".{os.getpid()}"))
-        os.replace(runner.with_suffix(f".{os.getpid()}"), runner)
+        fresh = CACHE / f"{os.getpid()}-{threading.get_ident()}.tmp"
+        shutil.copyfile(made / "luarun.exe", fresh)
+        os.replace(fresh, runner)
     return runner
 
 
 class Pool:
-    def __init__(self, scenery, limit):
+    def __init__(self, cwd, scenery, limit):
+        self.cwd = cwd
         self.scenery = scenery
         self.limit = limit
         self.lock = threading.Lock()
         self.active = set()
         self.closed = False
 
-    def run(self, tree, *args):
-        command = [str(tree.runner), str(self.scenery / "scripts/test/job.lua"), (tree.path / "scripts").as_posix(), (self.scenery / "scripts").as_posix()]
+    def run(self, runner, code, *args):
+        command = [str(runner), str(self.scenery / "scripts/test/job.lua"), (code / "scripts").as_posix(), (self.scenery / "scripts").as_posix()]
         with self.lock:
             if self.closed:
                 raise Broken("stopped")
-            process = subprocess.Popen(command + [str(arg) for arg in args], cwd=BOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                       creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+            process = subprocess.Popen(command + [str(arg) for arg in args], cwd=self.cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **LOW)
             self.active.add(process)
         try:
             output, _ = process.communicate(timeout=self.limit)
@@ -157,13 +175,17 @@ def spread(values):
     return statistics.variance(values) / len(values) if len(values) > 1 else math.nan
 
 
+def compare(values, others):
+    change = statistics.fmean(values) - statistics.fmean(others)
+    error = math.sqrt(spread(values) + spread(others))
+    return change, error, abs(change) > 2 * error
+
+
 def measure(values, others=None):
     if others is None:
         return f"{statistics.fmean(values):.2f}"
-    change = statistics.fmean(values) - statistics.fmean(others)
-    error = math.sqrt(spread(values) + spread(others))
-    mark = "" if math.isnan(error) or abs(change) <= 2 * error else " *"
-    return f"{statistics.fmean(others):.2f} -> {statistics.fmean(values):.2f} ({change:+.2f} ±{error:.2f}){mark}"
+    change, error, clear = compare(values, others)
+    return f"{statistics.fmean(others):.2f} -> {statistics.fmean(values):.2f} ({change:+.2f} ±{error:.2f}){' *' if clear else ''}"
 
 
 def title(scene):
@@ -179,9 +201,9 @@ def play(pool, trees, units, scenes, jobs):
     def one(task):
         try:
             if task[1] == "unit":
-                return pool.run(trees[-1], "unit", task[2])
+                return pool.run(trees[-1].runner, trees[-1].path, "unit", task[2])
             scene = scenes[task[2]]
-            return pool.run(task[0], "scene", scene["file"], scene["index"], task[3])
+            return pool.run(task[0].runner, task[0].path, "scene", scene["file"], scene["index"], task[3])
         except Broken as reason:
             return reason
 
@@ -221,13 +243,13 @@ def main():
             export(options.base, staged / "base")
         trees = [Tree("base", staged / "base")] if options.base else []
         trees.append(Tree("now", staged / "now"))
-        pool = Pool(staged / "now", options.limit)
+        pool = Pool(BOT, staged / "now", options.limit)
 
         name, _, label = options.filter.partition(":")
         tests = staged / "now" / "scripts/test"
         units = [] if options.base or label else sorted(file.stem for file in (tests / "unit").glob("*.lua") if name in file.stem)
         files = sorted(file.stem for file in (tests / "scene").glob("*.lua") if (file.stem == name if label else name in file.stem))
-        scenes = [scene for scene in pool.run(trees[-1], "list", *files) if not label or scene["label"] == label]
+        scenes = [scene for scene in pool.run(trees[-1].runner, trees[-1].path, "list", *files) if not label or scene["label"] == label]
         for scene in scenes:
             scene["seeds"] = options.seeds or scene["seeds"]
         if not units and not scenes:
@@ -268,7 +290,7 @@ def main():
                 continue
             if options.base:
                 scene["expect"] = [rule for rule in scene["expect"] if not timed(rule[0])]
-            alone = retime(scene, sides[-1], lambda seed: pool.run(trees[-1], "scene", scene["file"], scene["index"], seed))
+            alone = retime(scene, sides[-1], lambda seed: pool.run(trees[-1].runner, trees[-1].path, "scene", scene["file"], scene["index"], seed))
             checks = judge(scene, sides[-1], alone)
             hard = [check for check in checks if not check["goal"]]
             total, failed = total + len(hard), failed + sum(not check["ok"] for check in hard)
