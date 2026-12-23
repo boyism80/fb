@@ -9,7 +9,7 @@ if exist "assets\.git" (
 )
 if errorlevel 1 goto :Failed
 
-xcopy assets\overlay . /E /Y /I /Q
+call tools\place-assets.bat
 if errorlevel 1 goto :Failed
 
 popd

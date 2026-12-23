@@ -12,10 +12,6 @@ RUN chmod +x /usr/local/bin/fb-cmake-jobs
 
 COPY include ./include
 COPY server/game ./game
-COPY resources/maps/maps.zip ./maps.zip
-
-RUN apt-get install zip unzip -y
-RUN mkdir -p maps && unzip -qq maps.zip -d ./maps && rm -f maps.zip
 
 WORKDIR /app/game/build
 RUN cmake -DCMAKE_BUILD_TYPE=${BUILD_TYPE} ..
@@ -28,7 +24,7 @@ ENV TZ=Asia/Seoul
 
 WORKDIR /app
 COPY --from=build /app/game/build/app ./game
-COPY --from=build /app/maps/ ./maps/
+COPY resources/maps/ ./maps/
 COPY server/game/scripts/ ./scripts/
 COPY --from=data /fb/data/json/server/ ./json/
 COPY resources/meta/Meta.dat /app/Meta.dat

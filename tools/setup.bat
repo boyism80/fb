@@ -373,26 +373,21 @@ if exist "%WRITEBACK_PATH%" del /f /q "%WRITEBACK_PATH%"
 echo [INFO] Created "%WRITEBACK_PATH%"
 
 :: ======================================================
-:: 11) Extract resources/maps/maps.zip into game/maps
+:: 11) Copy resources/maps into game/maps
 :: ====================================================== 
 call "%~dp0update-assets.bat"
 if errorlevel 1 (
     echo [ERROR] Failed to update assets.
     goto :ErrorExit
 )
-set "MAPS_ZIP=resources\maps\maps.zip"
+set "MAPS_SOURCE=resources\maps"
 set "MAPS_DEST=game\maps"
-if not exist "%MAPS_ZIP%" (
-    echo [ERROR] "%MAPS_ZIP%" not found.
+robocopy "%MAPS_SOURCE%" "%MAPS_DEST%" /E /MT /NFL /NDL /NJH /NP
+if errorlevel 8 (
+    echo [ERROR] Failed to copy "%MAPS_SOURCE%" to "%MAPS_DEST%".
     goto :ErrorExit
 )
-if not exist "%MAPS_DEST%" mkdir "%MAPS_DEST%"
-tar -xf "%MAPS_ZIP%" -C "%MAPS_DEST%"
-if errorlevel 1 (
-    echo [ERROR] Failed to extract "%MAPS_ZIP%" to "%MAPS_DEST%".
-    goto :ErrorExit
-)
-echo [INFO] Extracted "%MAPS_ZIP%" to "%MAPS_DEST%"
+echo [INFO] Copied "%MAPS_SOURCE%" to "%MAPS_DEST%"
 
 :: ======================================================
 :: 12) Run tools/update-*.bat if present

@@ -836,7 +836,7 @@ jobs:
 
       - name: Place assets
         shell: cmd
-        run: xcopy assets\overlay . /E /Y /I /Q
+        run: tools\place-assets.bat
 
       - name: Update modules
         run: .\update-modules.bat
@@ -882,16 +882,12 @@ jobs:
       - name: Build matchmaking
         run: dotnet publish server/matchmaking/matchmaking.csproj -c Release -o build/matchmaking
 
-      - name: Extract maps
-        shell: powershell
+      - name: Copy maps
+        shell: cmd
         run: |
-          if (Test-Path "resources\maps\maps.zip") {
-            if (Test-Path "build\maps") { Remove-Item "build\maps" -Recurse -Force }
-            New-Item -ItemType Directory -Force -Path "build\maps" | Out-Null
-            Expand-Archive -Path "resources\maps\maps.zip" -DestinationPath "build\maps" -Force
-          } else {
-            Write-Host "Warning: resources\maps\maps.zip not found"
-          }
+          robocopy resources\maps build\maps /MIR /MT /NFL /NDL /NJH /NP
+          if errorlevel 8 exit /b 1
+          exit /b 0
 
       - name: Copy scripts
         shell: powershell

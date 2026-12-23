@@ -975,14 +975,14 @@ namespace Runner.ViewModel
         {
             try
             {
-                var path = Path.Combine(WorkingDirectory, "resources", "maps", "maps.zip");
-                if (File.Exists(path) == false)
+                var path = Path.Combine(WorkingDirectory, "resources", "maps");
+                if (Directory.Exists(path) == false)
                 {
-                    throw new InvalidOperationException($"{path} 파일을 찾을 수 없습니다.");
+                    throw new InvalidOperationException($"{path} 폴더를 찾을 수 없습니다.");
                 }
 
                 var output = Path.Combine(WorkingDirectory, "build", "dist", "maps");
-                System.IO.Compression.ZipFile.ExtractToDirectory(path, output, true);
+                LocalBuildRunner.CopyDirectory(path, output, _ => { }, "[maps]");
                 MessageBox.Show("맵 파일을 업데이트 했습니다.", "완료");
             }
             catch (Exception e)

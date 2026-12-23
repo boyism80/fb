@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 
 namespace Runner.Service
 {
@@ -117,24 +116,12 @@ namespace Runner.Service
                 }
             }
 
-            log("[maps] Extracting maps..." + Environment.NewLine);
-            var mapsZip = Path.Combine(workdir, "resources", "maps", "maps.zip");
-            var mapsOut = Path.Combine(distDir, "maps");
-            if (File.Exists(mapsZip))
-            {
-                if (Directory.Exists(mapsOut))
-                {
-                    Directory.Delete(mapsOut, true);
-                }
-
-                Directory.CreateDirectory(mapsOut);
-                ZipFile.ExtractToDirectory(mapsZip, mapsOut, true);
-                log($"[maps] Extracted to {mapsOut}{Environment.NewLine}");
-            }
-            else
-            {
-                log($"[maps] WARNING: {mapsZip} not found{Environment.NewLine}");
-            }
+            log("[maps] Copying maps..." + Environment.NewLine);
+            CopyDirectory(
+                Path.Combine(workdir, "resources", "maps"),
+                Path.Combine(distDir, "maps"),
+                log,
+                "[maps]");
 
             log("[scripts] Copying scripts..." + Environment.NewLine);
             CopyDirectory(
@@ -221,7 +208,7 @@ namespace Runner.Service
             }
         }
 
-        private static void CopyDirectory(string sourceDir, string destDir, Action<string> log, string prefix)
+        public static void CopyDirectory(string sourceDir, string destDir, Action<string> log, string prefix)
         {
             if (Directory.Exists(sourceDir) == false)
             {
