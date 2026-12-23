@@ -1,5 +1,6 @@
 const pulumi = require("@pulumi/pulumi")
 const k8s = require("@pulumi/kubernetes")
+const registry = require("./registry")
 
 function secretOrEnv(stackConfig, configKey, envKeys) {
     // Prefer env (CI GitHub secrets) so a leftover Pulumi stack value cannot mask a rotated token.
@@ -67,6 +68,7 @@ module.exports = {
                     metadata: { labels: appLabels },
                     spec: {
                         serviceAccountName: "crash-watch",
+                        imagePullSecrets: registry.imagePullSecrets,
                         containers: [{
                             name: "crash-watch",
                             image: "ghcr.io/boyism80/fb/crash-watch:latest",

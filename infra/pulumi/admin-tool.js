@@ -1,6 +1,7 @@
 const pulumi = require("@pulumi/pulumi")
 const k8s = require("@pulumi/kubernetes")
 const { secretOrEnv, downloadBaseUrls } = require("./publish")
+const registry = require("./registry")
 
 module.exports = {
     setup: function (namespace, conf, dependsOn) {
@@ -163,15 +164,6 @@ module.exports = {
             "NAS_PW"
         ])
 
-        const clientArtSecret = new k8s.core.v1.Secret("admin-tool-client-art", {
-            metadata: { name: "admin-tool-client-art", namespace: namespace.metadata.name },
-            type: "Opaque",
-            stringData: {
-                source: secretOrEnv(stackConfig, "clientArtSource", ["CLIENT_ART_SOURCE"]),
-                token: secretOrEnv(stackConfig, "clientArtToken", ["CLIENT_ART_TOKEN"]),
-            },
-        }, { dependsOn: dependsOn })
-
         const tablePublishSecret = new k8s.core.v1.Secret("admin-tool-table-publish", {
             metadata: { name: "admin-tool-table-publish", namespace: namespace.metadata.name },
             type: "Opaque",
@@ -212,6 +204,7 @@ module.exports = {
                             nodeSelector: {
                                 cpu: "epyc"
                             },
+                            imagePullSecrets: registry.imagePullSecrets,
                             containers: [{
                                 name: "admin-tool",
                                 image: "ghcr.io/boyism80/fb/admin-tool:latest",
@@ -329,24 +322,6 @@ module.exports = {
                                             secretKeyRef: {
                                                 name: scriptPublishSecret.metadata.name,
                                                 key: 'password'
-                                            }
-                                        }
-                                    },
-                                    {
-                                        name: "ClientArt__Source",
-                                        valueFrom: {
-                                            secretKeyRef: {
-                                                name: clientArtSecret.metadata.name,
-                                                key: "source"
-                                            }
-                                        }
-                                    },
-                                    {
-                                        name: "ClientArt__Token",
-                                        valueFrom: {
-                                            secretKeyRef: {
-                                                name: clientArtSecret.metadata.name,
-                                                key: "token"
                                             }
                                         }
                                     }],

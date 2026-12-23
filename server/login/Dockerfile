@@ -24,7 +24,7 @@ ENV TZ=Asia/Seoul
 WORKDIR /app
 COPY --from=build /app/login/build/app ./login
 COPY --from=data /fb/data/json/server/ /app/json/
-COPY resources/meta/Meta.dat /app/Meta.dat
+COPY --from=data /fb/assets/login/ /app/
 
 WORKDIR /app
 CMD ["./login"]

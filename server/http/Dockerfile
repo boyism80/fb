@@ -11,6 +11,8 @@ COPY server/${SERVICE} ./${SERVICE}
 RUN dotnet publish -c ${BUILD_TYPE} -o /app/dist/${SERVICE} ./${SERVICE}
 
 FROM ${DATA_IMAGE} AS data
+ARG SERVICE
+RUN mkdir -p /fb/assets/${SERVICE}
 
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/aspnet:8.0
 ARG SERVICE
@@ -18,6 +20,7 @@ ENV SERVICE=$SERVICE
 ENV TZ=Asia/Seoul
 COPY --from=build /app/dist/${SERVICE} /app
 COPY --chown=1654:1654 --from=data /fb/data/json/server/ /app/json/
+COPY --from=data /fb/assets/${SERVICE}/ /app/
 COPY infra/db/migrations /app/migrations
 WORKDIR /app
 ENTRYPOINT ["sh", "-c", "dotnet ${SERVICE}.dll"]

@@ -24,11 +24,9 @@ ENV TZ=Asia/Seoul
 
 WORKDIR /app
 COPY --from=build /app/game/build/app ./game
-COPY resources/maps/ ./maps/
 COPY server/game/scripts/ ./scripts/
 COPY --from=data /fb/data/json/server/ ./json/
-COPY resources/meta/Meta.dat /app/Meta.dat
-COPY resources/meta/SObj.tbl /app/SObj.tbl
+COPY --from=data /fb/assets/game/ ./
 
 WORKDIR /app
 CMD ["sh", "-c", "ulimit -n 65536 && exec ./game"]

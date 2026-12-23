@@ -1,6 +1,7 @@
 const pulumi = require("@pulumi/pulumi")
 const k8s = require("@pulumi/kubernetes")
 const { downloadBaseUrls } = require("./publish")
+const registry = require("./registry")
 
 module.exports = {
     setup: function (namespace, conf, dependsOn) {
@@ -150,6 +151,7 @@ module.exports = {
                                     }]
                                 }
                             },
+                            imagePullSecrets: registry.imagePullSecrets,
                             containers: [{
                                 name: "internal",
                                 image: "ghcr.io/boyism80/fb/internal:latest",

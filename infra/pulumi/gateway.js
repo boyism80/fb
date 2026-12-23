@@ -1,5 +1,6 @@
 const pulumi = require("@pulumi/pulumi");
 const k8s = require("@pulumi/kubernetes");
+const registry = require("./registry")
 
 module.exports = function () {
 
@@ -104,6 +105,7 @@ module.exports = function () {
                                     }]
                                 }
                             },
+                            imagePullSecrets: registry.imagePullSecrets,
                             containers: [
                                 {
                                     name: "gateway",

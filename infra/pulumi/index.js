@@ -16,6 +16,7 @@ const web = require('./web')
 const matchmaking = require('./matchmaking')
 const crashWatch = require('./crash-watch')
 const nodePorts = require('./node-ports')
+const registry = require('./registry')
 const fs = require('fs');
 const path = require('path')
 
@@ -41,13 +42,15 @@ if (conf.worlds) {
 }
 
 
+const registryResources = registry.setup(namespace)
+
 // Setup mysql, redis, rabbitmq in parallel (no dependsOn between them)
 const mysqlResources = mysql.setup(namespace, conf)
 const redisResources = redis.setup(namespace, conf)
 const rabbitmqResources = rabbitmq.setup(namespace, conf)
 
 // Flatten all resources for dependsOn
-const allInfraResources = [].concat(mysqlResources || [], redisResources || [], rabbitmqResources || [])
+const allInfraResources = [].concat(mysqlResources || [], redisResources || [], rabbitmqResources || [], registryResources)
 
 // Setup internal, write-back, admin-tool, log, marketplace after mysql, redis, rabbitmq are ready
 const internalResources = internal.setup(namespace, conf, allInfraResources)

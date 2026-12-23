@@ -10,6 +10,11 @@ if ! bash "$(dirname "$0")/update-assets.sh"; then
     exit 1
 fi
 
+if ! node "$(dirname "$0")/../infra/pulumi/registry.js"; then
+    echo "check image pull token failed"
+    exit 1
+fi
+
 bash "$(dirname "$0")/prune-build-cache.sh"
 
 pushd ..

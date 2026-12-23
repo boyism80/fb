@@ -49,11 +49,8 @@ builder.Services.Configure<AdminTool.Options.TablePublishOptions>(
     builder.Configuration.GetSection(AdminTool.Options.TablePublishOptions.SectionName));
 builder.Services.Configure<AdminTool.Options.ScriptPublishOptions>(
     builder.Configuration.GetSection(AdminTool.Options.ScriptPublishOptions.SectionName));
-builder.Services.Configure<AdminTool.Options.ClientArtOptions>(
-    builder.Configuration.GetSection(AdminTool.Options.ClientArtOptions.SectionName));
 builder.Services.AddHttpClient(nameof(AdminTool.Services.TablePublishService));
 builder.Services.AddHttpClient(nameof(AdminTool.Services.ScriptPublishService));
-builder.Services.AddHttpClient(nameof(AdminTool.Services.ClientArtService));
 builder.Services.AddSingleton<AdminTool.Services.SecurityService>();
 builder.Services.AddScoped<StorageService>();
 builder.Services.AddAuthorization();
@@ -71,7 +68,6 @@ builder.Services.AddSingleton<AdminTool.Services.AdminActivityLogService>();
 builder.Services.AddSingleton<AdminTool.Services.TablePublishService>();
 builder.Services.AddSingleton<AdminTool.Services.ScriptPublishService>();
 builder.Services.AddSingleton<AdminTool.Services.ClientArtService>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<AdminTool.Services.ClientArtService>());
 builder.Services.AddSingleton<Http.Service.MaintenanceService>();
 builder.Services.AddAmqpListener<ReloadTablesHandler>();
 
