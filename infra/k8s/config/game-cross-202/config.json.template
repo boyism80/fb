@@ -23,6 +23,9 @@
         "ip": "matchmaking",
         "port": 80
     },
+    "web": {
+        "url": "http://__FB_HOST__:32010"
+    },
     "login": {
         "ip": "__FB_HOST__",
         "port": 30010

@@ -9,6 +9,7 @@ namespace Runner.ViewModel
         Game,
         Internal,
         Marketplace,
+        Web,
         Matchmaking,
         AdminTool
     }

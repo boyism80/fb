@@ -76,6 +76,11 @@ if [ $? -ne 0 ]; then
     echo "build fb/marketplace failed"
     exit $?
 fi
+sudo docker buildx build --progress=plain --push --tag ghcr.io/boyism80/fb/web:latest --build-arg BUILD_TYPE=$BUILD_TYPE --build-arg SERVICE=web -f server/http/Dockerfile .
+if [ $? -ne 0 ]; then
+    echo "build fb/web failed"
+    exit $?
+fi
 sudo docker buildx build --progress=plain --push --tag ghcr.io/boyism80/fb/matchmaking:latest --build-arg BUILD_TYPE=$BUILD_TYPE -f server/matchmaking/Dockerfile .
 if [ $? -ne 0 ]; then
     echo "build fb/matchmaking failed"

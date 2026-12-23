@@ -21,6 +21,9 @@ configMapGenerator:
   - name: marketplace
     files:
       - appsettings.k8s.json=config/marketplace/appsettings.k8s.json
+  - name: web
+    files:
+      - appsettings.k8s.json=config/web/appsettings.k8s.json
   - name: matchmaking
     files:
       - appsettings.k8s.json=config/matchmaking/appsettings.k8s.json
@@ -58,6 +61,9 @@ images:
     newTag: local
   - name: fb/marketplace
     newName: fb/marketplace
+    newTag: local
+  - name: fb/web
+    newName: fb/web
     newTag: local
   - name: fb/matchmaking
     newName: fb/matchmaking

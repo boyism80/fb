@@ -1967,6 +1967,12 @@
             "cluster": 80
         }
     },
+    "web": {
+        "port": {
+            "cluster": 80,
+            "node": 32010
+        }
+    },
     "matchmaking": {
         "port": {
             "cluster": 80

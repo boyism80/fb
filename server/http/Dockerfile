@@ -17,7 +17,7 @@ ARG SERVICE
 ENV SERVICE=$SERVICE
 ENV TZ=Asia/Seoul
 COPY --from=build /app/dist/${SERVICE} /app
-COPY --from=data /fb/data/json/server/ /app/json/
+COPY --chown=1654:1654 --from=data /fb/data/json/server/ /app/json/
 COPY infra/db/migrations /app/migrations
 WORKDIR /app
 ENTRYPOINT ["sh", "-c", "dotnet ${SERVICE}.dll"]

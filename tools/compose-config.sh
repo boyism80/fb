@@ -13,6 +13,7 @@ if [[ -f "$ENV_FILE" ]]; then
 fi
 
 FB_HOST="${FB_HOST:-127.0.0.1}"
+WEB_PORT="${WEB_PORT:-3030}"
 TABLE_PUBLISH_DOWNLOAD_BASE_URL="${TABLE_PUBLISH_DOWNLOAD_BASE_URL:-}"
 SCRIPT_PUBLISH_DOWNLOAD_BASE_URL="${SCRIPT_PUBLISH_DOWNLOAD_BASE_URL:-}"
 
@@ -21,6 +22,7 @@ render_template() {
     local output="$2"
     # URLs contain '/', so these substitutions use '|' as the delimiter.
     sed -e "s/__FB_HOST__/${FB_HOST}/g" \
+        -e "s/__WEB_PORT__/${WEB_PORT}/g" \
         -e "s|__TABLE_PUBLISH_DOWNLOAD_BASE_URL__|${TABLE_PUBLISH_DOWNLOAD_BASE_URL}|g" \
         -e "s|__SCRIPT_PUBLISH_DOWNLOAD_BASE_URL__|${SCRIPT_PUBLISH_DOWNLOAD_BASE_URL}|g" \
         "$template" > "$output"

@@ -20,7 +20,7 @@
         "port": 3010
     },
     "web": {
-        "url": "http://127.0.0.1:3020"
+        "url": "http://__FB_HOST__:__WEB_PORT__"
     },
     "matchmaking": {
         "ip": "matchmaking",

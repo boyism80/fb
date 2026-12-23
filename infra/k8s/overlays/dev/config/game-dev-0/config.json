@@ -24,6 +24,9 @@
         "ip": "matchmaking",
         "port": 80
     },
+    "web": {
+        "url": "http://127.0.0.1:32010"
+    },
     "login": {
         "ip": "127.0.0.1",
         "port": 30010

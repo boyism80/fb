@@ -55,6 +55,7 @@ docker compose -f infra/compose/docker-compose.yml --profile infra up -d
 | Marketplace | 3010 |
 | Matchmaking | 3340 |
 | Admin Tool | 3020 |
+| Web | 3030 |
 
 ## Configuration
 

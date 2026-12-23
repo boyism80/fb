@@ -78,6 +78,9 @@ module.exports = function () {
                         ip: "matchmaking",
                         port: conf.matchmaking.port.cluster
                     },
+                    web: {
+                        url: conf.web.url ?? `http://${conf.host}:${conf.web.port.node}`
+                    },
                     ...(game.world == null ? { logins } : { login: { ip: conf.host, port: game.loginPort } }),
                     amqp: {
                         internal: {

@@ -25,6 +25,7 @@ infra/k8s/
 | `rabbitmq-internal`, `rabbitmq-log` | StatefulSet | 1 each |
 | `gateway`, `login-dev`, `game-dev-0`, `game-cross-200`, `game-cross-201`, `game-cross-202` | StatefulSet | 1 each |
 | `internal`, `log-dev`, `write-back-dev`, `marketplace`, `matchmaking`, `admin-tool`, `crash-watch` | Deployment | 1 each |
+| `web` | DaemonSet | 1 per node |
 
 Production (Pulumi) scales shards/replicas up using the same naming pattern.
 
@@ -69,11 +70,14 @@ kubectl -n fb get pods
 | Game | 30030 |
 | Game (cross) | 30320, 30321, 30322 |
 | Admin Tool | 32000 |
+| Web | 32010 |
 | MySQL unified | 31000 |
 | Redis unified | 31010 |
 | RabbitMQ internal AMQP | 31020 |
 
 Internal, marketplace and matchmaking are ClusterIP only; use `kubectl -n fb port-forward svc/<name> <local>:80` to reach them from outside the cluster.
+
+`web` is open to players. It runs on every node with `externalTrafficPolicy: Local`, so any node answers and the per-address limits see the real client address. Its health checks listen on container port 8081, which the Service does not expose.
 
 Connect clients to `<node-ip>:30000` (gateway). Ensure `FB_HOST` in C++ configs matches the reachable node IP.
 

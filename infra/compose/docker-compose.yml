@@ -186,12 +186,12 @@ services:
         condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ASPNETCORE_HTTP_PORTS: "3020"
+      ASPNETCORE_HTTP_PORTS: "3030"
       TablePublish__DownloadBaseUrl: ${TABLE_PUBLISH_DOWNLOAD_BASE_URL:-}
     volumes:
       - ./config/web/appsettings.Development.json:/app/appsettings.Development.json:ro
     ports:
-      - "${WEB_PORT:-3020}:3020"
+      - "${WEB_PORT:-3030}:3030"
     networks:
       - fb
 

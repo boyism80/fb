@@ -29,6 +29,7 @@ namespace Runner.ViewModel
         WriteBack,
         Log,
         Marketplace,
+        Web,
         Matchmaking,
         AdminTool
     }
@@ -253,6 +254,11 @@ namespace Runner.ViewModel
         {
             get => Model.Marketplace.Port;
             set => Model.Marketplace.Port = value;
+        }
+        public ushort WebPort
+        {
+            get => Model.Web.Port;
+            set => Model.Web.Port = value;
         }
         public ushort MatchmakingPort
         {
@@ -637,6 +643,7 @@ namespace Runner.ViewModel
             SettingNavItems.Add(new SettingNavItem("서버", "Game", SettingSection.Game));
             SettingNavItems.Add(new SettingNavItem("서버", "Internal", SettingSection.Internal));
             SettingNavItems.Add(new SettingNavItem("서버", "Marketplace", SettingSection.Marketplace));
+            SettingNavItems.Add(new SettingNavItem("서버", "Web", SettingSection.Web));
             SettingNavItems.Add(new SettingNavItem("서버", "Matchmaking", SettingSection.Matchmaking));
             SettingNavItems.Add(new SettingNavItem("서버", "Admin Tool", SettingSection.AdminTool));
 
@@ -1155,6 +1162,11 @@ namespace Runner.ViewModel
                     throw new InvalidOperationException("Marketplace 서버 포트가 설정되지 않았습니다.");
                 }
 
+                if (WebPort == 0)
+                {
+                    throw new InvalidOperationException("Web 서버 포트가 설정되지 않았습니다.");
+                }
+
                 if (MatchmakingPort == 0)
                 {
                     throw new InvalidOperationException("Matchmaking 서버 포트가 설정되지 않았습니다.");
@@ -1414,6 +1426,10 @@ namespace Runner.ViewModel
                         ip = ExternalIP,
                         port = MatchmakingPort
                     });
+                    conf["web"] = JObject.FromObject(new
+                    {
+                        url = $"http://{ExternalIP}:{WebPort}"
+                    });
                     var loginConf = JObject.FromObject(new
                     {
                         ip = ExternalIP,
@@ -1625,6 +1641,20 @@ namespace Runner.ViewModel
                 marketplaceConf["Urls"] = $"http://127.0.0.1:{MarketplacePort}";
                 File.WriteAllText(Path.Combine([WorkingDirectory, "build", "dist", "marketplace", "appsettings.marketplace.json"]), marketplaceConf.ToString(Formatting.Indented));
 
+                var webConf = new JObject();
+                webConf["Locale"] = string.IsNullOrWhiteSpace(Locale) ? "ko" : Locale;
+                webConf["Logging"] = new JObject();
+                webConf["Logging"]["LogLevel"] = new JObject();
+                webConf["Logging"]["LogLevel"]["Default"] = "Information";
+                webConf["Logging"]["LogLevel"]["Microsoft.AspNetCore"] = "Warning";
+                webConf["ConnectionStrings"] = new JObject();
+                webConf["ConnectionStrings"]["MySql"] = internalMySql.DeepClone();
+                webConf["Redis"] = internalRedis.DeepClone();
+                webConf["RabbitMQ"] = internalRabbit.DeepClone();
+                webConf["Log"] = JObject.FromObject(new { Enabled = true, ServerId = "0", ServerName = "web" });
+                webConf["Urls"] = $"http://0.0.0.0:{WebPort}";
+                File.WriteAllText(Path.Combine([WorkingDirectory, "build", "dist", "web", "appsettings.web.json"]), webConf.ToString(Formatting.Indented));
+
                 var matchmakingConf = new JObject();
                 matchmakingConf["Logging"] = new JObject();
                 matchmakingConf["Logging"]["LogLevel"] = new JObject();
@@ -1684,6 +1714,10 @@ namespace Runner.ViewModel
                 var marketplaceGroup = new ProcessGroup { Type = ServerType.Marketplace };
                 marketplaceGroup.Processes.Add(ExecDotNet("marketplace", MarketplacePort));
                 Servers.Add(marketplaceGroup);
+
+                var webGroup = new ProcessGroup { Type = ServerType.Web };
+                webGroup.Processes.Add(ExecDotNet("web", WebPort));
+                Servers.Add(webGroup);
 
                 var matchmakingGroup = new ProcessGroup { Type = ServerType.Matchmaking };
                 matchmakingGroup.Processes.Add(ExecDotNet("matchmaking", MatchmakingPort));

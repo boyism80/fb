@@ -814,6 +814,31 @@
                     </Border>
                 </StackPanel>
 
+                <StackPanel Visibility="{Binding SelectedSettingSection, Converter={StaticResource SettingSectionVisibility}, ConverterParameter=Web}">
+                    <Border Style="{StaticResource SettingPanel}">
+                        <StackPanel>
+                            <TextBlock Text="Web"
+                                       Style="{StaticResource SettingPanelTitle}"
+                                       Margin="0,0,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="240" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="포트"
+                                           Style="{StaticResource SettingLabel}"
+                                           Grid.Column="0" />
+                                <TextBox Text="{Binding WebPort, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                         Tag="3020"
+                                         Width="72"
+                                         HorizontalAlignment="Left"
+                                         Grid.Column="1"
+                                         Margin="0,4" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
                 <!-- Matchmaking -->
                 <StackPanel Visibility="{Binding SelectedSettingSection, Converter={StaticResource SettingSectionVisibility}, ConverterParameter=Matchmaking}">
                     <Border Style="{StaticResource SettingPanel}">

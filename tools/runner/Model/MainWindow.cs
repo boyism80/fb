@@ -58,6 +58,11 @@ namespace Runner.Model
         public ushort Port { get; set; } = 3010;
     }
 
+    public class WebSetting
+    {
+        public ushort Port { get; set; } = 3020;
+    }
+
     public class MatchmakingSetting
     {
         public ushort Port { get; set; } = 3340;
@@ -99,6 +104,7 @@ namespace Runner.Model
             Port = 3000
         };
         public MarketplaceSetting Marketplace { get; set; } = new MarketplaceSetting();
+        public WebSetting Web { get; set; } = new WebSetting();
         public MatchmakingSetting Matchmaking { get; set; } = new MatchmakingSetting();
         public AdminToolSetting AdminTool { get; set; } = new AdminToolSetting();
         public DiscordSetting Discord { get; set; } = new DiscordSetting();
@@ -149,6 +155,11 @@ namespace Runner.Model
                 if (model.Marketplace.Port == 0)
                 {
                     model.Marketplace.Port = 3010;
+                }
+
+                if (model.Web.Port == 0)
+                {
+                    model.Web.Port = 3020;
                 }
 
                 if (model.Matchmaking.Port == 0)
