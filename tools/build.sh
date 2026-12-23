@@ -5,6 +5,8 @@ BUILD_TYPE=${1:-Debug}
 
 echo "Building with type: $BUILD_TYPE"
 
+source "$(dirname "$0")/git-token.sh"
+
 if ! bash "$(dirname "$0")/update-assets.sh"; then
     echo "update assets failed"
     exit 1
