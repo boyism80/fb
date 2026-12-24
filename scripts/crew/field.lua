@@ -44,6 +44,22 @@ function M.walk(field, x, y, direction)
     return to % field.width, to // field.width, to
 end
 
+function M.around(field, x, y)
+    local key   = y * field.width + x
+    local found = field.rounds[key]
+    if found == nil then
+        found = {}
+        for direction = 1, 4 do
+            local tx, _, to = M.walk(field, x, y, direction)
+            if tx ~= nil then
+                found[#found + 1] = to
+            end
+        end
+        field.rounds[key] = found
+    end
+    return found
+end
+
 function M.new(grid)
     local terrain, open, wall, room, faces, sides, clear, land = engine.terrain(grid.width, grid.height, grid.blocked, grid.collisions, M.RADIUS, grid.warped)
     local field = {
@@ -57,6 +73,7 @@ function M.new(grid)
         clear   = clear,
         land    = land,
         walks   = {},
+        rounds  = {},
         exits   = grid.exits or {},
         warped  = grid.warped,
         hunting = grid.hunting ~= false,
@@ -100,8 +117,8 @@ function M.sees(field, fx, fy, tx, ty)
     return tx >= x0 and tx <= x1 and ty >= y0 and ty <= y1
 end
 
-function M.posts(field)
-    if field.posts == nil then
+local function counter(field)
+    if field.count == nil then
         local width, height = field.width, field.height
         local sums          = {}
         local function sum(x, y)
@@ -112,13 +129,38 @@ function M.posts(field)
                 sums[y * width + x] = (field.open[y * width + x] and 1 or 0) + sum(x - 1, y) + sum(x, y - 1) - sum(x - 1, y - 1)
             end
         end
-        local function count(x0, y0, x1, y1)
+        field.count = function(x0, y0, x1, y1)
+            x0, y0, x1, y1 = math.max(x0, 0), math.max(y0, 0), math.min(x1, width - 1), math.min(y1, height - 1)
             if x1 < x0 or y1 < y0 then
                 return 0
             end
             return sum(x1, y1) - sum(x0 - 1, y1) - sum(x1, y0 - 1) + sum(x0 - 1, y0 - 1)
         end
-        local posts = {}
+    end
+    return field.count
+end
+
+function M.standable(field, x, y, reach, sight)
+    local x0, x1, y0, y1 = x - reach.x, x + reach.x, y - reach.y, y + reach.y
+    if sight then
+        x0, x1, y0, y1 = M.screen(field, x, y)
+    end
+    return counter(field)(x0, y0, x1, y1) / ((x1 - x0 + 1) * (y1 - y0 + 1))
+end
+
+function M.sealing(field, goals, mobs, now, pace, limit)
+    local fronts = {}
+    for _, mob in ipairs(mobs) do
+        fronts[#fronts + 1] = { key = mob.y * field.width + mob.x, due = math.max(0, (mob.still or 0) - now) + mob.period, period = mob.period }
+    end
+    return engine.sealing(field.terrain, goals, fronts, pace, limit)
+end
+
+function M.posts(field)
+    if field.posts == nil then
+        local width, height = field.width, field.height
+        local count         = counter(field)
+        local posts         = {}
         for top = 0, height - 1, M.SCREEN.height do
             for left = 0, width - 1, M.SCREEN.width do
                 local right, bottom     = math.min(left + M.SCREEN.width, width) - 1, math.min(top + M.SCREEN.height, height) - 1
@@ -147,6 +189,10 @@ end
 
 function M.flow(field, x, y, reach, till, shut)
     return engine.flow(field.terrain, x, y, reach, till, shut)
+end
+
+function M.airy(field, goals, shut)
+    return engine.airy(field.terrain, goals, shut)
 end
 
 local function paths(field, groups)

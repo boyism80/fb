@@ -27,4 +27,15 @@ return {
         mates[1].self.name, mates[2].self.name = "low", "high"
         bench.equal(table.concat(peer.strangers(mine, mates), ","), "low", "only the one below")
     end },
+    { "a ghost with no plan yet waits for its leader's only while the leader stands alive on its floor", function()
+        local lead  = { self = { name = "lead", ghost = false }, world = { map = 1576 } }
+        local mates = { { self = { name = "more" }, world = { map = 1576 } }, lead }
+        bench.equal(peer.leads(mates, "lead", 1576), true, "alive on my floor")
+        bench.equal(peer.leads(mates, "lead", 1575), false, "on another floor")
+        lead.self.ghost = true
+        bench.equal(peer.leads(mates, "lead", 1576), false, "dead itself")
+        lead.self.ghost, lead.world = false, nil
+        bench.equal(peer.leads(mates, "lead", 1576), false, "nowhere known")
+        bench.equal(peer.leads(mates, "gone", 1576), false, "not known at all")
+    end },
 }

@@ -23,8 +23,15 @@ local function warded(crew, member)
     member.buffs["무장"] = crew.now + 100000
 end
 
+local function lean(map)
+    local yield = require("crew.yield")
+    yield.ground(map)
+    yield.grounds[map] = {}
+end
+
 local function roaring(crew, ...)
     crew.map = 1330
+    lean(crew.map)
     for _, member in ipairs({ ... }) do
         member.ready["극'백호참"], member.ready["어검술"] = crew.now + 1000000, crew.now + 1000000
     end
@@ -194,6 +201,18 @@ return {
         bench.ready(crew)
         bench.equal(crew.lead, "other", "the sturdier of two that hit alike")
     end },
+    { "a mob on the striker's own tile does not keep it from the mob beside it", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "fighter", "warrior35", 10, 10, { swing = 100 })
+        warded(crew, lead)
+        bench.mob(crew, 1, 10, 9, { hp = 5000, damage = 10 })
+        bench.mob(crew, 2, 10, 10, { hp = 5000, damage = 10 })
+        lead.casting = crew.now + 1000
+        bench.ready(crew)
+        local action = hands.act(crew, lead, crew.orders.fighter)
+        bench.equal(action ~= nil and action.kind, "swing", "swings")
+        bench.equal(action ~= nil and action.oid, 1, "at the mob beside it")
+    end },
     { "with no mob beside it the striker keeps up the buffs that sharpen its swing, the strongest of the multiplied attacks only", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "fighter", "warrior35", 10, 10, { swing = 100 })
@@ -338,17 +357,17 @@ return {
         warded(crew, lead)
         warded(crew, mend)
         bench.ready(crew)
-        lead.hp = lead.max_hp - 600
-        crew.mobs[1].dealt = { fighter = 1000 }
-        local action = hands.run(crew, mend, crew.orders.healer)
+        lead.hp                             = lead.max_hp - 600
+        crew.mobs[1].dealt, crew.mobs[1].hp = { fighter = 1000 }, 1300
+        local action                        = hands.run(crew, mend, crew.orders.healer)
         bench.equal(action ~= nil and action.spell, "화염주", "a hurt striker far from death is not healed")
         bench.equal(action ~= nil and action.prey, 2, "the loose mob first")
         crew.mobs[2] = nil
         bench.ready(crew)
         action = hands.run(crew, mend, crew.orders.healer)
         bench.equal(action ~= nil and action.prey, 1, "the held mob where the striker keeps it")
-        crew.mobs[1].dealt = { fighter = 300 }
-        action = hands.run(crew, mend, crew.orders.healer)
+        crew.mobs[1].dealt, crew.mobs[1].hp = { fighter = 300 }, 1200
+        action                              = hands.run(crew, mend, crew.orders.healer)
         bench.equal(action ~= nil and action.target, "fighter", "nothing it can hit without taking a mob from the striker: it fills the striker")
     end },
     { "a healer with nothing to do fills a striker that has no strike, and heals it in a fight when worst blows would kill it soon", function()
@@ -634,6 +653,17 @@ return {
         bench.equal(action ~= nil and (action.kind == "swing" or action.kind == "cast"), true, "kind")
         bench.equal(action ~= nil and action.oid, 1, "the mob across the edge")
     end },
+    { "a healer out of mana drinks when the swing it has ready would only take the mob from its striker", function()
+        local crew  = bench.crew(24, 24)
+        local blade = bench.join(crew, "blade", "warrior4", 10, 10)
+        local mend  = bench.join(crew, "mend", "poet4", 12, 10)
+        bench.mob(crew, 1, 11, 10, { hp = 2000000, damage = 1000, aims = "blade", dealt = { blade = 1000000 } })
+        mend.mp, mend.swing, mend.swung = 0, 1, 0
+        mend.stock                      = { ["동동주"] = 200 }
+        bench.ready(crew)
+        local action = hands.act(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.kind, "drink", "the swing is not made, so the drink is")
+    end },
     { "a striker out of mana swings when its swing is ready and drinks for the attack only while the swing cools", function()
         local crew   = bench.crew()
         local spells = {}
@@ -706,6 +736,33 @@ return {
         bench.mob(crew, 1, 10, 14)
         bench.ready(crew)
         bench.equal(hands.act(crew, mend, crew.orders.mend).spell, "금강불체", "spell")
+    end },
+    { "a guard is laid again only once the server has cleared the old one, and the beats until then go to other casts", function()
+        local crew, lead, mend = trio()
+        local clears           = require("crew.data.combat").expiry
+        bench.mob(crew, 1, 10, 14)
+        lead.hp = lead.max_hp // 2
+        mend.buffs["금강불체"] = crew.now + 500
+        bench.ready(crew)
+        hands.act(crew, mend, crew.orders.mend)
+        local ends               = mend.buffs["금강불체"]
+        mend.buffs, mend.casting = {}, nil
+        crew.now                 = ends + clears - 1
+        bench.ready(crew)
+        local early = hands.act(crew, mend, crew.orders.mend)
+        bench.equal(early ~= nil and early.spell ~= "금강불체", true, "another cast while the old guard may still stand")
+        mend.casting = nil
+        crew.now     = ends + clears
+        bench.ready(crew)
+        bench.equal(hands.act(crew, mend, crew.orders.mend).spell, "금강불체", "the guard once it is cleared")
+        mend.casting = nil
+        mend.buffs["금강불체"] = crew.now + 12000
+        bench.ready(crew)
+        hands.act(crew, mend, crew.orders.mend)
+        mend.buffs, mend.casting = {}, nil
+        crew.now                 = crew.now + 1000
+        bench.ready(crew)
+        bench.equal(hands.act(crew, mend, crew.orders.mend).spell, "금강불체", "a guard gone long before its end is laid again at once")
     end },
     { "a safe healer heals a dying mate before its own guard, one about to die itself guards first", function()
         local crew, lead, mend = trio()
@@ -1239,6 +1296,69 @@ return {
         bench.ready(crew)
         bench.equal(crew.keeper, "more", "the other healer, off cooldown by now, keeps its aura next")
     end },
+    { "a firing striker out of the laid aura gets one from a healer beside it, and none more once it is covered", function()
+        local crew, lead, mend, more = trio()
+        mend.spells["파력무참"], more.spells["파력무참"] = true, true
+        for _, member in ipairs({ lead, mend, more }) do
+            warded(crew, member)
+        end
+        bench.mob(crew, 1, 11, 10)
+        crew.mobs[1].cursed = true
+        mend.x, mend.y = lead.x, lead.y + 5
+        more.x, more.y = lead.x, lead.y + 1
+        mend.buffs["파력무참"], mend.ready["파력무참"] = crew.now + 45000, crew.now + 120000
+        bench.ready(crew)
+        crew.firing = false
+        assert((hands.act(crew, more, crew.orders.more) or {}).spell ~= "파력무참", "a second aura in an ordinary fight")
+        crew.firing = true
+        bench.equal(hands.swelled(crew, lead), false, "the laid aura misses the striker")
+        bench.equal(hands.act(crew, more, crew.orders.more).spell, "파력무참", "the healer beside the striker lays its own")
+        more.buffs["파력무참"], more.ready["파력무참"] = crew.now + 45000, crew.now + 120000
+        bench.ready(crew)
+        crew.firing = true
+        bench.equal(hands.swelled(crew, lead), true, "covered with two auras up")
+        mend.buffs["파력무참"], mend.ready["파력무참"] = nil, nil
+        bench.ready(crew)
+        crew.firing = true
+        assert((hands.act(crew, mend, crew.orders.mend) or {}).spell ~= "파력무참", "another aura while the striker is covered")
+    end },
+    { "a floor's mobs already killed leave the blast's goal, and a floor all but cleared keeps the blast for the next one", function()
+        local function scene(killed)
+            local crew             = bench.crew(40, 21, nil, { { 0, 10, false, 1576 } })
+            local lead             = bench.join(crew, "lead", "warrior4", 30, 10)
+            local mend             = bench.join(crew, "mend", "poet4", 30, 13)
+            local more             = bench.join(crew, "more", "poet4", 32, 13)
+            crew.onward            = { map = 1576, target = 1576 }
+            crew.route             = function(map)
+                return map
+            end
+            crew.harm, crew.fought = 10000000, 10000
+            roaring(crew, lead)
+            crew.map = 1575
+            for _, member in ipairs({ lead, mend, more }) do
+                warded(crew, member)
+            end
+            for index = 1, killed do
+                tactics.raze(crew, { oid = 1000 + index, id = index <= 16 and 1143 or 1144, at = crew.now })
+            end
+            bench.mob(crew, 1, 31, 10, { damage = 100, period = 100000 })
+            bench.ready(crew)
+            return crew
+        end
+        local fresh = scene(0)
+        bench.equal(tactics.standing(fresh, 1575).count, 31, "the whole table on a floor not hunted yet")
+        bench.equal(fresh.blast ~= nil and fresh.blast.spell, "포효검황", "a full floor is planned for")
+        local cleared = scene(27)
+        bench.equal(tactics.standing(cleared, 1575).count, 4, "the killed are gone until they come back")
+        bench.equal(cleared.blast, nil, "four left: kept for the next floor")
+        cleared.map    = 1576
+        cleared.onward = nil
+        bench.ready(cleared)
+        bench.equal(cleared.blast ~= nil and cleared.blast.spell, "포효검황", "planned again on the next floor")
+        cleared.map = 1575
+        cleared.now = cleared.now + 1700000
+        bench.equal(tactics.standing(cleared, 1575).count, 31, "back once their time to return has passed")
+    end },
     { "with no healer that knows the aura a striker's physical blast does not wait for one", function()
         local crew, lead = trio()
         roaring(crew, lead)
@@ -1277,7 +1397,6 @@ return {
         lead.spells["진백호령"], lead.spells["백열장"], mend.spells["파력무참"] = true, true, true
         scouted(crew)
         mend.buffs["파력무참"], mend.ready["파력무참"] = crew.now + 45000, crew.now + 120000
-        lead.buffs["진백호령"], lead.ready["진백호령"] = crew.now + 10000, crew.now + 60000
         bench.ready(crew)
         bench.equal(crew.blast ~= nil and crew.blast.fire, false, "nothing in reach yet")
         for id = 1, 3 do
@@ -1288,6 +1407,7 @@ return {
         crew.now = crew.blast.grew + crew.blast.stride
         bench.ready(crew)
         bench.equal(crew.blast.fire, true, "fires once no more came for a step")
+        lead.buffs["진백호령"], lead.ready["진백호령"] = crew.now + 10000, crew.now + 60000
         bench.equal(hands.act(crew, lead, crew.orders.lead).spell, "포효검황", "cast where it stands")
         local noted = 0
         for _, mob in pairs(crew.mobs) do
@@ -1329,6 +1449,428 @@ return {
         crew.now = crew.blast.grew + crew.blast.stride
         bench.ready(crew)
         bench.equal(crew.blast.fire, true, "then fires where it stands")
+    end },
+    { "a boxed blast owner waits for mobs that see it and pay for the wait, and fires at once when none is left to come", function()
+        local function scene(others, change)
+            local crew = bench.crew(40, 40, nil, { { 0, 20, false, 7 } })
+            local lead = bench.join(crew, "lead", "warrior4", 20, 20)
+            local mend = bench.join(crew, "mend", "poet4", 21, 21)
+            roaring(crew, lead)
+            lean(1578)
+            crew.map, crew.onward = 1578, { map = 7 }
+            crew.route            = function(map)
+                return map
+            end
+            warded(crew, lead)
+            warded(crew, mend)
+            crew.harm, crew.fought = 1000000000, 100000
+            for id, tile in ipairs({ { 19, 20 }, { 21, 20 }, { 20, 19 }, { 20, 21 } }) do
+                bench.mob(crew, id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+            end
+            for id, tile in ipairs(others) do
+                bench.mob(crew, 10 + id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+            end
+            for key, value in pairs(change or {}) do
+                crew[key] = value
+            end
+            bench.ready(crew)
+            crew.now = crew.now + 1000
+            bench.ready(crew)
+            return crew, lead
+        end
+        local near = {}
+        for y = 13, 24 do
+            near[#near + 1] = { 11, y }
+        end
+        local crew = scene(near)
+        bench.equal(crew.blast ~= nil and crew.blast.boxed ~= nil, true, "boxed")
+        bench.equal(crew.blast.nigh, 12, "twelve see the striker from where they stand")
+        bench.equal(crew.blast.fire, false, "waits for them")
+        for _ = 1, 80 do
+            crew.now = crew.now + 250
+            bench.ready(crew)
+        end
+        bench.equal(crew.blast.nigh, 0, "they never came nearer")
+        bench.equal(crew.blast.fire, true, "so it fires")
+        crew = scene({ { 1, 20 }, { 1, 22 }, { 1, 24 } })
+        bench.equal(crew.blast.nigh, 0, "too far to see the striker")
+        bench.equal(scene({ { 30, 21 } }).blast.nigh, 1, "one that sees only the healer beside the striker comes as well")
+        bench.equal(crew.blast.fire, true, "fires at once")
+    end },
+    { "a mob awaited for a blast is worth the wait only while it adds more than the blast loses held back that long", function()
+        local crew = bench.crew(40, 40)
+        local lead = bench.join(crew, "lead", "warrior4", 20, 20)
+        warded(crew, lead)
+        bench.ready(crew)
+        local plan = nil
+        for _, blast in ipairs(crew.orders.lead.blasts) do
+            plan = blast.spell == "포효검황" and blast or plan
+        end
+        local held, value = {}, 0
+        local body        = setmetatable({ x = 0, y = 0 }, { __index = lead })
+        for id = 1, 18 do
+            held[id] = bench.mob(crew, id, 21, 20)
+            value    = value + math.min(tactics.amount(plan.damage, body, { x = 1, y = 0 }), held[id].hp)
+        end
+        bench.equal(value > 0, true, "the held mobs are worth a blast")
+        local function worth(after)
+            local late = { mob = bench.mob(crew, 19, 26, 20), steps = 6, after = after, since = crew.now, pace = 1000 }
+            return tactics.waiting(crew, plan, lead, crew.orders.lead, 0, held, { late }, 0).worth
+        end
+        bench.equal(worth(1000) > value, true, "a second away: waited for")
+        bench.equal(worth(150000) > value, false, "150 s away: not waited for, though the crew hunts on meanwhile")
+    end },
+    { "a blast owner that has been to the door gathers at the places it has not seen, and does not turn back to the door", function()
+        local crew = bench.crew(40, 40, nil, { { 0, 20, false, 7 } })
+        local lead = bench.join(crew, "lead", "warrior4", 1, 20)
+        roaring(crew, lead)
+        crew.map, crew.onward, crew.entered = 1578, { map = 7 }, 0
+        crew.route                          = function(map)
+            return map
+        end
+        crew.harm, crew.fought              = 1000000, 100000
+        bench.join(crew, "mend", "poet4", 2, 22)
+        bench.mob(crew, 1, 4, 22, { damage = 100, period = 1000, dealt = { lead = 1 } })
+        bench.ready(crew)
+        local seen, turns, before = {}, 0, nil
+        for _ = 1, 24 do
+            local direction = require("crew.legs").run(crew, lead, crew.orders.lead)
+            if direction ~= nil then
+                local x, y = require("crew.field").walk(crew.field, lead.x, lead.y, direction)
+                if x ~= nil then
+                    if before ~= nil and before[1] == x and before[2] == y then
+                        turns = turns + 1
+                    end
+                    before         = { lead.x, lead.y }
+                    lead.x, lead.y = x, y
+                end
+            end
+            seen[lead.y * 40 + lead.x] = true
+            crew.now                   = crew.now + crew.pace
+            crew.mobs[1].acted         = crew.now
+            bench.ready(crew)
+        end
+        bench.equal(turns <= 1, true, "turned back " .. turns .. " times")
+        bench.equal(lead.x > 6 or lead.y < 14 or lead.y > 26, true, "went on, ended at " .. lead.x .. "," .. lead.y)
+    end },
+    { "a boxed blast owner forgoes a blast that holds too few of the floor's mobs, until a larger crowd is in reach", function()
+        local tactics = require("crew.tactics")
+        local par     = tactics.par
+        tactics.par   = function(crew)
+            return crew.onward.target ~= nil and 5 or 0
+        end
+        local function check()
+            local function scene(target)
+                local crew = bench.crew(40, 40, nil, { { 0, 20, false, 7 } })
+                local lead = bench.join(crew, "lead", "warrior4", 20, 20)
+                local mend = bench.join(crew, "mend", "poet4", 21, 21)
+                roaring(crew, lead)
+                crew.map, crew.onward = 1578, { map = 7, target = target }
+                lean(crew.map)
+                crew.route = function(map)
+                    return map
+                end
+                warded(crew, lead)
+                warded(crew, mend)
+                crew.harm, crew.fought = 100000000, 100000
+                crew.toiled, crew.toil = 1000000000, 1000000
+                for id, tile in ipairs({ { 19, 20 }, { 21, 20 }, { 20, 19 }, { 20, 21 } }) do
+                    bench.mob(crew, id, tile[1], tile[2], { damage = 100, hp = 700000, dealt = { lead = 1 } })
+                end
+                bench.ready(crew)
+                bench.equal(crew.blast ~= nil, true, "planned on entry")
+                crew.now = crew.now + 1000
+                bench.ready(crew)
+                return crew, lead
+            end
+            local crew, lead = scene(1579)
+            bench.equal(crew.blast, nil, "four of the five it takes: kept")
+            crew.now = crew.now + 5000
+            bench.ready(crew)
+            bench.equal(crew.blast, nil, "still standing there: not planned again")
+            lead.x, crew.mobs[1] = 19, nil
+            bench.ready(crew)
+            bench.equal(crew.blast, nil, "one step off: the same crowd, not planned again")
+            lead.x, lead.y = 20, 28
+            bench.ready(crew)
+            bench.equal(crew.blast, nil, "nor out of the reach it gave up in: no second gathering on this floor")
+            for id, tile in ipairs({ { 19, 28 }, { 21, 28 }, { 20, 27 }, { 20, 29 }, { 19, 27 } }) do
+                bench.mob(crew, 10 + id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+            end
+            bench.ready(crew)
+            bench.equal(crew.blast ~= nil, true, "five in reach: planned again")
+            crew = scene(1579)
+            bench.equal(crew.blast, nil, "boxed on arrival: given up")
+            bench.mob(crew, 9, 26, 24, { damage = 100 })
+            for id = 1, 4 do
+                crew.mobs[id].id = crew.mobs[id].id or 1
+                tactics.raze(crew, { oid = id, id = crew.mobs[id].id, at = crew.now })
+                crew.mobs[id] = nil
+                crew.now      = crew.now + 250
+                bench.ready(crew)
+                bench.equal(crew.blast ~= nil, id == 4, id == 4 and "that crowd felled: planned again" or "part of that crowd stands: still given up")
+            end
+            bench.equal(tactics.felled(crew, {}), false, "a plan given up with nothing gathered has no crowd to outlive")
+            crew = scene(nil)
+            bench.equal(crew.blast ~= nil and crew.blast.fire, true, "no next floor: fired")
+        end
+        local ok, fault = pcall(check)
+        tactics.par     = par
+        assert(ok, fault)
+    end },
+    { "a blast owner stops gathering once the crew's plain hunting would have dealt more than it has gathered", function()
+        local function scene(rate, after)
+            local crew = bench.crew(60, 60)
+            local lead = bench.join(crew, "lead", "warrior4", 30, 30)
+            local mend = bench.join(crew, "mend", "poet4", 31, 31)
+            roaring(crew, lead)
+            crew.map = 1578
+            lean(crew.map)
+            warded(crew, lead)
+            warded(crew, mend)
+            crew.harm, crew.fought = rate * 100000, 100000
+            crew.toiled, crew.toil = rate * 100000, 100000
+            for id, tile in ipairs({ { 29, 30 }, { 30, 29 }, { 32, 30 } }) do
+                bench.mob(crew, id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+            end
+            bench.ready(crew)
+            assert(crew.blast ~= nil, "no blast planned")
+            crew.now = crew.now + after
+            bench.ready(crew)
+            return crew.blast ~= nil and crew.blast.seek == true
+        end
+        bench.equal(scene(500, 2000), true, "two seconds for three mobs: goes on")
+        bench.equal(scene(800, 8000), true, "eight seconds for three mobs say little yet: goes on")
+        bench.equal(scene(500, 20000), false, "twenty seconds: ten million of hunting lost for three mobs")
+        bench.equal(scene(50, 20000), true, "a crew that hunts slowly gathers longer")
+    end },
+    { "a blast owner goes on gathering while mobs follow it out of sight, and stops when they are dead", function()
+        local function scene(follow)
+            local crew = bench.crew(60, 60)
+            local lead = bench.join(crew, "lead", "warrior4", 30, 30)
+            local mend = bench.join(crew, "mend", "poet4", 31, 31)
+            roaring(crew, lead)
+            crew.map = 1578
+            lean(crew.map)
+            warded(crew, lead)
+            warded(crew, mend)
+            crew.harm, crew.fought = 500 * 100000, 100000
+            crew.toiled, crew.toil = 500 * 100000, 100000
+            for id, tile in ipairs({ { 29, 30 }, { 30, 29 }, { 32, 30 } }) do
+                bench.mob(crew, id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+            end
+            for id = 4, 15 do
+                bench.mob(crew, id, 20 + id, 34, { damage = 100, dealt = { lead = 1 } })
+            end
+            bench.ready(crew)
+            assert(crew.blast ~= nil, "no blast planned")
+            crew.now = crew.now + 20000
+            for id = 4, 15 do
+                crew.mobs[id], crew.lost[id] = nil, follow and crew.now or nil
+            end
+            bench.ready(crew)
+            return crew.blast ~= nil and crew.blast.seek == true
+        end
+        bench.equal(scene(true), true, "twelve more on their way")
+        bench.equal(scene(false), false, "three left and no more coming")
+    end },
+    { "a blast owner that holds nearly all its mobs stops walking once the walk has cost more than the rest would add, not for a moment's loss of reach", function()
+        local function scene(after, scattered)
+            local crew = bench.crew(60, 60)
+            local lead = bench.join(crew, "lead", "warrior4", 30, 30)
+            local mend = bench.join(crew, "mend", "poet4", 31, 31)
+            roaring(crew, lead)
+            crew.map = 1578
+            lean(crew.map)
+            warded(crew, lead)
+            warded(crew, mend)
+            crew.powers            = { lead = { total = 500 } }
+            crew.toiled, crew.toil = 500 * 100000, 100000
+            local held             = {}
+            for id = 1, 24 do
+                held[id] = bench.mob(crew, id, 27 + (id - 1) % 6, 26 + (id - 1) // 6, { damage = 100, dealt = { lead = 1 } })
+            end
+            bench.ready(crew)
+            assert(crew.blast ~= nil, "no blast planned")
+            local goal = crew.blast.goal
+            crew.now   = crew.now + after
+            if scattered then
+                for id = 1, 6 do
+                    crew.mobs[id].x = 45
+                end
+            end
+            bench.ready(crew)
+            return crew.blast ~= nil and crew.blast.seek == true, goal
+        end
+        local seeks, goal = scene(1000)
+        bench.equal(goal > 24, true, "more are expected than it holds: " .. goal)
+        bench.equal(seeks, true, "a second in: goes on for the rest")
+        bench.equal(scene(1000, true), true, "six out of reach for a moment: goes on")
+        bench.equal(scene(60000), false, "a minute more for the rest: stops")
+    end },
+    { "a blast owner with its goal held waits for its hp only while the hp comes in, and fires once the wait has cost more than full hp would add", function()
+        local function scene(steps)
+            local crew = bench.crew(60, 60)
+            local lead = bench.join(crew, "lead", "warrior4", 30, 30)
+            local mend = bench.join(crew, "mend", "poet4", 31, 31)
+            roaring(crew, lead)
+            crew.map = 1578
+            lean(crew.map)
+            warded(crew, lead)
+            warded(crew, mend)
+            crew.powers            = { lead = { total = 500 } }
+            crew.toiled, crew.toil = 500 * 100000, 100000
+            for id = 1, 60 do
+                bench.mob(crew, id, 25 + (id - 1) % 10, 27 + (id - 1) // 10, { damage = 100, dealt = { lead = 1 } })
+            end
+            lead.hp = lead.max_hp // 2
+            bench.ready(crew)
+            assert(crew.blast ~= nil, "no blast planned")
+            bench.equal(crew.blast.seek, false, "the goal is held")
+            for _, step in ipairs(steps) do
+                crew.now = crew.now + step[1]
+                lead.hp  = lead.max_hp * step[2] // 100
+                bench.ready(crew)
+            end
+            return crew.blast ~= nil and crew.blast.fire == true
+        end
+        bench.equal(scene({ { 2000, 60 }, { 2000, 70 } }), false, "ten in a hundred every two seconds: waits")
+        bench.equal(scene({ { 30000, 50 }, { 30000, 50 }, { 30000, 50 } }), true, "none in ninety seconds: fires")
+        bench.equal(scene({ { 2000, 80 }, { 1000, 75 } }), false, "a blow smaller than what was still to come: waits")
+        bench.equal(scene({ { 2000, 80 }, { 1000, 55 } }), true, "the hp fell by more than what was still to come: fires before it is gone")
+    end },
+    { "the pace of plain hunting starts from the expected one and leans on the measured one as the fight goes on", function()
+        local crew  = bench.crew()
+        crew.map    = 1578
+        crew.powers = { lead = { total = 700 } }
+        bench.equal(tactics.plain(crew), 700, "nothing measured yet")
+        crew.toiled, crew.toil = 0, 500
+        local early = tactics.plain(crew)
+        bench.equal(early > 350 and early < 700, true, "half a second with no hit says little: " .. early)
+        crew.toiled, crew.toil = 400 * 60000, 60000
+        local late = tactics.plain(crew)
+        bench.equal(late > 400 and late < 440, true, "a minute at 400 says 400: " .. late)
+    end },
+    { "a blast owner about to die gives up a blast under the par of its ground and fires one that meets it", function()
+        local yield = require("crew.yield")
+        local function scene(tiles)
+            local crew, lead = trio()
+            roaring(crew, lead)
+            crew.ratios             = { [crew.map] = 0.1 }
+            crew.onward             = { map = 7 }
+            crew.route              = function(map) return map end
+            yield.grounds[crew.map] = { { mobs = { { id = yield.site(crew.map).mobs[1].id, count = 10 } } } }
+            scouted(crew)
+            for id, tile in ipairs(tiles) do
+                bench.mob(crew, id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+            end
+            bench.ready(crew)
+            lead.hp    = 80
+            local shot = false
+            for _ = 1, 8 do
+                crew.now = crew.now + 250
+                bench.ready(crew)
+                shot = shot or (crew.blast ~= nil and crew.blast.fire == true)
+            end
+            return shot
+        end
+        bench.equal(scene({ { 11, 10 }, { 10, 9 }, { 9, 10 } }), false, "three of ten: not even with its last breath")
+        bench.equal(scene({ { 11, 10 }, { 10, 9 }, { 9, 10 }, { 10, 11 }, { 12, 10 }, { 10, 8 }, { 8, 10 }, { 12, 11 }, { 8, 9 }, { 9, 8 } }), true, "all ten: fired before it falls")
+    end },
+    { "a blast is never spent under the par of its ground, and is planned again once the crowd in reach meets it", function()
+        local yield = require("crew.yield")
+        local combat = require("crew.data.combat")
+        local crew, lead = trio()
+        roaring(crew, lead)
+        crew.ratios             = { [crew.map] = 0.1 }
+        crew.onward             = { map = 7 }
+        crew.route              = function(map) return map end
+        yield.grounds[crew.map] = { { mobs = { { id = yield.site(crew.map).mobs[1].id, count = 10 } } } }
+        scouted(crew)
+        for id, tile in ipairs({ { 11, 10 }, { 10, 9 }, { 9, 10 } }) do
+            bench.mob(crew, id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+        end
+        bench.ready(crew)
+        for _ = 1, 40 do
+            crew.now = crew.now + 250
+            bench.ready(crew)
+            bench.equal(crew.blast ~= nil and crew.blast.fire == true, false, "three of ten are not worth the cooldown")
+        end
+        bench.equal(crew.blast, nil, "so the plan is given up")
+        local delay = lead.spells ~= nil and require("crew.data.spells").spells["포효검황"].delay * 1000
+        bench.equal(tactics.par(crew, { delay = delay }, 0), 10 * combat.landed, "the par is the share of an average floor")
+        bench.equal(tactics.par(crew, { delay = delay }, delay), 5 * combat.landed, "and falls with the time the plan took")
+        for id, tile in ipairs({ { 12, 10 }, { 10, 8 }, { 8, 10 }, { 12, 11 } }) do
+            bench.mob(crew, 10 + id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+        end
+        bench.ready(crew)
+        bench.equal(crew.blast ~= nil, true, "seven in reach: planned again")
+        for _ = 1, 40 do
+            crew.now = crew.now + 250
+            bench.ready(crew)
+        end
+        bench.equal(crew.blast ~= nil and crew.blast.fire, true, "and fired")
+    end },
+    { "a gathering that ends under the par is fired where it stands when clearing the floor first would cost more than it lacks", function()
+        local yield = require("crew.yield")
+        local function scene(pace)
+            local crew, lead = trio()
+            roaring(crew, lead)
+            crew.ratios             = { [crew.map] = 0.1 }
+            crew.onward             = { map = 7 }
+            crew.route              = function(map) return map end
+            yield.grounds[crew.map] = { { mobs = { { id = yield.site(crew.map).mobs[1].id, count = 10 } } } }
+            scouted(crew)
+            for id, tile in ipairs({ { 11, 10 }, { 10, 9 }, { 9, 10 }, { 10, 11 } }) do
+                bench.mob(crew, id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+            end
+            local life  = tactics.clearing(tactics.standing(crew, crew.map), 1)
+            crew.toiled = life * 1000
+            crew.toil   = pace * 1000
+            local fired = false
+            for _ = 1, 40 do
+                bench.ready(crew)
+                fired    = fired or (crew.blast ~= nil and crew.blast.fire == true)
+                crew.now = crew.now + 250
+            end
+            return fired
+        end
+        bench.equal(scene(1000), false, "a floor cleared in a second: kept for the next one")
+        bench.equal(scene(180000), true, "one that takes the whole cooldown to clear: fired")
+    end },
+    { "with no floor left to save it for a blast is spent whatever the par", function()
+        local yield = require("crew.yield")
+        local crew, lead = trio()
+        roaring(crew, lead)
+        crew.ratios = { [crew.map] = 0.1 }
+        yield.grounds[crew.map] = { { mobs = { { id = yield.site(crew.map).mobs[1].id, count = 10 } } } }
+        scouted(crew)
+        for id, tile in ipairs({ { 11, 10 }, { 10, 9 }, { 9, 10 } }) do
+            bench.mob(crew, id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+        end
+        bench.ready(crew)
+        local fired = false
+        for _ = 1, 40 do
+            crew.now = crew.now + 250
+            bench.ready(crew)
+            fired = fired or (crew.blast ~= nil and crew.blast.fire == true)
+        end
+        bench.equal(fired, true, "three of ten are still worth more than nothing")
+    end },
+    { "a blast owner whose legs stand while a tile behind it is free weighs giving up as a boxed one does", function()
+        local yield = require("crew.yield")
+        local crew, lead = trio()
+        roaring(crew, lead)
+        crew.onward             = { map = 7 }
+        crew.route              = function(map) return map end
+        yield.grounds[crew.map] = { { mobs = { { id = yield.site(crew.map).mobs[1].id, count = 30 } } } }
+        bench.mob(crew, 1, 11, 10, { damage = 100, dealt = { lead = 1 } })
+        bench.ready(crew)
+        assert(crew.blast ~= nil, "no blast planned")
+        crew.blast.tug = { mobs = 2, walk = 1, mates = 0, seal = 0, blow = 0, due = 0, next = 0 }
+        crew.now       = crew.now + 3 * crew.blast.stride
+        bench.ready(crew)
+        bench.equal(crew.blast, nil, "one mob in hand and no step on: given up")
     end },
     { "a blast owner swings at the mob its blow takes least from the blast, so the held mobs live to be struck", function()
         local crew, lead = trio()
@@ -1375,7 +1917,6 @@ return {
                 bench.mob(crew, id, tile[1], tile[2], { damage = damage })
             end
             mend.buffs["파력무참"], mend.ready["파력무참"] = crew.now + 45000, crew.now + 120000
-            lead.buffs["진백호령"], lead.ready["진백호령"] = crew.now + 10000, crew.now + 60000
             bench.ready(crew)
             lead.hp = hp(lead)
             for id = 1, 3 do
@@ -1383,6 +1924,7 @@ return {
             end
             crew.blast = nil
             bench.ready(crew)
+            lead.buffs["진백호령"], lead.ready["진백호령"] = crew.now + 10000, crew.now + 60000
             return crew, lead
         end
         local crew, lead = scene(function(lead) return lead.max_hp end, 100)
@@ -1406,6 +1948,22 @@ return {
         crew.now = crew.blast.grew + crew.blast.stride
         bench.ready(crew)
         bench.equal(crew.blast.fire, true, "fires once healed full")
+        for _, case in ipairs({ { 0.999, true }, { 0.9, false } }) do
+            crew, lead = scene(function(lead) return math.floor(lead.max_hp * case[1]) end, 100)
+            crew.now   = crew.blast.grew + crew.blast.stride
+            bench.ready(crew)
+            bench.equal(crew.blast.fire, case[2], "missing hp against a step of waiting at " .. case[1])
+        end
+        for _, case in ipairs({ { 0, false }, { 40000, true } }) do
+            crew, lead = scene(function(lead) return math.floor(lead.max_hp * 0.95) end, 100)
+            crew.now   = crew.blast.grew + crew.blast.stride
+            crew.harm  = 1e15
+            bench.ready(crew)
+            crew.now = crew.now + case[1]
+            lead.buffs["진백호령"], lead.ready["진백호령"] = crew.now + 10000, crew.now + 60000
+            bench.ready(crew)
+            bench.equal(crew.blast.fire, case[2], "a plan that hunts as fast as ever still delays its next blast after " .. case[1])
+        end
         crew = scene(function(lead) return lead.max_hp // 5 end, 100000000)
         bench.equal(crew.blast.fire, true, "blows that outrun the healing leave nothing to wait for")
     end },
@@ -1433,6 +1991,87 @@ return {
         bench.ready(crew)
         bench.equal(crew.blast, nil, "and no plan stands on it again")
     end },
+    { "a gathering striker whose legs keep choosing to stand over walking on stops seeking", function()
+        local crew  = bench.crew(21, 21, nil, { { 0, 10, false, 7 }, { 20, 10 } })
+        local lead  = bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend  = bench.join(crew, "mend", "poet4", 10, 13)
+        local more  = bench.join(crew, "more", "poet4", 12, 13)
+        crew.onward = { map = 7 }
+        crew.route  = function(map)
+            return map
+        end
+        roaring(crew, lead)
+        for _, member in ipairs({ lead, mend, more }) do
+            warded(crew, member)
+        end
+        lead.spells["진백호령"], lead.spells["백열장"], mend.spells["파력무참"] = true, true, true
+        bench.mob(crew, 1, 11, 10, { dealt = { lead = 1 } })
+        bench.ready(crew)
+        bench.equal(crew.blast ~= nil and crew.blast.seek, true, "seeking")
+        crew.blast.tug = { mobs = 1, walk = 2, mates = 0, seal = 0, blow = 0, due = 0, next = 0 }
+        crew.now       = crew.now + 3 * crew.blast.stride
+        bench.ready(crew)
+        bench.equal(crew.blast.seek, true, "stands though walking on gains more: still seeking")
+        crew.blast.tug.mobs = 3
+        bench.ready(crew)
+        bench.equal(crew.blast ~= nil and crew.blast.seek == true, false, "stands since walking on loses more than it finds: done seeking")
+    end },
+    { "a gathering striker that stands goes on for the mobs on their way, and not for one that steps in and out at the edge", function()
+        local tactics = require("crew.tactics")
+        bench.equal(tactics.worthwhile({ 1000, 2000 }, 0, 100, 0.09), true, "two mobs worth their two seconds")
+        bench.equal(tactics.worthwhile({ 1000, 2000 }, 0, 100, 0.2), false, "the wait costs more than they add")
+        bench.equal(tactics.worthwhile({ 1000 }, 1, 100, 0.01), false, "one coming back only makes up for the one that left")
+        bench.equal(tactics.worthwhile({ 5000, 1000 }, 1, 100, 0.01), true, "one more than ever held")
+        bench.equal(tactics.worthwhile({}, 0, 100, 0), false, "none on its way")
+    end },
+    { "a mob that follows a gathering striker is due by the steps it has left, and late once it has not come nearer in that time", function()
+        local tactics    = require("crew.tactics")
+        local crew, lead = trio()
+        local mob        = bench.mob(crew, 1, 20, 10, { dealt = { lead = 1 }, period = 1000 })
+        bench.ready(crew)
+        local kept  = { first = { [1] = true }, bound = { [1] = true } }
+        local reach = { x = 8, y = 7 }
+        local start = crew.now
+        bench.equal(tactics.trails(crew, kept, lead, reach)[1], 3000, "two steps off, and the one it is about to take")
+        crew.now          = start + 5000
+        local times, late = tactics.trails(crew, kept, lead, reach)
+        bench.equal(#times == 0 and late, 1, "no nearer for five seconds: late")
+        lead.x      = 11
+        times, late = tactics.trails(crew, kept, lead, reach)
+        bench.equal(#times == 0 and late, 1, "the striker's own step brings no mob nearer")
+        crew.now, mob.x = start + 6000, 19
+        bench.equal(#tactics.trails(crew, kept, lead, reach), 0, "in reach: no longer on its way")
+        crew.now, mob.x = start + 7000, 22
+        tactics.trails(crew, kept, lead, reach)
+        crew.mobs[1], crew.lost[1] = nil, crew.now
+        bench.equal(#tactics.trails(crew, kept, lead, reach), 1, "out of sight and following: still on its way")
+        crew.lost[1] = nil
+        bench.equal(#tactics.trails(crew, kept, lead, reach), 0, "dead")
+    end },
+    { "a paralysed follower is due once it wakes", function()
+        local tactics    = require("crew.tactics")
+        local crew, lead = trio()
+        local mob        = bench.mob(crew, 1, 20, 10, { dealt = { lead = 1 }, period = 1000 })
+        bench.ready(crew)
+        mob.still = crew.now + 4000
+        bench.equal(tactics.trails(crew, { first = { [1] = true }, bound = { [1] = true } }, lead, { x = 8, y = 7 })[1], 7000,
+            "four seconds, two steps and the one it is about to take")
+    end },
+    { "a gathering owner whose held mobs are all paralysed goes by the step of its mobs", function()
+        local crew, lead = trio()
+        roaring(crew, lead)
+        crew.onward = { map = 7 }
+        crew.route  = function(map)
+            return map
+        end
+        bench.mob(crew, 1, 11, 10, { damage = 100, dealt = { lead = 1 } })
+        crew.mobs[1].marks = { ["마비"] = crew.now + 100000 }
+        bench.ready(crew)
+        bench.equal(crew.blast ~= nil and crew.blast.stride, crew.mobs[1].period, "the step is the mob's, paralysed or not")
+        crew.now = crew.now + 2 * crew.pace
+        bench.ready(crew)
+        bench.equal(crew.blast ~= nil and crew.blast.stride, crew.mobs[1].period, "stood two of the owner's own steps: the plan stands")
+    end },
     { "a gathering striker walks to the door onward, and once there to a post not visited since it entered, not standing boxed at the door", function()
         local crew  = bench.crew(21, 21, nil, { { 0, 10, false, 7 }, { 20, 10 } })
         local lead  = bench.join(crew, "lead", "warrior4", 10, 10)
@@ -1449,11 +2088,63 @@ return {
         lead.spells["진백호령"], lead.spells["백열장"], mend.spells["파력무참"] = true, true, true
         bench.mob(crew, 1, 11, 10, { dealt = { lead = 1 } })
         bench.ready(crew)
-        bench.equal(crew.blast ~= nil and crew.blast.trail == crew.blast.way, true, "the door first")
+        bench.equal(crew.blast ~= nil and crew.blast.way ~= nil and crew.blast.post == nil and crew.blast.trail.steps[10 * 21 + 1], 0, "the door first")
         lead.x, crew.mobs[1].x = 1, 2
         crew.now               = crew.now + 1
         bench.ready(crew)
         bench.equal(crew.blast ~= nil and crew.blast.post ~= nil and crew.blast.boxed == nil, true, "at the door: a post, not boxed")
+    end },
+    { "a gathering striker keeps the mob it walks for once in reach until it follows, and never walks for one a mate holds", function()
+        local crew  = bench.crew(41, 21, nil, { { 0, 10, false, 7 } })
+        local lead  = bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend  = bench.join(crew, "mend", "poet4", 10, 13)
+        local more  = bench.join(crew, "more", "poet4", 12, 13)
+        crew.onward = { map = 7 }
+        crew.route  = function(map)
+            return map
+        end
+        roaring(crew, lead)
+        for _, member in ipairs({ lead, mend, more }) do
+            warded(crew, member)
+        end
+        lead.spells["진백호령"], lead.spells["백열장"], mend.spells["파력무참"] = true, true, true
+        bench.mob(crew, 1, 11, 10, { dealt = { lead = 1 } })
+        bench.ready(crew)
+        local reach = crew.blast.reach.x
+        bench.mob(crew, 2, 10 + reach + 1, 14, { dealt = { mend = 1 }, hp = 1999999 })
+        crew.now = crew.now + 1
+        bench.ready(crew)
+        bench.equal(crew.blast.trail.oid, nil, "one a mate holds is left")
+        crew.mobs[2] = nil
+        bench.mob(crew, 3, 10 + reach + 1, 14, { hp = 1999999 })
+        crew.now = crew.now + 1
+        bench.ready(crew)
+        bench.equal(crew.blast.trail.oid, 3, "walks for the mob out of reach")
+        bench.mob(crew, 4, 1, 3, { hp = 1999999 })
+        lead.x, mend.x, more.x = 11, 13, 14
+        crew.now               = crew.now + 1
+        bench.ready(crew)
+        bench.equal(crew.blast.trail.oid, 3, "in reach but not following: still its target")
+        crew.mobs[3].dealt = { lead = 1 }
+        crew.now           = crew.now + 1
+        bench.ready(crew)
+        bench.equal(crew.blast.trail.oid ~= 3, true, "let go once it follows")
+    end },
+    { "a warrior walks on for a cone only by the mobs that follow it, not by those its mates hold", function()
+        local crew, lead = trio()
+        crew.map = 1825
+        lead.ready["포효검황"], lead.ready["어검술"] = crew.now + 1000000, crew.now + 1000000
+        for id = 1, 18 do
+            bench.mob(crew, id, 10 + (id - 1) % 9 - 4, 3 + (id - 1) // 9, { damage = 100, dealt = { mend = 1 } })
+        end
+        crew.harm, crew.fought = 1000000, 10000
+        bench.ready(crew)
+        bench.equal(hands.leaning(crew, lead, hands.poised(crew, lead, crew.orders.lead)), 0, "held by a mate")
+        for _, mob in pairs(crew.mobs) do
+            mob.dealt = { lead = 1 }
+        end
+        bench.ready(crew)
+        bench.equal(hands.leaning(crew, lead, hands.poised(crew, lead, crew.orders.lead)) > 0, true, "following it")
     end },
     { "the blast is gathered for, then cast under both buffs, and the buffs are kept for it", function()
         local crew, lead, mend, more = trio()
@@ -1675,7 +2366,52 @@ return {
         bench.mob(crew, 1, 10, 5)
         bench.ready(crew)
         bench.equal(hands.doomed(crew, lead, crew.orders.mend.steady.hp), false, "doomed")
+        crew.members.mend.mp, crew.members.more.mp = 0, 0
         bench.equal(hands.doomed(crew, lead, 0), true, "doomed with no heal to follow")
+    end },
+    { "a ghost shut in for a whole round of blows is raised at the moment fewest land once the crew's heals outpace them", function()
+        local crew, lead, mend = trio()
+        for index, x in ipairs({ 9, 11 }) do
+            bench.join(crew, "aid" .. index, "poet4", x, 13)
+        end
+        lead.dead = true
+        for id, at in ipairs({ { 10, 9 }, { 9, 10 }, { 11, 10 }, { 10, 11 } }) do
+            bench.mob(crew, id, at[1], at[2], { acted = crew.now - 1300, period = 1600 })
+        end
+        bench.ready(crew)
+        local heal            = hands.mending(mend, crew.orders.mend)
+        local cycle           = crew.mobs[1].period
+        crew.orders.lead.blow = crew.orders.mend.steady.hp * 3.5
+        local start           = crew.now
+        local first           = nil
+        while crew.now < start + cycle * 3 and first == nil do
+            for _, mob in pairs(crew.mobs) do
+                mob.acted = mob.acted + (crew.now - mob.acted) // mob.period * mob.period
+            end
+            first    = hands.doomed(crew, lead, heal, "mend") == false and crew.now or nil
+            crew.now = crew.now + 10
+        end
+        assert(first ~= nil, "never raised")
+        assert(first >= start + cycle, "raised before a round of blows was seen")
+        assert((first + crew.margin - crew.mobs[1].acted) % cycle + crew.beat <= cycle, "raised with a blow due before the heals")
+    end },
+    { "a ghost shut in stays down while the heals in sight do not outpace the blows round it", function()
+        local crew, lead, mend, more = trio()
+        more.mp, more.dead           = 0, true
+        lead.dead                    = true
+        for id, at in ipairs({ { 10, 9 }, { 9, 10 }, { 11, 10 }, { 10, 11 } }) do
+            bench.mob(crew, id, at[1], at[2], { acted = crew.now })
+        end
+        bench.ready(crew)
+        crew.orders.lead.blow = crew.orders.mend.steady.hp * 4
+        local heal            = hands.mending(mend, crew.orders.mend)
+        for _ = 1, 300 do
+            for _, mob in pairs(crew.mobs) do
+                mob.acted = mob.acted + (crew.now - mob.acted) // mob.period * mob.period
+            end
+            bench.equal(hands.doomed(crew, lead, heal, "mend"), true, "doomed")
+            crew.now = crew.now + 10
+        end
     end },
     { "a fallen healer raises itself only when the mob beside its body will not strike before its heal", function()
         local crew, _, mend = trio()
@@ -1931,6 +2667,31 @@ return {
         bench.ready(crew)
         action = hands.act(crew, lead, crew.orders.lead)
         bench.equal(action ~= nil and action.spell == "극'백호참", false, "seven of nine is short of the bar when just ready")
+    end },
+    { "a warrior that waits at full hp for a cone whose face never forms gives it up once the strikes held back outweigh it, and gathers for it anew", function()
+        local crew, lead = trio()
+        crew.map = 1825
+        lead.ready["포효검황"], lead.ready["어검술"] = crew.now + 1000000, crew.now + 1000000
+        for id, tile in ipairs({ { 11, 10 }, { 9, 10 }, { 10, 9 }, { 10, 11 }, { 4, 4 }, { 5, 4 }, { 6, 4 }, { 7, 4 }, { 4, 16 }, { 5, 16 }, { 6, 16 }, { 7, 16 }, { 13, 4 }, { 14, 4 }, { 15, 4 }, { 13, 16 }, { 14, 16 }, { 15, 16 } }) do
+            bench.mob(crew, id, tile[1], tile[2], { damage = 1 })
+        end
+        bench.ready(crew)
+        local function struck(span)
+            local count = 0
+            for _ = 1, math.ceil(span / crew.beat) do
+                crew.now     = crew.now + crew.beat
+                lead.hp      = lead.max_hp
+                lead.mp      = lead.max_mp
+                lead.casting = crew.now
+                bench.ready(crew)
+                local action = hands.act(crew, lead, crew.orders.lead)
+                count        = count + ((action ~= nil and action.spell == crew.orders.lead.strike.spell) and 1 or 0)
+            end
+            return count
+        end
+        bench.equal(struck(2000), 0, "holds its strikes at first")
+        bench.equal(struck(50000) > 0, true, "strikes again before the cooldown would have passed")
+        bench.equal(lead.vow.spells["극'백호참"], nil, "the cone is given up")
     end },
     { "the all-in strike is cast only on a mob the half strike leaves alive, with no other blow due before the heals lift the bar", function()
         local crew, lead = trio()
@@ -2584,6 +3345,81 @@ return {
         bench.ready(crew)
         bench.equal(crew.blast, nil, "nothing is planned once it cannot mend itself")
     end },
+    { "a blast that a charge fills first is worth what it deals at full mana while the charge can be cast", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage4", 10, 10, { stock = { ["홍주"] = 10 } })
+        crew.map   = 1825
+        for oid, at in ipairs({ { 14, 10 }, { 6, 10 }, { 10, 6 } }) do
+            bench.mob(crew, oid, at[1], at[2], { damage = 10, hp = 10000000, max_hp = 10000000 })
+            crew.mobs[oid].marks = { ["중독"] = crew.now + 30000, ["노도성황"] = crew.now + 30000 }
+        end
+        lead.mp = lead.max_mp // 2
+        bench.ready(crew)
+        local whole = 3 * lead.max_mp * 3 // 2
+        bench.equal(crew.blast ~= nil and crew.blast.best.value, whole, "half its mana left, the charge fills it before the blast")
+        lead.mp = 0
+        bench.ready(crew)
+        bench.equal(crew.blast ~= nil and crew.blast.best.value, whole, "a drink and the charge fill an empty one, so the plan stands")
+        crew.blast.fire = true
+        lead.mp         = 50
+        local action    = hands.act(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.spell, "공력증강", "it is not fired at the mana left")
+        lead.mp    = lead.max_mp // 2
+        lead.stock = {}
+        bench.ready(crew)
+        bench.equal(crew.blast ~= nil and crew.blast.mana, lead.max_mp, "mana enough for the charge needs no drink")
+        lead.mp = 0
+        bench.ready(crew)
+        bench.equal(crew.blast, nil, "with nothing to drink an empty one is not filled")
+    end },
+    { "a blast is worth what it deals at the mana left when the charge would fell its caster", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage4", 10, 10, { stock = { ["홍주"] = 10 } })
+        crew.map   = 1825
+        for oid, at in ipairs({ { 11, 10 }, { 9, 10 }, { 10, 6 } }) do
+            bench.mob(crew, oid, at[1], at[2], { damage = 200000, hp = 10000000, max_hp = 10000000 })
+            crew.mobs[oid].marks = { ["중독"] = crew.now + 30000, ["노도성황"] = crew.now + 30000 }
+        end
+        lead.mp = lead.max_mp // 2
+        bench.ready(crew)
+        local cost = crew.orders.lead.charge.cost
+        bench.equal(tactics.stands(crew, lead, crew.orders.lead, lead.hp - cost), false, "the charge would leave it to die")
+        bench.equal(tactics.refills(crew, lead, crew.orders.lead), false, "so no charge is counted on")
+    end },
+    { "a loaded blast goes out before a paralysis once it stops more blows or no paralysis keeps its caster standing", function()
+        local function scene(count, hp, damage, fire)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "lead", "mage4", 10, 10)
+            crew.map   = 1825
+            for oid, at in ipairs({ { 11, 10 }, { 9, 10 }, { 10, 11 }, { 10, 9 }, { 12, 10 }, { 8, 10 }, { 10, 12 }, { 10, 8 }, { 11, 11 }, { 9, 9 }, { 11, 9 }, { 9, 11 } }) do
+                if oid <= count then
+                    bench.mob(crew, oid, at[1], at[2], { damage = damage, hp = hp, max_hp = 10000000 })
+                    crew.mobs[oid].marks = { ["중독"] = crew.now + 30000, ["노도성황"] = crew.now + 30000 }
+                end
+            end
+            lead.buffs["무장"], lead.buffs["보호"] = crew.now + 100000, crew.now + 100000
+            bench.ready(crew)
+            bench.equal(crew.blast ~= nil and crew.blast.spell, "지폭지술", "the burst is planned")
+            crew.blast.fire, crew.blast.held = fire, count
+            lead.hp = 100
+            lead.ready["만파지독"] = crew.now + 100000
+            tactics.measure(crew)
+            return crew, lead, hands.act(crew, lead, crew.orders.lead) or {}
+        end
+        local _, _, felling = scene(12, 1000000, 13000, true)
+        bench.equal(felling.spell, "지폭지술", "it fells the mobs about to strike in one cast")
+        local _, lead, enduring = scene(12, 10000000, 13000, true)
+        bench.equal(lead.fend.need >= lead.hp, true, "paralysis alone does not keep it standing")
+        bench.equal(enduring.spell, "지폭지술", "so the pack is not lost with its caster")
+        local _, waiting, unfired = scene(12, 1000000, 13000, false)
+        bench.equal(unfired.spell ~= "지폭지술" and (waiting.fend.act or {}).kind ~= "blast", true, "a plan still gathering is not fired by it")
+        local crew, calm, alone = scene(1, 10000000, 13000, true)
+        bench.equal(calm.fend.need, 0, "one mob is held by a paralysis")
+        bench.equal(alone.spell == "마비" or alone.spell == "만파지독", true, "so it is held first")
+        crew.mobs[1].marks["마비"] = crew.now + 20000
+        tactics.measure(crew)
+        bench.equal((hands.act(crew, calm, crew.orders.lead) or {}).spell, "지폭지술", "and the blast follows")
+    end },
     { "a mage that leads meets a mob on its way with a kill or a paralysis instead of its own mending", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "mage4", 10, 10)
@@ -2603,6 +3439,171 @@ return {
         bench.ready(crew)
         local still = hands.act(crew, lead, crew.orders.lead)
         bench.equal(still ~= nil and still.spell ~= "현자의기원", true, "nothing is mended while the only mob beside it cannot move")
+    end },
+    { "a mage lays no paralysis on a mob that still bears one, however soon it wakes", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage4", 10, 10)
+        bench.mob(crew, 1, 10, 9, { damage = 100000, hp = 10000000, max_hp = 10000000 })
+        lead.hp = 100
+        lead.buffs["무장"], lead.buffs["보호"] = crew.now + 100000, crew.now + 100000
+        for _, left in ipairs({ 2500, -500 }) do
+            crew.mobs[1].marks = { ["마비"] = crew.now + left, ["중독"] = crew.now + 30000, ["노도성황"] = crew.now + 30000 }
+            crew.mobs[1].casts = nil
+            bench.ready(crew)
+            lead.ready["지폭지술"] = crew.now + 100000
+            lead.ready["폭류유성"] = crew.now + 100000
+            bench.ready(crew)
+            bench.equal((lead.fend.act or {}).kind ~= "snare", true, "the server refuses it")
+            local spell = (hands.act(crew, lead, crew.orders.lead) or {}).spell
+            bench.equal(spell ~= "만파지독" and spell ~= "마비", true, "so it is not cast")
+        end
+    end },
+    { "a mage paralyses the mob awake beside it while another beside it still bears a paralysis", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage4", 10, 10)
+        bench.mob(crew, 1, 10, 9, { damage = 13000, hp = 10000000, max_hp = 10000000 })
+        bench.mob(crew, 2, 11, 10, { damage = 13000, hp = 10000000, max_hp = 10000000 })
+        lead.hp = 100
+        lead.buffs["무장"], lead.buffs["보호"] = crew.now + 100000, crew.now + 100000
+        crew.mobs[1].marks = { ["마비"] = crew.now + 500, ["중독"] = crew.now + 30000, ["노도성황"] = crew.now + 30000 }
+        crew.mobs[2].marks = { ["중독"] = crew.now + 30000, ["노도성황"] = crew.now + 30000 }
+        bench.ready(crew)
+        for _, spell in ipairs({ "지폭지술", "폭류유성", "만파지독" }) do
+            lead.ready[spell] = crew.now + 100000
+        end
+        bench.ready(crew)
+        bench.equal((lead.fend.act or {}).oid, 2, "the plan names the mob the server would let it paralyse")
+        local action = hands.act(crew, lead, crew.orders.lead) or {}
+        bench.equal(action.spell == "마비" and action.prey, 2, "and it is cast at once")
+    end },
+    { "a way shut by mobs is open again once a step of it is free and no mob is awake beside the crew", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage4", 10, 10)
+        local mate = bench.join(crew, "mate", "mage4", 3, 3)
+        local steps = require("crew.field").airy(crew.field, { 10 * crew.field.width + 15 })
+        bench.mob(crew, 1, 11, 10, { still = crew.now + 5000 })
+        bench.mob(crew, 2, 10, 9, { still = crew.now + 5000 })
+        bench.mob(crew, 3, 10, 11, { still = crew.now + 5000 })
+        bench.equal(tactics.freed(crew, lead, steps), false, "every step toward it is taken")
+        crew.mobs[1].x = 13
+        bench.equal(tactics.freed(crew, lead, steps), true, "a step toward it is free")
+        bench.mob(crew, 4, 3, 4)
+        bench.equal(tactics.freed(crew, lead, steps), false, "a mob is awake beside a mate")
+        mate.dead = true
+        bench.equal(tactics.freed(crew, lead, steps), true, "which counts only while the mate stands")
+    end },
+    { "a plan given up is gathered for again only once one of its crowd is felled, its way is free and this floor still holds enough mobs", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage4", 10, 10)
+        roaring(crew)
+        crew.map, crew.onward = 1578, { map = 1579, target = 1579 }
+        for oid, tile in ipairs({ { 12, 10 }, { 10, 12 }, { 12, 12 } }) do
+            bench.mob(crew, oid, tile[1], tile[2], { id = 1 })
+        end
+        bench.ready(crew)
+        local order = crew.orders.lead
+        local spare = {
+            by = "lead",
+            plan = order.blasts[1],
+            crowd = { crew.mobs[1], crew.mobs[2], crew.mobs[3] },
+            way = require("crew.field").airy(crew.field, { 10 * crew.field.width + 15 })
+        }
+        bench.equal(tactics.resumes(crew, spare, lead), false, "the whole crowd stands: nothing has changed")
+        tactics.raze(crew, { oid = 1, id = crew.mobs[1].id, at = crew.now })
+        crew.mobs[1] = nil
+        bench.equal(tactics.resumes(crew, spare, lead), true, "one felled and the way free: again")
+        bench.mob(crew, 4, 9, 10)
+        bench.equal(tactics.resumes(crew, spare, lead), false, "a mob awake beside the owner")
+        crew.mobs[4] = nil
+        local par    = tactics.par
+        tactics.par  = function()
+            return math.huge
+        end
+        local few    = tactics.resumes(crew, spare, lead)
+        tactics.par  = par
+        bench.equal(few, false, "too few mobs are left on this floor")
+    end },
+    { "a mate follows the blast plan its owner posts and never begins, fires or gives up one by itself", function()
+        local crew = bench.crew()
+        bench.join(crew, "lead", "mage4", 10, 10)
+        local mate = bench.join(crew, "mate", "mage4", 12, 10)
+        roaring(crew)
+        for oid = 1, 13 do
+            bench.mob(crew, oid, 8 + oid % 5, 5 + oid // 5)
+        end
+        crew.self, crew.chief, crew.heard = "mate", "lead", {}
+        mate.ready["지폭지술"], mate.ready["폭류유성"] = crew.now + 1000000, crew.now + 1000000
+        bench.ready(crew)
+        bench.equal(crew.blast, nil, "nothing is planned for the owner before it says so")
+        for _, fire in ipairs({ false, true, false }) do
+            crew.heard = { lead = { blast = { spell = "폭류유성", since = crew.now - 9000, fire = fire } } }
+            bench.ready(crew)
+            bench.equal(crew.blaster, "lead", "the one that posts owns it")
+            bench.equal(crew.blast.spell, "폭류유성", "with the spell it posts, not the shorter one")
+            bench.equal(crew.blast.since, crew.now - 9000, "since the time it posts")
+            bench.equal(crew.blast.fire, fire, "fired only when it says so")
+            bench.equal(crew.firing, fire, "which the crew follows")
+            bench.equal(crew.blast.held > 0, true, "what is gathered is still seen by the mate")
+        end
+        crew.heard = {}
+        bench.ready(crew)
+        bench.equal(crew.blast, nil, "over with the post")
+    end },
+    { "a mate follows a physical blast its owner posts even with the healer of the aura down", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend = bench.join(crew, "mend", "poet4", 10, 13)
+        bench.join(crew, "more", "poet4", 12, 13, { spells = {} })
+        roaring(crew, lead)
+        mend.spells["파력무참"] = true
+        for oid = 1, 13 do
+            bench.mob(crew, oid, 8 + oid % 5, 5 + oid // 5)
+        end
+        crew.self, crew.chief = "more", "lead"
+        crew.members.more.spells["파력무참"] = nil
+        mend.dead = true
+        crew.heard = { lead = { blast = { spell = "포효검황", since = crew.now - 1000, fire = true } } }
+        bench.ready(crew)
+        bench.equal(crew.blaster, "lead", "the posted plan stands")
+        bench.equal(crew.firing, true, "and its firing is heard")
+    end },
+    { "of two blast plans begun at once the crew keeps the earlier, and a spell given up by one is not begun by the other", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage4", 10, 10)
+        bench.join(crew, "mate", "mage4", 12, 10)
+        roaring(crew)
+        for oid = 1, 13 do
+            bench.mob(crew, oid, 8 + oid % 5, 5 + oid // 5)
+        end
+        crew.self, crew.chief, crew.heard = "mate", "lead", {}
+        bench.ready(crew)
+        bench.equal(crew.blast, nil, "the lead with a blast ready begins, so the mate waits for its post")
+        lead.ready["지폭지술"], lead.ready["폭류유성"] = crew.now + 1000000, crew.now + 1000000
+        bench.ready(crew)
+        bench.equal(crew.blaster, "mate", "with the lead's blasts cooling the mate begins its own")
+        crew.now = crew.now + 100
+        lead.ready["지폭지술"], lead.ready["폭류유성"] = 0, 0
+        bench.ready(crew)
+        bench.equal(crew.blaster, "mate", "and keeps it when the lead's come back")
+        local own, since = crew.blast.spell, crew.blast.since
+        for _, case in ipairs({ { 1, "mate" }, { 0, "lead" }, { -1, "lead" } }) do
+            crew.heard = { lead = { blast = { spell = own, since = since + case[1], fire = false } } }
+            crew.blast, crew.blaster = { spell = own, since = since, reach = crew.blast.reach, steps = 0, harm = 0, x = 12, y = 10, ratio = 1, start = 1 }, "mate"
+            bench.equal(tactics.pledged(crew) or "mate", case[2], "begun " .. case[1] .. " ms apart")
+        end
+        crew.members.lead.dead = true
+        bench.equal(tactics.pledged(crew), nil, "a fallen owner's plan is over")
+        crew.members.lead.dead   = false
+        crew.blast, crew.blaster = nil, nil
+        crew.heard               = { lead = { spared = { ["지폭지술"] = true, ["폭류유성"] = true } } }
+        bench.ready(crew)
+        bench.equal(crew.blast, nil, "given up by the other")
+        lead.ready["지폭지술"], lead.ready["폭류유성"] = crew.now + 1000000, crew.now + 1000000
+        bench.ready(crew)
+        bench.equal(crew.blast, nil, "nor begun by the mate alone")
+        crew.heard = {}
+        bench.ready(crew)
+        bench.equal(crew.blaster, "mate", "until the other lets it go")
     end },
     { "a mage with no guard paralyses the mob it cannot stand before it charges", function()
         local crew = bench.crew()
@@ -2713,6 +3714,13 @@ return {
             crew.mobs[id].marks = { ["만파지독"] = crew.now + 7000 }
         end
         bench.equal(hands.snare(crew, mage, crew.orders.mage), nil, "pinned mobs need no stun")
+        for id = 5, 8 do
+            crew.mobs[id].marks = { ["만파지독"] = crew.now - 1 }
+        end
+        for _, mob in pairs(crew.mobs) do
+            mob.casts = nil
+        end
+        bench.equal(hands.snare(crew, mage, crew.orders.mage), nil, "the server still refuses a stun that ended a moment ago")
     end },
     { "a second striker takes the blast while the lead's blast cools, and the crew follows it while it herds", function()
         local crew = bench.crew()
@@ -2799,6 +3807,44 @@ return {
         local guarded, bare = due(true), due(false)
         bench.equal(guarded.hp < bare.hp, true, "three mobs: less hp with the guard")
     end },
+    { "a blast is planned only once its own buff can be cast again, and kept while the cast buff is on its way", function()
+        local function scene()
+            local crew, lead, mend, more = trio()
+            roaring(crew, lead)
+            crew.ratios = { [crew.map] = 0.1 }
+            for _, member in ipairs({ lead, mend, more }) do
+                warded(crew, member)
+            end
+            lead.spells["진백호령"], mend.spells["파력무참"] = true, true
+            scouted(crew)
+            for id = 1, 3 do
+                bench.mob(crew, id, 12, 8 + id, { damage = 100, dealt = { lead = 1 } })
+            end
+            return crew, lead
+        end
+        local crew, lead = scene()
+        lead.buffs["진백호령"], lead.ready["진백호령"] = crew.now + 9000, crew.now + 59000
+        bench.ready(crew)
+        bench.equal(crew.blast, nil, "no plan on what is left of an earlier buff")
+        lead.buffs["진백호령"], lead.ready["진백호령"] = nil, nil
+        bench.ready(crew)
+        local plan = crew.blast
+        bench.equal(plan ~= nil, true, "planned once the buff is ready")
+        lead.ready["진백호령"] = crew.now + 60000
+        bench.ready(crew)
+        bench.equal(crew.blast, plan, "kept before the buff shows")
+        crew.now = crew.now + crew.pace
+        lead.buffs["진백호령"] = crew.now + 10000
+        bench.ready(crew)
+        bench.equal(crew.blast, plan, "kept under the buff")
+        crew, lead = scene()
+        bench.ready(crew)
+        lead.ready["진백호령"] = crew.now + 60000
+        bench.ready(crew)
+        crew.now = crew.now + 2 * crew.beat + 1
+        bench.ready(crew)
+        bench.equal(crew.blast, nil, "dropped when the buff never came")
+    end },
     { "a healer with a charge never drinks for its heals", function()
         local crew, lead, mend = trio()
         warded(crew, lead)
@@ -2829,20 +3875,54 @@ return {
         action = hands.run(crew, lead, crew.orders.lead)
         bench.equal(action ~= nil and action.spell, "하늘의기원", "alone, it mends itself")
     end },
-    { "a healer swings at the mob beside it on the swing clock while its cast clock is busy, and not with empty hands", function()
+    { "a member swings at a mob the striker would hold only when that saves the striker an act, and a striker always", function()
+        local function swung(name, swing, dealt)
+            local crew = bench.crew(40, 40)
+            bench.join(crew, "lead", "warrior4", 10, 10, { swing = 33000 })
+            local more = bench.join(crew, "more", name, 10, 13, { swing = swing })
+            bench.mob(crew, 1, 10, 14, { damage = 100, dealt = dealt })
+            bench.ready(crew)
+            more.casting = crew.now + crew.beat
+            local action = hands.act(crew, more, crew.orders.more)
+            return action ~= nil and action.kind or nil
+        end
+        bench.equal(swung("poet4", 10), nil, "a small swing takes no mob nobody holds")
+        bench.equal(swung("poet4", 10, { lead = 1000000 }), nil, "nor touches one the striker holds")
+        bench.equal(swung("poet4", 33000, { lead = 1000000 }), "swing", "a big one shortens the fight")
+        bench.equal(swung("rogue4", 33000), "swing", "another striker swings at a loose mob")
+        bench.equal(swung("poet4", 0), nil, "no swing that deals nothing")
+    end },
+    { "hits kept up until a held mob dies count when they take one act of the striker off it, and not otherwise", function()
         local crew = bench.crew(40, 40)
-        bench.join(crew, "lead", "warrior4", 10, 10)
-        local mend = bench.join(crew, "mend", "poet4", 10, 13)
-        bench.mob(crew, 1, 10, 9, { damage = 100 })
-        bench.mob(crew, 2, 10, 14, { damage = 100 })
+        bench.join(crew, "lead", "warrior35", 10, 10, { swing = 300 })
+        local mend = bench.join(crew, "mend", "poet35", 10, 14)
+        local mob  = bench.mob(crew, 1, 11, 10, { damage = 70, dealt = { lead = 100000 } })
         bench.ready(crew)
-        mend.casting = crew.now + crew.beat
-        mend.swing   = 10
-        local action = hands.act(crew, mend, crew.orders.mend)
-        bench.equal(action ~= nil and action.kind, "swing", "a small swing costs nothing")
-        mend.swung, mend.swing = 0, 0
-        action                 = hands.act(crew, mend, crew.orders.mend)
-        bench.equal(action, nil, "no swing that deals nothing")
+        local act   = crew.powers.lead.total * crew.beat
+        local stake = hands.stake(crew, mend, crew.orders.mend)
+        local spell = { shape = "one", damage = 320 }
+        mob.hp      = act * 1.1
+        bench.equal(hands.gain(crew, mend, spell, mob, stake), 320, "two acts become one")
+        mob.hp = act * 1.9
+        bench.equal(hands.gain(crew, mend, spell, mob, stake), 0, "still two acts")
+        mob.hp = act * 8
+        bench.equal(hands.gain(crew, mend, spell, mob, stake), 320, "over a long fight they add up to an act")
+    end },
+    { "a small area spell is kept for no mob the striker would hold, a big one is cast", function()
+        local crew = bench.crew(40, 40)
+        bench.join(crew, "lead", "warrior4", 10, 10, { swing = 33000 })
+        local mage = bench.join(crew, "mage", "mage4", 10, 14, { swing = 1 })
+        local mob  = bench.mob(crew, 1, 11, 10, { damage = 100 })
+        bench.ready(crew)
+        local stake = hands.stake(crew, mage, crew.orders.mage)
+        local small = { shape = "one", damage = 1500 }
+        bench.equal(hands.gain(crew, mage, small, mob, stake), 0, "small on a loose mob")
+        mob.dealt = { lead = 1000000 }
+        bench.equal(hands.gain(crew, mage, small, mob, stake), 0, "small on a held mob")
+        mob.dealt = nil
+        bench.equal(hands.gain(crew, mage, { shape = "one", damage = 1800000, delay = 7 }, mob, stake) > 0, true, "big on a loose mob")
+        mob.hp = 1000
+        bench.equal(hands.gain(crew, mage, small, mob, stake), 1000, "small that fells it")
     end },
     { "a striker swings first at the mob beside it whose death frees a boxed mate, ahead of the weakest", function()
         local crew = bench.crew()

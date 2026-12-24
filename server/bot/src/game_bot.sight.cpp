@@ -19,10 +19,11 @@ void game_bot::sight::show(uint32_t oid, const point<uint16_t>& position, uint16
     auto acted     = found != this->_entries.end() ? found->second.acted : std::nullopt;
     auto direction = found != this->_entries.end() ? found->second.direction : std::nullopt;
     auto effects   = found != this->_entries.end() ? found->second.effects : std::map<uint8_t, std::chrono::steady_clock::time_point>{};
+    auto shown     = found != this->_entries.end() ? found->second.shown : std::chrono::steady_clock::now();
     if (look >= ITEM_LOOK || (found != this->_entries.end() && found->second.look >= ITEM_LOOK))
         this->_revision++;
 
-    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::string(name), percent, acted, direction, std::move(effects)});
+    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::string(name), percent, acted, direction, std::move(effects), shown});
     this->_dead.erase(oid);
 }
 

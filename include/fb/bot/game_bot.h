@@ -130,6 +130,7 @@ public:
             std::optional<std::chrono::steady_clock::time_point>     acted;
             std::optional<DIRECTION>                                 direction;
             std::map<uint8_t, std::chrono::steady_clock::time_point> effects;
+            std::chrono::steady_clock::time_point                    shown;
         };
 
     private:

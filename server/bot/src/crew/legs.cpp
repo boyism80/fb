@@ -477,7 +477,7 @@ int legs::builtin_plan(lua_State* L)
         best = -1;
         for (auto cell = 0; cell < side * side; cell++)
         {
-            if (cost[cell] < 0 || apart[cell] < 0)
+            if (cost[cell] < 0 || apart[cell] < 0 || levels[cell] >= limit)
                 continue;
 
             auto late  = levels[cell] + apart[cell] + (cell == origin ? 1 : 0) - levels[aim];
@@ -591,6 +591,14 @@ int engine::builtin_open(lua_State* L)
     lua_setfield(L, -2, "roomy");
     lua_pushcfunction(L, danger::builtin_flow);
     lua_setfield(L, -2, "flow");
+    lua_pushcfunction(L, danger::builtin_pocket);
+    lua_setfield(L, -2, "pocket");
+    lua_pushcfunction(L, danger::builtin_airy);
+    lua_setfield(L, -2, "airy");
+    lua_pushcfunction(L, danger::builtin_sealing);
+    lua_setfield(L, -2, "sealing");
+    lua_pushcfunction(L, danger::builtin_angles);
+    lua_setfield(L, -2, "angles");
     lua_pushcfunction(L, danger::builtin_view);
     lua_setfield(L, -2, "view");
     lua_pushcfunction(L, danger::builtin_at);

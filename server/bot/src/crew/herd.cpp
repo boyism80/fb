@@ -54,12 +54,15 @@ herd::view herd::attend(uint32_t id, std::vector<std::string> crew, uint16_t map
     }
 
     auto& here = _pens[key];
-    here.present.insert(id);
+    auto& told = here.present.try_emplace(id, size_t{0}).first->second;
     for (auto& [oid, kept] : here.mobs)
         kept.watchers.erase(id);
 
     for (auto& sight : sights)
     {
+        if (buried(here, sight.oid, sight.shown))
+            continue;
+
         auto [found, fresh] = here.mobs.try_emplace(sight.oid);
         auto& kept          = found->second;
         if (fresh)
@@ -96,6 +99,8 @@ herd::view herd::attend(uint32_t id, std::vector<std::string> crew, uint16_t map
     }
 
     auto result = view{};
+    result.fallen.assign(here.fallen.begin() + told, here.fallen.end());
+    told = here.fallen.size();
     for (auto& [oid, kept] : here.mobs)
     {
         std::erase_if(kept.hexes, [now, stale](const auto& pair) {
@@ -115,6 +120,12 @@ herd::view herd::attend(uint32_t id, std::vector<std::string> crew, uint16_t map
         result.watched.push_back(kept);
     }
     return result;
+}
+
+bool herd::buried(const pen& here, uint32_t oid, int64_t shown)
+{
+    auto found = here.buried.find(oid);
+    return found != here.buried.end() && shown <= found->second;
 }
 
 void herd::leave(uint32_t id)
@@ -171,10 +182,18 @@ void herd::dealt(uint32_t id, uint32_t by, const std::unordered_map<uint32_t, in
     }
 }
 
-void herd::felled(uint32_t id, uint32_t oid)
+void herd::felled(uint32_t id, uint32_t oid, int64_t shown, int64_t at)
 {
     auto lock = std::lock_guard(_mutex);
     auto here = find(id);
-    if (here != nullptr)
-        here->mobs.erase(oid);
+    if (here == nullptr || buried(*here, oid, shown))
+        return;
+
+    auto kept = here->mobs.find(oid);
+    if (kept == here->mobs.end())
+        return;
+
+    here->buried.insert_or_assign(oid, at);
+    here->fallen.push_back(loss{oid, kept->second.seen.kind, at});
+    here->mobs.erase(kept);
 }

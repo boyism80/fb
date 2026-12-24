@@ -551,6 +551,18 @@ function M.site(map)
     return M.maps[map]
 end
 
+function M.ground(map)
+    if M.grounds == nil then
+        M.grounds = {}
+        for _, bundle in ipairs(hunting.bundles) do
+            for _, floor in ipairs(bundle.floors) do
+                M.grounds[floor.map] = M.grounds[floor.map] or bundle.floors
+            end
+        end
+    end
+    return M.grounds[map]
+end
+
 function M.kept(crew, map)
     local floor = M.site(map)
     local found = floor ~= nil and M.floor(crew, floor) or nil

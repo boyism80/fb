@@ -39,6 +39,7 @@ public:
         int64_t                damage = 0;
         int64_t                speed  = 0;
         const fb::model::mob*  model  = nullptr;
+        int64_t                shown  = 0;
         std::optional<int64_t> acted;
         std::map<int, int64_t> effects;
     };
@@ -60,10 +61,18 @@ public:
         int64_t count = 0;
     };
 
+    struct loss
+    {
+        uint32_t oid  = 0;
+        uint32_t kind = 0;
+        int64_t  at   = 0;
+    };
+
     struct view
     {
         std::vector<mob>      watched;
         std::vector<uint32_t> unseen;
+        std::vector<loss>     fallen;
     };
 
 private:
@@ -71,8 +80,10 @@ private:
 
     struct pen
     {
-        std::unordered_set<uint32_t>      present;
-        std::unordered_map<uint32_t, mob> mobs;
+        std::unordered_map<uint32_t, size_t>  present;
+        std::unordered_map<uint32_t, mob>     mobs;
+        std::vector<loss>                     fallen;
+        std::unordered_map<uint32_t, int64_t> buried;
     };
 
 private:
@@ -84,6 +95,7 @@ private:
 
 private:
     static pen* find(uint32_t id);
+    static bool buried(const pen& here, uint32_t oid, int64_t shown);
     static void vacate(uint32_t id);
 
 public:
@@ -92,7 +104,7 @@ public:
     static void casting(uint32_t id, uint32_t oid, const std::string& spell, int64_t at);
     static void laid(uint32_t id, uint32_t oid, const std::string& spell, int64_t ends);
     static void dealt(uint32_t id, uint32_t by, const std::unordered_map<uint32_t, int64_t>& amounts);
-    static void felled(uint32_t id, uint32_t oid);
+    static void felled(uint32_t id, uint32_t oid, int64_t shown, int64_t at);
 };
 
 } // namespace fb::bot::crew

@@ -475,7 +475,7 @@ return {
         bench.equal(crew.rising.mend ~= nil and crew.rising.lead ~= nil and crew.rising.mend ~= crew.rising.lead, true, "one body each")
     end },
     { "without a raise a boxed in member flees when the next blows before a recall would fell it, or when heals fall behind and it cannot fell the mobs striking it first", function()
-        local function fled(mobs, change, kind, rate, waiting)
+        local function fled(mobs, change, kind, rate, waiting, whole)
             local crew = bench.crew()
             local lead = bench.join(crew, "lead", "warrior63", 10, 10)
             local mend = bench.join(crew, "mend", "poet63", 10, 14, { mp = 0 })
@@ -490,7 +490,8 @@ return {
                 mend[key] = value
             end
             if rate ~= nil then
-                crew.harm, crew.fought = rate * 1000, 1000
+                crew.harm, crew.fought = (whole or rate) * 1000, 1000
+                crew.toiled, crew.toil = rate * 1000, 1000
             end
             bench.ready(crew)
             return crew.fled ~= nil and crew.fled.why or nil, crew.orders.mend.retreat
@@ -507,6 +508,7 @@ return {
         bench.equal(fled(4, { spells = {} }, weak, 0.001), "peril", "weak blows with no heal coming and a slow kill")
         bench.equal(fled(4, { spells = {} }, frail, 1), nil, "it fells the mobs before they fell it")
         bench.equal(fled(4, { spells = {} }, frail, 1, {}), nil, "a mob waiting behind them is weighed when it comes")
+        bench.equal(fled(4, { spells = {} }, frail, 1, nil, 0.001), nil, "time spent gathering for a blast does not slow the kill pace")
         bench.equal(fled(4, nil, { id = 2 }), nil, "mobs that never strike only stand in the way")
         bench.equal(fled(4, nil, { id = 300 }), nil, "mobs that strike back are harmless until someone strikes them")
         bench.equal(fled(4, nil, { id = 300, dealt = { lead = 1 } }), "peril", "mobs it struck strike back")

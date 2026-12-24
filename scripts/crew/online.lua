@@ -806,7 +806,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
             crew.members[entry.name].away      = nil
             crew.members[entry.name].elsewhere = nil
             crew.members[entry.name].out       = nil
-            crew.heard[entry.name]             = { urge = profile.urge == true, firing = profile.firing == true, herding = profile.herding == true, fled = profile.fled == true }
+            crew.heard[entry.name]             = { urge = profile.urge == true, blast = profile.blast, spared = profile.spared, fled = profile.fled == true }
             crew.members[entry.name].boxed     = profile.boxed == true
             if entry.name == crew.chief then
                 dictated     = type(profile.lead) == "string" and profile.lead or nil
@@ -971,12 +971,12 @@ function M.look(brain, bot, crew)
             drift(member, ally, now, crew.pace * crew.horizon // 2, me)
         end
     end
-    local t3           = clock()
-    local found        = {}
-    local mates        = names(seen.group)
-    mates[#mates + 1]  = me.name
-    local herd, unseen = brain:herd(bot, mates, now, now - crew.beat * 2)
-    local who          = {}
+    local t3                   = clock()
+    local found                = {}
+    local mates                = names(seen.group)
+    mates[#mates + 1]          = me.name
+    local herd, unseen, fallen = brain:herd(bot, mates, now, now - crew.beat * 2)
+    local who                  = {}
     for name, member in pairs(crew.members) do
         if member.oid ~= nil then
             who[member.oid] = name
@@ -1034,18 +1034,21 @@ function M.look(brain, bot, crew)
         end
         found[oid] = crew.mobs[oid] ~= nil or nil
     end
+    for _, loss in ipairs(fallen or {}) do
+        if tactics.raze(crew, loss) then
+            local mob         = crew.mobs[loss.oid]
+            M.felled[me.name] = (M.felled[me.name] or 0) + 1
+            if mob ~= nil and (mob.dealt[me.name] or 0) > 0 then
+                local kinds      = M.slain[me.name] or {}
+                kinds[loss.id]   = (kinds[loss.id] or 0) + 1
+                M.slain[me.name] = kinds
+                M.touch(me.name)
+            end
+        end
+    end
     for oid, mob in pairs(crew.mobs) do
         if found[oid] == nil then
             if (unseen or {})[oid] == nil then
-                if math.abs(mob.x - me.x) < combat.sight.x and math.abs(mob.y - me.y) < combat.sight.y then
-                    M.felled[me.name] = (M.felled[me.name] or 0) + 1
-                    if mob.id ~= nil and (mob.dealt[me.name] or 0) > 0 then
-                        local kinds      = M.slain[me.name] or {}
-                        kinds[mob.id]    = (kinds[mob.id] or 0) + 1
-                        M.slain[me.name] = kinds
-                        M.touch(me.name)
-                    end
-                end
                 crew.mobs[oid] = nil
             elseif field.sees(crew.field, me.x, me.y, mob.x, mob.y) or tactics.sought(crew, oid) == false then
                 crew.lost[oid] = tactics.hunted(crew, mob) and now or nil
@@ -1176,8 +1179,33 @@ local function ledger(brain, bot, me, action, now)
     if M.tally(book, brain:falls(bot)) > 0 or book.published == nil or now - book.published >= 2000 then
         book.published = now
         brain:remember(bot, "ledger",
-            { since = book.since, kills = M.felled[me.name] or 0, strikes = book.strikes, deaths = book.deaths, strike_hp = 0, cast = 0, damage = 0, uses = book.uses, hits = book.hits })
+            {
+                since = book.since,
+                kills = M.felled[me.name] or 0,
+                strikes = book.strikes,
+                deaths = book.deaths,
+                strike_hp = 0,
+                cast = 0,
+                damage = 0,
+                uses = book.uses,
+                hits = book
+                    .hits
+            })
     end
+end
+
+local function pledge(crew, me)
+    local blast = crew.blaster == me.name and crew.blast or nil
+    return blast ~= nil and { spell = blast.spell, since = blast.since, fire = blast.fire == true } or nil
+end
+
+local function withheld(crew, me)
+    local spells = nil
+    for spell in pairs(me.dead ~= true and crew.spared or {}) do
+        spells        = spells or {}
+        spells[spell] = true
+    end
+    return spells
 end
 
 local function announce(brain, bot, crew, me, seen, now)
@@ -1205,8 +1233,8 @@ local function announce(brain, bot, crew, me, seen, now)
         going = me.going ~= nil and { map = bot:map(), x = me.going.x, y = me.going.y } or nil,
         boxed = me.boxed == true,
         waits = waits(me, now),
-        firing = crew.blaster == me.name and crew.blast ~= nil and crew.blast.fire == true,
-        herding = crew.blaster == me.name and crew.blast ~= nil,
+        blast = pledge(crew, me),
+        spared = withheld(crew, me),
         urge = crew.lead == me.name and crew.urge == true,
         go = crew.go == true,
         onward = crew.onward ~= nil and crew.onward.target or nil,
@@ -1501,6 +1529,17 @@ function M.ready(brain, bot)
     return true, false
 end
 
+function M.rejoin(brain, bot, floors)
+    local name     = bot:name()
+    M.floors[name] = floors
+    M.gates[name]  = nil
+    if floors ~= nil and M.ready(brain, bot) == true then
+        return true
+    end
+    M.floors[name] = nil
+    return false
+end
+
 local function held(brain, bot)
     local total = 0
     for _, item in ipairs(brain:inventory(bot)) do
@@ -1670,8 +1709,8 @@ local function publish(brain, bot, crew, me, seen, now)
     last.flight                = brain:recall(bot, "flight")
     last.pouring               = me.pouring == true
     last.looted                = me.looted
-    last.firing                = crew.blaster == me.name and crew.blast ~= nil and crew.blast.fire == true
-    last.herding               = crew.blaster == me.name and crew.blast ~= nil
+    last.blast                 = pledge(crew, me)
+    last.spared                = withheld(crew, me)
     last.leaving               = parting(crew, me.name, now)
     last.waits                 = waits(me, now)
     brain:post(bot, last)

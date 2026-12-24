@@ -49,4 +49,13 @@ function M.strangers(mine, mates)
     return found
 end
 
+function M.leads(mates, lead, map)
+    for _, mate in ipairs(mates) do
+        if mate.self.name == lead then
+            return mate.self.ghost ~= true and mate.world ~= nil and mate.world.map == map
+        end
+    end
+    return false
+end
+
 return M

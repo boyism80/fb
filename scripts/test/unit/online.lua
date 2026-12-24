@@ -40,7 +40,7 @@ local function world(mobs, timers, crewing)
             max_hp = own.max_hp,
             mp = own.mp,
             max_mp = own.max_mp,
-            ghost = false,
+            ghost = own.dead == true,
             facing = 0,
             defense = 0,
             buffs = timers.names,
@@ -117,7 +117,11 @@ local function world(mobs, timers, crewing)
         for oid in pairs(sent.herd) do
             unseen[oid] = view[oid] == nil and sent.fallen[oid] == nil or nil
         end
-        return view, unseen
+        local fallen = {}
+        for oid, loss in pairs(sent.fallen) do
+            fallen[#fallen + 1] = { oid = oid, id = loss.id, at = loss.at }
+        end
+        return view, unseen, fallen
     end
     sent.hoard = {}
     function brain:hoard(_, _, now, _, watch)
@@ -338,6 +342,49 @@ return {
         online.floors.lead = { [1494] = true }
         assert(online.ready(none, other("lead")) == true, "not ready on a hunted floor without mobs")
     end },
+    { "a healer that fell before it took the floor goes back to the crew and raises itself, a striker nobody can raise is left to the shrine", function()
+        local online                   = require("crew.online")
+        local brain, bot, sent, seats  = world({})
+        local mend, lead               = bot("mend"), bot("lead")
+        local floors                   = { [1494] = true }
+        seats.mend.dead, seats.mend.hp = true, 0
+        online.floors.mend             = nil
+        bench.equal(online.ready(brain, mend), false, "with no floor the crew does not hold it")
+        bench.equal(online.rejoin(brain, mend, nil), false, "with no plan or no mate it is not taken")
+        bench.equal(online.floors.mend, nil, "and holds no floor")
+        bench.equal(online.rejoin(brain, mend, floors), true, "taken back")
+        online.run(brain, mend)
+        bench.equal((sent.casts["부활"] or 0) > 0, true, "it raises itself")
+        seats.lead.dead, seats.lead.hp = true, 0
+        seats.more.dead, seats.more.hp = true, 0
+        seats.mend.mp, seats.more.mp   = 0, 0
+        bench.equal(online.rejoin(brain, lead, floors), false, "nobody can raise it")
+        bench.equal(online.floors.lead, nil, "so it goes to the shrine")
+        online.floors.mend = nil
+    end },
+    { "a mob counts as dead only when the server says so, wherever it fell and whoever saw it", function()
+        local online           = require("crew.online")
+        local edge             = { oid = 1, id = 1143, x = 17, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
+        local near             = { oid = 2, id = 1143, x = 10, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
+        local mobs             = { edge, near }
+        local brain, bot, sent = world(mobs)
+        local mend             = bot("mend")
+        local crew             = require("crew.state").new(require("crew.field").new(grids.load(1494)))
+        online.felled.mend     = 0
+        online.look(brain, mend, crew)
+        table.remove(mobs, 2)
+        online.look(brain, mend, crew)
+        bench.equal(online.felled.mend, 0, "gone from the screen but not dead")
+        table.remove(mobs, 1)
+        sent.fallen[1] = { id = 1143, at = 1000 }
+        online.look(brain, mend, crew)
+        bench.equal(online.felled.mend, 1, "fell at the edge of the screen")
+        sent.fallen[3] = { id = 1143, at = 1200 }
+        online.look(brain, mend, crew)
+        bench.equal(online.felled.mend, 2, "a mob only a mate saw falls too")
+        online.look(brain, mend, crew)
+        bench.equal(online.felled.mend, 2, "and none is counted twice")
+    end },
     { "a debuff counts as laid once its effect shows on the mob, or once the server says the mob already bears it", function()
         local online           = require("crew.online")
         local sight            = { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
@@ -497,12 +544,12 @@ return {
         crew.absent = 0
         bench.equal(online.yield(crew, lead), nil, "everyone back")
     end },
-    { "lead walks to the mob and the healer wards it", function()
+    { "lead walks off to gather for its blast and the healer wards it", function()
         local online               = require("crew.online")
         local brain, bot, sent, at = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
         local done, why            = online.run(brain, bot("lead"))
         assert(done == true and why == "INTERRUPTED", tostring(why))
-        assert(sent.steps > 0 and at.lead.y < 20, "lead did not approach")
+        assert(sent.steps > 0 and (at.lead.x ~= 9 or at.lead.y ~= 20), "lead did not walk")
         sent.sleeps = 0
         online.run(brain, bot("mend"))
         assert((sent.casts["보호"] or 0) + (sent.casts["무장"] or 0) > 0, "healer cast no ward")
@@ -700,9 +747,9 @@ return {
         bench.equal(book.deaths, 3, "total")
     end },
     { "the live record keeps a death that was raised before the next look", function()
-        local live   = require("integration.scenarios.brain.state.live")
-        local falls  = 0
-        local bot    = {}
+        local live  = require("integration.scenarios.brain.state.live")
+        local falls = 0
+        local bot   = {}
         function bot:name()
             return "one"
         end
@@ -732,7 +779,7 @@ return {
         id2map      = function()
             return nil
         end
-        local unit = live.open(ctx, 0, { "warrior4" }, 0)
+        local unit  = live.open(ctx, 0, { "warrior4" }, 0)
         live.sample(unit, { mind })
         falls = 1
         live.sample(unit, { mind })

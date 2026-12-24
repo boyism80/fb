@@ -102,6 +102,10 @@ public:
     static int builtin_paths(lua_State* L);
     static int builtin_roomy(lua_State* L);
     static int builtin_flow(lua_State* L);
+    static int builtin_pocket(lua_State* L);
+    static int builtin_airy(lua_State* L);
+    static int builtin_sealing(lua_State* L);
+    static int builtin_angles(lua_State* L);
     static int builtin_view(lua_State* L);
     static int builtin_view_gc(lua_State* L);
     static int builtin_at(lua_State* L);

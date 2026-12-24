@@ -443,8 +443,15 @@ async::task<void> game_bot_controller::on_die(game_bot& bot, const game_resp::di
     }
     else
     {
+        auto found = bot.sight.entries().find(response.oid);
+        if (found != bot.sight.entries().end())
+        {
+            auto shown = std::chrono::duration_cast<std::chrono::milliseconds>(found->second.shown.time_since_epoch()).count();
+            auto now   = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+            fb::bot::crew::herd::felled(bot.id, response.oid, shown, now);
+        }
+
         bot.sight.die(response.oid);
-        fb::bot::crew::herd::felled(bot.id, response.oid);
     }
 
     co_return;

@@ -2,10 +2,14 @@
 #include <cmath>
 #include <cstdlib>
 #include <fb/bot/crew/danger.h>
+#include <functional>
 #include <limits>
 #include <new>
+#include <queue>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
+#include <utility>
 
 using namespace fb::bot::crew;
 
@@ -444,6 +448,422 @@ int danger::builtin_terrain_gc(lua_State* L)
 {
     static_cast<terrain*>(luaL_checkudata(L, 1, terrain::METATABLE))->~terrain();
     return 0;
+}
+
+int danger::builtin_pocket(lua_State* L)
+{
+    auto ground = static_cast<terrain*>(luaL_checkudata(L, 1, terrain::METATABLE));
+    auto x      = static_cast<int>(luaL_checknumber(L, 2));
+    auto y      = static_cast<int>(luaL_checknumber(L, 3));
+    auto limit  = static_cast<int>(luaL_checkinteger(L, 4));
+    luaL_checktype(L, 5, LUA_TTABLE);
+    luaL_checktype(L, 6, LUA_TTABLE);
+    luaL_checktype(L, 7, LUA_TTABLE);
+    auto width = ground->width;
+    if (x < 0 || y < 0 || x >= width || y >= ground->height)
+        return 0;
+
+    const int offsets[4] = {-width, 1, width, -1};
+    auto      near       = std::unordered_set<size_t>{};
+    lua_pushnil(L);
+    while (lua_next(L, 5) != 0)
+    {
+        lua_getfield(L, -1, "x");
+        lua_getfield(L, -2, "y");
+        auto mx = static_cast<int>(lua_tonumber(L, -2));
+        auto my = static_cast<int>(lua_tonumber(L, -1));
+        lua_pop(L, 3);
+        if (mx < 0 || my < 0 || mx >= width || my >= ground->height || std::abs(mx - x) + std::abs(my - y) > limit + 1)
+            continue;
+
+        auto at = static_cast<size_t>(my) * width + mx;
+        for (auto direction = 0; direction < 4; direction++)
+        {
+            if ((ground->sides[at] & SIDES[direction]) != 0)
+                near.insert(static_cast<size_t>(static_cast<long long>(at) + offsets[direction]));
+        }
+    }
+
+    auto start = static_cast<size_t>(y) * width + x;
+    if (near.contains(start))
+        return 0;
+
+    auto held = [&](size_t key) {
+        auto found = lua_rawgeti(L, 6, static_cast<lua_Integer>(key)) != LUA_TNIL;
+        lua_pop(L, 1);
+        return found;
+    };
+    auto crewed = [&](size_t key) {
+        lua_rawgeti(L, 6, static_cast<lua_Integer>(key));
+        lua_getfield(L, -1, "name");
+        lua_gettable(L, 7);
+        auto same = lua_rawequal(L, -1, -2) != 0;
+        lua_pop(L, 2);
+        return same;
+    };
+    auto touched = false;
+    auto wide    = false;
+    auto spread  = [&](bool through) {
+        auto queue = std::vector<std::pair<size_t, int>>{
+            {start, 0}
+        };
+        auto past = std::unordered_set<size_t>{start};
+        for (size_t head = 0; head < queue.size() && touched == false; head++)
+        {
+            auto [at, level] = queue[head];
+            wide             = wide || level >= limit;
+            for (auto direction = 0; direction < 4 && level < limit; direction++)
+            {
+                if ((ground->sides[at] & SIDES[direction]) == 0)
+                    continue;
+
+                auto to = static_cast<size_t>(static_cast<long long>(at) + offsets[direction]);
+                if (past.contains(to))
+                    continue;
+
+                auto occupied = held(to);
+                if (occupied && (through == false || crewed(to) == false))
+                    continue;
+
+                touched = touched || (occupied == false && near.contains(to));
+                past.insert(to);
+                queue.emplace_back(to, level + 1);
+            }
+        }
+        return queue;
+    };
+    auto inside = spread(false);
+    if (touched)
+        return 0;
+
+    if (wide)
+    {
+        spread(true);
+        if (touched == false)
+            return 0;
+    }
+
+    lua_createtable(L, 0, static_cast<int>(inside.size()));
+    for (auto& [key, level] : inside)
+    {
+        lua_pushboolean(L, 1);
+        lua_rawseti(L, -2, static_cast<lua_Integer>(key));
+    }
+    return 1;
+}
+
+int danger::builtin_airy(lua_State* L)
+{
+    using step = std::pair<double, size_t>;
+
+    auto ground = static_cast<terrain*>(luaL_checkudata(L, 1, terrain::METATABLE));
+    luaL_checktype(L, 2, LUA_TTABLE);
+    auto size  = ground->open.size();
+    auto costs = std::vector<double>(size, std::numeric_limits<double>::infinity());
+    auto queue = std::priority_queue<step, std::vector<step>, std::greater<step>>{};
+    auto shut  = std::vector<uint8_t>(size, 0);
+    auto edge  = std::vector<size_t>{};
+    if (lua_istable(L, 3))
+    {
+        lua_pushnil(L);
+        while (lua_next(L, 3) != 0)
+        {
+            auto key = lua_tointeger(L, -2);
+            if (key >= 0 && static_cast<size_t>(key) < size)
+                shut[key] = 1;
+            lua_pop(L, 1);
+        }
+    }
+    auto count = static_cast<lua_Integer>(lua_rawlen(L, 2));
+    for (auto index = lua_Integer{1}; index <= count; index++)
+    {
+        lua_rawgeti(L, 2, index);
+        auto key = lua_tointeger(L, -1);
+        lua_pop(L, 1);
+        if (key < 0 || static_cast<size_t>(key) >= size)
+            continue;
+
+        costs[key] = 0;
+        queue.emplace(0.0, static_cast<size_t>(key));
+    }
+
+    const int offsets[4] = {-ground->width, 1, ground->width, -1};
+    auto      done       = std::vector<uint8_t>(size, 0);
+    auto      expand     = [&](size_t at) {
+        for (auto direction = 0; direction < 4; direction++)
+        {
+            if ((ground->sides[at] & SIDES[direction]) == 0)
+                continue;
+
+            auto to    = static_cast<size_t>(static_cast<long long>(at) + offsets[direction]);
+            auto whole = costs[at] + ground->most / std::max(1, ground->space(to));
+            if (done[to] != 0 || whole >= costs[to])
+                continue;
+
+            costs[to] = whole;
+            queue.emplace(whole, to);
+        }
+    };
+    auto drain = [&](bool through) {
+        while (queue.empty() == false)
+        {
+            auto [cost, at] = queue.top();
+            queue.pop();
+            if (done[at] != 0)
+                continue;
+
+            done[at] = 1;
+            if (through || shut[at] == 0 || cost == 0)
+                expand(at);
+            else
+                edge.push_back(at);
+        }
+    };
+    drain(false);
+    for (auto at : edge)
+    {
+        auto beyond = 0.0;
+        for (auto direction = 0; direction < 4; direction++)
+        {
+            if ((ground->sides[at] & SIDES[direction]) == 0)
+                continue;
+
+            auto to = static_cast<size_t>(static_cast<long long>(at) + offsets[direction]);
+            if (done[to] != 0 && shut[to] == 0)
+                beyond = std::max(beyond, costs[to]);
+        }
+        costs[at] = std::max(costs[at], beyond + ground->most / std::max(1, ground->space(at)));
+    }
+    for (auto at : edge)
+    {
+        expand(at);
+    }
+    drain(true);
+
+    lua_createtable(L, 0, static_cast<int>(size));
+    for (size_t key = 0; key < size; key++)
+    {
+        if (costs[key] == std::numeric_limits<double>::infinity())
+            continue;
+
+        lua_pushnumber(L, costs[key]);
+        lua_rawseti(L, -2, static_cast<lua_Integer>(key));
+    }
+    return 1;
+}
+
+int danger::builtin_sealing(lua_State* L)
+{
+    using step = std::pair<double, size_t>;
+
+    constexpr auto NEVER = std::numeric_limits<double>::infinity();
+
+    auto ground = static_cast<terrain*>(luaL_checkudata(L, 1, terrain::METATABLE));
+    luaL_checktype(L, 2, LUA_TTABLE);
+    luaL_checktype(L, 3, LUA_TTABLE);
+    auto pace  = luaL_checknumber(L, 4);
+    auto limit = luaL_checknumber(L, 5);
+    auto size  = ground->open.size();
+
+    const int offsets[4] = {-ground->width, 1, ground->width, -1};
+    auto      each       = [&](size_t at, auto&& visit) {
+        for (auto direction = 0; direction < 4; direction++)
+        {
+            if ((ground->sides[at] & SIDES[direction]) != 0)
+                visit(static_cast<size_t>(static_cast<long long>(at) + offsets[direction]));
+        }
+    };
+
+    struct front
+    {
+        double due;
+        size_t at;
+        double period;
+
+        bool operator> (const front& other) const
+        {
+            return this->due > other.due;
+        }
+    };
+    auto shut   = std::vector<double>(size, NEVER);
+    auto fronts = std::priority_queue<front, std::vector<front>, std::greater<front>>{};
+    auto count  = static_cast<lua_Integer>(lua_rawlen(L, 3));
+    for (auto index = lua_Integer{1}; index <= count; index++)
+    {
+        lua_rawgeti(L, 3, index);
+        lua_getfield(L, -1, "key");
+        lua_getfield(L, -2, "due");
+        lua_getfield(L, -3, "period");
+        auto key    = lua_tointeger(L, -3);
+        auto due    = lua_tonumber(L, -2);
+        auto period = lua_tonumber(L, -1);
+        lua_pop(L, 4);
+        if (key < 0 || static_cast<size_t>(key) >= size)
+            continue;
+
+        shut[key] = 0;
+        each(static_cast<size_t>(key), [&](size_t to) {
+            fronts.push({due, to, period});
+        });
+    }
+    while (fronts.empty() == false)
+    {
+        auto [due, at, period] = fronts.top();
+        fronts.pop();
+        if (due >= shut[at])
+            continue;
+
+        shut[at] = due;
+        each(at, [&](size_t to) {
+            if (due + period < shut[to])
+                fronts.push({due + period, to, period});
+        });
+    }
+
+    auto last  = std::vector<double>(size, -NEVER);
+    auto until = std::vector<double>(size, -NEVER);
+    auto done  = std::vector<uint8_t>(size, 0);
+    auto queue = std::priority_queue<step>{};
+    count      = static_cast<lua_Integer>(lua_rawlen(L, 2));
+    for (auto index = lua_Integer{1}; index <= count; index++)
+    {
+        lua_rawgeti(L, 2, index);
+        auto key = lua_tointeger(L, -1);
+        lua_pop(L, 1);
+        if (key < 0 || static_cast<size_t>(key) >= size)
+            continue;
+
+        last[key]  = NEVER;
+        until[key] = shut[key];
+        queue.emplace(until[key], static_cast<size_t>(key));
+    }
+    while (queue.empty() == false)
+    {
+        auto [due, at] = queue.top();
+        queue.pop();
+        if (done[at] != 0)
+            continue;
+
+        done[at] = 1;
+        each(at, [&](size_t to) {
+            last[to]  = std::max(last[to], due - pace);
+            auto open = std::min(shut[to], last[to]);
+            if (done[to] == 0 && open > until[to])
+            {
+                until[to] = open;
+                queue.emplace(open, to);
+            }
+        });
+    }
+
+    lua_newtable(L);
+    for (size_t key = 0; key < size; key++)
+    {
+        if (ground->open[key] == 0 || last[key] >= limit)
+            continue;
+
+        lua_pushnumber(L, std::max(0.0, last[key]));
+        lua_rawseti(L, -2, static_cast<lua_Integer>(key));
+    }
+    return 1;
+}
+
+int danger::builtin_angles(lua_State* L)
+{
+    auto ground = static_cast<terrain*>(luaL_checkudata(L, 1, terrain::METATABLE));
+    luaL_checktype(L, 2, LUA_TTABLE);
+    luaL_checktype(L, 3, LUA_TTABLE);
+    luaL_checktype(L, 5, LUA_TTABLE);
+    auto land   = lua_isnoneornil(L, 4) ? 0 : static_cast<int>(luaL_checkinteger(L, 4));
+    auto need   = luaL_checknumber(L, 6);
+    auto width  = ground->width;
+    auto height = ground->height;
+    auto inside = [&](int x, int y) {
+        return x >= 0 && y >= 0 && x < width && y < height;
+    };
+    auto spots = std::vector<std::pair<int, int>>{};
+    lua_pushnil(L);
+    while (lua_next(L, 2) != 0)
+    {
+        lua_getfield(L, -1, "x");
+        lua_getfield(L, -2, "y");
+        auto x = static_cast<int>(lua_tonumber(L, -2));
+        auto y = static_cast<int>(lua_tonumber(L, -1));
+        lua_pop(L, 3);
+        if (inside(x, y))
+            spots.emplace_back(x, y);
+    }
+
+    lua_newtable(L);
+    auto found = lua_gettop(L);
+    if (spots.size() < need)
+        return 1;
+
+    const int offsets[4][2] = {
+        {0,  -1},
+        {1,  0 },
+        {0,  1 },
+        {-1, 0 }
+    };
+    auto best    = std::vector<int>(ground->open.size(), 0);
+    auto hits    = std::vector<int>(ground->open.size(), 0);
+    auto touched = std::vector<size_t>{};
+    for (auto face = 0; face < 4; face++)
+    {
+        lua_rawgeti(L, 3, face + 1);
+        luaL_checktype(L, -1, LUA_TTABLE);
+        auto size = static_cast<int>(lua_rawlen(L, -1));
+        touched.clear();
+        for (auto index = 1; index < size; index += 2)
+        {
+            lua_rawgeti(L, -1, index);
+            lua_rawgeti(L, -2, index + 1);
+            auto dx = static_cast<int>(lua_tonumber(L, -2));
+            auto dy = static_cast<int>(lua_tonumber(L, -1));
+            lua_pop(L, 2);
+            for (auto& [mx, my] : spots)
+            {
+                if (inside(mx - dx, my - dy) == false)
+                    continue;
+
+                auto key = static_cast<size_t>(my - dy) * width + (mx - dx);
+                if (hits[key]++ == 0)
+                    touched.push_back(key);
+            }
+        }
+        lua_pop(L, 1);
+
+        for (auto key : touched)
+        {
+            auto count = std::exchange(hits[key], 0);
+            if (count < need || count <= best[key])
+                continue;
+
+            if (land > 0)
+            {
+                auto lx    = static_cast<int>(key % width);
+                auto ly    = static_cast<int>(key / width);
+                auto clear = true;
+                for (auto step = 0; step < land && clear; step++)
+                {
+                    lx    += offsets[face][0];
+                    ly    += offsets[face][1];
+                    clear  = inside(lx, ly) && ground->open[static_cast<size_t>(ly) * width + lx] != 0;
+                }
+                if (clear == false)
+                    continue;
+
+                auto held = lua_rawgeti(L, 5, static_cast<lua_Integer>(ly) * width + lx) != LUA_TNIL;
+                lua_pop(L, 1);
+                if (held)
+                    continue;
+            }
+            best[key] = count;
+            lua_pushinteger(L, count);
+            lua_rawseti(L, found, static_cast<lua_Integer>(key));
+        }
+    }
+    return 1;
 }
 
 int danger::builtin_view(lua_State* L)

@@ -1369,7 +1369,15 @@ local function decided(brain, bot)
         onward   = gate ~= nil,
     }, "decide")
     if seen.ghost == true then
-        online.floors[owner], online.gates[owner] = nil, nil
+        if online.rejoin(brain, bot, inside and others > 0 and voting == false and chosen or nil) then
+            stake(brain, bot)
+            trip.issue(brain, bot, nil)
+            return crewing()
+        end
+        if plan == nil and lead ~= owner and peer.leads(mates, lead, here) then
+            trip.issue(brain, bot, nil)
+            return hold("plan")
+        end
         if trip.issue(brain, bot, { issue = "revive" }) then
             return task("DEAD", "revive")
         end

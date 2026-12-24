@@ -2708,6 +2708,7 @@ static std::vector<fb::bot::crew::herd::sighting> sightings(fb::bot::game_bot& b
         sight.hp     = static_cast<int64_t>(std::floor(model->hp * (entry.percent / 100.0)));
         sight.damage = model->damage.max;
         sight.speed  = std::chrono::duration_cast<std::chrono::milliseconds>(static_cast<std::chrono::microseconds>(model->speed)).count();
+        sight.shown  = std::chrono::duration_cast<std::chrono::milliseconds>(entry.shown.time_since_epoch()).count();
         if (entry.acted.has_value())
             sight.acted = std::chrono::duration_cast<std::chrono::milliseconds>(entry.acted.value().time_since_epoch()).count();
         if (entry.direction.has_value())
@@ -2806,7 +2807,20 @@ int builtin::brain::builtin_herd(lua_State* L)
         lua_pushboolean(L, true);
         lua_rawseti(L, -2, oid);
     }
-    return 2;
+
+    lua_createtable(L, static_cast<int>(found.fallen.size()), 0);
+    for (auto i = size_t{0}; i < found.fallen.size(); i++)
+    {
+        lua_createtable(L, 0, 3);
+        lua_pushinteger(L, found.fallen[i].oid);
+        lua_setfield(L, -2, "oid");
+        lua_pushinteger(L, found.fallen[i].kind);
+        lua_setfield(L, -2, "id");
+        lua_pushinteger(L, found.fallen[i].at);
+        lua_setfield(L, -2, "at");
+        lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+    }
+    return 3;
 }
 
 int builtin::brain::builtin_hoard(lua_State* L)

@@ -5,6 +5,7 @@ return {
     walk          = 250,
     ground        = 180000,
     stride        = 50,
+    expiry        = 1000,
     penalty       = { exp = 0.05, durability = 0.01, revive_hp = 50 },
     candidates    = 1000,
     bucket        = 0.25,
@@ -18,6 +19,8 @@ return {
     critical      = { chance = 0.2, factor = 2 },
     behind        = 2,
     duty          = 0.87,
+    -- Share of a floor's mobs an area skill hits when its plan fires (online runs of 2026-12-23).
+    landed        = 0.57,
     bare          = { min = 1, max = 5 },
     hit           = { min = 10, max = 100, front = 12, floor = -5, back = { at = 24, from = 50 }, side = { at = 30, from = 40 } },
     bow_range     = 14,
