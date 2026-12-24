@@ -18,16 +18,17 @@ async::task<bool> web_map<V>::handle(fb::socket<character>& session, game_reqs::
     auto ch = session.self();
     if constexpr (game_resp::web_map<V>::supported)
     {
-        auto entries = std::vector<game_resp::web_map_entry>{};
-        auto map     = ch->map();
-        if (map != nullptr)
+        auto  entries  = std::vector<game_resp::web_map_entry>{};
+        auto  map      = ch->map();
+        auto& group_id = ch->group.id();
+        if (map != nullptr && group_id.has_value())
         {
             map->objects.foreach(OBJECT_TYPE::CHARACTER, [&](object& obj) {
                 auto& other = static_cast<character&>(obj);
                 if (&other == &*ch)
                     return true;
 
-                if (other.super_hide())
+                if (other.group.id() != group_id || other.super_hide())
                     return true;
 
                 if (entries.size() >= 255)
