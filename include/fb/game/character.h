@@ -391,6 +391,28 @@ public:
         bool                            contains(const std::string& name) const;
     };
 
+    class bow
+    {
+    private:
+        character&                         _owner;
+        std::optional<fb::model::datetime> _drawn;
+
+        bool                               armed() const;
+        float                              rate(uint8_t power, const fb::model::timespan& elapsed) const;
+        bool                               covers(SHOT shot, const life& centre, const life& target) const;
+        std::vector<std::shared_ptr<life>> candidates(const std::vector<uint32_t>& oids) const;
+        std::vector<strike_target>         targets(SHOT shot, const std::vector<uint32_t>& oids) const;
+
+    public:
+        explicit bow(character& owner);
+
+        uint8_t                            mode() const;
+        std::optional<fb::model::timespan> elapsed() const;
+        void                               draw();
+        [[nodiscard]] async::task<void>    shoot(uint8_t power, std::vector<uint32_t> oids);
+        void                               cancel();
+    };
+
     class dialog
     {
     public:
@@ -476,6 +498,7 @@ public:
     class companions                              companions;
     class options                                 options;
     class whisper_block                           whisper_block;
+    class bow                                     bow;
     class home                                    home;
     fb::game::matchmaker                          matchmaker;
     std::unordered_map<std::string, Json::Value>  vars;
@@ -737,6 +760,7 @@ struct character::listener_t : public virtual life::listener_t, public virtual f
 {
 public:
     virtual void                            on_message(character& me, std::string_view message, MESSAGE_TYPE type = MESSAGE_TYPE::STATE)                                                                 = 0;
+    virtual void                            on_shoot(character& me)                                                                                                                                      = 0;
     virtual void                            on_option_changed(character& me, OPTION option, bool enabled)                                                                                                = 0;
     virtual void                            on_update_option(character& me)                                                                                                                              = 0;
     virtual void                            on_update_map(character& ch, const fb::game::map& map)                                                                                                       = 0;

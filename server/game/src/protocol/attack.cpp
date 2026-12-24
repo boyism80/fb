@@ -15,10 +15,10 @@ void attack<V>::deserialize(fb::stream_reader<big_endian>& reader)
 void attack<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& reader)
 {
     header::deserialize(reader);
-    this->kind = reader.read<uint8_t>();
-    if (this->kind == 2 || this->kind == 3)
+    this->kind = static_cast<KIND>(reader.read<uint8_t>());
+    if (this->kind == KIND::SHOOT || this->kind == KIND::SHOOT_LINE)
     {
-        this->delay = reader.read<uint8_t>();
+        this->power = reader.read<uint8_t>();
         auto n      = reader.read<uint8_t>();
         auto count  = std::min<uint8_t>(n, 9);
         this->oids.clear();
@@ -41,7 +41,7 @@ void attack<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writ
 {
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
-    writer.write<uint8_t>(4);
+    writer.write<uint8_t>(static_cast<uint8_t>(KIND::STRIKE));
 }
 #endif
 

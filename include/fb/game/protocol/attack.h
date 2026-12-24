@@ -35,9 +35,18 @@ public:
     static constexpr uint8_t opcode = 0x13;
     FB_PROTOCOL_VERSION_TAGS(CLIENT_VERSION::v651);
 
+    enum class KIND : uint8_t
+    {
+        STRIKE     = 0,
+        DRAW       = 1,
+        SHOOT      = 2,
+        SHOOT_LINE = 3,
+        CANCEL     = 4
+    };
+
 #ifndef BOT
-    uint8_t               kind  = 4;
-    uint8_t               delay = 0;
+    KIND                  kind  = KIND::STRIKE;
+    uint8_t               power = 0;
     std::vector<uint32_t> oids;
 #endif
 

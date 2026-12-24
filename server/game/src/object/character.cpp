@@ -54,6 +54,7 @@ character::character(fb::game::server& server, const initial_params& params) :
     companions(*this),
     options(*this),
     whisper_block(*this),
+    bow(*this),
     home(*this),
     matchmaker(*this),
     life(server,
@@ -242,6 +243,7 @@ async::task<bool> character::map(std::shared_ptr<fb::game::map> map, std::option
         if (this->trade != nullptr)
             this->trade->cancel(*this);
 
+        this->bow.cancel();
         this->_world_map = std::nullopt;
 
         co_await this->companions.clear(companions::type::SUMMON, old_map.get());
@@ -1019,6 +1021,8 @@ void character::state(STATE value)
 {
     if (value == STATE::DISGUISE)
         return;
+
+    this->bow.cancel();
 
     auto old_state = this->_state;
     this->_state   = value;
@@ -2441,6 +2445,9 @@ uint16_t character::weapon_damage() const
 
 async::task<void> character::on_gear_changed(EQUIPMENT_PARTS parts)
 {
+    if (parts == EQUIPMENT_PARTS::WEAPON || parts == EQUIPMENT_PARTS::SHIELD)
+        this->bow.cancel();
+
     if (parts == EQUIPMENT_PARTS::WEAPON && this->_weapon_damage > 0)
     {
         this->message(_TEXT(SCRIPT_INTERACTION_94D6FE5F));

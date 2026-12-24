@@ -354,16 +354,22 @@ async::task<void> life::attack(DURATION duration, std::shared_ptr<life> victim)
 
     this->action(ACTION::ATTACK, DURATION::ATTACK);
     this->swing_sound();
+    co_await this->swing(duration, [this, &victim](const strike_effect& effect) {
+        return this->strike_targets(victim, effect);
+    });
+}
 
+async::task<void> life::swing(DURATION duration, strike_finder finder, float rate)
+{
     auto swings = this->buffs.strike().swings;
     auto hits   = uint32_t{0};
     for (auto swing = 0; swing <= swings && this->_map != nullptr; swing++)
     {
         auto effect = this->buffs.strike();
         auto landed = uint32_t{0};
-        for (auto& target : this->strike_targets(victim, effect))
+        for (auto& target : finder(effect))
         {
-            auto hit = co_await this->strike(target, effect.rate);
+            auto hit = co_await this->strike(target, effect.rate * rate);
             if (hit > 0 && target.facing == FACING::FRONT)
                 this->on_hit(target.target);
 

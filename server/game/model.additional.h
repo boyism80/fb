@@ -230,6 +230,10 @@ public:                                                                         
     virtual enum_value::ITEM_ATTRIBUTE attr() const                                                                                                                         \
     {                                                                                                                                                                       \
         return enum_value::ITEM_ATTRIBUTE::SHIELD;                                                                                                                          \
+    }                                                                                                                                                                       \
+    bool quiver() const                                                                                                                                                     \
+    {                                                                                                                                                                       \
+        return this->dress / 10000 == 1;                                                                                                                                    \
     }
 
 #define DECLARE_RING_EXTENSION                                                                                                                                              \

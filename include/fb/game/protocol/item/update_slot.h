@@ -29,7 +29,6 @@ public:
     const EQUIPMENT_PARTS      parts;
     std::string                unknown_name_b;
     uint32_t                   unknown_u32 = 0;
-    uint8_t                    attack_mode = 0;
 #else
     EQUIPMENT_PARTS parts;
     uint16_t        look;

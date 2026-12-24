@@ -116,6 +116,7 @@ IMPLEMENT_LUA_EXTENSION(character, "fb.game.character")
 {"title",                        builtin::character::builtin_title},
 {"gain",                         builtin::character::builtin_gain},
 {"weapon_damage",                builtin::character::builtin_weapon_damage},
+{"draw",                         builtin::character::builtin_draw},
 {"detect",                       builtin::character::builtin_detect},
 {"spawn_mob",                    builtin::character::builtin_spawn_mob},
 {"spawn_clone",                  builtin::character::builtin_spawn_clone},
@@ -2084,7 +2085,7 @@ int builtin::character::builtin_mimic(lua_State* L)
         lua->pushstring("shield");
         lua->rawget(2);
         if (lua->is_number(-1))
-            appearance.shield = static_cast<uint8_t>(lua->tointeger(-1));
+            appearance.shield = static_cast<uint16_t>(lua->tointeger(-1));
 
         lua->pop(1);
 
@@ -3675,6 +3676,35 @@ int builtin::character::builtin_gain(lua_State* L)
 
     builder.resume = []() -> async::task<int> {
         co_return 0;
+    };
+
+    return builder.run();
+}
+
+int builtin::character::builtin_draw(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto ch = lua->toref<fb::game::character>(1);
+    if (ch.expired())
+        return 0;
+
+    auto elapsed  = std::make_shared<std::optional<fb::model::timespan>>();
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        *elapsed = ch.bow.elapsed();
+        co_return;
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        if (elapsed->has_value())
+            lua->pushinteger(static_cast<lua_Integer>(elapsed->value().total_milliseconds()));
+        else
+            lua->pushnil();
+
+        co_return 1;
     };
 
     return builder.run();

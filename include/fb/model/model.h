@@ -330,6 +330,8 @@ enum class ACTION : int
     CAST_SPELL = 0x06, 
     EAT = 0x08, 
     EMOTION = 0x0B, 
+    DRAW = 0x1B, 
+    RELEASE = 0x1C, 
     SLEEP = EMOTION + 0x05
 }; // end of enum 'ACTION'
 
@@ -346,6 +348,8 @@ inline ACTION enum_parse<ACTION>(std::string_view k)
         { "CAST_SPELL", ACTION::CAST_SPELL }, 
         { "EAT", ACTION::EAT }, 
         { "EMOTION", ACTION::EMOTION }, 
+        { "DRAW", ACTION::DRAW }, 
+        { "RELEASE", ACTION::RELEASE }, 
         { "SLEEP", ACTION::SLEEP }
     };
 
@@ -370,6 +374,8 @@ inline const char* enum_tostring<ACTION>(ACTION k)
         { ACTION::CAST_SPELL, "CAST_SPELL" }, 
         { ACTION::EAT, "EAT" }, 
         { ACTION::EMOTION, "EMOTION" }, 
+        { ACTION::DRAW, "DRAW" }, 
+        { ACTION::RELEASE, "RELEASE" }, 
         { ACTION::SLEEP, "SLEEP" }
     };
 
@@ -2663,6 +2669,51 @@ inline const char* enum_tostring<ROLE>(ROLE k)
     return i->second;
 }
 
+enum class SHOT : int
+{
+    TARGET = 1, 
+    LINE = 2, 
+    AROUND = 3, 
+    LANES = 4
+}; // end of enum 'SHOT'
+
+template <>
+inline SHOT enum_parse<SHOT>(std::string_view k)
+{
+    static const std::unordered_map<std::string, SHOT> enums
+    {
+        { "TARGET", SHOT::TARGET }, 
+        { "LINE", SHOT::LINE }, 
+        { "AROUND", SHOT::AROUND }, 
+        { "LANES", SHOT::LANES }
+    };
+
+    auto k_str = std::string(k);
+    auto i = enums.find(k_str);
+    if (i == enums.end())
+        throw std::runtime_error(std::format("{} is not a valid type in {}", k_str, "SHOT"));
+
+    return i->second;
+}
+
+template <>
+inline const char* enum_tostring<SHOT>(SHOT k)
+{
+    static const std::unordered_map<SHOT, const char*> enums
+    {
+        { SHOT::TARGET, "TARGET" }, 
+        { SHOT::LINE, "LINE" }, 
+        { SHOT::AROUND, "AROUND" }, 
+        { SHOT::LANES, "LANES" }
+    };
+
+    auto i = enums.find(k);
+    if (i == enums.end())
+        throw std::runtime_error(std::format("{} is not a valid value in {}", static_cast<uint32_t>(k), "SHOT"));
+
+    return i->second;
+}
+
 enum class SOUND : int
 {
     EAT = 0x0006, 
@@ -3089,6 +3140,10 @@ public:
     inline static constexpr const double CRITICAL_CHANCE = 0.2;
     inline static constexpr const int BOW_RANGE = 14;
     inline static constexpr const uint16_t BOW_SOUND = 701;
+    inline static const timespan& BOW_DRAW_TIME = timespan("00.00:00:05");
+    inline static constexpr const int BOW_MAX_POWER = 40;
+    inline static constexpr const double BOW_MIN_RATE = 0.5;
+    inline static constexpr const double BOW_MAX_RATE = 2;
 
 private:
     attack() = default;
@@ -3327,6 +3382,10 @@ inline void enum_map<fb::model::enum_value::ACTION>(lua_State* lua)
     lua_setfield(lua, -2, "EAT");
     lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::ACTION::EMOTION));
     lua_setfield(lua, -2, "EMOTION");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::ACTION::DRAW));
+    lua_setfield(lua, -2, "DRAW");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::ACTION::RELEASE));
+    lua_setfield(lua, -2, "RELEASE");
     lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::ACTION::SLEEP));
     lua_setfield(lua, -2, "SLEEP");
     lua_setglobal(lua, "ACTION");
@@ -4255,6 +4314,21 @@ inline void enum_map<fb::model::enum_value::ROLE>(lua_State* lua)
 }
 
 template <>
+inline void enum_map<fb::model::enum_value::SHOT>(lua_State* lua)
+{
+    lua_newtable(lua);
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::SHOT::TARGET));
+    lua_setfield(lua, -2, "TARGET");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::SHOT::LINE));
+    lua_setfield(lua, -2, "LINE");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::SHOT::AROUND));
+    lua_setfield(lua, -2, "AROUND");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::SHOT::LANES));
+    lua_setfield(lua, -2, "LANES");
+    lua_setglobal(lua, "SHOT");
+}
+
+template <>
 inline void enum_map<fb::model::enum_value::SOUND>(lua_State* lua)
 {
     lua_newtable(lua);
@@ -4445,6 +4519,7 @@ inline static void map_enum(lua_State* lua)
     enum_map<fb::model::enum_value::OPTION>(lua);
     enum_map<fb::model::enum_value::RESIST>(lua);
     enum_map<fb::model::enum_value::ROLE>(lua);
+    enum_map<fb::model::enum_value::SHOT>(lua);
     enum_map<fb::model::enum_value::SOUND>(lua);
     enum_map<fb::model::enum_value::SPELL_TYPE>(lua);
     enum_map<fb::model::enum_value::STATE>(lua);
@@ -4493,6 +4568,28 @@ inline void const_map<fb::model::const_value::attack>(lua_State* lua)
     lua_setfield(lua, -2, "BOW_RANGE");
     lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::const_value::attack::BOW_SOUND));
     lua_setfield(lua, -2, "BOW_SOUND");
+    lua_newtable(lua);
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::const_value::attack::BOW_DRAW_TIME.days()));
+    lua_setfield(lua, -2, "days");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::const_value::attack::BOW_DRAW_TIME.hours()));
+    lua_setfield(lua, -2, "hours");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::const_value::attack::BOW_DRAW_TIME.minutes()));
+    lua_setfield(lua, -2, "minutes");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::const_value::attack::BOW_DRAW_TIME.seconds()));
+    lua_setfield(lua, -2, "seconds");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::const_value::attack::BOW_DRAW_TIME.microseconds()));
+    lua_setfield(lua, -2, "microseconds");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::const_value::attack::BOW_DRAW_TIME.total_microseconds()));
+    lua_setfield(lua, -2, "total_us");
+    lua_pushstring(lua, fb::model::const_value::attack::BOW_DRAW_TIME.to_string().c_str());
+    lua_setfield(lua, -2, "text");
+    lua_setfield(lua, -2, "BOW_DRAW_TIME");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::const_value::attack::BOW_MAX_POWER));
+    lua_setfield(lua, -2, "BOW_MAX_POWER");
+    lua_pushnumber(lua, static_cast<lua_Number>(fb::model::const_value::attack::BOW_MIN_RATE));
+    lua_setfield(lua, -2, "BOW_MIN_RATE");
+    lua_pushnumber(lua, static_cast<lua_Number>(fb::model::const_value::attack::BOW_MAX_RATE));
+    lua_setfield(lua, -2, "BOW_MAX_RATE");
 }
 
 template <>
@@ -7376,6 +7473,8 @@ public:
     const range<uint64_t> damage_large;
     const uint16_t sound;
     const std::optional<uint32_t> rename;
+    const std::optional<fb::model::enum_value::SHOT> shot;
+    const bool quick;
 #endif
 
 #ifdef DECLARE_WEAPON_CUSTOM_CONSTRUCTOR
@@ -7386,7 +7485,9 @@ public:
         damage_small(fb::model::build<range<uint64_t>>(json["damage_small"])),
         damage_large(fb::model::build<range<uint64_t>>(json["damage_large"])),
         sound(fb::model::build<uint16_t>(json["sound"])),
-        rename(fb::model::build<std::optional<uint32_t>>(json["rename"]))
+        rename(fb::model::build<std::optional<uint32_t>>(json["rename"])),
+        shot(fb::model::build<std::optional<fb::model::enum_value::SHOT>>(json["shot"])),
+        quick(fb::model::build<bool>(json["quick"]))
 #ifdef DECLARE_WEAPON_INITIALIZER
 DECLARE_WEAPON_INITIALIZER
 #endif

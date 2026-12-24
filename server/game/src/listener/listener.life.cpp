@@ -9,7 +9,29 @@ namespace game_resp = fb::protocol::game::response;
 
 void listener_impl::on_action(life& me, ACTION action, DURATION duration, uint8_t sound)
 {
-    this->server.send(me, game_resp::action(me, action, duration), scope::PIVOT);
+    using cv = fb::protocol::CLIENT_VERSION;
+    switch (action)
+    {
+    case ACTION::DRAW:
+    case ACTION::RELEASE:
+        this->server.send(me, game_resp::action(me, action, duration), scope::PIVOT, {.with_me = client_version_is(me, cv::v651), .condition = [](object& o) {
+                                                                                          return client_version_is(o, cv::v651);
+                                                                                      }});
+        break;
+
+    default:
+        this->server.send(me, game_resp::action(me, action, duration), scope::PIVOT);
+        break;
+    }
+}
+
+void listener_impl::on_shoot(character& me)
+{
+    using cv = fb::protocol::CLIENT_VERSION;
+    this->on_action(me, ACTION::RELEASE, DURATION::ATTACK, 0);
+    this->server.send(me, game_resp::action(me, ACTION::ATTACK, DURATION::ATTACK), scope::PIVOT, {.with_me = client_version_is(me, cv::v651) == false, .condition = [](object& o) {
+                                                                                                      return client_version_is(o, cv::v651) == false;
+                                                                                                  }});
 }
 
 void listener_impl::on_attack(life& me, DURATION duration)

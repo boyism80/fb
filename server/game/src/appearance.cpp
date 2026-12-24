@@ -42,7 +42,7 @@ character_appearance<V> character_appearance<V>::from(const character& ch)
 
     if (ch.items.shield() != nullptr)
     {
-        app.shield       = static_cast<uint8_t>(ch.items.shield()->model().dress);
+        app.shield       = ch.items.shield()->model().dress;
         app.shield_color = ch.shield_color().value_or(static_cast<uint8_t>(ch.items.shield()->color()));
     }
 
@@ -74,7 +74,7 @@ character_appearance<V>::character_appearance(GENDER                  gender,
                                               std::optional<uint8_t>  weapon_color,
                                               std::optional<uint8_t>  armor,
                                               std::optional<uint8_t>  armor_color,
-                                              std::optional<uint8_t>  shield,
+                                              std::optional<uint16_t> shield,
                                               std::optional<uint8_t>  shield_color,
                                               std::optional<uint16_t> disguise) :
     gender(gender),
@@ -98,7 +98,7 @@ character_appearance<fb::protocol::CLIENT_VERSION::v651>::character_appearance(G
                                                                                std::optional<uint8_t>  weapon_color,
                                                                                std::optional<uint8_t>  armor,
                                                                                std::optional<uint8_t>  armor_color,
-                                                                               std::optional<uint8_t>  shield,
+                                                                               std::optional<uint16_t> shield,
                                                                                std::optional<uint8_t>  shield_color,
                                                                                std::optional<uint16_t> disguise) :
     character_appearance(
@@ -118,7 +118,7 @@ void character_appearance<V>::serialize(fb::stream_writer<big_endian>& writer) c
     writer.write<uint8_t>(this->armor_color.value_or(0x00));
     writer.write<uint16_t>(this->weapon.value_or(0xFFFF));
     writer.write<uint8_t>(this->weapon_color.value_or(0x00));
-    writer.write<uint8_t>(this->shield.value_or(0xFF));
+    writer.write<uint8_t>(static_cast<uint8_t>(std::min<uint16_t>(this->shield.value_or(0xFF), 0xFF)));
     writer.write<uint8_t>(this->shield_color.value_or(0x00));
     writer.write<uint32_t>(0x00);
 }
@@ -170,7 +170,7 @@ void character_appearance<fb::protocol::CLIENT_VERSION::v651>::serialize(fb::str
     writer.write<uint8_t>(this->body_color != 0 ? this->body_color : this->armor_color.value_or(0x00));
     writer.write<uint16_t>(this->weapon.value_or(0xFFFF));
     writer.write<uint8_t>(this->weapon_color.value_or(0x00));
-    writer.write<uint16_t>(this->shield.has_value() ? static_cast<uint16_t>(this->shield.value()) : 0xFFFF);
+    writer.write<uint16_t>(this->shield.value_or(0xFFFF));
     writer.write<uint8_t>(this->shield_color.value_or(0x00));
     const auto show_helmet = (ui_mode == fb::protocol::CLIENT_UI_MODE::NEW) && this->helmet.has_value();
     writer.write<uint8_t>(show_helmet ? 1 : 0);

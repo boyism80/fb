@@ -69,6 +69,7 @@ struct character
     static int builtin_title(lua_State* L);
     static int builtin_gain(lua_State* L);
     static int builtin_weapon_damage(lua_State* L);
+    static int builtin_draw(lua_State* L);
     static int builtin_detect(lua_State* L);
     static int builtin_spawn_mob(lua_State* L);
     static int builtin_spawn_clone(lua_State* L);

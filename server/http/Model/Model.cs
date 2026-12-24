@@ -81,6 +81,10 @@ namespace Fb.Model.EnumValue
         Eat = 0x08, 
         [EnumMember(Value = "EMOTION")]
         Emotion = 0x0b, 
+        [EnumMember(Value = "DRAW")]
+        Draw = 0x1b, 
+        [EnumMember(Value = "RELEASE")]
+        Release = 0x1c, 
         [EnumMember(Value = "SLEEP")]
         Sleep = Emotion + 0x05
     }
@@ -928,6 +932,19 @@ namespace Fb.Model.EnumValue
     }
 
     [JsonConverter(typeof(StringEnumConverter))]
+    public enum Shot : int
+    {
+        [EnumMember(Value = "TARGET")]
+        Target = 1, 
+        [EnumMember(Value = "LINE")]
+        Line = 2, 
+        [EnumMember(Value = "AROUND")]
+        Around = 3, 
+        [EnumMember(Value = "LANES")]
+        Lanes = 4
+    }
+
+    [JsonConverter(typeof(StringEnumConverter))]
     public enum Sound : int
     {
         [EnumMember(Value = "EAT")]
@@ -1076,6 +1093,10 @@ namespace Fb.Model.ConstValue
         public const double CriticalChance = 0.2;
         public const int BowRange = 14;
         public const ushort BowSound = 701;
+        public static readonly TimeSpan BowDrawTime = TimeSpan.Parse("00:00:05");
+        public const int BowMaxPower = 40;
+        public const double BowMinRate = 0.5;
+        public const double BowMaxRate = 2;
     }
 
     public static class Bulletin
@@ -1753,6 +1774,10 @@ namespace Fb.Model
         public ushort Sound { get; set; }
         [JsonProperty("rename")]
         public uint? Rename { get; set; }
+        [JsonProperty("shot")]
+        public Fb.Model.EnumValue.Shot? Shot { get; set; }
+        [JsonProperty("quick")]
+        public bool Quick { get; set; }
     }
 
 

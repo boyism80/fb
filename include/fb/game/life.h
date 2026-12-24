@@ -7,6 +7,7 @@
 #include <fb/game/stat.h>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -64,6 +65,8 @@ public:
         std::optional<uint16_t> sound;
     };
 
+    using strike_finder = std::function<std::vector<strike_target>(const strike_effect&)>;
+
 protected:
     uint32_t           _damage_rate       = 1000;
     uint32_t           _skill_damage_rate = 1000;
@@ -102,6 +105,7 @@ protected:
     virtual float                      enchant_rate() const;
     virtual const character*           controller() const;
     async::task<uint32_t>              strike(const strike_target& target, float rate);
+    async::task<void>                  swing(DURATION duration, strike_finder finder, float rate = 1.0f);
 
 public:
     const fb::model::life&    model() const override;

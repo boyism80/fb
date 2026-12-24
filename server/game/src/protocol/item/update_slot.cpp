@@ -42,7 +42,7 @@ void item_update_slot<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_end
     writer.write<std::string, uint8_t>(item->name());
     writer.write<std::string, uint8_t>(this->unknown_name_b);
     writer.write<uint32_t>(this->unknown_u32);
-    writer.write<uint8_t>(this->attack_mode);
+    writer.write<uint8_t>(this->parts == EQUIPMENT_PARTS::WEAPON ? this->me.bow.mode() : 0);
 }
 
 template item_update_slot<CLIENT_VERSION::v550>::item_update_slot(const fb::game::character&, EQUIPMENT_PARTS);
