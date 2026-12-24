@@ -89,6 +89,15 @@ local function bind(mind, bot)
         warp  = function(map, x, y)
             return mind:warp_at(map, x, y)
         end,
+        land  = function(from, map)
+            local grid = from ~= nil and mind:grid(from) or nil
+            for _, warp in ipairs(grid ~= nil and grid.warps or {}) do
+                if warp.dest == map and warp.ax ~= nil and mind:warp_at(map, warp.ax, warp.ay) == false then
+                    return { x = warp.ax, y = warp.ay }
+                end
+            end
+            return nil
+        end,
         open  = function(map)
             local grid = mind:grid(map)
             if grid == nil then
@@ -755,31 +764,32 @@ local function bundle_named(name)
     end
 end
 
-local function place_map(ctx, slot, facts, map)
+local function doorway(facts, map)
+    local spot = inside(facts, map)[1]
+    if spot ~= nil then
+        return spot
+    end
+    local route = facts.route({ map })
+    local last  = route ~= nil and route.path ~= nil and route.path[#route.path] or nil
+    return last ~= nil and last.dest == map and { x = last.ax, y = last.ay } or nil
+end
+
+local function place_at(ctx, slot, map, spot)
     local model = id2map(map)
-    if model == nil then
-        return false
-    end
-    local open = inside(facts, map)
-    local spot = open[1]
-    if spot == nil then
-        local route = facts.route({ map })
-        local last  = route ~= nil and route.path ~= nil and route.path[#route.path] or nil
-        if last ~= nil and last.dest == map then
-            spot = { x = last.ax, y = last.ay }
-        else
-            spot = facts.open(map)
-        end
-        if spot == nil then
-            return false
-        end
-    end
     ctx:bot(slot):map_move(model:name(), spot.x, spot.y)
     return expect.within(ctx, TIMEOUT, function()
         local here = id2map(ctx:bot(slot):map())
         local at   = ctx:bot(slot):position()
         return here ~= nil and here:name() == model:name() and at ~= nil and at[1] == spot.x and at[2] == spot.y
     end)
+end
+
+local function place_map(ctx, slot, facts, map)
+    if id2map(map) == nil then
+        return false
+    end
+    local spot = doorway(facts, map) or facts.open(map)
+    return spot ~= nil and place_at(ctx, slot, map, spot)
 end
 
 local function on_bundle(bot, bundle)
@@ -1111,23 +1121,17 @@ function M.gathering(ctx, names, floor, ground, watch, town)
     return passed
 end
 
-function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits, fall, bars)
-    local bundle = bundle_named(ground_name)
-    if bundle == nil and free ~= true then
-        log("fatal", string.format("[brain:forced] unknown ground %s", tostring(ground_name)))
-        return false
-    end
+local function muster(ctx, names, hub, crewing, free, kits)
     local start = hub
     if start == nil then
         local model = name2map("고균도")
         start = model ~= nil and model:id() or 1596
     end
-    local minds = {}
     for index, name in ipairs(names) do
         local slot = index - 1
         if stage(ctx, slot) == nil then
             log("fatal", string.format("[brain:forced] %s FAILED stage", name))
-            return false
+            return nil
         end
         dress(ctx, slot, profiled(name))
         if crewing ~= nil or free == true then
@@ -1142,7 +1146,7 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
     for index = 2, #names do
         if ctx:bot(0):invite_group(ctx:bot(index - 1)) == false then
             log("fatal", string.format("[brain:forced] FAILED invite %s", names[index]))
-            return false
+            return nil
         end
     end
     ctx:bot(0):chat("/리스폰 1")
@@ -1151,14 +1155,28 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
     for index = 1, #names do
         if place_map(ctx, index - 1, facts, start) == false then
             log("fatal", string.format("[brain:forced] FAILED place on hub %s", tostring(start)))
-            return false
+            return nil
         end
+    end
+    return facts, start
+end
+
+function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits, fall, bars)
+    local bundle = bundle_named(ground_name)
+    if bundle == nil and free ~= true then
+        log("fatal", string.format("[brain:forced] unknown ground %s", tostring(ground_name)))
+        return false
+    end
+    local facts, start = muster(ctx, names, hub, crewing, free, kits)
+    if facts == nil then
+        return false
     end
     if fall ~= nil and stage(ctx, #names) == nil then
         log("fatal", "[brain:forced] FAILED keeper")
         return false
     end
-    local crew = {}
+    local minds = {}
+    local crew  = {}
     for index = 1, #names do
         crew[ctx:bot(index - 1):name()] = true
     end
@@ -1313,6 +1331,277 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
         passed and "SUCCESS" or "FAILED", tostring(chosen), tostring(start), tostring(engaged), stayed, fought, pinned,
         watched // 1000, tostring(left), tostring(short)))
     return passed
+end
+
+local function arm(ctx, profile, blasts, spell)
+    local spells = {}
+    for _, name in ipairs(profile.spells) do
+        local other = false
+        for _, blast in ipairs(blasts) do
+            other = other or (blast == name and blast ~= spell)
+        end
+        if other == false then
+            spells[#spells + 1] = name
+        end
+    end
+    ctx:bot(0):clear_all_spells()
+    ctx:bot(0):learn_spells(spells)
+    return expect.within(ctx, TIMEOUT, function()
+        local known = {}
+        for _, learned in ipairs(brain.new():observe(ctx:bot(0)).spells or {}) do
+            known[learned.name] = true
+        end
+        for _, blast in ipairs(blasts) do
+            if (known[blast] == true) ~= (blast == spell) then
+                return false
+            end
+        end
+        for _, name in ipairs(spells) do
+            if known[name] ~= true then
+                return false
+            end
+        end
+        return true
+    end)
+end
+
+local function renew(ctx, slot)
+    local bot  = ctx:bot(slot)
+    local mind = brain.new()
+    bot:chat("/버프해제")
+    bot:chat("/쿨타임초기화")
+    local bare = expect.within(ctx, TIMEOUT, function()
+        return #(mind:observe(bot).buffs or {}) == 0
+    end)
+    local online = require("crew.online")
+    online.cooling[bot:name()], online.delays[bot:name()] = nil, nil
+    local told = require("crew.post").posted[bot:name()]
+    if told ~= nil then
+        told.waits, told.buffs, told.buff_left = {}, {}, {}
+        mind:post(bot, told)
+    end
+    local seen = mind:observe(bot)
+    bot:set_current_hp_mp(seen.max_hp, seen.max_mp)
+    return bare
+end
+
+local function relocate(ctx, slot)
+    local bot = ctx:bot(slot)
+    local at  = bot:position()
+    local sys = brain.new()
+    for _, entry in ipairs(at ~= nil and sys:roster(bot, { bot:name() }) or {}) do
+        local told = entry.profile
+        if entry.name == bot:name() and type(told) == "table" then
+            told.world                 = { map = bot:map(), x = at[1], y = at[2] }
+            told.self.hp, told.self.mp = told.self.max_hp, told.self.max_mp
+            told.self.ghost            = false
+            for _, order in ipairs({ "go", "urge", "onward", "lead", "blast", "spared", "fled", "flight", "doing", "task" }) do
+                told[order] = nil
+            end
+            sys:post(bot, told)
+        end
+    end
+end
+
+local function thaw(ctx)
+    local longest = 0
+    for _, spell in pairs(require("crew.data.spells").spells) do
+        if spell.paralysis == true then
+            longest = math.max(longest, spell.buff_time or 0)
+        end
+    end
+    ctx:sleep(longest * 1000)
+end
+
+local function volley(ctx, names, ground_name, unit, crew, blasts, map, left)
+    local minds = {}
+    for index = 1, #names do
+        minds[index] = brain.new()
+    end
+    for index = 1, #names do
+        ctx:bot(index - 1):brain(minds[index], {
+            seed = index,
+            persona = { hunt = 1 },
+            memory = { crew = crew, ground = ground_name, commit = ground_name, solo = ground_name, traced = true, ledger = { since = unit.since } },
+        })
+    end
+    local ending, hit, waited, fell = nil, 0, 0, false
+    while waited < left and (ending == nil or fell) do
+        fell = false
+        for index = 1, #names do
+            fell = fell or minds[index]:observe(ctx:bot(index - 1)).ghost == true
+        end
+        local shots = nil
+        for index = 1, #names do
+            local book = minds[index]:recall(ctx:bot(index - 1), "ledger")
+            for _, blast in ipairs(type(book) == "table" and book.since == unit.since and blasts or {}) do
+                local own = (book.hits or {})[blast]
+                shots     = own ~= nil and #own > 0 and own or shots
+            end
+        end
+        if ending == nil and shots ~= nil and #shots > 0 then
+            ending, hit = "fired", shots[1]
+        elseif ending == nil and fell then
+            ending = "dead"
+        elseif ending == nil and ctx:bot(0):map() ~= map then
+            ending = "left"
+        end
+        if ending == nil or fell then
+            ctx:sleep(500)
+            waited = waited + 500
+        end
+    end
+    local course = minds[1]:recall(ctx:bot(0), "course")
+    for index = 1, #names do
+        if (minds[index]:falls(ctx:bot(index - 1)) or 0) > 0 then
+            ending = ending == "left" and "dead" or ending
+            minds[index]:bury(ctx:bot(index - 1), "RECOVER")
+        end
+        expect.release(ctx, index - 1, minds[index], TIMEOUT)
+    end
+    local floors = type(course) == "table" and course.floors or nil
+    local stayed = ending ~= "left" or floors == nil
+    for _, floor in ipairs(floors or {}) do
+        stayed = stayed or floor == ctx:bot(0):map()
+    end
+    return stayed and (ending or "cut") or "gone", hit, waited, floors
+end
+
+function M.volleys(ctx, names, ground_name, watch, hub, blasts, first)
+    local bundle = bundle_named(ground_name)
+    if bundle == nil or muster(ctx, names, hub) == nil then
+        log("fatal", string.format("[brain:volley] FAILED ground=%s", tostring(ground_name)))
+        return false
+    end
+    if #names == 1 then
+        option.set_option(ctx:bot(0), "GROUP", false, "그룹허가")
+    end
+    local facts   = bind(brain.new(), ctx:bot(0))
+    local yard    = doorway(facts, hub) or facts.open(hub)
+    local crew    = {}
+    local profile = profiled(names[1])
+    for index = 1, #names do
+        crew[ctx:bot(index - 1):name()] = true
+    end
+    local unit = live.open(ctx, 0, names, 0)
+    if yard == nil then
+        log("fatal", string.format("[brain:volley] FAILED yard %s", tostring(hub)))
+        return false
+    end
+    local spent, order, fired = 0, 0, 0
+    local place, lap          = first or 1, 0
+    local floors              = {}
+    for index, floor in ipairs(bundle.floors) do
+        floors[index] = floor.map
+    end
+    while spent < watch do
+        local map   = floors[place]
+        local spell = blasts[(place + lap - 1) % #blasts + 1]
+        order       = order + 1
+        for index = 1, #names do
+            if place_at(ctx, index - 1, hub, yard) == false or renew(ctx, index - 1) == false then
+                log("fatal", string.format("[brain:volley] FAILED renew %d", index))
+                return false
+            end
+        end
+        if arm(ctx, profile, blasts, spell) == false then
+            log("fatal", string.format("[brain:volley] FAILED arm %s", spell))
+            return false
+        end
+        if order > 1 then
+            thaw(ctx)
+        end
+        local spot = facts.land(floors[place - 1], map) or doorway(facts, map)
+        for index = #names, 1, -1 do
+            if spot == nil or place_at(ctx, index - 1, map, spot) == false then
+                log("fatal", string.format("[brain:volley] FAILED place on %s", tostring(map)))
+                return false
+            end
+        end
+        for index = 1, #names do
+            relocate(ctx, index - 1)
+        end
+        ctx:bot(0):chat("/리스폰")
+        log("debug", string.format("[brain:volley] self=%s start=%d spell=%s map=%s", ctx:bot(0):name(), order, spell, tostring(map)))
+        local ending, hit, waited, course = volley(ctx, names, ground_name, unit, crew, blasts, map, watch - spent)
+        floors                            = ending ~= "gone" and course or floors
+        place                             = place % #floors + 1
+        lap                               = place == 1 and lap + 1 or lap
+        spent                             = spent + waited
+        fired                             = fired + (ending == "fired" and 1 or 0)
+        log("debug", string.format("[brain:volley] self=%s order=%d spell=%s map=%s end=%s hit=%d waited=%d", ctx:bot(0):name(), order, spell, tostring(map), ending, hit, waited))
+    end
+    log(fired > 0 and "debug" or "fatal",
+        string.format("[brain:volley] %s ground=%s tries=%d fired=%d spent=%ds", fired > 0 and "SUCCESS" or "FAILED", ground_name, order, fired, spent // 1000))
+    return fired > 0
+end
+
+function M.rejoined(ctx, names, ground_name, hub, fallen, rounds, watch)
+    local bundle = bundle_named(ground_name)
+    if bundle == nil or muster(ctx, names, hub) == nil or stage(ctx, #names) == nil then
+        log("fatal", string.format("[brain:rejoin] FAILED ground=%s", tostring(ground_name)))
+        return false
+    end
+    local facts = bind(brain.new(), ctx:bot(0))
+    local yard  = doorway(facts, hub) or facts.open(hub)
+    local unit  = live.open(ctx, 0, names, 0)
+    local map   = bundle.floors[2].map
+    local spot  = facts.land(bundle.floors[1].map, map) or doorway(facts, map)
+    local crew  = {}
+    for index = 1, #names do
+        crew[ctx:bot(index - 1):name()] = true
+    end
+    local raised = 0
+    for round = 1, rounds do
+        for index = 1, #names do
+            if place_at(ctx, index - 1, hub, yard) == false or renew(ctx, index - 1) == false then
+                log("fatal", string.format("[brain:rejoin] FAILED renew %d", index))
+                return false
+            end
+        end
+        for index = #names + 1, 1, -1 do
+            if place_at(ctx, index - 1, map, spot) == false then
+                log("fatal", string.format("[brain:rejoin] FAILED place %d", index))
+                return false
+            end
+        end
+        for index = 1, #names do
+            relocate(ctx, index - 1)
+        end
+        local minds = {}
+        for index = 1, #names do
+            minds[index] = brain.new()
+        end
+        ctx:bot(#names):chat("/죽이기 " .. ctx:bot(fallen - 1):name())
+        local dead = expect.within(ctx, TIMEOUT, function()
+            return minds[fallen]:observe(ctx:bot(fallen - 1)).ghost == true
+        end)
+        ctx:bot(#names):map_move(START.map, START.x, START.y)
+        for index = 1, #names do
+            ctx:bot(index - 1):brain(minds[index], {
+                seed = index,
+                persona = { hunt = 1 },
+                memory = { crew = crew, ground = ground_name, commit = ground_name, solo = ground_name, traced = true, ledger = { since = unit.since } },
+            })
+        end
+        local waited, back, where = 0, nil, nil
+        while dead and waited < watch and back == nil do
+            ctx:sleep(250)
+            waited = waited + 250
+            if minds[fallen]:observe(ctx:bot(fallen - 1)).ghost ~= true then
+                back, where = waited, ctx:bot(fallen - 1):map()
+            end
+        end
+        for index = 1, #names do
+            expect.release(ctx, index - 1, minds[index], TIMEOUT)
+        end
+        raised = raised + (back ~= nil and where == map and 1 or 0)
+        log("debug",
+            string.format("[brain:rejoin] round=%d fallen=%s dead=%s back=%s map=%s floor=%s", round, ctx:bot(fallen - 1):name(), tostring(dead), tostring(back), tostring(where),
+                tostring(map)))
+    end
+    log(raised == rounds and "debug" or "fatal", string.format("[brain:rejoin] %s raised=%d of %d", raised == rounds and "SUCCESS" or "FAILED", raised, rounds))
+    return raised == rounds
 end
 
 return M
