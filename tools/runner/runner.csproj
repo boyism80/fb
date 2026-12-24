@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <PackageId>Runner</PackageId>
     <RootNamespace>Runner</RootNamespace>
-    <ApplicationIcon>icon_caption.ico</ApplicationIcon>
+    <ApplicationIcon Condition="'$(ApplicationIcon)' == ''">icon_caption.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,0 +1,8 @@
+<Project>
+
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <BaramIcon>$(MSBuildThisFileDirectory)resources\baram.ico</BaramIcon>
+    <ApplicationIcon Condition="Exists('$(BaramIcon)')">$(BaramIcon)</ApplicationIcon>
+  </PropertyGroup>
+
+</Project>
