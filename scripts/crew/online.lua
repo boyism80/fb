@@ -1,4 +1,5 @@
 local combat   = require("crew.data.combat")
+local danger   = require("crew.danger")
 local errand   = require("crew.errand")
 local field    = require("crew.field")
 local hands    = require("crew.hands")
@@ -1745,6 +1746,28 @@ local function sketch(crew, me)
     return table.concat(near, " ")
 end
 
+function M.witness(crew, me, began, act, tx, ty)
+    local now         = crew.now
+    local view        = danger.view(crew, me.name)
+    local mobs, mates = {}, {}
+    for oid, mob in pairs(crew.mobs) do
+        if math.abs(mob.x - me.x) + math.abs(mob.y - me.y) <= 4 then
+            local aims      = mob.aims == nil and "?" or mob.aims == false and "-" or mob.aims
+            mobs[#mobs + 1] = string.format("%s@%.0f,%.0f/to:%s/%.0f+%.0f/%.0f", tostring(oid), mob.x, mob.y, aims,
+                now - (mob.acted or now), mob.period or 0, (mob.hp or 0) / 1000)
+        end
+    end
+    for other, member in pairs(crew.members) do
+        if other ~= me.name and member.x ~= nil then
+            mates[#mates + 1] = string.format("%s@%.0f,%.0f%s", other, member.x, member.y, member.dead == true and "/dead" or "")
+        end
+    end
+    table.sort(mobs)
+    table.sort(mates)
+    return string.format("t=%.0f sees=%s at=%.0f,%.0f due=%.0f to=%s hp=%.0f mobs=%s mates=%s", now - began, act, me.x, me.y, danger.at(view, me.x, me.y) - now,
+        tx ~= nil and string.format("%.0f,%.0f/due%.0f", tx, ty, danger.at(view, tx, ty) - now) or "-", me.hp or -1, table.concat(mobs, " "), table.concat(mates, " "))
+end
+
 function M.run(brain, bot)
     local name = bot:name()
     local map  = bot:map()
@@ -1773,6 +1796,12 @@ function M.run(brain, bot)
     local study                         = nil
     local bounded                       = false
     local stayed                        = nil
+    local function witness(crew, me, act, tx, ty)
+        if traced and next(crew.mobs) ~= nil then
+            local ok, text  = pcall(M.witness, crew, me, began, act, tx, ty)
+            fall[#fall + 1] = { at = crew.now, text = ok and text or "witness=" .. tostring(text) }
+        end
+    end
     local function leave(reason)
         bot:unsubscribe()
         M.watched[name] = nil
@@ -1863,12 +1892,14 @@ function M.run(brain, bot)
                     now - began, me.hp, me.hp - (last ~= nil and last.hp or me.hp), me.mp, me.mp - (last ~= nil and last.mp or me.mp), me.x, me.y, adjacent, me.pressed or 0,
                     tostring(me.slack), me.verge or -1, me.peril or -1, (crew.orders[name] or {}).blow or 0, lead ~= nil and lead.hp or -1, tostring(lead ~= nil and lead.slack))
             }
+            witness(crew, me, me.dead == true and "dead" or "change")
             pcall(function()
                 if last ~= nil and me.hp < last.hp and me.dead ~= true and last.dead ~= true then
                     local beside = {}
                     for _, mob in pairs(crew.mobs) do
                         if math.abs(mob.x - me.x) + math.abs(mob.y - me.y) == 1 then
-                            beside[#beside + 1] = string.format("%s@%.0f,%.0f/d%.0f/acted%.0f", tostring(mob.oid), mob.x, mob.y, mob.damage or 0, now - (mob.acted or now))
+                            beside[#beside + 1] = string.format("%s@%.0f,%.0f/d%.0f/acted%.0f/to:%s", tostring(mob.oid), mob.x, mob.y, mob.damage or 0,
+                                now - (mob.acted or now), mob.aims == nil and "?" or mob.aims == false and "-" or mob.aims)
                         end
                     end
                     log("debug", string.format("[crew:hit] bot=%s t=%.0f drop=%.0f blow=%.0f hp=%.0f facing=%s at=%.0f,%.0f beside=%s", name, now - began, last.hp - me.hp,
@@ -2086,6 +2117,9 @@ function M.run(brain, bot)
                 end
             end)
             legs_free = math.min(now + crew.pace, wake or math.huge)
+            if direction == nil then
+                witness(crew, me, "stay")
+            end
             if pile ~= nil then
                 act(brain, bot, crew, me, { kind = "pick", pile = pile })
                 tally.pick = (tally.pick or 0) + 1
@@ -2126,6 +2160,7 @@ function M.run(brain, bot)
                         M.strides = M.strides or {}
                         M.strides[name] = { fx = me.x, fy = me.y, tx = tx, ty = ty, at = now }
                     end)
+                    witness(crew, me, "step", tx, ty)
                     brain:step(bot, direction - 1)
                     local scene = 0
                     for oid, mob in pairs(crew.mobs) do

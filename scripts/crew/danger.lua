@@ -25,7 +25,7 @@ function M.view(crew, name)
             comers[oid] = mob
         end
     end
-    local native, count, period = engine.view(map.terrain, comers, name, crew.now, 2 * crew.pace * crew.horizon)
+    local native, count, period = engine.view(map.terrain, comers, name, crew.now, 2 * crew.pace * crew.horizon, crew.taken, crew.members)
     local view                  = { native = native, count = count, period = period, width = map.width, crew = crew }
     if kept ~= nil and kept.at == crew.now then
         kept[name] = view
@@ -41,7 +41,7 @@ function M.spared(crew, name, gone)
             rest[oid] = mob
         end
     end
-    local native, count, period = engine.view(map.terrain, rest, name, crew.now, 2 * crew.pace * crew.horizon)
+    local native, count, period = engine.view(map.terrain, rest, name, crew.now, 2 * crew.pace * crew.horizon, crew.taken, crew.members)
     return { native = native, count = count, period = period, width = map.width, crew = crew }
 end
 

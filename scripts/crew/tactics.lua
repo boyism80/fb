@@ -2190,7 +2190,6 @@ function M.aggro(crew, oid)
 end
 
 function M.aim(crew)
-    local map     = crew.field
     local members = crew.members
     local shown   = {}
     for name, member in pairs(members) do
@@ -2243,17 +2242,6 @@ function M.aim(crew)
             mob.aims, mob.odds = nil, odds
         else
             mob.aims, mob.odds = top, nil
-        end
-        local target = mob.aims and crew.members[mob.aims] or nil
-        mob.blocked  = false
-        if target ~= nil and abs(target.x - mob.x) + abs(target.y - mob.y) > 1 then
-            mob.blocked = true
-            for step = 1, #field.DX do
-                local toward = (target.x - mob.x) * field.DX[step] + (target.y - mob.y) * field.DY[step] > 0
-                if toward and field.walk(map, mob.x, mob.y, step) ~= nil and crew.taken[(mob.y + field.DY[step]) * map.width + mob.x + field.DX[step]] == nil then
-                    mob.blocked = false
-                end
-            end
         end
     end
 end

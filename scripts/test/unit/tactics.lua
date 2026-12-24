@@ -569,18 +569,17 @@ return {
         bench.equal(keen.aims, nil, "still unknown with one member on the floor")
         bench.equal(keen.odds.lead, 1, "whose odds are the whole")
     end },
-    { "a mob that aims elsewhere hits the tiles beside it only while it cannot step to its target", function()
+    { "a mob that aims elsewhere hits the member that would shut its last step to its target", function()
         local danger     = require("crew.danger")
         local crew, lead = trio()
         local mob        = bench.mob(crew, 1, 10, 7, { dealt = { mend = 100 } })
         bench.ready(crew)
-        bench.equal(mob.blocked, false, "a free step toward its target")
-        bench.equal(danger.at(danger.view(crew, "lead"), 10, 8), math.huge, "the tile beside it is not hit")
+        bench.equal(danger.at(danger.view(crew, "lead"), 10, 8) < math.huge, true, "the one step it has left")
+        bench.equal(danger.at(danger.view(crew, "lead"), 9, 7), math.huge, "a tile beside it that is not on its way")
         bench.equal(danger.at(danger.view(crew, "lead"), 10, 7) < math.huge, true, "its own tile is")
         bench.mob(crew, 2, 10, 8, { dealt = { lead = 100 } })
         bench.ready(crew)
-        bench.equal(mob.blocked, true, "another mob stands on the only step")
-        bench.equal(danger.at(danger.view(crew, "lead"), 9, 7) < math.huge, true, "now it hits whoever is beside it")
+        bench.equal(danger.at(danger.view(crew, "lead"), 9, 7) < math.huge, true, "with another mob on that step it hits whoever is beside it")
     end },
     { "a tile that cuts the lead off from ground it could step to costs the member on it, open ground costs nothing", function()
         local walls = {}

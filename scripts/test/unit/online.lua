@@ -385,6 +385,56 @@ return {
         online.look(brain, mend, crew)
         bench.equal(online.felled.mend, 2, "and none is counted twice")
     end },
+    { "a traced bot that falls tells whom each near mob aimed at and when it expected the hit at every step it chose", function()
+        local online               = require("crew.online")
+        local mob                  = { oid = 7, id = 1143, x = 9, y = 22, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
+        local brain, bot, _, seats = world({ mob })
+        local mend                 = bot("mend")
+        local told, write          = {}, log
+        local traced               = true
+        log                        = function(_, line)
+            told[#told + 1] = line
+        end
+        function brain:recall(_, key)
+            return key == "traced" and traced or nil
+        end
+        local sleep = mend.sleep
+        local naps  = 0
+        function mend:sleep(time)
+            naps = naps + 1
+            if naps == 8 then
+                seats.mend.dead, seats.mend.hp = true, 0
+                seats.more.dead, seats.more.hp = true, 0
+                seats.mend.mp, seats.more.mp   = 0, 0
+            end
+            return sleep(self, time)
+        end
+        local function falls()
+            told, naps                     = {}, 0
+            seats.mend.dead, seats.mend.hp = false, 100
+            seats.more.dead, seats.more.hp = false, seats.more.max_hp
+            online.floors.mend             = { [1494] = true }
+            assert(online.ready(brain, mend) == true)
+            online.run(brain, mend)
+            local chosen, dead = 0, 0
+            for _, line in ipairs(told) do
+                assert(line:find("witness=", 1, true) == nil, line)
+                if line:find("[crew:fall]", 1, true) ~= nil and line:find("due=", 1, true) ~= nil then
+                    chosen = chosen + ((line:find("sees=step", 1, true) or line:find("sees=stay", 1, true)) and line:find("7@9,22/to:", 1, true) and 1 or 0)
+                    dead   = dead + (line:find("sees=dead", 1, true) and 1 or 0)
+                end
+            end
+            return chosen, dead
+        end
+        local chosen, dead = falls()
+        traced             = false
+        local quiet, still = falls()
+        log                = write
+        online.floors.mend = nil
+        bench.equal(chosen > 0, true, "the choices are told")
+        bench.equal(dead, 1, "and the moment it fell")
+        bench.equal(quiet + still, 0, "a bot nobody traces keeps none of it")
+    end },
     { "a debuff counts as laid once its effect shows on the mob, or once the server says the mob already bears it", function()
         local online           = require("crew.online")
         local sight            = { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }

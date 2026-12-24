@@ -8,6 +8,7 @@ extern "C"
 #include <lua/lualib.h>
 }
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -54,17 +55,23 @@ class danger
 public:
     static constexpr const char* METATABLE = "fb.bot.crew.danger";
     static constexpr uint8_t     UNREACHED = 0xFF;
+    static constexpr uint8_t     AROUND    = terrain::UP | terrain::RIGHT | terrain::DOWN | terrain::LEFT;
 
     struct mob
     {
-        int    x      = 0;
-        int    y      = 0;
-        int    reach  = 0;
-        size_t window = 0;
-        double next   = 0;
-        double period = 0;
-        bool   aimed  = false;
-        bool   beside = true;
+        int     x      = 0;
+        int     y      = 0;
+        int     reach  = 0;
+        size_t  window = 0;
+        double  next   = 0;
+        double  period = 0;
+        bool    aimed  = false;
+        uint8_t struck = danger::AROUND;
+        uint8_t ways   = 0;
+
+        std::array<double, 4> odds{};
+
+        bool strikes(int tx, int ty) const;
     };
 
 private:
@@ -89,11 +96,13 @@ private:
     int steps(const mob& mob, int x, int y) const;
 
 public:
-    void   add(int x, int y, double next, double period, int reach, bool aimed, bool beside);
+    void   add(int x, int y, double next, double period, int reach, bool aimed, uint8_t struck, uint8_t ways);
+    void   guess();
     void   spread(const terrain& terrain);
     double at(int x, int y) const;
     int    blows(int x, int y, double from, double to) const;
     int    threat(int x, int y, int within) const;
+    double rest(int x, int y, double spare, double arrive, double cap, int faces) const;
 
 public:
     static int builtin_terrain(lua_State* L);

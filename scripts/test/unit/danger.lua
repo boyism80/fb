@@ -28,6 +28,68 @@ return {
         bench.equal(danger.at(view, 10, 14), math.huge, "far")
         bench.equal(danger.at(view, 10, 11), crew.now + 750, "beside")
     end },
+    { "a mob on its way to someone else hits a tile only when standing there leaves it no step", function()
+        local function hit(target, shut)
+            local crew         = bench.crew()
+            crew.members.me    = { name = "me", x = 2, y = 2 }
+            crew.members.other = { name = "other", x = target[1], y = target[2] }
+            bench.mob(crew, 1, 10, 10, { acted = crew.now, aims = "other" })
+            for _, tile in ipairs(shut or {}) do
+                crew.taken[tile[2] * crew.field.width + tile[1]] = "mob"
+            end
+            local view  = danger.view(crew, "me")
+            local tiles = {}
+            for step, side in ipairs({ "up", "right", "down", "left" }) do
+                local x, y = 10 + field.DX[step], 10 + field.DY[step]
+                local soon = danger.at(view, x, y) < math.huge
+                bench.equal(danger.blows(view, x, y, crew.now, crew.now + 1000), soon and 1 or 0, "blows agree on " .. side)
+                tiles[#tiles + 1] = soon and side or nil
+            end
+            return table.concat(tiles, " ")
+        end
+        bench.equal(hit({ 13, 13 }), "", "two steps left")
+        bench.equal(hit({ 13, 13 }, { { 11, 10 } }), "down", "one of the two is taken")
+        bench.equal(hit({ 13, 10 }), "right", "a straight way has one step")
+        bench.equal(hit({ 13, 13 }, { { 11, 10 }, { 10, 11 } }), "up right down left", "no step left")
+        bench.equal(hit({ 11, 10 }, { { 11, 10 } }), "", "beside its target")
+    end },
+    { "the tile I stand on counts as the step I would shut", function()
+        local crew         = bench.crew()
+        crew.members.me    = { name = "me", x = 11, y = 10 }
+        crew.members.other = { name = "other", x = 13, y = 10 }
+        bench.mob(crew, 1, 10, 10, { acted = crew.now, aims = "other" })
+        crew.taken[10 * crew.field.width + 11] = "me"
+        local view = danger.view(crew, "me")
+        bench.equal(danger.at(view, 11, 10) < math.huge, true, "my own tile")
+        bench.equal(danger.at(view, 10, 11), math.huge, "the tile I could leave it for")
+    end },
+    { "a tile that is hit only if an earlier mob takes the last step costs its chance of the certain hit", function()
+        local engine = require("crew.engine")
+        local function cost(first, shut, side)
+            local crew         = bench.crew()
+            crew.members.me    = { name = "me", x = 12, y = 10 }
+            crew.members.other = { name = "other", x = 13, y = 13 }
+            bench.mob(crew, 1, 10, 10, { acted = crew.now, aims = "other" })
+            bench.mob(crew, 2, 9, 11, { acted = crew.now + (first and -100 or 100), aims = "other" })
+            crew.taken[10 * crew.field.width + 10] = "mob"
+            crew.taken[11 * crew.field.width + 9]  = "mob"
+            crew.taken[11 * crew.field.width + 10] = shut
+            local view                             = danger.view(crew, "me")
+            local found                            = {}
+            engine.plan(view.native, crew.field.terrain, crew.taken, 12, 10, crew.now, crew.pace, 0, crew.horizon, crew.brave, 1, function(x, y, _, _, _, hits)
+                found[y * crew.field.width + x] = hits
+                return 0
+            end)
+            local x, y = table.unpack(side or { 11, 10 })
+            bench.equal(danger.at(view, x, y) < math.huge, shut ~= nil, "only the certain hit has a time")
+            return found[y * crew.field.width + x]
+        end
+        local certain = cost(false, "mate")
+        bench.equal(certain > 0, true, "the last step is already taken")
+        bench.equal(math.abs(cost(true) - certain / 2) < 1e-9, true, "the earlier mob takes it one time in two")
+        bench.equal(cost(false), 0, "a mob that acts later cannot take it in time")
+        bench.equal(cost(true, nil, { 10, 9 }), 0, "a tile that leaves the other step open")
+    end },
     { "blows counts each mob once inside the window", function()
         local crew = bench.crew()
         bench.mob(crew, 1, 10, 10, { acted = crew.now })

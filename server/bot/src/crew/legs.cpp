@@ -247,7 +247,7 @@ int legs::builtin_plan(lua_State* L)
 
             auto spare = std::min(view->at(cx, cy), sealed) - (now + level * pace);
             auto faces = std::min(static_cast<int>(ground->faces[key]), view->count);
-            auto rest  = spare < cap ? faces * (cap - (spare > 0 ? spare : 0)) / view->period : 0;
+            auto rest  = view->rest(cx, cy, spare, now + level * pace, cap, faces);
 
             lua_pushvalue(L, 12);
             lua_pushinteger(L, cx);
