@@ -138,14 +138,14 @@ local function run_crab_general_accept(me, npc)
     me:push_achievement(ACHIEVEMENT_DRAGON_KING, text('SCRIPT_NPC_75_C3A7D0AA', id2mob(1081):name()), 7, 1)
     ::NPC_75_0011::
     btn = me:dialog(npc, text('SCRIPT_NPC_75_09A24293', id2mob(1081):name()),
-        { prev = false, next = true })
+        { prev = false, next = true, wide = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     ::NPC_75_0012::
     btn = me:dialog(npc,
         text('SCRIPT_NPC_75_5D0D8F5A', id2mob(1081):name(), id2mob(1081):name()),
-        { prev = true, next = false })
+        { prev = true, next = false, wide = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -190,12 +190,12 @@ local function run_octopus_general_accept(me, npc)
         return
     end
     local btn = me:dialog(npc, text('SCRIPT_NPC_75_FD1455AD'),
-        { prev = false, next = true })
+        { prev = false, next = true, wide = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     local sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_2E42D960', id2mob(1084):name()), { text('SCRIPT_NPC_75_4BDEF26B'), text('SCRIPT_NPC_75_BBF0E1C0') },
-        { prev = false })
+        { prev = false, wide = true })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end
@@ -522,13 +522,13 @@ local function run_shark_accept(me, npc)
     end
     local btn
     ::NPC_75_0040::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_D5C9C56F', id2item(10226):name()), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_D5C9C56F', id2item(10226):name()), { prev = false, next = true, wide = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     ::NPC_75_0041::
     btn = me:dialog(npc, text('SCRIPT_NPC_75_6AFA4F46', id2mob(1084):name(), id2mob(1084):name(), id2mob(1084):name()),
-        { prev = true, next = true })
+        { prev = true, next = true, wide = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -536,7 +536,7 @@ local function run_shark_accept(me, npc)
         goto NPC_75_0040
     end
     ::NPC_75_0042::
-    btn = me:dialog(npc, text('SCRIPT_NPC_75_8D422B9E', id2mob(1084):name()), { prev = true, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_75_8D422B9E', id2mob(1084):name()), { prev = true, next = true, wide = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -546,7 +546,7 @@ local function run_shark_accept(me, npc)
     ::NPC_75_0043::
     btn = me:dialog(npc,
         text('SCRIPT_NPC_75_A246353B', id2item(10226):name(), id2mob(1092):name()),
-        { prev = true, next = true })
+        { prev = true, next = true, wide = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -554,7 +554,7 @@ local function run_shark_accept(me, npc)
         goto NPC_75_0042
     end
     sel, list_btn = me:list(npc, text('SCRIPT_NPC_75_FBD234F9'), { text('SCRIPT_NPC_75_1FC77CF5'), text('SCRIPT_NPC_75_F62C5389') },
-        { prev = false })
+        { prev = false, wide = true })
     if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
         return
     end

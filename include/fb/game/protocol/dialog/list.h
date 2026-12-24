@@ -26,7 +26,8 @@ template <CLIENT_VERSION V>
 class dialog_list : public fb::protocol::header
 {
 public:
-    static constexpr uint8_t opcode = 0x30;
+    static constexpr uint8_t opcode    = 0x30;
+    static constexpr uint8_t WIDE_FLAG = 0x10;
     FB_PROTOCOL_VERSION_TAGS(V);
     using appearance_ptr = std::unique_ptr<fb::game::appearance>;
 
@@ -35,10 +36,11 @@ public:
     const std::optional<std::string> message; // nullopt → subtype 3 (no text)
     const bool                       button_prev;
     const uint32_t                   oid;
+    const bool                       wide = false;
 
     dialog_list(const fb::game::object& object, const std::vector<std::string>& list, std::optional<std::string> message, bool button_prev, uint32_t oid = 0xFFFFFFFD);
     dialog_list(const fb::model::object& object, const std::vector<std::string>& list, std::optional<std::string> message, bool button_prev, uint32_t oid = 0xFFFFFFFD);
-    dialog_list(appearance_ptr&& appearance, const std::vector<std::string>& list, std::optional<std::string> message, bool button_prev, uint32_t oid = 0xFFFFFFFD);
+    dialog_list(appearance_ptr&& appearance, const std::vector<std::string>& list, std::optional<std::string> message, bool button_prev, uint32_t oid = 0xFFFFFFFD, bool wide = false);
 
     void serialize(fb::stream_writer<big_endian>& writer) const;
 };

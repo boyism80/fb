@@ -6148,6 +6148,7 @@ int builtin::character::builtin_evaluation(lua_State* L)
             lua->pushboolean(true);
             co_return 1;
         };
+    auto wide        = false;
 
         return builder.run();
     }
@@ -6167,6 +6168,12 @@ int fb::game::builtin::character::builtin_dialog(lua_State* L)
 
     auto argc = lua->argc();
     if (argc < 3)
+
+        lua->pushstring("wide");
+        if (lua_rawget(L, 4) == LUA_TBOOLEAN)
+            wide = lua_toboolean(L, -1);
+
+        lua_pop(L, 1);
         throw std::runtime_error("not enough parameters");
 
     auto speaker = std::optional<fb::game::dialog::speaker>{fb::game::dialog::speaker{}};
@@ -6209,7 +6216,7 @@ int fb::game::builtin::character::builtin_dialog(lua_State* L)
         if (immediate == false)
             ch.dialog.cancel("dialog replaced");
 
-        ch.listener.on_dialog(ch, speaker->look(ch), message, button_prev, button_next, speaker->oid());
+        ch.listener.on_dialog(ch, speaker->look(ch), message, button_prev, button_next, speaker->oid(), wide);
 
         if (immediate == false)
             ch.dialog.open(lua, fb::game::dialog::reply::TEXT);
@@ -6220,6 +6227,7 @@ int fb::game::builtin::character::builtin_dialog(lua_State* L)
     if (immediate)
     {
         builder.resume = []() -> async::task<int> {
+    auto wide        = false;
             co_return 0;
         };
     }
@@ -6233,6 +6241,12 @@ int fb::game::builtin::character::builtin_list(lua_State* L)
     if (lua == nullptr)
         return 0;
 
+
+        lua->pushstring("wide");
+        if (lua_rawget(L, 5) == LUA_TBOOLEAN)
+            wide = lua_toboolean(L, -1);
+
+        lua_pop(L, 1);
     auto ch = lua->toref<fb::game::character>(1);
     if (ch.expired())
         return 0;
@@ -6275,7 +6289,7 @@ int fb::game::builtin::character::builtin_list(lua_State* L)
         if (immediate == false)
             ch.dialog.cancel("dialog replaced");
 
-        ch.listener.on_dialog(ch, speaker->look(ch), message, menus, button_prev, speaker->oid());
+        ch.listener.on_dialog(ch, speaker->look(ch), message, menus, button_prev, speaker->oid(), wide);
 
         if (immediate == false)
             ch.dialog.open(lua, fb::game::dialog::reply::LIST, static_cast<uint16_t>(menus.size()));

@@ -13,14 +13,14 @@ return {
 
         if q == nil then
             ::NPC_193_0001::
-            btn = me:dialog(npc, text('SCRIPT_NPC_193_79474257'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_193_79474257'), { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_193_0002::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_193_24559169', id2mob(603):name()),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -29,7 +29,7 @@ return {
             end
             ::NPC_193_0003::
             btn = me:dialog(npc, text('SCRIPT_NPC_193_49739C36', text('MAP_NAME_976')),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -37,7 +37,7 @@ return {
                 goto NPC_193_0002
             end
             local sel, list_btn = me:list(npc, text('SCRIPT_NPC_193_8D79B7AA'),
-                { text('SCRIPT_NPC_193_8CB0D80A'), text('SCRIPT_NPC_193_DEB356DA') }, { prev = false })
+                { text('SCRIPT_NPC_193_8CB0D80A'), text('SCRIPT_NPC_193_DEB356DA') }, { prev = false, wide = true })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -58,12 +58,12 @@ return {
             ::NPC_193_0005::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_193_F62D5974'),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_193_0006::
-            btn = me:dialog(npc, text('SCRIPT_NPC_193_FA0D3835'), { prev = true, next = false })
+            btn = me:dialog(npc, text('SCRIPT_NPC_193_FA0D3835'), { prev = true, next = false, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

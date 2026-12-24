@@ -151,12 +151,12 @@ local function run_spirit_summon_shark_weapon(me, npc)
         q:step(3)
         me:push_achievement(24, text('SCRIPT_NPC_156_1A4EC9BD', id2npc(156):name()), 7, 1)
         ::NPC_156_0010::
-        local btn = me:dialog(npc, text('SCRIPT_NPC_156_0DE2C386'), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_156_0DE2C386'), { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_156_0011::
-        btn = me:dialog(npc, '.\n\n..\n\n...', { prev = true, next = true })
+        btn = me:dialog(npc, '.\n\n..\n\n...', { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -164,7 +164,7 @@ local function run_spirit_summon_shark_weapon(me, npc)
             goto NPC_156_0010
         end
         ::NPC_156_0012::
-        btn = me:dialog(npc, text('SCRIPT_NPC_156_483413B2'), { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_156_483413B2'), { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -172,7 +172,7 @@ local function run_spirit_summon_shark_weapon(me, npc)
             goto NPC_156_0011
         end
         ::NPC_156_0013::
-        btn = me:dialog(npc, text('SCRIPT_NPC_156_AED31D9B', id2mob(1092):name(), id2mob(1092):name()), { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_156_AED31D9B', id2mob(1092):name(), id2mob(1092):name()), { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -180,7 +180,7 @@ local function run_spirit_summon_shark_weapon(me, npc)
             goto NPC_156_0012
         end
         me:dialog(npc, text('SCRIPT_NPC_156_279CFD17'),
-            { prev = false, next = false })
+            { prev = false, next = false, wide = true })
         return
     end
 

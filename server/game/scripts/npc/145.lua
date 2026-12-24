@@ -49,7 +49,7 @@ return {
                 end
             end
             q:step(1)
-            me:dialog(npc, text('SCRIPT_NPC_145_3F9B8F37'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_145_3F9B8F37'), { prev = false, next = false, wide = true })
             return
         end
 

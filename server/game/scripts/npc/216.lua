@@ -10,7 +10,7 @@ return {
 
         if q == nil then
             ::NPC_216_0000::
-            local sel = me:list(npc, text('SCRIPT_NPC_216_91DD8B1D'), { text('SCRIPT_NPC_216_71A5C739'), text('SCRIPT_NPC_216_EDB1DEE1') }, { prev = false })
+            local sel = me:list(npc, text('SCRIPT_NPC_216_91DD8B1D'), { text('SCRIPT_NPC_216_71A5C739'), text('SCRIPT_NPC_216_EDB1DEE1') }, { prev = false, wide = true })
             if sel == nil then
                 return
             end
@@ -21,7 +21,7 @@ return {
             ::NPC_216_0001::
             local btn = me:dialog(npc,
                 text('SCRIPT_NPC_216_7D0E82AC'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -31,7 +31,7 @@ return {
 
             ::NPC_216_0002::
             btn = me:dialog(npc, text('SCRIPT_NPC_216_9F5FC7AF'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -40,7 +40,7 @@ return {
             end
 
             sel = me:list(npc, text('SCRIPT_NPC_216_5F2B405A'),
-                { text('SCRIPT_NPC_216_941547EA'), text('SCRIPT_NPC_216_696D51FF') }, { prev = false })
+                { text('SCRIPT_NPC_216_941547EA'), text('SCRIPT_NPC_216_696D51FF') }, { prev = false, wide = true })
             if sel == nil then
                 return
             end
@@ -57,7 +57,7 @@ return {
 
             me:dialog(npc,
                 text('SCRIPT_NPC_216_C5193FDB', id2spell(6009):name(), id2spell(6009):name()),
-                { prev = false, next = false })
+                { prev = false, next = false, wide = true })
             return
         end
 

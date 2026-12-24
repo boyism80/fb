@@ -8,14 +8,14 @@ return {
         ::ON_ACTIVATED_10205_001::
         button = me:dialog(model,
             text('SCRIPT_ITEM_10205_4136F7AC'),
-            { prev = false, next = true })
+            { prev = false, next = true, wide = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
         ::ON_ACTIVATED_10205_002::
         button = me:dialog(model,
             text('SCRIPT_ITEM_10205_A6D6794E'),
-            { prev = true, next = false })
+            { prev = true, next = false, wide = true })
         if button == DIALOG_RESULT.PREV then
             goto ON_ACTIVATED_10205_001
         end

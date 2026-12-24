@@ -28,12 +28,13 @@ dialog_list<V>::dialog_list(const fb::model::object& object, const std::vector<s
 { }
 
 template <CLIENT_VERSION V>
-dialog_list<V>::dialog_list(appearance_ptr&& appearance, const std::vector<std::string>& lists, std::optional<std::string> message, bool button_prev, uint32_t oid) :
+dialog_list<V>::dialog_list(appearance_ptr&& appearance, const std::vector<std::string>& lists, std::optional<std::string> message, bool button_prev, uint32_t oid, bool wide) :
     appearance(std::move(appearance)),
     lists(lists),
     message(std::move(message)),
     button_prev(button_prev),
-    oid(oid)
+    oid(oid),
+    wide(wide)
 { }
 
 template <CLIENT_VERSION V>
@@ -43,7 +44,7 @@ void dialog_list<V>::serialize(fb::stream_writer<big_endian>& writer) const
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
-    writer.write<uint8_t>(type_value);
+    writer.write<uint8_t>(this->wide && this->message.has_value() ? type_value | WIDE_FLAG : type_value);
     writer.write<uint8_t>(type_value);
     writer.write<uint32_t>(this->oid);
     this->appearance->serialize(writer);
@@ -67,7 +68,7 @@ void dialog_list<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>&
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
-    writer.write<uint8_t>(type_value);
+    writer.write<uint8_t>(this->wide && this->message.has_value() ? type_value | WIDE_FLAG : type_value);
     writer.write<uint8_t>(type_value);
     writer.write<uint32_t>(this->oid);
     this->appearance->serialize(writer);

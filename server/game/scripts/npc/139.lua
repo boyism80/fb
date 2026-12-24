@@ -24,7 +24,7 @@ return {
         ::NPC_139_0001::
         local d = me:dialog(npc,
             text('SCRIPT_NPC_139_E148D697', id2npc(140):name()),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
@@ -35,7 +35,7 @@ return {
         ::NPC_139_0002::
         d = me:dialog(npc,
             text('SCRIPT_NPC_139_B6D925A1'),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
@@ -46,7 +46,7 @@ return {
         ::NPC_139_0003::
         d = me:dialog(npc,
             text('SCRIPT_NPC_139_E702632C', id2item(20046):name()),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end
@@ -57,7 +57,7 @@ return {
         ::NPC_139_0004::
         local confirm_sel, confirm_btn = me:list(npc,
             text('SCRIPT_NPC_139_CC66311C'),
-            { text('SCRIPT_NPC_139_D63A86A1'), text('SCRIPT_NPC_139_9BEE45B1') }, { prev = true })
+            { text('SCRIPT_NPC_139_D63A86A1'), text('SCRIPT_NPC_139_9BEE45B1') }, { prev = true, wide = true })
         if confirm_btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -68,7 +68,7 @@ return {
             return
         end
         if confirm_sel == 2 then
-            me:dialog(npc, text('SCRIPT_NPC_139_C2F5BE2F'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_139_C2F5BE2F'), { prev = false, next = false, wide = true })
             return
         end
         if confirm_sel ~= 1 then
@@ -80,7 +80,7 @@ return {
         for _, line in ipairs(DRAGON_LOW_LINES) do
             type_opts[#type_opts + 1] = line.type_name
         end
-        local type_sel, type_btn = me:list(npc, text('SCRIPT_NPC_139_DA2E2060'), type_opts, { prev = true })
+        local type_sel, type_btn = me:list(npc, text('SCRIPT_NPC_139_DA2E2060'), type_opts, { prev = true, wide = true })
         if type_btn == DIALOG_RESULT.QUIT then
             return
         end

@@ -70,6 +70,6 @@ return {
         end
         me:dialog(npc_obj,
             text('SCRIPT_NPC_96_79F7E967'),
-            { prev = false, next = false })
+            { prev = false, next = false, wide = true })
     end
 }

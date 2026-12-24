@@ -49,7 +49,7 @@ return {
         }
 
         ::NPC_278_LIST::
-        local sel, btn = me:list(npc, text('SCRIPT_NPC_278_36B38412'), faq, { prev = false })
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_278_36B38412'), faq, { prev = false, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -59,18 +59,18 @@ return {
 
         if sel == 8 then
             button = me:dialog(npc, text('SCRIPT_NPC_278_4F721587'),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
             button = me:dialog(npc, text('SCRIPT_NPC_278_34CE5743'),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
-            button = me:dialog(npc, text('SCRIPT_NPC_278_C55CB426'), { prev = false, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_278_C55CB426'), { prev = false, next = true, wide = true })
         else
-            button = me:dialog(npc, answers[sel], { prev = false, next = true })
+            button = me:dialog(npc, answers[sel], { prev = false, next = true, wide = true })
         end
         if button == DIALOG_RESULT.QUIT then
             return

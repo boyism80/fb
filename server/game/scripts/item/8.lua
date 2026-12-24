@@ -23,12 +23,12 @@ return {
         ::ON_ACTIVATED_8_0000::
         btn = me:dialog(model,
             text('SCRIPT_ITEM_8_0590DF99'),
-            { prev = false, next = true })
+            { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::ON_ACTIVATED_8_0001::
-        btn = me:dialog(model, text('SCRIPT_ITEM_8_80EFDF56'), { prev = true, next = true })
+        btn = me:dialog(model, text('SCRIPT_ITEM_8_80EFDF56'), { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -38,7 +38,7 @@ return {
         ::ON_ACTIVATED_8_0002::
         btn = me:dialog(model,
             text('SCRIPT_ITEM_8_23CF1AAB'),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -48,7 +48,7 @@ return {
         ::ON_ACTIVATED_8_0003::
         btn = me:dialog(model,
             text('SCRIPT_ITEM_8_303A3A5A'),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -58,7 +58,7 @@ return {
         ::ON_ACTIVATED_8_0004::
         btn = me:dialog(model,
             text('SCRIPT_ITEM_8_5E00BE76', id2spell(2015):name()),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -67,7 +67,7 @@ return {
         end
         btn = me:dialog(model,
             text('SCRIPT_ITEM_8_0AFFBF10'),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -78,12 +78,12 @@ return {
         local sel, list_btn = me:list(model,
             text('SCRIPT_ITEM_8_56E25ACC'),
             { text('PROMOTION_NAME_WARRIOR_0'), text('PROMOTION_NAME_MAGE_0'), text('PROMOTION_NAME_ROGUE_0'), text('PROMOTION_NAME_POET_0'), text('SCRIPT_ITEM_8_D02106B2') },
-            { prev = false })
+            { prev = false, wide = true })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end
         if sel == 5 then
-            me:dialog(model, text('SCRIPT_ITEM_8_24ECB9B2'), { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_8_24ECB9B2'), { prev = false, next = true, wide = true })
             return
         end
         if sel == nil or sel < 1 or sel > 4 then
@@ -97,12 +97,12 @@ return {
         ::ON_ACTIVATED_8_0005::
         btn = me:dialog(model,
             text('SCRIPT_ITEM_8_DA80F0AE', classname, classname, classmaster, classname),
-            { prev = false, next = true })
+            { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         btn = me:dialog(model, text('SCRIPT_ITEM_8_DB225C44', classmaster),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -117,7 +117,7 @@ return {
         end
         local map = id2map(map_ids[class_idx])
         if map == nil then
-            me:dialog(model, text('MESSAGE_ASSET_INVALID_MAP_NAME'), { prev = false, next = false })
+            me:dialog(model, text('MESSAGE_ASSET_INVALID_MAP_NAME'), { prev = false, next = false, wide = true })
             return
         end
 

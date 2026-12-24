@@ -13,13 +13,13 @@ return {
         local btn
         if step == 0 then
             ::NPC_95_0001::
-            if me:dialog(npc, text('SCRIPT_NPC_95_F8D96E93'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_95_F8D96E93'), { prev = false, next = false, wide = true }) == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_95_0002::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_F51DFA6C'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -29,7 +29,7 @@ return {
             ::NPC_95_0003::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_C6DFB850'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -40,7 +40,7 @@ return {
             local choice, list_btn = me:list(npc, text('SCRIPT_NPC_95_C7509A29'), {
                 text('SCRIPT_NPC_95_A53B525B'),
                 text('SCRIPT_NPC_95_B8A65A87'),
-            }, { prev = true })
+            }, { prev = true, wide = true })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -48,14 +48,14 @@ return {
                 goto NPC_95_0003
             end
             if choice ~= 1 then
-                me:dialog(npc, text('SCRIPT_NPC_95_14654DCF'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_95_14654DCF'), { prev = false, next = false, wide = true })
                 return
             end
 
             ::NPC_95_0005::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_E6A0855B'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -64,7 +64,7 @@ return {
             end
             ::NPC_95_0006::
             btn = me:dialog(npc, text('SCRIPT_NPC_95_20A4F51F'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -74,7 +74,7 @@ return {
             ::NPC_95_0007::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_15492B04'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -84,7 +84,7 @@ return {
             ::NPC_95_0008::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_4EC75F1D', text('MAP_NAME_862')),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -94,7 +94,7 @@ return {
 
             q:step(1)
             me:push_achievement(7, text('SCRIPT_NPC_95_5DE2B557'), 7, 16)
-            me:dialog(npc, text('SCRIPT_NPC_95_4DCB2591', text('MAP_NAME_862')), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_95_4DCB2591', text('MAP_NAME_862')), { prev = false, next = false, wide = true })
         end
 
         if step == 1 then
@@ -183,14 +183,14 @@ return {
             ::NPC_95_0015::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_7EE14D50', text('MAP_NAME_927')),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_95_0016::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_F03E5930'),
-                { prev = true, next = false })
+                { prev = true, next = false, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -209,14 +209,14 @@ return {
             ::NPC_95_0017::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_7D46DBA3'),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_95_0018::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_0AF2306A'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -227,7 +227,7 @@ return {
             local choice2, list_btn = me:list(npc, text('SCRIPT_NPC_95_A1AB8332'), {
                 text('SCRIPT_NPC_95_CC2FE20B'),
                 text('SCRIPT_NPC_95_BDE4F3A3'),
-            }, { prev = true })
+            }, { prev = true, wide = true })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -237,7 +237,7 @@ return {
             ::NPC_95_0020::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_6AE3EAC9', text('MAP_NAME_927')),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -247,7 +247,7 @@ return {
             ::NPC_95_0021::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_F03E5930'),
-                { prev = true, next = false })
+                { prev = true, next = false, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -266,14 +266,14 @@ return {
             ::NPC_95_0022::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_03D1E80E'),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_95_0023::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_95_301F6CB8', id2npc(96):name()),
-                { prev = true, next = false })
+                { prev = true, next = false, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

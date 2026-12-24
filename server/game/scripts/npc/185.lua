@@ -37,13 +37,13 @@ local function pyosin_story(me, npc)
         ::NPC_250_0004::
         btn = me:dialog(npc,
             text('SCRIPT_NPC_185_484CCCA1'),
-            { prev = false, next = true })
+            { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_250_0005::
         btn = me:dialog(npc, text('SCRIPT_NPC_185_DD7B1D13'),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.PREV then
             goto NPC_250_0004
         end
@@ -53,7 +53,7 @@ local function pyosin_story(me, npc)
         ::NPC_250_0006::
         btn = me:dialog(npc,
             text('SCRIPT_NPC_185_069D18D7'),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.PREV then
             goto NPC_250_0005
         end
@@ -62,7 +62,7 @@ local function pyosin_story(me, npc)
         end
         ::NPC_250_0007::
         sel = me:list(npc, text('SCRIPT_NPC_185_8605BA13'),
-            { text('SCRIPT_NPC_185_DD973512'), text('SCRIPT_NPC_185_ABF07040') })
+            { text('SCRIPT_NPC_185_DD973512'), text('SCRIPT_NPC_185_ABF07040') }, { wide = true })
         if sel == nil then
             return
         end
@@ -652,14 +652,14 @@ local function pyosin_story(me, npc)
         ::NPC_250_0062::
         btn = me:dialog(npc,
             text('SCRIPT_NPC_185_728AE0D7'),
-            { prev = false, next = true })
+            { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_250_0063::
         btn = me:dialog(npc,
             text('SCRIPT_NPC_185_91083AC7'),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.PREV then
             goto NPC_250_0062
         end
@@ -668,12 +668,12 @@ local function pyosin_story(me, npc)
         end
         ::NPC_250_0064::
         btn = me:dialog(npc, text('SCRIPT_NPC_185_999F1C09'),
-            { prev = false, next = true })
+            { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         if me:mkitem('금강석조각', 1) == nil then
-            me:dialog(npc, text('SCRIPT_NPC_185_27BC3EB6', id2item(20091):name()), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_185_27BC3EB6', id2item(20091):name()), { prev = false, next = false, wide = true })
             return
         end
 

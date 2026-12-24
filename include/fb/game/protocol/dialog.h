@@ -157,7 +157,8 @@ template <CLIENT_VERSION V>
 class dialog : public fb::protocol::header
 {
 public:
-    static constexpr uint8_t opcode = 0x30;
+    static constexpr uint8_t opcode    = 0x30;
+    static constexpr uint8_t WIDE_FLAG = 0x10;
     FB_PROTOCOL_VERSION_TAGS(V);
     using appearance_ptr = std::unique_ptr<fb::game::appearance>;
 
@@ -166,11 +167,12 @@ public:
     const bool                       button_prev;
     const bool                       button_next;
     const uint32_t                   oid;
+    const bool                       wide = false;
 
     dialog(std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid = 0xFFFFFFFD);
     dialog(const fb::model::object& object, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid = 0xFFFFFFFD);
     dialog(const fb::game::object& object, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid = 0xFFFFFFFD);
-    dialog(appearance_ptr&& appearance, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid = 0xFFFFFFFD);
+    dialog(appearance_ptr&& appearance, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid = 0xFFFFFFFD, bool wide = false);
 
     void serialize(fb::stream_writer<big_endian>& writer) const;
 };

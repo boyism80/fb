@@ -35,12 +35,13 @@ dialog<V>::dialog(const fb::game::object& object, std::optional<std::string> mes
 { }
 
 template <CLIENT_VERSION V>
-dialog<V>::dialog(appearance_ptr&& appearance, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid) :
+dialog<V>::dialog(appearance_ptr&& appearance, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t oid, bool wide) :
     appearance(std::move(appearance)),
     message(std::move(message)),
     button_prev(button_prev),
     button_next(button_next),
-    oid(oid)
+    oid(oid),
+    wide(wide)
 { }
 
 template <CLIENT_VERSION V>
@@ -50,7 +51,7 @@ void dialog<V>::serialize(fb::stream_writer<big_endian>& writer) const
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
-    writer.write<uint8_t>(type_value);
+    writer.write<uint8_t>(this->wide && this->message.has_value() ? type_value | WIDE_FLAG : type_value);
     writer.write<uint8_t>(type_value);
     writer.write<uint32_t>(this->oid);
     if (this->appearance != nullptr)
@@ -82,7 +83,7 @@ void dialog<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writ
 
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
-    writer.write<uint8_t>(type_value);
+    writer.write<uint8_t>(this->wide && this->message.has_value() ? type_value | WIDE_FLAG : type_value);
     writer.write<uint8_t>(type_value);
     writer.write<uint32_t>(this->oid);
     if (this->appearance != nullptr)

@@ -44,9 +44,9 @@ struct speaker
 
 struct listener_t
 {
-    virtual void on_dialog(character& me, std::unique_ptr<appearance>&& appearance_ptr, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t seq = 0xFFFFFFFD)                                                                         = 0;
+    virtual void on_dialog(character& me, std::unique_ptr<appearance>&& appearance_ptr, std::optional<std::string> message, bool button_prev, bool button_next, uint32_t seq = 0xFFFFFFFD, bool wide = false)                                                      = 0;
     virtual void on_dialog(character& me, std::unique_ptr<appearance>&& appearance_ptr, std::string_view message, const std::vector<std::string>& menus, uint32_t seq = 0xFFFFFFFD, std::optional<std::string> ext = std::nullopt)                                 = 0;
-    virtual void on_dialog(character& me, std::unique_ptr<appearance>&& appearance_ptr, std::optional<std::string> message, const std::vector<std::string>& menus, bool button_prev, uint32_t seq = 0xFFFFFFFD)                                                    = 0;
+    virtual void on_dialog(character& me, std::unique_ptr<appearance>&& appearance_ptr, std::optional<std::string> message, const std::vector<std::string>& menus, bool button_prev, uint32_t seq = 0xFFFFFFFD, bool wide = false)                                 = 0;
     virtual void on_dialog(character& me, std::unique_ptr<appearance>&& appearance_ptr, std::string_view message, const std::vector<uint8_t>& item_slots, uint32_t seq = 0xFFFFFFFD)                                                                               = 0;
     virtual void on_dialog(character& me, std::unique_ptr<appearance>&& appearance_ptr, std::string_view message, const item_pairs& pairs, uint32_t seq = 0xFFFFFFFD, uint16_t pursuit = 0xFFFF)                                                                   = 0;
     virtual void on_dialog(character& me, std::unique_ptr<appearance>&& appearance_ptr, std::string_view message, uint32_t seq = 0xFFFFFFFD, std::optional<std::string> ext = std::nullopt, uint16_t pursuit = 0xFFFF)                                             = 0;

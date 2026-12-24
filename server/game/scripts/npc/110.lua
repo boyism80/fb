@@ -17,14 +17,14 @@ return {
         if q:step() == 5 then
             ::NPC_110_0001::
             local btn = me:dialog(npc, text('SCRIPT_NPC_110_3B148A70', me:name(), id2item(10185):name()),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_110_0010::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_110_DCB05CD5', text('MAP_NAME_976')),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_110_0001
             end
@@ -34,7 +34,7 @@ return {
             ::NPC_110_0011::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_110_88B006C4'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_110_0010
             end
@@ -42,14 +42,14 @@ return {
                 return
             end
             ::NPC_110_0012::
-            btn = me:dialog(npc, text('SCRIPT_NPC_110_1ADD3F4D'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_110_1ADD3F4D'), { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_110_0011
             end
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local sel = me:list(npc, text('SCRIPT_NPC_110_741E2C79'), { text('SCRIPT_NPC_110_876EEF23'), text('SCRIPT_NPC_110_F029342A') }, { prev = false })
+            local sel = me:list(npc, text('SCRIPT_NPC_110_741E2C79'), { text('SCRIPT_NPC_110_876EEF23'), text('SCRIPT_NPC_110_F029342A') }, { prev = false, wide = true })
             if sel == nil then
                 return
             end

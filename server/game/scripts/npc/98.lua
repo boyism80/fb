@@ -102,13 +102,13 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0006::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_1AFA5EFD'), { prev = false, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_1AFA5EFD'), { prev = false, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
 
     ::NPC_98_0007::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_2E53DAEC'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_2E53DAEC'), { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -117,7 +117,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0008::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_4BDDAF34'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_4BDDAF34'), { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -126,7 +126,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0009::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_E507CE19'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_E507CE19'), { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -136,7 +136,7 @@ local function hello(me, npc)
 
     ::NPC_98_0010::
     button = me:dialog(npc, text('SCRIPT_NPC_98_E38C14E5'),
-        { prev = true, next = true })
+        { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -145,7 +145,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0011::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_F2C6894D'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_F2C6894D'), { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -154,7 +154,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0012::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_7BF87978'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_7BF87978'), { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -164,7 +164,7 @@ local function hello(me, npc)
 
     ::NPC_98_0013::
     button = me:dialog(npc, text('SCRIPT_NPC_98_0FFD90CA'),
-        { prev = true, next = true })
+        { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -173,7 +173,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0014::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_AB01BEAA'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_AB01BEAA'), { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -182,7 +182,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0015::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_B27AA99C'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_B27AA99C'), { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -191,7 +191,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0016::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_EAF9993A'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_EAF9993A'), { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -200,7 +200,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0017::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_F8ACD529'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_F8ACD529'), { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -209,7 +209,7 @@ local function hello(me, npc)
     end
 
     ::NPC_98_0018::
-    button = me:dialog(npc, text('SCRIPT_NPC_98_FBAAF14D'), { prev = true, next = true })
+    button = me:dialog(npc, text('SCRIPT_NPC_98_FBAAF14D'), { prev = true, next = true, wide = true })
     if button == DIALOG_RESULT.QUIT then
         return
     end
@@ -223,7 +223,7 @@ local function hello(me, npc)
             ['흑룡의어금니'] = 1,
             ['감룡의어금니'] = 1
         }) then
-        me:dialog(npc, text('SCRIPT_NPC_98_29DB2352'), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_98_29DB2352'), { prev = false, next = false, wide = true })
         return
     end
 

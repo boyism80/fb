@@ -54,7 +54,7 @@ return {
             me:push_achievement(40, text('SCRIPT_NPC_241_1D13B644', id2item(2210):name()), 7, 20)
             me:dialog(npc,
                 text('SCRIPT_NPC_241_9F07B831', id2item(2210):name(), id2item(2210):name(), id2item(3020):name(), id2item(3049):name()),
-                { prev = false, next = false })
+                { prev = false, next = false, wide = true })
             return
         end
 
@@ -98,7 +98,7 @@ return {
             me:push_achievement(40, text('SCRIPT_NPC_241_1D13B644', id2item(2210):name()), 7, 20)
             me:dialog(npc,
                 text('SCRIPT_NPC_241_9F07B831', id2item(2210):name(), id2item(2210):name(), id2item(3020):name(), id2item(3049):name()),
-                { prev = false, next = false })
+                { prev = false, next = false, wide = true })
             return
         end
 

@@ -43,7 +43,7 @@ return {
         ::NPC_167_0001::
         local btn = me:dialog(npc,
             text('SCRIPT_NPC_167_A392BC62'),
-            { prev = false, next = true })
+            { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -51,7 +51,7 @@ return {
         ::NPC_167_0002::
         btn = me:dialog(npc,
             text('SCRIPT_NPC_167_6DD01541'),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -61,7 +61,7 @@ return {
 
         ::NPC_167_0003::
         btn = me:dialog(npc, text('SCRIPT_NPC_167_1BEA377A', id2item(179):name(), id2item(115):name()),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -71,7 +71,7 @@ return {
 
         ::NPC_167_0004::
         local list = me:list(npc, text('SCRIPT_NPC_167_01412C92'),
-            { text('SCRIPT_NPC_167_14344CF9'), text('SCRIPT_NPC_167_E4D2EBA8'), text('SCRIPT_NPC_167_0B1B00A9') })
+            { text('SCRIPT_NPC_167_14344CF9'), text('SCRIPT_NPC_167_E4D2EBA8'), text('SCRIPT_NPC_167_0B1B00A9') }, { wide = true })
         if list == nil then
             return
         end

@@ -17,11 +17,11 @@ return {
             if me:gender() == GENDER.MALE then
                 btn = me:dialog(model,
                     text('SCRIPT_ITEM_3_EA98B01E', id2item(10):name()),
-                    { prev = false, next = true })
+                    { prev = false, next = true, wide = true })
             else
                 btn = me:dialog(model,
                     text('SCRIPT_ITEM_3_EA98B01E', id2item(11):name()),
-                    { prev = false, next = true })
+                    { prev = false, next = true, wide = true })
             end
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -32,7 +32,7 @@ return {
             ::ON_ACTIVATED_3_0001::
             btn = me:dialog(model,
                 text('SCRIPT_ITEM_3_09C33281'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -56,7 +56,7 @@ return {
 
         local weapon = me:weapon()
         if weapon == nil or not weapon:model():named(WEAPON_NAME) then
-            me:dialog(model, text('SCRIPT_ITEM_2_ED4A3BCE'), { prev = true, next = false })
+            me:dialog(model, text('SCRIPT_ITEM_2_ED4A3BCE'), { prev = true, next = false, wide = true })
             return
         end
 

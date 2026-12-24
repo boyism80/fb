@@ -128,14 +128,14 @@ local function dojaeyoung_herb_start(me, npc)
     q:step(1)
     me:push_achievement(9, text('SCRIPT_NPC_107_96C2C521', id2npc(107):name()), 7, 1)
     ::NPC_107_0025::
-    btn = me:dialog(npc, text('SCRIPT_NPC_107_E2C0E74C', me:name()), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_107_E2C0E74C', me:name()), { prev = false, next = true, wide = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
     ::NPC_107_0026::
     btn = me:dialog(npc,
         text('SCRIPT_NPC_107_7DCADDF8', text('MAP_NAME_976'), id2item(10187):name(), id2item(10186):name()),
-        { prev = true, next = false })
+        { prev = true, next = false, wide = true })
     if btn == DIALOG_RESULT.PREV then
         goto NPC_107_0025
     end

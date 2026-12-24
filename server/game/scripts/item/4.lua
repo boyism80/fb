@@ -62,12 +62,12 @@ return {
             ::ON_ACTIVATED_4_0000::
             btn = me:dialog(model,
                 text('SCRIPT_ITEM_4_0B82597F', id2item(4000):name()),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::ON_ACTIVATED_4_0001::
-            btn = me:dialog(model, text('SCRIPT_ITEM_4_5242F697'), { prev = true, next = true })
+            btn = me:dialog(model, text('SCRIPT_ITEM_4_5242F697'), { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -95,11 +95,11 @@ return {
             ::ON_ACTIVATED_4_0002::
             btn = me:dialog(model,
                 text('SCRIPT_ITEM_4_7A5B69C3'),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(model, text('SCRIPT_ITEM_4_B6B6AFAD'), { prev = true, next = true })
+            btn = me:dialog(model, text('SCRIPT_ITEM_4_B6B6AFAD'), { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -110,11 +110,11 @@ return {
         end
 
         ::ON_ACTIVATED_4_0003::
-        btn = me:dialog(model, text('SCRIPT_ITEM_4_F465E9F0'), { prev = false, next = true })
+        btn = me:dialog(model, text('SCRIPT_ITEM_4_F465E9F0'), { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(model, text('SCRIPT_ITEM_4_F9337504', id2item(4000):name()), { prev = true, next = true })
+        btn = me:dialog(model, text('SCRIPT_ITEM_4_F9337504', id2item(4000):name()), { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -127,7 +127,7 @@ return {
             { ['item'] = { ['낙랑의두루마리5'] = 1, ['노란비서'] = 10 }, ['exp'] = give_exp and 100 or 0 }
         )
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false })
+            me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false, wide = true })
             return
         end
         if code ~= enum.exchange_result.OK then

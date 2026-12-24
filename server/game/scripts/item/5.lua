@@ -42,13 +42,13 @@ return {
             ::ON_ACTIVATED_5_0000::
             btn = me:dialog(model,
                 text('SCRIPT_ITEM_5_00487913', id2mob(1):name(), id2mob(1):name(), id2mob(1):name()),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::ON_ACTIVATED_5_0001::
             btn = me:dialog(model, text('SCRIPT_ITEM_5_D970E43C'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -56,7 +56,7 @@ return {
                 goto ON_ACTIVATED_5_0000
             end
             btn = me:dialog(model, text('SCRIPT_ITEM_5_113DE901', id2item(3014):name(), id2item(3018):name(), id2item(3014):name()),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -82,7 +82,7 @@ return {
         local squirrel, rabbit = parse_param(q:param())
 
         if squirrel >= GOAL and rabbit >= GOAL then
-            btn = me:dialog(model, text('SCRIPT_ITEM_5_F9337504', id2item(12):name()), { prev = false, next = true })
+            btn = me:dialog(model, text('SCRIPT_ITEM_5_F9337504', id2item(12):name()), { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -91,7 +91,7 @@ return {
                 { ['item'] = { ['낙랑의두루마리6'] = 1, ['초심자의머리띠'] = 1 }, ['exp'] = give_exp and 200 or 0 }
             )
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false })
+                me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false, wide = true })
                 return
             end
             if code ~= enum.exchange_result.OK then

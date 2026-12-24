@@ -220,7 +220,7 @@ return {
 
         if sel == 10 then
             ::NPC_622_0040::
-            local d = me:dialog(npc, text('SCRIPT_NPC_622_8E754BFE'), { prev = false, next = true })
+            local d = me:dialog(npc, text('SCRIPT_NPC_622_8E754BFE'), { prev = false, next = true, wide = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
@@ -228,7 +228,7 @@ return {
             d = me:dialog(npc,
                 text('SCRIPT_NPC_622_4185142A', id2item(1012):name(), id2item(1013):name(), id2item(192):name(), id2item(191):name(), id2item(189):name(), id2item(190):name(),
                     id2item(4082):name(), id2item(5065):name(), id2item(1006):name()),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
@@ -238,7 +238,7 @@ return {
             ::NPC_622_0042::
             d = me:dialog(npc,
                 text('SCRIPT_NPC_622_C5EAAE20', id2item(2934):name(), id2item(2935):name()),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
@@ -246,7 +246,7 @@ return {
                 goto NPC_622_0041
             end
             ::NPC_622_0043::
-            d = me:dialog(npc, text('SCRIPT_NPC_622_E09213A8'), { prev = true, next = true })
+            d = me:dialog(npc, text('SCRIPT_NPC_622_E09213A8'), { prev = true, next = true, wide = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
@@ -255,7 +255,7 @@ return {
             end
             ::NPC_622_0044::
             d = me:dialog(npc, text('SCRIPT_NPC_622_C4EEF1BE'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if d == DIALOG_RESULT.QUIT then
                 return
             end
@@ -263,7 +263,7 @@ return {
                 goto NPC_622_0043
             end
             local sub_sel, sub_btn = me:list(npc, text('SCRIPT_NPC_622_A0F40447'),
-                { text('SCRIPT_NPC_622_3BEF0A94'), text('SCRIPT_NPC_622_6EBDCB16') }, { prev = true })
+                { text('SCRIPT_NPC_622_3BEF0A94'), text('SCRIPT_NPC_622_6EBDCB16') }, { prev = true, wide = true })
             if sub_btn == DIALOG_RESULT.QUIT then
                 return
             end

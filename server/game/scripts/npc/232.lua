@@ -127,12 +127,12 @@ return {
                 return
             end
             ::NPC_232_0023::
-            local sel, lb = me:list(npc, text('SCRIPT_NPC_232_34ACBFEB'), { text('SCRIPT_NPC_232_484E191F'), text('SCRIPT_NPC_231_C7E7AE15') }, { prev = false })
+            local sel, lb = me:list(npc, text('SCRIPT_NPC_232_34ACBFEB'), { text('SCRIPT_NPC_232_484E191F'), text('SCRIPT_NPC_231_C7E7AE15') }, { prev = false, wide = true })
             if lb == DIALOG_RESULT.QUIT or sel ~= 1 then
                 return
             end
             ::NPC_232_0024::
-            local btn = me:dialog(npc, text('SCRIPT_NPC_232_DBE6AEAB'), { prev = true, next = true })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_232_DBE6AEAB'), { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -140,7 +140,7 @@ return {
                 goto NPC_232_0023
             end
             ::NPC_232_0025::
-            sel, lb = me:list(npc, text('SCRIPT_NPC_232_85564D70', id2npc(107):name()), { text('SCRIPT_NPC_232_FB7B7787') }, { prev = true })
+            sel, lb = me:list(npc, text('SCRIPT_NPC_232_85564D70', id2npc(107):name()), { text('SCRIPT_NPC_232_FB7B7787') }, { prev = true, wide = true })
             if lb == DIALOG_RESULT.PREV then
                 goto NPC_232_0024
             end
@@ -150,7 +150,7 @@ return {
             ::NPC_232_0026::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_232_90EA0094'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -158,7 +158,7 @@ return {
                 goto NPC_232_0025
             end
             ::NPC_232_0027::
-            sel, lb = me:list(npc, text('SCRIPT_NPC_232_EA0A4810'), { text('SCRIPT_NPC_232_0AD04F8C') }, { prev = true })
+            sel, lb = me:list(npc, text('SCRIPT_NPC_232_EA0A4810'), { text('SCRIPT_NPC_232_0AD04F8C') }, { prev = true, wide = true })
             if lb == DIALOG_RESULT.PREV then
                 goto NPC_232_0026
             end
@@ -166,7 +166,7 @@ return {
                 return
             end
             ::NPC_232_0028::
-            sel, lb = me:list(npc, text('SCRIPT_NPC_232_75A5AB84'), { text('SCRIPT_NPC_232_358C9A2F') }, { prev = true })
+            sel, lb = me:list(npc, text('SCRIPT_NPC_232_75A5AB84'), { text('SCRIPT_NPC_232_358C9A2F') }, { prev = true, wide = true })
             if lb == DIALOG_RESULT.PREV then
                 goto NPC_232_0027
             end
@@ -174,7 +174,7 @@ return {
                 return
             end
             ::NPC_232_0029::
-            sel, lb = me:list(npc, '......', { text('SCRIPT_NPC_232_0948143C') }, { prev = true })
+            sel, lb = me:list(npc, '......', { text('SCRIPT_NPC_232_0948143C') }, { prev = true, wide = true })
             if lb == DIALOG_RESULT.PREV then
                 goto NPC_232_0028
             end
@@ -183,7 +183,7 @@ return {
             end
             ::NPC_232_0030::
             sel, lb = me:list(npc, text('SCRIPT_NPC_232_E800EA09'),
-                { text('SCRIPT_NPC_232_A8F4C05F') }, { prev = true })
+                { text('SCRIPT_NPC_232_A8F4C05F') }, { prev = true, wide = true })
             if lb == DIALOG_RESULT.PREV then
                 goto NPC_232_0029
             end
@@ -192,7 +192,7 @@ return {
             end
             ::NPC_232_0031::
             btn = me:dialog(npc, text('SCRIPT_NPC_232_49529407'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_232_0030
             end
@@ -202,7 +202,7 @@ return {
             ::NPC_232_0032::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_232_9EFE6FD2'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_232_0031
             end
@@ -211,7 +211,7 @@ return {
             end
             ::NPC_232_0033::
             btn = me:dialog(npc, text('SCRIPT_NPC_232_7D65CE21'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_232_0032
             end
@@ -219,7 +219,7 @@ return {
                 return
             end
             btn = me:dialog(npc, text('SCRIPT_NPC_232_9E9A7587'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -230,7 +230,7 @@ return {
                 { ['item'] = { ['황비연의머리띠'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_232_6A1987A8'), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_232_6A1987A8'), { prev = false, next = false, wide = true })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then

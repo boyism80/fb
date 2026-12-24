@@ -47,12 +47,12 @@ return {
         end
 
         if q == nil then
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_36EB0B73'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_36EB0B73'), { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             local sel, lb = me:list(npc, text('SCRIPT_NPC_113_E3C7BB6E'),
-                { text('SCRIPT_NPC_113_8CDBD785'), text('SCRIPT_NPC_113_D5EEF38C') })
+                { text('SCRIPT_NPC_113_8CDBD785'), text('SCRIPT_NPC_113_D5EEF38C') }, { wide = true })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end
@@ -60,14 +60,14 @@ return {
                 return
             end
             ::NPC_113_0001::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_4B7855D2'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_4B7855D2'), { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_113_0002::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_113_076F35B8'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -84,12 +84,12 @@ return {
             end
             if not has_any_totem then
                 me:dialog(npc, text('SCRIPT_NPC_113_56CA10B3'),
-                    { prev = false, next = false })
+                    { prev = false, next = false, wide = true })
                 return
             end
 
             ::NPC_113_0003::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_BC52A6D7'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_BC52A6D7'), { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -97,7 +97,7 @@ return {
                 goto NPC_113_0002
             end
             ::NPC_113_0004::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_DA87CF0D', id2item(20132):name()), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_DA87CF0D', id2item(20132):name()), { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -106,7 +106,7 @@ return {
             end
             ::NPC_113_0005::
             btn = me:dialog(npc, text('SCRIPT_NPC_113_929A19F4'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -116,7 +116,7 @@ return {
             ::NPC_113_0006::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_113_E7F2E148'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -124,7 +124,7 @@ return {
                 goto NPC_113_0005
             end
             ::NPC_113_0007::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_B6A1C3C4', text('MAP_NAME_1698')), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_B6A1C3C4', text('MAP_NAME_1698')), { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -142,12 +142,12 @@ return {
         end
 
         if q:step() == 0 then
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_36EB0B73'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_36EB0B73'), { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             local sel, lb = me:list(npc, text('SCRIPT_NPC_113_E3C7BB6E'),
-                { text('SCRIPT_NPC_113_8CDBD785'), text('SCRIPT_NPC_113_D5EEF38C') })
+                { text('SCRIPT_NPC_113_8CDBD785'), text('SCRIPT_NPC_113_D5EEF38C') }, { wide = true })
             if lb == DIALOG_RESULT.QUIT then
                 return
             end
@@ -155,14 +155,14 @@ return {
                 return
             end
             ::NPC_113_0008::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_4B7855D2'), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_4B7855D2'), { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_113_0009::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_113_076F35B8'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -178,11 +178,11 @@ return {
             end
             if not has_any_totem then
                 me:dialog(npc, text('SCRIPT_NPC_113_56CA10B3'),
-                    { prev = false, next = false })
+                    { prev = false, next = false, wide = true })
                 return
             end
             ::NPC_113_0010::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_BC52A6D7'), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_BC52A6D7'), { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -190,7 +190,7 @@ return {
                 goto NPC_113_0009
             end
             ::NPC_113_0011::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_DA87CF0D', id2item(20132):name()), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_DA87CF0D', id2item(20132):name()), { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -199,7 +199,7 @@ return {
             end
             ::NPC_113_0012::
             btn = me:dialog(npc, text('SCRIPT_NPC_113_929A19F4'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -209,7 +209,7 @@ return {
             ::NPC_113_0013::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_113_E7F2E148'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -217,7 +217,7 @@ return {
                 goto NPC_113_0012
             end
             ::NPC_113_0014::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_B6A1C3C4', text('MAP_NAME_1698')), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_B6A1C3C4', text('MAP_NAME_1698')), { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -237,7 +237,7 @@ return {
             if not me:rmitem(cost, ITEM_DELETE_TYPE.GIVE) then
                 me:dialog(npc,
                     text('SCRIPT_NPC_113_0DBDC89B', id2item(20132):name(), text('MAP_NAME_1698')),
-                    { prev = false, next = false })
+                    { prev = false, next = false, wide = true })
                 return
             end
             q:step(2)

@@ -18,19 +18,19 @@ return {
         local btn
 
         if me:level() < 3 then
-            me:dialog(model, text('SCRIPT_ITEM_6_CFD67919'), { prev = false, next = true })
+            me:dialog(model, text('SCRIPT_ITEM_6_CFD67919'), { prev = false, next = true, wide = true })
             return
         end
 
         ::ON_ACTIVATED_6_0000::
         btn = me:dialog(model,
             text('SCRIPT_ITEM_6_EE730A75', id2item(13):name()),
-            { prev = false, next = true })
+            { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::ON_ACTIVATED_6_0001::
-        btn = me:dialog(model, text('SCRIPT_ITEM_6_506463C1'), { prev = true, next = true })
+        btn = me:dialog(model, text('SCRIPT_ITEM_6_506463C1'), { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -39,7 +39,7 @@ return {
         end
 
         local sel1, list_btn = me:list(model, text('SCRIPT_ITEM_6_4B33DFBF'), { '1) i', '2) o', '3) b' },
-            { prev = false })
+            { prev = false, wide = true })
         if list_btn == DIALOG_RESULT.QUIT then
             return
         end

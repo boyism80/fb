@@ -76,13 +76,13 @@ local function bokgeon_find_toys(me, npc)
             return
         end
         ::NPC_235_0018::
-        btn = me:dialog(npc, text('SCRIPT_NPC_235_4DEDC364', text('MAP_NAME_14500')), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_235_4DEDC364', text('MAP_NAME_14500')), { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_235_0019::
         sel, btn = me:list(npc, text('SCRIPT_NPC_235_E70561E4'),
-            { text('SCRIPT_NPC_235_C9971FE2'), text('SCRIPT_NPC_235_28571EE4') }, { prev = true })
+            { text('SCRIPT_NPC_235_C9971FE2'), text('SCRIPT_NPC_235_28571EE4') }, { prev = true, wide = true })
         if btn == DIALOG_RESULT.PREV then
             goto NPC_235_0018
         end
@@ -91,7 +91,7 @@ local function bokgeon_find_toys(me, npc)
         end
         ::NPC_235_0021::
         btn = me:dialog(npc, text('SCRIPT_NPC_235_1F38C8C9', id2item(10262):name(), id2item(10263):name(), id2item(10264):name()),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -100,20 +100,20 @@ local function bokgeon_find_toys(me, npc)
         end
         ::NPC_235_0022::
         btn = me:dialog(npc, text('SCRIPT_NPC_235_EE71C536', id2item(10262):name(), text('MAP_NAME_14500'), id2item(10263):name(), id2item(10264):name(), text('MAP_NAME_926')),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         if btn == DIALOG_RESULT.PREV then
             goto NPC_235_0021
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_235_85AB7D0B'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_235_85AB7D0B'), { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         q = me:start_quest(quest.QUEST_FIND_TOYS)
         if q == nil then
-            me:dialog(npc, text('SCRIPT_LIB_QUEST_C6060FF7'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_QUEST_C6060FF7'), { prev = false, next = false, wide = true })
             return
         end
         me:push_achievement(37, text('SCRIPT_NPC_235_0E2C1F82', id2npc(235):name()), 7, 1)

@@ -86,14 +86,14 @@ return {
                 return
             end
             ::NPC_175_0005::
-            btn = me:dialog(npc, text('SCRIPT_NPC_175_29DAB079', text('MAP_NAME_12187')), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_175_29DAB079', text('MAP_NAME_12187')), { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_175_0006::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_175_D4A0B227'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -102,13 +102,13 @@ return {
             end
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_175_61809200'),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             if me:mkitem('청동손목보호대', 1) == nil then
                 me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', id2item(1788):name()),
-                    { prev = false, next = false })
+                    { prev = false, next = false, wide = true })
                 return
             end
             q:step(4)

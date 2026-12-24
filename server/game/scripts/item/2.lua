@@ -14,14 +14,14 @@ return {
             ::ON_ACTIVATED_2_0000::
             btn = me:dialog(model,
                 text('SCRIPT_ITEM_2_94449D50'),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::ON_ACTIVATED_2_0001::
             btn = me:dialog(model,
                 text('SCRIPT_ITEM_2_67A72E21'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -46,7 +46,7 @@ return {
 
         local progress = q:progress()
         if progress < 2 then
-            me:dialog(model, text('SCRIPT_ITEM_2_ED4A3BCE'), { prev = true, next = false })
+            me:dialog(model, text('SCRIPT_ITEM_2_ED4A3BCE'), { prev = true, next = false, wide = true })
             return
         end
 

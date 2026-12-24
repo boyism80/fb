@@ -16,14 +16,14 @@ return {
 
         if q == nil then
             ::NPC_191_0001::
-            local btn = me:dialog(npc, text('SCRIPT_NPC_191_15B7B63B'), { prev = false, next = true })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_191_15B7B63B'), { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_191_0010::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_191_3A74D708', id2mob(430):name()),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -32,14 +32,14 @@ return {
             end
             ::NPC_191_0011::
             btn = me:dialog(npc, text('SCRIPT_NPC_191_B3A14F79'),
-                { prev = true, next = true })
+                { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_191_0010
             end
-            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_191_434B7C30'), { text('SCRIPT_NPC_191_E7301724'), text('SCRIPT_NPC_191_F25D191D') }, { prev = false })
+            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_191_434B7C30'), { text('SCRIPT_NPC_191_E7301724'), text('SCRIPT_NPC_191_F25D191D') }, { prev = false, wide = true })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
             end

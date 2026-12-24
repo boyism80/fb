@@ -12,7 +12,7 @@ return {
             else
                 msg = text('SCRIPT_NPC_251_8D508BE1', text('MAP_NAME_12187'), text('MAP_NAME_12187'), id2spell(113):name())
             end
-            local button = me:dialog(npc, msg, { prev = false, next = true })
+            local button = me:dialog(npc, msg, { prev = false, next = true, wide = true })
             if button == DIALOG_RESULT.QUIT then
                 return nil, true
             end
@@ -20,7 +20,7 @@ return {
                 text('SCRIPT_NPC_251_3D1E94A8', id2spell(113):name()),
                 text('SCRIPT_NPC_251_116F1A5B', id2spell(113):name()),
                 text('SCRIPT_NPC_251_7390F0AD', id2spell(113):name()),
-            }, { prev = false })
+            }, { prev = false, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return nil, true
             end
@@ -104,7 +104,7 @@ return {
             while i >= 1 and i <= #info do
                 local prev = (i > 1)
                 local next = (i < #info)
-                local button = me:dialog(npc, info[i], { prev = prev, next = next })
+                local button = me:dialog(npc, info[i], { prev = prev, next = next, wide = true })
                 if button == DIALOG_RESULT.QUIT then
                     return
                 end

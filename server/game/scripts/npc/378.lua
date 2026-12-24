@@ -95,11 +95,11 @@ return {
                 if sel2 == 1 then
                     local btn = me:dialog(npc,
                         text('SCRIPT_NPC_378_17BDD048'),
-                        { prev = false, next = true })
+                        { prev = false, next = true, wide = true })
                     if btn == DIALOG_RESULT.QUIT then
                         return
                     end
-                    me:dialog(npc, text('SCRIPT_NPC_378_339882C5'), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_378_339882C5'), { prev = false, next = false, wide = true })
                     return
                 end
                 if sel2 == 2 then

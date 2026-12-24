@@ -19,10 +19,11 @@ void listener_impl::on_dialog(character&                              me,
                               std::optional<std::string>              message,
                               bool                                    button_prev,
                               bool                                    button_next,
-                              uint32_t                                oid)
+                              uint32_t                                oid,
+                              bool                                    wide)
 {
     fb::protocol::visit_client_version(me.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
-        me.send(game_resp::dialog<V>(std::move(appearance), std::move(message), button_prev, button_next, oid));
+        me.send(game_resp::dialog<V>(std::move(appearance), std::move(message), button_prev, button_next, oid, wide));
     });
 }
 
@@ -43,10 +44,11 @@ void listener_impl::on_dialog(character&                              me,
                               std::optional<std::string>              message,
                               const std::vector<std::string>&         menus,
                               bool                                    button_prev,
-                              uint32_t                                oid)
+                              uint32_t                                oid,
+                              bool                                    wide)
 {
     fb::protocol::visit_client_version(me.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
-        me.send(game_resp::dialog_list<V>(std::move(appearance), menus, std::move(message), button_prev, oid));
+        me.send(game_resp::dialog_list<V>(std::move(appearance), menus, std::move(message), button_prev, oid, wide));
     });
 }
 

@@ -140,14 +140,14 @@ return {
             return
         end
         ::NPC_176_0040::
-        btn = me:dialog(npc, text('SCRIPT_NPC_176_ABF0A36A'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_176_ABF0A36A'), { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_176_0041::
         btn = me:dialog(npc,
             text('SCRIPT_NPC_176_D701DAB6'),
-            { prev = true, next = true })
+            { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.PREV then
             goto NPC_176_0040
         end
@@ -155,7 +155,7 @@ return {
             return
         end
         ::NPC_176_0042::
-        btn = me:dialog(npc, text('SCRIPT_NPC_176_B12E4429'), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_176_B12E4429'), { prev = false, next = true, wide = true })
         if btn == DIALOG_RESULT.PREV then
             goto NPC_176_0041
         end
@@ -164,7 +164,7 @@ return {
         end
         local code = me:exchange({ ['item'] = { ['고구려비단'] = 1 } }, { ['spell'] = { '백열장' } }, { delete_type = ITEM_DELETE_TYPE.GIVE })
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_0171BD4A'), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_0171BD4A'), { prev = false, next = false, wide = true })
             return
         elseif code == enum.exchange_result.LACK_COST then
             return

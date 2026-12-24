@@ -74,14 +74,14 @@ return {
             ::NPC_168_0020::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_168_54342113'),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_168_0021::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_168_A9E0B68A'),
-                { prev = true, next = false })
+                { prev = true, next = false, wide = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_168_0020
             end
@@ -127,14 +127,14 @@ return {
             ::NPC_168_0040::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_168_54342113'),
-                { prev = false, next = true })
+                { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_168_0041::
             btn = me:dialog(npc,
                 text('SCRIPT_NPC_168_A9E0B68A'),
-                { prev = true, next = false })
+                { prev = true, next = false, wide = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_168_0040
             end
