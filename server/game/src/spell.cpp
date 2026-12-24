@@ -8,6 +8,7 @@
 
 #include <json/json.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <format>
@@ -47,12 +48,7 @@ void spell::delay(uint16_t value)
 
 uint16_t spell::delay() const
 {
-    auto diff = this->_next - this->server.now();
-    auto sec  = diff.seconds();
-    if (sec < 0)
-        return 0;
-
-    return sec + (diff.milliseconds() > 0 || diff.microseconds() > 0 ? 1 : 0);
+    return static_cast<uint16_t>(std::max<int64_t>(0, ((this->_next - this->server.now()).total_milliseconds() + 999) / 1000));
 }
 
 const fb::model::datetime& fb::game::spell::next() const
