@@ -142,7 +142,8 @@ struct character
     static int builtin_divorce(lua_State* L);
     static int builtin_collection(lua_State* L);
     static int builtin_collection_unlock_all(lua_State* L);
-    static int builtin_unknown_4f(lua_State* L);
+    static int builtin_employee(lua_State* L);
+    static int builtin_employee_title(lua_State* L);
     static int builtin_notice(lua_State* L);
     static int builtin_browser(lua_State* L);
     static int builtin_group_portrait(lua_State* L);

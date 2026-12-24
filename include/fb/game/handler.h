@@ -42,6 +42,7 @@
 #include <fb/game/handler/protocol/direction.h>
 #include <fb/game/handler/protocol/door.h>
 #include <fb/game/handler/protocol/emotion.h>
+#include <fb/game/handler/protocol/employee_request.h>
 #include <fb/game/handler/protocol/exit.h>
 #include <fb/game/handler/protocol/friends.h>
 #include <fb/game/handler/protocol/front_info.h>
@@ -77,7 +78,6 @@
 #include <fb/game/handler/protocol/spell_cast.h>
 #include <fb/game/handler/protocol/swap.h>
 #include <fb/game/handler/protocol/trade.h>
-#include <fb/game/handler/protocol/unknown_54.h>
 #include <fb/game/handler/protocol/update_move.h>
 #include <fb/game/handler/protocol/update_option.h>
 #include <fb/game/handler/protocol/user_info_submit.h>

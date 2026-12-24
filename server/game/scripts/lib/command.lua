@@ -1624,15 +1624,6 @@ M.functions = {
         end,
     },
 
-    ['unknown_4f'] = {
-        ['privilege'] = ROLE.ADMIN,
-        ['usage'] = text('SCRIPT_LIB_COMMAND_2C264EC8'),
-        ['command'] = function(me, args)
-            me:unknown_4f()
-            return true
-        end,
-    },
-
     ['notice'] = {
         ['privilege'] = ROLE.ADMIN,
         ['usage'] = text('SCRIPT_LIB_COMMAND_0B508686'),

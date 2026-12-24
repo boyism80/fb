@@ -39,6 +39,8 @@
 #include <fb/game/protocol/dialog/slot.h>
 #include <fb/game/protocol/door.h>
 #include <fb/game/protocol/emotion.h>
+#include <fb/game/protocol/employee.h>
+#include <fb/game/protocol/employee_request.h>
 #include <fb/game/protocol/exit.h>
 #include <fb/game/protocol/freeze.h>
 #include <fb/game/protocol/friends.h>
@@ -117,8 +119,6 @@
 #include <fb/game/protocol/trade/money.h>
 #include <fb/game/protocol/trade/upload.h>
 #include <fb/game/protocol/ui_screen.h>
-#include <fb/game/protocol/unknown_4f.h>
-#include <fb/game/protocol/unknown_54.h>
 #include <fb/game/protocol/update_cc.h>
 #include <fb/game/protocol/update_move.h>
 #include <fb/game/protocol/update_option.h>

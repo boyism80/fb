@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <exception>
 #include <format>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <string>
@@ -181,6 +182,23 @@ async::task<void> fb::game::server::init_lua()
             lua_pushinteger(L, static_cast<lua_Integer>(fb::game::MOB_PARTS_MODE::BODY));
             lua_setfield(L, -2, "BODY");
             lua_setglobal(L, "MOB_PARTS_MODE");
+
+            using EMPLOYEE_ACTION = fb::protocol::game::request::EMPLOYEE_ACTION;
+            lua_newtable(L);
+            for (const auto& [name, action] : std::initializer_list<std::pair<const char*, EMPLOYEE_ACTION>>{
+                     {"ADD",      EMPLOYEE_ACTION::ADD     },
+                     {"WITHDRAW", EMPLOYEE_ACTION::WITHDRAW},
+                     {"PRICE",    EMPLOYEE_ACTION::PRICE   },
+                     {"TAKE",     EMPLOYEE_ACTION::TAKE    },
+                     {"DISMISS",  EMPLOYEE_ACTION::DISMISS },
+                     {"TITLE",    EMPLOYEE_ACTION::TITLE   },
+                     {"CLOSE",    EMPLOYEE_ACTION::CLOSE   },
+            })
+            {
+                lua_pushinteger(L, static_cast<lua_Integer>(action));
+                lua_setfield(L, -2, name);
+            }
+            lua_setglobal(L, "EMPLOYEE_ACTION");
         }
 
         lua.package_path("scripts/?.lua");
@@ -274,11 +292,11 @@ void fb::game::server::init_handlers()
     this->handler.protocol.bind<fb::game::handler::protocol::pong>();
     this->handler.protocol.bind<fb::game::handler::protocol::user_info_submit>();
     this->handler.protocol.bind<fb::game::handler::protocol::popup_input_submit>();
-    this->handler.protocol.bind<fb::game::handler::protocol::collection>(); // 6.51 collection UI
-    this->handler.protocol.bind<fb::game::handler::protocol::unknown_54>(); // 5.65+ 0x4F window round trip
-    this->handler.protocol.bind<fb::game::handler::protocol::browser>();    // 6.51 in-game IE window
-    this->handler.protocol.bind<fb::game::handler::protocol::web_map>();    // 6.51 web map
-    this->handler.protocol.bind<fb::game::handler::protocol::reputation>(); // 6.51 reputation evaluation
+    this->handler.protocol.bind<fb::game::handler::protocol::collection>();       // 6.51 collection UI
+    this->handler.protocol.bind<fb::game::handler::protocol::employee_request>(); // 5.65+ 0x4F window round trip
+    this->handler.protocol.bind<fb::game::handler::protocol::browser>();          // 6.51 in-game IE window
+    this->handler.protocol.bind<fb::game::handler::protocol::web_map>();          // 6.51 web map
+    this->handler.protocol.bind<fb::game::handler::protocol::reputation>();       // 6.51 reputation evaluation
     this->handler.protocol.bind<fb::game::handler::protocol::item_wield>();
     this->handler.protocol.bind<fb::game::handler::protocol::item_eat>();
     this->handler.protocol.bind<fb::game::handler::protocol::item_wear>();

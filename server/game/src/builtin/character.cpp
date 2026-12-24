@@ -188,7 +188,8 @@ IMPLEMENT_LUA_EXTENSION(character, "fb.game.character")
 {"divorce",                      builtin::character::builtin_divorce},
 {"collection",                   builtin::character::builtin_collection},
 {"collection_unlock_all",        builtin::character::builtin_collection_unlock_all},
-{"unknown_4f",                   builtin::character::builtin_unknown_4f},
+{"employee",                     builtin::character::builtin_employee},
+{"employee_title",               builtin::character::builtin_employee_title},
 {"notice",                       builtin::character::builtin_notice},
 {"browser",                      builtin::character::builtin_browser},
 {"group_portrait",               builtin::character::builtin_group_portrait},
@@ -5097,7 +5098,7 @@ int builtin::character::builtin_collection_unlock_all(lua_State* L)
     return builder.run();
 }
 
-int builtin::character::builtin_unknown_4f(lua_State* L)
+int builtin::character::builtin_employee(lua_State* L)
 {
     auto lua = fb::lua::get(L);
     if (lua == nullptr)
@@ -5107,12 +5108,108 @@ int builtin::character::builtin_unknown_4f(lua_State* L)
     if (ch.expired())
         return 0;
 
+    auto speaker = read_speaker(L, 2);
+    if (speaker.has_value() == false)
+        return 0;
+
+    if (lua->argc() < 3 || lua->is_table(3) == false)
+        throw std::runtime_error("employee requires (npc, { money, slots, remain, items })");
+
+    auto number = [L](int index, const char* field, lua_Integer fallback, lua_Integer maximum) {
+        lua_getfield(L, index, field);
+        auto value = luaL_optinteger(L, -1, fallback);
+        lua_pop(L, 1);
+        return std::clamp<lua_Integer>(value, 0, maximum);
+    };
+
+    constexpr auto max_value = std::numeric_limits<uint32_t>::max();
+    constexpr auto max_size  = std::numeric_limits<uint8_t>::max();
+
+    auto money  = static_cast<uint32_t>(number(3, "money", 0, max_value));
+    auto slots  = static_cast<uint8_t>(number(3, "slots", 0, max_size));
+    auto remain = static_cast<uint32_t>(number(3, "remain", 0, max_value));
+    auto items  = std::vector<fb::protocol::game::response::employee_item>{};
+
+    lua_getfield(L, 3, "items");
+    if (lua_istable(L, -1))
+    {
+        auto list = lua_gettop(L);
+        auto size = static_cast<lua_Integer>(lua_rawlen(L, list));
+        if (size > slots)
+            throw std::runtime_error("employee has more items than slots");
+
+        for (lua_Integer i = 1; i <= size; ++i)
+        {
+            lua_rawgeti(L, list, i);
+            auto row = lua_gettop(L);
+            if (lua_istable(L, row) == false)
+                throw std::runtime_error("employee item must be a table");
+
+            auto item   = fb::protocol::game::response::employee_item{};
+            item.number = static_cast<uint32_t>(number(row, "number", 0, max_value));
+            if (item.number == 0)
+                throw std::runtime_error("employee item number must be greater than 0");
+
+            auto model = static_cast<uint32_t>(number(row, "model", 0, max_value));
+            if (table::item->contains(model) == false)
+                throw std::runtime_error("employee item has an unknown model");
+
+            const auto& row_model = table::item[model];
+            item.look             = row_model.look;
+            item.color            = row_model.color;
+            item.percent          = static_cast<uint8_t>(number(row, "percent", max_size, max_size));
+            item.count            = static_cast<uint32_t>(number(row, "count", 1, max_value));
+            item.price            = static_cast<uint32_t>(number(row, "price", 0, max_value));
+
+            lua_getfield(L, row, "name");
+            item.name = lua_isstring(L, -1) ? lua->tostring(-1) : std::string(fb::model::text(row_model.name));
+            lua_settop(L, list);
+            items.push_back(std::move(item));
+        }
+    }
+
+    auto sent     = std::make_shared<bool>(false);
     auto builder  = lua->new_co_builder(ch);
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
-        fb::protocol::visit_client_version(ch.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
-            if constexpr (fb::protocol::game::response::unknown_4f<V>::supported)
-                std::ignore = ch.send(fb::protocol::game::response::unknown_4f<V>());
-        });
+        if (ch.client_version != fb::protocol::CLIENT_VERSION::v651 || ch.ui_mode != fb::protocol::CLIENT_UI_MODE::NEW)
+            co_return;
+
+        using packet = fb::protocol::game::response::employee<fb::protocol::CLIENT_VERSION::v651>;
+        std::ignore  = ch.send(packet(speaker->oid(), money, slots, remain, items));
+        *sent        = true;
+        co_return;
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        lua->pushboolean(*sent);
+        co_return 1;
+    };
+
+    return builder.run();
+}
+
+int builtin::character::builtin_employee_title(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto ch = lua->toref<fb::game::character>(1);
+    if (ch.expired())
+        return 0;
+
+    auto speaker = read_speaker(L, 2);
+    if (speaker.has_value() == false)
+        return 0;
+
+    auto title    = lua->tostring(3);
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        if (ch.client_version == fb::protocol::CLIENT_VERSION::v651)
+        {
+            using packet = fb::protocol::game::response::employee<fb::protocol::CLIENT_VERSION::v651>;
+            std::ignore  = ch.send(packet(speaker->oid(), title));
+        }
 
         co_return;
     };
