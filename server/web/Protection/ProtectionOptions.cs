@@ -15,6 +15,7 @@ namespace Web.Protection
         public int RequestsPerSecondPerClient { get; set; } = 20;
 
         public int BoardRequestsPerMinute { get; set; } = 120;
+        public int ProfileRequestsPerMinute { get; set; } = 30;
         public int ChecksPerTicket { get; set; } = 10;
         public int CheckFailuresPerClient { get; set; } = 10;
         public int CheckFailuresPerAccount { get; set; } = 50;

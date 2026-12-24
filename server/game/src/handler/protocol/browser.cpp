@@ -30,22 +30,41 @@ async::task<bool> browser<V>::handle(fb::socket<character>& session, game_reqs::
         auto error = std::optional<std::string>{};
         try
         {
-            auto sections = std::vector<uint32_t>{};
-            for (auto& [id, model] : table::bulletin)
+            auto role    = static_cast<uint8_t>(ch->role());
+            auto ui_mode = static_cast<uint8_t>(ch->ui_mode);
+            switch (static_cast<game_reqs::BROWSER_TYPE>(request.type))
             {
-                if (ch->condition(model.condition))
-                    sections.push_back(id);
-            }
+            case game_reqs::BROWSER_TYPE::BULLETIN:
+            {
+                auto sections = std::vector<uint32_t>{};
+                for (auto& [id, model] : table::bulletin)
+                {
+                    if (ch->condition(model.condition))
+                        sections.push_back(id);
+                }
 
-            auto   role    = static_cast<uint8_t>(ch->role());
-            auto   ui_mode = static_cast<uint8_t>(ch->ui_mode);
-            auto&& resp    = co_await this->server.http.post("internal", "/bulletin/ticket", internal_reqs::IssueBulletinTicket{ch->world(), ch->id, role, sections, ui_mode});
-            auto   url     = std::format("{}/bulletin", fb::config<std::string>("web:url"));
-            std::ignore    = ch->send(game_resp::browser<V>(0, url, url, std::format("world={}&{}", ch->world(), resp.ticket)));
+                auto&& resp = co_await this->server.http.post("internal", "/bulletin/ticket", internal_reqs::IssueBulletinTicket{ch->world(), ch->id, role, sections, ui_mode});
+                auto   url  = std::format("{}/bulletin", fb::config<std::string>("web:url"));
+                std::ignore = ch->send(game_resp::browser<V>(request.type, url, url, std::format("world={}&{}", ch->world(), resp.ticket)));
+            }
+            break;
+
+            case game_reqs::BROWSER_TYPE::PROFILE:
+            {
+                auto&& resp = co_await this->server.http.post("internal", "/profile/ticket", internal_reqs::IssueProfileTicket{ch->world(), ch->id, role, ui_mode});
+                auto   url  = std::format("{}/profile#", fb::config<std::string>("web:url"));
+                std::ignore = ch->send(game_resp::browser<V>(request.type, url, resp.ticket));
+            }
+            break;
+
+            default:
+                fb::logger::warn("unknown browser request type: {}", request.type);
+                break;
+            }
         }
         catch (std::exception& e)
         {
-            fb::logger::warn("bulletin ticket failed: {}", e.what());
+            fb::logger::warn("browser ticket failed: {}", e.what());
             error = _TEXT(MESSAGE_REQUEST_UNCONFIRMED);
         }
 

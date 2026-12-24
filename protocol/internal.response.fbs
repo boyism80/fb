@@ -432,3 +432,7 @@ table UpdatedMarriage {
 table UpdateWhisperBlock {
   success: bool;
 }
+
+table IssueProfileTicket {
+  ticket: string;
+}

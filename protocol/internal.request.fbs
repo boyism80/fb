@@ -496,3 +496,10 @@ table UpdateWhisperBlock {
   names: [string];
   revision: ulong;
 }
+
+table IssueProfileTicket {
+  world: uint;
+  user: uint;
+  role: ubyte;
+  ui_mode: ubyte;
+}

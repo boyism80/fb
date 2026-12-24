@@ -52,6 +52,7 @@ REGISTER_RESPONSE(fb::protocol::internal::request::Shutdown, fb::protocol::inter
 REGISTER_RESPONSE(fb::protocol::internal::request::Heartbeat, fb::protocol::internal::response::Heartbeat)
 REGISTER_RESPONSE(fb::protocol::internal::request::WriteArticle, fb::protocol::internal::response::WriteArticle)
 REGISTER_RESPONSE(fb::protocol::internal::request::IssueBulletinTicket, fb::protocol::internal::response::IssueBulletinTicket)
+REGISTER_RESPONSE(fb::protocol::internal::request::IssueProfileTicket, fb::protocol::internal::response::IssueProfileTicket)
 REGISTER_RESPONSE(fb::protocol::internal::request::DeleteArticle, fb::protocol::internal::response::DeleteArticle)
 REGISTER_RESPONSE(fb::protocol::internal::request::CreateClan, fb::protocol::internal::response::ClanDetails)
 REGISTER_RESPONSE(fb::protocol::internal::request::DestroyClan, fb::protocol::internal::response::DestroyClan)

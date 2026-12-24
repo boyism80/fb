@@ -1311,6 +1311,17 @@ namespace Google.FlatBuffers
                 builder.Build(value.Names),
                 builder.Build(value.Revision));
         }
+        public static Offset<fb.protocol.@internal.request.raw.IssueProfileTicket> Build(this FlatBufferBuilder builder, fb.protocol.@internal.request.IssueProfileTicket value)
+        {
+            if (value == null)
+                return default;
+
+            return fb.protocol.@internal.request.raw.IssueProfileTicket.CreateIssueProfileTicket(builder,
+                builder.Build(value.World),
+                builder.Build(value.User),
+                builder.Build(value.Role),
+                builder.Build(value.UiMode));
+        }
         public static Offset<fb.protocol.@internal.response.raw.Shutdown> Build(this FlatBufferBuilder builder, fb.protocol.@internal.response.Shutdown value)
         {
             if (value == null)
@@ -1976,6 +1987,14 @@ namespace Google.FlatBuffers
 
             return fb.protocol.@internal.response.raw.UpdateWhisperBlock.CreateUpdateWhisperBlock(builder,
                 builder.Build(value.Success));
+        }
+        public static Offset<fb.protocol.@internal.response.raw.IssueProfileTicket> Build(this FlatBufferBuilder builder, fb.protocol.@internal.response.IssueProfileTicket value)
+        {
+            if (value == null)
+                return default;
+
+            return fb.protocol.@internal.response.raw.IssueProfileTicket.CreateIssueProfileTicket(builder,
+                builder.Build(value.Ticket));
         }
         public static Offset<fb.protocol.marketplace.raw.Item> Build(this FlatBufferBuilder builder, fb.protocol.marketplace.Item value)
         {
@@ -4198,7 +4217,8 @@ namespace fb.protocol.@internal.request
         CheckBan,
         Marry,
         Divorce,
-        UpdateWhisperBlock
+        UpdateWhisperBlock,
+        IssueProfileTicket
     }
 
 
@@ -7006,6 +7026,48 @@ namespace fb.protocol.@internal.request
             return new UpdateWhisperBlock(bytes);
         }
     }
+    public class IssueProfileTicket : IFlatBufferEx
+    {
+        public int ProtocolType => (int)FlatBufferProtocolType.IssueProfileTicket;
+        public uint World { get; set; } = 0;
+        public uint User { get; set; } = 0;
+        public byte Role { get; set; } = 0;
+        public byte UiMode { get; set; } = 0;
+
+        public IssueProfileTicket()
+        { }
+
+        public IssueProfileTicket(fb.protocol.@internal.request.raw.IssueProfileTicket raw)
+        {
+            World = raw.World;
+            User = raw.User;
+            Role = raw.Role;
+            UiMode = raw.UiMode;
+        }
+
+        public IssueProfileTicket(byte[] bytes) : this(fb.protocol.@internal.request.raw.IssueProfileTicket.GetRootAsIssueProfileTicket(new ByteBuffer(bytes)))
+        { }
+
+        public byte[] Serialize()
+        {
+            var builder = FlatBufferBuilderPool.Get();
+            try
+            {
+                var offset = builder.Build(this);
+                builder.Finish(offset.Value);
+                return builder.SizedByteArray();
+            }
+            finally
+            {
+                FlatBufferBuilderPool.Return(builder);
+            }
+        }
+
+        public static IssueProfileTicket Deserialize(byte[] bytes)
+        {
+            return new IssueProfileTicket(bytes);
+        }
+    }
 
     public static class FlatBufferProtocolRouter
     {
@@ -7079,6 +7141,7 @@ namespace fb.protocol.@internal.request
                 FlatBufferProtocolType.Marry => typeof(fb.protocol.@internal.request.Marry),
                 FlatBufferProtocolType.Divorce => typeof(fb.protocol.@internal.request.Divorce),
                 FlatBufferProtocolType.UpdateWhisperBlock => typeof(fb.protocol.@internal.request.UpdateWhisperBlock),
+                FlatBufferProtocolType.IssueProfileTicket => typeof(fb.protocol.@internal.request.IssueProfileTicket),
                 _ => throw new ArgumentException(),
             };
         }
@@ -7151,7 +7214,8 @@ namespace fb.protocol.@internal.response
         OpsNotify,
         CheckBan,
         UpdatedMarriage,
-        UpdateWhisperBlock
+        UpdateWhisperBlock,
+        IssueProfileTicket
     }
 
 
@@ -9761,6 +9825,42 @@ namespace fb.protocol.@internal.response
             return new UpdateWhisperBlock(bytes);
         }
     }
+    public class IssueProfileTicket : IFlatBufferEx
+    {
+        public int ProtocolType => (int)FlatBufferProtocolType.IssueProfileTicket;
+        public string Ticket { get; set; } = string.Empty;
+
+        public IssueProfileTicket()
+        { }
+
+        public IssueProfileTicket(fb.protocol.@internal.response.raw.IssueProfileTicket raw)
+        {
+            Ticket = raw.Ticket;
+        }
+
+        public IssueProfileTicket(byte[] bytes) : this(fb.protocol.@internal.response.raw.IssueProfileTicket.GetRootAsIssueProfileTicket(new ByteBuffer(bytes)))
+        { }
+
+        public byte[] Serialize()
+        {
+            var builder = FlatBufferBuilderPool.Get();
+            try
+            {
+                var offset = builder.Build(this);
+                builder.Finish(offset.Value);
+                return builder.SizedByteArray();
+            }
+            finally
+            {
+                FlatBufferBuilderPool.Return(builder);
+            }
+        }
+
+        public static IssueProfileTicket Deserialize(byte[] bytes)
+        {
+            return new IssueProfileTicket(bytes);
+        }
+    }
 
     public static class FlatBufferProtocolRouter
     {
@@ -9832,6 +9932,7 @@ namespace fb.protocol.@internal.response
                 FlatBufferProtocolType.CheckBan => typeof(fb.protocol.@internal.response.CheckBan),
                 FlatBufferProtocolType.UpdatedMarriage => typeof(fb.protocol.@internal.response.UpdatedMarriage),
                 FlatBufferProtocolType.UpdateWhisperBlock => typeof(fb.protocol.@internal.response.UpdateWhisperBlock),
+                FlatBufferProtocolType.IssueProfileTicket => typeof(fb.protocol.@internal.response.IssueProfileTicket),
                 _ => throw new ArgumentException(),
             };
         }

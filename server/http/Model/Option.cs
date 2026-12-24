@@ -25,6 +25,7 @@ namespace Http.Model
         public bool PkProtect { get; set; } = true;
         public bool VisibleHelmet { get; set; } = true;
         public bool SuperHide { get; set; }
+        public bool Profile { get; set; } = true;
 
         public bool HiddenTo(Fb.Model.EnumValue.Role owner, Fb.Model.EnumValue.Role viewer)
         {

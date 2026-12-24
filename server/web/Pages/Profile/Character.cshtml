@@ -1,0 +1,73 @@
+@page "/profile/{name}"
+@using Fb.Model.EnumValue
+@using Http.Model
+@model CharacterModel
+@{
+    var skin = Model.Ticket?.UiMode == ClientUiMode.Old ? "old" : "new";
+    var hidden = Model.Character != null && Model.Visible == false && Model.Own == false;
+}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>호패</title>
+    <link rel="stylesheet" href="~/profile/profile.css" asp-append-version="true" />
+</head>
+<body class="@skin">
+    @if (Model.Ticket == null)
+    {
+        <p class="empty">호패를 연 지 오래되었습니다. 닫고 다시 여세요.</p>
+    }
+    else if (Model.Character == null)
+    {
+        <p class="empty">찾을 수 없습니다.</p>
+    }
+    else
+    {
+        <div class="head">
+            <div class="title">@Model.Character.Title</div>
+            <div class="name">@Model.Character.Name</div>
+        </div>
+        <table>
+            <tr><th>레벨</th><td>@Model.Character.Level</td></tr>
+            <tr><th>직업</th><td>@Model.ClassName</td></tr>
+            <tr>
+                <th>국가</th>
+                <td>
+                    @((Nation)Model.Character.Nation switch
+                    {
+                        Nation.Goguryeo => "고구려",
+                        Nation.Buyeo => "부여",
+                        _ => "없음"
+                    })
+                </td>
+            </tr>
+            <tr>
+                <th>신수</th>
+                <td>
+                    @((DivineBeast?)Model.Character.DivineBeast switch
+                    {
+                        DivineBeast.VermilionBird => "주작",
+                        DivineBeast.WhiteTiger => "백호",
+                        DivineBeast.BlackTortoise => "현무",
+                        DivineBeast.AzureDragon => "청룡",
+                        _ => "없음"
+                    })
+                </td>
+            </tr>
+            <tr><th>배우자</th><td>@(hidden ? "비공개" : Model.SpouseName ?? "없음")</td></tr>
+            <tr><th>문파</th><td>@(hidden ? "비공개" : Model.ClanName == null ? "없음" : $"{Model.ClanName} ({Model.ClanRoleName})")</td></tr>
+            <tr><th>업적</th><td>@(Model.AchievementCount)개</td></tr>
+        </table>
+        @if (Model.Own)
+        {
+            <form method="post">
+                <input type="hidden" name="visible" value="@(Model.Visible ? "false" : "true")" />
+                <span>배우자와 문파: @(Model.Visible ? "공개" : "비공개")</span>
+                <button>@(Model.Visible ? "숨기기" : "공개하기")</button>
+            </form>
+        }
+    }
+</body>
+</html>

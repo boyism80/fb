@@ -330,6 +330,9 @@ struct DivorceBuilder;
 struct UpdateWhisperBlock;
 struct UpdateWhisperBlockBuilder;
 
+struct IssueProfileTicket;
+struct IssueProfileTicketBuilder;
+
 }  // namespace raw
 }  // namespace request
 
@@ -527,6 +530,9 @@ struct UpdatedMarriageBuilder;
 
 struct UpdateWhisperBlock;
 struct UpdateWhisperBlockBuilder;
+
+struct IssueProfileTicket;
+struct IssueProfileTicketBuilder;
 
 }  // namespace raw
 }  // namespace response
@@ -10601,6 +10607,77 @@ inline ::flatbuffers::Offset<UpdateWhisperBlock> CreateUpdateWhisperBlockDirect(
       revision);
 }
 
+struct IssueProfileTicket FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef IssueProfileTicketBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_WORLD = 4,
+    VT_USER = 6,
+    VT_ROLE = 8,
+    VT_UI_MODE = 10
+  };
+  uint32_t world() const {
+    return GetField<uint32_t>(VT_WORLD, 0);
+  }
+  uint32_t user() const {
+    return GetField<uint32_t>(VT_USER, 0);
+  }
+  uint8_t role() const {
+    return GetField<uint8_t>(VT_ROLE, 0);
+  }
+  uint8_t ui_mode() const {
+    return GetField<uint8_t>(VT_UI_MODE, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
+           VerifyField<uint32_t>(verifier, VT_USER, 4) &&
+           VerifyField<uint8_t>(verifier, VT_ROLE, 1) &&
+           VerifyField<uint8_t>(verifier, VT_UI_MODE, 1) &&
+           verifier.EndTable();
+  }
+};
+
+struct IssueProfileTicketBuilder {
+  typedef IssueProfileTicket Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_world(uint32_t world) {
+    fbb_.AddElement<uint32_t>(IssueProfileTicket::VT_WORLD, world, 0);
+  }
+  void add_user(uint32_t user) {
+    fbb_.AddElement<uint32_t>(IssueProfileTicket::VT_USER, user, 0);
+  }
+  void add_role(uint8_t role) {
+    fbb_.AddElement<uint8_t>(IssueProfileTicket::VT_ROLE, role, 0);
+  }
+  void add_ui_mode(uint8_t ui_mode) {
+    fbb_.AddElement<uint8_t>(IssueProfileTicket::VT_UI_MODE, ui_mode, 0);
+  }
+  explicit IssueProfileTicketBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<IssueProfileTicket> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<IssueProfileTicket>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<IssueProfileTicket> CreateIssueProfileTicket(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    uint32_t user = 0,
+    uint8_t role = 0,
+    uint8_t ui_mode = 0) {
+  IssueProfileTicketBuilder builder_(_fbb);
+  builder_.add_user(user);
+  builder_.add_world(world);
+  builder_.add_ui_mode(ui_mode);
+  builder_.add_role(role);
+  return builder_.Finish();
+}
+
 }  // namespace raw
 }  // namespace request
 
@@ -15452,6 +15529,57 @@ inline ::flatbuffers::Offset<UpdateWhisperBlock> CreateUpdateWhisperBlock(
   UpdateWhisperBlockBuilder builder_(_fbb);
   builder_.add_success(success);
   return builder_.Finish();
+}
+
+struct IssueProfileTicket FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef IssueProfileTicketBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_TICKET = 4
+  };
+  const ::flatbuffers::String *ticket() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TICKET);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_TICKET) &&
+           verifier.VerifyString(ticket()) &&
+           verifier.EndTable();
+  }
+};
+
+struct IssueProfileTicketBuilder {
+  typedef IssueProfileTicket Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_ticket(::flatbuffers::Offset<::flatbuffers::String> ticket) {
+    fbb_.AddOffset(IssueProfileTicket::VT_TICKET, ticket);
+  }
+  explicit IssueProfileTicketBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<IssueProfileTicket> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<IssueProfileTicket>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<IssueProfileTicket> CreateIssueProfileTicket(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::String> ticket = 0) {
+  IssueProfileTicketBuilder builder_(_fbb);
+  builder_.add_ticket(ticket);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<IssueProfileTicket> CreateIssueProfileTicketDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const char *ticket = nullptr) {
+  auto ticket__ = ticket ? _fbb.CreateString(ticket) : 0;
+  return fb::protocol::internal::response::raw::CreateIssueProfileTicket(
+      _fbb,
+      ticket__);
 }
 
 }  // namespace raw

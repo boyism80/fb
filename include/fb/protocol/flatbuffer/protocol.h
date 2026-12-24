@@ -140,6 +140,7 @@ namespace fb::protocol::internal::request
     class Marry;
     class Divorce;
     class UpdateWhisperBlock;
+    class IssueProfileTicket;
 } // end of namespace fb::protocol::internal::request
 namespace fb::protocol::internal::response
 {
@@ -207,6 +208,7 @@ namespace fb::protocol::internal::response
     class CheckBan;
     class UpdatedMarriage;
     class UpdateWhisperBlock;
+    class IssueProfileTicket;
 } // end of namespace fb::protocol::internal::response
 namespace fb::protocol::marketplace
 {
@@ -456,6 +458,7 @@ template <> struct FlatBufferOffset<fb::protocol::internal::request::CheckBan> {
 template <> struct FlatBufferOffset<fb::protocol::internal::request::Marry> { typedef flatbuffers::Offset<fb::protocol::internal::request::raw::Marry> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::request::Divorce> { typedef flatbuffers::Offset<fb::protocol::internal::request::raw::Divorce> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::request::UpdateWhisperBlock> { typedef flatbuffers::Offset<fb::protocol::internal::request::raw::UpdateWhisperBlock> type; };
+template <> struct FlatBufferOffset<fb::protocol::internal::request::IssueProfileTicket> { typedef flatbuffers::Offset<fb::protocol::internal::request::raw::IssueProfileTicket> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::response::Shutdown> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::Shutdown> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::response::KickOut> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::KickOut> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::response::Login> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::Login> type; };
@@ -520,6 +523,7 @@ template <> struct FlatBufferOffset<fb::protocol::internal::response::OpsNotify>
 template <> struct FlatBufferOffset<fb::protocol::internal::response::CheckBan> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::CheckBan> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::response::UpdatedMarriage> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::UpdatedMarriage> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::response::UpdateWhisperBlock> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::UpdateWhisperBlock> type; };
+template <> struct FlatBufferOffset<fb::protocol::internal::response::IssueProfileTicket> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::IssueProfileTicket> type; };
 template <> struct FlatBufferOffset<fb::protocol::marketplace::Item> { typedef flatbuffers::Offset<fb::protocol::marketplace::raw::Item> type; };
 template <> struct FlatBufferOffset<fb::protocol::marketplace::PurchaseInfo> { typedef flatbuffers::Offset<fb::protocol::marketplace::raw::PurchaseInfo> type; };
 template <> struct FlatBufferOffset<fb::protocol::marketplace::Listing> { typedef flatbuffers::Offset<fb::protocol::marketplace::raw::Listing> type; };
@@ -768,6 +772,8 @@ flatbuffers::Offset<fb::protocol::internal::request::raw::Divorce> build<fb::pro
 template <>
 flatbuffers::Offset<fb::protocol::internal::request::raw::UpdateWhisperBlock> build<fb::protocol::internal::request::UpdateWhisperBlock>(FlatBufferBuilder& builder, const fb::protocol::internal::request::UpdateWhisperBlock& value);
 template <>
+flatbuffers::Offset<fb::protocol::internal::request::raw::IssueProfileTicket> build<fb::protocol::internal::request::IssueProfileTicket>(FlatBufferBuilder& builder, const fb::protocol::internal::request::IssueProfileTicket& value);
+template <>
 flatbuffers::Offset<fb::protocol::internal::response::raw::Shutdown> build<fb::protocol::internal::response::Shutdown>(FlatBufferBuilder& builder, const fb::protocol::internal::response::Shutdown& value);
 template <>
 flatbuffers::Offset<fb::protocol::internal::response::raw::KickOut> build<fb::protocol::internal::response::KickOut>(FlatBufferBuilder& builder, const fb::protocol::internal::response::KickOut& value);
@@ -895,6 +901,8 @@ template <>
 flatbuffers::Offset<fb::protocol::internal::response::raw::UpdatedMarriage> build<fb::protocol::internal::response::UpdatedMarriage>(FlatBufferBuilder& builder, const fb::protocol::internal::response::UpdatedMarriage& value);
 template <>
 flatbuffers::Offset<fb::protocol::internal::response::raw::UpdateWhisperBlock> build<fb::protocol::internal::response::UpdateWhisperBlock>(FlatBufferBuilder& builder, const fb::protocol::internal::response::UpdateWhisperBlock& value);
+template <>
+flatbuffers::Offset<fb::protocol::internal::response::raw::IssueProfileTicket> build<fb::protocol::internal::response::IssueProfileTicket>(FlatBufferBuilder& builder, const fb::protocol::internal::response::IssueProfileTicket& value);
 template <>
 flatbuffers::Offset<fb::protocol::marketplace::raw::Item> build<fb::protocol::marketplace::Item>(FlatBufferBuilder& builder, const fb::protocol::marketplace::Item& value);
 template <>
@@ -2535,6 +2543,7 @@ enum class FlatBufferProtocolType
     Marry,
     Divorce,
     UpdateWhisperBlock,
+    IssueProfileTicket,
 };
 
 class Shutdown
@@ -5325,6 +5334,48 @@ public:
         return UpdateWhisperBlock(*raw);
     }
 };
+class IssueProfileTicket
+{
+public:
+    static inline fb::protocol::internal::request::FlatBufferProtocolType FlatBufferProtocolType = fb::protocol::internal::request::FlatBufferProtocolType::IssueProfileTicket;
+
+public:
+    uint32_t world = 0;
+    uint32_t user = 0;
+    uint8_t role = 0;
+    uint8_t ui_mode = 0;
+
+public:
+    IssueProfileTicket() = default;
+
+    IssueProfileTicket(const IssueProfileTicket& x)
+        : world(x.world), user(x.user), role(x.role), ui_mode(x.ui_mode)
+    { }
+
+    IssueProfileTicket(uint32_t world, uint32_t user, uint8_t role, uint8_t ui_mode)
+        : world(world), user(user), role(role), ui_mode(ui_mode)
+    { }
+
+    IssueProfileTicket(const fb::protocol::internal::request::raw::IssueProfileTicket& raw)
+        : world(raw.world()), user(raw.user()), role(raw.role()), ui_mode(raw.ui_mode())
+    { }
+
+public:
+    std::vector<uint8_t> Serialize() const
+    {
+        auto builder = flatbuffers::FlatBufferBuilder();
+        builder.Finish(build<fb::protocol::internal::request::IssueProfileTicket>(builder, *this));
+        auto buffer = std::vector<uint8_t>(builder.GetSize());
+        std::memcpy(buffer.data(), builder.GetBufferPointer(), builder.GetSize());
+        return buffer;
+    }
+
+    static IssueProfileTicket Deserialize(const uint8_t* bytes)
+    {
+        auto raw = flatbuffers::GetRoot<fb::protocol::internal::request::raw::IssueProfileTicket>(bytes);
+        return IssueProfileTicket(*raw);
+    }
+};
 
 } // end of namespace fb::protocol::internal::request
 
@@ -5396,6 +5447,7 @@ enum class FlatBufferProtocolType
     CheckBan,
     UpdatedMarriage,
     UpdateWhisperBlock,
+    IssueProfileTicket,
 };
 
 class Shutdown
@@ -8025,6 +8077,45 @@ public:
     {
         auto raw = flatbuffers::GetRoot<fb::protocol::internal::response::raw::UpdateWhisperBlock>(bytes);
         return UpdateWhisperBlock(*raw);
+    }
+};
+class IssueProfileTicket
+{
+public:
+    static inline fb::protocol::internal::response::FlatBufferProtocolType FlatBufferProtocolType = fb::protocol::internal::response::FlatBufferProtocolType::IssueProfileTicket;
+
+public:
+    std::string ticket;
+
+public:
+    IssueProfileTicket() = default;
+
+    IssueProfileTicket(const IssueProfileTicket& x)
+        : ticket(x.ticket)
+    { }
+
+    IssueProfileTicket(std::string_view ticket)
+        : ticket(std::string(ticket))
+    { }
+
+    IssueProfileTicket(const fb::protocol::internal::response::raw::IssueProfileTicket& raw)
+        : ticket(flatbuffers::option::decode(raw.ticket()->c_str()))
+    { }
+
+public:
+    std::vector<uint8_t> Serialize() const
+    {
+        auto builder = flatbuffers::FlatBufferBuilder();
+        builder.Finish(build<fb::protocol::internal::response::IssueProfileTicket>(builder, *this));
+        auto buffer = std::vector<uint8_t>(builder.GetSize());
+        std::memcpy(buffer.data(), builder.GetBufferPointer(), builder.GetSize());
+        return buffer;
+    }
+
+    static IssueProfileTicket Deserialize(const uint8_t* bytes)
+    {
+        auto raw = flatbuffers::GetRoot<fb::protocol::internal::response::raw::IssueProfileTicket>(bytes);
+        return IssueProfileTicket(*raw);
     }
 };
 
@@ -10756,6 +10847,15 @@ flatbuffers::Offset<fb::protocol::internal::request::raw::UpdateWhisperBlock> bu
             flatbuffers::build<uint64_t>(builder, value.revision));
 }
 template <>
+flatbuffers::Offset<fb::protocol::internal::request::raw::IssueProfileTicket> build<fb::protocol::internal::request::IssueProfileTicket>(FlatBufferBuilder& builder, const fb::protocol::internal::request::IssueProfileTicket& value)
+{
+    return fb::protocol::internal::request::raw::CreateIssueProfileTicket(builder,
+            flatbuffers::build<uint32_t>(builder, value.world),
+            flatbuffers::build<uint32_t>(builder, value.user),
+            flatbuffers::build<uint8_t>(builder, value.role),
+            flatbuffers::build<uint8_t>(builder, value.ui_mode));
+}
+template <>
 flatbuffers::Offset<fb::protocol::internal::response::raw::Shutdown> build<fb::protocol::internal::response::Shutdown>(FlatBufferBuilder& builder, const fb::protocol::internal::response::Shutdown& value)
 {
     return fb::protocol::internal::response::raw::CreateShutdown(builder);
@@ -11289,6 +11389,12 @@ flatbuffers::Offset<fb::protocol::internal::response::raw::UpdateWhisperBlock> b
 {
     return fb::protocol::internal::response::raw::CreateUpdateWhisperBlock(builder,
             flatbuffers::build<bool>(builder, value.success));
+}
+template <>
+flatbuffers::Offset<fb::protocol::internal::response::raw::IssueProfileTicket> build<fb::protocol::internal::response::IssueProfileTicket>(FlatBufferBuilder& builder, const fb::protocol::internal::response::IssueProfileTicket& value)
+{
+    return fb::protocol::internal::response::raw::CreateIssueProfileTicket(builder,
+            flatbuffers::build<std::string>(builder, value.ticket));
 }
 template <>
 flatbuffers::Offset<fb::protocol::marketplace::raw::Item> build<fb::protocol::marketplace::Item>(FlatBufferBuilder& builder, const fb::protocol::marketplace::Item& value)

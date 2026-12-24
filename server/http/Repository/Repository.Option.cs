@@ -51,6 +51,7 @@ namespace Http.Reepository
                     `pk_protect`,
                     `visible_helmet`,
                     `super_hide`,
+                    `profile`,
                     `deleted`,
                     `created_date`,
                     `updated_date`)
@@ -69,6 +70,7 @@ namespace Http.Reepository
                     {value.PkProtect.Escape()},
                     {value.VisibleHelmet.Escape()},
                     {value.SuperHide.Escape()},
+                    {value.Profile.Escape()},
                     0,
                     {value.CreatedDate.Escape()},
                     {value.UpdatedDate.Escape()})
@@ -86,6 +88,7 @@ namespace Http.Reepository
                     `pk_protect`=VALUES(`pk_protect`),
                     `visible_helmet`=VALUES(`visible_helmet`),
                     `super_hide`=VALUES(`super_hide`),
+                    `profile`=VALUES(`profile`),
                     `updated_date`=VALUES(`updated_date`);
                 """;
 

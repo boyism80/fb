@@ -91,7 +91,7 @@ namespace Internal.Controllers
                 Sections = request.Sections,
                 UiMode = (ClientUiMode)request.UiMode
             });
-            await _redisService.GetUnifiedConnection().Connection.StringSetAsync(BulletinTicket.RedisKey(ticket), value, BulletinTicket.Ttl);
+            await _redisService.GetUnifiedConnection().Connection.StringSetAsync(BulletinTicket.RedisKey(ticket), value, CharacterTicket.Ttl);
             return new Response.IssueBulletinTicket
             {
                 Ticket = ticket

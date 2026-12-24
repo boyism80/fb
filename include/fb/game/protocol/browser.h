@@ -12,6 +12,12 @@ namespace fb::protocol::game::request {
 
 using namespace fb::model::enum_value;
 
+enum class BROWSER_TYPE : uint8_t
+{
+    BULLETIN = 0,
+    PROFILE  = 4
+};
+
 template <CLIENT_VERSION V>
 class browser : public fb::protocol::header
 {

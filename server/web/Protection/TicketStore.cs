@@ -38,13 +38,22 @@ namespace Web.Protection
             _options = options.Value;
         }
 
-        public async Task<BulletinTicket> FindBulletinAsync(HttpContext context, string id)
+        public Task<BulletinTicket> FindBulletinAsync(HttpContext context, string id)
+        {
+            return FindBoundAsync<BulletinTicket>(context, id, BulletinTicket.RedisKey(id));
+        }
+
+        public Task<ProfileTicket> FindProfileAsync(HttpContext context, string id)
+        {
+            return FindBoundAsync<ProfileTicket>(context, id, ProfileTicket.RedisKey(id));
+        }
+
+        private async Task<T> FindBoundAsync<T>(HttpContext context, string id, string key) where T : CharacterTicket
         {
             var client = ClientAddress.Of(context);
             var value = RedisValue.Null;
             if (WebTicket.Valid(id))
             {
-                var key = BulletinTicket.RedisKey(id);
                 value = (RedisValue)await _redisService.GetUnifiedConnection().EvalAsync(FindBoundScript, [key, $"{key}:client"], [client]);
             }
 
@@ -54,17 +63,27 @@ namespace Web.Protection
                 return null;
             }
 
-            var ticket = JsonConvert.DeserializeObject<BulletinTicket>(value);
+            var ticket = JsonConvert.DeserializeObject<T>(value);
             var session = await _sessionService.Get(ticket.World, ticket.Name);
             return session?.Uid == ticket.User ? ticket : null;
         }
 
-        public async Task<bool> TakeBulletinAsync(HttpContext context, BulletinTicket ticket)
+        public Task<bool> TakeBulletinAsync(HttpContext context, BulletinTicket ticket)
         {
-            var allowed = await _quota.TakeAsync($"bulletin:{ticket.World}:{ticket.User}", _options.BoardRequestsPerMinute, TimeSpan.FromMinutes(1));
+            return TakeAsync(context, "bulletin", ticket, _options.BoardRequestsPerMinute);
+        }
+
+        public Task<bool> TakeProfileAsync(HttpContext context, ProfileTicket ticket)
+        {
+            return TakeAsync(context, "profile", ticket, _options.ProfileRequestsPerMinute);
+        }
+
+        private async Task<bool> TakeAsync(HttpContext context, string kind, CharacterTicket ticket, int limit)
+        {
+            var allowed = await _quota.TakeAsync($"{kind}:{ticket.World}:{ticket.User}", limit, TimeSpan.FromMinutes(1));
             if (allowed == false)
             {
-                _rejections.Add("bulletin", ClientAddress.Of(context));
+                _rejections.Add(kind, ClientAddress.Of(context));
             }
 
             return allowed;
