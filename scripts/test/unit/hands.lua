@@ -1408,6 +1408,7 @@ return {
         bench.ready(crew)
         bench.equal(crew.blast.fire, true, "fires once no more came for a step")
         lead.buffs["진백호령"], lead.ready["진백호령"] = crew.now + 10000, crew.now + 60000
+        lead.buffs["파력무참진"] = crew.now + 2000
         bench.equal(hands.act(crew, lead, crew.orders.lead).spell, "포효검황", "cast where it stands")
         local noted = 0
         for _, mob in pairs(crew.mobs) do
@@ -1931,6 +1932,7 @@ return {
         crew.now         = crew.blast.grew + crew.blast.stride
         bench.ready(crew)
         bench.equal(crew.blast.fire, true, "nothing rises at full health: fires after a step of the mobs")
+        lead.buffs["파력무참진"] = crew.now + 2000
         bench.equal(hands.act(crew, lead, crew.orders.lead).spell, "포효검황", "cast at full health")
         crew, lead = scene(function(lead) return lead.max_hp // 5 end, 100)
         crew, lead = scene(function(lead) return lead.max_hp // 5 end, 100)
@@ -2146,6 +2148,32 @@ return {
         bench.ready(crew)
         bench.equal(hands.leaning(crew, lead, hands.poised(crew, lead, crew.orders.lead)) > 0, true, "following it")
     end },
+    { "a blast that fades with distance is held while mobs in reach close in, and one that does not is not", function()
+        for _, case in ipairs({ { "포효검황", { { 17, 9 }, { 17, 10 }, { 17, 11 } }, true }, { "포효검황", { { 11, 10 }, { 10, 9 }, { 9, 10 } }, false }, { "혈겁만파", { { 15, 9 }, { 15, 10 }, { 15, 11 } }, false } }) do
+            local crew, lead, mend, more = trio()
+            roaring(crew, lead)
+            crew.ratios = { [crew.map] = 0.1 }
+            lead.spells["포효검황"], lead.spells["혈겁만파"] = nil, nil
+            lead.spells[case[1]] = true
+            for _, member in ipairs({ lead, mend, more }) do
+                warded(crew, member)
+            end
+            lead.spells["진백호령"], mend.spells["파력무참"] = true, true
+            scouted(crew)
+            for id, tile in ipairs(case[2]) do
+                bench.mob(crew, id, tile[1], tile[2], { damage = 100, hp = 100000000, max_hp = 100000000, dealt = { lead = 1 } })
+            end
+            mend.buffs["파력무참"], mend.ready["파력무참"] = crew.now + 45000, crew.now + 120000
+            lead.buffs["파력무참진"] = crew.now + 60000
+            bench.ready(crew)
+            crew.now = crew.blast.grew + crew.blast.stride
+            bench.ready(crew)
+            local said = case[1] .. " at " .. case[2][1][1]
+            bench.equal(crew.blast.fire, true, said .. ": decided")
+            bench.equal(crew.blast.hold, case[3], said .. ": held")
+            bench.equal((hands.act(crew, lead, crew.orders.lead) or {}).spell == "진백호령", case[3] == false, said .. ": begun")
+        end
+    end },
     { "the blast is gathered for, then cast under both buffs, and the buffs are kept for it", function()
         local crew, lead, mend, more = trio()
         roaring(crew, lead)
@@ -2176,9 +2204,14 @@ return {
         bench.equal(hands.act(crew, lead, crew.orders.lead), nil, "the striker waits for it")
         mend.buffs["파력무참"], mend.ready["파력무참"] = crew.now + 45000, crew.now + 120000
         bench.ready(crew)
+        bench.equal((hands.act(crew, lead, crew.orders.lead) or {}).spell ~= "진백호령", true, "its own buff waits until the swell is on it")
+        lead.buffs["파력무참진"] = crew.now + 2000
         bench.equal(hands.act(crew, lead, crew.orders.lead).spell, "진백호령", "then its own buff")
         lead.buffs["진백호령"], lead.ready["진백호령"] = crew.now + 10000, crew.now + 60000
+        lead.buffs["파력무참진"] = nil
         bench.ready(crew)
+        bench.equal((hands.act(crew, lead, crew.orders.lead) or {}).spell ~= "포효검황", true, "the blast waits out a gap in the swell")
+        lead.buffs["파력무참진"] = crew.now + 2000
         local action = hands.act(crew, lead, crew.orders.lead)
         bench.equal(action.spell, "포효검황", "then the blast")
         bench.equal(action.count, 2, "on both")

@@ -89,6 +89,16 @@ function M.swelled(crew, me)
     return false
 end
 
+function M.worn(crew, me)
+    for _, name in ipairs(crew.roster) do
+        local aura = crew.orders[name].aura
+        if aura ~= nil and (me.buffs[aura.worn] or 0) > crew.now then
+            return true
+        end
+    end
+    return false
+end
+
 function M.warden(crew, boon, ward)
     local wardens = {}
     for _, name in ipairs(crew.roster) do
@@ -257,12 +267,14 @@ function M.burst(crew, me, order)
     local surge, draw = order.surge or { mp = 0 }, order.draw
     local primed      = surge.spell == nil or (me.buffs[surge.spell] or 0) > now
     local need        = blast.mp + (primed and 0 or surge.mp)
+    local spends      = surge.spell ~= nil and primed
     if me.mp < need then
         if sober(me, order) == false and order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then
             return { kind = "drink", item = order.drink }
         end
-    elseif blast.fire == true then
-        local swelled = blast.physical ~= true or crew.aural == false or M.swelled(crew, me)
+    elseif blast.fire == true and (spends or blast.hold ~= true) then
+        local covered = M.swelled(crew, me)
+        local swelled = blast.physical ~= true or crew.aural == false or (covered and M.worn(crew, me)) or (spends and covered == false and crew.firer == nil)
         local charge  = order.charge
         if blast.drain == true and tactics.refills(crew, me, order) then
             return { kind = "cast", spell = charge.spell }
