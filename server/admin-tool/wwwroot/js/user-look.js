@@ -7,6 +7,26 @@ export function open(root, bridge, look) {
     }
 }
 
+export async function showFace(root, bridge, look) {
+    if (look.disguise != null) {
+        return;
+    }
+    const version = art.VERSIONS[0];
+    const characters = await art.loadPack(bridge, 'character', version).catch(console.warn);
+    const head = characters && art.characterPicture(characters, version, art.dressed(characters, look), {}, 'h');
+    if (!head) {
+        return;
+    }
+    const canvas = root.querySelector('canvas');
+    const { clientWidth, clientHeight } = root.parentElement;
+    const fit = Math.min(art.LIST_ZOOM[version], clientWidth / head.width);
+    const zoom = fit < 1 ? fit : Math.floor(fit);
+    const face = { ...head, height: Math.min(head.height, Math.floor(clientHeight / zoom)) };
+    art.paint(canvas, head, face, zoom);
+    canvas.hidden = false;
+    root.firstElementChild.hidden = true;
+}
+
 async function showIcons(root, bridge) {
     const icons = root.querySelectorAll('canvas[data-look]');
     if (!icons.length) {

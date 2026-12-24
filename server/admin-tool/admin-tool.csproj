@@ -31,6 +31,7 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Include="..\..\assets\client-art\*" LinkBase="client-art" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <None Include="$(BaramIcon)" Link="baram.ico" CopyToOutputDirectory="PreserveNewest" Condition="Exists('$(BaramIcon)')" />
     <Content Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" Condition="Exists('appsettings.Local.json')" />
     <Content Update="appsettings.Local.json.example" CopyToPublishDirectory="Never" />
   </ItemGroup>

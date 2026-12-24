@@ -4368,6 +4368,24 @@ a.dashboard-card:hover,
     font-size: 1.5rem;
 }
 
+.user-detail-face {
+    display: flex;
+}
+
+.user-detail-face canvas {
+    image-rendering: pixelated;
+}
+
+.brand-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.brand-logo img {
+    image-rendering: pixelated;
+}
+
 .user-detail-avatar-dot {
     position: absolute;
     bottom: 0.2rem;

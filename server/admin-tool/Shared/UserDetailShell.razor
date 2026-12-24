@@ -55,7 +55,7 @@
         <div class="user-detail-profile card-bg">
             <div class="user-detail-profile-main">
                 <div class="user-detail-avatar">
-                    <span class="material-symbols-outlined" aria-hidden="true">person</span>
+                    <UserDetailFace Look="Look" />
                     @if (Core.IsOnline)
                     {
                         <span class="user-detail-avatar-dot" title="온라인"></span>
@@ -177,6 +177,9 @@
 
     [Parameter]
     public UserDetailCore Core { get; set; }
+
+    [Parameter]
+    public CharacterLook Look { get; set; }
 
     [Parameter]
     public string ActiveTab { get; set; } = "overview";

@@ -1,0 +1,49 @@
+@using AdminTool.Services
+@implements IAsyncDisposable
+@inject ClientArtService ClientArt
+@inject IJSRuntime JS
+
+<span class="user-detail-face" @ref="root">
+    <span class="material-symbols-outlined" aria-hidden="true">person</span>
+    <canvas hidden></canvas>
+</span>
+
+@code {
+
+    [Parameter]
+    public CharacterLook Look { get; set; }
+
+    private ElementReference root;
+    private ClientArtBridge bridge;
+    private IJSObjectReference module;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Look != null)
+        {
+            bridge = await ClientArtBridge.CreateAsync(JS, ClientArt);
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/user-look.js");
+            await module.InvokeVoidAsync("showFace", root, bridge.Self, Look);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (module != null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        if (bridge != null)
+        {
+            await bridge.DisposeAsync();
+        }
+    }
+
+}
