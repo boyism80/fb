@@ -14,7 +14,7 @@ if not exist "%BOT_EXE%" (
     exit /b 1
 )
 
-powershell -NoProfile -Command "$c = New-Object Net.Sockets.TcpClient; try { $c.Connect('127.0.0.1', 3001); exit 0 } catch { exit 1 } finally { $c.Dispose() }"
+call :is_listening 3001
 if errorlevel 1 (
     echo gateway 127.0.0.1:3001 is not listening. Run local-scripts\start-bot-test.bat first.
     exit /b 1
@@ -24,14 +24,15 @@ set "TOKEN_ARG="
 if not "%TOKEN%"=="" set "TOKEN_ARG=--token %TOKEN%"
 
 echo Starting master on %LISTEN%
-start "bot master" /D "%BOT_DIR%" "%BOT_EXE%" --role master --listen %LISTEN% %TOKEN_ARG%
+set "FB_WINDOW_COMMAND="%BOT_EXE%" --role master --listen %LISTEN% %TOKEN_ARG%"
+call "%~dp0open-window.bat" "FB bot master" "%BOT_DIR%"
 
 for /f "tokens=1,2 delims=:" %%A in ("%LISTEN%") do (
     set "HOST=%%A"
     set "PORT=%%B"
 )
 if "%HOST%"=="0.0.0.0" set "HOST=127.0.0.1"
-powershell -NoProfile -Command "for ($i = 0; $i -lt 60; $i++) { $c = New-Object Net.Sockets.TcpClient; try { $c.Connect('%HOST%', %PORT%); exit 0 } catch { Start-Sleep -Milliseconds 500 } finally { $c.Dispose() } }; exit 1"
+call :wait_port %PORT% 30
 if errorlevel 1 (
     echo master did not open %LISTEN%
     exit /b 1
@@ -39,8 +40,21 @@ if errorlevel 1 (
 
 for /L %%N in (1,1,%AGENTS%) do (
     echo Starting agent-%%N
-    start "bot agent-%%N" /D "%BOT_DIR%" "%BOT_EXE%" --role agent --master ws://%HOST%:%PORT% --name agent-%%N %TOKEN_ARG%
+    set "FB_WINDOW_COMMAND="%BOT_EXE%" --role agent --master ws://%HOST%:%PORT% --name agent-%%N %TOKEN_ARG%"
+    call "%~dp0open-window.bat" "FB bot agent-%%N" "%BOT_DIR%"
 )
 
 start "" "http://%HOST%:%PORT%"
 exit /b 0
+
+:is_listening
+netstat -ano -p tcp | findstr /R /C:":%~1 .*LISTENING" >nul
+exit /b %ERRORLEVEL%
+
+:wait_port
+for /L %%I in (1,1,%~2) do (
+    call :is_listening %~1
+    if not errorlevel 1 exit /b 0
+    ping -n 2 127.0.0.1 >nul
+)
+exit /b 1

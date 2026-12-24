@@ -1,41 +1,38 @@
 import json
-import subprocess
 import time
 
+import psutil
 import server
 
 PROBE = 'rtt:info'
 
 
-def processes(seconds=2.0):
-    script = (
-        "$w = [Diagnostics.Stopwatch]::StartNew(); "
-        "$a = Get-Process | Where-Object { $_.Path -like 'D:\\git\\fb\\server\\*' } | "
-        "Select-Object Id, ProcessName, @{n='cpu';e={$_.TotalProcessorTime.TotalMilliseconds}}, WorkingSet64; "
-        "$t0 = $w.ElapsedMilliseconds; "
-        f"$m = (Get-Counter '\\Processor(_Total)\\% Processor Time' -SampleInterval {max(1, int(seconds))} -MaxSamples 1)"
-        ".CounterSamples[0].CookedValue; "
-        "$b = Get-Process | Where-Object { $_.Path -like 'D:\\git\\fb\\server\\*' } | "
-        "Select-Object Id, ProcessName, @{n='cpu';e={$_.TotalProcessorTime.TotalMilliseconds}}, WorkingSet64; "
-        "$t1 = $w.ElapsedMilliseconds; "
-        "@{a=$a; b=$b; t0=$t0; t1=$t1; machine=$m; cores=[Environment]::ProcessorCount} | ConvertTo-Json -Depth 3 -Compress"
-    )
-    output = subprocess.run(['powershell', '-NoProfile', '-Command', script],
-                            capture_output=True, text=True, timeout=60).stdout
-    data = json.loads(output or '{}')
-    before = {entry['Id']: entry for entry in data.get('a') or []}
-    cores = data.get('cores') or 1
-    elapsed = max(float(data.get('t1', 0)) - float(data.get('t0', 0)), seconds * 1000)
+def usage():
     result = {}
-    for entry in data.get('b') or []:
-        name = entry['ProcessName']
-        old = before.get(entry['Id'])
-        cpu = (entry['cpu'] - old['cpu']) / elapsed / cores * 100 if old else 0.0
+    for pid, name in server.processes().items():
+        try:
+            process = psutil.Process(pid)
+            times = process.cpu_times()
+            result[pid] = (name, times.user + times.system, process.memory_info().rss)
+        except psutil.Error:
+            continue
+    return result
+
+
+def processes(seconds=2.0):
+    before = usage()
+    started = time.monotonic()
+    machine = psutil.cpu_percent(interval=max(1, seconds))
+    after = usage()
+    elapsed = time.monotonic() - started
+    result = {}
+    for pid, (name, spent, memory) in after.items():
+        cpu = (spent - before[pid][1]) / elapsed / psutil.cpu_count() * 100 if pid in before else 0.0
         bucket = result.setdefault(name, {'count': 0, 'cpu': 0.0, 'memory_mb': 0.0})
         bucket['count'] += 1
         bucket['cpu'] = round(bucket['cpu'] + cpu, 1)
-        bucket['memory_mb'] = round(bucket['memory_mb'] + entry['WorkingSet64'] / 1048576, 1)
-    return result, round(float(data.get('machine') or 0.0), 1)
+        bucket['memory_mb'] = round(bucket['memory_mb'] + memory / 1048576, 1)
+    return result, round(machine, 1)
 
 
 def window(timeline, seconds):

@@ -800,6 +800,9 @@ jobs:
 
   build-windows:
     runs-on: [self-hosted, windows, build]
+    defaults:
+      run:
+        shell: cmd
     permissions:
       contents: write
       packages: write
@@ -830,7 +833,7 @@ jobs:
         working-directory: tools
 
       - name: Create build directory
-        run: if (-Not (Test-Path build)) { mkdir build }
+        run: if not exist build mkdir build
 
       - name: Configure CMake
         run: cmake ..
@@ -838,10 +841,10 @@ jobs:
 
       - name: Build c++
         run: |
-          cmake --build . --config Debug
-          mv -Force server\gateway\Debug\gateway.exe gateway.exe
-          mv -Force server\login\Debug\login.exe login.exe
-          mv -Force server\game\Debug\game.exe game.exe
+          cmake --build . --config Debug || exit /b 1
+          move /y server\gateway\Debug\gateway.exe gateway.exe || exit /b 1
+          move /y server\login\Debug\login.exe login.exe || exit /b 1
+          move /y server\game\Debug\game.exe game.exe || exit /b 1
         working-directory: build
 
       - name: Build internal
@@ -873,68 +876,53 @@ jobs:
           exit /b 0
 
       - name: Copy scripts
-        shell: powershell
         run: |
-          if (Test-Path "server\game\scripts") {
-            if (Test-Path "build\scripts") { Remove-Item "build\scripts" -Recurse -Force }
-            New-Item -ItemType Directory -Force -Path "build\scripts" | Out-Null
-            Copy-Item -Path "server\game\scripts\*" -Destination "build\scripts" -Recurse -Force
-          } else {
-            Write-Host "Warning: server\game\scripts not found"
-          }
+          if not exist server\game\scripts (
+            echo Warning: server\game\scripts not found
+            exit /b 0
+          )
+          robocopy server\game\scripts build\scripts /MIR /MT /NFL /NDL /NJH /NP
+          if errorlevel 8 exit /b 1
+          exit /b 0
 
       - name: Copy json
-        shell: powershell
         run: |
-          if (Test-Path "server\game\json") {
-            if (Test-Path "build\json") { Remove-Item "build\json" -Recurse -Force }
-            New-Item -ItemType Directory -Force -Path "build\json" | Out-Null
-            Copy-Item -Path "server\game\json\*" -Destination "build\json" -Recurse -Force
+          if not exist server\game\json (
+            echo Warning: server\game\json not found
+            exit /b 0
+          )
+          robocopy server\game\json build\json /MIR /MT /NFL /NDL /NJH /NP
+          if errorlevel 8 exit /b 1
 
-            # .NET services load tables from json/ under their publish output (see DataTableLoader)
-            $jsonConsumers = @("internal", "admin-tool", "marketplace", "web", "matchmaking")
-            foreach ($svc in $jsonConsumers) {
-              $dest = Join-Path (Join-Path "build" $svc) "json"
-              if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
-              New-Item -ItemType Directory -Force -Path $dest | Out-Null
-              Copy-Item -Path "build\json\*" -Destination $dest -Recurse -Force
-              Write-Host "Synced build\json to build\$svc\json"
-            }
-          } else {
-            Write-Host "Warning: server\game\json not found"
-          }
+          rem .NET services load tables from json/ under their publish output (see DataTableLoader)
+          for %%S in (internal admin-tool marketplace web matchmaking) do (
+            robocopy build\json build\%%S\json /MIR /MT /NFL /NDL /NJH /NJS /NP
+            if errorlevel 8 exit /b 1
+            echo Synced build\json to build\%%S\json
+          )
+          exit /b 0
 
       - name: Copy meta files
-        shell: powershell
         run: |
-          $files = @("Meta.dat", "SObj.tbl")
-          foreach ($file in $files) {
-            $source = Join-Path "resources\meta" $file
-            if (Test-Path $source) {
-              Copy-Item -Path $source -Destination (Join-Path "build" $file) -Force
-              Write-Host "Copied $source to build\$file"
-            } else {
-              Write-Host "Warning: $source not found"
-            }
-          }
+          for %%F in (Meta.dat SObj.tbl) do (
+            if exist resources\meta\%%F (
+              copy /y resources\meta\%%F build\%%F >nul || exit /b 1
+              echo Copied resources\meta\%%F to build\%%F
+            ) else (
+              echo Warning: resources\meta\%%F not found
+            )
+          )
 
       - name: Copy config files
-        shell: powershell
         run: |
-          $configs = @(
-            @{source="server\gateway\config\config.dev.json"; dest="build\config.gateway.json"},
-            @{source="server\login\config\config.dev.json"; dest="build\config.login.json"},
-            @{source="server\game\config\config.dev.json"; dest="build\config.game.json"}
+          for %%S in (gateway login game) do (
+            if exist server\%%S\config\config.dev.json (
+              copy /y server\%%S\config\config.dev.json build\config.%%S.json >nul || exit /b 1
+              echo Copied server\%%S\config\config.dev.json to build\config.%%S.json
+            ) else (
+              echo Warning: server\%%S\config\config.dev.json not found
+            )
           )
-          
-          foreach ($config in $configs) {
-            if (Test-Path $config.source) {
-              Copy-Item -Path $config.source -Destination $config.dest -Force
-              Write-Host "Copied $($config.source) to $($config.dest)"
-            } else {
-              Write-Host "Warning: $($config.source) not found"
-            }
-          }
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
@@ -962,60 +950,40 @@ jobs:
           retention-days: 7
 
       - name: Prepare dist package
-        shell: powershell
         run: |
-          $distZip = "dist_zip"
-          if (Test-Path $distZip) { Remove-Item $distZip -Recurse -Force }
-          New-Item -ItemType Directory -Force -Path $distZip | Out-Null
-
-          Copy-Item build\gateway.exe, build\login.exe, build\game.exe -Destination $distZip
-          Copy-Item build\internal -Destination (Join-Path $distZip "internal") -Recurse
-          Copy-Item build\write-back -Destination (Join-Path $distZip "write-back") -Recurse
-          Copy-Item build\log -Destination (Join-Path $distZip "log") -Recurse
-          Copy-Item build\marketplace -Destination (Join-Path $distZip "marketplace") -Recurse
-          Copy-Item build\web -Destination (Join-Path $distZip "web") -Recurse
-          Copy-Item build\matchmaking -Destination (Join-Path $distZip "matchmaking") -Recurse
-          Copy-Item build\admin-tool -Destination (Join-Path $distZip "admin-tool") -Recurse
-          if (Test-Path build\maps) { Copy-Item build\maps -Destination (Join-Path $distZip "maps") -Recurse }
-          if (Test-Path build\scripts) { Copy-Item build\scripts -Destination (Join-Path $distZip "scripts") -Recurse }
-          if (Test-Path build\json) { Copy-Item build\json -Destination (Join-Path $distZip "json") -Recurse }
-          if (Test-Path build\Meta.dat) { Copy-Item build\Meta.dat -Destination (Join-Path $distZip "Meta.dat") }
-          if (Test-Path build\SObj.tbl) { Copy-Item build\SObj.tbl -Destination (Join-Path $distZip "SObj.tbl") }
-          Get-ChildItem $distZip -Recurse -Filter appsettings.Local.json | Remove-Item -Force
+          if exist dist_zip rmdir /s /q dist_zip
+          if exist dist_zip exit /b 1
+          mkdir dist_zip || exit /b 1
+          for %%F in (gateway.exe login.exe game.exe) do copy /y build\%%F dist_zip\%%F >nul || exit /b 1
+          for %%D in (internal write-back log marketplace web matchmaking admin-tool) do (
+            robocopy build\%%D dist_zip\%%D /E /MT /NFL /NDL /NJH /NJS /NP
+            if errorlevel 8 exit /b 1
+          )
+          for %%D in (maps scripts json) do if exist build\%%D (
+            robocopy build\%%D dist_zip\%%D /E /MT /NFL /NDL /NJH /NJS /NP
+            if errorlevel 8 exit /b 1
+          )
+          for %%F in (Meta.dat SObj.tbl) do if exist build\%%F copy /y build\%%F dist_zip\%%F >nul || exit /b 1
+          for /r dist_zip %%F in (appsettings.Local.jso?) do del /f /q "%%F" || exit /b 1
+          exit /b 0
 
       - name: Zip dist package
-        shell: powershell
         run: |
-          Compress-Archive -Path dist_zip\* -DestinationPath dist.zip -Force
-          $hash = (Get-FileHash dist.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          [System.IO.File]::WriteAllText("dist.zip.sha256", "$hash  dist.zip`n", [System.Text.UTF8Encoding]::new($false))
+          if exist dist.zip del /f /q dist.zip
+          if exist dist.zip.sha256 del /f /q dist.zip.sha256
+          %SystemRoot%\System32\tar.exe -a -c -f dist.zip --options hdrcharset=UTF-8 -C dist_zip * || exit /b 1
+          set "HASH="
+          for /f "skip=1 delims=" %%H in ('certutil -hashfile dist.zip SHA256') do if not defined HASH set "HASH=%%H"
+          if not defined HASH exit /b 1
+          set "HASH=%HASH: =%"
+          <nul set /p "=%HASH%  dist.zip" > dist.zip.sha256
+          type dist.zip.sha256
 
       - name: Upload zip to GitHub release
-        shell: powershell
         run: |
-          [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-          $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = "application/vnd.github+json" }
-          $api = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases"
-          try {
-            $release = Invoke-RestMethod -Uri "$api/tags/dist" -Headers $headers
-          } catch {
-            if ($_.Exception.Response.StatusCode.value__ -ne 404) { throw }
-            $create = @{ tag_name = "dist"; target_commitish = $env:GITHUB_SHA; name = "dist"; prerelease = $true } | ConvertTo-Json
-            $release = Invoke-RestMethod -Method Post -Uri $api -Headers $headers -ContentType "application/json" -Body $create
-          }
-
-          $notes = @{ body = "Latest Windows build from $env:GITHUB_SHA" } | ConvertTo-Json
-          Invoke-RestMethod -Method Patch -Uri "$api/$($release.id)" -Headers $headers -ContentType "application/json" -Body $notes | Out-Null
-
-          foreach ($asset in $release.assets) {
-            if ($asset.name -in @("dist.zip", "dist.zip.sha256")) {
-              Invoke-RestMethod -Method Delete -Uri "$api/assets/$($asset.id)" -Headers $headers | Out-Null
-            }
-          }
-
-          foreach ($file in @("dist.zip", "dist.zip.sha256")) {
-            curl.exe --fail -sS -o NUL -X POST -H "Authorization: Bearer $env:GITHUB_TOKEN" -H "Content-Type: application/octet-stream" --data-binary "@$file" "https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$($release.id)/assets?name=$file"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
+          gh release view dist >nul 2>nul || gh release create dist --title dist --prerelease --target %GITHUB_SHA% --notes "" || exit /b 1
+          gh release edit dist --notes "Latest Windows build from %GITHUB_SHA%" || exit /b 1
+          gh release upload dist dist.zip dist.zip.sha256 --clobber || exit /b 1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}

@@ -1,4 +1,5 @@
 import collections
+import ctypes
 import datetime
 import json
 import os
@@ -9,6 +10,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import psutil
 from mcp.server.fastmcp import FastMCP
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,6 +21,29 @@ MASTER = os.environ.get('BOT_MASTER', 'http://127.0.0.1:8089')
 PORTS = {'gateway': 3001, 'game': 3004, 'game-cross-0': 3100, 'game-cross-1': 3101, 'game-cross-2': 3102, 'master': 8089}
 
 server = FastMCP('fb-bot')
+
+
+def executable(pid):
+    kernel = ctypes.windll.kernel32
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    handle = ctypes.c_void_p(kernel.OpenProcess(0x1000, False, pid))
+    if not handle:
+        return ''
+    path = ctypes.create_unicode_buffer(1024)
+    size = ctypes.c_ulong(len(path))
+    found = kernel.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size))
+    kernel.CloseHandle(handle)
+    return path.value if found else ''
+
+
+def processes():
+    home = str(ROOT / 'server').lower() + os.sep
+    result = {}
+    for pid in psutil.pids():
+        path = executable(pid)
+        if path.lower().startswith(home):
+            result[pid] = Path(path).stem
+    return result
 
 
 def call(path, body=None):
@@ -120,11 +145,14 @@ def servers_status() -> dict:
         with socket.socket() as probe:
             probe.settimeout(0.5)
             ports[name] = probe.connect_ex(('127.0.0.1', port)) == 0
-    command = ['powershell', '-NoProfile', '-Command',
-               "Get-Process | Where-Object { $_.Path -like 'D:\\git\\fb\\server\\*' } | "
-               "ForEach-Object { '{0} {1} {2:o}' -f $_.ProcessName, $_.Id, $_.StartTime }"]
-    output = subprocess.run(command, capture_output=True, text=True, timeout=20).stdout
-    return {'ports': ports, 'processes': [line for line in output.splitlines() if line.strip()]}
+    lines = []
+    for pid, name in processes().items():
+        try:
+            started = datetime.datetime.fromtimestamp(psutil.Process(pid).create_time()).astimezone().isoformat()
+        except psutil.Error:
+            continue
+        lines.append(f'{name} {pid} {started}')
+    return {'ports': ports, 'processes': lines}
 
 
 @server.tool()

@@ -22,5 +22,6 @@ if not exist "%BOT_EXE%" (
 set "TOKEN_ARG="
 if not "%TOKEN%"=="" set "TOKEN_ARG=--token %TOKEN%"
 
-start "bot %NAME%" /D "%BOT_DIR%" "%BOT_EXE%" --role agent --master %MASTER% --name %NAME% --max-bots %MAX_BOTS% %TOKEN_ARG%
+set "FB_WINDOW_COMMAND="%BOT_EXE%" --role agent --master %MASTER% --name %NAME% --max-bots %MAX_BOTS% %TOKEN_ARG%"
+call "%~dp0open-window.bat" "FB bot %NAME%" "%BOT_DIR%"
 exit /b 0
