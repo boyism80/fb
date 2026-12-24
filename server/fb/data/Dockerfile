@@ -13,6 +13,8 @@ WORKDIR /fb/data
 COPY --from=data-build /output/json/server ./json/server
 COPY assets/client-art/ /fb/assets/admin-tool/client-art/
 COPY assets/overlay/server/web/ /fb/assets/web/
+COPY assets/overlay/resources/maps/ /fb/assets/web/maps/
+COPY assets/overlay/resources/meta/SObj.tbl /fb/assets/web/
 COPY assets/overlay/resources/maps/ /fb/assets/game/maps/
 COPY assets/overlay/resources/meta/ /fb/assets/game/
 COPY assets/overlay/resources/meta/Meta.dat /fb/assets/login/

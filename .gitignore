@@ -62,6 +62,7 @@ resources/meta/
 server/*/Meta.dat
 server/*/SObj.tbl
 server/web/wwwroot/bulletin/**/*.png
+server/web/map-art/
 tools/luarun/*.exe
 tools/luarun/*.exp
 tools/luarun/*.lib

@@ -1,8 +1,15 @@
 using ClientArt;
 
+if (args is ["map", var file, var folder])
+{
+    MapArt.Export(new ClientFolder(folder), file);
+    return 0;
+}
+
 if (args.Length < 3)
 {
     Console.Error.WriteLine("usage: client-art <output> <scripts> <version>=<client folder> ...");
+    Console.Error.WriteLine("       client-art map <output file> <6.51 client folder>");
     return 1;
 }
 

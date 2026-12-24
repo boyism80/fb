@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using System.Net;
 using System.Threading.RateLimiting;
+using Web.Maps;
 using Web.Protection;
 using Const = Fb.Model.ConstValue;
 
@@ -37,6 +38,7 @@ public class Program
         builder.Services.AddSingleton<RequestQuota>();
         builder.Services.AddSingleton<TicketStore>();
         builder.Services.AddSingleton<PasswordWorker>();
+        builder.Services.AddSingleton<MapImages>();
         builder.WebHost.ConfigureKestrel(options => ConfigureKestrel(options, protection));
 
         builder.Services.AddControllers();
