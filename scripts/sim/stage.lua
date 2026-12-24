@@ -61,6 +61,7 @@ function M.new(scene)
             tactics = { count = 0, total = 0, worst = 0 }
         },
         latency = scene.latency or 0,
+        lags = scene.lags or { 0 },
     }, Stage)
     stage.crew.map      = scene.map
     stage.crew.margin   = scene.margin or (2 * stage.latency + TICK)
@@ -94,6 +95,13 @@ function M.new(scene)
     end
     world.group                            = function()
         return stage:group()
+    end
+    world.named                            = function(name)
+        for _, bot in pairs(stage.bots) do
+            if bot.life.label == name then
+                return bot.life.facade
+            end
+        end
     end
     for _, entry in ipairs(scene.crew) do
         stage:join(entry)
@@ -156,12 +164,22 @@ function Stage:frame()
 end
 
 function Stage:group()
-    local lives = {}
+    local names = {}
     for _, name in ipairs(self.order) do
-        table.insert(lives, self.bots[name].life.facade)
+        table.insert(names, self.bots[name].life.label)
     end
     return {
         members = function()
+            return names
+        end,
+        nears = function(_, _, position)
+            local lives = {}
+            for _, name in ipairs(self.order) do
+                local life = self.bots[name].life
+                if self.world.map:near(life, { x = position[1], y = position[2] }) then
+                    table.insert(lives, life.facade)
+                end
+            end
             return lives
         end,
     }
@@ -406,6 +424,9 @@ function Stage:observe()
     end
     for oid, mob in pairs(crew.mobs) do
         if picture.mobs[oid] == nil and (picture.alive[oid] == nil or self:watched(mob.x, mob.y) or tactics.sought(crew, oid) == false) then
+            if picture.alive[oid] == nil then
+                tactics.raze(crew, { oid = oid, id = mob.id, at = crew.now })
+            end
             crew.lost[oid] = picture.alive[oid] and tactics.hunted(crew, mob) and crew.now or nil
             crew.mobs[oid] = nil
             changed        = true
@@ -466,7 +487,8 @@ function Stage:stride(bot, direction, wake)
     me.x, me.y, me.heading, me.facing = tx, ty, direction, direction
     crew.rev                          = crew.rev + 1
     occupy(crew)
-    bot.legs_free = math.max(crew.now + crew.pace, wake or 0)
+    local lag     = #self.lags > 1 and self.lags[self.world:random(1, #self.lags)] or self.lags[1]
+    bot.legs_free = math.max(crew.now + crew.pace + lag, wake or 0)
     self:send(bot, { kind = "step", direction = direction })
 end
 

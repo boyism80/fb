@@ -51,6 +51,14 @@ function M.model(world, name)
     }
 end
 
+function M.find(world, id)
+    for name, entry in pairs(M.index()) do
+        if entry.id == id then
+            return M.model(world, name)
+        end
+    end
+end
+
 local scripts = {}
 
 function M.script(world, id)

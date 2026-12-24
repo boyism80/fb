@@ -55,7 +55,14 @@ local function surface(world)
         end,
         movable = function(_, who, first, second)
             if second == nil then
-                return map:passable(who.inner.x, who.inner.y, first, who.inner) == true
+                local x, y = who.inner.x, who.inner.y
+                for _ = 1, first do
+                    x, y = map:step(x, y, who.inner.facing)
+                    if map:open(x, y) == false then
+                        return false
+                    end
+                end
+                return map:vacant(x, y, who.inner)
             end
             return map:vacant(first, second, who.inner)
         end,
@@ -195,9 +202,13 @@ function Life:front(kind)
     return face(inner.world.map:at(x, y, kind)[1])
 end
 
-function Life:front_position()
+function Life:front_position(steps)
     local inner = self.inner
-    return inner.world.map:step(inner.x, inner.y, inner.facing)
+    local x, y  = inner.x, inner.y
+    for _ = 1, steps or 1 do
+        x, y = inner.world.map:step(x, y, inner.facing)
+    end
+    return x, y
 end
 
 function Life:gain(...)

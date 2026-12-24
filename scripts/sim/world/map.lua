@@ -138,6 +138,10 @@ function Map:sight(from, to)
     return to.x >= x0 and to.x <= x1 and to.y >= y0 and to.y <= y1
 end
 
+function Map:near(from, to)
+    return math.abs(from.x // SCREEN.width - to.x // SCREEN.width) <= 1 and math.abs(from.y // SCREEN.height - to.y // SCREEN.height) <= 1
+end
+
 function Map:route(mover, goal, walls, barred, target)
     local DIRECTION = self.enums.DIRECTION
     local start     = self:index(mover.x, mover.y)

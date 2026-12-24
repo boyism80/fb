@@ -54,6 +54,12 @@ function M.new(options)
         siege_active = function()
             return false
         end,
+        id2spell = function(id)
+            return spells.find(world, id)
+        end,
+        name2ch = function(name)
+            return world.named ~= nil and world.named(name) or nil
+        end,
         name2spell = function(name)
             return spells.model(world, name)
         end,
@@ -127,7 +133,6 @@ function World:spawn(rezen, x, y)
         hp = data.hp,
         max_hp = data.hp,
         defense = data.defense or 0,
-        magdef = data.ward or 0,
         resists = data.resists or {},
         rezen = rezen,
         acted = self.now,
@@ -226,7 +231,7 @@ function World:roll(object, size)
 end
 
 function World:calculate(attacker, value, target, critical, rate, physical)
-    local def     = physical and target.defense or -math.max(-127, math.min(127, target.magdef or 0))
+    local def     = target.defense
     local n       = truncate((100 - def) / 10)
     local percent = -125 + (n * (2 * 14.75 - (n - 1) / 2.0)) / 2.0
     local damage  = value - truncate(percent * (value / 100.0))
@@ -806,7 +811,7 @@ function World:act(mob)
     if mob.paralyzed or ((mob.cc or 0) & self.enums.CROWD_CONTROL.SIGHT) ~= 0 then
         return
     end
-    if mob.locked ~= nil and self:present(mob.locked) == false then
+    if mob.locked ~= nil and self:visible(mob, mob.locked) == false then
         mob.locked = nil
     end
     self:forget(mob)
@@ -877,7 +882,6 @@ function World:advance(duration)
                 return left.oid < right.oid
             end)
             for _, mob in ipairs(order) do
-                self:expire(mob)
                 if mob.dead == false and self.now >= mob.acted + (mob.data.speed or 1000) then
                     mob.acted = self.now
                     self:act(mob)
@@ -885,7 +889,6 @@ function World:advance(duration)
             end
             for character in pairs(self.characters) do
                 self:recover(character)
-                self:expire(character)
             end
             if self.now % RULES.concast == 0 then
                 local lives = {}
@@ -900,6 +903,7 @@ function World:advance(duration)
                 end)
                 for _, life in ipairs(lives) do
                     self:concast(life)
+                    self:expire(life)
                 end
             end
         end
