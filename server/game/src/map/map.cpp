@@ -122,18 +122,19 @@ map::~map()
 
 void map::update_door()
 {
-    auto pivot = fb::model::point16_t{0, 0};
+    auto door_table = table::door;
+    auto pair_table = table::door_pair;
+    auto pivot      = fb::model::point16_t{0, 0};
     while (pivot.y < this->_size.height)
     {
         pivot.x = 0;
         while (pivot.x < this->_size.width)
         {
-            auto found      = false;
-            auto opened     = false;
-            auto door_table = table::door;
-            for (auto& [id, door] : door_table)
+            auto found  = false;
+            auto opened = false;
+            for (auto& [id, door] : *door_table)
             {
-                if (door.matched(*this, pivot, &opened))
+                if (door.matched(*this, *pair_table, pivot, &opened))
                 {
                     auto ptr = std::make_shared<fb::game::door>(this->weak_from_this_as<fb::game::map>(), door, pivot, opened);
                     this->doors.add(ptr);

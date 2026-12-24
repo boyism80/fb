@@ -38,6 +38,7 @@
                                       \
     namespace fb::model {             \
     class recipe_node;                \
+    class ___door_pair;               \
     }                                 \
                                       \
     namespace fb::game {              \
@@ -305,14 +306,14 @@ public:                       \
 public:                                 \
     fb::model::map* name2map(std::string_view name, std::string_view loc = "ko") const;
 
-#define DECLARE_DOOR_EXTENSION                                                             \
-                                                                                           \
-public:                                                                                    \
-    const uint16_t width;                                                                  \
-                                                                                           \
-public:                                                                                    \
-    bool matched(const fb::game::map& map, const point16_t& position, bool is_open) const; \
-    bool matched(const fb::game::map& map, const point16_t& position, bool* opened) const;
+#define DECLARE_DOOR_EXTENSION                                                                                             \
+                                                                                                                           \
+public:                                                                                                                    \
+    const uint16_t width;                                                                                                  \
+                                                                                                                           \
+public:                                                                                                                    \
+    bool matched(const fb::game::map& map, const ___door_pair& pair_table, const point16_t& position, bool is_open) const; \
+    bool matched(const fb::game::map& map, const ___door_pair& pair_table, const point16_t& position, bool* opened) const;
 
 #define DECLARE_DOOR_INITIALIZER , width(static_cast<uint16_t>(this->pairs.size()))
 
