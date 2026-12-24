@@ -995,6 +995,45 @@ function M.magic_hit(me, you, damage, opts)
     return M.magic_hit_result.HIT
 end
 
+function M.mob_ready(me, name)
+    local learned = me:spell(name)
+    if learned == nil then
+        me:mkspell(name)
+        return true
+    end
+
+    return learned:delay() == 0
+end
+
+function M.mob_cast(me, you, name)
+    if you == nil or not me:near(you) or not M.mob_ready(me, name) then
+        return
+    end
+
+    me:cast(you, name)
+end
+
+function M.mob_attack(me, you, spell, opts)
+    me:action(opts.action)
+
+    local learned = me:spell(spell)
+    if learned ~= nil then
+        learned:delay(opts.delay)
+    end
+
+    if you:is(OBJECT_TYPE.CHARACTER) then
+        you:message(text('MESSAGE_SPELL_INFLICT', me:name(), spell:name()))
+    end
+
+    you:effect(opts.effect)
+    you:sound(opts.sound)
+    if M.resisted(you, RESIST.SPELL) then
+        return
+    end
+
+    me:damage_to(you, opts.damage, { physical = false })
+end
+
 function M.damage(me, you, spell, opts)
     opts = opts or {}
 

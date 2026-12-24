@@ -2,6 +2,7 @@
 
 
 local quest = require('lib.quest')
+local spell = require('lib.spell')
 
 return {
     on_init = function(model)
@@ -9,7 +10,7 @@ return {
     end,
 
     on_challenge = function(me, you)
-        if you == nil then
+        if you == nil or spell.mob_ready(me, '청룡마령참') == false then
             return
         end
 

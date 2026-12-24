@@ -1,9 +1,15 @@
 -- mob: 게장군
 local quest = require('lib.quest')
+local spell = require('lib.spell')
 
 return {
-    -- on_init = function(model)
-    -- end,
+    on_init = function(model)
+        model:idle(0.6, 'on_skill')
+    end,
+
+    on_skill = function(me, you)
+        spell.mob_cast(me, you, '암흑진')
+    end,
 
     -- on_mob_die = function(me)
     -- end,

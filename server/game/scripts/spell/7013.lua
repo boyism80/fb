@@ -1,23 +1,16 @@
 -- spell: 청룡마령참
 -- 청룡마령참 캐스팅
 
+local spell = require('lib.spell')
+
 return {
-    on_cast = function(me, you, spell)
-        you:effect(0x89)
-        you:sound(0x08)
-        if you:is(OBJECT_TYPE.CHARACTER) then
-            you:message(text('MESSAGE_SPELL_INFLICT', me:name(), spell:name()))
-        end
-
-        me:action(0x03)
+    on_cast = function(me, you, sp)
+        spell.mob_attack(me, you, sp, {
+            action = 3,
+            damage = 100000000,
+            effect = 137,
+            sound  = 8,
+            delay  = 15,
+        })
     end,
-
-    -- on_buff = function(me, sp)
-    -- end,
-
-    -- on_unbuff = function(me, sp)
-    -- end,
-
-    -- on_concast = function(me, sp)
-    -- end
 }
