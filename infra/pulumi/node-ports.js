@@ -1,7 +1,7 @@
 const fs = require('fs')
 const path = require('path')
 
-const NODE_PORT_MIN = 30000
+const NODE_PORT_MIN = 3000
 const NODE_PORT_MAX = 32767
 
 function check(conf) {
