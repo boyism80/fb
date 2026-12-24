@@ -64,14 +64,19 @@ void update_internal<V>::serialize(fb::stream_writer<big_endian>& writer) const
 
     if (ENUM_IN(this->level, UPDATE_STATE_LEVEL::CROWD_CONTROL))
     {
-        writer.write<bool>(this->ch.cc.contains(CROWD_CONTROL::DIRECTION));
+        writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::DIRECTION_RANDOM) ? 2 : this->ch.cc.contains(CROWD_CONTROL::DIRECTION) ? 1
+                                                                                                                                         : 0);
         writer.write<bool>(this->ch.cc.contains(CROWD_CONTROL::SIGHT));
-        writer.write<bool>(this->ch.cc.contains(CROWD_CONTROL::HEAR));
-        writer.write<bool>(this->ch.cc.contains(CROWD_CONTROL::CHAT));
+        writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::HEAR_SHOUT) ? 2 : this->ch.cc.contains(CROWD_CONTROL::HEAR) ? 1
+                                                                                                                              : 0);
+        writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::CHAT_SHOUT) ? 2 : this->ch.cc.contains(CROWD_CONTROL::CHAT) ? 1
+                                                                                                                              : 0);
         writer.write<bool>(this->ch.cc.contains(CROWD_CONTROL::MAP));
     }
 
-    writer.write<uint8_t>(this->ch.mail_box.unread_count());
+    auto parcels = std::min<size_t>(this->ch.storage_box.unreceived_count(), 0x0F);
+    auto letters = std::min<size_t>(this->ch.mail_box.unread_count(), 0x0F);
+    writer.write<uint8_t>(static_cast<uint8_t>(letters << 4 | parcels));
     writer.write<bool>(this->ch.options.enabled(OPTION::FAST_MOVE));
     auto speed = this->ch.stat.speed();
     if (speed > 5)
@@ -134,14 +139,19 @@ void update_internal<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endi
 
     if (ENUM_IN(this->level, UPDATE_STATE_LEVEL::CROWD_CONTROL))
     {
-        writer.write<bool>(this->ch.cc.contains(CROWD_CONTROL::DIRECTION));
+        writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::DIRECTION_RANDOM) ? 2 : this->ch.cc.contains(CROWD_CONTROL::DIRECTION) ? 1
+                                                                                                                                         : 0);
         writer.write<bool>(this->ch.cc.contains(CROWD_CONTROL::SIGHT));
-        writer.write<bool>(this->ch.cc.contains(CROWD_CONTROL::HEAR));
-        writer.write<bool>(this->ch.cc.contains(CROWD_CONTROL::CHAT));
+        writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::HEAR_SHOUT) ? 2 : this->ch.cc.contains(CROWD_CONTROL::HEAR) ? 1
+                                                                                                                              : 0);
+        writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::CHAT_SHOUT) ? 2 : this->ch.cc.contains(CROWD_CONTROL::CHAT) ? 1
+                                                                                                                              : 0);
         writer.write<uint8_t>(0x00);
     }
 
-    writer.write<uint8_t>(this->ch.mail_box.unread_count());
+    auto parcels = std::min<size_t>(this->ch.storage_box.unreceived_count(), 0x0F);
+    auto letters = std::min<size_t>(this->ch.mail_box.unread_count(), 0x0F);
+    writer.write<uint8_t>(static_cast<uint8_t>(letters << 4 | parcels));
     writer.write<bool>(this->ch.options.enabled(OPTION::FAST_MOVE));
 
     auto bits = 0u;
@@ -237,7 +247,9 @@ void update_internal<V>::deserialize(fb::stream_reader<big_endian>& reader)
             this->ch_crowd_control |= (uint32_t)CROWD_CONTROL::MAP;
     }
 
-    this->ch_mail      = reader.read<uint8_t>();
+    auto mail          = reader.read<uint8_t>();
+    this->ch_parcel    = mail & 0x0F;
+    this->ch_mail      = mail >> 4;
     this->ch_fast_move = reader.read<bool>();
     this->ch_speed     = reader.read<uint8_t>();
 }
@@ -303,7 +315,9 @@ void update_internal<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_en
         reader.read<uint8_t>();
     }
 
-    this->ch_mail      = reader.read<uint8_t>();
+    auto mail          = reader.read<uint8_t>();
+    this->ch_parcel    = mail & 0x0F;
+    this->ch_mail      = mail >> 4;
     this->ch_fast_move = reader.read<bool>();
     this->option_bits  = reader.read<uint32_t>();
 }

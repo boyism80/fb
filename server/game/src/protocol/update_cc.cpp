@@ -15,10 +15,13 @@ void update_cc::serialize(fb::stream_writer<big_endian>& writer) const
 {
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
-    writer.write<bool>(this->life.cc.contains(CROWD_CONTROL::DIRECTION));
+    writer.write<uint8_t>(this->life.cc.contains(CROWD_CONTROL::DIRECTION_RANDOM) ? 2 : this->life.cc.contains(CROWD_CONTROL::DIRECTION) ? 1
+                                                                                                                                         : 0);
     writer.write<bool>(this->life.cc.contains(CROWD_CONTROL::SIGHT));
-    writer.write<bool>(this->life.cc.contains(CROWD_CONTROL::HEAR));
-    writer.write<bool>(this->life.cc.contains(CROWD_CONTROL::CHAT));
+    writer.write<uint8_t>(this->life.cc.contains(CROWD_CONTROL::HEAR_SHOUT) ? 2 : this->life.cc.contains(CROWD_CONTROL::HEAR) ? 1
+                                                                                                                              : 0);
+    writer.write<uint8_t>(this->life.cc.contains(CROWD_CONTROL::CHAT_SHOUT) ? 2 : this->life.cc.contains(CROWD_CONTROL::CHAT) ? 1
+                                                                                                                              : 0);
 }
 #else
 void update_cc::deserialize(fb::stream_reader<big_endian>& reader)

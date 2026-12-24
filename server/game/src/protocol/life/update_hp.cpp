@@ -9,10 +9,10 @@
 namespace fb::protocol::game::response {
 
 #ifndef BOT
-update_hp::update_hp(const fb::game::life& me, uint64_t damage, bool critical) :
+update_hp::update_hp(const fb::game::life& me, uint64_t damage, HIT hit) :
     me(me),
     damage(fb::game::encode_client_amount(damage)),
-    critical(critical)
+    hit(hit)
 { }
 #endif
 
@@ -25,7 +25,7 @@ void update_hp::serialize(fb::stream_writer<big_endian>& writer) const
     auto percent = (uint8_t)std::ceil((this->me.stat.hp() / static_cast<double>(max_hp)) * 100);
     writer.write<uint8_t>(opcode);
     writer.write<uint32_t>(this->me.oid());
-    writer.write<uint8_t>(this->critical);
+    writer.write<uint8_t>(static_cast<uint8_t>(this->hit));
     writer.write<uint8_t>(percent);
     writer.write<uint32_t>(this->damage);
     writer.write<uint8_t>(0x00);

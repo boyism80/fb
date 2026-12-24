@@ -6,6 +6,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -413,30 +414,27 @@ void listener_impl::on_unbuff(object& me, buff& buff)
     me.send(game_resp::spell_buff(fb::model::text(buff.model().name), fb::model::timespan{}));
 }
 
-void listener_impl::on_sound(object& me, SOUND sound, uint8_t volume)
+void listener_impl::on_sound(object& me, SOUND sound, const sound_options& options)
 {
-    this->server.send(me, game_resp::sound(me, sound, volume), scope::PIVOT);
+    this->server.send(me, game_resp::sound(me, sound, options), scope::PIVOT);
 }
 
-void listener_impl::on_effect(object& me, uint8_t value)
+void listener_impl::on_effect(object& me, uint16_t value, const effect_options& options)
 {
-    using cv     = fb::protocol::CLIENT_VERSION;
-    auto matches = [](object& o, cv ver) -> bool {
-        if (o.is(OBJECT_TYPE::CHARACTER) == false)
-            return false;
+    using cv = fb::protocol::CLIENT_VERSION;
+    if (value <= std::numeric_limits<uint8_t>::max())
+    {
+        this->server.send(me, game_resp::effect_v550(me, value, options), scope::PIVOT, {.with_me = client_version_is(me, cv::v550), .condition = [](object& o) {
+                                                                                             return client_version_is(o, cv::v550);
+                                                                                         }});
+        this->server.send(me, game_resp::effect_v565(me, value, options), scope::PIVOT, {.with_me = client_version_is(me, cv::v565), .condition = [](object& o) {
+                                                                                             return client_version_is(o, cv::v565);
+                                                                                         }});
+    }
 
-        return static_cast<character&>(o).client_version == ver;
-    };
-
-    this->server.send(me, game_resp::effect_v550(me, value), scope::PIVOT, {.with_me = matches(me, cv::v550), .condition = [matches](object& o) {
-                                                                                return matches(o, cv::v550);
-                                                                            }});
-    this->server.send(me, game_resp::effect_v565(me, value), scope::PIVOT, {.with_me = matches(me, cv::v565), .condition = [matches](object& o) {
-                                                                                return matches(o, cv::v565);
-                                                                            }});
-    this->server.send(me, game_resp::effect_v651(me, value), scope::PIVOT, {.with_me = matches(me, cv::v651), .condition = [matches](object& o) {
-                                                                                return matches(o, cv::v651);
-                                                                            }});
+    this->server.send(me, game_resp::effect_v651(me, value, options), scope::PIVOT, {.with_me = client_version_is(me, cv::v651), .condition = [](object& o) {
+                                                                                         return client_version_is(o, cv::v651);
+                                                                                     }});
 }
 
 void listener_impl::on_map_leave(object& me, const fb::game::map& map)

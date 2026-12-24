@@ -42,6 +42,10 @@ return {
         goto F1_MENU
     end,
 
+    on_parcel = function(me)
+        storage.handle(me, id2npc(0))
+    end,
+
     on_f2_event = function(me)
         local npc = id2npc(0)
         local button = me:dialog(npc, text('SCRIPT_SERVER_3C32821E'), { prev = false, next = true })

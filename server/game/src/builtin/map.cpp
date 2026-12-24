@@ -47,6 +47,7 @@ IMPLEMENT_LUA_EXTENSION(map, "fb.game.map")
 {"spawn_mob",           builtin::map::builtin_spawn_mob},
 {"spawnable_summon",    builtin::map::builtin_spawnable_summon},
 {"mkitem",              builtin::map::builtin_mkitem},
+{"config",              builtin::map::builtin_config},
 END_LUA_EXTENSION; // clang-format on
 
 int builtin::map::builtin_spawnable_summon(lua_State* L)
@@ -1144,7 +1145,7 @@ int builtin::map::builtin_spawn_mob(lua_State* L)
             co_return;
         }
 
-        auto mob = std::make_shared<fb::game::mob>(*server, *mob_model, mob::initial_params{.alive = true});
+        auto mob = server->make<fb::game::mob>(*mob_model, mob::initial_params{.alive = true});
         if (co_await mob->map(map_ptr, fb::model::point16_t{x, y}, {.notify = notify}) == false)
         {
             fb::logger::warn("map:spawn_mob failed to place mob id={} at ({},{}) map={}", model_id, x, y, map_ptr->model().id);
@@ -1231,6 +1232,54 @@ int builtin::map::builtin_mkitem(lua_State* L)
             lua->pushobject(*item_holder);
 
         co_return 1;
+    };
+
+    return builder.run();
+}
+
+int builtin::map::builtin_config(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto map = lua->toref<fb::game::map>(1);
+    if (map.expired() || lua->is_table(2) == false)
+        return 0;
+
+    auto read = [L](const char* key) -> std::optional<bool> {
+        lua_getfield(L, 2, key);
+        auto value = std::optional<bool>{};
+        if (lua_isboolean(L, -1))
+            value = lua_toboolean(L, -1) != 0;
+
+        lua_pop(L, 1);
+        return value;
+    };
+
+    auto fast_move   = read("fast_move");
+    auto see_through = read("see_through");
+    auto builder     = lua->new_co_builder(map);
+    builder.yield    = [=](fb::game::map& map) -> async::task<void> {
+        auto flag  = map.config_flag();
+        auto apply = [&flag](std::optional<bool> allowed, MAP_CONFIG_FLAG bit) {
+            if (allowed.has_value() == false)
+                return;
+
+            if (*allowed)
+                flag = flag & ~bit;
+            else
+                flag = flag | bit;
+        };
+
+        apply(fast_move, MAP_CONFIG_FLAG::NO_SELF_CONFIRM);
+        apply(see_through, MAP_CONFIG_FLAG::NO_SEE_THROUGH);
+        map.config_flag(flag);
+        co_return;
+    };
+
+    builder.resume = []() -> async::task<int> {
+        co_return 0;
     };
 
     return builder.run();

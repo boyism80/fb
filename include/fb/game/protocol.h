@@ -9,6 +9,7 @@
 #include <fb/game/protocol/bulletin.h>
 #include <fb/game/protocol/bulletin/article.h>
 #include <fb/game/protocol/bulletin/articles.h>
+#include <fb/game/protocol/bulletin/form.h>
 #include <fb/game/protocol/bulletin/mail.h>
 #include <fb/game/protocol/bulletin/mails.h>
 #include <fb/game/protocol/bulletin/message.h>
@@ -52,14 +53,18 @@
 #include <fb/game/protocol/item/combine.h>
 #include <fb/game/protocol/item/drop.h>
 #include <fb/game/protocol/item/drop_money.h>
+#include <fb/game/protocol/item/eat.h>
 #include <fb/game/protocol/item/inactive.h>
 #include <fb/game/protocol/item/info.h>
+#include <fb/game/protocol/item/look.h>
 #include <fb/game/protocol/item/remove.h>
 #include <fb/game/protocol/item/throws.h>
 #include <fb/game/protocol/item/tip.h>
 #include <fb/game/protocol/item/unequip.h>
 #include <fb/game/protocol/item/update.h>
 #include <fb/game/protocol/item/update_slot.h>
+#include <fb/game/protocol/item/wear.h>
+#include <fb/game/protocol/item/wield.h>
 #include <fb/game/protocol/item_throw_confirm.h>
 #include <fb/game/protocol/life/action.h>
 #include <fb/game/protocol/life/die.h>
@@ -84,6 +89,7 @@
 #include <fb/game/protocol/object/move_confirm_noscroll.h>
 #include <fb/game/protocol/object/sound.h>
 #include <fb/game/protocol/object/update.h>
+#include <fb/game/protocol/parcel.h>
 #include <fb/game/protocol/ping.h>
 #include <fb/game/protocol/pong.h>
 #include <fb/game/protocol/popup_input_submit.h>
@@ -91,11 +97,13 @@
 #include <fb/game/protocol/post.h>
 #include <fb/game/protocol/reputation.h>
 #include <fb/game/protocol/save.h>
+#include <fb/game/protocol/save_request.h>
 #include <fb/game/protocol/screen_refresh.h>
 #include <fb/game/protocol/screen_refresh_complete.h>
 #include <fb/game/protocol/self_info.h>
 #include <fb/game/protocol/spell/buff.h>
 #include <fb/game/protocol/spell/cast.h>
+#include <fb/game/protocol/spell/cooldown.h>
 #include <fb/game/protocol/spell/remove.h>
 #include <fb/game/protocol/spell/update.h>
 #include <fb/game/protocol/swap.h>
@@ -121,7 +129,7 @@
 #include <fb/game/protocol/web.h>
 #include <fb/game/protocol/web_map.h>
 #include <fb/game/protocol/whisper.h>
+#include <fb/game/protocol/whisper_block.h>
 #include <fb/protocol/transfer.h>
 
 #endif
-#include <fb/game/protocol/whisper_block.h>

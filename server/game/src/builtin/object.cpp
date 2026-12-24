@@ -204,14 +204,39 @@ int builtin::object::builtin_sound(lua_State* L)
     if (obj.expired())
         return 0;
 
-    auto sound  = static_cast<SOUND>(lua->tointeger(2));
-    auto volume = static_cast<uint8_t>(100);
-    if (lua->argc() >= 3)
-        volume = static_cast<uint8_t>(lua->tointeger(3));
+    auto sound   = static_cast<SOUND>(lua->tointeger(2));
+    auto options = fb::game::sound_options{};
+    if (lua->argc() >= 3 && lua->is_table(3))
+    {
+        auto read = [L](const char* key) -> std::optional<uint16_t> {
+            lua_getfield(L, 3, key);
+            auto value = std::optional<uint16_t>{};
+            if (lua_isnumber(L, -1))
+                value = static_cast<uint16_t>(lua_tointeger(L, -1));
+
+            lua_pop(L, 1);
+            return value;
+        };
+
+        options.volume   = static_cast<uint8_t>(read("volume").value_or(options.volume));
+        options.interval = read("interval").value_or(options.interval);
+        options.percent  = read("percent");
+        options.count    = read("count");
+        options.duration = read("duration");
+
+        auto x = read("x");
+        auto y = read("y");
+        if (x.has_value() && y.has_value())
+            options.position = fb::model::point16_t(*x, *y);
+    }
+    else if (lua->argc() >= 3)
+    {
+        options.volume = static_cast<uint8_t>(lua->tointeger(3));
+    }
 
     auto builder  = lua->new_co_builder(obj);
     builder.yield = [=](fb::game::object& obj) -> async::task<void> {
-        obj.sound(sound, volume);
+        obj.sound(sound, options);
         co_return;
     };
 
@@ -632,10 +657,31 @@ int builtin::object::builtin_effect(lua_State* L)
     if (obj.expired())
         return 0;
 
-    auto effect   = static_cast<uint8_t>(lua->tointeger(2));
+    auto effect  = static_cast<uint16_t>(lua->tointeger(2));
+    auto options = fb::game::effect_options{};
+    if (lua->argc() >= 3 && lua->is_table(3))
+    {
+        auto read = [L](const char* key) -> std::optional<uint16_t> {
+            lua_getfield(L, 3, key);
+            auto value = std::optional<uint16_t>{};
+            if (lua_isnumber(L, -1))
+                value = static_cast<uint16_t>(lua_tointeger(L, -1));
+
+            lua_pop(L, 1);
+            return value;
+        };
+
+        options.duration = read("duration").value_or(options.duration);
+
+        auto x = read("x");
+        auto y = read("y");
+        if (x.has_value() && y.has_value())
+            options.position = fb::model::point16_t(*x, *y);
+    }
+
     auto builder  = lua->new_co_builder(obj);
     builder.yield = [=](fb::game::object& obj) -> async::task<void> {
-        obj.effect(effect);
+        obj.effect(effect, options);
         co_return;
     };
 

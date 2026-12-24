@@ -87,7 +87,7 @@ enum class trade::state : uint8_t
 struct trade::listener_t
 {
     virtual void on_trade_begin(character& me, character& you)                                                                 = 0;
-    virtual void on_trade_bundle(character& me)                                                                                = 0;
+    virtual void on_trade_bundle(character& me, uint8_t index)                                                                 = 0;
     virtual void on_trade_item(character& me, character& you, uint8_t index, const fb::game::item& item)                       = 0;
     virtual void on_trade_money(character& me, character& you, uint64_t money)                                                 = 0;
     virtual void on_trade_cancel(character& me, character& you)                                                                = 0;

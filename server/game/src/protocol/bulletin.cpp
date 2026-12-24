@@ -36,6 +36,10 @@ void bulletin<V>::deserialize(fb::stream_reader<big_endian>& reader)
         this->article = reader.read<uint16_t>();
         break;
 
+    case BULLETIN_ACTION::FORM:
+        this->section = reader.read<uint16_t>();
+        break;
+
     case BULLETIN_ACTION::SEND_MAIL:
         this->section  = reader.read<uint16_t>();
         this->user     = reader.read<std::string>();
@@ -76,6 +80,10 @@ void bulletin<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& 
     case BULLETIN_ACTION::DELETE:
         this->section = reader.read<uint16_t>();
         this->article = reader.read<uint16_t>();
+        break;
+
+    case BULLETIN_ACTION::FORM:
+        this->section = reader.read<uint16_t>();
         break;
 
     case BULLETIN_ACTION::SEND_MAIL:
@@ -127,6 +135,10 @@ void bulletin<V>::serialize(fb::stream_writer<big_endian>& writer) const
         writer.write<uint16_t>(this->article);
         break;
 
+    case BULLETIN_ACTION::FORM:
+        writer.write<uint16_t>(this->section);
+        break;
+
     case BULLETIN_ACTION::SEND_MAIL:
         writer.write<uint16_t>(this->section);
         writer.write<std::string>(this->user);
@@ -165,6 +177,10 @@ void bulletin<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& wr
     case BULLETIN_ACTION::DELETE:
         writer.write<uint16_t>(this->section);
         writer.write<uint16_t>(this->article);
+        break;
+
+    case BULLETIN_ACTION::FORM:
+        writer.write<uint16_t>(this->section);
         break;
 
     case BULLETIN_ACTION::SEND_MAIL:

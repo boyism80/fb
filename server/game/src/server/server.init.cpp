@@ -279,6 +279,12 @@ void fb::game::server::init_handlers()
     this->handler.protocol.bind<fb::game::handler::protocol::browser>();    // 6.51 in-game IE window
     this->handler.protocol.bind<fb::game::handler::protocol::web_map>();    // 6.51 web map
     this->handler.protocol.bind<fb::game::handler::protocol::reputation>(); // 6.51 reputation evaluation
+    this->handler.protocol.bind<fb::game::handler::protocol::item_wield>();
+    this->handler.protocol.bind<fb::game::handler::protocol::item_eat>();
+    this->handler.protocol.bind<fb::game::handler::protocol::item_wear>();
+    this->handler.protocol.bind<fb::game::handler::protocol::item_look>();
+    this->handler.protocol.bind<fb::game::handler::protocol::parcel>();
+    this->handler.protocol.bind<fb::game::handler::protocol::save_request>();
     this->handler.protocol.bind<fb::game::handler::protocol::whisper_block>();
 }
 

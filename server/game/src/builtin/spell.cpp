@@ -71,8 +71,9 @@ int builtin::spell::builtin_delay(lua_State* L)
     else
     {
         auto value    = static_cast<uint16_t>(lua->tointeger(2));
-        builder.yield = [=](fb::game::life&) -> async::task<void> {
+        builder.yield = [=](fb::game::life& owner) -> async::task<void> {
             spell->delay(value);
+            owner.listener.on_spell_delay(owner, *spell);
             co_return;
         };
 

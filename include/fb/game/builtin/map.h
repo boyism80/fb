@@ -36,6 +36,7 @@ struct map
     static int builtin_spawn_mob(lua_State* L);
     static int builtin_spawnable_summon(lua_State* L);
     static int builtin_mkitem(lua_State* L);
+    static int builtin_config(lua_State* L);
 };
 
 } // namespace fb::game::builtin

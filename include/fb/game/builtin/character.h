@@ -86,7 +86,6 @@ struct character
     static int builtin_armor_color(lua_State* L);
     static int builtin_weapon_color(lua_State* L);
     static int builtin_shield_color(lua_State* L);
-    static int builtin_mkspell(lua_State* L);
     static int builtin_rmspell(lua_State* L);
     static int builtin_world(lua_State* L);
     static int builtin_world_map(lua_State* L);

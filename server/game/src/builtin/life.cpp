@@ -30,6 +30,7 @@ IMPLEMENT_LUA_EXTENSION(fb::game::life, "fb.game.life")
 {"action",               builtin::life::builtin_action},
 {"spell",                builtin::life::builtin_spell},
 {"spells",               builtin::life::builtin_spells},
+{"mkspell",              builtin::life::builtin_mkspell},
 {"cast",                 builtin::life::builtin_cast},
 {"cc",                   builtin::life::builtin_cc},
 {"add_cc",               builtin::life::builtin_add_cc},
@@ -633,6 +634,10 @@ int builtin::life::builtin_cast(lua_State* L)
         if (target == nullptr || map == nullptr || map->objects.contains(target) == false)
             co_return;
 
+        auto learned = obj.spells.find(*spell);
+        if (learned != nullptr && learned->delay() > 0)
+            co_return;
+
         auto path = std::format("scripts/spell/{}.lua", spell->id);
         auto func = "on_cast";
 
@@ -651,6 +656,39 @@ int builtin::life::builtin_cast(lua_State* L)
 
     builder.resume = []() -> async::task<int> {
         co_return 0;
+    };
+
+    return builder.run();
+}
+
+int builtin::life::builtin_mkspell(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
+        return 0;
+
+    auto name  = lua->tostring(2);
+    auto model = table::spell->name2spell(name, lua->tostring(3, "locale", "ko"));
+    if (model == nullptr)
+        return 0;
+
+    auto slot     = std::make_shared<uint8_t>(0xFF);
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        *slot = obj.spells.add(*model);
+        co_return;
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        if (*slot == 0xFF)
+            co_return 0;
+
+        lua->pushinteger(*slot);
+        co_return 1;
     };
 
     return builder.run();

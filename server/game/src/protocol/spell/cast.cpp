@@ -83,6 +83,26 @@ void spell_cast<V>::parse(SPELL_TYPE type)
     }
 
     break;
+
+    case SPELL_TYPE::NUMBER4:
+        this->numbers.push_back(reader.read<uint16_t>());
+        [[fallthrough]];
+
+    case SPELL_TYPE::NUMBER3:
+        this->numbers.push_back(reader.read<uint16_t>());
+        [[fallthrough]];
+
+    case SPELL_TYPE::NUMBER2:
+        this->numbers.push_back(reader.read<uint16_t>());
+        [[fallthrough]];
+
+    case SPELL_TYPE::NUMBER:
+        this->numbers.push_back(reader.read<uint16_t>());
+        break;
+
+    case SPELL_TYPE::ITEM:
+        this->item = reader.read<uint8_t>() - 1;
+        break;
     }
 }
 
@@ -115,6 +135,26 @@ void spell_cast<CLIENT_VERSION::v651>::parse(SPELL_TYPE type)
     }
 
     break;
+
+    case SPELL_TYPE::NUMBER4:
+        this->numbers.push_back(reader.read<uint16_t>());
+        [[fallthrough]];
+
+    case SPELL_TYPE::NUMBER3:
+        this->numbers.push_back(reader.read<uint16_t>());
+        [[fallthrough]];
+
+    case SPELL_TYPE::NUMBER2:
+        this->numbers.push_back(reader.read<uint16_t>());
+        [[fallthrough]];
+
+    case SPELL_TYPE::NUMBER:
+        this->numbers.push_back(reader.read<uint16_t>());
+        break;
+
+    case SPELL_TYPE::ITEM:
+        this->item = reader.read<uint8_t>() - 1;
+        break;
     }
 }
 #endif

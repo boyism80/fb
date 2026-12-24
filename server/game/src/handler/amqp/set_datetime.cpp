@@ -28,8 +28,11 @@ async::task<void> set_datetime::handle(const internal_resp::SetDateTime& message
         for (auto i = 0; i < CONTAINER_CAPACITY; ++i)
         {
             auto spell = ch->spells[i];
-            if (spell != nullptr)
-                spell->delay(0);
+            if (spell == nullptr)
+                continue;
+
+            spell->delay(0);
+            ch->listener.on_spell_delay(*ch, *spell);
         }
 
         ch->stat.shift_recovery(shift);

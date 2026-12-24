@@ -83,8 +83,8 @@ public:
     void                            on_update_map(character& ch, const fb::game::map& map) override final;
     void                            on_update_bgm(character& ch, uint16_t bgm, uint8_t volume) override final;
     void                            on_stop_bgm(character& ch, uint16_t bgm_id = 0) override final;
-    void                            on_sound(fb::game::object& ch, SOUND sound, uint8_t volume = 100) override final;
-    void                            on_effect(fb::game::object& ch, uint8_t value) override final;
+    void                            on_sound(fb::game::object& ch, SOUND sound, const sound_options& options) override final;
+    void                            on_effect(fb::game::object& ch, uint16_t value, const effect_options& options) override final;
     void                            on_map_leave(fb::game::object& me, const fb::game::map& map) override final;
     void                            on_map_enter(fb::game::object& me, const fb::game::map& map) override final;
     void                            on_attack(life& me, DURATION duration = DURATION::ATTACK) override final;
@@ -111,6 +111,7 @@ public:
     void                            on_show_bulletin(character& ch, const fb::game::bulletin::article& value, BULLETIN_BUTTON_ENABLE flag) override final;
     void                            on_show_mail_box(character& ch, const std::vector<mail_box::summary>& mails, MAIL_BUTTON_ENABLE flag) override final;
     void                            on_show_mail_box(character& ch, const mail_box::mail& mail, MAIL_BUTTON_ENABLE flag) override final;
+    void                            on_show_bulletin_form(character& ch, const std::vector<fb::game::bulletin::field>& fields) override final;
     void                            on_show_bulletin_message(character& ch, std::string_view message, bool success, BULLETIN_MESSAGE_TYPE action) override final;
     void                            on_show_world_map(character& ch, uint32_t id, uint16_t index) override final;
     void                            on_timer(character& ch, uint32_t time, TIMER_TYPE type) override final;
@@ -129,8 +130,9 @@ public:
     void                            on_item_throws(character& me, item& item, const fb::model::point16_t& to) override final;
     void                            on_spell_update(life& me, uint8_t index) override final;
     void                            on_spell_remove(life& me, uint8_t index) override final;
+    void                            on_spell_delay(life& me, spell& spell) override final;
     void                            on_trade_begin(character& me, character& you) override final;
-    void                            on_trade_bundle(character& me) override final;
+    void                            on_trade_bundle(character& me, uint8_t index) override final;
     void                            on_trade_item(character& me, character& from, uint8_t index, const fb::game::item& item) override final;
     void                            on_trade_money(character& me, character& you, uint64_t money) override final;
     void                            on_trade_cancel(character& me, character& you) override final;

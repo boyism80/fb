@@ -40,7 +40,6 @@ void marshal_lua_game_resp__action(lua_State* L, const fb::protocol::header& hea
     {
         lua->pushnil();
     }
-
     lua->settable(-3);
     lua->pushstring("value_id");
     lua->pushinteger(static_cast<lua_Integer>(resp.value));
@@ -54,7 +53,6 @@ void marshal_lua_game_resp__action(lua_State* L, const fb::protocol::header& hea
     {
         lua->pushnil();
     }
-
     lua->settable(-3);
     lua->pushstring("duration_id");
     lua->pushinteger(static_cast<lua_Integer>(resp.duration));
@@ -173,6 +171,16 @@ void marshal_lua_game_resp__bulletin_articles(lua_State* L, const fb::protocol::
     lua->settable(-3);
 }
 
+void marshal_lua_game_resp__bulletin_form(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
+{
+    auto* lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return;
+
+    const auto& resp = static_cast<const game_resp::bulletin_form&>(header);
+    lua->new_table();
+}
+
 void marshal_lua_game_resp__bulletin_mail(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
 {
     auto* lua = fb::lua::get(L);
@@ -279,7 +287,6 @@ void marshal_lua_game_resp__chat(lua_State* L, const fb::protocol::header& heade
     {
         lua->pushnil();
     }
-
     lua->settable(-3);
     lua->pushstring("type_id");
     lua->pushinteger(static_cast<lua_Integer>(resp.type));
@@ -673,7 +680,6 @@ void marshal_lua_game_resp__direction(lua_State* L, const fb::protocol::header& 
     {
         lua->pushnil();
     }
-
     lua->settable(-3);
     lua->pushstring("value_id");
     lua->pushinteger(static_cast<lua_Integer>(resp.value));
@@ -694,6 +700,18 @@ void marshal_lua_game_resp__effect(lua_State* L, const fb::protocol::header& hea
         lua->settable(-3);
         lua->pushstring("value");
         lua->pushinteger(resp.value);
+        lua->settable(-3);
+        lua->pushstring("duration");
+        lua->pushinteger(resp.duration);
+        lua->settable(-3);
+        lua->pushstring("position");
+        lua->new_table();
+        lua->pushinteger(1);
+        lua->pushinteger(resp.position.x);
+        lua->settable(-3);
+        lua->pushinteger(2);
+        lua->pushinteger(resp.position.y);
+        lua->settable(-3);
         lua->settable(-3);
     });
 }
@@ -865,7 +883,6 @@ void marshal_lua_game_resp__holyday_screen(lua_State* L, const fb::protocol::hea
     {
         lua->pushnil();
     }
-
     lua->settable(-3);
     lua->pushstring("direction_id");
     lua->pushinteger(static_cast<lua_Integer>(resp.direction));
@@ -1048,7 +1065,6 @@ void marshal_lua_game_resp__item_unequip(lua_State* L, const fb::protocol::heade
         {
             lua->pushnil();
         }
-
         lua->settable(-3);
         lua->pushstring("parts_id");
         lua->pushinteger(static_cast<lua_Integer>(resp.parts));
@@ -1131,7 +1147,6 @@ void marshal_lua_game_resp__item_update_slot(lua_State* L, const fb::protocol::h
         {
             lua->pushnil();
         }
-
         lua->settable(-3);
         lua->pushstring("parts_id");
         lua->pushinteger(static_cast<lua_Integer>(resp.parts));
@@ -1283,7 +1298,6 @@ void marshal_lua_game_resp__message(lua_State* L, const fb::protocol::header& he
     {
         lua->pushnil();
     }
-
     lua->settable(-3);
     lua->pushstring("type_id");
     lua->pushinteger(static_cast<lua_Integer>(resp.type));
@@ -1319,7 +1333,6 @@ void marshal_lua_game_resp__move(lua_State* L, const fb::protocol::header& heade
     {
         lua->pushnil();
     }
-
     lua->settable(-3);
     lua->pushstring("direction_id");
     lua->pushinteger(static_cast<lua_Integer>(resp.direction));
@@ -1344,7 +1357,6 @@ void marshal_lua_game_resp__move_confirm(lua_State* L, const fb::protocol::heade
         {
             lua->pushnil();
         }
-
         lua->settable(-3);
         lua->pushstring("direction_id");
         lua->pushinteger(static_cast<lua_Integer>(resp.direction));
@@ -1390,7 +1402,6 @@ void marshal_lua_game_resp__move_confirm_noscroll(lua_State* L, const fb::protoc
     {
         lua->pushnil();
     }
-
     lua->settable(-3);
     lua->pushstring("direction_id");
     lua->pushinteger(static_cast<lua_Integer>(resp.direction));
@@ -1610,7 +1621,6 @@ void marshal_lua_game_resp__show(lua_State* L, const fb::protocol::header& heade
         {
             lua->pushnil();
         }
-
         lua->settable(-3);
         lua->pushstring("state_id");
         lua->pushinteger(static_cast<lua_Integer>(resp.state));
@@ -1662,6 +1672,15 @@ void marshal_lua_game_resp__sound(lua_State* L, const fb::protocol::header& head
     lua->pushstring("volume");
     lua->pushinteger(resp.volume);
     lua->settable(-3);
+    lua->pushstring("position");
+    lua->new_table();
+    lua->pushinteger(1);
+    lua->pushinteger(resp.position.x);
+    lua->settable(-3);
+    lua->pushinteger(2);
+    lua->pushinteger(resp.position.y);
+    lua->settable(-3);
+    lua->settable(-3);
 }
 
 void marshal_lua_game_resp__spell_buff(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
@@ -1678,6 +1697,24 @@ void marshal_lua_game_resp__spell_buff(lua_State* L, const fb::protocol::header&
     lua->pushstring("duration");
     lua->pushinteger(static_cast<lua_Integer>(resp.duration.total_milliseconds() / 1000));
     lua->settable(-3);
+}
+
+void marshal_lua_game_resp__spell_cooldown(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
+{
+    auto* lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return;
+
+    lua->new_table();
+    fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() {
+        [[maybe_unused]] const auto& resp = static_cast<const game_resp::spell_cooldown<V>&>(header);
+        lua->pushstring("index");
+        lua->pushinteger(resp.index);
+        lua->settable(-3);
+        lua->pushstring("seconds");
+        lua->pushinteger(resp.seconds);
+        lua->settable(-3);
+    });
 }
 
 void marshal_lua_game_resp__spell_remove(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
@@ -1754,6 +1791,9 @@ void marshal_lua_game_resp__trade_bundle(lua_State* L, const fb::protocol::heade
 
     const auto& resp = static_cast<const game_resp::trade_bundle&>(header);
     lua->new_table();
+    lua->pushstring("index");
+    lua->pushinteger(resp.index);
+    lua->settable(-3);
 }
 
 void marshal_lua_game_resp__trade_close(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
@@ -1923,7 +1963,6 @@ void marshal_lua_game_resp__update(lua_State* L, const fb::protocol::header& hea
             lua->settable(-3);
             lua->settable(-3);
         }
-
         lua->settable(-3);
     });
 }
@@ -1978,7 +2017,6 @@ void marshal_lua_game_resp__update_external(lua_State* L, const fb::protocol::he
         {
             lua->pushnil();
         }
-
         lua->settable(-3);
         lua->pushstring("state_id");
         lua->pushinteger(static_cast<lua_Integer>(resp.state));
@@ -2056,7 +2094,6 @@ void marshal_lua_game_resp__update_internal(lua_State* L, const fb::protocol::he
         {
             lua->pushnil();
         }
-
         lua->settable(-3);
         lua->pushstring("level_id");
         lua->pushinteger(static_cast<lua_Integer>(resp.level));
@@ -2121,6 +2158,9 @@ void marshal_lua_game_resp__update_internal(lua_State* L, const fb::protocol::he
         lua->pushstring("ch_mail");
         lua->pushinteger(resp.ch_mail);
         lua->settable(-3);
+        lua->pushstring("ch_parcel");
+        lua->pushinteger(resp.ch_parcel);
+        lua->settable(-3);
         lua->pushstring("ch_fast_move");
         lua->pushinteger(resp.ch_fast_move);
         lua->settable(-3);
@@ -2181,7 +2221,6 @@ void marshal_lua_game_resp__user_list(lua_State* L, const fb::protocol::header& 
         lua->settable(-3);
         lua->settable(-3);
     }
-
     lua->settable(-3);
 }
 
@@ -2303,15 +2342,17 @@ int lua_builder_game_reqs__collection(lua_State* L)
         return luaL_error(L, "integration protocol requires active lua context");
 
     const auto slot = static_cast<uint8_t>(lua->tointeger(1));
-    lua_protocol::push_request(L, lua_protocol::request_factory([slot](fb::protocol::CLIENT_VERSION version) {
-                                   return fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
-                                       if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
-                                           throw std::runtime_error("game_reqs::collection has a different constructor for this client version");
-                                       else
-                                           return std::make_shared<game_reqs::collection<V>>(slot);
-                                   });
-                               }));
-
+    lua_protocol::push_request(
+        L,
+        lua_protocol::request_factory([slot](fb::protocol::CLIENT_VERSION version) {
+            return fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
+                if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
+                    throw std::runtime_error(
+                        "game_reqs::collection has a different constructor for this client version");
+                else
+                    return std::make_shared<game_reqs::collection<V>>(slot);
+            });
+        }));
     return 1;
 }
 
@@ -2435,6 +2476,17 @@ int lua_builder_game_reqs__item_drop_money(lua_State* L)
     return 1;
 }
 
+int lua_builder_game_reqs__item_eat(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return luaL_error(L, "integration protocol requires active lua context");
+
+    const auto index = static_cast<uint8_t>(lua->tointeger(1));
+    lua_protocol::push_request<game_reqs::item_eat>(L, index);
+    return 1;
+}
+
 int lua_builder_game_reqs__item_inactive(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -2458,6 +2510,18 @@ int lua_builder_game_reqs__item_info(lua_State* L)
     return 1;
 }
 
+int lua_builder_game_reqs__item_look(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return luaL_error(L, "integration protocol requires active lua context");
+
+    const auto x = static_cast<uint16_t>(lua->tointeger(1));
+    const auto y = static_cast<uint16_t>(lua->tointeger(2));
+    lua_protocol::push_request<game_reqs::item_look>(L, x, y);
+    return 1;
+}
+
 int lua_builder_game_reqs__item_throws(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -2467,6 +2531,28 @@ int lua_builder_game_reqs__item_throws(lua_State* L)
     const auto all   = lua->toboolean(1);
     const auto index = static_cast<uint8_t>(lua->tointeger(2));
     lua_protocol::push_request<game_reqs::item_throws>(L, all, index);
+    return 1;
+}
+
+int lua_builder_game_reqs__item_wear(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return luaL_error(L, "integration protocol requires active lua context");
+
+    const auto index = static_cast<uint8_t>(lua->tointeger(1));
+    lua_protocol::push_request<game_reqs::item_wear>(L, index);
+    return 1;
+}
+
+int lua_builder_game_reqs__item_wield(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return luaL_error(L, "integration protocol requires active lua context");
+
+    const auto index = static_cast<uint8_t>(lua->tointeger(1));
+    lua_protocol::push_request<game_reqs::item_wield>(L, index);
     return 1;
 }
 
@@ -2537,7 +2623,6 @@ int lua_builder_game_reqs__move(lua_State* L)
         position.x = static_cast<uint16_t>(lua->tointeger(3));
         position.y = static_cast<uint16_t>(lua->tointeger(4));
     }
-
     lua_protocol::push_request<game_reqs::move>(L, direction, walk_queue_slot, position);
     return 1;
 }
@@ -2549,6 +2634,16 @@ int lua_builder_game_reqs__move_blocked(lua_State* L)
         return luaL_error(L, "integration protocol requires active lua context");
 
     lua_protocol::push_request<game_reqs::move_blocked>(L);
+    return 1;
+}
+
+int lua_builder_game_reqs__parcel(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return luaL_error(L, "integration protocol requires active lua context");
+
+    lua_protocol::push_request<game_reqs::parcel>(L);
     return 1;
 }
 
@@ -2598,6 +2693,16 @@ int lua_builder_game_reqs__reputation(lua_State* L)
     return 1;
 }
 
+int lua_builder_game_reqs__save_request(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return luaL_error(L, "integration protocol requires active lua context");
+
+    lua_protocol::push_request<game_reqs::save_request>(L);
+    return 1;
+}
+
 int lua_builder_game_reqs__screen_refresh(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -2643,7 +2748,6 @@ int lua_builder_game_reqs__spell_cast(lua_State* L)
         position.x = static_cast<uint16_t>(lua->tointeger(5));
         position.y = static_cast<uint16_t>(lua->tointeger(6));
     }
-
     lua_protocol::push_request<game_reqs::spell_cast>(L, type, slot, message, oid, position);
     return 1;
 }
@@ -2717,6 +2821,18 @@ int lua_builder_game_reqs__whisper(lua_State* L)
     return 1;
 }
 
+int lua_builder_game_reqs__whisper_block(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return luaL_error(L, "integration protocol requires active lua context");
+
+    const auto action = static_cast<uint8_t>(lua->tointeger(1));
+    const auto name   = lua->tostring(2);
+    lua_protocol::push_request<game_reqs::whisper_block>(L, action, name);
+    return 1;
+}
+
 void register_builders(lua_State* L)
 {
     lua_newtable(L);
@@ -2754,12 +2870,20 @@ void register_builders(lua_State* L)
     lua_setfield(L, -2, "item_drop");
     lua_pushcfunction(L, lua_builder_game_reqs__item_drop_money);
     lua_setfield(L, -2, "item_drop_money");
+    lua_pushcfunction(L, lua_builder_game_reqs__item_eat);
+    lua_setfield(L, -2, "item_eat");
     lua_pushcfunction(L, lua_builder_game_reqs__item_inactive);
     lua_setfield(L, -2, "item_inactive");
     lua_pushcfunction(L, lua_builder_game_reqs__item_info);
     lua_setfield(L, -2, "item_info");
+    lua_pushcfunction(L, lua_builder_game_reqs__item_look);
+    lua_setfield(L, -2, "item_look");
     lua_pushcfunction(L, lua_builder_game_reqs__item_throws);
     lua_setfield(L, -2, "item_throws");
+    lua_pushcfunction(L, lua_builder_game_reqs__item_wear);
+    lua_setfield(L, -2, "item_wear");
+    lua_pushcfunction(L, lua_builder_game_reqs__item_wield);
+    lua_setfield(L, -2, "item_wield");
     lua_pushcfunction(L, lua_builder_game_reqs__loot);
     lua_setfield(L, -2, "loot");
     lua_pushcfunction(L, lua_builder_game_reqs__map_update);
@@ -2772,6 +2896,8 @@ void register_builders(lua_State* L)
     lua_setfield(L, -2, "move");
     lua_pushcfunction(L, lua_builder_game_reqs__move_blocked);
     lua_setfield(L, -2, "move_blocked");
+    lua_pushcfunction(L, lua_builder_game_reqs__parcel);
+    lua_setfield(L, -2, "parcel");
     lua_pushcfunction(L, lua_builder_game_reqs__pong);
     lua_setfield(L, -2, "pong");
     lua_pushcfunction(L, lua_builder_game_reqs__popup_input_submit);
@@ -2780,6 +2906,8 @@ void register_builders(lua_State* L)
     lua_setfield(L, -2, "post");
     lua_pushcfunction(L, lua_builder_game_reqs__reputation);
     lua_setfield(L, -2, "reputation");
+    lua_pushcfunction(L, lua_builder_game_reqs__save_request);
+    lua_setfield(L, -2, "save_request");
     lua_pushcfunction(L, lua_builder_game_reqs__screen_refresh);
     lua_setfield(L, -2, "screen_refresh");
     lua_pushcfunction(L, lua_builder_game_reqs__self_info);
@@ -2798,6 +2926,8 @@ void register_builders(lua_State* L)
     lua_setfield(L, -2, "web_map");
     lua_pushcfunction(L, lua_builder_game_reqs__whisper);
     lua_setfield(L, -2, "whisper");
+    lua_pushcfunction(L, lua_builder_game_reqs__whisper_block);
+    lua_setfield(L, -2, "whisper_block");
 }
 
 } // namespace fb::bot::integration::lua_protocol

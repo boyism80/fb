@@ -24,5 +24,19 @@ void listener_impl::on_dead(life& me, std::shared_ptr<object> you)
 
 void listener_impl::on_update_hp(life& me, uint64_t diff, bool critical)
 {
-    this->server.send(me, game_resp::update_hp(me, diff, critical), scope::PIVOT);
+    using cv  = fb::protocol::CLIENT_VERSION;
+    using HIT = game_resp::update_hp::HIT;
+    if (critical)
+    {
+        this->server.send(me, game_resp::update_hp(me, diff, HIT::CRITICAL_EFFECT), scope::PIVOT, {.with_me = client_version_is(me, cv::v651), .condition = [](object& o) {
+                                                                                                       return client_version_is(o, cv::v651);
+                                                                                                   }});
+        this->server.send(me, game_resp::update_hp(me, diff, HIT::CRITICAL), scope::PIVOT, {.with_me = client_version_is(me, cv::v651) == false, .condition = [](object& o) {
+                                                                                                return client_version_is(o, cv::v651) == false;
+                                                                                            }});
+    }
+    else
+    {
+        this->server.send(me, game_resp::update_hp(me, diff, HIT::NORMAL), scope::PIVOT);
+    }
 }

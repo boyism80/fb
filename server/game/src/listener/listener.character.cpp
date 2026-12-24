@@ -130,23 +130,7 @@ void listener_impl::on_update_internal(character& ch)
 
 void listener_impl::on_level_up(character& me)
 {
-    using cv     = fb::protocol::CLIENT_VERSION;
-    auto matches = [](object& o, cv ver) -> bool {
-        if (o.is(OBJECT_TYPE::CHARACTER) == false)
-            return false;
-
-        return static_cast<character&>(o).client_version == ver;
-    };
-
-    this->server.send(me, game_resp::effect_v550(me, 0x02), scope::PIVOT, {.with_me = matches(me, cv::v550), .condition = [matches](object& o) {
-                                                                               return matches(o, cv::v550);
-                                                                           }});
-    this->server.send(me, game_resp::effect_v565(me, 0x02), scope::PIVOT, {.with_me = matches(me, cv::v565), .condition = [matches](object& o) {
-                                                                               return matches(o, cv::v565);
-                                                                           }});
-    this->server.send(me, game_resp::effect_v651(me, 0x02), scope::PIVOT, {.with_me = matches(me, cv::v651), .condition = [matches](object& o) {
-                                                                               return matches(o, cv::v651);
-                                                                           }});
+    me.effect(0x02);
 }
 
 void listener_impl::on_update(character& me, UPDATE_STATE_LEVEL level)
@@ -406,6 +390,11 @@ void listener_impl::on_show_mail_box(character& ch, const mail_box::mail& mail, 
 {
     auto dto = internal::Mail{mail.id, mail.user, mail.sender, mail.title, mail.contents, mail.read, mail.created_date, std::nullopt};
     ch.send(game_resp::bulletin_mail(dto, flag));
+}
+
+void listener_impl::on_show_bulletin_form(character& ch, const std::vector<bulletin::field>& fields)
+{
+    ch.send(game_resp::bulletin_form(fields));
 }
 
 void listener_impl::on_show_bulletin_message(character& ch, std::string_view message, bool success, BULLETIN_MESSAGE_TYPE action)

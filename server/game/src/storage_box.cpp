@@ -185,6 +185,8 @@ void storage_box::add(const std::vector<entry>& entries)
         else
             this->_owner.message(_TEXT(MESSAGE_STORAGE_BOX_REWARD_ADDED_NO_TITLE), MESSAGE_TYPE::STATE);
     }
+
+    this->_owner.update(UPDATE_STATE_LEVEL::MINIMUM);
 }
 
 bool storage_box::contains_system_box(uint32_t system_storage_box_id) const
@@ -257,6 +259,8 @@ async::task<storage_box::receive_result> storage_box::receive_reward(uint32_t en
     if (it != this->_entries.end() && box.system_storage_box_id.has_value() == false)
         this->_entries.erase(it);
 
+    this->_owner.update(UPDATE_STATE_LEVEL::MINIMUM);
+
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->_owner.id);
     log_data["character_name"] = this->_owner.name();
@@ -276,4 +280,12 @@ async::task<storage_box::receive_result> storage_box::receive_reward(uint32_t en
 const storage_box::entry_map& storage_box::entries() const
 {
     return this->_entries;
+}
+
+size_t storage_box::unreceived_count() const
+{
+    auto now = this->_owner.server.now();
+    return std::count_if(this->_entries.cbegin(), this->_entries.cend(), [&now](const auto& pair) {
+        return pair.second.attachments.empty() == false && pair.second.received == false && expired(pair.second, now) == false;
+    });
 }

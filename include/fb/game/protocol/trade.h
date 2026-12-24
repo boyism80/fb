@@ -62,14 +62,6 @@ public:
 #endif
 };
 
-#ifdef BOT
-template <>
-void trade<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian>& writer) const;
-#else
-template <>
-void trade<CLIENT_VERSION::v651>::deserialize(fb::stream_reader<big_endian>& reader);
-#endif
-
 } // namespace fb::protocol::game::request
 
 #endif

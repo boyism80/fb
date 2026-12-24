@@ -847,6 +847,7 @@ bool character::nation(NATION value)
     log_data["old_nation"]     = static_cast<int>(old_nation);
     log_data["new_nation"]     = static_cast<int>(value);
     this->server.log.write("nation_change", log_data);
+    this->update(UPDATE_STATE_LEVEL::BASED);
     return true;
 }
 
@@ -865,7 +866,11 @@ bool character::divine_beast(DIVINE_BEAST value)
     if (valid_divine_beasts.contains(value) == false)
         return false;
 
+    if (this->_divine_beast == value)
+        return true;
+
     this->_divine_beast = value;
+    this->update(UPDATE_STATE_LEVEL::BASED);
     return true;
 }
 
@@ -1622,12 +1627,7 @@ async::task<bool> character::move(DIRECTION direction, const fb::model::point16_
         auto viewport = this->viewport(before);
         this->camera_pivot();
 
-        auto v651 = this->client_version == fb::protocol::CLIENT_VERSION::v651;
-        if (v651 && ENUM_IN(map->config_flag(), MAP_CONFIG_FLAG::NO_SELF_CONFIRM))
-        {
-            this->listener.on_move_confirm(*this, this->_position, this->viewport(), walk_queue_slot);
-        }
-        else if (this->options.enabled(OPTION::FAST_MOVE) == false)
+        if (this->options.enabled(OPTION::FAST_MOVE) == false || ENUM_IN(map->config_flag(), MAP_CONFIG_FLAG::NO_SELF_CONFIRM))
         {
             this->listener.on_move_confirm(*this, before, viewport, walk_queue_slot);
         }

@@ -10,9 +10,11 @@
 #include <json/json.h>
 
 #include <exception>
+#include <format>
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 using table = fb::model::table;
 using namespace fb::model::enum_value;
@@ -47,6 +49,10 @@ async::task<bool> bulletin<V>::handle(fb::socket<character>& session, game_reqs:
 
     case BULLETIN_ACTION::WRITE:
         co_await handle_write(ch, request);
+        break;
+
+    case BULLETIN_ACTION::FORM:
+        co_await handle_form(ch, request);
         break;
 
     case BULLETIN_ACTION::DELETE:
@@ -103,6 +109,9 @@ async::task<void> bulletin<V>::handle_articles(fb::actor::self<character> ch, ga
             if (ch->condition(model.condition))
                 flag |= BULLETIN_BUTTON_ENABLE::WRITE;
 
+            if (this->server.lua.open(std::format("scripts/bulletin/{}.lua", section), "on_form"))
+                flag |= BULLETIN_BUTTON_ENABLE::FORM;
+
             ch->bulletin.show(model, articles, flag);
         }
     }
@@ -158,6 +167,9 @@ async::task<void> bulletin<V>::handle_article(fb::actor::self<character> ch, gam
             if (ch->condition(table::bulletin[article.section].condition))
                 flag |= BULLETIN_BUTTON_ENABLE::WRITE;
 
+            if (this->server.lua.open(std::format("scripts/bulletin/{}.lua", article.section), "on_form"))
+                flag |= BULLETIN_BUTTON_ENABLE::FORM;
+
             ch->bulletin.show(article, flag);
         }
     }
@@ -178,6 +190,39 @@ async::task<void> bulletin<V>::handle_article(fb::actor::self<character> ch, gam
         else
             ch->bulletin.message(error.value(), false, BULLETIN_MESSAGE_TYPE::READ);
     }
+}
+
+template <fb::protocol::CLIENT_VERSION V>
+async::task<void> bulletin<V>::handle_form(fb::actor::self<character> ch, game_reqs::bulletin<V>& request)
+{
+    auto lua = this->server.lua.open(std::format("scripts/bulletin/{}.lua", request.section), "on_form");
+    if (!lua)
+        co_return;
+
+    auto weak = std::weak_ptr<fb::game::character>(ch->shared_from_this_as<fb::game::character>());
+    lua->pushobject(*ch);
+    auto results = co_await fb::lua::call(std::move(lua), 1);
+    if (weak.expired() || results.empty())
+        co_return;
+
+    auto fields = std::vector<fb::game::bulletin::field>{};
+    for (auto& entry : results.front().json())
+    {
+        auto row = Json::Value{Json::objectValue};
+        for (auto& column : entry[1])
+            row[column[0].asString()] = column[1];
+
+        auto single = row.isMember("lines") == false;
+        fields.push_back(fb::game::bulletin::field{
+            .name    = row["name"].asString(),
+            .value   = row["value"].asString(),
+            .single  = single,
+            .size    = static_cast<uint8_t>(single ? row["size"].asUInt() : row["lines"].asUInt()),
+            .newline = row.get("newline", true).asBool(),
+        });
+    }
+
+    ch->bulletin.form(fields);
 }
 
 template <fb::protocol::CLIENT_VERSION V>

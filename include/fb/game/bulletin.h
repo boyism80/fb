@@ -6,6 +6,7 @@
 #include <list>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <stdint.h>
 
@@ -19,6 +20,7 @@ class bulletin
 {
 public:
     struct article;
+    struct field;
 
     character& owner;
 
@@ -28,6 +30,7 @@ public:
     void show();
     void show(const fb::model::bulletin& model, const std::list<article>& articles, BULLETIN_BUTTON_ENABLE flag);
     void show(const article& article, BULLETIN_BUTTON_ENABLE flag);
+    void form(const std::vector<field>& fields);
     void message(std::string_view message, bool success, BULLETIN_MESSAGE_TYPE action);
 };
 
@@ -42,6 +45,15 @@ struct bulletin::article
     std::string title    = "";
     std::string contents = "";
     bool        next     = false;
+};
+
+struct bulletin::field
+{
+    std::string name;
+    std::string value;
+    bool        single  = true;
+    uint8_t     size    = 0;
+    bool        newline = true;
 };
 
 } // namespace fb::game

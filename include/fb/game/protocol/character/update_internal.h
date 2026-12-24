@@ -46,6 +46,7 @@ public:
     uint32_t           ch_money           = 0;
     uint32_t           ch_crowd_control   = 0;
     uint8_t            ch_mail            = 0;
+    uint8_t            ch_parcel          = 0;
     uint8_t            ch_fast_move       = 0;
     uint8_t            ch_speed           = 0;
     uint8_t            unknown_exp_pad    = 0;

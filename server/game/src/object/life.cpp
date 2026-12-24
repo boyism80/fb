@@ -531,6 +531,46 @@ bool life::active(fb::game::spell& spell, std::string_view message)
     return true;
 }
 
+bool life::active(fb::game::spell& spell, const std::vector<uint16_t>& numbers)
+{
+    auto& model = spell.model();
+    auto  path  = std::format("scripts/spell/{}.lua", model.id);
+    auto  func  = "on_cast";
+
+    auto lua = this->server.lua.open(path, func);
+    if (!lua)
+        return false;
+
+    lua->pushobject(this);
+    lua->pushobject(model);
+    lua->new_table();
+    for (size_t i = 0; i < numbers.size(); i++)
+    {
+        lua->pushinteger(numbers[i]);
+        lua_rawseti(*lua, -2, i + 1);
+    }
+
+    fb::lua::run_async(std::move(lua), 3);
+    return true;
+}
+
+bool life::active(fb::game::spell& spell, fb::game::item& item)
+{
+    auto& model = spell.model();
+    auto  path  = std::format("scripts/spell/{}.lua", model.id);
+    auto  func  = "on_cast";
+
+    auto lua = this->server.lua.open(path, func);
+    if (!lua)
+        return false;
+
+    lua->pushobject(this);
+    lua->pushobject(model);
+    lua->pushobject(item);
+    fb::lua::run_async(std::move(lua), 3);
+    return true;
+}
+
 bool life::active(fb::game::spell& spell, uint32_t oid)
 {
     if (this->_map == nullptr)

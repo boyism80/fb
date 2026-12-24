@@ -66,6 +66,7 @@ public:
     bool                                      contains_system_box(uint32_t system_storage_box_id) const;
     [[nodiscard]] async::task<receive_result> receive_reward(uint32_t entry_id);
     const entry_map&                          entries() const;
+    size_t                                    unreceived_count() const;
     std::vector<box_dto>                      to_save_dtos(uint32_t user_id, const fb::model::datetime& now) const;
 };
 } // namespace fb::game

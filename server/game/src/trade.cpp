@@ -158,7 +158,7 @@ bool trade::up_item(character& ch, uint8_t index)
         {
             // Attempt to trade bundle-type item
             me.selected = index;
-            ch.listener.on_trade_bundle(ch);
+            ch.listener.on_trade_bundle(ch, index);
             return true;
         }
 

@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace fb::protocol::game::request {
 
@@ -35,6 +36,8 @@ public:
     std::string                message;
     uint32_t                   oid;
     fb::model::point<uint16_t> position;
+    std::vector<uint16_t>      numbers;
+    uint8_t                    item;
 #endif
 
 #ifndef BOT

@@ -133,7 +133,6 @@ IMPLEMENT_LUA_EXTENSION(character, "fb.game.character")
 {"armor_color",                  builtin::character::builtin_armor_color},
 {"weapon_color",                 builtin::character::builtin_weapon_color},
 {"shield_color",                 builtin::character::builtin_shield_color},
-{"mkspell",                      builtin::character::builtin_mkspell},
 {"rmspell",                      builtin::character::builtin_rmspell},
 {"world",                        builtin::character::builtin_world},
 {"world_map",                    builtin::character::builtin_world_map},
@@ -4550,40 +4549,6 @@ int builtin::character::builtin_shield_color(lua_State* L)
     }
 }
 
-int builtin::character::builtin_mkspell(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto argc = lua->argc();
-    auto ch   = lua->toref<fb::game::character>(1);
-    if (ch.expired())
-        return 0;
-
-    auto name  = lua->tostring(2);
-    auto model = table::spell->name2spell(name, lua->tostring(3, "locale", "ko"));
-    if (model == nullptr)
-        return 0;
-
-    auto slot     = std::make_shared<uint8_t>(0xFF);
-    auto builder  = lua->new_co_builder(ch);
-    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
-        *slot = ch.spells.add(*model);
-        co_return;
-    };
-
-    builder.resume = [=]() -> async::task<int> {
-        if (*slot == 0xFF)
-            co_return 0;
-
-        lua->pushinteger(*slot);
-        co_return 1;
-    };
-
-    return builder.run();
-}
-
 int builtin::character::builtin_rmspell(lua_State* L)
 {
     auto lua = fb::lua::get(L);
@@ -6148,7 +6113,6 @@ int builtin::character::builtin_evaluation(lua_State* L)
             lua->pushboolean(true);
             co_return 1;
         };
-    auto wide        = false;
 
         return builder.run();
     }
@@ -6168,12 +6132,6 @@ int fb::game::builtin::character::builtin_dialog(lua_State* L)
 
     auto argc = lua->argc();
     if (argc < 3)
-
-        lua->pushstring("wide");
-        if (lua_rawget(L, 4) == LUA_TBOOLEAN)
-            wide = lua_toboolean(L, -1);
-
-        lua_pop(L, 1);
         throw std::runtime_error("not enough parameters");
 
     auto speaker = std::optional<fb::game::dialog::speaker>{fb::game::dialog::speaker{}};
@@ -6190,6 +6148,7 @@ int fb::game::builtin::character::builtin_dialog(lua_State* L)
     auto button_prev = false;
     auto button_next = false;
     auto immediate   = false;
+    auto wide        = false;
     if (argc >= 4 && lua->is_table(4))
     {
         lua->pushstring("prev");
@@ -6207,6 +6166,12 @@ int fb::game::builtin::character::builtin_dialog(lua_State* L)
         lua->pushstring("immediate");
         if (lua_rawget(L, 4) == LUA_TBOOLEAN)
             immediate = lua_toboolean(L, -1);
+
+        lua_pop(L, 1);
+
+        lua->pushstring("wide");
+        if (lua_rawget(L, 4) == LUA_TBOOLEAN)
+            wide = lua_toboolean(L, -1);
 
         lua_pop(L, 1);
     }
@@ -6227,7 +6192,6 @@ int fb::game::builtin::character::builtin_dialog(lua_State* L)
     if (immediate)
     {
         builder.resume = []() -> async::task<int> {
-    auto wide        = false;
             co_return 0;
         };
     }
@@ -6241,12 +6205,6 @@ int fb::game::builtin::character::builtin_list(lua_State* L)
     if (lua == nullptr)
         return 0;
 
-
-        lua->pushstring("wide");
-        if (lua_rawget(L, 5) == LUA_TBOOLEAN)
-            wide = lua_toboolean(L, -1);
-
-        lua_pop(L, 1);
     auto ch = lua->toref<fb::game::character>(1);
     if (ch.expired())
         return 0;
@@ -6269,6 +6227,7 @@ int fb::game::builtin::character::builtin_list(lua_State* L)
 
     auto button_prev = false;
     auto immediate   = false;
+    auto wide        = false;
     if (lua->argc() >= 5 && lua->is_table(5))
     {
         lua->pushstring("prev");
@@ -6280,6 +6239,12 @@ int fb::game::builtin::character::builtin_list(lua_State* L)
         lua->pushstring("immediate");
         if (lua_rawget(L, 5) == LUA_TBOOLEAN)
             immediate = lua_toboolean(L, -1);
+
+        lua_pop(L, 1);
+
+        lua->pushstring("wide");
+        if (lua_rawget(L, 5) == LUA_TBOOLEAN)
+            wide = lua_toboolean(L, -1);
 
         lua_pop(L, 1);
     }

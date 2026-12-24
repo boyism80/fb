@@ -1,6 +1,7 @@
 #include <fb/game/character.h>
 
 #include <fb/game/map.h>
+#include <fb/game/server.h>
 #include <fb/model/model.h>
 
 #include <cstddef>
@@ -83,7 +84,7 @@ async::task<std::shared_ptr<fb::game::mob>> character::companions::spawn(const f
     auto params     = fb::game::mob::initial_params{.alive = true,
                                                     .owner = kind.has_value() ? &this->_owner : nullptr,
                                                     .spawn = spawn_type};
-    auto mob        = std::make_shared<fb::game::mob>(this->_owner.server, model, params);
+    auto mob        = this->_owner.server.make<fb::game::mob>(model, params);
 
     if (kind == type::CLONE)
     {

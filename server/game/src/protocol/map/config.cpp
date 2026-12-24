@@ -27,11 +27,12 @@ void map_config<V>::serialize(fb::stream_writer<big_endian>& writer) const
 {
     header::serialize(writer);
     auto building = ENUM_IN(this->map.model().option, MAP_OPTION::BUILD_IN) ? 0x04 : 0x05;
+    auto flags    = this->map.config_flag() & (fb::game::MAP_CONFIG_FLAG::NO_SELF_CONFIRM | fb::game::MAP_CONFIG_FLAG::NO_SEE_THROUGH);
     writer.write<uint8_t>(opcode);
     writer.write<uint16_t>(this->map.model().id);
     writer.write<uint16_t>(this->map.width());
     writer.write<uint16_t>(this->map.height());
-    writer.write<uint8_t>(building);
+    writer.write<uint8_t>(static_cast<uint8_t>(building | static_cast<uint8_t>(flags)));
     writer.write<std::string, uint16_t>(fb::model::text(this->map.model().name));
 }
 

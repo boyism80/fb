@@ -957,14 +957,14 @@ void object::update_bgm(uint16_t bgm, uint8_t volume)
 void object::update_position()
 { }
 
-void object::sound(SOUND sound, uint8_t volume)
+void object::sound(SOUND sound, const sound_options& options)
 {
-    this->listener.on_sound(*this, sound, volume);
+    this->listener.on_sound(*this, sound, options);
 }
 
-void object::effect(uint8_t value)
+void object::effect(uint16_t value, const effect_options& options)
 {
-    this->listener.on_effect(*this, value);
+    this->listener.on_effect(*this, value, options);
 }
 
 bool object::operator== (const object& right) const

@@ -76,6 +76,7 @@ struct spells::listener_t
 {
     virtual void on_spell_update(life& me, uint8_t index) = 0;
     virtual void on_spell_remove(life& me, uint8_t index) = 0;
+    virtual void on_spell_delay(life& me, spell& spell)   = 0;
 };
 
 struct strike_effect

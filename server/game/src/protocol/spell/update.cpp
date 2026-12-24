@@ -25,7 +25,7 @@ void spell_update<V>::serialize(fb::stream_writer<big_endian>& writer) const
     writer.write<uint8_t>(static_cast<uint8_t>(spell->model().type));
     writer.write<std::string>(fb::model::text(spell->model().name));
 
-    if (static_cast<int>(spell->model().type) < 3)
+    if (spell->model().type != SPELL_TYPE::NORMAL)
         writer.write<std::string>(spell->model().message.has_value() ? fb::model::text(*spell->model().message) : std::string{});
 }
 
@@ -51,7 +51,7 @@ void spell_update<V>::deserialize(fb::stream_reader<big_endian>& reader)
     this->index = reader.read<uint8_t>() - 1;
     this->type  = reader.read<uint8_t>();
     this->name  = reader.read<std::string, uint8_t>();
-    if (type < 3)
+    if (static_cast<SPELL_TYPE>(this->type) != SPELL_TYPE::NORMAL)
         this->message = reader.read<std::string, uint8_t>();
 }
 

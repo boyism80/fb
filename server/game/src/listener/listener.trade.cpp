@@ -14,9 +14,9 @@ void listener_impl::on_trade_begin(character& me, character& you)
     });
 }
 
-void listener_impl::on_trade_bundle(character& me)
+void listener_impl::on_trade_bundle(character& me, uint8_t index)
 {
-    me.send(game_resp::trade_bundle());
+    me.send(game_resp::trade_bundle(index));
 }
 
 void listener_impl::on_trade_money(character& me, character& you, uint64_t money)

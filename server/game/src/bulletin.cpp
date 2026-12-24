@@ -4,6 +4,7 @@
 
 #include <list>
 #include <string_view>
+#include <vector>
 
 using namespace fb::game;
 using namespace fb::model::enum_value;
@@ -25,6 +26,11 @@ void bulletin::show(const fb::model::bulletin& model, const std::list<article>& 
 void bulletin::show(const article& article, BULLETIN_BUTTON_ENABLE flag)
 {
     this->owner.listener.on_show_bulletin(this->owner, article, flag);
+}
+
+void bulletin::form(const std::vector<field>& fields)
+{
+    this->owner.listener.on_show_bulletin_form(this->owner, fields);
 }
 
 void bulletin::message(std::string_view message, bool success, BULLETIN_MESSAGE_TYPE action)

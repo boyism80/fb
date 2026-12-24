@@ -122,6 +122,8 @@ public:
     bool                      active(fb::game::spell& spell, uint32_t oid);
     bool                      active(fb::game::spell& spell, std::string_view message);
     bool                      active(fb::game::spell& spell, fb::game::object& to);
+    bool                      active(fb::game::spell& spell, const std::vector<uint16_t>& numbers);
+    bool                      active(fb::game::spell& spell, fb::game::item& item);
     bool                      active(const fb::model::spell& model);
     bool                      active(const fb::model::spell& model, fb::game::object& to);
     virtual void              action(ACTION action, DURATION duration, uint8_t sound = 0x00);

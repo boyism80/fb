@@ -39,7 +39,7 @@ enum class MAP_CONFIG_FLAG : uint8_t
     NONE            = 0x00,
     STORE_1025      = 0x01,
     NO_SELF_CONFIRM = 0x02,
-    STORE_1212      = 0x08,
+    NO_SEE_THROUGH  = 0x08,
 };
 
 class map : public fb::thread_switchable

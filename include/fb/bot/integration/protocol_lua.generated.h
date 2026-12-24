@@ -17,6 +17,7 @@ void marshal_lua_game_resp__bright(lua_State* L, const fb::protocol::header& hea
 void marshal_lua_game_resp__browser(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__bulletin_article(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__bulletin_articles(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
+void marshal_lua_game_resp__bulletin_form(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__bulletin_mail(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__bulletin_mails(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__bulletin_message(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
@@ -75,6 +76,7 @@ void marshal_lua_game_resp__screen_refresh_complete(lua_State* L, const fb::prot
 void marshal_lua_game_resp__show(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__sound(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__spell_buff(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
+void marshal_lua_game_resp__spell_cooldown(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__spell_remove(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__spell_update(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__time(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);

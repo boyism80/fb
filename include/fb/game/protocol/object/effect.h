@@ -23,15 +23,18 @@ public:
     FB_PROTOCOL_VERSION_TAGS(V);
 
 #ifndef BOT
-    const fb::game::object& me;
-    const uint8_t           value;
+    const fb::game::object&        me;
+    const uint16_t                 value;
+    const fb::game::effect_options options;
 #else
-    uint32_t oid;
-    uint8_t  value;
+    uint32_t                   oid;
+    uint16_t                   value;
+    uint16_t                   duration = 0;
+    fb::model::point<uint16_t> position;
 #endif
 
 #ifndef BOT
-    effect(const fb::game::object& me, uint8_t value);
+    effect(const fb::game::object& me, uint16_t value, const fb::game::effect_options& options);
 #else
     effect() = default;
 #endif

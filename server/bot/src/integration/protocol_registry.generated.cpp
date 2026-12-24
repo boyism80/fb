@@ -14,7 +14,8 @@
 namespace fb::bot::integration::detail {
 
 void bind_default_game_reqs__attack(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__attack(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -32,7 +33,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__attack(fb::protocol::CLI
 }
 
 void bind_default_game_reqs__browser(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__browser(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -45,7 +47,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__browser(fb::protocol::CL
 }
 
 void bind_default_game_reqs__bulletin(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__bulletin(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -58,7 +61,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__bulletin(fb::protocol::C
 }
 
 void bind_default_game_reqs__chat(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__chat(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -71,7 +75,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__chat(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__click(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__click(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -84,7 +89,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__click(fb::protocol::CLIE
 }
 
 void bind_default_game_reqs__collection(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__collection(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -97,7 +103,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__collection(fb::protocol:
 }
 
 void bind_default_game_reqs__dialog(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__dialog(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -110,7 +117,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__dialog(fb::protocol::CLI
 }
 
 void bind_default_game_reqs__dialog_list(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__dialog_list(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -123,7 +131,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__dialog_list(fb::protocol
 }
 
 void bind_default_game_reqs__direction(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__direction(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -136,7 +145,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__direction(fb::protocol::
 }
 
 void bind_default_game_reqs__door(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__door(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -154,7 +164,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__door(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__emotion(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__emotion(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -167,7 +178,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__emotion(fb::protocol::CL
 }
 
 void bind_default_game_reqs__exit(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__exit(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -185,7 +197,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__exit(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__friends(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__friends(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -198,7 +211,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__friends(fb::protocol::CL
 }
 
 void bind_default_game_reqs__front_info(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__front_info(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -216,7 +230,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__front_info(fb::protocol:
 }
 
 void bind_default_game_reqs__give_item(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__give_item(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -229,7 +244,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__give_item(fb::protocol::
 }
 
 void bind_default_game_reqs__give_money(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__give_money(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -242,7 +258,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__give_money(fb::protocol:
 }
 
 void bind_default_game_reqs__group(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__group(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -255,7 +272,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__group(fb::protocol::CLIE
 }
 
 void bind_default_game_reqs__item_active(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_active(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -268,7 +286,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_active(fb::protocol
 }
 
 void bind_default_game_reqs__item_combine(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_combine(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -281,7 +300,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_combine(fb::protoco
 }
 
 void bind_default_game_reqs__item_drop(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_drop(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -294,7 +314,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_drop(fb::protocol::
 }
 
 void bind_default_game_reqs__item_drop_money(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_drop_money(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -306,8 +327,23 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_drop_money(fb::prot
     return nullptr;
 }
 
+void bind_default_game_reqs__item_eat(fb::bot::game_bot_controller&)
+{
+}
+
+std::shared_ptr<fb::protocol::header> clone_game_reqs__item_eat(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+std::shared_ptr<fb::protocol::header> create_game_reqs__item_eat(fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
 void bind_default_game_reqs__item_inactive(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_inactive(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -320,7 +356,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_inactive(fb::protoc
 }
 
 void bind_default_game_reqs__item_info(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_info(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -332,8 +369,23 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_info(fb::protocol::
     return nullptr;
 }
 
+void bind_default_game_reqs__item_look(fb::bot::game_bot_controller&)
+{
+}
+
+std::shared_ptr<fb::protocol::header> clone_game_reqs__item_look(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+std::shared_ptr<fb::protocol::header> create_game_reqs__item_look(fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
 void bind_default_game_reqs__item_throws(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_throws(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -345,8 +397,37 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_throws(fb::protocol
     return nullptr;
 }
 
+void bind_default_game_reqs__item_wear(fb::bot::game_bot_controller&)
+{
+}
+
+std::shared_ptr<fb::protocol::header> clone_game_reqs__item_wear(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+std::shared_ptr<fb::protocol::header> create_game_reqs__item_wear(fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+void bind_default_game_reqs__item_wield(fb::bot::game_bot_controller&)
+{
+}
+
+std::shared_ptr<fb::protocol::header> clone_game_reqs__item_wield(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+std::shared_ptr<fb::protocol::header> create_game_reqs__item_wield(fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
 void bind_default_game_reqs__login(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__login(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -359,7 +440,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__login(fb::protocol::CLIE
 }
 
 void bind_default_game_reqs__loot(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__loot(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -372,7 +454,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__loot(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__map_update(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__map_update(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -390,7 +473,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__map_update(fb::protocol:
 }
 
 void bind_default_game_reqs__map_world(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__map_world(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -403,7 +487,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__map_world(fb::protocol::
 }
 
 void bind_default_game_reqs__miss(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__miss(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -421,7 +506,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__miss(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__move(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__move(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -434,7 +520,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__move(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__move_blocked(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__move_blocked(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -451,8 +538,28 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__move_blocked(fb::protoco
     });
 }
 
+void bind_default_game_reqs__parcel(fb::bot::game_bot_controller&)
+{
+}
+
+std::shared_ptr<fb::protocol::header> clone_game_reqs__parcel(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+std::shared_ptr<fb::protocol::header> create_game_reqs__parcel(fb::protocol::CLIENT_VERSION version)
+{
+    return fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
+        if constexpr (std::is_default_constructible_v<game_reqs::parcel<V>>)
+            return std::make_shared<game_reqs::parcel<V>>();
+        else
+            return nullptr;
+    });
+}
+
 void bind_default_game_reqs__pong(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__pong(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -465,7 +572,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__pong(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__popup_input_submit(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__popup_input_submit(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -478,7 +586,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__popup_input_submit(fb::p
 }
 
 void bind_default_game_reqs__post(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__post(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -496,7 +605,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__post(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__reputation(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__reputation(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -508,8 +618,28 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__reputation(fb::protocol:
     return nullptr;
 }
 
+void bind_default_game_reqs__save_request(fb::bot::game_bot_controller&)
+{
+}
+
+std::shared_ptr<fb::protocol::header> clone_game_reqs__save_request(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+std::shared_ptr<fb::protocol::header> create_game_reqs__save_request(fb::protocol::CLIENT_VERSION version)
+{
+    return fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
+        if constexpr (std::is_default_constructible_v<game_reqs::save_request<V>>)
+            return std::make_shared<game_reqs::save_request<V>>();
+        else
+            return nullptr;
+    });
+}
+
 void bind_default_game_reqs__screen_refresh(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__screen_refresh(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -527,7 +657,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__screen_refresh(fb::proto
 }
 
 void bind_default_game_reqs__self_info(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__self_info(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -545,7 +676,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__self_info(fb::protocol::
 }
 
 void bind_default_game_reqs__spell_cast(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__spell_cast(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -558,7 +690,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__spell_cast(fb::protocol:
 }
 
 void bind_default_game_reqs__swap(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__swap(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -571,7 +704,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__swap(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__trade(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__trade(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -584,7 +718,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__trade(fb::protocol::CLIE
 }
 
 void bind_default_game_reqs__unknown_54(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__unknown_54(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -597,7 +732,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__unknown_54(fb::protocol:
 }
 
 void bind_default_game_reqs__update_option(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__update_option(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -610,7 +746,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__update_option(fb::protoc
 }
 
 void bind_default_game_reqs__user_info_submit(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__user_info_submit(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -623,7 +760,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__user_info_submit(fb::pro
 }
 
 void bind_default_game_reqs__user_list(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__user_list(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -641,7 +779,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__user_list(fb::protocol::
 }
 
 void bind_default_game_reqs__web_map(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__web_map(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -659,7 +798,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__web_map(fb::protocol::CL
 }
 
 void bind_default_game_reqs__whisper(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__whisper(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -667,6 +807,20 @@ std::shared_ptr<fb::protocol::header> clone_game_reqs__whisper(const fb::protoco
 }
 
 std::shared_ptr<fb::protocol::header> create_game_reqs__whisper(fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+void bind_default_game_reqs__whisper_block(fb::bot::game_bot_controller&)
+{
+}
+
+std::shared_ptr<fb::protocol::header> clone_game_reqs__whisper_block(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+std::shared_ptr<fb::protocol::header> create_game_reqs__whisper_block(fb::protocol::CLIENT_VERSION)
 {
     return nullptr;
 }
@@ -759,6 +913,21 @@ std::shared_ptr<fb::protocol::header> clone_game_resp__bulletin_articles(const f
 }
 
 std::shared_ptr<fb::protocol::header> create_game_resp__bulletin_articles(fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+void bind_default_game_resp__bulletin_form(fb::bot::game_bot_controller& controller)
+{
+    controller.bind_default<game_resp::bulletin_form>();
+}
+
+std::shared_ptr<fb::protocol::header> clone_game_resp__bulletin_form(const fb::protocol::header& header, fb::protocol::CLIENT_VERSION)
+{
+    return std::make_shared<game_resp::bulletin_form>(static_cast<const game_resp::bulletin_form&>(header));
+}
+
+std::shared_ptr<fb::protocol::header> create_game_resp__bulletin_form(fb::protocol::CLIENT_VERSION)
 {
     return nullptr;
 }
@@ -1661,6 +1830,23 @@ std::shared_ptr<fb::protocol::header> create_game_resp__spell_buff(fb::protocol:
     return nullptr;
 }
 
+void bind_default_game_resp__spell_cooldown(fb::bot::game_bot_controller& controller)
+{
+    controller.bind_default<game_resp::spell_cooldown>();
+}
+
+std::shared_ptr<fb::protocol::header> clone_game_resp__spell_cooldown(const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
+{
+    return fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
+        return std::make_shared<game_resp::spell_cooldown<V>>(static_cast<const game_resp::spell_cooldown<V>&>(header));
+    });
+}
+
+std::shared_ptr<fb::protocol::header> create_game_resp__spell_cooldown(fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
 void bind_default_game_resp__spell_remove(fb::bot::game_bot_controller& controller)
 {
     controller.bind_default<game_resp::spell_remove>();
@@ -2223,6 +2409,16 @@ static const protocol_entry ENTRIES[] = {
      &protocol_registry::marshal_lua_stub,
      },
     {
+     "game_reqs::item_eat",
+     "item_eat",
+     protocol_direction::request,
+     0x1A,
+     &detail::bind_default_game_reqs__item_eat,
+     &detail::clone_game_reqs__item_eat,
+     &detail::create_game_reqs__item_eat,
+     &protocol_registry::marshal_lua_stub,
+     },
+    {
      "game_reqs::item_inactive",
      "item_inactive",
      protocol_direction::request,
@@ -2243,6 +2439,16 @@ static const protocol_entry ENTRIES[] = {
      &protocol_registry::marshal_lua_stub,
      },
     {
+     "game_reqs::item_look",
+     "item_look",
+     protocol_direction::request,
+     0x0A,
+     &detail::bind_default_game_reqs__item_look,
+     &detail::clone_game_reqs__item_look,
+     &detail::create_game_reqs__item_look,
+     &protocol_registry::marshal_lua_stub,
+     },
+    {
      "game_reqs::item_throws",
      "item_throws",
      protocol_direction::request,
@@ -2250,6 +2456,26 @@ static const protocol_entry ENTRIES[] = {
      &detail::bind_default_game_reqs__item_throws,
      &detail::clone_game_reqs__item_throws,
      &detail::create_game_reqs__item_throws,
+     &protocol_registry::marshal_lua_stub,
+     },
+    {
+     "game_reqs::item_wear",
+     "item_wear",
+     protocol_direction::request,
+     0x1E,
+     &detail::bind_default_game_reqs__item_wear,
+     &detail::clone_game_reqs__item_wear,
+     &detail::create_game_reqs__item_wear,
+     &protocol_registry::marshal_lua_stub,
+     },
+    {
+     "game_reqs::item_wield",
+     "item_wield",
+     protocol_direction::request,
+     0x12,
+     &detail::bind_default_game_reqs__item_wield,
+     &detail::clone_game_reqs__item_wield,
+     &detail::create_game_reqs__item_wield,
      &protocol_registry::marshal_lua_stub,
      },
     {
@@ -2323,6 +2549,16 @@ static const protocol_entry ENTRIES[] = {
      &protocol_registry::marshal_lua_stub,
      },
     {
+     "game_reqs::parcel",
+     "parcel",
+     protocol_direction::request,
+     0x41,
+     &detail::bind_default_game_reqs__parcel,
+     &detail::clone_game_reqs__parcel,
+     &detail::create_game_reqs__parcel,
+     &protocol_registry::marshal_lua_stub,
+     },
+    {
      "game_reqs::pong",
      "pong",
      protocol_direction::request,
@@ -2360,6 +2596,16 @@ static const protocol_entry ENTRIES[] = {
      &detail::bind_default_game_reqs__reputation,
      &detail::clone_game_reqs__reputation,
      &detail::create_game_reqs__reputation,
+     &protocol_registry::marshal_lua_stub,
+     },
+    {
+     "game_reqs::save_request",
+     "save_request",
+     protocol_direction::request,
+     0x25,
+     &detail::bind_default_game_reqs__save_request,
+     &detail::clone_game_reqs__save_request,
+     &detail::create_game_reqs__save_request,
      &protocol_registry::marshal_lua_stub,
      },
     {
@@ -2473,6 +2719,16 @@ static const protocol_entry ENTRIES[] = {
      &protocol_registry::marshal_lua_stub,
      },
     {
+     "game_reqs::whisper_block",
+     "whisper_block",
+     protocol_direction::request,
+     0x0D,
+     &detail::bind_default_game_reqs__whisper_block,
+     &detail::clone_game_reqs__whisper_block,
+     &detail::create_game_reqs__whisper_block,
+     &protocol_registry::marshal_lua_stub,
+     },
+    {
      "game_resp::action",
      "action",
      protocol_direction::response,
@@ -2531,6 +2787,16 @@ static const protocol_entry ENTRIES[] = {
      &detail::clone_game_resp__bulletin_articles,
      &detail::create_game_resp__bulletin_articles,
      &detail::marshal_lua_game_resp__bulletin_articles,
+     },
+    {
+     "game_resp::bulletin_form",
+     "bulletin_form",
+     protocol_direction::response,
+     0x31,
+     &detail::bind_default_game_resp__bulletin_form,
+     &detail::clone_game_resp__bulletin_form,
+     &detail::create_game_resp__bulletin_form,
+     &detail::marshal_lua_game_resp__bulletin_form,
      },
     {
      "game_resp::bulletin_mail",
@@ -3111,6 +3377,16 @@ static const protocol_entry ENTRIES[] = {
      &detail::clone_game_resp__spell_buff,
      &detail::create_game_resp__spell_buff,
      &detail::marshal_lua_game_resp__spell_buff,
+     },
+    {
+     "game_resp::spell_cooldown",
+     "spell_cooldown",
+     protocol_direction::response,
+     0x3F,
+     &detail::bind_default_game_resp__spell_cooldown,
+     &detail::clone_game_resp__spell_cooldown,
+     &detail::create_game_resp__spell_cooldown,
+     &detail::marshal_lua_game_resp__spell_cooldown,
      },
     {
      "game_resp::spell_remove",
