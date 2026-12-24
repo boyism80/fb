@@ -31,6 +31,9 @@ file(GLOB_RECURSE BOT_SOURCE_FILES "${PROJECT_SOURCE_DIR}/src/*.cpp")
 file(GLOB_RECURSE GATEWAY_PROTOCOL_FILES "${ROOT_DIR}/server/gateway/src/protocol/*.cpp")
 file(GLOB_RECURSE LOGIN_PROTOCOL_FILES "${ROOT_DIR}/server/login/src/protocol/*.cpp")
 file(GLOB_RECURSE GAME_PROTOCOL_FILES "${ROOT_DIR}/server/game/src/protocol/*.cpp")
+IF(WIN32)
+  list(APPEND BOT_SOURCE_FILES ${ROOT_DIR}/resources/baram.ico bot.rc)
+ENDIF(WIN32)
 add_executable(${DEST} ${BOT_SOURCE_FILES} ${GATEWAY_PROTOCOL_FILES} ${LOGIN_PROTOCOL_FILES} ${GAME_PROTOCOL_FILES} main.cpp)
 
 # Set debug command arguments for Visual Studio

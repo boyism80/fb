@@ -1,0 +1,3 @@
+#include "resource.h"
+
+IDI_BARAM ICON "..\\resources\\baram.ico"
