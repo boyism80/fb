@@ -76,6 +76,11 @@ namespace Internal.Controllers
                 {
                     Uid = uid,
                 });
+            var whisperBlock = await _dbContext.WhisperBlock.Get(world, uid) ??
+                _dbContext.WhisperBlock.Set(world, new WhisperBlock
+                {
+                    User = uid,
+                });
             await using var marriageLock = await _distributedLock.Lock(world, Http.Model.Marriage.DistributedLockKey(uid));
             var marriageData = await _dbContext.Marriage.Get(world, uid) ??
                 _dbContext.Marriage.Set(world, new Http.Model.Marriage
@@ -130,6 +135,7 @@ namespace Internal.Controllers
                 Friends = friends,
                 FriendsRevision = friendRevision?.Revision ?? 0,
                 ArchivedStorageBoxes = archivedStorageBoxes,
+                WhisperBlocks = whisperBlock.Names.ToList(),
                 Option = _mapper.Map<Protocol.Option>(option),
                 Clan = sync.Clan,
                 Group = sync.Group,

@@ -296,6 +296,12 @@ namespace Internal.Controllers
                     throw new LogicException(ErrorCode.DisabledWhisperTarget);
                 }
 
+                var targetBlock = await _dbContext.WhisperBlock.Get(targetWorld, targetSession.Uid);
+                if (targetBlock != null && targetBlock.Names.Contains(sender.Name))
+                {
+                    throw new LogicException(ErrorCode.DisabledWhisperTarget);
+                }
+
                 var response = new Response.Whisper
                 {
                     Host = session.Host,
@@ -325,6 +331,32 @@ namespace Internal.Controllers
                     Error = (uint)ErrorCode.Unhandled
                 };
             }
+        }
+
+        [HttpPost("whisper-block")]
+        public async Task<Response.UpdateWhisperBlock> UpdateWhisperBlock(Request.UpdateWhisperBlock request)
+        {
+            var world = request.World;
+            await using var _ = await _distributedLock.Lock(world, WhisperBlock.DistributedLockKey(request.User));
+
+            var block = await _dbContext.WhisperBlock.Get(world, request.User) ??
+                new WhisperBlock
+                {
+                    User = request.User
+                };
+
+            if (request.Revision > block.Revision)
+            {
+                block.Names = (request.Names ?? new List<string>()).ToHashSet();
+                block.Revision = request.Revision;
+                _dbContext.WhisperBlock.Set(world, block);
+                await _dbContext.SaveChangesAsync();
+            }
+
+            return new Response.UpdateWhisperBlock
+            {
+                Success = true
+            };
         }
 
         [HttpPost("broadcast")]

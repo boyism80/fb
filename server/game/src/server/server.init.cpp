@@ -279,6 +279,7 @@ void fb::game::server::init_handlers()
     this->handler.protocol.bind<fb::game::handler::protocol::browser>();    // 6.51 in-game IE window
     this->handler.protocol.bind<fb::game::handler::protocol::web_map>();    // 6.51 web map
     this->handler.protocol.bind<fb::game::handler::protocol::reputation>(); // 6.51 reputation evaluation
+    this->handler.protocol.bind<fb::game::handler::protocol::whisper_block>();
 }
 
 void fb::game::server::init_timers()

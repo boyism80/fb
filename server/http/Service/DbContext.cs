@@ -25,6 +25,8 @@ namespace Http.Service
 
         public FriendRevisionRepository FriendRevision => Bind<FriendRevisionRepository>();
 
+        public WhisperBlockRepository WhisperBlock => Bind<WhisperBlockRepository>();
+
         public ClanRepository Clan => Bind<ClanRepository>();
 
         public ClanMemberRepository ClanMember => Bind<ClanMemberRepository>();

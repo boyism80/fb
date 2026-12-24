@@ -113,6 +113,7 @@ namespace Http.Extension
             Dapper.DefaultTypeMap.MatchNamesWithUnderscores = true;
             var handler = new JsonTypeHandler();
             SqlMapper.AddTypeHandler(typeof(List<uint>), handler);
+            SqlMapper.AddTypeHandler(typeof(HashSet<string>), handler);
             SqlMapper.AddTypeHandler(typeof(List<Model.ClanMoneyRequest>), handler);
             SqlMapper.AddTypeHandler(typeof(List<Model.Buff>), handler);
             SqlMapper.AddTypeHandler(typeof(List<Fb.Model.Dsl>), handler);

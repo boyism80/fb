@@ -369,6 +369,28 @@ public:
         [[nodiscard]] async::task<bool> change(std::vector<std::pair<OPTION, bool>> changes);
     };
 
+    class whisper_block
+    {
+    private:
+        static constexpr size_t MAX_SIZE = 20;
+
+        character&                      _owner;
+        std::unordered_set<std::string> _names;
+        std::unordered_set<std::string> _unconfirmed;
+        bool                            _unsaved = false;
+
+        [[nodiscard]] async::task<void> save();
+
+    public:
+        explicit whisper_block(character& owner);
+
+        void                            load(const std::vector<std::string>& names, bool confirmed);
+        [[nodiscard]] async::task<void> add(std::string name);
+        [[nodiscard]] async::task<void> remove(std::string name);
+        [[nodiscard]] async::task<void> discard_unconfirmed();
+        bool                            contains(const std::string& name) const;
+    };
+
     class dialog
     {
     public:
@@ -453,6 +475,7 @@ public:
     class evaluation                              evaluation;
     class companions                              companions;
     class options                                 options;
+    class whisper_block                           whisper_block;
     class home                                    home;
     fb::game::matchmaker                          matchmaker;
     std::unordered_map<std::string, Json::Value>  vars;

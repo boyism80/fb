@@ -159,6 +159,7 @@ table Init {
   escrows: [fb.protocol.internal.Escrow];
   friends_revision: ulong;
   archived_storage_boxes: [uint];
+  whisper_blocks: [string];
 }
 
 
@@ -426,4 +427,8 @@ table UpdatedMarriage {
   user: fb.protocol.internal.Marriage;
   spouse: fb.protocol.internal.Marriage;
   error: uint;
+}
+
+table UpdateWhisperBlock {
+  success: bool;
 }

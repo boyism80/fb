@@ -327,6 +327,9 @@ struct MarryBuilder;
 struct Divorce;
 struct DivorceBuilder;
 
+struct UpdateWhisperBlock;
+struct UpdateWhisperBlockBuilder;
+
 }  // namespace raw
 }  // namespace request
 
@@ -521,6 +524,9 @@ struct CheckBanBuilder;
 
 struct UpdatedMarriage;
 struct UpdatedMarriageBuilder;
+
+struct UpdateWhisperBlock;
+struct UpdateWhisperBlockBuilder;
 
 }  // namespace raw
 }  // namespace response
@@ -10507,6 +10513,94 @@ inline ::flatbuffers::Offset<Divorce> CreateDivorceDirect(
       remarriage_after__);
 }
 
+struct UpdateWhisperBlock FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef UpdateWhisperBlockBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_WORLD = 4,
+    VT_USER = 6,
+    VT_NAMES = 8,
+    VT_REVISION = 10
+  };
+  uint32_t world() const {
+    return GetField<uint32_t>(VT_WORLD, 0);
+  }
+  uint32_t user() const {
+    return GetField<uint32_t>(VT_USER, 0);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *names() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *>(VT_NAMES);
+  }
+  uint64_t revision() const {
+    return GetField<uint64_t>(VT_REVISION, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
+           VerifyField<uint32_t>(verifier, VT_USER, 4) &&
+           VerifyOffset(verifier, VT_NAMES) &&
+           verifier.VerifyVector(names()) &&
+           verifier.VerifyVectorOfStrings(names()) &&
+           VerifyField<uint64_t>(verifier, VT_REVISION, 8) &&
+           verifier.EndTable();
+  }
+};
+
+struct UpdateWhisperBlockBuilder {
+  typedef UpdateWhisperBlock Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_world(uint32_t world) {
+    fbb_.AddElement<uint32_t>(UpdateWhisperBlock::VT_WORLD, world, 0);
+  }
+  void add_user(uint32_t user) {
+    fbb_.AddElement<uint32_t>(UpdateWhisperBlock::VT_USER, user, 0);
+  }
+  void add_names(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> names) {
+    fbb_.AddOffset(UpdateWhisperBlock::VT_NAMES, names);
+  }
+  void add_revision(uint64_t revision) {
+    fbb_.AddElement<uint64_t>(UpdateWhisperBlock::VT_REVISION, revision, 0);
+  }
+  explicit UpdateWhisperBlockBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<UpdateWhisperBlock> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<UpdateWhisperBlock>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<UpdateWhisperBlock> CreateUpdateWhisperBlock(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    uint32_t user = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> names = 0,
+    uint64_t revision = 0) {
+  UpdateWhisperBlockBuilder builder_(_fbb);
+  builder_.add_revision(revision);
+  builder_.add_names(names);
+  builder_.add_user(user);
+  builder_.add_world(world);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<UpdateWhisperBlock> CreateUpdateWhisperBlockDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    uint32_t user = 0,
+    const std::vector<::flatbuffers::Offset<::flatbuffers::String>> *names = nullptr,
+    uint64_t revision = 0) {
+  auto names__ = names ? _fbb.CreateVector<::flatbuffers::Offset<::flatbuffers::String>>(*names) : 0;
+  return fb::protocol::internal::request::raw::CreateUpdateWhisperBlock(
+      _fbb,
+      world,
+      user,
+      names__,
+      revision);
+}
+
 }  // namespace raw
 }  // namespace request
 
@@ -11918,7 +12012,8 @@ struct Init FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_UNSETTLED_REQUESTS = 34,
     VT_ESCROWS = 36,
     VT_FRIENDS_REVISION = 38,
-    VT_ARCHIVED_STORAGE_BOXES = 40
+    VT_ARCHIVED_STORAGE_BOXES = 40,
+    VT_WHISPER_BLOCKS = 42
   };
   const fb::protocol::internal::raw::Character *character() const {
     return GetPointer<const fb::protocol::internal::raw::Character *>(VT_CHARACTER);
@@ -11977,6 +12072,9 @@ struct Init FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::Vector<uint32_t> *archived_storage_boxes() const {
     return GetPointer<const ::flatbuffers::Vector<uint32_t> *>(VT_ARCHIVED_STORAGE_BOXES);
   }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *whisper_blocks() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>> *>(VT_WHISPER_BLOCKS);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_CHARACTER) &&
@@ -12025,6 +12123,9 @@ struct Init FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyField<uint64_t>(verifier, VT_FRIENDS_REVISION, 8) &&
            VerifyOffset(verifier, VT_ARCHIVED_STORAGE_BOXES) &&
            verifier.VerifyVector(archived_storage_boxes()) &&
+           VerifyOffset(verifier, VT_WHISPER_BLOCKS) &&
+           verifier.VerifyVector(whisper_blocks()) &&
+           verifier.VerifyVectorOfStrings(whisper_blocks()) &&
            verifier.EndTable();
   }
 };
@@ -12090,6 +12191,9 @@ struct InitBuilder {
   void add_archived_storage_boxes(::flatbuffers::Offset<::flatbuffers::Vector<uint32_t>> archived_storage_boxes) {
     fbb_.AddOffset(Init::VT_ARCHIVED_STORAGE_BOXES, archived_storage_boxes);
   }
+  void add_whisper_blocks(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> whisper_blocks) {
+    fbb_.AddOffset(Init::VT_WHISPER_BLOCKS, whisper_blocks);
+  }
   explicit InitBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -12121,9 +12225,11 @@ inline ::flatbuffers::Offset<Init> CreateInit(
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<fb::protocol::internal::raw::UnsettledRequest>>> unsettled_requests = 0,
     ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<fb::protocol::internal::raw::Escrow>>> escrows = 0,
     uint64_t friends_revision = 0,
-    ::flatbuffers::Offset<::flatbuffers::Vector<uint32_t>> archived_storage_boxes = 0) {
+    ::flatbuffers::Offset<::flatbuffers::Vector<uint32_t>> archived_storage_boxes = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<::flatbuffers::String>>> whisper_blocks = 0) {
   InitBuilder builder_(_fbb);
   builder_.add_friends_revision(friends_revision);
+  builder_.add_whisper_blocks(whisper_blocks);
   builder_.add_archived_storage_boxes(archived_storage_boxes);
   builder_.add_escrows(escrows);
   builder_.add_unsettled_requests(unsettled_requests);
@@ -12165,7 +12271,8 @@ inline ::flatbuffers::Offset<Init> CreateInitDirect(
     const std::vector<::flatbuffers::Offset<fb::protocol::internal::raw::UnsettledRequest>> *unsettled_requests = nullptr,
     const std::vector<::flatbuffers::Offset<fb::protocol::internal::raw::Escrow>> *escrows = nullptr,
     uint64_t friends_revision = 0,
-    const std::vector<uint32_t> *archived_storage_boxes = nullptr) {
+    const std::vector<uint32_t> *archived_storage_boxes = nullptr,
+    const std::vector<::flatbuffers::Offset<::flatbuffers::String>> *whisper_blocks = nullptr) {
   auto items__ = items ? _fbb.CreateVector<::flatbuffers::Offset<fb::protocol::internal::raw::Item>>(*items) : 0;
   auto spells__ = spells ? _fbb.CreateVector<::flatbuffers::Offset<fb::protocol::internal::raw::Spell>>(*spells) : 0;
   auto matchmaking_skills__ = matchmaking_skills ? _fbb.CreateVector<::flatbuffers::Offset<fb::protocol::internal::raw::MatchmakingSkill>>(*matchmaking_skills) : 0;
@@ -12178,6 +12285,7 @@ inline ::flatbuffers::Offset<Init> CreateInitDirect(
   auto unsettled_requests__ = unsettled_requests ? _fbb.CreateVector<::flatbuffers::Offset<fb::protocol::internal::raw::UnsettledRequest>>(*unsettled_requests) : 0;
   auto escrows__ = escrows ? _fbb.CreateVector<::flatbuffers::Offset<fb::protocol::internal::raw::Escrow>>(*escrows) : 0;
   auto archived_storage_boxes__ = archived_storage_boxes ? _fbb.CreateVector<uint32_t>(*archived_storage_boxes) : 0;
+  auto whisper_blocks__ = whisper_blocks ? _fbb.CreateVector<::flatbuffers::Offset<::flatbuffers::String>>(*whisper_blocks) : 0;
   return fb::protocol::internal::response::raw::CreateInit(
       _fbb,
       character,
@@ -12198,7 +12306,8 @@ inline ::flatbuffers::Offset<Init> CreateInitDirect(
       unsettled_requests__,
       escrows__,
       friends_revision,
-      archived_storage_boxes__);
+      archived_storage_boxes__,
+      whisper_blocks__);
 }
 
 struct MakeCharacter FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -15301,6 +15410,47 @@ inline ::flatbuffers::Offset<UpdatedMarriage> CreateUpdatedMarriage(
   builder_.add_error(error);
   builder_.add_spouse(spouse);
   builder_.add_user(user);
+  return builder_.Finish();
+}
+
+struct UpdateWhisperBlock FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef UpdateWhisperBlockBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_SUCCESS = 4
+  };
+  bool success() const {
+    return GetField<uint8_t>(VT_SUCCESS, 0) != 0;
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint8_t>(verifier, VT_SUCCESS, 1) &&
+           verifier.EndTable();
+  }
+};
+
+struct UpdateWhisperBlockBuilder {
+  typedef UpdateWhisperBlock Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_success(bool success) {
+    fbb_.AddElement<uint8_t>(UpdateWhisperBlock::VT_SUCCESS, static_cast<uint8_t>(success), 0);
+  }
+  explicit UpdateWhisperBlockBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<UpdateWhisperBlock> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<UpdateWhisperBlock>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<UpdateWhisperBlock> CreateUpdateWhisperBlock(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    bool success = false) {
+  UpdateWhisperBlockBuilder builder_(_fbb);
+  builder_.add_success(success);
   return builder_.Finish();
 }
 

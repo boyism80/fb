@@ -36,6 +36,7 @@ async::task<bool> friends<V>::handle(fb::socket<character>& session, game_reqs::
     }
 
     ptr->friends.load(std::move(entries), resp.revision);
+    co_await ptr->whisper_block.discard_unconfirmed();
 
     co_return true;
 }

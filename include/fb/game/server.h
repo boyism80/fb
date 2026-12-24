@@ -93,6 +93,7 @@ REGISTER_RESPONSE(fb::protocol::internal::request::WriteMails, fb::protocol::int
 REGISTER_RESPONSE(fb::protocol::internal::request::SendSystemMail, fb::protocol::internal::response::SendSystemMail)
 REGISTER_RESPONSE(fb::protocol::internal::request::DeleteMail, fb::protocol::internal::response::DeleteMail)
 REGISTER_RESPONSE(fb::protocol::internal::request::Whisper, fb::protocol::internal::response::Whisper)
+REGISTER_RESPONSE(fb::protocol::internal::request::UpdateWhisperBlock, fb::protocol::internal::response::UpdateWhisperBlock)
 REGISTER_RESPONSE(fb::protocol::internal::request::Transfer, fb::protocol::internal::response::Transfer)
 REGISTER_RESPONSE(fb::protocol::internal::request::MatchTransfer, fb::protocol::internal::response::MatchTransfer)
 REGISTER_RESPONSE(fb::protocol::internal::request::UpdateFriends, fb::protocol::internal::response::UpdateFriends)

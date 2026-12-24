@@ -489,3 +489,10 @@ table Divorce {
   spouse: uint;
   remarriage_after: string;
 }
+
+table UpdateWhisperBlock {
+  world: uint;
+  user: uint;
+  names: [string];
+  revision: ulong;
+}

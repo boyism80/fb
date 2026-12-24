@@ -53,6 +53,7 @@ character::character(fb::game::server& server, const initial_params& params) :
     evaluation(*this, server.now(), params.evaluation, params.evaluation_playtime, params.evaluated_targets),
     companions(*this),
     options(*this),
+    whisper_block(*this),
     home(*this),
     matchmaker(*this),
     life(server,
@@ -1892,6 +1893,9 @@ async::task<void> character::whisper(std::string receiver_name, std::string mess
                 throw std::runtime_error(_TEXT(MESSAGE_USER_NOT_LOGIN, receiver_name));
 
             if (receiver->options.enabled(OPTION::WHISPER) == false)
+                throw std::runtime_error(_TEXT(MESSAGE_WHISPER_DISABLED_TARGET, receiver_name));
+
+            if (receiver->whisper_block.contains(sender_name))
                 throw std::runtime_error(_TEXT(MESSAGE_WHISPER_DISABLED_TARGET, receiver_name));
 
             auto target_name = receiver->name();

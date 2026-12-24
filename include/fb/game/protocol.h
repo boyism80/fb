@@ -124,3 +124,4 @@
 #include <fb/protocol/transfer.h>
 
 #endif
+#include <fb/game/protocol/whisper_block.h>

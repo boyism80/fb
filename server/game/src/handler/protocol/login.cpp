@@ -285,6 +285,7 @@ login<V>::load(const game_reqs::login<V>& request, const internal_resp::Init& re
     }
 
     this->init_items(resp.items, *ch);
+    ch->whisper_block.load(resp.whisper_blocks, request.from != internal::Service::Login);
 
     if (request.match.has_value() && request.match->id != 0)
         co_await this->server.matches.join(*ch, request.match->id, request.match->type, request.match->team, request.match->expected, request.match->team_count);
