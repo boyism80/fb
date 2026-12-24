@@ -1,5 +1,6 @@
-local bench = require("test.bench")
-local trip  = require("crew.trip")
+local bench   = require("test.bench")
+local trip    = require("crew.trip")
+local counter = require("crew.counter")
 
 log = log or function()
 end
@@ -31,6 +32,17 @@ local function town(walks)
         return { oid = 77, name = name }
     end
     function brain:talk(_, opening, answers)
+        local kind, picked, count = answers[1], answers[2], tonumber(answers[3]) or 1
+        if kind == "물건 사기" or kind == "물건 팔기" then
+            if kind == "물건 팔기" then
+                picked = sent.slots[picked]
+            end
+            sent.said[#sent.said + 1] = string.format("%s %s %d", kind, picked, count)
+            if sent.refuse ~= true then
+                bag[picked] = (bag[picked] or 0) + (kind == "물건 사기" and count or -count)
+            end
+            return sent.windowless == true and "NO_DIALOG" or "UNANSWERED"
+        end
         sent.talked = { opening = opening, answers = answers }
         if sent.deaf ~= true then
             sent.ghost = false
@@ -49,7 +61,9 @@ local function town(walks)
         local found = {}
         for name, count in pairs(bag) do
             if count > 0 then
-                found[#found + 1] = { name = name, count = count }
+                found[#found + 1]  = { name = name, count = count, slot = #found + 1 }
+                sent.slots         = sent.slots or {}
+                sent.slots[#found] = name
             end
         end
         return found
@@ -134,13 +148,6 @@ local function town(walks)
         if text == "감사합니다" and sent.thankless ~= true then
             sent.hp = 1000
         end
-        local name, count = text:match("^(%S+) (%d+)개 줘$")
-        local sold        = text:match("^(%S+) 다 판다$")
-        if sold ~= nil and sent.refuse ~= true then
-            bag[sold] = 0
-        elseif name ~= nil and sent.refuse ~= true then
-            bag[name] = (bag[name] or 0) + tonumber(count)
-        end
     end
     function bot:sleep()
         sent.slept = sent.slept + 1
@@ -149,10 +156,62 @@ local function town(walks)
 end
 
 return {
-    { "the bank's own answer is what was left there, and an answer with no amount is nothing left", function()
-        bench.equal(trip.balance({ "누구: 안녕 100전", "연실네: 금전 1500전을 맡아두고 있습니다." }), 1500, "the amount among other talk")
-        bench.equal(trip.balance({ "연실네: 맡긴 돈이 없습니다." }), 0, "nothing")
-        bench.equal(trip.balance({ "누구: 안녕" }), nil, "no answer")
+    { "the bank's own window tells what was left there, a window that never came tells nothing", function()
+        bench.equal(counter.balance("UNANSWERED", { message = "제가 1500전을 보관하고 있습니다. 얼마나 돌려드릴까요?" }), 1500, "the amount asked back")
+        bench.equal(counter.balance("UNANSWERED", { message = "무엇을 도와 드릴까요?", menus = { "금전 찾기" } }), 0, "back at the menu with nothing left there")
+        bench.equal(counter.balance("DONE", { message = "안녕", menus = { "금전 찾기" } }), nil, "no menu for it")
+        bench.equal(counter.balance("NO_DIALOG", { message = "제가 1500전을 보관하고 있습니다." }), nil, "an older window")
+    end },
+    { "a stack is traded with a count, a single thing without one, and every slot of it is sold on its own", function()
+        local function said(answers)
+            return table.concat(answers, "/")
+        end
+        bench.equal(said(counter.buy("대방성주모", "노란비서", 200)), "물건 사기/노란비서/200", "a stack")
+        bench.equal(said(counter.buy("대방성주모", "동동주", 1)), "물건 사기/동동주", "a pack")
+        local bag = { { name = "호박", count = 100, slot = 2 }, { name = "동동주", count = 200, slot = 3 }, { name = "호박", count = 30, slot = 5 }, { name = "동동주", count = 200, slot = 7 } }
+        local all = counter.sales(bag, "호박")
+        bench.equal(said(all[1]) .. " " .. said(all[2]), "물건 팔기/2/100/1 물건 팔기/5/30/1", "every slot")
+        local some = counter.sales(bag, "호박", 110)
+        bench.equal(said(some[2]), "물건 팔기/5/10/1", "no more than what is asked")
+        local pack = counter.sales(bag, "동동주", 1)
+        bench.equal(#pack, 1, "one pack")
+        bench.equal(said(pack[1]), "물건 팔기/3/1", "without a count")
+    end },
+    { "what a tailor keeps on several aisles is asked for on its own aisle", function()
+        local market      = require("crew.data.market")
+        local npc, aisles = next(market.aisles)
+        local item, aisle = next(aisles)
+        local answers     = counter.buy(npc, item, 1)
+        bench.equal(answers[2], aisle, "the aisle first")
+        bench.equal(answers[3], item, "then the thing")
+    end },
+    { "the bank is left and drawn from by its window, and what it holds is known after", function()
+        for _, case in ipairs({ { { draw = 300 }, 1500, 800, 1200 }, { { keep = 100 }, 0, 100, 400 }, { { draw = 300 }, nil, 500, nil } }) do
+            local brain, bot, sent = town({})
+            local money, kept      = 500, "before"
+            function brain:observe()
+                return { money = money, now = 0, spells = {} }
+            end
+            function brain:remember(_, key, value)
+                if key == "bank" then
+                    kept = value
+                end
+            end
+            function brain:talk(_, _, answers)
+                sent.window = case[2] ~= nil and { message = case[2] > 0 and "제가 " .. case[2] .. "전을 보관하고 있습니다." or "", menus = case[2] == 0 and { "금전 찾기" } or {} } or nil
+                money       = money + (answers[2] ~= nil and (answers[1] == "금전 찾기" and 1 or -1) * tonumber(answers[2]) or 0)
+                return "UNANSWERED"
+            end
+            function bot:last_dialog()
+                return 1, sent.window
+            end
+            local order  = { npcs = { "대방성주모" }, draw = case[1].draw, keep = case[1].keep }
+            bot.map      = function() return 2 end
+            bot.position = function() return { 30, 30 } end
+            bench.equal(trip.acts.bank(brain, bot, order), case[2] ~= nil and "done" or "failed", "result")
+            bench.equal(money, case[3], "money at hand")
+            bench.equal(kept, case[4], "money at the bank")
+        end
     end },
     { "a walker hurt on the road mends with its largest heal it can pay for, a spell before anything it would eat, and a ghost does not", function()
         local none = function()
@@ -406,8 +465,8 @@ return {
         bench.equal(bag["동동주"], 1, "drinks")
         bench.equal(#sent.walked, 2, "walks")
         bench.equal(bag["노란비서"], 200, "scrolls")
-        bench.equal(sent.said[1], "노란비서 200개 줘", "said first")
-        bench.equal(sent.said[2], "동동주 1개 줘", "said next")
+        bench.equal(sent.said[1], "물건 사기 노란비서 200", "said first")
+        bench.equal(sent.said[2], "물건 사기 동동주 1", "said next")
     end },
     { "a member that lost nothing buys one more bottle for a mate that left its own with its corpse", function()
         local brain, bot, sent, bag = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
@@ -436,7 +495,7 @@ return {
         post.posted.buyer = nil
         bench.equal(done, true, "done")
         bench.equal(bag["동동주"], 2, "one more bottle")
-        bench.equal(sent.said[#sent.said], "동동주 1개 줘", "bought")
+        bench.equal(sent.said[#sent.said], "물건 사기 동동주 1", "bought")
     end },
     { "a trip that cannot reach the shop is not tried again in the same servicing", function()
         local brain, bot = town({ { type = "NO_ROUTE", map = 1, x = 5, y = 5 }, { type = "NO_ROUTE", map = 1, x = 5, y = 5 } })
@@ -461,7 +520,7 @@ return {
         bench.equal(trip.due(brain, bot), true, "due")
         local done = trip.run(brain, bot)
         bench.equal(done, true, "done")
-        bench.equal(sent.said[1], "호박 다 판다", "said first")
+        bench.equal(sent.said[1], "물건 팔기 호박 3", "said first")
         bench.equal(bag["호박"], 0, "sold")
         bench.equal(bag["노란비서"], 200, "scrolls")
     end },
@@ -497,9 +556,9 @@ return {
         local done, why = trip.run(brain, bot)
         bench.equal(done, false, "done")
         bench.equal(why, "UNCHANGED", "why")
-        bench.equal(sent.said[1], "호박 다 판다", "said first")
-        bench.equal(sent.said[2], "노란비서 200개 줘", "the scrolls are still asked for")
-        bench.equal(sent.said[#sent.said], "동동주 1개 줘", "a drink the purse pays without the sale is asked for at last")
+        bench.equal(sent.said[1], "물건 팔기 호박 3", "said first")
+        bench.equal(sent.said[2], "물건 사기 노란비서 200", "the scrolls are still asked for")
+        bench.equal(sent.said[#sent.said], "물건 사기 동동주 1", "a drink the purse pays without the sale is asked for at last")
         bench.equal(trip.due(brain, bot), false, "given up for this servicing")
         trip.given.buyer = nil
     end },
@@ -524,7 +583,7 @@ return {
         local batch = trip.voyage(route, 1, false)
         bench.equal(#batch, 4, "four orders without a ticket")
         bench.equal(batch[1].npcs[1], "seller", "to the seller")
-        bench.equal(batch[2].kind, "say", "the ticket is asked for")
+        bench.equal(batch[2].kind .. ":" .. batch[2].npcs[1], "trade:seller", "the ticket is asked for")
         bench.equal(batch[2].needs[1], 1, "at the seller")
         bench.equal(batch[3].npcs[1], "sailor", "to the sailor")
         bench.equal(batch[3].needs[1], 2, "once the ticket is bought")

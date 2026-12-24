@@ -102,9 +102,9 @@ return {
         bench.equal(found[1].count, nil, "a good not held back is sold whole")
         local said = nil
         for _, order in ipairs(errand.plan(found, {})) do
-            said = order.item == "가죽도포" and order.text or said
+            said = order.item == "가죽도포" and order.count or said
         end
-        bench.equal(said, "가죽도포 20개 판다", "the sale names the count")
+        bench.equal(said, 20, "the sale names the count")
         keep = errand.keep({ { name = "무장", level = 10, materials = { ["가죽도포"] = 60 } } }, { ["무장"] = true }, 10, nil)
         bench.equal(errand.goods({ { name = "가죽도포", count = 80 } }, keep, none, {})[1].value, 52000, "lesson already known")
         keep = errand.keep({ { name = "무장", level = 10, materials = { ["가죽도포"] = 60 } } }, {}, 9, nil)
@@ -149,7 +149,7 @@ return {
         bench.equal(#batch, 6, "orders")
         bench.equal(batch[1].task, "BANK", "the bank first")
         bench.equal(batch[2].kind .. ":" .. tostring(batch[2].draw), "bank:300", "drawn")
-        bench.equal(batch[4].kind, "say", "then bought")
+        bench.equal(batch[4].kind, "trade", "then bought")
         bench.equal(batch[6].kind .. ":" .. tostring(batch[6].keep), "bank:500", "kept back to the kit")
         bench.equal(batch[6].needs[1], 5, "its own walk")
         batch = errand.plan({}, wanted, { npcs = { "연실네" }, draw = 0, keep = nil })
@@ -228,7 +228,7 @@ return {
         for _, order in ipairs(batch) do
             told[#told + 1] = order.kind == "walk" and order.npcs[1] or order.kind
         end
-        bench.equal(table.concat(told, ","), "옥이,say,떡쇠,repair,털보,say", "sell, mend, then buy")
+        bench.equal(table.concat(told, ","), "옥이,trade,떡쇠,repair,털보,trade", "sell, mend, then buy")
     end },
     { "the shop pieces weighed are those the body can wear that no cheaper or owned piece matches in every stat", function()
         local stats   = function(name)
@@ -348,11 +348,11 @@ return {
             { name = "동동주", count = 3, price = 10, capacity = 1, npcs = { "주모" } },
             { name = "노란비서", count = 200, price = 1, capacity = 200, npcs = { "주모" } }
         })) do
-            if act.kind == "say" then
-                said[#said + 1] = act.text
+            if act.kind == "trade" then
+                said[#said + 1] = string.format("%s %d", act.item, act.change * act.count)
             end
         end
-        bench.equal(table.concat(said, "/"), "동동주 1개 줘/동동주 1개 줘/동동주 1개 줘/노란비서 200개 줘", "the words said")
+        bench.equal(table.concat(said, "/"), "동동주 1/동동주 1/동동주 1/노란비서 200", "the orders")
     end },
     { "drink beyond the lap is sold back by the pack, and more of it when the bag has no room for the loot", function()
         local beat    = 1000 / 3
@@ -379,11 +379,11 @@ return {
         bench.equal(found[1].packs, 2, "of two packs")
         local said = {}
         for _, act in ipairs(errand.plan(found, {})) do
-            if act.kind == "say" then
-                said[#said + 1] = act.text
+            if act.kind == "trade" then
+                said[#said + 1] = string.format("%s %d", act.item, act.change * act.count)
             end
         end
-        bench.equal(table.concat(said, "/"), "동동주 1개 판다/동동주 1개 판다", "each pack is sold on its own")
+        bench.equal(table.concat(said, "/"), "동동주 -1/동동주 -1", "each pack is sold on its own")
         bench.equal(#errand.goods({ { name = "동동주 [200]잔", count = 1 } }, {}, function()
             return nil
         end, {}), 0, "drink is otherwise kept")

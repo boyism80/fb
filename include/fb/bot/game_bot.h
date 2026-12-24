@@ -260,8 +260,6 @@ private:
     std::optional<integration::dialog_bot>               _last_dialog;
     std::optional<integration::dialog_ext_bot>           _last_dialog_ext;
     std::vector<std::string>                             _messages;
-    std::vector<std::string>                             _said;
-    bool                                                 _listening = false;
     std::vector<user_data>                               _users;
     uint32_t                                             _users_seq = 0;
     std::shared_ptr<async::task_completion_source<bool>> _rouse;
@@ -436,8 +434,6 @@ public:
     uint32_t                                         last_dialog(std::optional<integration::dialog_bot>& dialog, std::optional<integration::dialog_ext_bot>& dialog_ext) const;
     void                                             record_message(std::string_view text);
     std::vector<std::string>                         take_messages();
-    void                                             record_said(std::string_view text);
-    std::vector<std::string>                         take_said(bool listen);
     void                                             record_users(const std::vector<user_data>& users);
     uint32_t                                         users(std::vector<user_data>& users) const;
     void                                             chat(std::string_view message);

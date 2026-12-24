@@ -309,7 +309,6 @@ async::task<void> game_bot_controller::on_spell_remove(game_bot& bot, const game
 async::task<void> game_bot_controller::on_chat(game_bot& bot, const game_resp::chat& response)
 {
     bot.events.push({game_bot::events::TYPE::CHAT, response.oid, response.text, static_cast<uint32_t>(response.type), 0});
-    bot.record_said(response.text);
     co_return;
 }
 

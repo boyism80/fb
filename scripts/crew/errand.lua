@@ -711,7 +711,7 @@ end
 function M.plan(goods, wanted, bank, mend)
     local stops, known = {}, {}
     if bank ~= nil and (bank.draw or 0) > 0 then
-        stops[1] = { walk = { kind = "walk", npcs = bank.npcs, task = "BANK", sale = false }, acts = { { kind = "bank", draw = bank.draw, source = "draw" } } }
+        stops[1] = { walk = { kind = "walk", npcs = bank.npcs, task = "BANK", sale = false }, acts = { { kind = "bank", npcs = bank.npcs, draw = bank.draw, source = "draw" } } }
     end
     local function at(npcs, task)
         local key = table.concat(npcs, ",")
@@ -723,24 +723,23 @@ function M.plan(goods, wanted, bank, mend)
     end
     for _, good in ipairs(goods) do
         local stop = at(good.npcs, "SELL")
-        local text = good.count ~= nil and string.format("%s %d개 판다", good.name, good.count) or string.format("%s 다 판다", good.name)
         for _ = 1, good.packs or 1 do
-            stop.acts[#stop.acts + 1] = { kind = "say", text = good.packs ~= nil and string.format("%s 1개 판다", good.name) or text, item = good.name, change = -1, source = "sell" }
+            stop.acts[#stop.acts + 1] = { kind = "trade", npcs = good.npcs, item = good.name, count = good.packs ~= nil and 1 or good.count, change = -1, source = "sell" }
         end
     end
     if mend ~= nil then
-        stops[#stops + 1] = { walk = { kind = "walk", npcs = mend.npcs, task = "REPAIR", sale = false }, acts = { { kind = "repair", source = "repair" } } }
+        stops[#stops + 1] = { walk = { kind = "walk", npcs = mend.npcs, task = "REPAIR", sale = false }, acts = { { kind = "repair", npcs = mend.npcs, source = "repair" } } }
     end
     for _, order in ipairs(wanted) do
         local stop     = at(order.npcs, "SUPPLY")
         stop.walk.sale = false
         local each     = order.capacity == 1 and 1 or order.count
         for _ = 1, order.count // each do
-            stop.acts[#stop.acts + 1] = { kind = "say", text = string.format("%s %d개 줘", order.name, each), item = order.name, count = each, change = 1, source = "buy" }
+            stop.acts[#stop.acts + 1] = { kind = "trade", npcs = order.npcs, item = order.name, count = each, change = 1, source = "buy" }
         end
     end
     if bank ~= nil and bank.keep ~= nil then
-        stops[#stops + 1] = { walk = { kind = "walk", npcs = bank.npcs, task = "BANK", sale = false }, acts = { { kind = "bank", keep = bank.keep, source = "deposit" } } }
+        stops[#stops + 1] = { walk = { kind = "walk", npcs = bank.npcs, task = "BANK", sale = false }, acts = { { kind = "bank", npcs = bank.npcs, keep = bank.keep, source = "deposit" } } }
     end
     local batch = {}
     for _, stop in ipairs(stops) do

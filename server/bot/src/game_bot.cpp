@@ -1474,20 +1474,6 @@ std::vector<std::string> game_bot::take_messages()
     return std::exchange(this->_messages, {});
 }
 
-void game_bot::record_said(std::string_view text)
-{
-    auto lock = std::lock_guard(this->_record_mutex);
-    if (this->_listening)
-        this->_said.emplace_back(text);
-}
-
-std::vector<std::string> game_bot::take_said(bool listen)
-{
-    auto lock        = std::lock_guard(this->_record_mutex);
-    this->_listening = listen;
-    return std::exchange(this->_said, {});
-}
-
 void game_bot::chat(std::string_view message)
 {
     this->send(*this->make<game_reqs::chat>(false, std::string(message)));

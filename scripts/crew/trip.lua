@@ -1,5 +1,6 @@
 local balance  = require("crew.data.balance")
 local combat   = require("crew.data.combat")
+local counter  = require("crew.counter")
 local errand   = require("crew.errand")
 local hunting  = require("crew.data.hunting")
 local items    = require("crew.data.items")
@@ -911,6 +912,7 @@ local function wary(brain, bot, order)
 end
 
 local acts = {}
+M.acts     = acts
 
 function acts.walk(brain, bot, order)
     if order.spot ~= nil then
@@ -1049,43 +1051,44 @@ function acts.hold(brain, bot, order)
     return M.waits[order.till](brain, bot) and "done" or "waiting"
 end
 
-function acts.say(brain, bot, order)
-    local held = bot:item_count(order.item) or 0
-    bot:chat(order.text)
-    synced(brain, bot)
+local function facing(brain, bot, npcs)
+    local here = bot:position()
+    local spot = M.shop(brain:npcs(bot, npcs), bot:map(), here[1], here[2])
+    local npc  = spot ~= nil and brain:npc(bot, spot.name) or nil
+    if spot ~= nil and npc == nil then
+        synced(brain, bot)
+        npc = brain:npc(bot, spot.name)
+    end
+    return npc, spot
+end
+
+function acts.trade(brain, bot, order)
+    local npc, spot = facing(brain, bot, order.npcs)
+    if npc == nil then
+        return "failed", "NO_NPC"
+    end
+    local held   = bot:item_count(order.item) or 0
+    local talks  = order.change > 0 and { counter.buy(spot.name, order.item, order.count) } or counter.sales(brain:inventory(bot), order.item, order.count)
+    local talked = nil
+    for _, answers in ipairs(talks) do
+        talked = brain:talk(bot, M.click(npc.oid), answers)
+        if talked ~= "UNANSWERED" then
+            break
+        end
+    end
     if ((bot:item_count(order.item) or 0) - held) * order.change > 0 then
         return "done"
     end
-    return "failed", "UNCHANGED"
-end
-
-function M.balance(lines)
-    for _, text in ipairs(lines or {}) do
-        local amount = text:match("(%d+)전을 맡아")
-        if amount ~= nil then
-            return tonumber(amount)
-        elseif text:find("맡긴 돈이 없", 1, true) ~= nil then
-            return 0
-        end
-    end
-    return nil
-end
-
-local function asked(brain, bot, order)
-    bot:heard(true)
-    bot:chat("돈 얼마 맡고 있니")
-    synced(brain, bot)
-    local found = M.balance(bot:heard())
-    if found ~= nil then
-        brain:remember(bot, "bank", found)
-    end
-    return found
+    return "failed", (talked == nil or talked == "UNANSWERED") and "UNCHANGED" or talked
 end
 
 function acts.repair(brain, bot, order)
+    local npc = facing(brain, bot, order.npcs)
+    if npc == nil then
+        return "failed", "NO_NPC"
+    end
     local before = brain:observe(bot).money or 0
-    bot:chat("다 고쳐줘")
-    synced(brain, bot)
+    brain:talk(bot, M.click(npc.oid), counter.mend())
     if (brain:observe(bot).money or 0) < before then
         brain:mend(bot)
         local kept = brain:recall(bot, "wearing") or {}
@@ -1097,9 +1100,15 @@ function acts.repair(brain, bot, order)
 end
 
 function acts.bank(brain, bot, order)
-    local saved = asked(brain, bot, order)
+    local npc = facing(brain, bot, order.npcs)
+    if npc == nil then
+        return "failed", "NO_NPC"
+    end
+    local talked    = brain:talk(bot, M.click(npc.oid), counter.draw())
+    local _, dialog = bot:last_dialog()
+    local saved     = counter.balance(talked, dialog)
+    brain:remember(bot, "bank", saved)
     if saved == nil then
-        brain:remember(bot, "bank", 0)
         return "failed", "UNHEARD"
     end
     local before = brain:observe(bot).money or 0
@@ -1107,13 +1116,12 @@ function acts.bank(brain, bot, order)
     if amount <= 0 then
         return "done"
     end
-    bot:chat(string.format(order.draw ~= nil and "돈 %d전 돌려줘" or "돈 %d전 맡아줘", amount))
-    synced(brain, bot)
+    brain:talk(bot, M.click(npc.oid), order.draw ~= nil and counter.draw(amount) or counter.leave(amount))
     local after = brain:observe(bot).money or 0
-    asked(brain, bot, order)
     if after == before then
         return "failed", "UNCHANGED"
     end
+    brain:remember(bot, "bank", saved + before - after)
     return "done"
 end
 
@@ -1130,13 +1138,7 @@ function acts.thank(brain, bot, order)
 end
 
 function acts.talk(brain, bot, order)
-    local here = bot:position()
-    local spot = M.shop(brain:npcs(bot, order.npcs), bot:map(), here[1], here[2])
-    local npc  = spot ~= nil and brain:npc(bot, spot.name) or nil
-    if spot ~= nil and npc == nil then
-        synced(brain, bot)
-        npc = brain:npc(bot, spot.name)
-    end
+    local npc = facing(brain, bot, order.npcs)
     if npc == nil then
         return "failed", "NO_NPC"
     end
@@ -1308,7 +1310,7 @@ function M.perform(brain, bot, queue)
             return "held"
         end
         log("debug", string.format("[crew:trip] bot=%s order=%s %s result=%s reason=%s map=%.0f money=%.0f to=%s", bot:name(), order.kind,
-            tostring(order.text or order.task or order.till or order.knows or order.source), result, tostring(reason or "-"), bot:map(), brain:observe(bot).money or 0,
+            tostring(order.item or order.text or order.task or order.till or order.knows or order.source), result, tostring(reason or "-"), bot:map(), brain:observe(bot).money or 0,
             result == "failed" and table.concat(order.npcs or {}, ",") or "-"))
         if result == "stopped" then
             return "stopped"
@@ -1394,7 +1396,7 @@ function issuers.lesson(_, _, decision)
         }
         if step.buy then
             batch[#batch + 1] = { kind = "walk", npcs = art.seller, task = "LESSON", source = "lesson", needs = { #batch } }
-            batch[#batch + 1] = { kind = "say", text = string.format("%s 1개 줘", art.item), item = art.item, change = 1, source = "lesson", needs = { #batch } }
+            batch[#batch + 1] = { kind = "trade", npcs = art.seller, item = art.item, count = 1, change = 1, source = "lesson", needs = { #batch } }
         end
         batch[#batch + 1] = { kind = "walk", npcs = art.trial.npcs, task = "LESSON", source = "lesson", needs = { #batch } }
         batch[#batch + 1] = { kind = "talk", npcs = art.trial.npcs, answers = art.trial.answers, source = "lesson", needs = { #batch } }
@@ -1495,7 +1497,7 @@ function M.voyage(route, map, ticketed)
     local batch = {}
     if ticketed == false then
         batch[1] = { kind = "walk", npcs = { route.seller }, task = "BOARD", source = "ferry" }
-        batch[2] = { kind = "say", text = string.format("%s 1개 줘", route.ticket), item = route.ticket, change = 1, source = "ferry", needs = { 1 } }
+        batch[2] = { kind = "trade", npcs = { route.seller }, item = route.ticket, count = 1, change = 1, source = "ferry", needs = { 1 } }
     end
     local bought = #batch > 0 and { #batch } or nil
     batch[#batch + 1] = { kind = "walk", npcs = { route.sailor }, task = "BOARD", source = "ferry", needs = bought }
@@ -1583,13 +1585,13 @@ function M.run(brain, bot)
         list.put(queue, batch, "back", "bot")
         local held = {}
         for _, order in ipairs(list.view(queue)) do
-            if order.kind == "say" and order.source == "buy" and held[order.item] == nil then
+            if order.kind == "trade" and order.source == "buy" and held[order.item] == nil then
                 held[order.item] = M.holds(brain, bot, order.item)
             end
         end
         local ended = M.perform(brain, bot, queue) == "idle"
         for _, order in ipairs(list.view(queue)) do
-            if order.kind == "say" or order.kind == "bank" or order.kind == "repair" then
+            if order.kind == "trade" or order.kind == "bank" or order.kind == "repair" then
                 local key = order.kind == "bank" and "bank:" .. order.source or order.kind == "repair" and "repair:all" or order.source .. ":" .. order.item
                 if order.state == "failed" or order.state == "skipped" then
                     local given = M.given[name]

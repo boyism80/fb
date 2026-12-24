@@ -5,6 +5,7 @@ local teleport = require("crew.data.teleport")
 local WEARABLE = { WEAPON = true, ARMOR = true, SHIELD = true, HELMET = true, RING = true, AUXILIARY = true }
 local RECOVERY = { "hp", "mp", "hp_ratio", "mp_ratio", "hp_full", "mp_full" }
 local SERVICES = { REPAIR = 0x01, DEPOSIT_MONEY = 0x04 }
+local WINDOWLESS = { ["미궁카드패판매상"] = true }
 
 local function spawned()
     local placed = {}
@@ -15,7 +16,7 @@ local function spawned()
     end
     local npcs = {}
     for _, npc in pairs(sheet.read("npc")) do
-        if placed[npc.id] then
+        if placed[npc.id] and WINDOWLESS[npc.name] == nil then
             npcs[#npcs + 1] = npc
         end
     end
@@ -62,12 +63,20 @@ local function sorted(entries)
 end
 
 local function build()
-    local items, sells, buys = sheet.read("item"), sheet.read("sell"), sheet.read("buy")
+    local items, sells, buys               = sheet.read("item"), sheet.read("sell"), sheet.read("buy")
     local shops, outfits, buyers, services = {}, {}, {}, { REPAIR = {}, DEPOSIT_MONEY = {} }
+    local aisles, stacked                  = {}, {}
+    for _, item in pairs(items) do
+        stacked[item.name] = (item.capacity or 1) > 1 or nil
+    end
     for _, npc in ipairs(spawned()) do
-        for _, sell in ipairs(npc.sell or {}) do
+        for aisle, sell in ipairs(npc.sell or {}) do
             for _, entry in ipairs(sells[tostring(sell)] or {}) do
-                local item  = items[tostring(entry.item)]
+                local item = items[tostring(entry.item)]
+                if item ~= nil and #npc.sell > 1 then
+                    aisles[npc.name]            = aisles[npc.name] or {}
+                    aisles[npc.name][item.name] = aisles[npc.name][item.name] or aisle
+                end
                 local price = item ~= nil and (entry.price or item.price) or nil
                 if item ~= nil and WEARABLE[item.type] then
                     outfits[item.name] = outfits[item.name] or { type = item.type, price = price, npcs = {} }
@@ -105,6 +114,8 @@ local function build()
         buyers  = sorted(buyers),
         menders = { table.unpack(services.REPAIR) },
         bankers = { table.unpack(services.DEPOSIT_MONEY) },
+        aisles  = aisles,
+        stacked = stacked,
     }
 end
 
