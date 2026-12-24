@@ -24,8 +24,6 @@
 #include <execinfo.h>
 #include <fcntl.h>
 #include <link.h>
-#include <poll.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 extern "C" const ElfW(Ehdr) __ehdr_start __attribute__((visibility("hidden")));
@@ -160,109 +158,29 @@ void fb::crash::write_dump()
     if (count <= 0)
         return;
 
-    if (_exe_path[0] != '\0')
+    auto begin  = reinterpret_cast<uintptr_t>(&__ehdr_start);
+    auto end    = reinterpret_cast<uintptr_t>(_end);
+    auto is_pie = __ehdr_start.e_type == ET_DYN;
+    write_bytes("frames:\n", 8);
+    for (int i = 0; i < count; i++)
     {
-        static char  offsets[64][20];
-        static char* argv[64 + 9];
-        auto         argc = 0;
-        argv[argc++]      = const_cast<char*>("addr2line");
-        argv[argc++]      = const_cast<char*>("-e");
-        argv[argc++]      = _exe_path;
-        argv[argc++]      = const_cast<char*>("-a");
-        argv[argc++]      = const_cast<char*>("-f");
-        argv[argc++]      = const_cast<char*>("-C");
-        argv[argc++]      = const_cast<char*>("-i");
-        argv[argc++]      = const_cast<char*>("-p");
+        auto address = reinterpret_cast<uintptr_t>(frames[i]);
+        if (address < begin || address >= end)
+            continue;
 
-        auto begin   = reinterpret_cast<uintptr_t>(&__ehdr_start);
-        auto end     = reinterpret_cast<uintptr_t>(_end);
-        auto is_pie  = __ehdr_start.e_type == ET_DYN;
-        auto symbols = 0;
-        for (int i = 0; i < count; i++)
+        auto value = address - (i > 0 ? 1 : 0) - (is_pie ? begin : 0);
+        char text[20];
+        auto pos    = sizeof(text);
+        text[--pos] = '\n';
+        do
         {
-            auto address = reinterpret_cast<uintptr_t>(frames[i]);
-            if (address < begin || address >= end)
-                continue;
+            text[--pos]   = "0123456789abcdef"[value & 0xF];
+            value       >>= 4;
+        } while (value != 0);
 
-            auto value = address - (i > 0 ? 1 : 0) - (is_pie ? begin : 0);
-            char digits[16];
-            auto len = 0;
-            do
-            {
-                digits[len++]   = "0123456789abcdef"[value & 0xF];
-                value         >>= 4;
-            } while (value != 0);
-
-            auto text = offsets[symbols++];
-            text[0]   = '0';
-            text[1]   = 'x';
-            for (int j = 0; j < len; j++)
-            {
-                text[2 + j] = digits[len - 1 - j];
-            }
-
-            text[2 + len] = '\0';
-            argv[argc++]  = text;
-        }
-
-        argv[argc] = nullptr;
-
-        int pipe_fds[2];
-        if (symbols > 0 && ::pipe(pipe_fds) == 0)
-        {
-            auto pid = _Fork();
-            if (pid == 0)
-            {
-                ::close(pipe_fds[0]);
-                ::dup2(pipe_fds[1], STDOUT_FILENO);
-                ::dup2(pipe_fds[1], STDERR_FILENO);
-                char* envp[] = {nullptr};
-                ::execve("/usr/bin/addr2line", argv, envp);
-                ::_exit(127);
-            }
-            else if (pid > 0)
-            {
-                ::close(pipe_fds[1]);
-                char buffer[4096];
-                auto timed_out = false;
-                while (true)
-                {
-                    auto fd    = pollfd{pipe_fds[0], POLLIN, 0};
-                    auto ready = ::poll(&fd, 1, 10000);
-                    if (ready > 0)
-                    {
-                        auto n = ::read(pipe_fds[0], buffer, sizeof(buffer));
-                        if (n <= 0)
-                            break;
-
-                        write_bytes(buffer, static_cast<size_t>(n));
-                    }
-                    else if (ready == 0)
-                    {
-                        timed_out = true;
-                        break;
-                    }
-                    else if (errno != EINTR)
-                    {
-                        break;
-                    }
-                }
-
-                if (timed_out)
-                    ::kill(pid, SIGKILL);
-
-                while (::waitpid(pid, nullptr, 0) < 0 && errno == EINTR)
-                {
-                }
-
-                ::close(pipe_fds[0]);
-            }
-            else
-            {
-                ::close(pipe_fds[0]);
-                ::close(pipe_fds[1]);
-            }
-        }
+        text[--pos] = 'x';
+        text[--pos] = '0';
+        write_bytes(text + pos, sizeof(text) - pos);
     }
 
     write_bytes("raw:\n", 5);
@@ -415,6 +333,43 @@ void fb::crash::rotate()
     open_daily();
 }
 
+std::string fb::crash::build_id()
+{
+#ifndef _WIN32
+    auto base    = reinterpret_cast<const char*>(&__ehdr_start);
+    auto headers = reinterpret_cast<const ElfW(Phdr)*>(base + __ehdr_start.e_phoff);
+    auto bias    = __ehdr_start.e_type == ET_DYN ? base : nullptr;
+    for (int i = 0; i < __ehdr_start.e_phnum; i++)
+    {
+        if (headers[i].p_type != PT_NOTE)
+            continue;
+
+        auto padding = headers[i].p_align == 8 ? size_t{7} : size_t{3};
+        auto current = bias + headers[i].p_vaddr;
+        auto end     = current + headers[i].p_memsz;
+        while (current + sizeof(ElfW(Nhdr)) <= end)
+        {
+            auto note        = reinterpret_cast<const ElfW(Nhdr)*>(current);
+            auto owner       = current + sizeof(ElfW(Nhdr));
+            auto description = current + ((sizeof(ElfW(Nhdr)) + note->n_namesz + padding) & ~padding);
+            if (note->n_type == NT_GNU_BUILD_ID && note->n_namesz == 4 && std::memcmp(owner, "GNU", 4) == 0)
+            {
+                auto result = std::string{};
+                for (size_t j = 0; j < note->n_descsz; j++)
+                {
+                    result += std::format("{:02x}", static_cast<unsigned char>(description[j]));
+                }
+
+                return result;
+            }
+
+            current = description + ((note->n_descsz + padding) & ~padding);
+        }
+    }
+#endif
+    return "unknown";
+}
+
 void fb::crash::install(const char* service)
 {
     static std::once_flag flag;
@@ -441,8 +396,14 @@ void fb::crash::install(const char* service)
             open_daily();
         }
 
-        _header_len =
-            static_cast<size_t>(std::snprintf(_header, sizeof(_header), "*** FB CRASH ***\nservice=%s name=%s pid=%lu\n", kind, name.c_str(), static_cast<unsigned long>(pid)));
+        auto build  = build_id();
+        _header_len = static_cast<size_t>(std::snprintf(_header,
+                                                        sizeof(_header),
+                                                        "*** FB CRASH ***\nservice=%s name=%s pid=%lu\nbuild=%s\n",
+                                                        kind,
+                                                        name.c_str(),
+                                                        static_cast<unsigned long>(pid),
+                                                        build.c_str()));
         if (_header_len >= sizeof(_header))
             _header_len = sizeof(_header) - 1;
 
@@ -450,9 +411,6 @@ void fb::crash::install(const char* service)
         // backtrace() loads libgcc and allocates on first use; do it here, not in the signal handler.
         void* warmup[1] = {};
         backtrace(warmup, 1);
-
-        auto exe_len                         = ::readlink("/proc/self/exe", _exe_path, sizeof(_exe_path) - 1);
-        _exe_path[exe_len > 0 ? exe_len : 0] = '\0';
 
         struct sigaction sa{};
         sa.sa_handler = on_signal;

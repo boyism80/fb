@@ -15,6 +15,10 @@ COPY server/gateway ./gateway
 WORKDIR /app/gateway/build
 RUN cmake -DCMAKE_BUILD_TYPE=${BUILD_TYPE} ..
 RUN cmake --build . --config ${BUILD_TYPE} --parallel "$(fb-cmake-jobs)"
+RUN objcopy --only-keep-debug app app.debug && if [ "${BUILD_TYPE}" = "Release" ]; then strip app; fi
+
+FROM scratch AS symbols
+COPY --from=build /app/gateway/build/app.debug /symbols/gateway.debug
 
 FROM --platform=$BUILDPLATFORM ubuntu:24.04
 RUN apt-get update -y && \

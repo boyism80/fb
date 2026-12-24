@@ -16,6 +16,10 @@ COPY server/game ./game
 WORKDIR /app/game/build
 RUN cmake -DCMAKE_BUILD_TYPE=${BUILD_TYPE} ..
 RUN cmake --build . --config ${BUILD_TYPE} --parallel "$(fb-cmake-jobs)"
+RUN objcopy --only-keep-debug app app.debug && if [ "${BUILD_TYPE}" = "Release" ]; then strip app; fi
+
+FROM scratch AS symbols
+COPY --from=build /app/game/build/app.debug /symbols/game.debug
 
 FROM ${DATA_IMAGE} AS data
 

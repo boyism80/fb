@@ -48,14 +48,29 @@ if [ $? -ne 0 ]; then
     echo "build fb/gateway failed"
     exit $?
 fi
+sudo docker buildx build --progress=plain --push --target symbols --tag ghcr.io/boyism80/fb/gateway-symbols:latest --build-arg BUILD_TYPE=$BUILD_TYPE -f server/gateway/Dockerfile .
+if [ $? -ne 0 ]; then
+    echo "build fb/gateway-symbols failed"
+    exit $?
+fi
 sudo docker buildx build --progress=plain --push --tag ghcr.io/boyism80/fb/login:latest --build-arg BUILD_TYPE=$BUILD_TYPE -f server/login/Dockerfile .
 if [ $? -ne 0 ]; then
     echo "build fb/login failed"
     exit $?
 fi
+sudo docker buildx build --progress=plain --push --target symbols --tag ghcr.io/boyism80/fb/login-symbols:latest --build-arg BUILD_TYPE=$BUILD_TYPE -f server/login/Dockerfile .
+if [ $? -ne 0 ]; then
+    echo "build fb/login-symbols failed"
+    exit $?
+fi
 sudo docker buildx build --progress=plain --push --tag ghcr.io/boyism80/fb/game:latest --build-arg BUILD_TYPE=$BUILD_TYPE -f server/game/Dockerfile .
 if [ $? -ne 0 ]; then
     echo "build fb/game failed"
+    exit $?
+fi
+sudo docker buildx build --progress=plain --push --target symbols --tag ghcr.io/boyism80/fb/game-symbols:latest --build-arg BUILD_TYPE=$BUILD_TYPE -f server/game/Dockerfile .
+if [ $? -ne 0 ]; then
+    echo "build fb/game-symbols failed"
     exit $?
 fi
 sudo docker buildx build --progress=plain --push --tag ghcr.io/boyism80/fb/bot:latest --build-arg BUILD_TYPE=$BUILD_TYPE -f server/bot/Dockerfile .

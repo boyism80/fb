@@ -385,6 +385,10 @@ services:
     build:
       context: ../crash-watch
       dockerfile: Dockerfile
+      args:
+        GATEWAY_SYMBOLS: fb/gateway-symbols:local
+        LOGIN_SYMBOLS: fb/login-symbols:local
+        GAME_SYMBOLS: fb/game-symbols:local
     environment:
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
       DISCORD_CHANNEL_ID: ${DISCORD_CHANNEL_ID:-}

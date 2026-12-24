@@ -76,8 +76,9 @@ Build order is enforced by `tools/compose-build.sh`:
 
 1. `server/fb/data/Dockerfile`
 2. `server/fb/Dockerfile`
-3. `infra/crash-watch/Dockerfile` (`fb/crash-watch:local`)
-4. Application images via `docker compose build`
+3. Debug symbols of gateway, login and game (`fb/*-symbols:local`)
+4. `infra/crash-watch/Dockerfile` (`fb/crash-watch:local`)
+5. Application images via `docker compose build`
 
 ## Tear down
 

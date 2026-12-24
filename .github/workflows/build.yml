@@ -249,6 +249,19 @@ jobs:
           cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/gateway:buildcache,mode=max
           file: server/gateway/Dockerfile
 
+      - name: Build gateway symbols
+        uses: docker/build-push-action@v7
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+          DOCKER_BUILD_SUMMARY: false
+        with:
+          platforms: linux/amd64
+          push: true
+          target: symbols
+          tags: ${{ env.REGISTRY }}/${{ github.repository }}/gateway-symbols:latest
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/gateway:buildcache
+          file: server/gateway/Dockerfile
+
   login:
     runs-on: [self-hosted, linux, build, epyc]
     permissions:
@@ -300,6 +313,19 @@ jobs:
           cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/login:buildcache,mode=max
           file: server/login/Dockerfile
 
+      - name: Build login symbols
+        uses: docker/build-push-action@v7
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+          DOCKER_BUILD_SUMMARY: false
+        with:
+          platforms: linux/amd64
+          push: true
+          target: symbols
+          tags: ${{ env.REGISTRY }}/${{ github.repository }}/login-symbols:latest
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/login:buildcache
+          file: server/login/Dockerfile
+
   game:
     runs-on: [self-hosted, linux, build, epyc]
     permissions:
@@ -349,6 +375,19 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/game:buildcache
           cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/game:buildcache,mode=max
+          file: server/game/Dockerfile
+
+      - name: Build game symbols
+        uses: docker/build-push-action@v7
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+          DOCKER_BUILD_SUMMARY: false
+        with:
+          platforms: linux/amd64
+          push: true
+          target: symbols
+          tags: ${{ env.REGISTRY }}/${{ github.repository }}/game-symbols:latest
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ github.repository }}/game:buildcache
           file: server/game/Dockerfile
 
   bot:
@@ -681,6 +720,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+    needs: [gateway, login, game]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5

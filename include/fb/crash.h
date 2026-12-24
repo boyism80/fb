@@ -28,7 +28,6 @@ private:
 #else
     inline static std::atomic<int> _file_fd     = -1;
     inline static int              _previous_fd = -1;
-    inline static char             _exe_path[512]{};
 #endif
 
 public:
@@ -36,8 +35,9 @@ public:
     static void rotate();
 
 private:
-    static void open_daily();
-    static void write_bytes(const void* data, size_t size);
+    static void        open_daily();
+    static std::string build_id();
+    static void        write_bytes(const void* data, size_t size);
 #ifdef _WIN32
     static void write_dump(EXCEPTION_POINTERS* info);
     static void dump(const char* kind, size_t kind_len, EXCEPTION_POINTERS* info = nullptr);

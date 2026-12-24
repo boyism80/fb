@@ -1,6 +1,9 @@
 import datetime
+import glob
 import json
 import os
+import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -18,8 +21,72 @@ DISCORD_ENABLED = BOT_TOKEN != "" and CHANNEL_ID != ""
 DISCORD_BODY_LIMIT = 1800
 REPORTED_ANNOTATION = "crash-watch.fb/"
 RESTART_DELAY_SECONDS = 5
+SYMBOLS_DIR = os.environ.get("SYMBOLS_DIR", "/symbols")
+SYMBOLIZE_TIMEOUT_SECONDS = 30
+FUNCTION_NAME_LIMIT = 120
+CRASH_HANDLER_PREFIX = "fb::crash::"
 
 seen = set()
+
+
+def run_tool(args, text=None):
+    result = subprocess.run(
+        args, input=text, capture_output=True, text=True, errors="replace", timeout=SYMBOLIZE_TIMEOUT_SECONDS, check=True
+    )
+    return result.stdout
+
+
+def find_symbols(build):
+    for path in sorted(glob.glob(os.path.join(SYMBOLS_DIR, "*.debug"))):
+        if re.search(r"Build ID: {}$".format(re.escape(build)), run_tool(["eu-readelf", "-n", path]), re.M):
+            return path
+    return None
+
+
+def shorten(name):
+    return name if len(name) <= FUNCTION_NAME_LIMIT else name[: FUNCTION_NAME_LIMIT - 3] + "..."
+
+
+def source_lines(path, addresses):
+    lines = []
+    for address in re.split(r"^(?=0x[0-9a-f]+$)", run_tool(["eu-addr2line", "-e", path, "-a", "-f", "-C", "-i", *addresses]), flags=re.M):
+        rows = address.splitlines()[1:]
+        for function, location in zip(rows[::2], rows[1::2]):
+            if function.startswith(CRASH_HANDLER_PREFIX):
+                continue
+            lines.append("{} {}".format(location.removeprefix("/app/"), shorten(function)))
+    return lines
+
+
+def demangle(text):
+    try:
+        return run_tool(["c++filt"], text)
+    except (OSError, subprocess.SubprocessError) as e:
+        print("demangle failed: {}".format(e), file=sys.stderr, flush=True)
+        return text
+
+
+def symbolize(block):
+    matched = re.search(r"^build=(\S+)$", block, re.M)
+    head, frames, rest = block.partition("frames:\n")
+    if matched is None or frames == "":
+        return demangle(block)
+
+    addresses, _, raw = rest.partition("raw:\n")
+    addresses = re.findall(r"^0x[0-9a-f]+$", addresses, re.M)
+    build = matched.group(1)
+    try:
+        path = find_symbols(build)
+        if path is None:
+            reason = "no symbols for build {}".format(build)
+        else:
+            lines = source_lines(path, addresses) if addresses else []
+            if lines:
+                return head + "\n".join(lines)
+            reason = "no source lines found"
+    except (OSError, subprocess.SubprocessError) as e:
+        reason = "{}".format(e)
+    return "{}(line numbers unavailable: {})\n{}".format(head, reason, demangle(raw))
 
 
 def crash_excerpt(log_text):
@@ -30,7 +97,7 @@ def crash_excerpt(log_text):
             block = log_text[start : end + len("*** END CRASH ***")]
         else:
             block = log_text[start:]
-        return block[:DISCORD_BODY_LIMIT]
+        return symbolize(block)[:DISCORD_BODY_LIMIT]
 
     asan = log_text.rfind("ERROR: AddressSanitizer:")
     if asan < 0:
