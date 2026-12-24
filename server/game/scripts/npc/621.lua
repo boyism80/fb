@@ -100,11 +100,11 @@ return {
     on_click = function(me, npc_obj)
         npc.shop(me, npc_obj, {
             menu = {
-                { '물건사기', function(me, ch)
-                    return npc.show_buy_menu(me, ch)
-                end },
-                { '물건팔기', function(me, ch)
+                { npc.label_buy(), function(me, ch)
                     return npc.show_sell_menu(me, ch)
+                end },
+                { npc.label_sell(), function(me, ch)
+                    return npc.show_buy_menu(me, ch)
                 end },
                 { text('SCRIPT_NPC_621_9230CB02'), function(me, ch)
                     return run_craft_menu(me, ch)
