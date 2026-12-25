@@ -65,6 +65,19 @@ return {
         weapon = { small = { min = 80, max = 100 }, large = { min = 80, max = 100 } },
         spells = { "이중공격", "삼중공격", "사중공격", "신의축복", "측면공격", "후면공격", "백열장", "건곤대나이" }
     },
+    warrior63pre = {
+        class = "WARRIOR",
+        level = 63,
+        hp = 4769,
+        mp = 994,
+        str = 63,
+        int = 25,
+        dex = 34,
+        defense = -44,
+        hit = 1,
+        weapon = { small = { min = 80, max = 100 }, large = { min = 80, max = 100 } },
+        spells = { "이중공격", "삼중공격", "사중공격", "신의축복", "측면공격", "후면공격", "백열장", "선풍각", "대지의기원", "하늘의기원" }
+    },
     poet63 = {
         class = "POET",
         level = 63,

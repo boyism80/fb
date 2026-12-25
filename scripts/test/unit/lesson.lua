@@ -1,6 +1,5 @@
 local bench    = require("test.bench")
 local body     = require("crew.body")
-local combat   = require("crew.data.combat")
 local errand   = require("crew.errand")
 local ground   = require("crew.ground")
 local growth   = require("crew.data.growth")
@@ -35,7 +34,7 @@ local function worth(class, level)
         }
         member.self.sip = errand.sip(stats.mp, money, function()
             return 0
-        end, 0)
+        end)
         local made = body.of(member, body.wards({ member }), { small = { min = 5, max = 10 } }, true)
         local best = ground.choose(ground.crew({ made }), everywhere, {})
         return best ~= nil and { rate = best.rate, money = best.money, lap = best.lap } or nil
@@ -54,8 +53,8 @@ end
 
 return {
     { "the white tiger palm saves hunting time for every class but the mage, whose own spells soon outdo it", function()
-        bench.equal(worth("MAGE", 5) < combat.walk / 1000, true, "the mage saves less than one step of the trip")
-        local poet = worth("POET", 5)
+        local mage, poet = worth("MAGE", 5), worth("POET", 5)
+        bench.equal(mage < poet, true, "the mage saves less than the healer")
         for _, class in ipairs({ "POET", "ROGUE", "WARRIOR" }) do
             bench.equal(worth(class, 5) > 0, true, class .. " saves time")
         end

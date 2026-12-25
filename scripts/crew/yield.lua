@@ -295,9 +295,9 @@ local function rates(crew, mob, crowd)
     end
 end
 
-local function speed(crew, mob, crowd)
+local function speed(crew, mob, crowd, burden)
     rates(crew, mob, crowd)
-    local base, heal = 0, crew.mend
+    local base, near, heal = 0, 0, crew.mend
     for _, made in ipairs(crew.bodies) do
         local gives = made == crew.lead and 0 or made.mend + (made.burst or 0)
         if gives <= 0 then
@@ -315,10 +315,11 @@ local function speed(crew, mob, crowd)
                 base = base + made.attack
             end
         end
-        base = base + made.hits
+        near = near + made.hits
     end
+    local stay          = #crew.bodies > 1 and burden > heal and heal / burden or 1
     local strikes, used = struck(crew, mob, heal)
-    return base + strikes, used, heal
+    return base + near * stay + strikes, used, heal
 end
 
 local function mending(crew, taken, supply)
@@ -440,7 +441,7 @@ local function rated(crew, floor, whole, dared)
         local kill, spent = nil, nil
         if 2 * blow < lead.member.max_hp then
             local burden            = harm + (strike and blow * 1000 / mob.speed or 0)
-            local dps, used, supply = speed(crew, mob, found.crowd)
+            local dps, used, supply = speed(crew, mob, found.crowd, burden)
             local quick             = dps > 0 and mob.hp / dps or math.huge
             local taken             = burden * quick
             if quick < math.huge and (taken < lead.member.max_hp - crew.blow or burden < supply) then

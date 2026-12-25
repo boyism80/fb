@@ -3,6 +3,7 @@ local ground   = require("crew.ground")
 local hunting  = require("crew.data.hunting")
 local profiles = require("sim.profiles")
 local supplies = require("crew.data.items")
+local yield    = require("crew.yield")
 
 local clock = hrtime or os.clock
 
@@ -167,6 +168,25 @@ return {
         local each = (clock() - start) / 100
         assert(first < 0.3, string.format("%.3fs the first choice", first))
         assert(each < 0.0002, string.format("%.6fs a choice", each))
+    end },
+    { "a crew whose heals fall short of the blows swings only for the share of them it heals", function()
+        local floor = named("사마귀굴").floors[1]
+        local function pair(spells, sip)
+            local known = {}
+            for _, spell in ipairs(spells) do
+                known[spell] = true
+            end
+            local function one()
+                return { max_hp = 4769, max_mp = 994, defense = -44, swing = 430.92, spells = known, sip = sip }
+            end
+            local found = yield.floor(ground.crew({ one(), one() }), floor)
+            return found ~= nil and found.time or nil
+        end
+        local small, large = supplies["동동주"].mp, supplies["홍주"].mp
+        local heals        = { "대지의기원", "하늘의기원" }
+        local short, ample = pair(heals, small), pair(heals, large)
+        assert(short > ample * 1.5, string.format("%.0fs with short heals, %.0fs with enough", short, ample))
+        bench.equal(pair({}, small), nil, "with no heal it never stays beside a mob")
     end },
     { "a lone swinger counts the time to heal back what each kill costs", function()
         local spells = {}

@@ -758,7 +758,7 @@ local function rated(brain, bot, spell, purse, level, lessons, outfit)
     local body  = grown(mine, level or mine.self.level, lessons or {}, spell, outfit)
     local sip   = errand.sip(body.self.max_mp or 0, purse, function(name)
         return bot:item_count(name) or 0
-    end, seen.capacity or 0)
+    end)
     local with  = bodies(brain, { body })[1]
     with.sip    = sip
     local world = body.world
@@ -1059,7 +1059,7 @@ local function decided(brain, bot)
     mine.self.flank    = body.flank(aimed)
     mine.self.sip      = errand.sip(seen.max_mp or 0, (seen.money or 0) + (tonumber(brain:recall(bot, "bank")) or 0), function(name)
         return bot:item_count(name) or 0
-    end, seen.capacity or 0)
+    end)
     mine.self.wants    = lesson.farmed(brain, bot, seen)
     local known        = {}
     for _, learned in ipairs(seen.spells or {}) do

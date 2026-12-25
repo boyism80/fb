@@ -3944,6 +3944,47 @@ return {
         action = hands.run(crew, lead, crew.orders.lead)
         bench.equal(action ~= nil and action.spell, "하늘의기원", "alone, it mends itself")
     end },
+    { "a striker nobody mends better fills itself with the larger heal and keeps the small one for a scratch", function()
+        local function pair(mate, change, other)
+            local crew = bench.crew(40, 40)
+            local body = { max_hp = 4769, hp = 2000, max_mp = 994, mp = 500, defense = -44, swing = 430, stock = { ["동동주"] = 500 } }
+            local me   = bench.join(crew, "lead", "warrior4", 10, 10, body)
+            me.spells  = { ["대지의기원"] = true, ["하늘의기원"] = true, ["백열장"] = true }
+            for key, value in pairs(change or {}) do
+                me[key] = value
+            end
+            if mate == "warrior" then
+                local twin  = bench.join(crew, "mate", "warrior4", 10, 13,
+                    { max_hp = 4769, hp = 4769, max_mp = 994, mp = 500, defense = -44, swing = 430, stock = { ["동동주"] = 500 } })
+                twin.spells = { ["대지의기원"] = true, ["하늘의기원"] = true, ["백열장"] = true }
+            elseif mate ~= nil then
+                local other = bench.join(crew, "mate", "poet4", 10, 13, { max_hp = 3119, hp = 3119, max_mp = 2154, mp = 2154, stock = { ["동동주"] = 500 } })
+                other.spells = { [mate] = true, ["공력증강"] = true }
+            end
+            bench.ready(crew)
+            if other ~= nil then
+                other(crew)
+                bench.ready(crew)
+            end
+            local order  = crew.orders.lead
+            local action = order.steady ~= nil and hands.remedy(crew, me, order) or nil
+            return action ~= nil and (action.spell or action.item) or nil, crew, me
+        end
+        bench.equal(pair("warrior"), "하늘의기원", "beside a mate with the small heal")
+        bench.equal(pair(nil), "하늘의기원", "alone")
+        bench.equal(pair("warrior", { hp = 4769 - 60 }), "대지의기원", "a scratch")
+        bench.equal(pair("warrior", { mp = 60 }), "동동주", "short of mana it drinks")
+        bench.equal(pair("warrior", { mp = 60, stock = {} }), "대지의기원", "nothing to drink")
+        bench.equal(pair("warrior", { max_mp = 100, mp = 100 }), "대지의기원", "a pool the larger one never fits")
+        bench.equal(pair("구름의기원"), "대지의기원", "a poet mends better")
+        bench.equal(pair("구름의기원", nil, function(crew)
+            crew.members.mate.dead = true
+        end), "하늘의기원", "the poet fell")
+        local _, crew, me = pair("warrior", { mp = 60 })
+        bench.equal(hands.act(crew, me, crew.orders.lead).kind, "drink", "its hands drink")
+        me.mp = 120
+        bench.equal(hands.act(crew, me, crew.orders.lead).spell, "하늘의기원", "and cast once the mana is there")
+    end },
     { "a member swings at a mob the striker would hold only when that saves the striker an act, and a striker always", function()
         local function swung(name, swing, dealt)
             local crew = bench.crew(40, 40)

@@ -1,3 +1,4 @@
+local balance  = require("crew.data.balance")
 local combat   = require("crew.data.combat")
 local magic    = require("crew.data.spells")
 local supplies = require("crew.data.items")
@@ -1686,6 +1687,37 @@ local function repays(crew, me, order)
     return heal / me.max_hp > steady.mp / purse
 end
 
+local function restores(crew, healer, order, heal, body)
+    local drink  = order.drink ~= nil and ((healer.stock or {})[order.drink] or 0) > 0 and supplies[order.drink].mp or 0
+    local refill = order.charge ~= nil and healer.max_mp * order.charge.chance or drink
+    local regen  = healer.max_mp * balance.recovery.mp.rate * crew.beat / balance.recovery.mp.every
+    return math.min(tactics.amount(heal.hp, healer), body.max_hp - body.hp) / (1 + heal.mp / (refill + regen))
+end
+
+function M.remedy(crew, me, order)
+    local steady, tonic = order.steady, order.tonic
+    local small         = { kind = "cast", spell = steady.spell, target = me.name, amount = tactics.amount(steady.hp, me) }
+    if tonic == nil or me.max_mp < tonic.mp then
+        return small
+    end
+    local worth = restores(crew, me, order, tonic, me)
+    if worth <= restores(crew, me, order, steady, me) then
+        return small
+    end
+    for _, name in ipairs(crew.menders) do
+        local healer, plan = crew.members[name], crew.orders[name]
+        if healer ~= me and state.present(healer) and field.sees(crew.field, healer.x, healer.y, me.x, me.y) and restores(crew, healer, plan, plan.steady, me) >= worth then
+            return small
+        end
+    end
+    if me.mp >= tonic.mp then
+        return { kind = "cast", spell = tonic.spell }
+    elseif order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then
+        return { kind = "drink", item = order.drink }
+    end
+    return small
+end
+
 function M.salve(crew, me, order)
     local steady = order.steady
     if steady == nil or me.mp < steady.mp then
@@ -1731,13 +1763,13 @@ function M.salve(crew, me, order)
     if pick == nil then
         return nil, 0
     end
-    return { kind = "cast", spell = steady.spell, target = pick.name, amount = heal }, worth
+    return pick == me and M.remedy(crew, me, order) or { kind = "cast", spell = steady.spell, target = pick.name, amount = heal }, worth
 end
 
 function M.mend(crew, me, order)
     local steady = order.steady
     if steady ~= nil and me.mp >= steady.mp and me.max_hp - me.hp >= steady.hp and repays(crew, me, order) then
-        return { kind = "cast", spell = steady.spell, target = me.name, amount = steady.hp }
+        return M.remedy(crew, me, order)
     end
     return nil
 end
@@ -2028,7 +2060,7 @@ function M.duty(crew, me, order)
     end
     local hold = steady ~= nil and tactics.hold(crew, me, order) or nil
     if hold ~= nil and me.hp < math.min(hold, me.max_hp) and me.mp >= steady.mp and repays(crew, me, order) and (tactics.cornered(crew, me) or (crew.blast ~= nil and crew.blaster == me.name)) then
-        return { kind = "cast", spell = steady.spell, target = me.name, amount = steady.hp }, true
+        return M.remedy(crew, me, order), true
     end
     if crew.blast ~= nil and crew.blaster == me.name then
         local burst = M.burst(crew, me, order)
@@ -2141,6 +2173,9 @@ function M.fill(crew, me, order)
             field.sees(crew.field, me.x, me.y, member.x, member.y) and (idle == nil or member.peril < idle.peril) then
             idle = member
         end
+    end
+    if idle == me then
+        return M.remedy(crew, me, order)
     end
     return idle ~= nil and { kind = "cast", spell = steady.spell, target = idle.name, amount = steady.hp } or nil
 end

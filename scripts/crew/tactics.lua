@@ -1689,6 +1689,7 @@ function M.assign(crew)
             copy = own.copy,
             steady = own.steady,
             balm = own.steady == nil and own.balm or nil,
+            tonic = own.steady ~= nil and own.balm or nil,
             charge = own.charge,
             pour = own.pour,
             guard = own.guard,

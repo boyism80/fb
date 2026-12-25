@@ -46,6 +46,18 @@ function M.drink(max_mp, money, owned, slots)
     return ample or cheap
 end
 
+local function plain(max_mp)
+    local found, least = nil, math.huge
+    for name, shop in pairs(shops) do
+        local each = sip(name, max_mp)
+        local dear = each > 0 and shop.price > 0 and shop.price / (shop.uses * each) or math.huge
+        if dear < least or (dear == least and dear < math.huge and name < found) then
+            found, least = name, dear
+        end
+    end
+    return found
+end
+
 local function amount(value, full)
     if type(value) == "function" then
         return value(full)
@@ -107,22 +119,15 @@ function M.brew(self, lap, income, commute, beat, money, spare, slots, owned)
     if span <= 0 then
         return nil
     end
-    local plain, least = nil, math.huge
-    for name, shop in pairs(shops) do
-        local each = sip(name, self.max_mp)
-        local dear = each > 0 and shop.price > 0 and shop.price / (shop.uses * each) or math.huge
-        if dear < least or (dear == least and dear < math.huge and name < plain) then
-            plain, least = name, dear
-        end
-    end
-    local best = nil
+    local usual = plain(self.max_mp)
+    local best  = nil
     for name, shop in pairs(shops) do
         local each = sip(name, self.max_mp)
         local rate = each > 0 and M.thirst(self, each, beat) or 0
         if rate > 0 and shop.price > 0 then
             local sips  = rate * span
             local packs = math.ceil(sips / shop.uses)
-            local count = math.min(packs, slots, (name == plain and money or spare) // shop.price)
+            local count = math.min(packs, slots, (name == usual and money or spare) // shop.price)
             if count >= 1 then
                 local trips = math.ceil(packs / count) - 1
                 local paid  = packs * shop.price
@@ -173,15 +178,15 @@ function M.dregs(self, lap, beat, short, owned)
     return spare
 end
 
-function M.sip(max_mp, money, owned, slots)
+function M.sip(max_mp, money, owned)
     local most = 0
     for name in pairs(supplies) do
         if owned(name) > 0 then
             most = math.max(most, sip(name, max_mp))
         end
     end
-    local drink = most == 0 and M.drink(max_mp, money, owned, slots) or nil
-    return drink ~= nil and sip(drink, max_mp) or most
+    local usual = most == 0 and plain(max_mp) or nil
+    return usual ~= nil and shops[usual].price <= money and sip(usual, max_mp) or most
 end
 
 local function recall(known)
