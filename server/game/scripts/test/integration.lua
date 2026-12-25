@@ -8,6 +8,7 @@
 --   CL:FAIL:<step> [detail]
 local spell = require('lib.spell')
 local server = require('lib.server')
+local whale = require('lib.whale')
 
 local HIT = 500
 local ACTOR_FROM_MAP = 2389
@@ -294,6 +295,55 @@ return {
         me:damage_to(body, HIT, { critical = false, rate = 1.0, physical = true, fixed = true })
         if body:hp() ~= before then
             return report(me, false, step, 'body took direct damage')
+        end
+        report(me, true, step)
+    end,
+
+    verify_body_direct_hit = function(me, step, body_oid)
+        local body = find_mob(me, body_oid)
+        if body == nil then
+            return report(me, false, step, 'mob not found')
+        end
+
+        local before = body:hp()
+        me:damage_to(body, HIT, { critical = false, rate = 1.0, physical = true, fixed = true })
+        if body:hp() >= before then
+            return report(me, false, step, 'body took no direct damage')
+        end
+        report(me, true, step)
+    end,
+
+    verify_hitbox_search = function(me, step, body_oid, p1_oid, p2_oid)
+        local body = find_mob(me, body_oid)
+        local p1   = find_mob(me, p1_oid)
+        local p2   = find_mob(me, p2_oid)
+        if body == nil or p1 == nil or p2 == nil then
+            return report(me, false, step, 'mob not found')
+        end
+
+        local x, y = p1:position()
+        p2:position(x + 1, y)
+        p2:direction(DIRECTION.LEFT)
+        local front = p2:front(OBJECT_TYPE.MOB)
+        if front == nil or front:oid() ~= body:oid() then
+            return report(me, false, step, 'facing a part did not reach the body')
+        end
+
+        if me:map():movable(me, x, y) then
+            return report(me, false, step, 'part does not block its tile')
+        end
+
+        local found = 0
+        for _, obj in pairs(me:nears(OBJECT_TYPE.MOB)) do
+            if obj:oid() == p1:oid() or obj:oid() == p2:oid() then
+                return report(me, false, step, 'area search returned a part')
+            end
+            if obj:oid() == body:oid() then
+                found = found + 1
+            end
+        end
+        if found ~= 1 then
+            return report(me, false, step, 'area search returned the body ' .. found .. ' times')
         end
         report(me, true, step)
     end,
@@ -1176,6 +1226,26 @@ return {
         end
         me:damage_to(mob, 1000000000, { physical = false })
         report(me, true, step)
+    end,
+
+    whale_summon = function(me, step)
+        local body = whale.summon(me:map())
+        if body == nil then
+            return report(me, false, step, 'cannot summon the whale')
+        end
+        report(me, whale.alive(me:map()), step, tostring(body:oid()))
+    end,
+
+    whale_dismiss = function(me, step)
+        local map = me:map()
+        whale.dismiss(map)
+        local left = 0
+        for _, mob in ipairs(map:objects(OBJECT_TYPE.MOB)) do
+            if mob:name():find('고래', 1, true) ~= nil then
+                left = left + 1
+            end
+        end
+        report(me, left == 0 and not whale.alive(map), step, tostring(left))
     end,
 
     verify_cover_move = function(me, step, mob_name)

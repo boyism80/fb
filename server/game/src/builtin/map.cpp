@@ -386,7 +386,7 @@ int builtin::map::builtin_movable(lua_State* L)
             }
 
             *result = target.movable(pos, [=](const auto& near_obj) -> bool {
-                return near_obj.hidden(role) == false;
+                return near_obj.blocks(role);
             });
         });
     };

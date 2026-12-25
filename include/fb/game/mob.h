@@ -28,7 +28,7 @@ class map;
 enum class MOB_PARTS_MODE : uint8_t
 {
     PARTS = 0, // Part has its own HP; body HP is the sum of parts
-    BODY  = 1, // Part is hitbox only; only body HP decreases
+    BODY  = 1, // Part is hitbox only; clients never see it and only body HP decreases
 };
 
 class rezen : public std::enable_shared_from_this<rezen>
@@ -168,6 +168,9 @@ public:
     bool                                         hidden() const override final;
     bool                                         hidden(const fb::game::object& target) const override final;
     void                                         hidden(bool enabled);
+    bool                                         blocks(const fb::game::object& mover) const override final;
+    bool                                         blocks(ROLE role) const override final;
+    object_ptr                                   hit_target() override final;
     appearance_ptr                               appearance() const override;
     bool                                         portrait() const override;
     std::string                                  name() const override;
@@ -181,6 +184,7 @@ public:
     parts_vector_t                               parts() const;
     std::shared_ptr<mob>                         body() const;
     bool                                         has_parts() const;
+    bool                                         hitbox() const;
     bool                                         sums_parts_hp() const;
     void                                         parts_mode(MOB_PARTS_MODE mode);
     MOB_PARTS_MODE                               parts_mode() const;

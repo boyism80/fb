@@ -103,8 +103,12 @@ test_suite {
                 progress(bot, "FAILED: BODY hit routing")
                 return false
             end
-            if run(bot, "verify_body_direct_ignored", "direct_B", body.oid) == false then
+            if run(bot, "verify_body_direct_hit", "direct_B", body.oid) == false then
                 progress(bot, "FAILED: body direct hit")
+                return false
+            end
+            if run(bot, "verify_hitbox_search", "search_B", body.oid, p1.oid, p2.oid) == false then
+                progress(bot, "FAILED: hitbox search")
                 return false
             end
             if run(bot, "verify_parts_death", "death_B", body.oid, p1.oid, p2.oid, "BODY") == false then

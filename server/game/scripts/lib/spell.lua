@@ -288,30 +288,8 @@ function M.uncloak(me)
 end
 
 function M.near(me, type)
-    local result = {}
-    local map = me:map()
-    if map == nil then
-        return result
-    end
-
     local x, y = me:position()
-    for _, obj in pairs(map:objects()) do
-        if not obj:is(type) then
-            goto SKIP
-        end
-
-        local obj_x, obj_y = obj:position()
-        if (obj_x == x + 1 or obj_x == x - 1) and (obj_y == y) then
-            table.insert(result, obj)
-        elseif (obj_y == y + 1 or obj_y == y - 1) and (obj_x == x) then
-            table.insert(result, obj)
-        else
-
-        end
-        ::SKIP::
-    end
-
-    return result
+    return me:nears(type, { { x + 1, y }, { x - 1, y }, { x, y + 1 }, { x, y - 1 } })
 end
 
 function M.class_at(me, dx, dy)
@@ -998,14 +976,16 @@ function M.mob_acts(me)
     return assert_alive(me) and me:hp() > 0
 end
 
-function M.mob_attack(me, you, spell, opts)
+local function mob_cast(me, spell, opts)
     me:action(opts.action)
 
     local learned = me:spell(spell)
     if learned ~= nil then
         learned:delay(opts.delay)
     end
+end
 
+local function mob_strike(me, you, spell, opts)
     if you:is(OBJECT_TYPE.CHARACTER) then
         you:message(text('MESSAGE_SPELL_INFLICT', me:name(), spell:name()))
     end
@@ -1017,6 +997,29 @@ function M.mob_attack(me, you, spell, opts)
     end
 
     me:damage_to(you, opts.damage, { physical = false })
+end
+
+function M.mob_attack(me, you, spell, opts)
+    mob_cast(me, spell, opts)
+    mob_strike(me, you, spell, opts)
+end
+
+function M.mob_attack_around(me, spell, opts)
+    local targets = {}
+    for _, you in pairs(me:nears(OBJECT_TYPE.CHARACTER, opts.range, opts.range)) do
+        if not you:assert(STATE.GHOST) and M.damageable_life(me, you) then
+            table.insert(targets, you)
+        end
+    end
+
+    if #targets == 0 then
+        return
+    end
+
+    mob_cast(me, spell, opts)
+    for _, you in ipairs(targets) do
+        mob_strike(me, you, spell, opts)
+    end
 end
 
 function M.damage(me, you, spell, opts)

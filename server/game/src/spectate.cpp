@@ -72,6 +72,7 @@ async::task<bool> spectate::join(fb::actor::ref<character> spectator, fb::actor:
             return false;
 
         ch.watching = session;
+        ch.refresh_concealment();
         return true;
     });
 
@@ -94,10 +95,6 @@ async::task<bool> spectate::join(fb::actor::ref<character> spectator, fb::actor:
     std::ignore = co_await owner.call([session = session.value()](character& ch) -> async::task<void> {
         if (ch.spectate.get() == session.get())
             co_await session->sync();
-    });
-
-    std::ignore = co_await spectator.enter([](character& ch) {
-        ch.refresh_concealment();
     });
     co_return true;
 }

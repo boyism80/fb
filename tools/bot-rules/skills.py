@@ -14,12 +14,15 @@ any = setmetatable({}, {
 })
 
 local high, waited, hit
+local function attack(shape, opts)
+    assert(hit == nil, 'more than one attack')
+    hit = { damage = opts.damage, delay = opts.delay, wait = waited, shape = shape }
+end
+
 local lib = setmetatable({
-    mob_acts   = function() return true end,
-    mob_attack = function(_, _, _, opts)
-        assert(hit == nil, 'more than one attack')
-        hit = { damage = opts.damage, delay = opts.delay, wait = waited, shape = 'target' }
-    end,
+    mob_acts          = function() return true end,
+    mob_attack        = function(_, _, _, opts) attack('target', opts) end,
+    mob_attack_around = function(_, _, opts) attack('around', opts) end,
 }, { __index = function(_, key) error('unknown spell helper ' .. key) end })
 
 local env = setmetatable({

@@ -157,6 +157,9 @@ public:
     virtual bool                                            hidden(const object& target) const;
     virtual bool                                            hidden(ROLE role) const;
     bool                                                    visible(const object& viewer) const;
+    virtual bool                                            blocks(const object& mover) const;
+    virtual bool                                            blocks(ROLE role) const;
+    virtual object_ptr                                      hit_target();
     virtual void                                            chat(std::string_view message, CHAT_TYPE chat_type = CHAT_TYPE::NORMAL, bool decorate = true);
     const fb::model::point16_t&                             position() const;
     virtual bool                                            position(uint16_t x, uint16_t y, bool refresh = false);

@@ -394,10 +394,9 @@ async::task<bool> mob::act(fb::lua::context::guard lua, int argc)
 
 async::task<bool> mob::cast_skill()
 {
-    auto target = this->target();
     auto links  = table::mob_skill.get();
     auto skills = links->find(this->model().id);
-    if (target == nullptr || skills == nullptr)
+    if (skills == nullptr)
         co_return true;
 
     auto rest   = 100.0;
@@ -416,9 +415,13 @@ async::task<bool> mob::cast_skill()
     if (picked == nullptr)
         co_return true;
 
-    auto  models  = table::spell;
-    auto& spell   = models[picked->spell];
-    auto  learned = this->spells.find(spell);
+    auto  models = table::spell;
+    auto& spell  = models[picked->spell];
+    auto  target = this->target();
+    if (spell.type == SPELL_TYPE::TARGET && target == nullptr)
+        co_return true;
+
+    auto learned = this->spells.find(spell);
     if (learned == nullptr)
         this->spells.add(spell);
     else if (learned->delay() > 0)
@@ -752,10 +755,7 @@ async::task<void> mob::teardown(DESTROY_TYPE destroy_type)
     }
 
     if (auto body = this->_body.lock())
-    {
         body->unlink_part(*this);
-        this->_body.reset();
-    }
 
     co_await object::teardown(destroy_type);
 }
@@ -860,7 +860,7 @@ bool mob::push_item(std::shared_ptr<fb::game::item> item)
 
 bool mob::hidden() const
 {
-    return this->_hidden;
+    return this->_hidden || this->hitbox();
 }
 
 bool mob::hidden(const fb::game::object& target) const
@@ -891,6 +891,24 @@ void mob::hidden(bool enabled)
             this->show(*obj);
         }
     }
+}
+
+bool mob::blocks(const fb::game::object& mover) const
+{
+    return this->hitbox() || object::blocks(mover);
+}
+
+bool mob::blocks(ROLE role) const
+{
+    return this->hitbox() || object::blocks(role);
+}
+
+mob::object_ptr mob::hit_target()
+{
+    if (this->hitbox())
+        return this->body();
+    else
+        return object::hit_target();
 }
 
 std::shared_ptr<fb::game::appearance> mob::appearance() const
@@ -961,6 +979,9 @@ bool mob::add_part(const std::shared_ptr<mob>& part)
     if (this->body() != nullptr)
         return false;
 
+    if (this->_parts_mode == MOB_PARTS_MODE::BODY)
+        part->hide();
+
     part->_body = this->weak_from_this_as<mob>();
     this->_parts.push_back(part);
     return true;
@@ -990,6 +1011,12 @@ bool mob::has_parts() const
     return this->_parts.empty() == false;
 }
 
+bool mob::hitbox() const
+{
+    auto body = this->body();
+    return body != nullptr && body->parts_mode() == MOB_PARTS_MODE::BODY;
+}
+
 bool mob::sums_parts_hp() const
 {
     return this->_parts_mode == MOB_PARTS_MODE::PARTS && this->has_parts();
@@ -997,7 +1024,26 @@ bool mob::sums_parts_hp() const
 
 void mob::parts_mode(MOB_PARTS_MODE mode)
 {
+    if (this->_parts_mode == mode)
+        return;
+
+    auto parts = this->parts();
+    if (mode == MOB_PARTS_MODE::BODY)
+    {
+        for (auto& part : parts)
+        {
+            part->hide();
+        }
+    }
+
     this->_parts_mode = mode;
+    if (mode == MOB_PARTS_MODE::PARTS)
+    {
+        for (auto& part : parts)
+        {
+            part->show();
+        }
+    }
 }
 
 MOB_PARTS_MODE mob::parts_mode() const
@@ -1069,8 +1115,7 @@ void mob::hit(uint64_t value, const std::shared_ptr<life>& attacker, const damag
         }
     }
 
-    // Assembly body ignores direct damage; only parts forward damage.
-    else if (this->has_parts() == false)
+    else if (this->sums_parts_hp() == false)
     {
         auto dealt = this->stat.damage(value, attacker, opts.critical, opts.rate, opts.physical, opts.fixed, opts.notify);
         this->notify_damage(attacker, dealt);

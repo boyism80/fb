@@ -106,6 +106,21 @@ bool object::visible(const object& viewer) const
     return viewer.sight(*this) && this->hidden(viewer) == false;
 }
 
+bool object::blocks(const object& mover) const
+{
+    return this->hidden(mover) == false;
+}
+
+bool object::blocks(ROLE role) const
+{
+    return this->hidden(role) == false;
+}
+
+object::object_ptr object::hit_target()
+{
+    return this->shared_from_this_as<object>();
+}
+
 void object::update_external()
 {
     this->listener.on_update_external(*this);
@@ -243,7 +258,7 @@ bool object::position(uint16_t x, uint16_t y, bool refresh)
             continue;
 
         // I left the other object's sight
-        if (obj->sight(before) && !obj->sight(*this))
+        if (obj->sight(before) && !obj->sight(*this) && !this->hidden(*obj))
         {
             this->hide(*obj);
         }
@@ -287,7 +302,10 @@ void object::show_sight_changes(const fb::model::area<uint16_t>& before, std::op
             auto was = before.contains(obj->_position);
             auto now = this->sight(*obj);
             if (was && !now)
-                obj->hide(*this);
+            {
+                if (obj->hidden(*this) == false)
+                    obj->hide(*this);
+            }
             else if (!was && now)
                 obj->show(*this);
         }
@@ -601,7 +619,7 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
             // broadcast near characters
             for (const auto& x : this->_map->nears(this->_position))
             {
-                if (&*x != this)
+                if (&*x != this && this->hidden(*x) == false)
                     this->hide(*x, destroy_type);
             }
 
@@ -653,7 +671,7 @@ async::task<bool> object::place(map_ptr map, std::optional<fb::model::point16_t>
             {
                 for (const auto& x : this->_map->nears(this->_position))
                 {
-                    if (&*x != this)
+                    if (&*x != this && x->hidden(*this) == false)
                         x->hide(*this);
                 }
             }
@@ -787,14 +805,11 @@ std::shared_ptr<fb::game::object> object::side(DIRECTION direction, OBJECT_TYPE 
 
         auto nears = map->nears(front, type);
         auto found = std::find_if(nears.begin(), nears.end(), [this, &front](auto x) {
-            if (x->hidden(*this))
-                return false;
-
-            return x->position() == front;
+            return x->position() == front && x->hit_target()->hidden(*this) == false;
         });
 
         if (found != nears.end())
-            result = found->shared();
+            result = (*found)->hit_target();
     }
 
     return result;
@@ -834,8 +849,12 @@ std::vector<std::shared_ptr<fb::game::object>> object::sides(DIRECTION direction
 
         for (auto& x : map->nears(this->_position, type))
         {
-            if (x->hidden(*this) == false && x->position() == front)
-                result.push_back(x.shared());
+            if (x->position() != front)
+                continue;
+
+            auto target = x->hit_target();
+            if (target->hidden(*this) == false)
+                result.push_back(target);
         }
     }
     catch (std::exception&)

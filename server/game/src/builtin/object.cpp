@@ -1074,8 +1074,9 @@ int builtin::object::builtin_nears(lua_State* L)
         if (map == nullptr)
             co_return;
 
-        auto        visit = std::set<uint32_t>();
-        const auto& nears = obj.nears(filter);
+        auto visit = std::set<uint32_t>();
+        auto taken = std::set<uint32_t>();
+        auto nears = map->nears(obj.position(), filter);
         for (size_t i = 0; i < nears.size(); i++)
         {
             if (params.use_points)
@@ -1102,6 +1103,10 @@ int builtin::object::builtin_nears(lua_State* L)
                     continue;
             }
 
+            auto target = nears[i]->hit_target();
+            if (target.get() == &obj || target->hidden(obj) || taken.contains(target->oid()))
+                continue;
+
             if (!params.all)
             {
                 auto index = map->index(nears[i]->position());
@@ -1111,7 +1116,8 @@ int builtin::object::builtin_nears(lua_State* L)
                 visit.insert(index);
             }
 
-            objects->push_back(nears[i].shared());
+            taken.insert(target->oid());
+            objects->push_back(target);
         }
 
         co_return;
