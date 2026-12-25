@@ -21,7 +21,7 @@ void update_hp::serialize(fb::stream_writer<big_endian>& writer) const
 {
     header::serialize(writer);
 
-    auto max_hp  = std::max<uint64_t>(1, this->me.stat.base_hp());
+    auto max_hp  = std::max<uint64_t>(1, this->me.stat.maxhp());
     auto percent = (uint8_t)std::ceil((this->me.stat.hp() / static_cast<double>(max_hp)) * 100);
     writer.write<uint8_t>(opcode);
     writer.write<uint32_t>(this->me.oid());
