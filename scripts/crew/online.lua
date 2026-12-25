@@ -191,7 +191,7 @@ local function drinks(bot, member)
 end
 
 local function escape(member)
-    member.reserve, member.stash = nil, 0
+    member.reserve, member.passage = nil, 0
     local spell = nil
     for _, entry in ipairs(teleport.spells) do
         if spell == nil and entry.returns == true and member.spells[entry.name] ~= nil then
@@ -220,7 +220,7 @@ local function escape(member)
         member.reserve     = best
         return
     end
-    member.stash = spell.mp or 0
+    member.passage = spell.mp or 0
 end
 
 local function wear(member, now, buffs, left, base)
@@ -928,7 +928,8 @@ function M.look(brain, bot, crew)
         end
     end)
     me.hp, me.max_hp = seen.hp, seen.max_hp
-    me.mp, me.max_mp = math.max(0, seen.mp - (me.stash or 0)), seen.max_mp
+    me.stash         = math.min(me.passage or 0, seen.mp)
+    me.mp, me.max_mp = seen.mp - me.stash, seen.max_mp
     me.int           = seen.int or 0
     me.dead          = seen.ghost == true
     me.defense       = seen.defense or 0

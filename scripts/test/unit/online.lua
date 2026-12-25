@@ -458,6 +458,31 @@ return {
         bench.equal(dead, 1, "and the moment it fell")
         bench.equal(quiet + still, 0, "a bot nobody traces keeps none of it")
     end },
+    { "the mana held back for the return spell is never more than there is, and is held again once mana comes back", function()
+        local online          = require("crew.online")
+        local tactics         = require("crew.tactics")
+        local brain, bot, _, seats = world({})
+        local mend            = bot("mend")
+        local own             = seats.mend
+        own.spells            = { { name = "귀환", slot = 1 } }
+        local crew            = require("crew.state").new(require("crew.field").new(grids.load(1494)))
+        local cases           = {
+            { mp = 1000, left = 970, stash = 30, spell = "귀환" },
+            { mp = 30,   left = 0,   stash = 30, spell = "귀환" },
+            { mp = 29,   left = 0,   stash = 29 },
+            { mp = 0,    left = 0,   stash = 0 },
+            { mp = 1000, left = 970, stash = 30, spell = "귀환" },
+        }
+        online.look(brain, mend, crew)
+        for _, case in ipairs(cases) do
+            own.mp       = case.mp
+            local me     = online.look(brain, mend, crew)
+            local recall = tactics.recall(me)
+            bench.equal(me.mp, case.left, "mana left to use with " .. case.mp)
+            bench.equal(me.stash, case.stash, "mana held back with " .. case.mp)
+            bench.equal(recall and recall.spell, case.spell, "recall with " .. case.mp)
+        end
+    end },
     { "a debuff counts as laid once its effect shows on the mob, or once the server says the mob already bears it", function()
         local online           = require("crew.online")
         local sight            = { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
@@ -560,6 +585,35 @@ return {
         online.run(brain, mend)
         online.fields[1494] = nil
         assert(sent.steps > 0 and at.mend.y > 23, string.format("steps %d y %d", sent.steps, at.mend.y))
+    end },
+    { "a member that leaves without the mana for its return spell walks out instead of trying the spell", function()
+        local online = require("crew.online")
+        local cases  = { { mp = 0, jumps = false }, { mp = 30, jumps = true } }
+        for _, case in ipairs(cases) do
+            local brain, bot, sent, at = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
+            local mend                 = bot("mend")
+            local grid                 = brain:grid()
+            local jumps                = 0
+            grid.warps                 = { { x = 9, y = 26, dest = 1 } }
+            online.fields[1494]        = nil
+            online.floors.mend         = { [1494] = true }
+            at.lead.hp                 = 0
+            at.lead.dead               = true
+            at.lead.map                = 1
+            at.mend.mp, at.more.mp     = case.mp, case.mp
+            table.insert(at.mend.spells, { slot = #at.mend.spells + 1, name = "귀환" })
+            function brain:jump()
+                jumps = jumps + 1
+                return false
+            end
+            local ready = online.ready(brain, mend)
+            grid.warps  = {}
+            bench.equal(ready, true, "ready")
+            online.run(brain, mend)
+            online.fields[1494] = nil
+            bench.equal(jumps > 0, case.jumps, "tries the spell with mana " .. case.mp)
+            bench.equal(case.jumps or (sent.steps > 0 and at.mend.y > 23), true, "walks to the exit with mana " .. case.mp)
+        end
     end },
     { "a dead healer warped off the floor does not break the crew, a living one off the floor does", function()
         local online              = require("crew.online")
