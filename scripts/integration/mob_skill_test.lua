@@ -13,6 +13,8 @@ local POLL = 300
 local PATIENCE = 60000
 
 local SKILLS = {
+    { mob = "선비평민", spell = "혼륜수렁" },
+    { mob = "선비검객", spell = "뇌성빙목" },
     { mob = "복어장군", spell = "독구름" },
     { mob = "게장군", spell = "암흑진" },
     { mob = "문어장군", spell = "태샅진동" },

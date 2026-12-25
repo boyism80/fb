@@ -977,7 +977,9 @@ function M.mob_acts(me)
 end
 
 local function mob_cast(me, spell, opts)
-    me:action(opts.action)
+    if opts.action ~= nil then
+        me:action(opts.action)
+    end
 
     local learned = me:spell(spell)
     if learned ~= nil then
