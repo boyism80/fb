@@ -27,7 +27,7 @@ function M.sales(bag, item, count)
     for _, held in ipairs(bag) do
         if held.name == item and left > 0 then
             local sold        = market.stacked[item] and math.min(left, held.count) or 1
-            found[#found + 1] = M.sell(item, held.slot, sold)
+            found[#found + 1] = M.sell(item, held.slot + 1, sold)
             left              = left - sold
         end
     end
@@ -54,7 +54,7 @@ function M.balance(talked, dialog)
     if amount ~= nil then
         return tonumber(amount)
     end
-    return #(dialog.menus or {}) > 0 and 0 or nil
+    return #(dialog.menu_menus or {}) > 0 and 0 or nil
 end
 
 return M

@@ -774,14 +774,14 @@ local function plan(brain, bot, seen, tried)
     purse             = purse - errand.spent(lacks) - fees
     local extras      = errand.extras(learned, owned, purse, needed)
     local spend       = errand.spent(extras) + errand.spent(lacks) + fees + (mend ~= nil and mend.cost or 0)
-    local kit         = errand.spent(errand.orders(learned, seen.max_mp or 0, function()
-        return 0
-    end, cash + saved, seen.capacity or 0, nil, food, ration, true, brew))
     local bank        = nil
     if open("bank", "draw", bankers) or open("bank", "deposit", bankers) then
         local draw = heard ~= nil and math.min(saved, math.max(0, spend + saving - cash, guard - cash)) or
             math.max(0, errand.spent(errand.orders(learned, seen.max_mp or 0, owned, math.huge, seen.capacity or 0, nil, food, ration, true, brew)) + saving - cash)
-        bank = {
+        local kit  = errand.spent(errand.orders(learned, seen.max_mp or 0, function()
+            return 0
+        end, cash + math.max(saved, draw), seen.capacity or 0, nil, food, ration, true, brew))
+        bank       = {
             npcs = bankers,
             draw = open("bank", "draw", bankers) and draw or 0,
             keep = open("bank", "deposit", bankers) and cash + draw - spend > kit + saving and kit + saving + fees or nil

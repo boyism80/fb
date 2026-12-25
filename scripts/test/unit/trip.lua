@@ -61,7 +61,7 @@ local function town(walks)
         local found = {}
         for name, count in pairs(bag) do
             if count > 0 then
-                found[#found + 1]  = { name = name, count = count, slot = #found + 1 }
+                found[#found + 1]  = { name = name, count = count, slot = #found }
                 sent.slots         = sent.slots or {}
                 sent.slots[#found] = name
             end
@@ -158,8 +158,8 @@ end
 return {
     { "the bank's own window tells what was left there, a window that never came tells nothing", function()
         bench.equal(counter.balance("UNANSWERED", { message = "제가 1500전을 보관하고 있습니다. 얼마나 돌려드릴까요?" }), 1500, "the amount asked back")
-        bench.equal(counter.balance("UNANSWERED", { message = "무엇을 도와 드릴까요?", menus = { "금전 찾기" } }), 0, "back at the menu with nothing left there")
-        bench.equal(counter.balance("DONE", { message = "안녕", menus = { "금전 찾기" } }), nil, "no menu for it")
+        bench.equal(counter.balance("UNANSWERED", { message = "무엇을 도와 드릴까요?", menu_menus = { "금전 찾기" } }), 0, "back at the menu with nothing left there")
+        bench.equal(counter.balance("DONE", { message = "안녕", menu_menus = { "금전 찾기" } }), nil, "no menu for it")
         bench.equal(counter.balance("NO_DIALOG", { message = "제가 1500전을 보관하고 있습니다." }), nil, "an older window")
     end },
     { "a stack is traded with a count, a single thing without one, and every slot of it is sold on its own", function()
@@ -170,12 +170,12 @@ return {
         bench.equal(said(counter.buy("대방성주모", "동동주", 1)), "물건 사기/동동주", "a pack")
         local bag = { { name = "호박", count = 100, slot = 2 }, { name = "동동주", count = 200, slot = 3 }, { name = "호박", count = 30, slot = 5 }, { name = "동동주", count = 200, slot = 7 } }
         local all = counter.sales(bag, "호박")
-        bench.equal(said(all[1]) .. " " .. said(all[2]), "물건 팔기/2/100/1 물건 팔기/5/30/1", "every slot")
+        bench.equal(said(all[1]) .. " " .. said(all[2]), "물건 팔기/3/100/1 물건 팔기/6/30/1", "every slot")
         local some = counter.sales(bag, "호박", 110)
-        bench.equal(said(some[2]), "물건 팔기/5/10/1", "no more than what is asked")
+        bench.equal(said(some[2]), "물건 팔기/6/10/1", "no more than what is asked")
         local pack = counter.sales(bag, "동동주", 1)
         bench.equal(#pack, 1, "one pack")
-        bench.equal(said(pack[1]), "물건 팔기/3/1", "without a count")
+        bench.equal(said(pack[1]), "물건 팔기/4/1", "without a count")
     end },
     { "what a tailor keeps on several aisles is asked for on its own aisle", function()
         local market      = require("crew.data.market")
@@ -198,7 +198,7 @@ return {
                 end
             end
             function brain:talk(_, _, answers)
-                sent.window = case[2] ~= nil and { message = case[2] > 0 and "제가 " .. case[2] .. "전을 보관하고 있습니다." or "", menus = case[2] == 0 and { "금전 찾기" } or {} } or nil
+                sent.window = case[2] ~= nil and { message = case[2] > 0 and "제가 " .. case[2] .. "전을 보관하고 있습니다." or "", menu_menus = case[2] == 0 and { "금전 찾기" } or {} } or nil
                 money       = money + (answers[2] ~= nil and (answers[1] == "금전 찾기" and 1 or -1) * tonumber(answers[2]) or 0)
                 return "UNANSWERED"
             end
