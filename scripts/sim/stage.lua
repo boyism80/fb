@@ -15,6 +15,8 @@ local tactics  = require("crew.tactics")
 
 local M = {}
 
+local plain = {}
+
 local TICK  = 10
 local clock = hrtime or os.clock
 
@@ -42,7 +44,19 @@ function M.shut(grid, exits)
     return { width = grid.width, height = grid.height, blocked = string.char(table.unpack(blocked)), collisions = grid.collisions, exits = found }
 end
 
+local function outfit(scene)
+    for id, skills in pairs(plain) do
+        hunting.mobs[id].skills = skills or nil
+        plain[id]               = nil
+    end
+    for id, skills in pairs(scene.skills or {}) do
+        plain[id]               = hunting.mobs[id].skills or false
+        hunting.mobs[id].skills = skills
+    end
+end
+
 function M.new(scene)
+    outfit(scene)
     local grid          = assert(grids.load(scene.map), "map not found")
     local world         = engine.new({ map = scene.map, grid = grid, seed = scene.seed or 1 })
     local stage         = setmetatable({
@@ -68,6 +82,7 @@ function M.new(scene)
     stage.crew.onward   = scene.onward ~= nil and { map = scene.onward } or nil
     stage.crew.last     = scene.last == true
     stage.crew.gate     = scene.gate == true or nil
+    stage.crew.plan     = scene.lap ~= nil and { lap = scene.lap } or nil
     stage.crew.standing = {}
     for _, at in ipairs(scene.npcs or {}) do
         local body = { x = at[1], y = at[2], oid = - #stage.crew.standing - 1, facade = {}, is = function() return false end }

@@ -817,6 +817,41 @@ function World:act(mob)
     self:forget(mob)
     local behavior = BEHAVIORS[mob.data.attack or "NONE"] or BEHAVIORS.NONE
     behavior(self, mob)
+    if mob.data.skills ~= nil then
+        self:conjure(mob)
+    end
+end
+
+function World:conjure(mob)
+    local roll, pick = self:random(1, 10000) / 10000, nil
+    for index, skill in ipairs(mob.data.skills) do
+        if pick == nil and roll <= skill.chance then
+            pick = index
+        end
+        roll = roll - skill.chance
+    end
+    local skill  = pick ~= nil and mob.data.skills[pick] or nil
+    local target = mob.locked
+    mob.cooling  = mob.cooling or {}
+    if skill == nil or self.now < (mob.cooling[pick] or 0) or target == nil or target.dead or self:visible(mob, target) == false then
+        return
+    end
+    local hit = skill.shape == "target" and { target } or {}
+    if skill.shape == "around" then
+        for character in pairs(self.characters) do
+            if character.dead ~= true and self:visible(mob, character) then
+                hit[#hit + 1] = character
+            end
+        end
+        table.sort(hit, function(left, right)
+            return left.oid < right.oid
+        end)
+    end
+    mob.cooling[pick] = self.now + skill.delay
+    for _, character in ipairs(hit) do
+        character.stats.pelted = (character.stats.pelted or 0) + 1
+        self:damage(mob, character, self:random(skill.least, skill.damage), { physical = false })
+    end
 end
 
 function World:recover(character)
