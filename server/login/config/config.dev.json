@@ -8,7 +8,6 @@
     "port": 3002,
     "transfer delay": 0,
     "allow_foreign_name": false,
-    "agreement": "안녕하세요",
     "admin_mode": true,
     "thread": {
         "logic": 12,

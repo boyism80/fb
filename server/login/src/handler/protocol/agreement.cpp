@@ -1,5 +1,7 @@
 #include <fb/login/handler/protocol/agreement.h>
 
+#include <fb/encoding.h>
+
 #include <exception>
 #include <memory>
 
@@ -23,7 +25,7 @@ async::task<bool> agreement<V>::handle(fb::socket<fb::login::session>& session, 
         // Establish const session version after bootstrap deserialize (always v550 layout).
         session.data(std::make_shared<fb::login::session>(request.client_version, request.ui_mode));
 
-        session.send(this->server.agreement());
+        session.send(response::terms_agreement(fb::cp949(_TEXT(MESSAGE_ACCOUNT_AGREEMENT))));
         co_return true;
     }
     catch (std::exception&)

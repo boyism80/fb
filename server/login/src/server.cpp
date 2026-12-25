@@ -78,11 +78,6 @@ async::task<void> fb::login::server::update_status()
     }
 }
 
-const fb::protocol::login::response::terms_agreement& fb::login::server::agreement() const
-{
-    return this->_agreement;
-}
-
 void fb::login::server::assert_account(std::string_view id, std::string_view pw) const
 {
     auto id_str    = std::string(id);

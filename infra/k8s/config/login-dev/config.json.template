@@ -29,7 +29,6 @@
     },
     "transfer delay": 0,
     "allow_foreign_name": false,
-    "agreement": "Welcome to fb dev cluster.",
     "admin_mode": true,
     "log": {
         "ip": "log-dev",

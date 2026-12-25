@@ -40,8 +40,7 @@ namespace internal_resp = fb::protocol::internal::response;
 class server : public fb::acceptor<fb::login::session>
 {
 private:
-    fb::protocol::login::response::terms_agreement _agreement{fb::cp949(fb::config<std::string_view>("agreement"))};
-    std::vector<boost::asio::deadline_timer>       _timers;
+    std::vector<boost::asio::deadline_timer> _timers;
 
 public:
     fb::log_collector log;
@@ -52,9 +51,8 @@ public:
     server(server&&)      = delete;
     ~server();
 
-    const fb::protocol::login::response::terms_agreement& agreement() const;
-    void                                                  assert_account(std::string_view id, std::string_view pw) const;
-    void                                                  assert_new_account(std::string_view id, std::string_view pw) const;
+    void assert_account(std::string_view id, std::string_view pw) const;
+    void assert_new_account(std::string_view id, std::string_view pw) const;
 
 protected:
     void                            on_init_amqp(fb::amqp::socket& amqp) override final;

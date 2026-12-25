@@ -283,11 +283,6 @@ namespace Runner.ViewModel
         public GatewaySetting Gateway { get; set; }
         public ObservableCollection<LoginSetting> Login { get; set; } = new ObservableCollection<LoginSetting>();
         public ObservableCollection<GameSetting> Game { get; set; } = new ObservableCollection<GameSetting>();
-        public string Agreement
-        {
-            get => Model.Agreement;
-            set => Model.Agreement = value;
-        }
         public string Locale
         {
             get => Model.Locale;
@@ -1325,7 +1320,6 @@ namespace Runner.ViewModel
                     conf["port"] = setting.Port;
                     conf["transfer delay"] = 0;
                     conf["allow_foreign_name"] = AllowForeignName;
-                    conf["agreement"] = Agreement;
                     conf["admin_mode"] = AdminMode;
                     conf["thread"] = JObject.FromObject(new
                     {
