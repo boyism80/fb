@@ -2445,17 +2445,64 @@ function M.aggro(crew, oid)
     return top
 end
 
+function M.poisoning(crew, me, mob, name)
+    me.doses          = me.doses or {}
+    me.doses[mob.oid] = { spell = name, at = crew.now, ticks = 0 }
+    M.casting(crew, me, mob, name)
+end
+
+function M.dose(crew, mob, name)
+    local spell = magic.spells[name]
+    local raw   = math.min((mob.max_hp or mob.hp) * spell.dot // 1, spell.dot_cap or math.huge)
+    return math.min(M.harm(crew, mob, raw, name), math.max(0, mob.hp - (spell.dot_floor or 0)))
+end
+
+function M.steep(crew, me)
+    for oid, dose in pairs(me.doses or {}) do
+        local mob = crew.mobs[oid]
+        dose.ends = mob ~= nil and (mob.marks or {})[dose.spell] or dose.ends
+        if dose.ends ~= nil and mob ~= nil then
+            local began = dose.ends - magic.spells[dose.spell].buff_time * 1000
+            local ticks = math.max(0, (math.min(crew.now, dose.ends) - began) // combat.buff_tick)
+            if ticks > dose.ticks then
+                M.deal(crew, oid, me, (ticks - dose.ticks) * M.dose(crew, mob, dose.spell))
+                dose.ticks = ticks
+            end
+        end
+        if crew.now >= (dose.ends or dose.at + 2 * crew.beat) then
+            me.doses[oid] = nil
+        end
+    end
+end
+
+local function watched(crew, mob, names)
+    local seen = {}
+    for _, name in ipairs(names) do
+        local member = crew.members[name]
+        if field.sees(crew.field, mob.x, mob.y, member.x, member.y) then
+            seen[#seen + 1] = name
+        end
+    end
+    return #seen > 0 and seen or names
+end
+
 function M.aim(crew)
-    local members = crew.members
-    local shown   = {}
+    local members       = crew.members
+    local alive, fallen = {}, {}
     for name, member in pairs(members) do
         if state.present(member) then
-            shown[#shown + 1] = name
+            alive[#alive + 1] = name
+        elseif member.dead == true then
+            fallen[#fallen + 1] = name
         end
     end
     for _, mob in pairs(crew.mobs) do
+        local shown     = watched(crew, mob, alive)
         local dealt     = mob.dealt
         local top, most = nil, 0
+        for _, name in ipairs(dealt ~= nil and fallen or {}) do
+            dealt[name] = nil
+        end
         if dealt ~= nil then
             for _, name in ipairs(shown) do
                 local amount = dealt[name] or 0
@@ -2470,9 +2517,9 @@ function M.aim(crew)
             odds = {}
             local lead = crew.members[top]
             local held = abs(lead.x - mob.x) + abs(lead.y - mob.y) == 1 and combat.switch.melee or combat.switch.ranged
-            for name, amount in pairs(dealt) do
-                local member = crew.members[name]
-                if member ~= nil and state.present(member) and (name == top or most <= amount * held) then
+            for _, name in ipairs(shown) do
+                local amount = dealt[name] or 0
+                if name == top or (amount > 0 and most <= amount * held) then
                     odds[name] = amount
                     total      = total + amount
                     rivals     = name ~= top and rivals + 1 or rivals

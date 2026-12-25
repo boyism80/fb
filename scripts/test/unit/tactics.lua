@@ -632,6 +632,46 @@ return {
         bench.ready(crew)
         bench.equal(mob.aims, "lead", "a fallen attacker is forgotten")
     end },
+    { "a mob aims at an attacker it sees before one that dealt it more off its screen, and forgets one that fell", function()
+        local crew, lead, mend = trio()
+        local mob              = bench.mob(crew, 1, 10, 6, { dealt = { lead = 100, mend = 1000 } })
+        mend.x, mend.y         = 10, 16
+        bench.ready(crew)
+        bench.equal(mob.aims, "lead", "the other stands off the mob's screen")
+        lead.elsewhere, crew.members.more.elsewhere = 1, 1
+        bench.ready(crew)
+        bench.equal(mob.aims, "mend", "the only one left on the floor")
+        mend.dead = true
+        bench.ready(crew)
+        bench.equal(mob.dealt.mend, nil, "its record goes with its death")
+    end },
+    { "a poison counts as damage of its caster each time it lands, not when it is cast", function()
+        local crew, lead = trio()
+        local mob        = bench.mob(crew, 1, 10, 6, { hp = 1000, max_hp = 1000 })
+        bench.ready(crew)
+        local now = crew.now
+        tactics.poisoning(crew, lead, mob, "중독")
+        tactics.steep(crew, lead)
+        bench.equal((mob.dealt or {}).lead, nil, "the cast itself deals nothing")
+        mob.marks = { ["중독"] = now + 30000 }
+        crew.now  = now + 2500
+        tactics.steep(crew, lead)
+        local dose = tactics.dose(crew, mob, "중독")
+        bench.equal(dose > 0, true, "a tick deals something")
+        bench.equal(mob.dealt.lead, 2 * dose, "two ticks landed")
+        tactics.steep(crew, lead)
+        bench.equal(mob.dealt.lead, 2 * dose, "a tick counts once")
+        mob.marks = {}
+        crew.now  = now + 40000
+        tactics.steep(crew, lead)
+        bench.equal(mob.dealt.lead, 30 * dose, "the ticks missed are counted when it ends")
+        bench.equal(next(lead.doses), nil, "and the poison is done")
+        tactics.poisoning(crew, lead, mob, "중독")
+        crew.now = crew.now + 2 * crew.beat
+        tactics.steep(crew, lead)
+        bench.equal(mob.dealt.lead, 30 * dose, "a poison that never took deals nothing")
+        bench.equal(next(lead.doses), nil, "and is forgotten")
+    end },
     { "a mob nobody hit aims at nobody when it only retaliates, at an unknown member when it seeks", function()
         local crew, lead = trio()
         local calm       = bench.mob(crew, 1, 10, 6, { id = 4, hp = 67, max_hp = 67 })

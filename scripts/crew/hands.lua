@@ -1829,7 +1829,7 @@ function M.conjure(crew, me, order, spare, floor)
     end
     if dosed ~= nil and (cast and most or most / dosed.mp) > floor then
         return function()
-            tactics.casting(crew, me, prey, dosed.spell)
+            tactics.poisoning(crew, me, prey, dosed.spell)
             return { kind = "cast", spell = dosed.spell, prey = prey.oid }
         end, most, dosed.mp
     end
@@ -2357,6 +2357,7 @@ function M.thirst(crew, me, order)
 end
 
 function M.run(crew, me, order)
+    tactics.steep(crew, me)
     if me.dead ~= true and order.recall ~= nil then
         return order.recall
     end
