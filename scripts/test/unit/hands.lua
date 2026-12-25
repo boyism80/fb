@@ -4052,5 +4052,73 @@ return {
         local key         = ty * crew.field.width + tx
         crew.field.warped = string.rep("\0", key) .. "\1" .. string.rep("\0", crew.field.width * crew.field.height - key - 1)
         bench.equal(hands.landing(crew, lead, over, face), nil, "the side tile is a warp")
+    end },
+    { "a bolt is weighed against itself on the mobs in sight, whatever their defence", function()
+        for _, profile in ipairs({ "warrior35", "rogue35" }) do
+            for _, defense in ipairs({ 20, 0, -10, -50, -95 }) do
+                local crew  = bench.crew()
+                local me    = bench.join(crew, "me", profile, 10, 10)
+                local mob   = bench.mob(crew, 1, 13, 10, { hp = 8000, max_hp = 8000, damage = 10 })
+                mob.defense = defense
+                bench.ready(crew)
+                local act = hands.conjure(crew, me, crew.orders.me, 0, 0)
+                bench.equal(act ~= nil and act().spell, "백열장", string.format("%s against %d", profile, defense))
+            end
+        end
+    end },
+    { "a mob one bolt kills is worth the bolt, whatever its defence", function()
+        for _, defense in ipairs({ 75, 0, -10 }) do
+            for _, hp in ipairs({ 40, 200, 300 }) do
+                local crew  = bench.crew()
+                local me    = bench.join(crew, "me", "warrior35", 10, 10)
+                local mob   = bench.mob(crew, 1, 13, 10, { hp = hp, max_hp = 8000, damage = 10 })
+                mob.defense = defense
+                bench.ready(crew)
+                local act = hands.conjure(crew, me, crew.orders.me, 0, 0)
+                bench.equal(act ~= nil and act().spell, "백열장", string.format("hp %d defence %d", hp, defense))
+            end
+        end
+    end },
+    { "mobs of unlike defence in sight do not hold the bolt back", function()
+        local crew   = bench.crew()
+        local me     = bench.join(crew, "me", "warrior35", 10, 10)
+        local hard   = bench.mob(crew, 1, 12, 10, { hp = 8000, max_hp = 8000, damage = 10 })
+        local soft   = bench.mob(crew, 2, 13, 11, { hp = 8000, max_hp = 8000, damage = 10 })
+        hard.defense = -50
+        soft.defense = -10
+        bench.ready(crew)
+        local act = hands.conjure(crew, me, crew.orders.me, 0, 0)
+        bench.equal(act ~= nil and act().spell, "백열장", "cast")
+    end },
+    { "a better strike still keeps the bolt unused", function()
+        for _, defense in ipairs({ 0, -50 }) do
+            local crew  = bench.crew()
+            local me    = bench.join(crew, "me", "warrior63", 10, 10)
+            local mob   = bench.mob(crew, 1, 13, 10, { hp = 8000, max_hp = 8000, damage = 10 })
+            mob.defense = defense
+            bench.ready(crew)
+            bench.equal(hands.conjure(crew, me, crew.orders.me, 0, 0), nil, "no bolt")
+        end
+    end },
+    { "the mana kept for healing is never more than can be cast in the window, and a bot short of it drinks", function()
+        local crew = bench.crew()
+        local me = bench.join(crew, "me", "warrior35", 10, 10)
+        me.spells["대지의기원"] = 0
+        me.max_mp = 994
+        me.mp = 994
+        me.stock = { ["동동주"] = 50 }
+        for index, at in ipairs({ { 11, 10 }, { 9, 10 }, { 10, 9 }, { 10, 11 } }) do
+            bench.mob(crew, index, at[1], at[2], { hp = 8000, max_hp = 8000, damage = 900, period = 1000 })
+        end
+        bench.ready(crew)
+        crew.tempo  = 1000
+        local order = crew.orders.me
+        local most  = order.steady.mp * (crew.pace * crew.horizon // crew.beat)
+        bench.equal(hands.spare(crew, me, order), most, "as many heals as fit in the window")
+        bench.equal(hands.thirst(crew, me, order), nil, "enough for a bolt over the kept mana")
+        me.mp = most
+        bench.equal((hands.thirst(crew, me, order) or {}).kind, "drink", "short of a bolt over the kept mana")
+        me.stock["동동주"] = 0
+        bench.equal(hands.thirst(crew, me, order), nil, "nothing to drink")
     end }
 }

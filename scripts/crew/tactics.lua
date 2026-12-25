@@ -1486,15 +1486,19 @@ end
 
 function M.casts(member, own)
     local full        = { hp = member.max_hp, mp = member.max_mp, max_hp = member.max_hp, max_mp = member.max_mp, weapon = member.weapon }
-    local kept, least = {}, 0
+    local kept, rated = {}, nil
     if own.charge == nil then
-        least = own.strike ~= nil and M.amount(own.strike.damage, full) / math.max(1, own.strike.mp) or 0
+        if own.strike ~= nil then
+            rated = { spell = own.strike.spell, damage = M.amount(own.strike.damage, full), mp = math.max(1, own.strike.mp) }
+        end
         for _, nuke in ipairs(own.nukes or {}) do
-            if nuke.delay == nil and nuke.limit == nil and M.amount(nuke.mp, full) > 0 then
-                least = math.max(least, M.amount(nuke.damage, full) / M.amount(nuke.mp, full))
+            local damage, mp = M.amount(nuke.damage, full), M.amount(nuke.mp, full)
+            if nuke.delay == nil and nuke.limit == nil and mp > 0 and (rated == nil or damage / mp > rated.damage / rated.mp) then
+                rated = { spell = nuke.spell, damage = damage, mp = mp }
             end
         end
     end
+    local least = rated ~= nil and rated.damage / rated.mp or 0
     for _, nuke in ipairs(own.nukes or {}) do
         local box  = nuke.shape == "box" and nuke.box or combat.sight
         local most = nuke.shape == "one" and 1 or nuke.shape == "cross" and #field.DX or nuke.shape == "spot" and #field.DX + 1 or (2 * box.x + 1) * (2 * box.y + 1) - 1
@@ -1502,7 +1506,7 @@ function M.casts(member, own)
             kept[#kept + 1] = nuke
         end
     end
-    return kept, least
+    return kept, rated
 end
 
 function M.firepower(crew, member, own, fed, clock)
@@ -1707,8 +1711,8 @@ function M.assign(crew)
     end
     M.feed(crew, kits)
     for _, name in ipairs(names) do
-        local order               = crew.orders[name]
-        order.casts, order.thrift = M.casts(crew.members[name], order)
+        local order              = crew.orders[name]
+        order.casts, order.rated = M.casts(crew.members[name], order)
     end
 end
 

@@ -1742,6 +1742,19 @@ function M.mend(crew, me, order)
     return nil
 end
 
+function M.thrift(crew, me, order)
+    local rated, best = order.rated, nil
+    if rated == nil then
+        return 0
+    end
+    for _, mob in pairs(crew.mobs) do
+        if tactics.hunted(crew, mob) and field.sees(crew.field, me.x, me.y, mob.x, mob.y) then
+            best = math.max(best or 0, math.min(tactics.harm(crew, mob, rated.damage, rated.spell), mob.hp))
+        end
+    end
+    return (best or rated.damage) / rated.mp
+end
+
 function M.conjure(crew, me, order, spare, floor)
     local now    = crew.now
     local lead   = crew.lead ~= nil and crew.members[crew.lead] or me
@@ -1796,6 +1809,7 @@ function M.conjure(crew, me, order, spare, floor)
         end, most, dosed.mp
     end
     local best, aim, at, gain, paid = nil, nil, floor, 0, 0
+    local thrift                    = #usable > 0 and M.thrift(crew, me, order) or 0
     for _, option in ipairs(usable) do
         local nuke      = option.nuke
         local targets   = (nuke.shape == "one" or nuke.shape == "spot") and crew.mobs or { false }
@@ -1811,7 +1825,7 @@ function M.conjure(crew, me, order, spare, floor)
             end
         end
         local value = cast and (top or 0) or (top or 0) / option.cost
-        if value >= order.thrift and (value > at or (value == at and best ~= nil and best.shape == "cross" and nuke.shape ~= "cross")) then
+        if value >= thrift and (value > at or (value == at and best ~= nil and best.shape == "cross" and nuke.shape ~= "cross")) then
             best, aim, at, gain, paid = nuke, mark, value, top, option.cost
         end
     end
@@ -2114,8 +2128,9 @@ function M.spare(crew, me, order)
             press = press + (field.beside(mob, lead) and 1 or 0)
         end
     end
-    local blows = crew.tempo ~= nil and (press * plan.blow + beset * order.blow) * crew.pace * crew.horizon / crew.tempo or 0
-    return spare + steady.mp * math.ceil(blows / steady.hp)
+    local window = crew.pace * crew.horizon
+    local blows  = crew.tempo ~= nil and (press * plan.blow + beset * order.blow) * window / crew.tempo or 0
+    return spare + steady.mp * math.min(math.ceil(blows / steady.hp), window // crew.beat)
 end
 
 function M.fill(crew, me, order)
@@ -2135,10 +2150,12 @@ function M.thirst(crew, me, order)
     if order.charge ~= nil or order.drink == nil or (me.stock[order.drink] or 0) <= 0 then
         return nil
     end
+    local spare = M.spare(crew, me, order)
+    local kept  = spare < math.huge and spare or 0
     local short = false
     for _, nuke in ipairs(order.casts) do
         if (me.ready[nuke.spell] or 0) <= now then
-            if me.mp >= tactics.amount(nuke.mp, me) then
+            if me.mp >= math.min(me.max_mp, tactics.amount(nuke.mp, me) + kept) then
                 return nil
             end
             short = true
@@ -2242,6 +2259,32 @@ function M.run(crew, me, order)
         me.seized           = me.seized or {}
         me.seized[grab.oid] = true
         return { kind = "cast", spell = seize.spell, face = field.toward(me.x, me.y, grab.x, grab.y) }
+    end
+    if me.dead ~= true and action == nil and (me.casting or 0) <= crew.now and crew.now >= (me.muted or 0) and next(crew.mobs) ~= nil then
+        pcall(function()
+            local stake, lines = M.stake(crew, me, order), {}
+            for _, nuke in ipairs(order.casts) do
+                local cost = tactics.amount(nuke.mp, me)
+                if me.mp >= cost then
+                    local most, seen = 0, 0
+                    for _, mob in pairs(crew.mobs) do
+                        if field.sees(crew.field, me.x, me.y, mob.x, mob.y) then
+                            seen = seen + 1
+                            most = math.max(most, M.gain(crew, me, nuke, mob, stake))
+                        end
+                    end
+                    lines[#lines + 1] = string.format("%s/cost%.0f/cool%.0f/gain%.0f/seen%d", nuke.spell, cost, math.max(0, (me.ready[nuke.spell] or 0) - crew.now), most, seen)
+                end
+            end
+            if #lines > 0 then
+                me.muted = crew.now + crew.pace * crew.horizon
+                log("debug",
+                    string.format("[crew:mute] bot=%s at=%.0f,%.0f hp=%.0f/%.0f mp=%.0f spare=%.0f delay=%.0f thrift=%.2f steady=%s bereft=%s casts=%s", me.name, me.x, me.y, me.hp,
+                        me.max_hp, me.mp, M.spare(crew, me, order), stake.delay, M.thrift(crew, me, order), tostring(order.steady ~= nil and order.steady.spell),
+                        tostring(order.bereft),
+                        table.concat(lines, " ")))
+            end
+        end)
     end
     local turn = me.dead ~= true and (action == nil or action.face == nil) and M.facing(crew, me) or nil
     if turn ~= nil and action == nil then
