@@ -169,8 +169,16 @@ local function kit(member)
             elseif spell.role == "BUFF" and spell.aura ~= nil then
                 local rate = ((magic.spells[spell.aura] or {}).boost or {}).damage_rate or 0
                 if rate > 0 then
-                    found.aura = { spell = name, mp = number(spell.mp), rate = rate, skill = magic.spells[spell.aura].boost.skill_damage_rate or 0, worn = spell.aura, reach = { x = spell.radius, y = spell.radius }, delay =
-                    spell.delay * 1000 }
+                    found.aura = {
+                        spell = name,
+                        mp = number(spell.mp),
+                        rate = rate,
+                        skill = magic.spells[spell.aura].boost.skill_damage_rate or 0,
+                        worn = spell.aura,
+                        reach = { x = spell.radius, y = spell.radius },
+                        delay =
+                            spell.delay * 1000
+                    }
                 end
             elseif spell.role == "BUFF" and spell.self == true and spell.delay ~= nil and ((spell.boost or {}).skill_damage_rate or 0) > 0 then
                 if found.surge == nil or spell.boost.skill_damage_rate > found.surge.rate then
