@@ -116,6 +116,38 @@ function M.warden(crew, boon, ward)
     return wardens[(rank - 1) % math.max(#wardens, 1) + 1]
 end
 
+function M.renews(crew, me, boon, ward)
+    local now, window = crew.now, crew.pace * crew.horizon
+    local member      = crew.members[ward]
+    local plan        = crew.orders[ward] or {}
+    local steady      = (crew.orders[me.name] or {}).steady
+    local shielded    = setmetatable({ buffs = setmetatable({ [boon.spell] = math.huge }, { __index = member.buffs }) }, { __index = member })
+    local eased       = tactics.bear(crew, shielded, crew.brunt or 0)
+    local blows       = danger.blows(danger.view(crew, ward), member.x, member.y, now + crew.beat, now + window)
+    if steady == nil or blows * ((plan.blow or 0) - eased) <= tactics.amount(steady.hp, me) then
+        return false
+    end
+    for name, other in pairs(crew.members) do
+        if other ~= me and state.present(other) and tactics.dying(crew, other) and field.sees(crew.field, me.x, me.y, other.x, other.y) then
+            local own = crew.orders[name] or {}
+            local function survives(order, waits)
+                local flows = tactics.relief(crew, other)
+                for _, flow in ipairs(flows) do
+                    if waits and flow.by == me.name then
+                        flow.at = flow.at + crew.beat
+                    end
+                end
+                return math.min(window, (tactics.lasts(crew, other, order, other.hp, other.facing, flows)))
+            end
+            local after = name == ward and setmetatable({ blow = eased }, { __index = own }) or own
+            if tactics.mended(crew, other, own) > 0 or survives(after, true) < survives(own, false) then
+                return false
+            end
+        end
+    end
+    return true
+end
+
 function M.leap(crew, me, order)
     local period = nil
     for _, mob in pairs(crew.mobs) do
@@ -1911,13 +1943,14 @@ function M.duty(crew, me, order)
             return burst, true
         end
     end
-    for _, boon in ipairs(owing == false and order.boons or {}) do
+    for _, boon in ipairs(order.boons or {}) do
         if me.mp >= boon.mp then
             for _, name in ipairs(order.wards) do
                 local member = crew.members[name]
                 member.booning = member.booning or {}
                 if state.present(member) and (member.buffs[boon.spell] or 0) <= now and (member.booning[boon.spell] or 0) <= now and
-                    M.warden(crew, boon, name) == me.name and field.sees(crew.field, me.x, me.y, member.x, member.y) then
+                    M.warden(crew, boon, name) == me.name and field.sees(crew.field, me.x, me.y, member.x, member.y) and
+                    (owing == false or M.renews(crew, me, boon, name)) then
                     member.booning[boon.spell] = now + crew.pace * crew.horizon
                     return { kind = "cast", spell = boon.spell, target = name }, true
                 end

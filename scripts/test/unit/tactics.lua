@@ -101,6 +101,21 @@ return {
         bench.equal(boxed(shut, 10), boxed(shut, 0), "ten more coming add nothing while both open sides are held")
         assert(boxed({}, 10) < boxed({}, 0), "on open ground the coming mobs take the free sides")
     end },
+    { "each mob beside a member strikes with its own damage, not with that of the strongest", function()
+        local function left(weak, away)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+            bench.mob(crew, 1, 9, 10, { damage = 4000 })
+            bench.mob(crew, 2, away and 2 or 11, away and 2 or 10, { damage = weak, aims = away and "none" or nil })
+            bench.ready(crew)
+            local order     = crew.orders.lead
+            local _, lowest = tactics.lasts(crew, lead, order, order.blow * 1000, nil, nil, true)
+            return order.blow * 1000 - lowest
+        end
+        local alone, equal, half = left(4000, true), left(4000), left(2000)
+        assert(equal > alone, "a second mob costs more")
+        assert(math.abs(equal - half - (half - alone)) <= 1, "one half as strong costs half as much: " .. alone .. " " .. half .. " " .. equal)
+    end },
     { "a mob close in a straight line but a long walk away behind a wall is no threat", function()
         local function scene(walls)
             local crew = bench.crew(21, 21, walls)

@@ -35,6 +35,8 @@ public:
         number      period;
         number      still;
         number      id;
+        number      damage;
+        number      share{1, true};
         bool        aimed = false;
         std::string aims;
     };

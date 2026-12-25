@@ -81,6 +81,7 @@ press::answer press::lasts(query& query) const
     auto ends   = std::vector<number>{};
     auto health = std::vector<number>{};
     auto rear   = std::vector<bool>{};
+    auto force  = std::vector<number>{};
     auto soon   = std::vector<number>(QUEUE + 1);
     auto pace   = std::vector<number>(QUEUE + 1);
     auto coming = 0;
@@ -108,12 +109,14 @@ press::answer press::lasts(query& query) const
             every.emplace_back();
             health.emplace_back();
             rear.push_back(false);
+            force.emplace_back();
             while (at > 0 && health[at - 1].value > mob.hp.value)
             {
                 due[at]    = due[at - 1];
                 every[at]  = every[at - 1];
                 rear[at]   = rear[at - 1];
                 health[at] = health[at - 1];
+                force[at]  = force[at - 1];
                 at--;
             }
 
@@ -121,6 +124,7 @@ press::answer press::lasts(query& query) const
             every[at]  = mob.period;
             rear[at]   = query.faced && mob.y * query.width + mob.x == query.back;
             health[at] = mob.hp;
+            force[at]  = mob.share;
         }
         else if (mob.aimed == false || mob.aims == query.name)
         {
@@ -175,6 +179,7 @@ press::answer press::lasts(query& query) const
         due.push_back(soon[next]);
         every.push_back(pace[next]);
         rear.push_back(exposed);
+        force.push_back(number{1, true});
         ends.push_back(number{HUGE_TIME, false});
         exposed = false;
         count++;
@@ -203,6 +208,7 @@ press::answer press::lasts(query& query) const
             {
                 due[pick]   = larger(ends[pick], soon[next]);
                 every[pick] = pace[next];
+                force[pick] = number{1, true};
                 ends[pick]  = number{HUGE_TIME, false};
                 next++;
             }
@@ -229,7 +235,7 @@ press::answer press::lasts(query& query) const
         if (due[pick].value >= query.from.value)
         {
             auto blow = due[pick].value < query.first.value ? query.critical : query.hit;
-            left      = sub(left, mul(blow, rear[pick] ? query.behind : number{1, true}));
+            left      = sub(left, mul(mul(blow, force[pick]), rear[pick] ? query.behind : number{1, true}));
             lowest    = smaller(lowest, left);
         }
 
@@ -265,6 +271,7 @@ int press::builtin_press(lua_State* L)
         found.period = field(L, entry, "period");
         found.still  = field(L, entry, "still");
         found.id     = read(L, entry - 1);
+        found.damage = field(L, entry, "damage");
         lua_getfield(L, entry, "aims");
         if (lua_isnil(L, -1) == false)
         {
@@ -276,6 +283,18 @@ int press::builtin_press(lua_State* L)
 
         created->_mobs.push_back(std::move(found));
         lua_settop(L, entry - 1);
+    }
+
+    auto worst = 0.0;
+    for (auto& mob : created->_mobs)
+    {
+        worst = std::max(worst, mob.damage.value);
+    }
+
+    for (auto& mob : created->_mobs)
+    {
+        if (mob.damage.value > 0 && mob.damage.value < worst)
+            mob.share = number{mob.damage.value / worst, false};
     }
 
     auto count = static_cast<int>(lua_rawlen(L, 2));

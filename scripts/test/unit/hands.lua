@@ -826,6 +826,42 @@ return {
         bench.equal(action.target, "lead", "target")
         bench.equal(lead.booning[action.spell] > crew.now, true, "claim")
     end },
+    { "a lead boxed in without its ward gets the ward back between heals, unless the next heal must come first", function()
+        local function laid(hp)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+            local all  = { lead }
+            for index, x in ipairs({ 8, 9, 11, 12 }) do
+                all[#all + 1] = bench.join(crew, "mend" .. index, "poet4", x, 14)
+            end
+            bench.mob(crew, 1, 9, 10, { damage = 220010 })
+            bench.mob(crew, 2, 11, 10, { damage = 144010 })
+            bench.mob(crew, 3, 10, 9, { damage = 144010 })
+            bench.mob(crew, 4, 10, 11, { damage = 134010 })
+            for _, member in ipairs(all) do
+                warded(crew, member)
+            end
+            lead.buffs["보호"] = nil
+            lead.hp = math.floor(lead.max_hp * hp)
+            bench.ready(crew)
+            local wards, heals = 0, 0
+            for index = 1, 4 do
+                local name   = "mend" .. index
+                local action = hands.act(crew, crew.members[name], crew.orders[name])
+                if action ~= nil and action.spell == "보호" and action.target == "lead" then
+                    wards = wards + 1
+                elseif action ~= nil and action.target == "lead" then
+                    heals = heals + 1
+                end
+            end
+            return wards, heals, tactics.dying(crew, lead)
+        end
+        local wards, heals, dying = laid(0.9)
+        bench.equal(dying, true, "the forecast has the lead falling")
+        bench.equal(wards, 1, "one healer lays the ward")
+        assert(heals >= 1, "the others keep healing")
+        bench.equal((laid(0.05)), 0, "a lead one volley from death is healed first")
+    end },
     { "two healers do not lay the same ward at once", function()
         local crew, _, mend, more = trio()
         bench.ready(crew)

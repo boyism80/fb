@@ -3213,7 +3213,8 @@ function M.measure(crew)
             swell = aura.rate
         end
     end
-    blow = blow * (1000 + swell) // 1000
+    blow       = blow * (1000 + swell) // 1000
+    crew.brunt = blow
     for name, member in pairs(crew.members) do
         local order   = crew.orders[name] or {}
         local reserve = 2 * M.bear(crew, member, blow)
