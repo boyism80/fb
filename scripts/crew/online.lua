@@ -39,6 +39,7 @@ M.carried  = {}
 M.sighted  = {}
 M.scouts   = {}
 M.lapped   = {}
+M.parted   = {}
 M.passes   = {}
 M.kept     = {}
 M.gates    = {}
@@ -1768,6 +1769,35 @@ function M.witness(crew, me, began, act, tx, ty)
         tx ~= nil and string.format("%.0f,%.0f/due%.0f", tx, ty, danger.at(view, tx, ty) - now) or "-", me.hp or -1, table.concat(mobs, " "), table.concat(mates, " "))
 end
 
+function M.depart(brain, bot)
+    local name   = bot:name()
+    local parted = M.parted[name]
+    if parted == nil or parted.map == bot:map() then
+        return
+    end
+    M.parted[name] = nil
+    if parted.leaving == "lap" then
+        if parted.plan ~= nil then
+            M.lapped[name] = { name = parted.plan.name, maps = parted.plan.floors }
+        end
+        if brain:recall(bot, "course") ~= nil then
+            require("crew.post").share(brain, bot, "course", nil)
+        end
+    elseif parted.leaving ~= nil or parted.recalled == true then
+        if parted.stuffed ~= nil then
+            M.hauled[name]                 = M.hauled[name] or {}
+            M.hauled[name][parted.stuffed] = bot:item_count(parted.stuffed) or 0
+            M.touch(name)
+        end
+        if parted.study ~= nil then
+            lesson.left(brain, bot, parted.study)
+        end
+        brain:remember(bot, "servicing", { at = parted.at, leave = true })
+    elseif parted.leg ~= nil then
+        brain:remember(bot, "leg", parted.leg)
+    end
+end
+
 function M.run(brain, bot)
     local name = bot:name()
     local map  = bot:map()
@@ -1775,6 +1805,7 @@ function M.run(brain, bot)
     if crew == nil then
         return false, "NO_FIELD"
     end
+    M.parted[name]                      = nil
     local legs_free, hands_free, posted = 0, 0, 0
     local told                          = nil
     local noted, spent, wakes           = notes[name] or 0, 0, 0
@@ -1785,15 +1816,12 @@ function M.run(brain, bot)
     local traced                        = brain:recall(bot, "crewing") ~= nil or brain:recall(bot, "traced") == true
     local tally                         = {}
     local owns                          = M.owns(brain, bot)
-    local parting                       = nil
     local fall, last                    = {}, nil
     local paced, sway                   = {}, 0
     local scenes                        = {}
     local fled                          = nil
     local tasked                        = nil
     local schooled                      = {}
-    local stuffed                       = nil
-    local study                         = nil
     local bounded                       = false
     local stayed                        = nil
     local function witness(crew, me, act, tx, ty)
@@ -1832,23 +1860,7 @@ function M.run(brain, bot)
             if crew.gate ~= true then
                 M.gates[name] = nil
             end
-            if parting ~= nil and parting.leaving == "lap" then
-                M.lapped[name] = { name = M.plans[name].name, maps = M.plans[name].floors }
-                if brain:recall(bot, "course") ~= nil then
-                    require("crew.post").share(brain, bot, "course", nil)
-                end
-            elseif parting ~= nil and parting.leaving ~= nil then
-                if stuffed ~= nil then
-                    M.hauled[name][stuffed] = bot:item_count(stuffed) or 0
-                    M.touch(name)
-                end
-                if study ~= nil then
-                    lesson.left(brain, bot, study)
-                end
-                brain:remember(bot, "servicing", { at = parting.at, leave = true })
-            elseif parting ~= nil and parting.leg ~= nil then
-                brain:remember(bot, "leg", parting.leg)
-            end
+            M.depart(brain, bot)
             return leave("MOVED")
         end
         local start = clock()
@@ -1860,8 +1872,6 @@ function M.run(brain, bot)
         else
             me, seen = M.look(brain, bot, crew)
         end
-        stuffed = me.stuffed
-        study   = me.study
         if M.stale[name] == true then
             return leave("COURSE")
         end
@@ -2130,10 +2140,14 @@ function M.run(brain, bot)
                 door, hop = legs.exits(crew, me, order, direction)
             end
             if door then
-                local leaving = order.retreat ~= true and crew.leaving or nil
-                local bound   = order.retreat ~= true and leaving == nil and crew.bound or nil
-                parting       = hop and parting or {
+                local leaving  = order.retreat ~= true and crew.leaving or nil
+                local bound    = order.retreat ~= true and leaving == nil and crew.bound or nil
+                M.parted[name] = hop and M.parted[name] or {
+                    map = map,
                     leaving = leaving,
+                    plan = M.plans[name],
+                    stuffed = me.stuffed,
+                    study = me.study,
                     at = now,
                     leg = bound ~= nil and crew.gate ~= true and lap.leg(crew.plan, map, brain:recall(bot, "leg"), bound.target or bound.map, now) or nil
                 }
@@ -2262,7 +2276,15 @@ function M.run(brain, bot)
                 hands_free = math.min(action.kind == "swing" and math.max(me.casting or 0, now) or math.max(me.casting or 0, now + crew.beat),
                     me.nigh == true and math.max(me.swung or now, now) or math.huge)
                 if action.recall == true then
-                    parting = { leaving = crew.leaving, at = now }
+                    M.parted[name] = {
+                        map = map,
+                        leaving = crew.leaving,
+                        recalled = true,
+                        plan = M.plans[name],
+                        stuffed = crew.leaving ~= nil and me.stuffed or nil,
+                        study = crew.leaving ~= nil and me.study or nil,
+                        at = now
+                    }
                     local landed = brain:jump(bot, action.spell or action.item)
                     log("debug",
                         string.format("[crew] bot=%s recall=%s map=%.0f why=%s at=%.0f,%.0f landed=%s", name, action.spell or action.item, map, tostring(crew.leaving), me.x, me.y,

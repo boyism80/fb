@@ -636,6 +636,16 @@ return {
         bench.equal(trip.run(brain, bot), true, "risen")
         bench.equal(sent.ghost, false, "ghost")
     end },
+    { "a walk to the meeting place cut by a server change is taken up again instead of given up", function()
+        local brain, bot, sent = town({ { type = "TRANSFERRED" }, { type = "ARRIVED" } })
+        local meet             = { issue = "meet", spot = { map = 3, x = 4, y = 4, range = 1 } }
+        trip.issue(brain, bot, meet)
+        bench.equal(trip.run(brain, bot), false, "cut")
+        bench.equal(trip.failed("buyer", "meet"), false, "given up")
+        trip.issue(brain, bot, meet)
+        bench.equal(trip.run(brain, bot), true, "arrived")
+        bench.equal(#sent.walked, 2, "walks")
+    end },
     { "one risen at the shrine thanks it for its hp, and fails when that changes nothing", function()
         local brain, bot, sent = town({ { type = "ARRIVED" }, { type = "ARRIVED" } })
         sent.ghost, sent.hp    = true, 50

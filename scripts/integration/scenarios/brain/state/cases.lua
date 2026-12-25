@@ -907,9 +907,9 @@ function M.arena(ctx, names, hub, mob, count, watch, crewing, ground, fall, onwa
     local before = {}
     local function fell(index)
         local ok, found = pcall(function()
-            return minds[index]:death(ctx:bot(index - 1))
+            return minds[index]:falls(ctx:bot(index - 1))
         end)
-        return ok and found ~= nil and found.fell or nil
+        return ok and found or nil
     end
     for index = 1, #names do
         before[index] = fell(index)

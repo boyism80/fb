@@ -850,7 +850,7 @@ function M.due(brain, bot)
 end
 
 M.named   = { crew = "GROUP", part = "PART", traffic = "TRAFFIC", ferry = "BOARD" }
-M.yielded = { INTERRUPTED = true, UNTANGLED = true, COURTED = true, FELL = true }
+M.yielded = { INTERRUPTED = true, TRANSFERRED = true, UNTANGLED = true, COURTED = true, FELL = true }
 M.dropped = { BUFF = true, REST = true, OUTFIT = true, RECOVER = true }
 
 function M.musters(node, task, here, gate, balked)

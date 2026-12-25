@@ -312,6 +312,7 @@ local function storied(crossed, floors, idle)
         online.floors[name]                                            = { [1494] = true, [7] = true }
         online.plans[name]                                             = { name = "ground", floors = floors or { 1494, 7 } }
         online.carried[name], online.scouts[name], online.lapped[name] = nil, nil, nil
+        online.parted[name]                                            = nil
         return it
     end
     online.fields[1494], online.links[1494] = nil, nil
@@ -666,6 +667,38 @@ return {
         bench.equal(maps.lead, 7, "map")
         bench.equal(kept.lead.leg.map, 7, "leg map")
         assert(kept.lead.leg.left[1494] ~= nil, "floor left not recorded")
+        online.fields[1494], online.plans.lead, online.floors.lead = nil, nil, nil
+    end },
+    { "a member cut off the moment it leaves the ground still ends its lap once it lands elsewhere", function()
+        local online, brain, member, _, maps = storied(nil, { 1494 })
+        local lead                           = member("lead")
+        function brain:active()
+            return maps.lead ~= 7
+        end
+        assert(online.ready(brain, lead) == true, "not ready")
+        local _, why = online.run(brain, lead)
+        bench.equal(why, "INTERRUPTED", "leave")
+        bench.equal(maps.lead, 7, "map")
+        bench.equal(online.lapped.lead, nil, "lap ended before anyone looked where it landed")
+        maps.lead = 1494
+        online.depart(brain, lead)
+        bench.equal(online.lapped.lead, nil, "lap ended on the floor it never left")
+        maps.lead = 7
+        online.depart(brain, lead)
+        bench.equal((online.lapped.lead or {}).name, "ground", "lap")
+        online.fields[1494], online.plans.lead, online.floors.lead, online.lapped.lead = nil, nil, nil, nil
+    end },
+    { "a member that recalled out of a fight starts a new resupply, one still on the floor does not", function()
+        local online, brain, member, kept, maps = storied(nil, { 1494 })
+        local lead                              = member("lead")
+        kept.lead                               = { servicing = { at = -1 }, supplied = -1 }
+        online.parted.lead                      = { map = 1494, recalled = true, at = 5 }
+        online.depart(brain, lead)
+        bench.equal(kept.lead.servicing.at, -1, "servicing while still there")
+        maps.lead = 7
+        online.depart(brain, lead)
+        bench.equal(kept.lead.servicing.at, 5, "servicing after the recall")
+        bench.equal(online.parted.lead, nil, "record")
         online.fields[1494], online.plans.lead, online.floors.lead = nil, nil, nil
     end },
     { "a healer does not step through before its striker", function()

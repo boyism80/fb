@@ -988,6 +988,7 @@ local function decided(brain, bot)
     if courted ~= nil then
         return courted
     end
+    online.depart(brain, bot)
     local looked = brain:observe(bot)
     if looked.class ~= "NONE" and looked.grouping ~= true and looked.ghost ~= true and looked.dialog ~= true and trip.failed(owner, "grouping") == false
         and trip.issue(brain, bot, { issue = "grouping" }) then
