@@ -35,6 +35,10 @@ server/**/*.filters
 .fake
 x64
 CMakeFiles
+CMakeCache.txt
+cmake_install.cmake
+/*.vcxproj
+/*.vcxproj.filters
 
 infra/compose/.env
 infra/compose/config/gateway/config.json
