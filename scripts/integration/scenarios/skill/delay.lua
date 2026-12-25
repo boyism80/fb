@@ -71,6 +71,7 @@ local function build_groups(shared)
                     name = "레벨업후시전",
                     response = resp.message,
                     pre = function(caster)
+                        caster:change_class("주술사")
                         caster:level(99)
                         caster:create_item("용랑제구봉", 1)
                         if caster:equip(0) == false then return false end
