@@ -543,7 +543,7 @@ local function rank3(ctx)
     if walk_into(bot, "길림미로2", 16, 14, MAZE, "TOP", STORM, "storm") ~= true then
         return false
     end
-    if walk_into(bot, "길림동굴8", 20, 2, CAVE8, "TOP", CAVE, "cave") ~= true then
+    if walk_into(bot, "길림동굴8", 12, 11, CAVE8, "TOP", CAVE, "cave") ~= true then
         return false
     end
     if walk_into(bot, "암흑왕대기실", 9, 22, WAITING, "BOTTOM", DARK, "dark") ~= true then
