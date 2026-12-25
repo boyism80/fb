@@ -1225,6 +1225,11 @@ function acts.give(brain, bot, order)
     end
 end
 
+local function asked(ask, ...)
+    local ok, reply = pcall(ask, ...)
+    return ok and reply or nil
+end
+
 function acts.hand(brain, bot, order)
     local post  = require("crew.post")
     local deal  = require("integration.lib.trade")
@@ -1237,16 +1242,16 @@ function acts.hand(brain, bot, order)
     local put, closed = 0, false
     if ally ~= nil then
         brain:remember(bot, "trading", true)
-        local sent = deal.request(bot, ally.oid, deal.dialog_oid(ally.oid)) ~= nil
+        local sent = asked(deal.request, bot, ally.oid, deal.dialog_oid(ally.oid)) ~= nil
         for _, item in ipairs(sent and order.items or {}) do
             local left = item.count
             for _, held in ipairs(brain:inventory(bot)) do
                 if left > 0 and held.name == item.name then
-                    local reply = deal.up_item(bot, ally.oid, held.slot, function(packet)
+                    local reply = asked(deal.up_item, bot, ally.oid, held.slot, function(packet)
                         return packet.type == "bundle" or packet.type == "upload"
                     end)
                     local count = reply ~= nil and (reply.type == "upload" and 1 or math.min(left, held.count)) or 0
-                    if reply ~= nil and reply.type == "bundle" and deal.item_count(bot, ally.oid, count) == nil then
+                    if reply ~= nil and reply.type == "bundle" and asked(deal.item_count, bot, ally.oid, count) == nil then
                         count = 0
                     end
                     left, put = left - count, put + count
@@ -1254,7 +1259,7 @@ function acts.hand(brain, bot, order)
             end
         end
         post.share(brain, bot, "gift", put > 0 and { to = order.to, at = brain:observe(bot).now } or nil)
-        closed = put > 0 and deal.lock(bot, ally.oid, deal.type_is("close")) ~= nil
+        closed = put > 0 and asked(deal.lock, bot, ally.oid, deal.type_is("close")) ~= nil
         if sent and closed == false then
             bot:send(require("integration.protocol").trade("CANCEL", 0, {}))
         end
@@ -1288,7 +1293,7 @@ function acts.take(brain, bot, order)
     if ally == nil then
         return "failed", "UNSEEN"
     end
-    local closed = deal.lock(bot, ally.oid, deal.type_is("close"))
+    local closed = asked(deal.lock, bot, ally.oid, deal.type_is("close"))
     synced(brain, bot)
     log("debug", string.format("[crew:share] bot=%s takes from %s closed=%s", bot:name(), order.from, tostring(closed ~= nil)))
     if closed ~= nil then

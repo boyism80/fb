@@ -27,6 +27,21 @@ return {
         bench.equal(found["검"], nil, "what was brought and kept is not spoils")
         bench.equal(found["도토리"], 3, "a new item is spoils")
     end },
+    { "a thing that cannot be traded stays out of the deals but its worth still counts", function()
+        local price       = worth({ ["호박"] = 10, ["작은물병"] = 100 })
+        local free, bound = split.tradable({ ["호박"] = 20, ["작은물병"] = 1 }, function(name)
+            return name ~= "작은물병"
+        end, price)
+        bench.equal(free["작은물병"], nil, "the bottle is never offered")
+        bench.equal(free["호박"], 20, "the pumpkins are")
+        bench.equal(bound, 100, "its worth is known")
+        local deals = split.plan({
+            { name = "a", spoils = free, cash = bound },
+            { name = "b", spoils = {}, cash = 0 },
+        }, price)
+        bench.equal(total(deals, "a", "b", "작은물병"), 0, "no deal names the bottle")
+        bench.equal(total(deals, "a", "b", "호박"), 15, "the pumpkins make up for the bottle the first one keeps")
+    end },
     { "spoils held by one member are spread evenly by price", function()
         local deals = split.plan({
             { name = "a", spoils = { ["호박"] = 60 }, cash = 0 },

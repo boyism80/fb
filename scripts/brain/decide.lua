@@ -1047,8 +1047,12 @@ local function decided(brain, bot)
     mine.meet           = brain:recall(bot, "meet")
     mine.dealt          = brain:recall(bot, "dealt")
     if mine.split ~= nil and staked ~= nil then
-        mine.spoils = split.spoils(staked.items, split.count(brain:inventory(bot)))
-        mine.cash   = math.max(0, (seen.money or 0) - staked.money)
+        local gained      = split.spoils(staked.items, split.count(brain:inventory(bot)))
+        local free, bound = split.tradable(gained, function(name)
+            return (brain:item(name) or {}).trade ~= false
+        end, split.price)
+        mine.spoils       = free
+        mine.cash         = math.max(0, (seen.money or 0) - staked.money) + bound
     end
     local swing, aimed = body.swing(mine, weapon(brain, mine.gear))
     mine.self.swing    = swing

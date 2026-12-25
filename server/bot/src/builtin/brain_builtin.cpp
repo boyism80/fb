@@ -1668,6 +1668,9 @@ int builtin::brain::builtin_item(lua_State* L)
     lua->pushstring("price");
     lua->pushinteger(model->price);
     lua->settable(-3);
+    lua->pushstring("trade");
+    lua->pushboolean(model->trade);
+    lua->settable(-3);
     auto equipment = dynamic_cast<const fb::model::equipment*>(model);
     if (equipment != nullptr)
     {

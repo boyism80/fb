@@ -52,6 +52,18 @@ function M.spoils(stake, held)
     return found
 end
 
+function M.tradable(spoils, trades, price)
+    local found, worth = {}, 0
+    for name, count in pairs(spoils) do
+        if trades(name) then
+            found[name] = count
+        else
+            worth = worth + count * price(name)
+        end
+    end
+    return found, worth
+end
+
 function M.plan(team, price)
     local names, start, cash, wants = {}, {}, {}, {}
     for _, member in ipairs(team) do
