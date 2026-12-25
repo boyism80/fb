@@ -14,7 +14,8 @@ end
 return {
     on_click = function(me, npc)
         ::NPC_384_0001::
-        local btn = me:dialog(npc, text('SCRIPT_NPC_384_13D4F098', id2spell(119):name()), { prev = false, next = true })
+        local whirlwind_kick_name = id2spell(119):name()
+        local btn = me:dialog(npc, text('SCRIPT_NPC_384_13D4F098', whirlwind_kick_name), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -46,7 +47,7 @@ return {
         end
 
         ::NPC_384_0005::
-        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_384_59D83A1C'), { text('SCRIPT_NPC_384_1A9B0474'), text('SCRIPT_NPC_384_7494D63E', id2spell(119):name()) },
+        local sel, list_btn = me:list(npc, text('SCRIPT_NPC_384_59D83A1C'), { text('SCRIPT_NPC_384_1A9B0474'), text('SCRIPT_NPC_384_7494D63E', whirlwind_kick_name) },
             { prev = true })
         if list_btn == DIALOG_RESULT.QUIT then
             return
@@ -91,7 +92,7 @@ return {
 
         if sel == 2 then
             ::NPC_384_0008::
-            btn = me:dialog(npc, text('SCRIPT_NPC_384_9FE23708', id2spell(119):name(), id2spell(119):name()),
+            btn = me:dialog(npc, text('SCRIPT_NPC_384_9FE23708', whirlwind_kick_name, whirlwind_kick_name),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -106,7 +107,7 @@ return {
             end
             if sel2 == 1 then
                 if has_spell(me, "선풍각") == false then
-                    me:dialog(npc, text('SCRIPT_NPC_384_5BB80511', id2spell(119):name()), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_384_5BB80511', whirlwind_kick_name), { prev = false, next = false })
                     return
                 end
                 if me:consume({ money = SEONPUNG_PRICE }) ~= true then
@@ -114,7 +115,7 @@ return {
                     return
                 end
                 me:rmspell("선풍각")
-                btn = me:dialog(npc, text('SCRIPT_NPC_384_CF67D5B0', id2spell(119):name()), { prev = false, next = true })
+                btn = me:dialog(npc, text('SCRIPT_NPC_384_CF67D5B0', whirlwind_kick_name), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end

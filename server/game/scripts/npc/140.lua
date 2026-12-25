@@ -5,25 +5,25 @@ local DRAGON_AWAKEN_RATES = { 20, 8, 2 }
 
 local DRAGON_WEAPON_LINES = {
     {
-        type_name = '용마',
+        type_name = id2mob(1111):name(),
         options   = { '용마제육검', '용마제칠검', '용마제팔검' },
         success   = { '용마제칠검', '용마제팔검', '용마제구검' },
         failed    = { nil, '[손상]용마제칠검', '[손상]용마제팔검' },
     },
     {
-        type_name = '용천',
+        type_name = id2mob(1112):name(),
         options   = { '용천제육검', '용천제칠검', '용천제팔검' },
         success   = { '용천제칠검', '용천제팔검', '용천제구검' },
         failed    = { nil, '[손상]용천제칠검', '[손상]용천제팔검' },
     },
     {
-        type_name = '용랑',
+        type_name = id2mob(1110):name(),
         options   = { '용랑제육봉', '용랑제칠봉', '용랑제팔봉' },
         success   = { '용랑제칠봉', '용랑제팔봉', '용랑제구봉' },
         failed    = { nil, '[손상]용랑제칠봉', '[손상]용랑제팔봉' },
     },
     {
-        type_name = '용겸',
+        type_name = id2mob(1109):name(),
         options   = { '용겸제육봉', '용겸제칠봉', '용겸제팔봉' },
         success   = { '용겸제칠봉', '용겸제팔봉', '용겸제구봉' },
         failed    = { nil, '[손상]용겸제칠봉', '[손상]용겸제팔봉' },
@@ -135,7 +135,7 @@ local function run_dragon_weapon_awaken(me, npc)
         return true
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_139_C8BFB727', reward_item), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_139_C8BFB727', name2item(reward_item):name()), { prev = false, next = false })
         return true
     end
     me:base_hp(me:base_hp() - 1000, false)
@@ -186,7 +186,7 @@ local function run_amber_weapon_craft(me, npc, colors)
         return DIALOG_RESULT.NEXT
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_140_D1E90125', result_name), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_140_D1E90125', name2item(result_name):name()), { prev = false, next = false })
         return DIALOG_RESULT.NEXT
     end
     me:dialog(npc, text('SCRIPT_NPC_140_A9E80003', name2item(star_item):name(), name2item(result_name):name()),

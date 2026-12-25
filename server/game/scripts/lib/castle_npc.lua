@@ -28,11 +28,11 @@ local SECRETARIES = {
     { 4025, 500 }, -- 신부여성비서
 }
 
-local SPELL_ID_BY_DIVINE_BEAST = {
-    [DIVINE_BEAST.BLACK_TORTOISE] = 150,
-    [DIVINE_BEAST.WHITE_TIGER] = 151,
-    [DIVINE_BEAST.VERMILION_BIRD] = 152,
-    [DIVINE_BEAST.AZURE_DRAGON] = 153,
+local SPELL_BY_DIVINE_BEAST = {
+    [DIVINE_BEAST.BLACK_TORTOISE] = '현무마법진',
+    [DIVINE_BEAST.WHITE_TIGER] = '백호마법진',
+    [DIVINE_BEAST.VERMILION_BIRD] = '주작마법진',
+    [DIVINE_BEAST.AZURE_DRAGON] = '청룡마법진',
 }
 
 local function armor_sell_categories()
@@ -112,7 +112,6 @@ local function buy_clan_sword(me, npc_obj)
     if model == nil then
         return
     end
-    local weapon_name = model:name()
     if castle_lib.has_item_id(me, weapon_id) then
         me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_F635C78F'), { prev = false, next = false })
         return
@@ -161,7 +160,7 @@ local function buy_clan_sword(me, npc_obj)
         return
     end
 
-    local code = me:exchange({ money = price }, { item = { [weapon_name] = 1 } })
+    local code = me:exchange({ money = price }, { item = { [model] = 1 } })
     if code == enum.exchange_result.LACK_COST then
         button = me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_446D5383'), { prev = true, next = false })
         if button == DIALOG_RESULT.PREV then
@@ -204,7 +203,7 @@ local function buy_secretary(me, npc_obj)
         return
     end
     local item_name = item_model:name()
-    local code = me:exchange({ money = price }, { item = { [item_name] = 1 } })
+    local code = me:exchange({ money = price }, { item = { [item_model] = 1 } })
     if code == enum.exchange_result.LACK_COST then
         me:dialog(npc_obj, text('MESSAGE_NOT_ENOUGH_MONEY'), { prev = false, next = false })
         return
@@ -404,7 +403,7 @@ function M.buy_clothes(me, npc_obj)
         return
     end
 
-    local code = me:exchange({ money = price }, { item = { [clothes_name] = 1 } })
+    local code = me:exchange({ money = price }, { item = { [clothes_model] = 1 } })
     if code == enum.exchange_result.LACK_COST then
         me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_A6390B20'), { prev = false, next = false })
         return
@@ -539,9 +538,9 @@ function M.on_trainer_click(me, npc_obj)
     end
 
     local selected, button = me:pursuit(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_335A01A7'), {
-        text('SCRIPT_LIB_CASTLE_NPC_36F78FB0', totem_name),
-        text('SCRIPT_LIB_CASTLE_NPC_040BF3CA', totem_name),
-        text('SCRIPT_LIB_CASTLE_NPC_8A1AF009', totem_name),
+        text('SCRIPT_LIB_CASTLE_NPC_36F78FB0', name2mob(totem_name):name()),
+        text('SCRIPT_LIB_CASTLE_NPC_040BF3CA', name2mob(totem_name):name()),
+        text('SCRIPT_LIB_CASTLE_NPC_8A1AF009', name2mob(totem_name):name()),
     })
     if button == DIALOG_RESULT.QUIT then
         return
@@ -560,12 +559,12 @@ function M.on_trainer_click(me, npc_obj)
         return
     end
 
-    local spell_model = id2spell(SPELL_ID_BY_DIVINE_BEAST[divine])
+    local spell_name = SPELL_BY_DIVINE_BEAST[divine]
+    local spell_model = name2spell(spell_name)
     if spell_model == nil then
         me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_93FCBF4C'), { prev = false, next = false })
         return
     end
-    local spell_name = spell_model:name()
     if me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_7D2ABD73'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
         return
     end
@@ -592,7 +591,7 @@ function M.on_trainer_click(me, npc_obj)
     elseif code == enum.exchange_result.LACK_COST then
         me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_FE1DB2BA'), { prev = false, next = false })
     else
-        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_D485ECC6', spell_name), { prev = false, next = false })
+        me:dialog(npc_obj, text('SCRIPT_LIB_CASTLE_NPC_D485ECC6', spell_model:name()), { prev = false, next = false })
     end
 end
 

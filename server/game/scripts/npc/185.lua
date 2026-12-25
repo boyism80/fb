@@ -694,7 +694,7 @@ local function pyosin_sell_docs(me, npc)
         { name = '표신궁고문서6', price = 60000 },
     }
     local list_names = {}
-    for i = 1, #sell_items do list_names[i] = sell_items[i].name end
+    for i = 1, #sell_items do list_names[i] = name2item(sell_items[i].name):name() end
     local btn, sel
 
     ::NPC_250_0065::

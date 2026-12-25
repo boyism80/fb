@@ -33,7 +33,9 @@ M.MAP_IDS_BY_TOTEM = {
         sewer = 2220,
         palgwae = 10611,
         palgwae_alt = 2242,
-        sewer_floors = { 2221, 2222, 2223, 2224, 2225, 2226, 2227, 2228, 2229 },
+        sewer_floors = { 25266, 2221, 2222, 2223, 2224, 2225, 2226, 2227, 2228, 2229 },
+        trainer = 10603,
+        shops = { 10605, 10606, 10607, 10608 },
     },
     ['현무'] = {
         entrance = 10725,
@@ -44,6 +46,8 @@ M.MAP_IDS_BY_TOTEM = {
         palgwae = 10727,
         palgwae_alt = 2243,
         sewer_floors = { 2231, 2232, 2233, 2234, 2235, 2236, 2237, 2238, 2239 },
+        trainer = 10719,
+        shops = { 10721, 10722, 10723, 10724 },
     },
     ['청룡'] = {
         entrance = 10783,
@@ -54,6 +58,8 @@ M.MAP_IDS_BY_TOTEM = {
         palgwae = 10785,
         palgwae_alt = 2241,
         sewer_floors = { 2211, 2212, 2213, 2214, 2215, 2216, 2217, 2218, 2219 },
+        trainer = 10777,
+        shops = { 10779, 10780, 10781, 10782 },
     },
     ['백호'] = {
         entrance = 10667,
@@ -64,49 +70,43 @@ M.MAP_IDS_BY_TOTEM = {
         palgwae = 10669,
         palgwae_alt = 2240,
         sewer_floors = { 2201, 2202, 2203, 2204, 2205, 2206, 2207, 2208, 2209 },
+        trainer = 10661,
+        shops = { 10663, 10664, 10665, 10666 },
     },
 }
 
-
-local DIVINE_BEAST_BY_TOTEM = {
-    ['주작'] = DIVINE_BEAST.VERMILION_BIRD,
-    ['현무'] = DIVINE_BEAST.BLACK_TORTOISE,
-    ['청룡'] = DIVINE_BEAST.AZURE_DRAGON,
-    ['백호'] = DIVINE_BEAST.WHITE_TIGER,
-}
+local ZONE_BY_MAP_ID = {}
+local DIVINE_BEAST_BY_MAP_ID = {}
+for divine_beast, totem in pairs(M.TOTEM_BY_DIVINE_BEAST) do
+    local ids = M.MAP_IDS_BY_TOTEM[totem]
+    ZONE_BY_MAP_ID[ids.eye] = 'eye'
+    ZONE_BY_MAP_ID[ids.heart] = 'heart'
+    ZONE_BY_MAP_ID[ids.sewer] = 'sewer'
+    ZONE_BY_MAP_ID[ids.palgwae] = 'palgwae'
+    ZONE_BY_MAP_ID[ids.palgwae_alt] = 'palgwae'
+    DIVINE_BEAST_BY_MAP_ID[ids.sewer] = divine_beast
+    DIVINE_BEAST_BY_MAP_ID[ids.palgwae_alt] = divine_beast
+    DIVINE_BEAST_BY_MAP_ID[ids.trainer] = divine_beast
+    for _, floor_id in ipairs(ids.sewer_floors) do
+        ZONE_BY_MAP_ID[floor_id] = 'sewer'
+        DIVINE_BEAST_BY_MAP_ID[floor_id] = divine_beast
+    end
+    for _, shop_id in ipairs(ids.shops) do
+        DIVINE_BEAST_BY_MAP_ID[shop_id] = divine_beast
+    end
+end
 
 local ENTRANCE_FEE = 200000
 local ENTRANCE_FEE_TO_OWNER = 150000
-
-local function zone_of(name)
-    if name:find('의눈', 1, true) then
-        return 'eye'
-    elseif name:find('지하수로', 1, true) then
-        return 'sewer'
-    elseif name:find('팔괘', 1, true) then
-        return 'palgwae'
-    elseif name:find('의심장', 1, true) then
-        return 'heart'
-    end
-    return nil
-end
 
 function M.totem_of_map(map)
     if map == nil then
         return nil, nil
     end
 
-    local name = map:model():name()
-    local divine = map:model():siege_castle()
-    for prefix, beast in pairs(DIVINE_BEAST_BY_TOTEM) do
-        if name:sub(1, #prefix) == prefix then
-            if divine == nil then
-                divine = beast
-            end
-            return prefix, divine
-        end
-    end
-    return nil, divine
+    local model = map:model()
+    local divine_beast = model:siege_castle() or DIVINE_BEAST_BY_MAP_ID[model:id()]
+    return M.TOTEM_BY_DIVINE_BEAST[divine_beast], divine_beast
 end
 
 function M.map_siege_castle(me)
@@ -163,8 +163,7 @@ function M.occupyable(me, map)
         return false
     end
 
-    local name = map:model():name()
-    local zone = zone_of(name)
+    local zone = ZONE_BY_MAP_ID[map:model():id()]
     if zone == nil then
         return true
     end
@@ -266,7 +265,7 @@ function M.enter_castle(me, npc_obj, totem_name_kr, divine_beast)
         return true
     end
 
-    local castle_name = id2map(M.MAP_IDS_BY_TOTEM[totem_name_kr].castle):name()
+    local castle_name = id2map(M.MAP_IDS_BY_TOTEM[totem_name_kr].castle):model():name()
     local castle_obj = castle(divine_beast)
     local siege_active = castle_obj and castle_obj:siege_active()
 
@@ -346,11 +345,11 @@ function M.enter_castle(me, npc_obj, totem_name_kr, divine_beast)
     return true
 end
 
-local function remove_all_by_name(ch, item_name)
+local function remove_all(ch, model)
     local removed = false
 
     for parts, item in pairs(ch:equipments()) do
-        if item:model():named(item_name) then
+        if item:model():id() == model:id() then
             local taken = ch:equipment_off(parts, false)
             if taken ~= nil then
                 taken:destroy()
@@ -359,14 +358,14 @@ local function remove_all_by_name(ch, item_name)
         end
     end
 
-    for _, item in pairs(ch:items(item_name)) do
-        if ch:rmitem(item, item:count(), ITEM_DELETE_TYPE.REMOVED) then
+    for _, item in pairs(ch:items()) do
+        if item:model():id() == model:id() and ch:rmitem(item, item:count(), ITEM_DELETE_TYPE.REMOVED) then
             removed = true
         end
     end
 
     for _, item in pairs(ch:stored_item()) do
-        if item:model():named(item_name) then
+        if item:model():id() == model:id() then
             local taken = ch:retrieve_item(item, item:count(), false)
             if taken ~= nil then
                 taken:destroy()
@@ -378,24 +377,18 @@ local function remove_all_by_name(ch, item_name)
     return removed
 end
 
-function M.has_item_named(ch, item_name)
-    if #ch:items(item_name) > 0 then
-        return true
+function M.has_item_id(ch, item_id)
+    for _, item in pairs(ch:items()) do
+        if item:model():id() == item_id then
+            return true
+        end
     end
     for _, item in pairs(ch:equipments()) do
-        if item:model():named(item_name) then
+        if item:model():id() == item_id then
             return true
         end
     end
     return false
-end
-
-function M.has_item_id(ch, item_id)
-    local model = id2item(item_id)
-    if model == nil then
-        return false
-    end
-    return M.has_item_named(ch, model:name())
 end
 
 function M.strip(ch, divine_beast)
@@ -415,13 +408,13 @@ function M.strip(ch, divine_beast)
 
     local weapon_id = M.WEAPON_ID_BY_DIVINE_BEAST[divine_beast]
     local weapon_model = weapon_id and id2item(weapon_id) or nil
-    if weapon_model ~= nil and remove_all_by_name(ch, weapon_model:name()) then
+    if weapon_model ~= nil and remove_all(ch, weapon_model) then
         ch:message(text('SCRIPT_LIB_CASTLE_6AA3A6B2', weapon_model:name()))
     end
 
     local clothes_id = M.CLOTHES_ID_BY_DIVINE_BEAST[divine_beast]
     local clothes_model = clothes_id and id2item(clothes_id) or nil
-    if clothes_model ~= nil and remove_all_by_name(ch, clothes_model:name()) then
+    if clothes_model ~= nil and remove_all(ch, clothes_model) then
         ch:message(text('SCRIPT_LIB_CASTLE_6AA3A6B2', clothes_model:name()))
     end
 end

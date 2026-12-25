@@ -83,7 +83,7 @@ return {
             return
         end
         if sel == 5 then
-            me:dialog(model, text('SCRIPT_ITEM_8_24ECB9B2'), { prev = false, next = true, wide = true })
+            me:dialog(model, text('SCRIPT_ITEM_8_24ECB9B2'), { prev = false, next = true })
             return
         end
         if sel == nil or sel < 1 or sel > 4 then
@@ -126,11 +126,11 @@ return {
             x = math.random(WARP_X_MIN, WARP_X_MAX)
             y = math.random(WARP_Y_MIN, WARP_Y_MAX)
         until not (x == 6 and y == 6)
-        me:map(map, { x, y }, server.item_cost('scripts/item/8.lua', item:model():name()))
+        me:map(map, { x, y }, server.item_cost('scripts/item/8.lua', item:model():id()))
     end,
 
-    on_before_warp = function(me, name)
-        return server.pay_item(me, name)
+    on_before_warp = function(me, item_id)
+        return server.pay_item(me, item_id)
     end,
 
     -- on_concast = function(me, item)

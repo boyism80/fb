@@ -78,14 +78,19 @@ local function run_weapon_info_loop(me, npc)
 
     while true do
         ::NPC_274_0011::
+        local baekjin_blade_name = id2item(76):name()
+        local dragon_tongue_staff_name = id2item(78):name()
+        local true_immortal_staff_name = id2item(80):name()
+        local white_flame_sword_name = id2item(33):name()
+        local sky_piercer_halberd_name = id2item(36):name()
         local weapon_sel, weapon_lb = me:list(npc, text('SCRIPT_NPC_274_CBA658FF'), {
             text('SCRIPT_NPC_274_38AAAD7F', id2item(74):name()),
-            text('SCRIPT_NPC_274_38AAAD7F', id2item(76):name()),
-            text('SCRIPT_NPC_274_38AAAD7F', id2item(78):name()),
-            text('SCRIPT_NPC_274_38AAAD7F', id2item(80):name()),
-            text('SCRIPT_NPC_274_F9E5589E', id2item(33):name()),
+            text('SCRIPT_NPC_274_38AAAD7F', baekjin_blade_name),
+            text('SCRIPT_NPC_274_38AAAD7F', dragon_tongue_staff_name),
+            text('SCRIPT_NPC_274_38AAAD7F', true_immortal_staff_name),
+            text('SCRIPT_NPC_274_F9E5589E', white_flame_sword_name),
             text('SCRIPT_NPC_274_F9E5589E', id2item(60009):name()),
-            text('SCRIPT_NPC_274_F9E5589E', id2item(36):name()),
+            text('SCRIPT_NPC_274_F9E5589E', sky_piercer_halberd_name),
             text('SCRIPT_NPC_274_C0FB3FF1'),
         }, { prev = true })
         if weapon_lb == DIALOG_RESULT.QUIT then
@@ -109,40 +114,40 @@ local function run_weapon_info_loop(me, npc)
             end
         elseif weapon_sel == 2 then
             local r = run_weapon_three_dialogs(me, npc,
-                text('SCRIPT_NPC_274_39F6021B', id2item(76):name(), id2item(74):name()),
-                text('SCRIPT_NPC_274_7AE3F46C', id2item(76):name(), id2item(76):name()),
-                text('SCRIPT_NPC_274_ADA36979', id2item(76):name()))
+                text('SCRIPT_NPC_274_39F6021B', baekjin_blade_name, id2item(74):name()),
+                text('SCRIPT_NPC_274_7AE3F46C', baekjin_blade_name, baekjin_blade_name),
+                text('SCRIPT_NPC_274_ADA36979', baekjin_blade_name))
             if r == false then
                 return
             end
         elseif weapon_sel == 3 then
             local r = run_weapon_three_dialogs(me, npc,
-                text('SCRIPT_NPC_274_78BCCF65', id2item(78):name()),
-                text('SCRIPT_NPC_274_F93473E5', id2item(78):name(), id2item(78):name()),
+                text('SCRIPT_NPC_274_78BCCF65', dragon_tongue_staff_name),
+                text('SCRIPT_NPC_274_F93473E5', dragon_tongue_staff_name, dragon_tongue_staff_name),
                 text('SCRIPT_NPC_274_1E0C11BF'))
             if r == false then
                 return
             end
         elseif weapon_sel == 4 then
             local r = run_weapon_three_dialogs(me, npc,
-                text('SCRIPT_NPC_274_544464FC', id2item(80):name(), id2item(80):name()),
-                text('SCRIPT_NPC_274_4CB1FFED', id2item(80):name(), id2item(80):name()),
+                text('SCRIPT_NPC_274_544464FC', true_immortal_staff_name, true_immortal_staff_name),
+                text('SCRIPT_NPC_274_4CB1FFED', true_immortal_staff_name, true_immortal_staff_name),
                 text('SCRIPT_NPC_274_4EB32B9D'))
             if r == false then
                 return
             end
         elseif weapon_sel == 5 then
-            if me:dialog(npc, text('SCRIPT_NPC_274_9C0376EC', id2item(33):name(), id2item(33):name()),
+            if me:dialog(npc, text('SCRIPT_NPC_274_9C0376EC', white_flame_sword_name, white_flame_sword_name),
                     { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
         elseif weapon_sel == 6 then
-            if me:dialog(npc, text('SCRIPT_NPC_274_8A8F2496', id2item(60009):name(), id2item(33):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_274_8A8F2496', id2item(60009):name(), white_flame_sword_name), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
         else
             local r = run_weapon_three_dialogs(me, npc,
-                text('SCRIPT_NPC_274_13ECA30F', id2item(36):name(), id2item(36):name()),
+                text('SCRIPT_NPC_274_13ECA30F', sky_piercer_halberd_name, sky_piercer_halberd_name),
                 text('SCRIPT_NPC_274_81EC541F'),
                 text('SCRIPT_NPC_274_B7B72197'))
             if r == false then

@@ -157,7 +157,7 @@ return {
 
         if step == 3 then
             if not me:has_items(ITEM_NEEDLE, 1) then
-                me:dialog(npc, text('SCRIPT_NPC_138_F5A599C2', id2item(10135):name()), { prev = false, next = false, wide = true })
+                me:dialog(npc, text('SCRIPT_NPC_138_F5A599C2', id2item(10135):name()), { prev = false, next = false })
                 return
             end
             ::NPC_138_0030::

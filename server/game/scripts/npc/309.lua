@@ -9,7 +9,7 @@ return {
                 { npc.label_buy(), function(me, ch)
                     return npc.show_sell_menu(me, ch)
                 end },
-                { '아무나오엑스입장', function(me, ch)
+                { text('SCRIPT_NPC_309_E617F9CD'), function(me, ch)
                     local map = id2map(10565)
                     if map then
                         me:map(map, math.random(13, 15), math.random(2, 4))
@@ -17,7 +17,7 @@ return {
                     end
                     return me:dialog(ch, text('SCRIPT_NPC_309_EF731C02'), { prev = false, next = false })
                 end },
-                { '이벤트오엑스입장', function(me, ch)
+                { text('SCRIPT_NPC_309_17887308'), function(me, ch)
                     if property('oxquiz_open') == 1 then
                         local map = id2map(1480)
                         if map then

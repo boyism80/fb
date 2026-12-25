@@ -102,8 +102,9 @@ local function run_spirit_summon_shark_weapon(me, npc)
         return
     end
     local step = q:step()
+    local shark_general_name = id2mob(1092):name()
     if step == 1 then
-        local sel = me:list(npc, ' ', { text('SCRIPT_NPC_156_1BA394E7', id2mob(1092):name()) }, { prev = false })
+        local sel = me:list(npc, ' ', { text('SCRIPT_NPC_156_1BA394E7', shark_general_name) }, { prev = false })
         if sel == nil or sel ~= 1 then
             return
         end
@@ -111,7 +112,7 @@ local function run_spirit_summon_shark_weapon(me, npc)
         if sel == nil or sel ~= 1 then
             return
         end
-        sel = me:list(npc, text('SCRIPT_NPC_156_FEAD47E4', id2mob(1092):name()), { text('SCRIPT_NPC_156_AF8FA0F3') }, { prev = false })
+        sel = me:list(npc, text('SCRIPT_NPC_156_FEAD47E4', shark_general_name), { text('SCRIPT_NPC_156_AF8FA0F3') }, { prev = false })
         if sel == nil or sel ~= 1 then
             return
         end
@@ -172,7 +173,7 @@ local function run_spirit_summon_shark_weapon(me, npc)
             goto NPC_156_0011
         end
         ::NPC_156_0013::
-        btn = me:dialog(npc, text('SCRIPT_NPC_156_AED31D9B', id2mob(1092):name(), id2mob(1092):name()), { prev = true, next = true, wide = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_156_AED31D9B', shark_general_name, shark_general_name), { prev = true, next = true, wide = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -207,7 +208,7 @@ local function run_amber_helmet_craft(me, npc, colors, has_prev)
     local color_name = colors[sel].color
     local gem_name = color_name .. '보석'
     local helmet_name = color_name .. '투구'
-    local confirm_opt, confirm_btn = me:list(npc, text('SCRIPT_NPC_140_9542EAB7', gem_name), { text('SCRIPT_NPC_156_3E06547D', color_name) },
+    local confirm_opt, confirm_btn = me:list(npc, text('SCRIPT_NPC_140_9542EAB7', name2item(gem_name):name()), { text('SCRIPT_NPC_156_3E06547D', name2item(color_name):name()) },
         { prev = false })
     if confirm_btn == DIALOG_RESULT.QUIT then
         return DIALOG_RESULT.QUIT
@@ -219,13 +220,13 @@ local function run_amber_helmet_craft(me, npc, colors, has_prev)
         { ['item'] = { [helmet_name] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        return me:dialog(npc, text('SCRIPT_NPC_156_D17371DA', gem_name, helmet_name, id2item(20001):name()),
+        return me:dialog(npc, text('SCRIPT_NPC_156_D17371DA', name2item(gem_name):name(), name2item(helmet_name):name(), id2item(20001):name()),
             { prev = false, next = false })
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        return me:dialog(npc, text('SCRIPT_NPC_156_A9425C0B', helmet_name), { prev = false, next = false })
+        return me:dialog(npc, text('SCRIPT_NPC_156_A9425C0B', name2item(helmet_name):name()), { prev = false, next = false })
     end
-    return me:dialog(npc, text('SCRIPT_NPC_156_41F225AE', gem_name, helmet_name), { prev = false, next = false })
+    return me:dialog(npc, text('SCRIPT_NPC_156_41F225AE', name2item(gem_name):name(), name2item(helmet_name):name()), { prev = false, next = false })
 end
 
 return {

@@ -47,7 +47,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            local btn = me:dialog(npc, text('SCRIPT_NPC_445_E9A95DE0'), { prev = false, next = false })
+            local btn = me:dialog(npc, text('SCRIPT_NPC_445_E9A95DE0'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

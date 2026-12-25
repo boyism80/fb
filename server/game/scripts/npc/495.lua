@@ -43,7 +43,7 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_495_B99EDBFF'), { prev = false, next = false })
+            btn = me:dialog(npc, text('SCRIPT_NPC_495_B99EDBFF'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -59,7 +59,7 @@ return {
 
         if map_id == MAP_ID_FINISH then
             local shown_rank = current_rank()
-            local congrats = text('SCRIPT_NPC_495_3EA27E86', me:name(), shown_rank, prize_for(shown_rank))
+            local congrats = text('SCRIPT_NPC_495_3EA27E86', me:name(), shown_rank, name2item(prize_for(shown_rank)):name())
             local btn = me:dialog(npc, congrats, { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -104,10 +104,18 @@ return {
                     )
                     if code == enum.exchange_result.LACK_COST then
                         local lack = {}
-                        if not me:has_items("노란비서", 1) then lack[#lack + 1] = "노란비서" end
-                        if not me:has_items("소환비서", 1) then lack[#lack + 1] = "소환비서" end
-                        if not me:has_items("동동주", 1) then lack[#lack + 1] = "동동주" end
-                        if not me:has_items("막걸리", 1) then lack[#lack + 1] = "막걸리" end
+                        if not me:has_items("노란비서", 1) then
+                            lack[#lack + 1] = name2item("노란비서"):name()
+                        end
+                        if not me:has_items("소환비서", 1) then
+                            lack[#lack + 1] = name2item("소환비서"):name()
+                        end
+                        if not me:has_items("동동주", 1) then
+                            lack[#lack + 1] = name2item("동동주"):name()
+                        end
+                        if not me:has_items("막걸리", 1) then
+                            lack[#lack + 1] = name2item("막걸리"):name()
+                        end
                         if #lack > 0 then
                             me:dialog(npc,
                                 text('SCRIPT_NPC_495_BE01AF13', me:name(), table.concat(lack, ", ")),

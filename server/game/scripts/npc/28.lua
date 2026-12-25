@@ -115,7 +115,7 @@ local STAT_CAP = 130
 
 local function run_buy_stat(me, npc, stat_key, stat_name)
     if me:level() < STAT_MIN_LEVEL then
-        if me:dialog(npc, text('SCRIPT_NPC_28_ADADF536'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+        if me:dialog(npc, text('SCRIPT_NPC_28_ADADF536'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
             return false
         end
         return true
@@ -124,19 +124,19 @@ local function run_buy_stat(me, npc, stat_key, stat_name)
     local setter = ({ str = me.base_str, dex = me.base_dex, int = me.base_int })[stat_key]
     local current = getter(me)
     if current >= STAT_CAP then
-        if me:dialog(npc, text('SCRIPT_NPC_28_3B1A137F'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+        if me:dialog(npc, text('SCRIPT_NPC_28_3B1A137F'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
             return false
         end
         return true
     end
     if not me:consume({ ['exp'] = STAT_EXP_COST }) then
-        if me:dialog(npc, text('SCRIPT_NPC_28_F7AD3614'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+        if me:dialog(npc, text('SCRIPT_NPC_28_F7AD3614'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
             return false
         end
         return true
     end
     setter(me, current + 1)
-    if me:dialog(npc, text('SCRIPT_NPC_28_78101B9C', stat_name), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+    if me:dialog(npc, text('SCRIPT_NPC_28_78101B9C', stat_name), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
         return false
     end
     return true
@@ -159,7 +159,7 @@ local function run_init_dialogs(me, npc)
     end
     ::NPC_28_0003::
     button = me:dialog(npc, text('SCRIPT_NPC_28_6ADF4E47'),
-        { prev = true, next = false })
+        { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -255,7 +255,7 @@ local function run_buy_hp(me, npc)
     if button == DIALOG_RESULT.QUIT then
         return false
     end
-    button = me:dialog(npc, text('SCRIPT_NPC_28_80CC96DF'), { prev = false, next = false })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_80CC96DF'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -344,7 +344,7 @@ local function run_buy_mp(me, npc)
     if button == DIALOG_RESULT.QUIT then
         return false
     end
-    button = me:dialog(npc, text('SCRIPT_NPC_28_15092624'), { prev = false, next = false })
+    button = me:dialog(npc, text('SCRIPT_NPC_28_15092624'), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -373,7 +373,7 @@ local function run_change_face(me, npc)
     ::NPC_28_0031::
     button = me:dialog(npc,
         text('SCRIPT_NPC_28_4B9969EF'),
-        { prev = true, next = false })
+        { prev = true, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end
@@ -413,16 +413,16 @@ local function run_change_face(me, npc)
                 return false
             end
             if me:consume({ money = 1000000 }) ~= true then
-                if me:dialog(npc, text('SCRIPT_NPC_28_8D7773D0'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+                if me:dialog(npc, text('SCRIPT_NPC_28_8D7773D0'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                     return false
                 end
                 return true
             end
             me:hair(hair)
-            if me:dialog(npc, text('SCRIPT_NPC_28_BD000FF2'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_28_BD000FF2'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return false
             end
-            if me:dialog(npc, text('SCRIPT_NPC_28_44DD586D'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_28_44DD586D'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return false
             end
             return true
@@ -545,7 +545,7 @@ local function run_change_gender(me, npc)
         me:gender(GENDER.MALE)
     end
     button = me:dialog(npc,
-        text('SCRIPT_NPC_28_50F56ACA', gender_to, gender_from, gender_to), { prev = false, next = false })
+        text('SCRIPT_NPC_28_50F56ACA', gender_to, gender_from, gender_to), { prev = false, next = true })
     if button == DIALOG_RESULT.QUIT then
         return false
     end

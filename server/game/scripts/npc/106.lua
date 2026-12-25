@@ -30,8 +30,9 @@ return {
                 return
             end
             ::NPC_106_0002::
+            local wildcat_name = id2mob(532):name()
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_106_1EED2BC9', id2mob(532):name()),
+                text('SCRIPT_NPC_106_1EED2BC9', wildcat_name),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -49,7 +50,7 @@ return {
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_106_0002
             end
-            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_106_CB768A8C', id2mob(430):name(), id2mob(532):name()),
+            local sel, list_btn = me:list(npc, text('SCRIPT_NPC_106_CB768A8C', id2mob(430):name(), wildcat_name),
                 { text('SCRIPT_NPC_106_FE1DA7C0'), text('SCRIPT_NPC_106_EBDE4ABD') }, { prev = false })
             if list_btn == DIALOG_RESULT.QUIT then
                 return
@@ -64,13 +65,13 @@ return {
             q:step(3)
             me:push_achievement(ACHIEVEMENT_500, text('SCRIPT_NPC_106_96C2C521', id2npc(106):name()), 7, 1)
             ::NPC_106_0005::
-            btn = me:dialog(npc, text('SCRIPT_NPC_106_7312046C', id2mob(532):name(), id2mob(532):name()),
+            btn = me:dialog(npc, text('SCRIPT_NPC_106_7312046C', wildcat_name, wildcat_name),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_106_0006::
-            btn = me:dialog(npc, text('SCRIPT_NPC_106_A599229D', text('MAP_NAME_976'), id2item(10112):name(), id2mob(532):name()),
+            btn = me:dialog(npc, text('SCRIPT_NPC_106_A599229D', text('MAP_NAME_976'), id2item(10112):name(), wildcat_name),
                 { prev = true, next = false })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_106_0005

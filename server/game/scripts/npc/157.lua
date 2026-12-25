@@ -29,7 +29,7 @@ local function do_jungki(me, npc)
         if d_btn == DIALOG_RESULT.PREV then
             goto NPC_157_0000
         end
-        if me:dialog(npc, text('SCRIPT_NPC_157_3F7BD155', id2item(3072):name()), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+        if me:dialog(npc, text('SCRIPT_NPC_157_3F7BD155', id2item(3072):name()), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
             return
         end
         if q then
@@ -111,7 +111,7 @@ local function do_armor_infinite(me, npc)
         me:armor_color(11)
     end
     ::NPC_157_0002::
-    if me:dialog(npc, text('SCRIPT_NPC_157_0395B76D', price), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+    if me:dialog(npc, text('SCRIPT_NPC_157_0395B76D', price), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
         return
     end
     local last_btn = me:dialog(npc, text('SCRIPT_NPC_157_3AAD7C71'), { prev = true, next = false })

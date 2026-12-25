@@ -255,29 +255,29 @@ M.curse_guard_names = {
     '용의제구노',
 }
 
-local curse_guard_set = {}
-for _, name in ipairs(M.curse_guard_names) do
-    curse_guard_set[name] = true
+function M.curse_guarded(you, spell)
+    if you == nil or not you:isbuff('호체주술') then
+        return false
+    end
+    for _, name in ipairs(M.curse_guard_names) do
+        if spell:named(name) then
+            return true
+        end
+    end
+    return false
 end
 
-function M.curse_guard_blocks(spell_name)
-    return curse_guard_set[spell_name] == true
-end
-
-function M.curse_guarded(you, spell_name)
-    return M.curse_guard_blocks(spell_name) and you ~= nil and you:isbuff('호체주술')
-end
-
-function M.relative_buff_name(buff_name)
+function M.relative_buff_name(buff)
+    local model = type(buff) == 'string' and name2spell(buff) or buff
     for _, names in pairs(M.relative_buff_groups) do
         for _, name in pairs(names) do
-            if buff_name == name then
+            if model:named(name) then
                 return names
             end
         end
     end
 
-    return { buff_name }
+    return { buff }
 end
 
 function M.uncloak(me)
@@ -652,7 +652,7 @@ function M.buff_cast(me, you, spell, opts)
     end
     me:mp_down(mp)
 
-    if you:isbuff(table.unpack(M.relative_buff_name(spell:name()))) then
+    if you:isbuff(table.unpack(M.relative_buff_name(spell))) then
         M.message_already_buffed(me)
         return false
     end
@@ -714,13 +714,13 @@ function M.debuff_cast(me, you, spell, opts)
 
     local reflected = M.try_spell_reflect(me, you)
     local target = reflected and me or you
-    local relative = M.relative_buff_name(spell:name())
+    local relative = M.relative_buff_name(spell)
     if target:isbuff(table.unpack(relative)) then
         M.message_already_buffed(me)
         return nil
     end
 
-    if M.curse_guarded(target, spell:name()) then
+    if M.curse_guarded(target, spell) then
         M.message_curse_guarded(me)
         return nil
     end
@@ -781,7 +781,7 @@ function M.area_debuff_cast(me, spell, opts)
         end
     end
 
-    local relative = M.relative_buff_name(spell:name())
+    local relative = M.relative_buff_name(spell)
     local width = opts.width
     local height = opts.height
     local near_lives
@@ -828,12 +828,11 @@ function M.area_debuff_cast(me, spell, opts)
 
     local hits = {}
     local reflected_me = false
-    local spell_name = spell:name()
     for _, you in ipairs(targets) do
         if M.try_spell_reflect(me, you) then
             if not reflected_me
                 and not me:isbuff(table.unpack(relative))
-                and not M.curse_guarded(me, spell_name)
+                and not M.curse_guarded(me, spell)
                 and not M.resisted(me, RESIST.SPELL)
                 and not resisted_extra(me)
                 and execute_mob_spell_hit(me, me, spell) then
@@ -843,7 +842,7 @@ function M.area_debuff_cast(me, spell, opts)
                 table.insert(hits, me)
                 reflected_me = true
             end
-        elseif M.curse_guarded(you, spell_name) then
+        elseif M.curse_guarded(you, spell) then
             M.message_curse_guarded(me)
         else
             if you:is(OBJECT_TYPE.CHARACTER) and me:is(OBJECT_TYPE.CHARACTER) then
@@ -1439,15 +1438,27 @@ function M.heal_group_baekho(me, spell, opts)
 end
 
 function M.disguise_look(me, mobs, name)
-    for k, v in pairs(mobs) do
-        if k == name then
-            return v
+    local names = {}
+    for _, mob in ipairs(mobs) do
+        local mob_name
+        local look
+        if type(mob) == 'table' then
+            mob_name = mob.name
+            look = mob.look
+        else
+            mob_name = mob:name()
+            look = mob:look()
         end
+
+        if mob_name == name then
+            return look
+        end
+        table.insert(names, mob_name)
     end
 
     me:message(text('SCRIPT_LIB_SPELL_C7CAEA1B'))
-    for k, v in pairs(mobs) do
-        me:message(k)
+    for _, mob_name in ipairs(names) do
+        me:message(mob_name)
     end
     return nil
 end
@@ -1553,7 +1564,7 @@ function M.weapon_damage(me, mp, message, damage)
     me:mp_down(mp)
 
     local weapon = me:weapon()
-    if weapon ~= nil and weapon:model():named(message) then
+    if weapon ~= nil and weapon:model():named(message, { locale = locale() }) then
         me:message(text('SCRIPT_LIB_SPELL_56777066', message))
         me:weapon_damage(damage)
         return true

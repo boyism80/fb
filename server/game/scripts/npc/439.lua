@@ -83,7 +83,7 @@ return {
         if d == DIALOG_RESULT.QUIT then
             return
         end
-        d = me:dialog(npc, text('SCRIPT_NPC_438_6C7DB834'), { prev = false, next = false })
+        d = me:dialog(npc, text('SCRIPT_NPC_438_6C7DB834'), { prev = false, next = true })
         if d == DIALOG_RESULT.QUIT then
             return
         end

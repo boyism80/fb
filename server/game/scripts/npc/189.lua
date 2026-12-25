@@ -1,20 +1,22 @@
 -- npc: 영채
 local enum = require('lib.enum')
+local npc_lib = require('lib.npc')
 
 return {
     on_click = function(me, npc)
-        local selected, button = me:pursuit(npc, text('SCRIPT_NPC_189_4F604C01'), { id2item(20235):name(), text('SCRIPT_NPC_189_7BF37F7F', id2item(638):name()) })
+        local broadcast_coupon_name = id2item(20235):name()
+        local selected, button = me:pursuit(npc, text('SCRIPT_NPC_189_4F604C01'), { broadcast_coupon_name, text('SCRIPT_NPC_189_7BF37F7F', id2item(638):name()) })
         if button == DIALOG_RESULT.QUIT then
             return
         end
 
         if selected == 1 then
-            button = me:dialog(npc, text('SCRIPT_NPC_189_30C81910', id2item(20235):name()), { prev = false, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_189_30C81910', broadcast_coupon_name), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
 
-            selected, button = me:list(npc, text('SCRIPT_NPC_189_61A13B27', id2item(20235):name(), id2item(20235):name()),
+            selected, button = me:list(npc, text('SCRIPT_NPC_189_61A13B27', broadcast_coupon_name, broadcast_coupon_name),
                 { text('SCRIPT_NPC_189_0377E9E8'), text('SCRIPT_NPC_189_6B2B8F99') })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -28,7 +30,7 @@ return {
 
                 local code = me:exchange({ money = 100 }, { item = { ['방송쿠폰'] = 1 } })
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_189_E91EB7E6', id2item(20235):name()), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_189_E91EB7E6', broadcast_coupon_name), { prev = false, next = false })
                     return
                 elseif code ~= enum.exchange_result.OK then
                     me:dialog(npc, text('SCRIPT_NPC_117_5A605341'), { prev = false, next = false })
@@ -55,23 +57,14 @@ return {
                 return
             end
 
-            local items = me:items()
-            local count_by_name = {}
-            if items ~= nil then
-                for _, item in pairs(items) do
-                    local name = item:model():name()
-                    count_by_name[name] = (count_by_name[name] or 0) + item:count()
-                end
-            end
-
-            if (count_by_name['말린지네'] or 0) < 7 then
+            if npc_lib.count_item_by_name(me, '말린지네') < 7 then
                 me:dialog(npc, text('SCRIPT_NPC_189_880EACA9'), { prev = false, next = false })
                 return
             end
 
             local dress_names = { '웨딩드레스1', '웨딩드레스2', '웨딩드레스3', '웨딩드레스4', '웨딩드레스5', '웨딩드레스6', '웨딩드레스7' }
             for _, name in ipairs(dress_names) do
-                if (count_by_name[name] or 0) < 1 then
+                if npc_lib.count_item_by_name(me, name) < 1 then
                     me:dialog(npc, text('SCRIPT_NPC_189_880EACA9'), { prev = false, next = false })
                     return
                 end

@@ -38,10 +38,11 @@ return {
         local btn
         local model = item:model()
 
+        local squirrel_name = id2mob(1):name()
         if q == nil or q:completed() then
             ::ON_ACTIVATED_5_0000::
             btn = me:dialog(model,
-                text('SCRIPT_ITEM_5_00487913', id2mob(1):name(), id2mob(1):name(), id2mob(1):name()),
+                text('SCRIPT_ITEM_5_00487913', squirrel_name, squirrel_name, squirrel_name),
                 { prev = false, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -55,7 +56,8 @@ return {
             if btn == DIALOG_RESULT.PREV then
                 goto ON_ACTIVATED_5_0000
             end
-            btn = me:dialog(model, text('SCRIPT_ITEM_5_113DE901', id2item(3014):name(), id2item(3018):name(), id2item(3014):name()),
+            local acorn_name = id2item(3014):name()
+            btn = me:dialog(model, text('SCRIPT_ITEM_5_113DE901', acorn_name, id2item(3018):name(), acorn_name),
                 { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -82,7 +84,7 @@ return {
         local squirrel, rabbit = parse_param(q:param())
 
         if squirrel >= GOAL and rabbit >= GOAL then
-            btn = me:dialog(model, text('SCRIPT_ITEM_5_F9337504', id2item(12):name()), { prev = false, next = true, wide = true })
+            btn = me:dialog(model, text('SCRIPT_ITEM_5_F9337504', id2item(12):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -91,7 +93,7 @@ return {
                 { ['item'] = { ['낙랑의두루마리6'] = 1, ['초심자의머리띠'] = 1 }, ['exp'] = give_exp and 200 or 0 }
             )
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false, wide = true })
+                me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false })
                 return
             end
             if code ~= enum.exchange_result.OK then
@@ -109,7 +111,7 @@ return {
         end
 
         ::ON_ACTIVATED_5_0003::
-        btn = me:dialog(model, text('SCRIPT_ITEM_5_018590AE', rabbit, GOAL, squirrel, GOAL, id2mob(1):name()),
+        btn = me:dialog(model, text('SCRIPT_ITEM_5_018590AE', rabbit, GOAL, squirrel, GOAL, squirrel_name),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return

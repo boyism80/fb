@@ -17,8 +17,9 @@ local function run_cidequest_jangdol(me, npc)
         me:dialog(npc, text('SCRIPT_NPC_159_677ABEDB'), { prev = false, next = false })
         return
     end
+    local thunder_blade_name = id2item(54):name()
     if pn == 1 and me:has_items(ITEM_NEURAEJINDO, 1) then
-        local btn = me:dialog(npc, text('SCRIPT_NPC_159_13CE6915', id2item(54):name()), { prev = false, next = true })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_159_13CE6915', thunder_blade_name), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -44,7 +45,7 @@ local function run_cidequest_jangdol(me, npc)
     if b3 == DIALOG_RESULT.QUIT or list_3 ~= 1 then
         return
     end
-    local list_4, b4 = me:list(npc, text('SCRIPT_NPC_159_A0F8BF04', id2item(54):name()), { text('SCRIPT_NPC_159_EF989D90'), text('SCRIPT_NPC_159_E799D653', id2item(54):name()) },
+    local list_4, b4 = me:list(npc, text('SCRIPT_NPC_159_A0F8BF04', thunder_blade_name), { text('SCRIPT_NPC_159_EF989D90'), text('SCRIPT_NPC_159_E799D653', thunder_blade_name) },
         { prev = false })
     if b4 == DIALOG_RESULT.QUIT then
         return

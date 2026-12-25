@@ -1,20 +1,20 @@
 -- npc: 소소
 local HAIR_STYLE_TIERS = {
-    { '1만전', 10000, 1, 19 },
-    { '5만전', 50000, 20, 24 },
-    { '10만전', 100000, 25, 98 },
+    { text('SCRIPT_NPC_63_4F548F7D'), 10000, 1, 19 },
+    { text('SCRIPT_NPC_63_EF025DB4'), 50000, 20, 24 },
+    { text('SCRIPT_NPC_63_13464821'), 100000, 25, 98 },
 }
 
 local DYE_OPTIONS = {
     { text('SCRIPT_NPC_63_4B0EB67B'), 100 },
-    { '녹색', 100 },
-    { '감청색', 100 },
-    { '회갈색', 100 },
-    { '적갈색', 100 },
-    { '황토색', 100 },
-    { '연보라색', 100 },
-    { '보라색', 100 },
-    { '바다색', 100 },
+    { text('SCRIPT_NPC_63_3B2DAAD5'), 100 },
+    { text('SCRIPT_NPC_63_C3489F2E'), 100 },
+    { text('SCRIPT_NPC_63_BE905AF2'), 100 },
+    { text('SCRIPT_NPC_63_836D627A'), 100 },
+    { text('SCRIPT_NPC_63_3E6DA6DD'), 100 },
+    { text('SCRIPT_NPC_63_B231B9CB'), 100 },
+    { text('SCRIPT_NPC_63_D7A3B2E9'), 100 },
+    { text('SCRIPT_NPC_63_94B727C0'), 100 },
     { text('SCRIPT_NPC_63_690F5FC3'), 500 },
     { text('SCRIPT_NPC_63_12883737'), 500 },
     { text('SCRIPT_NPC_63_01FA165A'), 500 },
@@ -90,7 +90,7 @@ end
 
 local function do_hair_dye(me, npc)
     local btn = me:dialog(npc, text('SCRIPT_NPC_63_34120538'),
-        { prev = false, next = false })
+        { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end

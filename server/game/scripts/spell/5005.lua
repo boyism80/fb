@@ -3,7 +3,7 @@
 
 return {
     on_cast = function(me, spell, name)
-        local map = name2map(name)
+        local map = name2map(name, { locale = locale() })
         if map == nil then
             me:message(text('SCRIPT_SPELL_5005_3E34A3E2'), MESSAGE_TYPE.POPUP)
         else

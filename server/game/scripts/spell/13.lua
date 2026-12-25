@@ -14,7 +14,7 @@ return {
             return false
         end
 
-        if me:isbuff(table.unpack(spell.relative_buff_name(sp:name()))) then
+        if me:isbuff(table.unpack(spell.relative_buff_name(sp))) then
             return false
         end
 

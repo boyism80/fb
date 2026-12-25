@@ -8,11 +8,11 @@ local spell = require('lib.spell')
 return {
     on_cast = function(me, sp, name)
         local mobs = {
-            ['고양이'] = 183 + 0x7FFF,
-            ['새끼돼지'] = id2mob(74):look(),
-            ['돼지'] = id2mob(18):look(),
-            ['강아지'] = id2mob(6):look(),
-            ['누렁이'] = id2mob(7):look()
+            { name = text('SCRIPT_SPELL_2002_A132A94F'), look = 183 + 0x7FFF },
+            { name = text('SCRIPT_SPELL_2002_5D451416'), look = id2mob(74):look() },
+            id2mob(18),
+            id2mob(6),
+            id2mob(7)
         }
 
         local mp = 30

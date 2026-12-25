@@ -4,7 +4,7 @@ local enum = require('lib.enum')
 local function run_dialogs(me, npc, messages)
     local i = 1
     while i <= #messages do
-        local b = me:dialog(npc, messages[i], { prev = i > 1, next = i < #messages })
+        local b = me:dialog(npc, messages[i], { prev = i > 1, next = true })
         if b == DIALOG_RESULT.QUIT then
             return false
         elseif b == DIALOG_RESULT.PREV then
@@ -60,8 +60,9 @@ local function handle_jingogyun_lt1(me, npc)
 end
 
 local function handle_jingogyun_1(me, npc, q_jingo)
+    local true_werewolf_name = id2mob(410):name()
     if not run_dialogs(me, npc, {
-            text('SCRIPT_NPC_476_42D0CDCE', id2mob(410):name(), id2mob(410):name()),
+            text('SCRIPT_NPC_476_42D0CDCE', true_werewolf_name, true_werewolf_name),
             text('SCRIPT_NPC_476_2F2C1BC3'),
             text('SCRIPT_NPC_476_E88C6955'),
         }) then
@@ -75,12 +76,13 @@ local function handle_jingogyun_1(me, npc, q_jingo)
         return true
     end
     if sel == 2 then
+        local dolsuni_name = id2npc(133):name()
         run_dialogs(me, npc, {
             text('SCRIPT_NPC_476_89789D28'),
             text('SCRIPT_NPC_476_DD6BA0AB'),
             text('SCRIPT_NPC_476_CADC4018'),
-            text('SCRIPT_NPC_476_27274A6C', id2npc(133):name()),
-            text('SCRIPT_NPC_476_198D6CA3', id2npc(133):name(), id2npc(133):name()),
+            text('SCRIPT_NPC_476_27274A6C', dolsuni_name),
+            text('SCRIPT_NPC_476_198D6CA3', dolsuni_name, dolsuni_name),
             text('SCRIPT_NPC_476_FBF9855A'),
             text('SCRIPT_NPC_476_B7390D98'),
         })
@@ -151,8 +153,8 @@ local function handle_jingogyun_1(me, npc, q_jingo)
                 text('SCRIPT_NPC_476_977D8DB0'),
                 text('SCRIPT_NPC_476_0E719368'),
                 text('SCRIPT_NPC_476_345391F6'),
-                text('SCRIPT_NPC_476_2FE23505', id2mob(410):name(), id2mob(1121):name()),
-                text('SCRIPT_NPC_476_BA5B2321', id2mob(410):name(), id2mob(1121):name()),
+                text('SCRIPT_NPC_476_2FE23505', true_werewolf_name, id2mob(1121):name()),
+                text('SCRIPT_NPC_476_BA5B2321', true_werewolf_name, id2mob(1121):name()),
                 text('SCRIPT_NPC_476_F63D06BC'),
                 text('SCRIPT_NPC_476_187DB25E'),
                 text('SCRIPT_NPC_476_5B7E7151'),
@@ -163,7 +165,7 @@ local function handle_jingogyun_1(me, npc, q_jingo)
     end
     if sel == 2 then
         if not run_dialogs(me, npc, {
-                text('SCRIPT_NPC_476_24BD7974', id2mob(410):name()),
+                text('SCRIPT_NPC_476_24BD7974', true_werewolf_name),
                 text('SCRIPT_NPC_476_2A8FF8F0'),
                 text('SCRIPT_NPC_476_3E1FF0CF', id2mob(1121):name()),
                 text('SCRIPT_NPC_476_26040C87'),

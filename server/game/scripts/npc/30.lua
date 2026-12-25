@@ -10,7 +10,7 @@ return {
             nation_reject_msg = text('SCRIPT_NPC_30_5573DD3A', id2npc(30):name()),
             achievement_id = 8,
             curse_sec = 430,
-            king_name = '고구려왕',
+            king_name = id2npc(30):name(),
         })
     end
 }

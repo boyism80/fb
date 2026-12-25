@@ -8,7 +8,7 @@ return {
         if spot == 'got' then
             me:dialog(item:model(), text('SCRIPT_ITEM_10134_9347EA77', id2item(20157):name()), { prev = false, next = true })
         elseif spot ~= nil then
-            me:dialog(item:model(), text('SCRIPT_ITEM_10134_BB0BFF5F', spot.map, spot.x, spot.y),
+            me:dialog(item:model(), text('SCRIPT_ITEM_10134_BB0BFF5F', name2map(spot.map):model():name(), spot.x, spot.y),
                 { prev = false, next = true })
         end
     end,

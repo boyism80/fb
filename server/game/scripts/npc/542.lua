@@ -15,6 +15,7 @@ return {
         local step = q:step()
         local button
 
+        local grudge_ghost_name = id2mob(540):name()
         if step == 6 then
             ::NPC_542_0000::
             button = me:dialog(npc, text('SCRIPT_NPC_542_008C8F60'), { prev = false, next = true })
@@ -74,7 +75,7 @@ return {
             end
 
             ::NPC_542_0006::
-            button = me:dialog(npc, text('SCRIPT_NPC_542_D153DDD9', id2mob(540):name()),
+            button = me:dialog(npc, text('SCRIPT_NPC_542_D153DDD9', grudge_ghost_name),
                 { prev = true, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -84,7 +85,7 @@ return {
             end
 
             ::NPC_542_0007::
-            button = me:dialog(npc, text('SCRIPT_NPC_542_F25EA945', id2item(10032):name(), id2mob(540):name()),
+            button = me:dialog(npc, text('SCRIPT_NPC_542_F25EA945', id2item(10032):name(), grudge_ghost_name),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -101,7 +102,7 @@ return {
         if step == 7 then
             if not me:has_items("강시의손톱", 100) then
                 button = me:dialog(npc,
-                    text('SCRIPT_NPC_542_F25EA945', id2item(10032):name(), id2mob(540):name()),
+                    text('SCRIPT_NPC_542_F25EA945', id2item(10032):name(), grudge_ghost_name),
                     { prev = false, next = false })
                 return
             end
@@ -125,7 +126,7 @@ return {
             end
 
             ::NPC_542_0009::
-            button = me:dialog(npc, text('SCRIPT_NPC_542_BDACDDE2', id2mob(540):name(), id2mob(540):name()), { prev = true, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_542_BDACDDE2', grudge_ghost_name, grudge_ghost_name), { prev = true, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -156,7 +157,7 @@ return {
                 return
             end
             ::NPC_542_0019::
-            button = me:dialog(npc, text('SCRIPT_NPC_542_BDACDDE2', id2mob(540):name(), id2mob(540):name()), { prev = true, next = false })
+            button = me:dialog(npc, text('SCRIPT_NPC_542_BDACDDE2', grudge_ghost_name, grudge_ghost_name), { prev = true, next = false })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -182,7 +183,7 @@ return {
         q:step(9)
 
         ::NPC_542_0011::
-        button = me:dialog(npc, text('SCRIPT_NPC_542_8F631C10', id2mob(540):name(), id2mob(540):name()),
+        button = me:dialog(npc, text('SCRIPT_NPC_542_8F631C10', grudge_ghost_name, grudge_ghost_name),
             { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return

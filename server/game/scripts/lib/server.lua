@@ -18,18 +18,22 @@ function M.warp_to_return_map(ch, options)
     return ch:map(map, nil, options) == true
 end
 
-function M.item_cost(script, name, count, delete_type)
+function M.item_cost(script, item, count, delete_type)
     return {
         before = {
             script = script,
             func = 'on_before_warp',
-            args = { name, count or 1, delete_type or ITEM_DELETE_TYPE.REDUCE },
+            args = { item, count or 1, delete_type or ITEM_DELETE_TYPE.REDUCE },
         },
     }
 end
 
-function M.pay_item(me, name, count, delete_type)
-    return me:rmitem(name, count or 1, delete_type or ITEM_DELETE_TYPE.REDUCE) == true
+function M.pay_item(me, item, count, delete_type)
+    local model = type(item) == 'number' and id2item(item) or name2item(item)
+    if model == nil then
+        return false
+    end
+    return me:rmitem(model, count or 1, delete_type or ITEM_DELETE_TYPE.REDUCE) == true
 end
 
 return M

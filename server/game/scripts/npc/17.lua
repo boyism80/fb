@@ -158,7 +158,7 @@ local function run_appraise_dragon_scale(me, npc)
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_17_17312EC7'), { prev = false, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_17_17312EC7'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end

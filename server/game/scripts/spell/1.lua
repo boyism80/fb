@@ -15,14 +15,15 @@ return {
             return
         end
 
+        local answer = string.lower(message or '')
         local input = nil
-        if message == '동' or message == '1' then
+        if answer == '동' or answer == 'east' or answer == '1' then
             input = CARDINAL_DIRECTION.EAST
-        elseif message == '서' or message == '2' then
+        elseif answer == '서' or answer == 'west' or answer == '2' then
             input = CARDINAL_DIRECTION.WEST
-        elseif message == '남' or message == '3' then
+        elseif answer == '남' or answer == 'south' or answer == '3' then
             input = CARDINAL_DIRECTION.SOUTH
-        elseif message == '북' or message == '4' then
+        elseif answer == '북' or answer == 'north' or answer == '4' then
             input = CARDINAL_DIRECTION.NORTH
         else
             return

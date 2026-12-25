@@ -3,7 +3,7 @@ local enum = require('lib.enum')
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, text('SCRIPT_NPC_289_F306EC40'), { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_289_F306EC40'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end

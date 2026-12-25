@@ -67,13 +67,13 @@ return {
                 q:step(1)
             end
 
-            if me:dialog(npc, text('SCRIPT_NPC_90_B820D16F'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_B820D16F'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
-            if me:dialog(npc, text('SCRIPT_NPC_90_DF03D1EA', text('MAP_NAME_1763')), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_DF03D1EA', text('MAP_NAME_1763')), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
-            if me:dialog(npc, text('SCRIPT_NPC_90_03EB04E5'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_03EB04E5'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
             if me:dialog(npc, text('SCRIPT_NPC_90_9DA5DB4D'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
@@ -131,7 +131,7 @@ return {
                 return
             end
 
-            if me:dialog(npc, text('SCRIPT_NPC_90_B4A9A1C0'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_B4A9A1C0'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
 
@@ -148,7 +148,7 @@ return {
             end
             q:complete()
 
-            if me:dialog(npc, text('SCRIPT_NPC_90_8B52A81A'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_90_8B52A81A'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
             if me:dialog(npc, text('SCRIPT_NPC_90_8F8A940C'), { prev = false, next = false }) == DIALOG_RESULT.QUIT then

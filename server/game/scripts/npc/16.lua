@@ -46,12 +46,12 @@ local function craft_amber_star(me, ch)
         { ['item'] = { [star] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        return me:dialog(ch, text('SCRIPT_NPC_16_1E1D578B', gem), { prev = false, next = false })
+        return me:dialog(ch, text('SCRIPT_NPC_16_1E1D578B', name2item(gem):name()), { prev = false, next = false })
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        return me:dialog(ch, text('SCRIPT_NPC_110_F790317A', star), { prev = false, next = false })
+        return me:dialog(ch, text('SCRIPT_NPC_110_F790317A', name2item(star):name()), { prev = false, next = false })
     end
-    return me:dialog(ch, text('SCRIPT_NPC_16_539F9598', star), { prev = false, next = false })
+    return me:dialog(ch, text('SCRIPT_NPC_16_539F9598', name2item(star):name()), { prev = false, next = false })
 end
 
 return {
@@ -65,7 +65,7 @@ return {
                 { npc.label_sell(), function(me, ch)
                     return npc.show_buy_menu(me, ch)
                 end },
-                { '호박별만들기', function(me, ch)
+                { text('SCRIPT_NPC_16_54782BF3'), function(me, ch)
                     return craft_amber_star(me, ch)
                 end },
             },

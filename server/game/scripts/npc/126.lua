@@ -4,7 +4,7 @@ local enum = require('lib.enum')
 local function run_dialogs(me, npc, messages)
     local i = 1
     while i <= #messages do
-        local b = me:dialog(npc, messages[i], { prev = i > 1, next = i < #messages })
+        local b = me:dialog(npc, messages[i], { prev = i > 1, next = true })
         if b == DIALOG_RESULT.QUIT then
             return false
         elseif b == DIALOG_RESULT.PREV then
@@ -289,14 +289,15 @@ return {
         end
 
         if me:has_items("비장의도시락", 1) then
+            local dolsuni_name = id2npc(133):name()
             if not run_dialogs(me, npc, {
                     text('SCRIPT_NPC_126_737B017C'),
-                    text('SCRIPT_NPC_126_4C8F9761', id2npc(133):name(), id2npc(133):name()),
+                    text('SCRIPT_NPC_126_4C8F9761', dolsuni_name, dolsuni_name),
                 }) then
                 return
             end
             local sel, btn = me:list(npc, text('SCRIPT_NPC_126_FB4579AD'), {
-                text('SCRIPT_NPC_126_E8FAFE43', id2npc(133):name()),
+                text('SCRIPT_NPC_126_E8FAFE43', dolsuni_name),
                 text('SCRIPT_NPC_126_53EF4BF3'),
             }, { prev = false })
             if btn == DIALOG_RESULT.QUIT then
@@ -304,9 +305,9 @@ return {
             end
             if sel == 1 then
                 if not run_dialogs(me, npc, {
-                        text('SCRIPT_NPC_126_40EB6E88', id2npc(133):name(), id2npc(133):name()),
-                        text('SCRIPT_NPC_126_67CB3135', id2npc(133):name()),
-                        text('SCRIPT_NPC_126_390F028E', id2npc(133):name()),
+                        text('SCRIPT_NPC_126_40EB6E88', dolsuni_name, dolsuni_name),
+                        text('SCRIPT_NPC_126_67CB3135', dolsuni_name),
+                        text('SCRIPT_NPC_126_390F028E', dolsuni_name),
                     }) then
                     return
                 end

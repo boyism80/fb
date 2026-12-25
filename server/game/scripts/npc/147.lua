@@ -5,12 +5,13 @@ local SPAWN_X, SPAWN_Y = 10, 9
 return {
     on_click = function(me, npc)
         ::NPC_147_0001::
-        local btn = me:dialog(npc, text('SCRIPT_NPC_147_817CF5E6', id2mob(1051):name()), { prev = false, next = true })
+        local northern_emperor_name = id2mob(1051):name()
+        local btn = me:dialog(npc, text('SCRIPT_NPC_147_817CF5E6', northern_emperor_name), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
         ::NPC_147_0010::
-        btn = me:dialog(npc, text('SCRIPT_NPC_147_F0E5471F', id2mob(1051):name()), { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_147_F0E5471F', northern_emperor_name), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -18,7 +19,7 @@ return {
             goto NPC_147_0001
         end
         ::NPC_147_0011::
-        btn = me:dialog(npc, text('SCRIPT_NPC_147_B265E69E', id2mob(1051):name()), { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_147_B265E69E', northern_emperor_name), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -26,7 +27,7 @@ return {
             goto NPC_147_0010
         end
         ::NPC_147_0012::
-        btn = me:dialog(npc, text('SCRIPT_NPC_147_48FF5067', id2mob(1051):name(), id2mob(1051):name(), id2item(20017):name()), { prev = true, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_147_48FF5067', northern_emperor_name, northern_emperor_name, id2item(20017):name()), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -49,7 +50,7 @@ return {
             me:dialog(npc, text('SCRIPT_NPC_147_00C3DE74', id2item(20017):name()), { prev = false, next = false })
             return
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_147_C408F4B4', id2item(20017):name(), id2mob(1051):name()), { prev = false, next = true })
+        btn = me:dialog(npc, text('SCRIPT_NPC_147_C408F4B4', id2item(20017):name(), northern_emperor_name), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -58,6 +59,6 @@ return {
             return
         end
         me:spawn_mob(MOB_NAME, SPAWN_X, SPAWN_Y, { owned = false })
-        me:dialog(npc, text('SCRIPT_NPC_147_B37189B8', id2mob(1051):name()), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_147_B37189B8', northern_emperor_name), { prev = false, next = false })
     end
 }

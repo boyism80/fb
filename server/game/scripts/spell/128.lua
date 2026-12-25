@@ -12,7 +12,7 @@ return {
         local names = {}
         for _, form in ipairs(forms) do
             names[#names + 1] = form.mob:name()
-            if name ~= nil and form.mob:named(name) then
+            if name ~= nil and form.mob:named(name, { locale = locale() }) then
                 entry = { look = form.mob:look(), color = form.color }
             end
         end

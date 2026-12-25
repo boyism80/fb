@@ -231,13 +231,14 @@ return {
             return
         end
 
+        local true_monkey_king_name = id2npc(474):name()
         if main_step == 14 then
             if not me:has_items("진원비전탕", 1) then
                 me:dialog(npc, text('SCRIPT_NPC_465_1A1AC00D'), { prev = false, next = false })
                 return
             end
             ::NPC_474_0060::
-            local b = me:dialog(npc, text('SCRIPT_NPC_474_D4BEEBF2', id2npc(474):name()), { prev = false, next = true })
+            local b = me:dialog(npc, text('SCRIPT_NPC_474_D4BEEBF2', true_monkey_king_name), { prev = false, next = true })
             if b == DIALOG_RESULT.QUIT then
                 return
             end
@@ -398,7 +399,7 @@ return {
             if b == DIALOG_RESULT.QUIT then
                 return
             end
-            b = me:dialog(npc, text('SCRIPT_NPC_474_206A10CA', id2npc(474):name(), id2npc(474):name()),
+            b = me:dialog(npc, text('SCRIPT_NPC_474_206A10CA', true_monkey_king_name, true_monkey_king_name),
                 { prev = false, next = true })
             if b == DIALOG_RESULT.QUIT then
                 return

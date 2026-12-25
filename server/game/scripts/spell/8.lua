@@ -8,7 +8,7 @@ local spell = require('lib.spell')
 
 return {
     on_cast = function(me, sp)
-        if me:isbuff(table.unpack(spell.relative_buff_name(sp:name()))) then
+        if me:isbuff(table.unpack(spell.relative_buff_name(sp))) then
             return false
         end
 

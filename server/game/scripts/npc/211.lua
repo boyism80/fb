@@ -67,7 +67,8 @@ return {
                 return
             end
             ::NPC_211_0021::
-            btn = me:dialog(npc, text('SCRIPT_NPC_211_606AE07C', id2mob(569):name(), id2mob(569):name()),
+            local light_blue_mountain_imp_name = id2mob(569):name()
+            btn = me:dialog(npc, text('SCRIPT_NPC_211_606AE07C', light_blue_mountain_imp_name, light_blue_mountain_imp_name),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_211_0020
@@ -81,7 +82,7 @@ return {
                 return
             end
             q:step(1)
-            me:push_achievement(ACHIEVEMENT_OXYGEN, text('SCRIPT_NPC_211_8503B91B', id2mob(569):name()), 7, 1)
+            me:push_achievement(ACHIEVEMENT_OXYGEN, text('SCRIPT_NPC_211_8503B91B', light_blue_mountain_imp_name), 7, 1)
             return
         end
 
@@ -107,8 +108,9 @@ return {
             end
             q:step(step + 1)
             me:push_achievement(ACHIEVEMENT_OXYGEN, t.next_legend, 7, 1)
+            local next_mob_name = name2mob(t.next_name):name()
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_211_E7F6E6CB', name2mob(t.next_name):name(), name2mob(t.next_name):name(), t.next_count), { prev = false, next = true })
+                text('SCRIPT_NPC_211_E7F6E6CB', next_mob_name, next_mob_name, t.next_count), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end

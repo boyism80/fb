@@ -12,6 +12,7 @@ return {
         local q = me:quest(quest.QUEST_HATAEHYUN)
         local btn
 
+        local wooden_mask_name = id2item(10107):name()
         if q == nil then
             ::NPC_190_0001::
             btn = me:dialog(npc, text('SCRIPT_NPC_190_A6DF3315'),
@@ -30,7 +31,7 @@ return {
             end
             ::NPC_190_0003::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_190_544D0A4F', id2item(10107):name(), id2item(10107):name()),
+                text('SCRIPT_NPC_190_544D0A4F', wooden_mask_name, wooden_mask_name),
                 { prev = true, next = true, wide = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -70,7 +71,7 @@ return {
         local step = q:step()
         if step == 1 then
             if not me:has_items(REQUIRED_ITEM) then
-                me:dialog(npc, text('SCRIPT_NPC_190_B0D1C6C9', id2item(10107):name()), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_190_B0D1C6C9', wooden_mask_name), { prev = false, next = false })
                 return
             end
             ::NPC_190_0005::
@@ -86,9 +87,13 @@ return {
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_190_0005
             end
+            local jinbi_helmet = id2item(1327)
+            local gyeongbi_helmet = id2item(1325)
+            local beopbi_hat = id2item(1322)
+            local gyeokbi_hat = id2item(1385)
             local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_190_50CFB7A5'),
-                { text('SCRIPT_NPC_190_B15A1E28', id2item(1327):name()), text('SCRIPT_NPC_190_B15A1E28', id2item(1325):name()), text('SCRIPT_NPC_190_B15A1E28', id2item(1322):name()),
-                    text('SCRIPT_NPC_190_B15A1E28', id2item(1385):name()), text('SCRIPT_NPC_190_2368A3B5') }, { prev = false })
+                { text('SCRIPT_NPC_190_B15A1E28', jinbi_helmet:name()), text('SCRIPT_NPC_190_B15A1E28', gyeongbi_helmet:name()), text('SCRIPT_NPC_190_B15A1E28', beopbi_hat:name()),
+                    text('SCRIPT_NPC_190_B15A1E28', gyeokbi_hat:name()), text('SCRIPT_NPC_190_2368A3B5') }, { prev = false })
             if list_btn2 == DIALOG_RESULT.QUIT then
                 return
             end
@@ -99,7 +104,7 @@ return {
                     { ['item'] = { [item_name] = 1 } }
                 )
                 if code == enum.exchange_result.LACK_COST then
-                    me:dialog(npc, text('SCRIPT_NPC_190_B0D1C6C9', id2item(10107):name()), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_190_B0D1C6C9', wooden_mask_name), { prev = false, next = false })
                     return
                 end
                 if code == enum.exchange_result.LACK_CAPACITY then
@@ -123,12 +128,12 @@ return {
             end
             if sel2 == 5 then
                 ::NPC_190_0008::
-                btn = me:dialog(id2item(1327), text('SCRIPT_NPC_190_FA4BC990', id2item(1327):name()), { prev = false, next = true })
+                btn = me:dialog(jinbi_helmet, text('SCRIPT_NPC_190_FA4BC990', jinbi_helmet:name()), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 ::NPC_190_0009::
-                btn = me:dialog(id2item(1325), text('SCRIPT_NPC_190_2FDA628E', id2item(1325):name()), { prev = true, next = true })
+                btn = me:dialog(gyeongbi_helmet, text('SCRIPT_NPC_190_2FDA628E', gyeongbi_helmet:name()), { prev = true, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -136,7 +141,7 @@ return {
                     goto NPC_190_0008
                 end
                 ::NPC_190_0010::
-                btn = me:dialog(id2item(1322), text('SCRIPT_NPC_190_D7F44ACC', id2item(1322):name()), { prev = true, next = true })
+                btn = me:dialog(beopbi_hat, text('SCRIPT_NPC_190_D7F44ACC', beopbi_hat:name()), { prev = true, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -144,7 +149,7 @@ return {
                     goto NPC_190_0009
                 end
                 ::NPC_190_0011::
-                btn = me:dialog(id2item(1385), text('SCRIPT_NPC_190_C02B1565', id2item(1385):name()), { prev = false, next = false })
+                btn = me:dialog(gyeokbi_hat, text('SCRIPT_NPC_190_C02B1565', gyeokbi_hat:name()), { prev = false, next = false })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end

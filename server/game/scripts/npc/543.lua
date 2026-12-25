@@ -27,7 +27,8 @@ return {
         end
 
         ::NPC_543_0002::
-        button = me:dialog(npc, text('SCRIPT_NPC_543_D9076C42', id2item(12416):name(), id2item(12416):name()),
+        local heavenly_peach_name = id2item(12416):name()
+        button = me:dialog(npc, text('SCRIPT_NPC_543_D9076C42', heavenly_peach_name, heavenly_peach_name),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -38,7 +39,7 @@ return {
 
         ::NPC_543_0003::
         button = me:dialog(npc,
-            text('SCRIPT_NPC_543_227CB6C9', text('MAP_NAME_14'), id2item(12416):name()),
+            text('SCRIPT_NPC_543_227CB6C9', text('MAP_NAME_14'), heavenly_peach_name),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return

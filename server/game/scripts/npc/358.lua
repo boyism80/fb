@@ -70,7 +70,7 @@ local function run_jungyang(me, npc)
         return
     end
 
-    btn = me:dialog(npc, text('SCRIPT_NPC_358_FDA0B726', text('MAP_NAME_10933'), id2item(60057):name()), { prev = false, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_358_FDA0B726', text('MAP_NAME_10933'), id2item(60057):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -106,7 +106,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, text('SCRIPT_NPC_358_85FACB52', id2npc(358):name()), { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_358_85FACB52', id2npc(358):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

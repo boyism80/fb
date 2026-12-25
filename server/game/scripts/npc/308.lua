@@ -8,7 +8,7 @@ return {
             return
         end
 
-        button = me:dialog(npc, text('SCRIPT_NPC_308_8A68695F'), { prev = false, next = false })
+        button = me:dialog(npc, text('SCRIPT_NPC_308_8A68695F'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end

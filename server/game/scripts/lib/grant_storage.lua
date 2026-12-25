@@ -98,7 +98,7 @@ function M.handle(me, npc)
         end
         items[item_name] = total
 
-        local fits, reason, limit = me:check_storage_box({ item = items })
+        local fits, reason, limit = me:check_storage_box({ item = items }, { locale = locale() })
         if fits then
             attachments['item'][item_name] = total
         elseif reason == 'slots' then
@@ -168,7 +168,7 @@ function M.handle(me, npc)
     local reason = nil
     ::SEND::
     local ref = nil
-    ok, ref, reason = me:send_storage_box(user_name, title, message, payload, nil, external_ref)
+    ok, ref, reason = me:send_storage_box(user_name, title, message, payload, nil, external_ref, { locale = locale() })
     external_ref = ref or external_ref
 
     if ok then

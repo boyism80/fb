@@ -44,7 +44,7 @@ return {
         end
 
         if me:level() >= GOAL_LEVEL then
-            btn = me:dialog(model, text('SCRIPT_ITEM_7_F9337504', id2item(14):name()), { prev = false, next = true, wide = true })
+            btn = me:dialog(model, text('SCRIPT_ITEM_7_F9337504', id2item(14):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -52,7 +52,7 @@ return {
                 { ['item'] = { ['낙랑의두루마리8'] = 1, ['초심자의방패'] = 1 } }
             )
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false, wide = true })
+                me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false })
                 return
             end
             if code ~= enum.exchange_result.OK then

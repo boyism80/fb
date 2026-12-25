@@ -534,7 +534,6 @@ function M.king_on_mob_kill(me, mobs)
     end
     local killed = mobs[1]:model()
     local killed_id = killed:id()
-    local killed_name = killed:name()
     for qid in pairs(M.KING_TARGETS) do
         local quest = me:quest(qid)
         if quest ~= nil and quest:step() == 1 then
@@ -545,7 +544,7 @@ function M.king_on_mob_kill(me, mobs)
             if target_id ~= nil then
                 matched = target_id == killed_id
             else
-                matched = token == killed_name
+                matched = killed:named(token)
             end
             if matched and quest:progress() < 1 then
                 quest:inc_progress(1)

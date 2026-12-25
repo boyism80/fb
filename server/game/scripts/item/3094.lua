@@ -6,15 +6,14 @@ local MP = 30
 
 return {
     on_activated = function(me, item)
-        local name = item:model():name()
         if me:mp() < MP then
             spell.message_mp_lack(me)
-            me:mkitem(name, 1)
+            me:mkitem('갈색시약', 1)
             return
         end
         if me:isbuff(table.unpack(spell.relative_buff_name(BUFF))) then
             spell.message_already_buffed(me)
-            me:mkitem(name, 1)
+            me:mkitem('갈색시약', 1)
             return
         end
         me:cast(BUFF)

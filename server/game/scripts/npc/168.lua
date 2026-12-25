@@ -163,7 +163,7 @@ return {
             goto NPC_168_0050
         end
         local food_name = me:input(npc, text('SCRIPT_NPC_168_328DD39E'),
-            { top = text('SCRIPT_NPC_168_2781968A'), bottom = text('SCRIPT_LIB_NPC_D6951045'), maxlen = 15, prev = true })
+            { top = text('SCRIPT_NPC_168_2781968A'), bottom = text('SCRIPT_LIB_NPC_D6951045'), maxlen = 25, prev = true })
         if food_name == DIALOG_RESULT.QUIT then
             return
         end
@@ -174,7 +174,13 @@ return {
             return
         end
 
-        local row = food_rewards[food_name]
+        local food = name2item(food_name, { locale = locale() })
+        local row = nil
+        for name, reward in pairs(food_rewards) do
+            if food ~= nil and food:named(name) then
+                row = reward
+            end
+        end
         if row == nil then
             me:dialog(npc, text('SCRIPT_NPC_168_1CE0DE11', food_name),
                 { prev = false, next = false })
@@ -185,7 +191,7 @@ return {
         local has_reward_money = (row.money ~= nil and row.money > 0)
 
         if not has_reward_item and not has_reward_money then
-            if not me:has_items(food_name, 1) or not me:rmitem(food_name, 1, ITEM_DELETE_TYPE.GIVE) then
+            if not me:rmitem(food, 1, ITEM_DELETE_TYPE.GIVE) then
                 me:dialog(npc, text('SCRIPT_NPC_168_1CE0DE11', food_name),
                     { prev = false, next = false })
                 return
@@ -202,7 +208,7 @@ return {
             reward['money'] = row.money
         end
 
-        local code = me:exchange({ ['item'] = { [food_name] = 1 } },
+        local code = me:exchange({ ['item'] = { [food] = 1 } },
             reward
         )
         if code == enum.exchange_result.LACK_COST then

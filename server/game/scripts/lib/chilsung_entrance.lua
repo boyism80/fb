@@ -51,7 +51,7 @@ local function try_offerings(me, festival_name, offerings, intro)
 
     if #missing > 0 then
         for _, name in ipairs(missing) do
-            btn = me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_EB42A914', name), { prev = false, next = true })
+            btn = me:dialog(nil, text('SCRIPT_LIB_CHILSUNG_ENTRANCE_EB42A914', name2item(name):name()), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 break
             end
@@ -75,7 +75,7 @@ local function try_offerings(me, festival_name, offerings, intro)
         return
     end
     for _, name in ipairs(offerings) do
-        me:message(text('SCRIPT_LIB_CHILSUNG_ENTRANCE_AE11E52F', name), MESSAGE_TYPE.STATE)
+        me:message(text('SCRIPT_LIB_CHILSUNG_ENTRANCE_AE11E52F', name2item(name):name()), MESSAGE_TYPE.STATE)
     end
 
     if enter_chilsung(me) ~= true then

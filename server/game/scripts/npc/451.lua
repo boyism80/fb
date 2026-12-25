@@ -19,19 +19,17 @@ return {
             return
         end
 
-        local function get_equipped_weapon_name()
-            local w = me:weapon()
-            if w == nil or w:model() == nil then
-                return nil
-            end
-            return w:model():name()
+        local function wields(name)
+            local weapon = me:weapon()
+            return weapon ~= nil and weapon:model():named(name)
         end
 
         local q = me:quest(quest.QUEST_JAPAN_LEGEND_WEAPON)
         local first_visit = (q == nil or q:step() == 0)
 
+        local diamond_name = id2item(20092):name()
         if first_visit then
-            if get_equipped_weapon_name() ~= weapon_name then
+            if not wields(weapon_name) then
                 local button = me:dialog(npc, text('SCRIPT_NPC_451_FDE7A5F3'), { prev = false, next = false })
                 if button == DIALOG_RESULT.QUIT then
                     return
@@ -65,7 +63,7 @@ return {
                 end
                 return
             end
-            button = me:dialog(npc, text('SCRIPT_NPC_451_67A7B13D', id2item(20092):name(), id2item(20067):name()), { prev = false, next = true })
+            button = me:dialog(npc, text('SCRIPT_NPC_451_67A7B13D', diamond_name, id2item(20067):name()), { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -74,7 +72,7 @@ return {
                 return
             end
             button = me:dialog(npc,
-                text('SCRIPT_NPC_451_A490E0EC', id2item(20092):name(), id2item(20092):name()),
+                text('SCRIPT_NPC_451_A490E0EC', diamond_name, diamond_name),
                 { prev = false, next = true })
             if button == DIALOG_RESULT.QUIT then
                 return
@@ -101,7 +99,7 @@ return {
         if button == DIALOG_RESULT.QUIT then
             return
         end
-        local sel, btn = me:list(npc, text('SCRIPT_NPC_451_C113FDEB', id2item(20092):name(), id2item(20067):name()),
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_451_C113FDEB', diamond_name, id2item(20067):name()),
             { text('SCRIPT_NPC_451_A6CC6AA5'), text('SCRIPT_NPC_185_EBCE0BC4') }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then
             return
@@ -115,7 +113,7 @@ return {
         end
 
         if not me:has_items("금강석", 1) then
-            me:dialog(npc, text('SCRIPT_NPC_451_C51A9AD5', id2item(20092):name()), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_451_C51A9AD5', diamond_name), { prev = false, next = false })
             return
         end
         if not me:has_items("낡은망치", 1) then
@@ -123,12 +121,12 @@ return {
             return
         end
 
-        if get_equipped_weapon_name() ~= weapon_name then
+        if not wields(weapon_name) then
             me:dialog(npc, text('SCRIPT_NPC_451_1C460CD1'), { prev = false, next = false })
             return
         end
 
-        button = me:dialog(npc, text('SCRIPT_NPC_451_33F56360', id2item(20092):name(), id2item(20067):name()), { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_451_33F56360', diamond_name, id2item(20067):name()), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -159,7 +157,7 @@ return {
             weapon_new = "적염곤봉"
         end
 
-        if get_equipped_weapon_name() ~= weapon_cur then
+        if not wields(weapon_cur) then
             me:dialog(npc, text('SCRIPT_NPC_451_39B045FD'), { prev = false, next = false })
             return
         end
@@ -191,13 +189,13 @@ return {
             return
         end
 
-        if get_equipped_weapon_name() ~= weapon_cur then
+        if not wields(weapon_cur) then
             me:dialog(npc, text('SCRIPT_NPC_451_39B045FD'), { prev = false, next = false })
             return
         end
 
         if not me:has_items("금강석", 1) or not me:has_items("낡은망치", 1) then
-            me:dialog(npc, text('SCRIPT_NPC_451_2557313D', id2item(20092):name(), id2item(20067):name()), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_451_2557313D', diamond_name, id2item(20067):name()), { prev = false, next = false })
             return
         end
         local unequipped = me:equipment_off(EQUIPMENT_PARTS.WEAPON)
@@ -209,7 +207,7 @@ return {
             { ['item'] = { [weapon_new] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
-            me:dialog(npc, text('SCRIPT_NPC_451_1A51BB74', id2item(20067):name(), id2item(20092):name()), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_451_1A51BB74', id2item(20067):name(), diamond_name), { prev = false, next = false })
             return
         end
         if code == enum.exchange_result.LACK_CAPACITY then

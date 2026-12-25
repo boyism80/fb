@@ -1,9 +1,9 @@
 -- npc: 설원조합사4
 local EQUIP_BY_CLASS = {
-    ["전사"] = "장갑",
-    ["도적"] = "팔찌",
-    ["주술사"] = "반지",
-    ["도사"] = "선류",
+    [text('PROMOTION_NAME_WARRIOR_0')] = "장갑",
+    [text('PROMOTION_NAME_ROGUE_0')] = "팔찌",
+    [text('PROMOTION_NAME_MAGE_0')] = "반지",
+    [text('PROMOTION_NAME_POET_0')] = "선류",
 }
 
 local function get_equip_name(me)
@@ -45,11 +45,12 @@ local function run_snow_helmet_info(me, npc)
         return
     end
 
-    d = me:dialog(npc, text('SCRIPT_NPC_441_7A4A357D', id2item(4081):name(), id2item(10733):name()), { prev = false, next = true })
+    local snowflake_ice_name = id2item(10733):name()
+    d = me:dialog(npc, text('SCRIPT_NPC_441_7A4A357D', id2item(4081):name(), snowflake_ice_name), { prev = false, next = true })
     if d == DIALOG_RESULT.QUIT then
         return
     end
-    d = me:dialog(npc, text('SCRIPT_NPC_441_83A1536E', id2item(10733):name()), { prev = false, next = true })
+    d = me:dialog(npc, text('SCRIPT_NPC_441_83A1536E', snowflake_ice_name), { prev = false, next = true })
     if d == DIALOG_RESULT.QUIT then
         return
     end
@@ -57,13 +58,13 @@ local function run_snow_helmet_info(me, npc)
     if d == DIALOG_RESULT.QUIT then
         return
     end
-    d = me:dialog(npc, text('SCRIPT_NPC_441_A8739B86', id2item(10733):name(), id2item(10733):name(), id2item(10733):name()),
+    d = me:dialog(npc, text('SCRIPT_NPC_441_A8739B86', snowflake_ice_name, snowflake_ice_name, snowflake_ice_name),
         { prev = false, next = true })
     if d == DIALOG_RESULT.QUIT then
         return
     end
 
-    sel, btn = me:list(npc, text('SCRIPT_NPC_441_AE776D22', id2item(4081):name(), id2item(10733):name()), { text('SCRIPT_NPC_441_ED1644E1'), text('SCRIPT_NPC_441_D50FE015') },
+    sel, btn = me:list(npc, text('SCRIPT_NPC_441_AE776D22', id2item(4081):name(), snowflake_ice_name), { text('SCRIPT_NPC_441_ED1644E1'), text('SCRIPT_NPC_441_D50FE015') },
         { prev = false })
     if btn == DIALOG_RESULT.QUIT then
         return
@@ -87,7 +88,7 @@ return {
         local equip = get_equip_name(me)
         local sel, btn = me:list(npc, text('SCRIPT_NPC_441_920D5E4C', id2item(10733):name()), {
             text('SCRIPT_NPC_441_F0C42DCF', id2item(4081):name()),
-            text('SCRIPT_NPC_441_48254540', equip),
+            text('SCRIPT_NPC_441_F0C42DCF', name2item('눈꽃' .. equip):name()),
             text('SCRIPT_NPC_441_F0C42DCF', id2item(7031):name()),
         }, { prev = false })
         if btn == DIALOG_RESULT.QUIT then

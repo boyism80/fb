@@ -17,11 +17,11 @@ return {
         local i = math.random(1, #maps)
         local map = maps[i]
 
-        me:map(map, nil, server.item_cost('scripts/item/60029.lua', item:model():name()))
+        me:map(map, nil, server.item_cost('scripts/item/60029.lua', item:model():id()))
     end,
 
-    on_before_warp = function(me, name)
-        return server.pay_item(me, name)
+    on_before_warp = function(me, item_id)
+        return server.pay_item(me, item_id)
     end,
 
     -- on_concast = function(me, item)

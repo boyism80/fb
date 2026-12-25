@@ -56,6 +56,7 @@ return {
             return
         end
 
+        local charcoal_essence_name = id2item(20137):name()
         if q:step() == 3 then
             if not me:has_items('정화비서', 1) then
                 me:dialog(npc, text('SCRIPT_NPC_77_394B9198'), { prev = false, next = false })
@@ -75,7 +76,7 @@ return {
                 return
             end
             ::NPC_77_0006::
-            btn = me:dialog(npc, text('SCRIPT_NPC_77_C969E835', id2item(20137):name(), id2item(20137):name()), { prev = true, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_77_C969E835', charcoal_essence_name, charcoal_essence_name), { prev = true, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_77_0005
             end
@@ -83,7 +84,7 @@ return {
                 return
             end
             ::NPC_77_0007::
-            btn = me:dialog(npc, text('SCRIPT_NPC_77_407F084C', id2item(20137):name()), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_77_407F084C', charcoal_essence_name), { prev = false, next = true })
             if btn == DIALOG_RESULT.PREV then
                 goto NPC_77_0006
             end
@@ -103,7 +104,7 @@ return {
                 { ['item'] = { ['정화의방패'] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_77_406C809D', id2item(20137):name()), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_77_406C809D', charcoal_essence_name), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then

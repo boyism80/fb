@@ -38,7 +38,8 @@ return {
         end
 
         ::NPC_545_0002::
-        button = me:dialog(npc, text('SCRIPT_NPC_545_A8F891C0', id2item(12417):name(), id2item(12418):name()),
+        local blood_emperor_sword_name = id2item(12418):name()
+        button = me:dialog(npc, text('SCRIPT_NPC_545_A8F891C0', id2item(12417):name(), blood_emperor_sword_name),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
@@ -48,7 +49,7 @@ return {
         end
 
         ::NPC_545_0003::
-        button = me:dialog(npc, text('SCRIPT_NPC_545_13628D36', id2item(12417):name(), id2item(12418):name(), id2item(12418):name()),
+        button = me:dialog(npc, text('SCRIPT_NPC_545_13628D36', id2item(12417):name(), blood_emperor_sword_name, blood_emperor_sword_name),
             { prev = true, next = true })
         if button == DIALOG_RESULT.QUIT then
             return

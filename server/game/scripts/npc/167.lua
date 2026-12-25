@@ -20,7 +20,7 @@ local function try_craft_weapon(me, npc, materials, price, reward_name)
         return false
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_167_64227991', reward_name), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_167_64227991', name2item(reward_name):name()), { prev = false, next = false })
         return false
     end
     return true

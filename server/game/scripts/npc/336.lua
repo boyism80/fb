@@ -47,20 +47,21 @@ return {
                 me:dialog(npc, text('SCRIPT_NPC_119_C2CE1EEB'), { prev = false, next = false })
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_336_9C6A3643', name2item(item_name):name(), name2item(item_name):name()),
+            local item_display_name = name2item(item_name):name()
+            btn = me:dialog(npc, text('SCRIPT_NPC_336_9C6A3643', item_display_name, item_display_name),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             local sel, list_btn = me:list(npc,
-                text('SCRIPT_NPC_336_2A503E5D', name2item(item_name):name(), name2item(item_name):name()), { text('SCRIPT_NPC_336_A842629A'), text('SCRIPT_NPC_336_CFEF357D') },
+                text('SCRIPT_NPC_336_2A503E5D', item_display_name, item_display_name), { text('SCRIPT_NPC_336_A842629A'), text('SCRIPT_NPC_336_CFEF357D') },
                 { prev = false })
             if list_btn == DIALOG_RESULT.QUIT or sel ~= 1 then
                 return
             end
             if me:has_items(item_name, 1) then
                 me:dialog(npc,
-                    text('SCRIPT_NPC_336_56221F23', name2item(item_name):name(), name2item(item_name):name()),
+                    text('SCRIPT_NPC_336_56221F23', item_display_name, item_display_name),
                     { prev = false, next = false })
                 return
             end
@@ -81,14 +82,14 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_336_BFBE3D21', name2item(item_name):name()),
+                me:dialog(npc, text('SCRIPT_NPC_336_BFBE3D21', item_display_name),
                     { prev = false, next = false })
                 return
             end
             if q then
                 q:param(today)
             end
-            me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_9FB0030C', name2item(item_name):name()), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_LIB_CASTLE_NPC_9FB0030C', item_display_name), { prev = false, next = false })
             return
         end
 

@@ -44,8 +44,8 @@ local function wearing_seolbim(ch)
     if armor == nil then
         return false
     end
-    local name = armor:name()
-    return name == '남자설빔' or name == '여자설빔'
+    local model = armor:model()
+    return model:named('남자설빔') or model:named('여자설빔')
 end
 
 local function reward_seolbim_wearers(map)

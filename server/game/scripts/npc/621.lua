@@ -27,7 +27,7 @@ local function do_craft(me, ch, need_items, money_needed, product_name, rate_per
     if code == enum.exchange_result.LACK_COST then
         for item_name, need_count in pairs(need_items) do
             if not me:has_items(item_name, need_count) then
-                return me:dialog(ch, text('SCRIPT_NPC_16_1E1D578B', item_name), { prev = false, next = false })
+                return me:dialog(ch, text('SCRIPT_NPC_16_1E1D578B', name2item(item_name):name()), { prev = false, next = false })
             end
         end
         return me:dialog(ch, text('SCRIPT_NPC_621_D05C66FF'), { prev = false, next = false })
@@ -39,7 +39,7 @@ local function do_craft(me, ch, need_items, money_needed, product_name, rate_per
         return me:dialog(ch, text('SCRIPT_NPC_621_C93F8494'), { prev = false, next = false })
     end
     return me:dialog(ch,
-        text('SCRIPT_NPC_621_7B1A9DF8', name2item(product_name):name(), name2item(product_name):name()),
+        text('SCRIPT_NPC_621_7B1A9DF8', name2item(product_name):name()),
         { prev = false, next = false })
 end
 
@@ -80,13 +80,13 @@ local function run_craft_menu(me, ch)
     elseif craft_sel == 3 then
         local sex_name = (me:gender() == GENDER.MALE) and '남자' or '여자'
         local product = sex_name .. '표범가죽옷'
-        local req_detail = text('SCRIPT_NPC_621_9E1812D5', name2item(product):name(), name2item(product):name(), id2item(3042):name(), id2item(20231):name(), id2item(10166):name())
+        local req_detail = text('SCRIPT_NPC_621_9E1812D5', name2item(product):name(), id2item(3042):name(), id2item(20231):name(), id2item(10166):name())
         return craft_with_rate_intro(me, ch, product, { ['담비가죽'] = 100, ['흑담비가죽'] = 100, ['표범의가죽'] = 100 }, 2500000, 30,
             req_detail)
     elseif craft_sel == 4 then
         local sex_name = (me:gender() == GENDER.MALE) and '남자' or '여자'
         local product = sex_name .. '곰가죽옷'
-        local req_detail = text('SCRIPT_NPC_621_8FF895E9', name2item(product):name(), name2item(product):name(), id2item(3042):name(), id2item(20231):name(), id2item(10130):name())
+        local req_detail = text('SCRIPT_NPC_621_8FF895E9', name2item(product):name(), id2item(3042):name(), id2item(20231):name(), id2item(10130):name())
         return craft_with_rate_intro(me, ch, product, { ['담비가죽'] = 100, ['흑담비가죽'] = 30, ['백두곰가죽'] = 100 }, 1000000, 30,
             req_detail)
     elseif craft_sel == 5 then

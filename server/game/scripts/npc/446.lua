@@ -60,6 +60,7 @@ return {
             return
         end
 
+        local squirrel_name = id2mob(1):name()
         if step == 4 then
             local w = me:weapon()
             local has_mokdo = (w and w:model() and w:model():named("목도"))
@@ -76,11 +77,11 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local btn = me:dialog(npc, text('SCRIPT_NPC_446_23E98177', id2mob(1):name()), { prev = false, next = true })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_446_23E98177', squirrel_name), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local btn = me:dialog(npc, text('SCRIPT_NPC_446_DECDBEFB', id2mob(1):name()),
+                local btn = me:dialog(npc, text('SCRIPT_NPC_446_DECDBEFB', squirrel_name),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
@@ -109,7 +110,7 @@ return {
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                local btn = me:dialog(npc, text('SCRIPT_NPC_446_7A829E03', id2mob(1):name()), { prev = false, next = true })
+                local btn = me:dialog(npc, text('SCRIPT_NPC_446_7A829E03', squirrel_name), { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
@@ -124,7 +125,7 @@ return {
                 end
                 q:step(6)
             else
-                me:dialog(npc, text('SCRIPT_NPC_446_0A19FF26', cnt_squirrel, cnt_rabbit, id2mob(1):name(), id2mob(1):name()),
+                me:dialog(npc, text('SCRIPT_NPC_446_0A19FF26', cnt_squirrel, cnt_rabbit, squirrel_name, squirrel_name),
                     { prev = false, next = false })
             end
             return

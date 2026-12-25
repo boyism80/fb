@@ -1337,7 +1337,7 @@ function M.basic_class(me, npc, class, spells)
                 return
             end
         elseif selected == 3 then
-            local slot, button = me:spell(npc, '지금 네가 지울 수 있는 마법은 다음과 같단다. 다시 한 번 심사 숙고 하고 지우도록 하여라.')
+            local slot, button = me:spell(npc, text('SCRIPT_LIB_NPC_19B65F5E'))
             if button == DIALOG_RESULT.QUIT then
                 return
             end
@@ -1633,10 +1633,10 @@ function M.promotion_clothes(me, npc, class)
     end
 
     if me:mkitem(item_name, 1) == nil then
-        me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', item_name), { prev = false, next = true })
+        me:dialog(npc, text('SCRIPT_LIB_NPC_27BC3EB6', name2item(item_name):name()), { prev = false, next = true })
         return
     end
-    me:dialog(npc, text('SCRIPT_LIB_NPC_539943F8', item_name), { prev = false, next = true })
+    me:dialog(npc, text('SCRIPT_LIB_NPC_539943F8', name2item(item_name):name()), { prev = false, next = true })
 end
 
 local PROMOTION_WEAPONS = {

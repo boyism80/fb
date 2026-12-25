@@ -10,10 +10,10 @@ return {
         end
 
         local spawnables = {
-            ['평웅'] = 68,
-            ['불여우'] = 75,
-            ['자호'] = 80,
-            ['해골'] = 90
+            [id2mob(321):name()] = 68,
+            [id2mob(17):name()] = 75,
+            [id2mob(325):name()] = 80,
+            [id2mob(346):name()] = 90
         }
 
         local required_lv = spawnables[message]

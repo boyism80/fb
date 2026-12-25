@@ -3,9 +3,10 @@ local enum = require('lib.enum')
 
 return {
     on_click = function(me, npc)
+        local bikini_name = id2item(2917):name()
         local exchanges = {
             { need = 30, item = "트렁크", msg = text('SCRIPT_NPC_342_F13BC4E5', id2item(2918):name()) },
-            { need = 50, item = "비키니", msg = text('SCRIPT_NPC_342_FB4A0644', id2item(2917):name(), id2item(2917):name()) },
+            { need = 50, item = "비키니", msg = text('SCRIPT_NPC_342_FB4A0644', bikini_name, bikini_name) },
             { need = 80, item = "채찍", msg = text('SCRIPT_NPC_342_48DA517A') },
             { need = 10, item = "완전한사랑", msg = text('SCRIPT_NPC_342_3FB2645C') },
         }
@@ -14,7 +15,7 @@ return {
         ::NPC_342_0000::
         local sel, btn = me:list(npc, text('SCRIPT_NPC_342_D326B314'), {
             text('SCRIPT_NPC_342_48BEE26D', id2item(2918):name()),
-            text('SCRIPT_NPC_342_DC3256A4', id2item(2917):name()),
+            text('SCRIPT_NPC_342_DC3256A4', bikini_name),
             text('SCRIPT_NPC_342_A5AA43C2'),
             text('SCRIPT_NPC_342_DF3FE2EF'),
         }, { prev = false })

@@ -18,7 +18,7 @@ local function do_exchange(me, npc, reward_name)
         return false
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_345_41956E2D', reward_name), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_345_41956E2D', name2item(reward_name):name()), { prev = false, next = false })
         return false
     end
     me:dialog(npc, text('SCRIPT_NPC_345_802D3D56'), { prev = false, next = false })

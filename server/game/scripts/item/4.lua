@@ -90,16 +90,21 @@ return {
         end
 
         local map = me:map()
-        local map_name = map and map:model() and map:model():name() or ''
-        if not HUNTING_MAPS[map_name] then
+        local hunting = false
+        for map_name in pairs(HUNTING_MAPS) do
+            if map ~= nil and map:model():named(map_name) then
+                hunting = true
+            end
+        end
+        if not hunting then
             ::ON_ACTIVATED_4_0002::
             btn = me:dialog(model,
                 text('SCRIPT_ITEM_4_7A5B69C3'),
-                { prev = false, next = true, wide = true })
+                { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(model, text('SCRIPT_ITEM_4_B6B6AFAD'), { prev = true, next = true, wide = true })
+            btn = me:dialog(model, text('SCRIPT_ITEM_4_B6B6AFAD'), { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -110,11 +115,11 @@ return {
         end
 
         ::ON_ACTIVATED_4_0003::
-        btn = me:dialog(model, text('SCRIPT_ITEM_4_F465E9F0'), { prev = false, next = true, wide = true })
+        btn = me:dialog(model, text('SCRIPT_ITEM_4_F465E9F0'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(model, text('SCRIPT_ITEM_4_F9337504', id2item(4000):name()), { prev = true, next = true, wide = true })
+        btn = me:dialog(model, text('SCRIPT_ITEM_4_F9337504', id2item(4000):name()), { prev = true, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -127,7 +132,7 @@ return {
             { ['item'] = { ['낙랑의두루마리5'] = 1, ['노란비서'] = 10 }, ['exp'] = give_exp and 100 or 0 }
         )
         if code == enum.exchange_result.LACK_CAPACITY then
-            me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false, wide = true })
+            me:dialog(model, text('SCRIPT_ITEM_1_3CB4E680'), { prev = false, next = false })
             return
         end
         if code ~= enum.exchange_result.OK then

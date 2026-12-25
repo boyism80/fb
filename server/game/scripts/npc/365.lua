@@ -5,7 +5,7 @@ local festival = require('lib.festival')
 return {
     on_click = function(me, npc)
         ::NPC_365_0001::
-        local btn = me:dialog(npc, text('SCRIPT_NPC_365_3ED3C72B'), { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_365_3ED3C72B'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

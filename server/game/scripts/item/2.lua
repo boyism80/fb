@@ -46,7 +46,7 @@ return {
 
         local progress = q:progress()
         if progress < 2 then
-            me:dialog(model, text('SCRIPT_ITEM_2_ED4A3BCE'), { prev = true, next = false, wide = true })
+            me:dialog(model, text('SCRIPT_ITEM_2_ED4A3BCE'), { prev = true, next = false })
             return
         end
 

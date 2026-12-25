@@ -20,8 +20,9 @@ end
 return {
     on_click = function(me, npc)
         ::MENU::
+        local badge_exchange_slip_name = id2item(14019):name()
         local sel, btn = me:list(npc, text('SCRIPT_NPC_600_33205901'), {
-            text('SCRIPT_NPC_600_4FAF2474', id2item(14019):name()),
+            text('SCRIPT_NPC_600_4FAF2474', badge_exchange_slip_name),
             text('SCRIPT_NPC_600_3722C21C'),
             text('SCRIPT_NPC_600_62B66407')
         }, { prev = false })
@@ -35,7 +36,7 @@ return {
         if sel == 1 then
             local price = voucher_price()
             local d = me:dialog(npc,
-                text('SCRIPT_NPC_600_5A352E92', price, id2item(14019):name(), id2item(14019):name()),
+                text('SCRIPT_NPC_600_5A352E92', price, badge_exchange_slip_name, badge_exchange_slip_name),
                 { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
@@ -63,14 +64,14 @@ return {
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_600_9EA56727', id2item(14019):name()), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_600_9EA56727', badge_exchange_slip_name), { prev = false, next = false })
                 return
             end
             goto MENU
         end
 
         if sel == 2 then
-            local d = me:dialog(npc, text('SCRIPT_NPC_600_C8302BBC', id2item(14019):name()),
+            local d = me:dialog(npc, text('SCRIPT_NPC_600_C8302BBC', badge_exchange_slip_name),
                 { prev = false, next = true })
             if d == DIALOG_RESULT.QUIT then
                 return
@@ -101,7 +102,7 @@ return {
                 { ['item'] = { [name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_600_AF9F43E4', id2item(14019):name()), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_600_AF9F43E4', badge_exchange_slip_name), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then

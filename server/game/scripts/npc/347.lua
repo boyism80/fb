@@ -3,18 +3,18 @@ local enum = require('lib.enum')
 local TICKET_NAME = "교환권"
 
 local REWARDS = {
-    { count = 1, name = "녹호박", label = "녹호박" },
-    { count = 1, name = "갈호박", label = "갈호박" },
-    { count = 1, name = "자호박", label = "자호박" },
-    { count = 1, name = "연갈호박", label = "연갈호박" },
-    { count = 1, name = "연녹호박", label = "연녹호박" },
-    { count = 1, name = "연자호박", label = "연자호박" },
-    { count = 1, name = "연청호박", label = "연청호박" },
-    { count = 1, name = "적호박", label = "적호박" },
-    { count = 1, name = "청호박", label = "청호박" },
+    { count = 1, name = "녹호박", label = name2item("녹호박"):name() },
+    { count = 1, name = "갈호박", label = name2item("갈호박"):name() },
+    { count = 1, name = "자호박", label = name2item("자호박"):name() },
+    { count = 1, name = "연갈호박", label = name2item("연갈호박"):name() },
+    { count = 1, name = "연녹호박", label = name2item("연녹호박"):name() },
+    { count = 1, name = "연자호박", label = name2item("연자호박"):name() },
+    { count = 1, name = "연청호박", label = name2item("연청호박"):name() },
+    { count = 1, name = "적호박", label = name2item("적호박"):name() },
+    { count = 1, name = "청호박", label = name2item("청호박"):name() },
     { count = 10, name = "황금호박", label = text('SCRIPT_NPC_347_434FFA77', id2item(10053):name()) },
-    { count = 1, name = "황호박", label = "황호박" },
-    { count = 1, name = "회호박", label = "회호박" },
+    { count = 1, name = "황호박", label = name2item("황호박"):name() },
+    { count = 1, name = "회호박", label = name2item("회호박"):name() },
 }
 
 local function do_exchange(me, npc, need_count, reward_name)

@@ -1,5 +1,9 @@
 local M = {}
 
+local FOX_CAVE_FIRST_MAP_ID = 392
+local TIGER_CAVE_FIRST_MAP_ID = 402
+local MANTIS_CAVE_FIRST_MAP_ID = 412
+
 local FOX_FLOOR2 = text('SCRIPT_LIB_DUNGEON_ENTER_CHAT_3CAA2905')
 local FOX_FLOOR3 = text('SCRIPT_LIB_DUNGEON_ENTER_CHAT_E62230E6', id2mob(17):name(), id2mob(319):name())
 local FOX_EXIT = {
@@ -28,14 +32,9 @@ function M.on_enter(me)
         return
     end
 
-    local name = map:model():name()
-    local n = tonumber(name:match('(%d+)$'))
-    if n == nil then
-        return
-    end
-
-    local r = n % 3
-    if name:find('여우굴', 1, true) then
+    local map_id = map:model():id()
+    if map_id < TIGER_CAVE_FIRST_MAP_ID then
+        local r = (map_id - FOX_CAVE_FIRST_MAP_ID + 1) % 3
         if r == 2 then
             me:chat(FOX_FLOOR2)
         elseif r == 0 then
@@ -45,7 +44,8 @@ function M.on_enter(me)
         else
             me:chat(FOX_EXIT[math.random(#FOX_EXIT)])
         end
-    elseif name:find('자호굴', 1, true) then
+    elseif map_id < MANTIS_CAVE_FIRST_MAP_ID then
+        local r = (map_id - TIGER_CAVE_FIRST_MAP_ID + 1) % 3
         if me:state() == STATE.GHOST and r == 1 then
             me:chat(FOX_GHOST)
         elseif r == 1 then
@@ -55,7 +55,8 @@ function M.on_enter(me)
         else
             me:chat(TIGER_FLOOR3)
         end
-    elseif name:find('사마귀굴', 1, true) then
+    else
+        local r = (map_id - MANTIS_CAVE_FIRST_MAP_ID + 1) % 3
         if r == 1 then
             me:chat(MANTIS_1)
         elseif r == 2 then

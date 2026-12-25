@@ -39,12 +39,12 @@ end
 local function missing_materials(me)
     local missing = {}
     if pick_seolbim(me) == nil then
-        missing[#missing + 1] = '설빔'
+        missing[#missing + 1] = text('SCRIPT_NPC_351_ED440A16')
     end
     for i = 1, #FIXED_MATERIALS do
         local name = FIXED_MATERIALS[i]
         if not me:has_items(name, 1) then
-            missing[#missing + 1] = name
+            missing[#missing + 1] = name2item(name):name()
         end
     end
     if pick_chilseok(me) == nil then
@@ -64,7 +64,7 @@ local function run_helmet_craft(me, npc)
         return
     end
 
-    local btn = me:dialog(npc, text('SCRIPT_NPC_351_A8F10F4F', id2item(1378):name()), { prev = false, next = false })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_351_A8F10F4F', id2item(1378):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end

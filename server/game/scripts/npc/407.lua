@@ -24,7 +24,7 @@ return {
         local button_str = prefix .. "호박단추"
         local reward_name = prefix .. "비약(소)"
 
-        button = me:dialog(npc, text('SCRIPT_NPC_407_E46AFAC3', name2item(reward_name):name(), name2item(name2item(button_str):name()):name()), { prev = false, next = true })
+        button = me:dialog(npc, text('SCRIPT_NPC_407_E46AFAC3', name2item(reward_name):name(), name2item(button_str):name()), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end
@@ -35,7 +35,7 @@ return {
             return
         end
 
-        local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_407_21D0ECBF', name2item(name2item(button_str):name()):name(), name2item(reward_name):name(), id2item(243):name()), {
+        local sel2, list_btn2 = me:list(npc, text('SCRIPT_NPC_407_21D0ECBF', name2item(button_str):name(), name2item(reward_name):name(), id2item(243):name()), {
             text('SCRIPT_NPC_407_E945989A'),
             text('SCRIPT_NPC_407_7F876440'),
         }, { prev = false })
@@ -66,6 +66,6 @@ return {
             return
         end
 
-        me:dialog(npc, text('SCRIPT_NPC_407_D34C8304', reward_name), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_407_D34C8304', name2item(reward_name):name()), { prev = false, next = false })
     end
 }

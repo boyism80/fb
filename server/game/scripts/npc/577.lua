@@ -9,7 +9,8 @@ local NORMAL_EXCHANGE_REWARDS = {
 }
 
 local function run_normal_exchange(me, npc)
-    local sel, btn = me:list(npc, text('SCRIPT_NPC_577_3F8506E7', id2item(9118):name()), {
+    local normal_voucher_name = id2item(9118):name()
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_577_3F8506E7', normal_voucher_name), {
         text('SCRIPT_NPC_577_1134C201'),
         text('SCRIPT_NPC_577_9D781E51')
     }, { prev = false })
@@ -25,7 +26,7 @@ local function run_normal_exchange(me, npc)
         { ['item'] = { [entry[1]] = entry[2] } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_577_C6196788', id2item(9118):name(), id2item(9118):name()), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_577_C6196788', normal_voucher_name, normal_voucher_name), { prev = false, next = false })
         return
     elseif code == enum.exchange_result.LACK_CAPACITY then
         me:dialog(npc, text('SCRIPT_NPC_577_168D121F'), { prev = false, next = false })
@@ -58,7 +59,8 @@ local SPECIAL_EXCHANGE_REWARDS = {
 }
 
 local function run_special_exchange(me, npc)
-    local sel, btn = me:list(npc, text('SCRIPT_NPC_577_3F8506E7', id2item(9119):name()), {
+    local special_voucher_name = id2item(9119):name()
+    local sel, btn = me:list(npc, text('SCRIPT_NPC_577_3F8506E7', special_voucher_name), {
         text('SCRIPT_NPC_577_1134C201'),
         text('SCRIPT_NPC_577_9D781E51')
     }, { prev = false })
@@ -74,7 +76,7 @@ local function run_special_exchange(me, npc)
         { ['item'] = { [entry[1]] = entry[2] } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_577_C6196788', id2item(9119):name(), id2item(9119):name()), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_577_C6196788', special_voucher_name, special_voucher_name), { prev = false, next = false })
         return
     elseif code == enum.exchange_result.LACK_CAPACITY then
         me:dialog(npc, text('SCRIPT_NPC_577_168D121F'), { prev = false, next = false })
@@ -86,17 +88,19 @@ end
 return {
     on_click = function(me, npc)
         local map = me:map()
-        local map_name = (map and map:model()) and map:model():name() or ""
+        if map == nil then
+            return
+        end
 
-        if map_name == "고구려경품상2" then
+        if map:model():named("고구려경품상2") then
             run_normal_exchange(me, npc)
             return
         end
-        if map_name == "고구려경품상3" then
+        if map:model():named("고구려경품상3") then
             run_special_exchange(me, npc)
             return
         end
-        if map_name == "고구려경품상4" then
+        if map:model():named("고구려경품상4") then
             me:dialog(npc, ".............", { prev = false, next = false })
             return
         end

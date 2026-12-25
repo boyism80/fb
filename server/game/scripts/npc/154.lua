@@ -75,18 +75,22 @@ return {
         end
 
         if sel == 2 then
+            local whirlwind_kick_name = id2spell(119):name()
             if me:spell("선풍각") then
-                me:dialog(npc, text('SCRIPT_NPC_154_D1930D1F', id2spell(119):name(), id2spell(119):name()),
+                me:dialog(npc, text('SCRIPT_NPC_154_D1930D1F', whirlwind_kick_name, whirlwind_kick_name),
                     { prev = false, next = false })
                 return
             end
+            local one_star_whirlwind_kick_name = id2spell(120):name()
+            local two_star_whirlwind_kick_name = id2spell(121):name()
             local dialogs = {
-                text('SCRIPT_NPC_154_EDCB7555', text('MAP_NAME_12187'), id2spell(119):name()),
-                text('SCRIPT_NPC_154_1C4DF267', id2spell(119):name()),
-                text('SCRIPT_NPC_154_7F379428', id2spell(119):name(), id2spell(119):name()),
-                text('SCRIPT_NPC_154_809FA5B1', id2spell(119):name(), id2spell(120):name(), id2spell(120):name(), id2spell(120):name(), id2spell(121):name(), id2spell(121):name()),
-                text('SCRIPT_NPC_154_9030329A', id2spell(119):name(), id2spell(119):name()),
-                text('SCRIPT_NPC_154_964F51B0', id2spell(119):name(), id2spell(119):name()),
+                text('SCRIPT_NPC_154_EDCB7555', text('MAP_NAME_12187'), whirlwind_kick_name),
+                text('SCRIPT_NPC_154_1C4DF267', whirlwind_kick_name),
+                text('SCRIPT_NPC_154_7F379428', whirlwind_kick_name, whirlwind_kick_name),
+                text('SCRIPT_NPC_154_809FA5B1', whirlwind_kick_name, one_star_whirlwind_kick_name, one_star_whirlwind_kick_name, one_star_whirlwind_kick_name,
+                    two_star_whirlwind_kick_name, two_star_whirlwind_kick_name),
+                text('SCRIPT_NPC_154_9030329A', whirlwind_kick_name, whirlwind_kick_name),
+                text('SCRIPT_NPC_154_964F51B0', whirlwind_kick_name, whirlwind_kick_name),
             }
             for i, msg in ipairs(dialogs) do
                 local d = me:dialog(npc, msg, { prev = false, next = true })
@@ -94,7 +98,7 @@ return {
                     return
                 end
             end
-            local sel2, btn2 = me:list(npc, text('SCRIPT_NPC_154_1EB1C251', text('MAP_NAME_12187'), id2spell(119):name()), {
+            local sel2, btn2 = me:list(npc, text('SCRIPT_NPC_154_1EB1C251', text('MAP_NAME_12187'), whirlwind_kick_name), {
                 text('SCRIPT_NPC_154_3D13B20E'),
                 text('SCRIPT_NPC_154_13476594'),
             }, { prev = false })

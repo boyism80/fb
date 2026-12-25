@@ -7,6 +7,7 @@ return {
         local q = me:quest(quest.QUEST_ALCOHOLIC_DRINK)
         local btn
 
+        local snake_wine_name = id2item(2210):name()
         if q == nil then
             ::NPC_241_0001::
             btn = me:dialog(npc, text('SCRIPT_NPC_241_1E22D98F', me:name(), id2npc(241):name()),
@@ -51,9 +52,9 @@ return {
                 return
             end
             q:step(1)
-            me:push_achievement(40, text('SCRIPT_NPC_241_1D13B644', id2item(2210):name()), 7, 20)
+            me:push_achievement(40, text('SCRIPT_NPC_241_1D13B644', snake_wine_name), 7, 20)
             me:dialog(npc,
-                text('SCRIPT_NPC_241_9F07B831', id2item(2210):name(), id2item(2210):name(), id2item(3020):name(), id2item(3049):name()),
+                text('SCRIPT_NPC_241_9F07B831', snake_wine_name, snake_wine_name, id2item(3020):name(), id2item(3049):name()),
                 { prev = false, next = false, wide = true })
             return
         end
@@ -95,16 +96,17 @@ return {
                 return
             end
             q:step(1)
-            me:push_achievement(40, text('SCRIPT_NPC_241_1D13B644', id2item(2210):name()), 7, 20)
+            me:push_achievement(40, text('SCRIPT_NPC_241_1D13B644', snake_wine_name), 7, 20)
             me:dialog(npc,
-                text('SCRIPT_NPC_241_9F07B831', id2item(2210):name(), id2item(2210):name(), id2item(3020):name(), id2item(3049):name()),
+                text('SCRIPT_NPC_241_9F07B831', snake_wine_name, snake_wine_name, id2item(3020):name(), id2item(3049):name()),
                 { prev = false, next = false, wide = true })
             return
         end
 
+        local kirin_blood_name = id2item(10267):name()
         if q:step() == 1 then
             if not me:has_items({ ['뱀고기'] = 100, ['좋은뱀고기'] = 5 }) then
-                me:dialog(npc, text('SCRIPT_NPC_241_A48D0811', id2item(2210):name(), id2item(3020):name(), id2item(3049):name()), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_241_A48D0811', snake_wine_name, id2item(3020):name(), id2item(3049):name()), { prev = false, next = false })
                 return
             end
             ::NPC_241_0020::
@@ -136,16 +138,16 @@ return {
                 return
             end
             q:step(2)
-            me:push_achievement(40, text('SCRIPT_NPC_241_93D48087', id2item(2210):name()), 7, 20)
+            me:push_achievement(40, text('SCRIPT_NPC_241_93D48087', snake_wine_name), 7, 20)
             ::NPC_241_0030::
             btn = me:dialog(npc,
-                text('SCRIPT_NPC_241_24128EEF', id2item(3020):name(), id2item(10267):name(), id2item(10267):name()),
+                text('SCRIPT_NPC_241_24128EEF', id2item(3020):name(), kirin_blood_name, kirin_blood_name),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_241_0031::
-            btn = me:dialog(npc, text('SCRIPT_NPC_241_C2F2B06F', id2item(10267):name()),
+            btn = me:dialog(npc, text('SCRIPT_NPC_241_C2F2B06F', kirin_blood_name),
                 { prev = true, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -159,7 +161,7 @@ return {
         if q:step() == 2 or (q:step() == 3 and not me:has_items('청심사주', 1)) then
             local materials = { ['기린의피'] = 1, ['청심초'] = 5 }
             if not me:has_items(materials) then
-                me:dialog(npc, text('SCRIPT_NPC_241_D1B73B28', id2item(10267):name()), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_241_D1B73B28', kirin_blood_name), { prev = false, next = false })
                 return
             end
             ::NPC_241_0040::
@@ -176,20 +178,20 @@ return {
                 { ['item'] = { ['청심사주'] = 2 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_241_D1B73B28', id2item(10267):name()), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_241_D1B73B28', kirin_blood_name), { prev = false, next = false })
                 return
             end
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', id2item(2210):name()), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', snake_wine_name), { prev = false, next = false })
                 return
             end
             if q:step() == 2 then
                 q:step(3)
-                me:push_achievement(40, text('SCRIPT_NPC_241_5B572DAF', id2item(2210):name(), id2npc(186):name()), 7, 20)
+                me:push_achievement(40, text('SCRIPT_NPC_241_5B572DAF', snake_wine_name, id2npc(186):name()), 7, 20)
             end
             return
         end
 
-        me:dialog(npc, text('SCRIPT_NPC_241_5C427495', id2item(2210):name()), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_241_5C427495', snake_wine_name), { prev = false, next = false })
     end
 }

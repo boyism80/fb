@@ -184,7 +184,7 @@ function M.print_route(me, maze)
     local slots = slot_ids(maze)
     local pos = slot_position(slots, map:model():id())
     if pos == nil or pos == 26 then
-        me:message(text('SCRIPT_LIB_SKY_MAZE_3C5556B0', maze.names[2], maze.names[26]), MESSAGE_TYPE.BROWN)
+        me:message(text('SCRIPT_LIB_SKY_MAZE_3C5556B0', id2map(maze.names[2]):model():name(), id2map(maze.names[26]):model():name()), MESSAGE_TYPE.BROWN)
     else
         local route = find_secret_route(pos)
         route[#route + 1] = 26

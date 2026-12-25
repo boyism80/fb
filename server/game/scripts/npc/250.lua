@@ -44,13 +44,14 @@ local function run_battery_purchase(me, npc)
         stock = 0
     end
 
-    local btn = me:dialog(npc, text('SCRIPT_NPC_250_F4C9C5AA', id2item(10273):name()), { prev = false, next = true })
+    local battery_name = id2item(10273):name()
+    local btn = me:dialog(npc, text('SCRIPT_NPC_250_F4C9C5AA', battery_name), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
 
-    local msg = text('SCRIPT_NPC_250_A375D287', BATTERY_PRICE, stock, id2item(10273):name(), id2item(10273):name())
-    local choice = me:list(npc, msg, { text('SCRIPT_NPC_250_00C24FC7', id2item(10273):name()), text('SCRIPT_NPC_250_100D85CC') }, { prev = false })
+    local msg = text('SCRIPT_NPC_250_A375D287', BATTERY_PRICE, stock, battery_name, battery_name)
+    local choice = me:list(npc, msg, { text('SCRIPT_NPC_250_00C24FC7', battery_name), text('SCRIPT_NPC_250_100D85CC') }, { prev = false })
     if choice == nil or choice ~= 1 then
         return
     end
@@ -63,11 +64,11 @@ local function run_battery_purchase(me, npc)
         { ['item'] = { [BATTERY_ITEM_NAME] = 1 } }
     )
     if code == enum.exchange_result.LACK_COST then
-        me:dialog(npc, text('SCRIPT_NPC_250_D524EF80', id2item(10273):name()), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_250_D524EF80', battery_name), { prev = false, next = false })
         return
     end
     if code == enum.exchange_result.LACK_CAPACITY then
-        me:dialog(npc, text('SCRIPT_NPC_250_C829F920', id2item(10273):name()), { prev = false, next = false })
+        me:dialog(npc, text('SCRIPT_NPC_250_C829F920', battery_name), { prev = false, next = false })
         return
     end
     property("clock_time_item", stock - 1)

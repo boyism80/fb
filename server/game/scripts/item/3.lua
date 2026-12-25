@@ -56,7 +56,7 @@ return {
 
         local weapon = me:weapon()
         if weapon == nil or not weapon:model():named(WEAPON_NAME) then
-            me:dialog(model, text('SCRIPT_ITEM_2_ED4A3BCE'), { prev = true, next = false, wide = true })
+            me:dialog(model, text('SCRIPT_ITEM_2_ED4A3BCE'), { prev = true, next = false })
             return
         end
 

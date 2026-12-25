@@ -58,8 +58,8 @@ local function run_seollal(me, npc)
         if cost_model == nil or armor_model == nil then
             return
         end
-        local code = me:exchange({ ['item'] = { [cost_model:name()] = 1 } },
-            { ['item'] = { [armor_model:name()] = 1 } }
+        local code = me:exchange({ ['item'] = { [cost_model] = 1 } },
+            { ['item'] = { [armor_model] = 1 } }
         )
         if code == enum.exchange_result.LACK_COST then
             me:dialog(npc, text('SCRIPT_NPC_502_3569024E'), { prev = false, next = false })
@@ -115,7 +115,6 @@ local function give_chilseok_reward(me, npc)
     if reward_model == nil then
         return
     end
-    local reward_name = reward_model:name()
 
     local btn = me:dialog(npc, text('SCRIPT_NPC_502_3EFBB8F4', me:name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
@@ -138,7 +137,7 @@ local function give_chilseok_reward(me, npc)
         me:dialog(npc, text('SCRIPT_NPC_502_4A7D66F7'), { prev = false, next = false })
         return
     end
-    if me:mkitem(reward_name, 1) == nil then
+    if me:exchange({}, { item = { [reward_model] = 1 } }) ~= enum.exchange_result.OK then
         me:dialog(npc, text('SCRIPT_LIB_YUDU_GOSA_B60DD3DF'), { prev = false, next = false })
         return
     end
@@ -258,7 +257,7 @@ local function run_chilseok(me, npc)
             local q = me:quest(quest.QUEST_MAGPIE_BRIDGE) or me:start_quest(quest.QUEST_MAGPIE_BRIDGE)
             if q ~= nil then
                 local scroll = id2item(ITEM_ID_YELLOW_SCROLL)
-                if scroll == nil or me:mkitem(scroll:name(), 3) == nil then
+                if scroll == nil or me:exchange({}, { item = { [scroll] = 3 } }) ~= enum.exchange_result.OK then
                     me:dialog(npc, text('SCRIPT_NPC_502_B58696A7', id2item(4000):name()), { prev = false, next = false })
                     return
                 end

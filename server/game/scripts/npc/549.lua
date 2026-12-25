@@ -1,10 +1,10 @@
 -- npc: 만월늑대인간
 local quest = require('lib.quest')
 local REQUIRED_ITEMS = {
-    { "해골왕의뼈", 1 },
-    { "유성지의보패", 1 },
-    { "철광석", 1 },
-    { "불의수정", 1 },
+    { "해골왕의뼈", 1, id2item(20054):name() },
+    { "유성지의보패", 1, id2item(20055):name() },
+    { "철광석", 1, text('SCRIPT_NPC_549_A86A937A') },
+    { "불의수정", 1, id2item(20053):name() },
 }
 
 return {
@@ -158,9 +158,9 @@ return {
         end
 
         for i = 1, #REQUIRED_ITEMS do
-            local name, count = REQUIRED_ITEMS[i][1], REQUIRED_ITEMS[i][2]
+            local name, count, label = REQUIRED_ITEMS[i][1], REQUIRED_ITEMS[i][2], REQUIRED_ITEMS[i][3]
             if not me:has_items(name, count) then
-                me:dialog(npc, text('SCRIPT_NPC_549_4C8D0F2E', name), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_549_4C8D0F2E', label), { prev = false, next = false })
                 return
             end
         end
@@ -174,9 +174,9 @@ return {
         end
 
         for i = 1, #REQUIRED_ITEMS do
-            local name, count = REQUIRED_ITEMS[i][1], REQUIRED_ITEMS[i][2]
+            local name, count, label = REQUIRED_ITEMS[i][1], REQUIRED_ITEMS[i][2], REQUIRED_ITEMS[i][3]
             if not me:rmitem(name, count, ITEM_DELETE_TYPE.GIVE) then
-                me:dialog(npc, text('SCRIPT_NPC_549_67757C51', name), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_549_67757C51', label), { prev = false, next = false })
                 return
             end
         end

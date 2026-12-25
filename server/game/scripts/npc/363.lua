@@ -57,7 +57,7 @@ local function run_weeding_handin(me, npc, q)
     if btn == DIALOG_RESULT.QUIT then
         return
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_363_C1D114FC'), { prev = false, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_363_C1D114FC'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -170,7 +170,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, text('SCRIPT_NPC_363_85FACB52', id2npc(363):name()), { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_363_85FACB52', id2npc(363):name()), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

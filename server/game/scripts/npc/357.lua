@@ -88,7 +88,8 @@ local function run_chuseok(me, npc)
         elseif mat_sel == 2 then
             craft_songpyeon(me, npc, "호두", "호두송편", text('SCRIPT_NPC_357_AE945470'), text('SCRIPT_NPC_357_E69C5E43'))
         elseif mat_sel == 3 then
-            craft_songpyeon(me, npc, "식용호박", "호박송편", text('SCRIPT_NPC_357_5929149F', id2item(12411):name()), text('SCRIPT_NPC_357_EA1C92DF', id2item(12411):name()))
+            local edible_pumpkin_name = id2item(12411):name()
+            craft_songpyeon(me, npc, "식용호박", "호박송편", text('SCRIPT_NPC_357_5929149F', edible_pumpkin_name), text('SCRIPT_NPC_357_EA1C92DF', edible_pumpkin_name))
         end
     end
 end
@@ -124,7 +125,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, text('SCRIPT_NPC_357_85FACB52', id2npc(357):name()), { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_357_85FACB52', id2npc(357):name()), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end

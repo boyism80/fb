@@ -229,6 +229,7 @@ return {
             return
         end
 
+        local seal_of_nature_name = id2item(20074):name()
         if q:step() == 1 then
             local cost = { ['여신의이슬'] = 1 }
             for _, name in ipairs(totem_names) do
@@ -237,19 +238,19 @@ return {
             if not me:rmitem(cost, ITEM_DELETE_TYPE.GIVE) then
                 me:dialog(npc,
                     text('SCRIPT_NPC_113_0DBDC89B', id2item(20132):name(), text('MAP_NAME_1698')),
-                    { prev = false, next = false, wide = true })
+                    { prev = false, next = false })
                 return
             end
             q:step(2)
-            me:push_achievement(42, text('SCRIPT_NPC_113_EBA6F944', id2item(20074):name()), 7, 16)
+            me:push_achievement(42, text('SCRIPT_NPC_113_EBA6F944', seal_of_nature_name), 7, 16)
 
             ::NPC_113_0015::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_FBCA3573', id2item(20074):name()), { prev = false, next = true })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_FBCA3573', seal_of_nature_name), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_113_0016::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_DA8EEB78', id2item(20074):name(), id2item(20074):name()),
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_DA8EEB78', seal_of_nature_name, seal_of_nature_name),
                 { prev = true, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -258,7 +259,7 @@ return {
                 goto NPC_113_0015
             end
             ::NPC_113_0017::
-            btn = me:dialog(npc, text('SCRIPT_NPC_113_7E4E5D1C', id2item(20074):name()), { prev = true, next = false })
+            btn = me:dialog(npc, text('SCRIPT_NPC_113_7E4E5D1C', seal_of_nature_name), { prev = true, next = false })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
@@ -270,7 +271,7 @@ return {
 
         if q:step() == 2 then
             if not me:has_items('자연의인장', 1) then
-                me:dialog(npc, text('SCRIPT_NPC_113_FB20768E', id2item(20074):name()), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_113_FB20768E', seal_of_nature_name), { prev = false, next = false })
                 return
             end
             local sel = me:list(npc, text('SCRIPT_NPC_113_B6D3F2BC'), {
@@ -295,17 +296,18 @@ return {
                 { ['item'] = { [armor_name] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
-                me:dialog(npc, text('SCRIPT_NPC_113_6A419106', id2item(20074):name()), { prev = false, next = false })
+                me:dialog(npc, text('SCRIPT_NPC_113_6A419106', seal_of_nature_name), { prev = false, next = false })
                 return
             end
+            local armor_display_name = name2item(armor_name):name()
             if code == enum.exchange_result.LACK_CAPACITY then
-                me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', name2item(armor_name):name()),
+                me:dialog(npc, text('SCRIPT_NPC_113_73BF16CB', armor_display_name),
                     { prev = false, next = false })
                 return
             end
             q:step(3)
             me:push_achievement(42, text('SCRIPT_NPC_113_4A0B86BD'), 7, 16)
-            me:dialog(npc, text('SCRIPT_NPC_113_F3F458B6', name2item(armor_name):name(), name2item(armor_name):name()),
+            me:dialog(npc, text('SCRIPT_NPC_113_F3F458B6', armor_display_name, armor_display_name),
                 { prev = false, next = false })
             return
         end

@@ -13,7 +13,7 @@ return {
         local btn
         if step == 0 then
             ::NPC_95_0001::
-            if me:dialog(npc, text('SCRIPT_NPC_95_F8D96E93'), { prev = false, next = false, wide = true }) == DIALOG_RESULT.QUIT then
+            if me:dialog(npc, text('SCRIPT_NPC_95_F8D96E93'), { prev = false, next = true, wide = true }) == DIALOG_RESULT.QUIT then
                 return
             end
             ::NPC_95_0002::

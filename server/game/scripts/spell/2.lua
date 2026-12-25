@@ -19,10 +19,11 @@ return {
             return
         end
 
+        local answer = string.lower(message or '')
         local input = nil
-        if message == '좌' then
+        if answer == '좌' or answer == 'left' then
             input = CARDINAL_DIRECTION.WEST
-        elseif message == '우' then
+        elseif answer == '우' or answer == 'right' then
             input = CARDINAL_DIRECTION.EAST
         else
             return
@@ -32,7 +33,7 @@ return {
             return
         end
 
-        me:map(revive[input]:name())
+        me:map(revive[input])
     end,
 
     -- on_buff = function(me, sp)

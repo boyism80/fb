@@ -162,7 +162,7 @@ local function run_pickup(me, npc, q)
         return
     end
 
-    btn = me:dialog(npc, text('SCRIPT_NPC_354_1F8E9298', name2item(kimchi.name):name()), { prev = false, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_354_1F8E9298', name2item(kimchi.name):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -233,7 +233,7 @@ local function run_deposit(me, npc, q)
         return
     end
 
-    btn = me:dialog(npc, text('SCRIPT_NPC_354_D501F80D'), { prev = false, next = false })
+    btn = me:dialog(npc, text('SCRIPT_NPC_354_D501F80D'), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return
     end
@@ -245,6 +245,7 @@ local function run_deposit(me, npc, q)
     if not me:rmitem(kimchi.materials, ITEM_DELETE_TYPE.GIVE) then
         return
     end
+    set_ferment_slot(q, sel, now() + FERMENT_SEC)
 
     btn = me:dialog(npc, text('SCRIPT_NPC_354_9B1DCA99', name2item(kimchi.name):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
@@ -256,12 +257,8 @@ local function run_deposit(me, npc, q)
         return
     end
 
-    local btn = me:dialog(npc, text('SCRIPT_NPC_354_CEAE193F', name2item(kimchi.name):name()),
+    me:dialog(npc, text('SCRIPT_NPC_354_CEAE193F', name2item(kimchi.name):name()),
         { prev = false, next = false })
-    if btn == DIALOG_RESULT.QUIT then
-        return
-    end
-    set_ferment_slot(q, sel, now() + FERMENT_SEC)
 end
 
 return {
@@ -310,7 +307,7 @@ return {
             return
         end
 
-        local button = me:dialog(npc, text('SCRIPT_NPC_354_85FACB52', id2npc(354):name()), { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_354_85FACB52', id2npc(354):name()), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end

@@ -4,7 +4,7 @@ local enum = require('lib.enum')
 local function run_dialogs(me, npc, messages)
     local i = 1
     while i <= #messages do
-        local b = me:dialog(npc, messages[i], { prev = i > 1, next = i < #messages })
+        local b = me:dialog(npc, messages[i], { prev = i > 1, next = true })
         if b == DIALOG_RESULT.QUIT then
             return false
         elseif b == DIALOG_RESULT.PREV then
@@ -101,11 +101,12 @@ local function handle_jingogyun_3(me, npc, q_jingo)
         }) then
         return true
     end
+    local heat_king_name = id2mob(1121):name()
     local list_opts = {
         text('SCRIPT_NPC_475_3E958A1E'),
         text('SCRIPT_NPC_475_630B67B5'),
         text('SCRIPT_NPC_475_D305986B'),
-        text('SCRIPT_NPC_475_835A21F4', id2mob(1121):name()),
+        text('SCRIPT_NPC_475_835A21F4', heat_king_name),
         text('SCRIPT_NPC_475_E216179A'),
         text('SCRIPT_NPC_475_4B6E4E1D'),
         text('SCRIPT_NPC_475_FE04EB43'),
@@ -152,12 +153,13 @@ local function handle_jingogyun_3(me, npc, q_jingo)
         return true
     end
     if sel == 2 then
+        local true_werewolf_name = id2mob(410):name()
         run_dialogs(me, npc, {
-            text('SCRIPT_NPC_475_A1143116', id2mob(410):name(), id2mob(410):name()),
+            text('SCRIPT_NPC_475_A1143116', true_werewolf_name, true_werewolf_name),
             text('SCRIPT_NPC_475_E67FC63F'),
-            text('SCRIPT_NPC_475_CF2AC7B8', id2mob(1121):name()),
+            text('SCRIPT_NPC_475_CF2AC7B8', heat_king_name),
             text('SCRIPT_NPC_475_F5B7CD1F'),
-            text('SCRIPT_NPC_475_869A2FE5', id2mob(1121):name()),
+            text('SCRIPT_NPC_475_869A2FE5', heat_king_name),
             text('SCRIPT_NPC_475_63ADE983'),
         })
         return true
@@ -165,27 +167,27 @@ local function handle_jingogyun_3(me, npc, q_jingo)
     if sel == 3 then
         run_dialogs(me, npc, {
             text('SCRIPT_NPC_475_EB4D0089'),
-            text('SCRIPT_NPC_475_9F6692D2', text('MAP_NAME_1596')),
+            text('SCRIPT_NPC_475_9F6692D2'),
             text('SCRIPT_NPC_475_DED665B0'),
-            text('SCRIPT_NPC_475_25060720', id2mob(1121):name()),
-            text('SCRIPT_NPC_475_59362E60', id2mob(1121):name()),
+            text('SCRIPT_NPC_475_25060720', heat_king_name),
+            text('SCRIPT_NPC_475_59362E60', heat_king_name),
             text('SCRIPT_NPC_475_473DCED6'),
-            text('SCRIPT_NPC_475_D3499B58', id2mob(1121):name()),
+            text('SCRIPT_NPC_475_D3499B58', heat_king_name),
             text('SCRIPT_NPC_475_CE308C90'),
-            text('SCRIPT_NPC_475_96344922', id2mob(1121):name()),
-            text('SCRIPT_NPC_475_A653C0A7', id2mob(1121):name()),
+            text('SCRIPT_NPC_475_96344922', heat_king_name),
+            text('SCRIPT_NPC_475_A653C0A7', heat_king_name),
             text('SCRIPT_NPC_475_39D28373'),
-            text('SCRIPT_NPC_475_C8C22787', id2mob(1121):name()),
+            text('SCRIPT_NPC_475_C8C22787', heat_king_name),
             text('SCRIPT_NPC_475_ADF11847'),
             text('SCRIPT_NPC_475_624E39E7'),
             text('SCRIPT_NPC_475_72FA4B06'),
             text('SCRIPT_NPC_475_536DD88E'),
             text('SCRIPT_NPC_475_B41F8277'),
-            text('SCRIPT_NPC_475_E899B7E8', id2mob(1121):name(), id2mob(1121):name()),
+            text('SCRIPT_NPC_475_E899B7E8', heat_king_name, heat_king_name),
             text('SCRIPT_NPC_475_D06A5AB0'),
             text('SCRIPT_NPC_475_962F8556'),
-            text('SCRIPT_NPC_475_33E2896E', id2mob(1121):name(), id2mob(1121):name()),
-            text('SCRIPT_NPC_475_B5F72FEF', text('MAP_NAME_1698'), text('MAP_NAME_1596')),
+            text('SCRIPT_NPC_475_33E2896E', heat_king_name, heat_king_name),
+            text('SCRIPT_NPC_475_B5F72FEF', text('MAP_NAME_1698')),
             text('SCRIPT_NPC_475_565D0B71'),
             text('SCRIPT_NPC_475_2C9F2C0D'),
             text('SCRIPT_NPC_475_FB81E002'),
@@ -197,15 +199,15 @@ local function handle_jingogyun_3(me, npc, q_jingo)
     end
     if sel == 4 then
         run_dialogs(me, npc, {
-            text('SCRIPT_NPC_475_D7DC2AAD', id2mob(1121):name()),
+            text('SCRIPT_NPC_475_D7DC2AAD', heat_king_name),
             text('SCRIPT_NPC_475_D26EA560'),
             text('SCRIPT_NPC_475_3DF75413'),
-            text('SCRIPT_NPC_475_DBEEA41D', id2mob(1121):name()),
-            text('SCRIPT_NPC_475_21CEE042', id2mob(1121):name()),
+            text('SCRIPT_NPC_475_DBEEA41D', heat_king_name),
+            text('SCRIPT_NPC_475_21CEE042', heat_king_name),
             text('SCRIPT_NPC_475_350DEDA8'),
-            text('SCRIPT_NPC_475_35E4ADE9', id2mob(1121):name()),
-            text('SCRIPT_NPC_475_5185E771', id2mob(1121):name()),
-            text('SCRIPT_NPC_475_EE7F7A7B', id2mob(1121):name()),
+            text('SCRIPT_NPC_475_35E4ADE9', heat_king_name),
+            text('SCRIPT_NPC_475_5185E771', heat_king_name),
+            text('SCRIPT_NPC_475_EE7F7A7B', heat_king_name),
             text('SCRIPT_NPC_475_1D65FC9F'),
         })
         return true
@@ -232,11 +234,11 @@ local function handle_jingogyun_3(me, npc, q_jingo)
     end
     if sel == 7 then
         run_dialogs(me, npc, {
-            text('SCRIPT_NPC_475_122E68A6', id2mob(1121):name()),
-            text('SCRIPT_NPC_475_F3B7666C', id2mob(1121):name()),
+            text('SCRIPT_NPC_475_122E68A6', heat_king_name),
+            text('SCRIPT_NPC_475_F3B7666C', heat_king_name),
             text('SCRIPT_NPC_475_5BC3F100'),
             text('SCRIPT_NPC_475_6779C5B5'),
-            text('SCRIPT_NPC_475_8CF3D537', id2mob(1121):name()),
+            text('SCRIPT_NPC_475_8CF3D537', heat_king_name),
             text('SCRIPT_NPC_475_E1C1718A'),
             text('SCRIPT_NPC_475_1CD47BC3'),
         })

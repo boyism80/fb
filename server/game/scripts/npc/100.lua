@@ -8,7 +8,7 @@ return {
             min_level = 99,
             achievement_id = 43,
             curse_sec = 600,
-            king_name = '장안황제',
+            king_name = id2npc(100):name(),
         })
     end
 }

@@ -12,7 +12,7 @@ return {
             return
         end
 
-        local button = me:dialog(npc, text('SCRIPT_NPC_480_3F490EBD'), { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_480_3F490EBD'), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end

@@ -89,9 +89,7 @@ return {
             if take_model == nil or reward_model == nil then
                 return
             end
-            local take_name = take_model:name()
-            local reward_name = reward_model:name()
-            if not me:has_items(take_name, 1) then
+            if not me:has_items(take_model:name(), 1, { locale = locale() }) then
                 me:dialog(nil, text('SCRIPT_SERVER_9EC3B333'), { prev = false, next = false })
                 me:map(id2map(1763), 0, 0)
                 return
@@ -100,8 +98,8 @@ return {
             if me:dialog(nil, text('SCRIPT_SERVER_EBE49057'), { prev = false, next = true }) == DIALOG_RESULT.QUIT then
                 return
             end
-            local code = me:exchange({ ['item'] = { [take_name] = 1 } },
-                { ['item'] = { [reward_name] = 1 } }
+            local code = me:exchange({ ['item'] = { [take_model] = 1 } },
+                { ['item'] = { [reward_model] = 1 } }
             )
             if code == enum.exchange_result.LACK_COST then
                 me:dialog(nil, text('SCRIPT_SERVER_9EC3B333'), { prev = false, next = false })

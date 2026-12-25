@@ -134,7 +134,8 @@ local function run_chilseok(me, npc)
     if not festival.is('칠석') then
         return false
     end
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_352_CE3F1D93'), { text('SCRIPT_NPC_352_2165C119'), text('SCRIPT_NPC_352_A9DE55DC', id2item(12411):name()) }, { prev = false })
+    local edible_pumpkin_name = id2item(12411):name()
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_352_CE3F1D93'), { text('SCRIPT_NPC_352_2165C119'), text('SCRIPT_NPC_352_A9DE55DC', edible_pumpkin_name) }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT then
         return true
     end
@@ -153,11 +154,11 @@ local function run_chilseok(me, npc)
         me:mkitem("그물", 1)
         return true
     end
-    local btn = me:dialog(npc, text('SCRIPT_NPC_352_931896EF', id2item(12411):name(), id2item(12411):name()), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_352_931896EF', edible_pumpkin_name, edible_pumpkin_name), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_352_89C14BC5', id2item(12411):name()), { prev = false, next = true })
+    btn = me:dialog(npc, text('SCRIPT_NPC_352_89C14BC5', edible_pumpkin_name), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
@@ -170,7 +171,8 @@ local function run_chuseok(me, npc)
         return false
     end
     local q = quest.get_annual(me, quest.QUEST_BAEKRIHYANG)
-    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_352_CE3F1D93'), { text('SCRIPT_NPC_352_63489351'), text('SCRIPT_NPC_352_CB0D6485', id2item(12411):name()) }, { prev = false })
+    local edible_pumpkin_name = id2item(12411):name()
+    local sel, list_btn = me:list(npc, text('SCRIPT_NPC_352_CE3F1D93'), { text('SCRIPT_NPC_352_63489351'), text('SCRIPT_NPC_352_CB0D6485', edible_pumpkin_name) }, { prev = false })
     if list_btn == DIALOG_RESULT.QUIT then
         return true
     end
@@ -187,11 +189,12 @@ local function run_chuseok(me, npc)
             return true
         end
         local given = quest.get_annual(me, quest.QUEST_CHUSEOK_OLGESIMNI)
+        local olgesimni_name = id2item(12412):name()
         if given ~= nil and given:completed() then
-            me:dialog(npc, text('SCRIPT_NPC_352_095CA833', id2item(12412):name()), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_352_095CA833', olgesimni_name), { prev = false, next = false })
             return true
         end
-        local btn = me:dialog(npc, text('SCRIPT_NPC_352_F284E534', id2item(12412):name(), id2item(12412):name()),
+        local btn = me:dialog(npc, text('SCRIPT_NPC_352_F284E534', olgesimni_name, olgesimni_name),
             { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return true
@@ -204,7 +207,7 @@ local function run_chuseok(me, npc)
             return true
         end
         if me:mkitem("올게심니", 1) == nil then
-            me:dialog(npc, text('SCRIPT_NPC_352_51EBE817', id2item(12412):name()), { prev = false, next = false })
+            me:dialog(npc, text('SCRIPT_NPC_352_51EBE817', olgesimni_name), { prev = false, next = false })
             return true
         end
         if given == nil then
@@ -217,12 +220,12 @@ local function run_chuseok(me, npc)
         q:progress(0)
         return true
     end
-    local btn = me:dialog(npc, text('SCRIPT_NPC_352_A4D7FC80', id2item(12411):name(), id2item(12411):name()), { prev = false, next = true })
+    local btn = me:dialog(npc, text('SCRIPT_NPC_352_A4D7FC80', edible_pumpkin_name, edible_pumpkin_name), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
     me:mkitem("식용호박", 1)
-    me:dialog(npc, text('SCRIPT_NPC_352_89C14BC5', id2item(12411):name()), { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_352_89C14BC5', edible_pumpkin_name), { prev = false, next = false })
     return true
 end
 
@@ -368,17 +371,18 @@ local function run_kimjang(me, npc)
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
-    btn = me:dialog(npc, text('SCRIPT_NPC_352_025B1141', id2item(60071):name(), id2item(60071):name(), id2item(14221):name()), { prev = false, next = true })
+    local gosaban_name = id2item(60071):name()
+    btn = me:dialog(npc, text('SCRIPT_NPC_352_025B1141', gosaban_name, gosaban_name, id2item(14221):name()), { prev = false, next = true })
     if btn == DIALOG_RESULT.QUIT then
         return true
     end
-    me:dialog(npc, text('SCRIPT_NPC_352_3A950031', id2item(60071):name()), { prev = false, next = false })
+    me:dialog(npc, text('SCRIPT_NPC_352_3A950031', gosaban_name), { prev = false, next = false })
     return true
 end
 
 return {
     on_click = function(me, npc)
-        local btn = me:dialog(npc, text('SCRIPT_NPC_352_F46130ED'), { prev = false, next = false })
+        local btn = me:dialog(npc, text('SCRIPT_NPC_352_F46130ED'), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end

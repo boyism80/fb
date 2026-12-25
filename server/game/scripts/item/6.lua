@@ -18,7 +18,7 @@ return {
         local btn
 
         if me:level() < 3 then
-            me:dialog(model, text('SCRIPT_ITEM_6_CFD67919'), { prev = false, next = true, wide = true })
+            me:dialog(model, text('SCRIPT_ITEM_6_CFD67919'), { prev = false, next = true })
             return
         end
 

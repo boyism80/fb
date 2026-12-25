@@ -242,7 +242,7 @@ end
 
 local function sample_map(me, npc)
     local name = me:input(npc, text('SCRIPT_NPC_0_DC98C65F'))
-    local error = me:map(name)
+    local error = me:map(name, { locale = locale() })
     if error ~= nil then
         me:dialog(npc, error)
     end

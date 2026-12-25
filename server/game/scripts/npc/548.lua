@@ -69,7 +69,7 @@ local function run_dongji(me, npc)
         if btn == DIALOG_RESULT.QUIT then
             return
         end
-        btn = me:dialog(npc, text('SCRIPT_NPC_548_83400A9B', text('MAP_NAME_10941')), { prev = false, next = false })
+        btn = me:dialog(npc, text('SCRIPT_NPC_548_83400A9B', text('MAP_NAME_10941')), { prev = false, next = true })
         if btn == DIALOG_RESULT.QUIT then
             return
         end
@@ -131,7 +131,7 @@ end
 
 return {
     on_click = function(me, npc)
-        local button = me:dialog(npc, text('SCRIPT_NPC_548_85FACB52', id2npc(548):name()), { prev = false, next = false })
+        local button = me:dialog(npc, text('SCRIPT_NPC_548_85FACB52', id2npc(548):name()), { prev = false, next = true })
         if button == DIALOG_RESULT.QUIT then
             return
         end

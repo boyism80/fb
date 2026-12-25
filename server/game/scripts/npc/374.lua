@@ -16,6 +16,7 @@ return {
             return
         end
 
+        local five_elements_formation_name = id2item(5063):name()
         if sel == 1 then
             btn = me:dialog(npc, text('SCRIPT_NPC_374_C7F45A61'), { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
@@ -26,18 +27,18 @@ return {
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            btn = me:dialog(npc, text('SCRIPT_NPC_374_7B77F636', id2item(5063):name()),
+            btn = me:dialog(npc, text('SCRIPT_NPC_374_7B77F636', five_elements_formation_name),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
             end
-            me:dialog(npc, text('SCRIPT_NPC_374_BF23B34D', id2item(5063):name()),
+            me:dialog(npc, text('SCRIPT_NPC_374_BF23B34D', five_elements_formation_name),
                 { prev = false, next = false })
             return
         end
 
         if sel == 2 then
-            btn = me:dialog(npc, text('SCRIPT_NPC_374_13E1D4E1', id2item(5063):name()),
+            btn = me:dialog(npc, text('SCRIPT_NPC_374_13E1D4E1', five_elements_formation_name),
                 { prev = false, next = true })
             if btn == DIALOG_RESULT.QUIT then
                 return
@@ -63,7 +64,7 @@ return {
                     return
                 end
                 btn = me:dialog(npc,
-                    text('SCRIPT_NPC_374_000FB02F', id2item(5063):name()),
+                    text('SCRIPT_NPC_374_000FB02F', five_elements_formation_name),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
@@ -169,18 +170,18 @@ return {
                     return
                 end
                 btn = me:dialog(npc,
-                    text('SCRIPT_NPC_374_F4FEF63E', id2item(5063):name(), id2item(5063):name(), id2item(5063):name()),
+                    text('SCRIPT_NPC_374_F4FEF63E', five_elements_formation_name, five_elements_formation_name, five_elements_formation_name),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
                 btn = me:dialog(npc,
-                    text('SCRIPT_NPC_374_BB1F5215', id2item(5063):name()),
+                    text('SCRIPT_NPC_374_BB1F5215', five_elements_formation_name),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
                 end
-                btn = me:dialog(npc, text('SCRIPT_NPC_374_A07921EC', id2item(5063):name(), id2item(5063):name()),
+                btn = me:dialog(npc, text('SCRIPT_NPC_374_A07921EC', five_elements_formation_name, five_elements_formation_name),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
@@ -193,7 +194,7 @@ return {
                     return
                 end
                 if code == enum.exchange_result.LACK_CAPACITY then
-                    me:dialog(npc, text('SCRIPT_NPC_374_27BC3EB6', id2item(5063):name()), { prev = false, next = false })
+                    me:dialog(npc, text('SCRIPT_NPC_374_27BC3EB6', five_elements_formation_name), { prev = false, next = false })
                     return
                 end
             elseif sel2 == 5 then
@@ -204,7 +205,7 @@ return {
                     return
                 end
                 btn = me:dialog(npc,
-                    text('SCRIPT_NPC_374_5E7DC144', id2item(5063):name()),
+                    text('SCRIPT_NPC_374_5E7DC144', five_elements_formation_name),
                     { prev = false, next = true })
                 if btn == DIALOG_RESULT.QUIT then
                     return
