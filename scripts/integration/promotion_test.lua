@@ -594,7 +594,7 @@ local function turn_in(bot, door)
     if give(bot, door.token, door.token) ~= true then
         return false
     end
-    if arrive(bot, "무타의집", 8, 8, MUTA, "muta " .. door.token) ~= true then
+    if arrive(bot, "무타의집", 8, 12, MUTA, "muta " .. door.token) ~= true then
         return false
     end
     if qd.click(bot, "무타", has_text(door.opened)) == nil then
@@ -653,7 +653,7 @@ local function rank4(ctx)
         return fail(bot, "muta start")
     end
     qd.remove_npc(bot)
-    if arrive(bot, "무타의집", 8, 8, MUTA, "muta intro") ~= true then
+    if arrive(bot, "무타의집", 8, 12, MUTA, "muta intro") ~= true then
         return false
     end
     if qd.click(bot, "무타", has_text("심상치 않은 기운")) == nil then

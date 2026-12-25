@@ -30,7 +30,8 @@ enum class dialog_ext_type : uint8_t
 class dialog_ext_bot : public fb::protocol::header
 {
 public:
-    static constexpr uint8_t opcode = 0x30;
+    static constexpr uint8_t opcode    = 0x30;
+    static constexpr uint8_t WIDE_FLAG = 0x10;
 
     dialog_ext_type type = dialog_ext_type::normal;
 

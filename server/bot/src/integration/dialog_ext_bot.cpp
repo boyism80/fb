@@ -68,7 +68,7 @@ void dialog_ext_bot::deserialize(fb::stream_reader<big_endian>& reader, fb::prot
 {
     header::deserialize(reader);
     auto type_byte = reader.read<uint8_t>();
-    this->type     = static_cast<dialog_ext_type>(type_byte);
+    this->type     = static_cast<dialog_ext_type>(type_byte & ~WIDE_FLAG);
 
     switch (this->type)
     {
