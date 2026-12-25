@@ -28,6 +28,38 @@ local function herd(crew, lead, fresh)
     return legs.run(crew, lead, crew.orders.lead)
 end
 
+local function circle(profile, half, mana, change)
+    local walls = {}
+    for y = 20 - half, 20 + half do
+        walls[#walls + 1] = { 13, y }
+    end
+    local crew    = bench.crew(41, 41, walls)
+    local me      = bench.join(crew, "me", profile, 11, 20, change)
+    me.stock      = { ["동동주"] = 900 }
+    local steps   = field.flow(crew.field, 15, 20)
+    local start   = steps[me.y * 41 + me.x]
+    local mob     = bench.mob(crew, 1, 15, 20, { damage = 119, hp = 8000, max_hp = 8000, period = 1000 })
+    local gap     = start
+    local turns   = 0
+    local arrived = false
+    for tick = 1, 60 do
+        crew.now  = crew.now + crew.pace
+        mob.acted = crew.now - tick % 4 * crew.pace
+        me.mp     = mana(tick, me)
+        bench.ready(crew)
+        me.held         = 0
+        local direction = legs.run(crew, me, crew.orders.me)
+        if direction ~= nil then
+            me.x, me.y = after(me, direction)
+        end
+        local left = steps[me.y * 41 + me.x]
+        turns      = turns + (arrived == false and left > gap and 1 or 0)
+        gap        = left
+        arrived    = arrived or gap == 1
+    end
+    return gap, turns, start
+end
+
 local function onward()
     local crew  = bench.crew(21, 21, nil, { { 0, 10, false, 7 }, { 20, 10 } })
     local lead  = bench.join(crew, "lead", "warrior4", 10, 10)
@@ -2227,5 +2259,35 @@ return {
         crew.now = wake
         local step = legs.depart(crew, mend, way, 1)
         bench.equal(step == 3 or step == 4, true, "then steps toward the door")
+    end },
+    { "a melee bot low on mana walks around a wall to the prey its spells already reach", function()
+        for _, half in ipairs({ 1, 3, 6 }) do
+            for _, mp in ipairs({ 0, 100, 994 }) do
+                bench.equal(circle("warrior63", half, function()
+                    return mp
+                end, { hp = 4769, max_hp = 4769, max_mp = 994, swing = 430 }), 1, string.format("wall %d mana %d", half, mp))
+            end
+        end
+    end },
+    { "mana going up and down walks a melee bot the same way as steady mana", function()
+        local change     = { hp = 4769, max_hp = 4769, max_mp = 994, swing = 430 }
+        local gap, turns = circle("warrior63", 3, function(tick)
+            return tick % 2 == 0 and 994 or 0
+        end, change)
+        local _, steady  = circle("warrior63", 3, function()
+            return 994
+        end, change)
+        bench.equal(gap, 1, "arrives")
+        bench.equal(turns, steady, "steps away only as often as with steady mana")
+    end },
+    { "a caster keeps its place when its spells kill nearly as fast from there", function()
+        for _, profile in ipairs({ "mage4", "mage99", "poet63" }) do
+            for _, share in ipairs({ 0.1, 1 }) do
+                local gap, _, start = circle(profile, 2, function(_, me)
+                    return math.floor(me.max_mp * share)
+                end, { swing = 100 })
+                bench.equal(gap, start, profile .. " stays")
+            end
+        end
     end },
 }

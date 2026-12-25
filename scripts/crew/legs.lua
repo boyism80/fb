@@ -755,6 +755,20 @@ local function tolls(crew, me, order, power, able)
     return tactics.stands(crew, me, order, me.hp) and math.min(1, math.max(dent, tended, spent) / window) or 1
 end
 
+local function lagging(crew, me, prey, near, shot)
+    local blow = near > 0 and (me.swing or 0) / crew.swing or 0
+    if blow <= 0 then
+        return function()
+            return 0
+        end
+    end
+    local share = blow / (blow + shot)
+    local spare = shot > 0 and prey.hp / shot - prey.hp / (blow + shot) or huge
+    return function(steps)
+        return math.min(math.max(0, steps - 1) * crew.pace * share, spare)
+    end
+end
+
 local function reaches(crew, me, order, within, apart, power)
     local map          = crew.field
     local hands, found = require("crew.hands"), {}
@@ -975,6 +989,7 @@ function M.engage(crew, me, order)
         return M.roam(crew, me)
     end
     local near, apart    = shares(crew, me, order)
+    apart                = apart > 0 and apart * require("crew.hands").sustain(crew, me, order) or apart
     local power, _, able = tactics.might(crew, me, order)
     local gains          = order.bereft ~= true and blast == nil and reaches(crew, me, order, within, apart > 0, power) or nil
     local map, width     = crew.field, crew.field.width
@@ -1001,6 +1016,7 @@ function M.engage(crew, me, order)
             me.chase = chase
         end
     end
+    local lag         = chase ~= nil and blast == nil and lagging(crew, me, quarry, near, apart * power) or nil
     local burst, seek = nil, 0
     local body        = setmetatable({ mp = blast ~= nil and blast.mana or nil }, { __index = me })
     local trail       = blast ~= nil and M.detour(crew, me, blast) or nil
@@ -1137,7 +1153,8 @@ function M.engage(crew, me, order)
             local gap = trail.steps[key] or width * map.height
             base      = base - weight * (by < followers and math.max(gap, trail.steps[here] or gap) or gap) * seek / window
         elseif chase ~= nil then
-            base = base - weight * (chase.steps[key] or width * map.height) / (width * map.height)
+            local gap = chase.steps[key] or width * map.height
+            base      = base - weight * ((lag ~= nil and lag(gap) / window or 0) + gap / (width * map.height))
         elseif way ~= nil then
             base = base - weight * (way.steps[key] or 0) / (width * map.height)
         elseif back ~= nil then

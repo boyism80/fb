@@ -97,6 +97,23 @@ local function opening(crew, me, order)
     return at, heal > 0 and math.min(window, math.max(crew.beat, hp * strike.cost / heal)) or window, tactics.amount(strike.damage, setmetatable({ hp = hp }, { __index = me }))
 end
 
+function M.sustain(crew, me, order)
+    if order.charge ~= nil then
+        return 1
+    end
+    local beats       = crew.pace * crew.horizon / crew.beat
+    local sip         = order.drink ~= nil and ((me.stock or {})[order.drink] or 0) > 0 and supplies[order.drink].mp or 0
+    local best, share = 0, 1
+    for _, nuke in ipairs(order.casts) do
+        local cost = tactics.amount(nuke.mp, me)
+        local gain = cost > 0 and tactics.amount(nuke.damage, me) / cost or 0
+        if gain > best then
+            best, share = gain, math.min(1, (me.mp / beats + sip) / (cost + sip))
+        end
+    end
+    return share
+end
+
 function M.strokes(crew, me, order, power, near, apart)
     local now, found = crew.now, {}
     local function add(kind, at, every, worth)
