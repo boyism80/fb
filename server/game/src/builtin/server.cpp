@@ -919,6 +919,28 @@ int builtin::server::builtin_pursuit_sell_price(lua_State* L)
     return 1;
 }
 
+int builtin::server::builtin_pursuit_stock(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto& srv     = static_cast<fb::game::server&>(lua->executor);
+    auto  pursuit = lua->tointeger(1);
+    auto  item    = lua->touserdata<fb::model::item>(2);
+    if (item == nullptr)
+        return 0;
+
+    auto sell = table::sell->find(pursuit, *item);
+    if (sell == nullptr || sell->limited() == false)
+        return 0;
+
+    auto now = srv.now().to_local();
+    lua->pushinteger(srv.stock.left(*sell, now));
+    lua->pushinteger(srv.stock.wait(*sell, now).total_milliseconds());
+    return 2;
+}
+
 int builtin::server::builtin_pursuit_buy(lua_State* L)
 {
     auto lua = fb::lua::get(L);

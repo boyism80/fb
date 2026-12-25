@@ -36,6 +36,7 @@ struct server
     static int builtin_refresh_castles(lua_State* L);
     static int builtin_pursuit_sell(lua_State* L);
     static int builtin_pursuit_sell_price(lua_State* L);
+    static int builtin_pursuit_stock(lua_State* L);
     static int builtin_pursuit_buy(lua_State* L);
     static int builtin_timer(lua_State* L);
     static int builtin_weather(lua_State* L);

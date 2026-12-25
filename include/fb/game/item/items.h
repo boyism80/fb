@@ -32,6 +32,7 @@ enum class exchange_result
     ok,
     lack_cost,
     lack_capacity,
+    lack_stock,
 };
 
 class items : public fb::game::inventory<fb::game::item>

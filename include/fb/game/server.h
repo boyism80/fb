@@ -16,6 +16,7 @@
 #include <fb/game/service/property.h>
 #include <fb/game/service/schedule.h>
 #include <fb/game/service/script_timer.h>
+#include <fb/game/service/stock.h>
 #include <fb/game/service/system_mail.h>
 #include <fb/game/service/system_storage.h>
 #include <fb/game/service/weather.h>
@@ -193,6 +194,7 @@ public:
     service::schedule                                      schedules;
     service::script_timer                                  script_timers;
     service::property                                      property;
+    service::stock                                         stock;
     service::weather                                       weather;
     fb::transfer_ticket::nonce_cache                       transfer_nonces;
     fb::synchronized<std::unordered_multiset<std::string>> pending_logins;

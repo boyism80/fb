@@ -130,6 +130,15 @@ local function sold_models(npc)
     return models
 end
 
+local function sold_pursuit(npc, model)
+    for _, pursuit in pairs(npc:model():sell()) do
+        if pursuit_sell_price(pursuit, model) ~= nil then
+            return pursuit
+        end
+    end
+    return nil
+end
+
 local function bought_models(npc)
     local models = {}
     for _, pair in pairs(pursuit_buy(npc:model():buy())) do
@@ -471,20 +480,18 @@ function M.sell(me, npc, model, count, pursuit)
     end
 
     local name = model:name()
-    local price = nil
-    if pursuit ~= nil then
-        price = pursuit_sell_price(pursuit, model)
-    else
-        price = npc:model():sell_price(model)
-    end
+    pursuit = pursuit or sold_pursuit(npc, model)
+    local price = pursuit and pursuit_sell_price(pursuit, model) or nil
     if price == nil then
         return false, text('SCRIPT_LIB_NPC_D302CB76')
     end
 
     price = price * count
-    local code = me:exchange({ money = price }, { item = { [model] = count } })
+    local code = me:exchange({ money = price }, { item = { [model] = count } }, { pursuit = pursuit })
     if code == enum.exchange_result.LACK_COST then
         return false, text('SCRIPT_LIB_NPC_B89A5CCB')
+    elseif code == enum.exchange_result.LACK_STOCK then
+        return false, text('SCRIPT_LIB_NPC_SOLD_OUT', name)
     elseif code ~= enum.exchange_result.OK then
         return false, text('SCRIPT_LIB_NPC_4AA3E9C5')
     end
@@ -619,6 +626,33 @@ function M.sell_item_price(me, npc, name)
     end
 
     npc:chat(text('SCRIPT_LIB_NPC_540B10F2', name, price))
+    return false
+end
+
+function M.sell_item_restock(me, npc, name)
+    local model = pick_typed(me, npc, name, sold_models(npc))
+    if model == false then
+        return false
+    end
+
+    local pursuit = model and sold_pursuit(npc, model) or nil
+    if pursuit == nil then
+        npc:chat(text('MESSAGE_ITEM_NOT_SELL'))
+        return false
+    end
+
+    local left, wait = pursuit_stock(pursuit, model)
+    if left ~= 0 then
+        npc:chat(text('SCRIPT_LIB_NPC_IN_STOCK', name))
+        return false
+    end
+
+    local minutes = math.ceil(wait / (60 * 1000))
+    if minutes < 60 then
+        npc:chat(text('SCRIPT_LIB_NPC_RESTOCK_MINUTES', name, minutes))
+    else
+        npc:chat(text('SCRIPT_LIB_NPC_RESTOCK_HOURS', name, math.ceil(minutes / 60)))
+    end
     return false
 end
 

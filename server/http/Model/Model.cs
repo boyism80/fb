@@ -1526,6 +1526,10 @@ namespace Fb.Model
         public uint Item { get; set; }
         [JsonProperty("price")]
         public ulong? Price { get; set; }
+        [JsonProperty("stock")]
+        public uint? Stock { get; set; }
+        [JsonProperty("restock")]
+        public TimeSpan? Restock { get; set; }
     }
 
     public class SellAttribute

@@ -7,6 +7,11 @@ uint64_t fb::model::sell::calculate_price() const
     return this->price.value_or(fb::model::table::item[this->item].price);
 }
 
+bool fb::model::sell::limited() const
+{
+    return this->stock.has_value() && this->restock.has_value() && this->restock.value().total_microseconds() > 0;
+}
+
 const fb::model::sell* fb::model::___sell::find(uint32_t pursuit, const fb::model::item& item) const
 {
     if (this->contains(pursuit) == false)

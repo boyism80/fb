@@ -172,6 +172,17 @@ local npc_chat_handlers = {
         end,
     },
     {
+        priority = 105,
+        anchors = { '언제' },
+        pattern = lib.chat_regex.RESTOCK,
+        condition = function(npc_obj)
+            return #npc_obj:model():sell() > 0
+        end,
+        func = function(me, npc_obj, params)
+            return npc.sell_item_restock(me, npc_obj, params.name)
+        end,
+    },
+    {
         priority = 110,
         anchors = { '얼마에' },
         pattern = lib.chat_regex.BUY_PRICE,

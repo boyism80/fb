@@ -6797,6 +6797,8 @@ public:
     const uint32_t parent;
     const uint32_t item;
     const std::optional<uint64_t> price;
+    const std::optional<uint32_t> stock;
+    const std::optional<timespan> restock;
 #endif
 
 #ifdef DECLARE_SELL_CUSTOM_CONSTRUCTOR
@@ -6809,7 +6811,9 @@ DECLARE_SELL_CONSTRUCTOR
 #endif
         parent(fb::model::build<uint32_t>(json["parent"])),
         item(fb::model::build<uint32_t>(json["item"])),
-        price(fb::model::build<std::optional<uint64_t>>(json["price"]))
+        price(fb::model::build<std::optional<uint64_t>>(json["price"])),
+        stock(fb::model::build<std::optional<uint32_t>>(json["stock"])),
+        restock(fb::model::build<std::optional<timespan>>(json["restock"]))
 #ifdef DECLARE_SELL_INITIALIZER
 DECLARE_SELL_INITIALIZER
 #endif

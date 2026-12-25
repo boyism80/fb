@@ -1786,10 +1786,12 @@ int builtin::character::exchange(lua_State* L, int cost_index, int reward_index,
     }
 
     auto delete_type = lua->toenum(option_index, "delete_type", ITEM_DELETE_TYPE::GIVE);
+    auto pursuit     = lua->tointeger(option_index, "pursuit", -1);
     auto result      = std::make_shared<exchange_result>(exchange_result::ok);
     auto builder     = lua->new_co_builder(ch);
     builder.yield    = [=](fb::game::character& ch) -> async::task<void> {
-        auto costs = ch.items.locate(cost_items);
+        auto costs    = ch.items.locate(cost_items);
+        auto reserved = std::optional<fb::game::service::stock::reservation>(std::in_place);
         if (costs.has_value())
         {
             for (auto& [item, count] : cost_instances)
@@ -1808,6 +1810,10 @@ int builtin::character::exchange(lua_State* L, int cost_index, int reward_index,
 
         {
             *result = exchange_result::lack_capacity;
+        }
+        else if (pursuit >= 0 && (reserved = ch.server.stock.reserve(pursuit, reward_items, ch.server.now().to_local())).has_value() == false)
+        {
+            *result = exchange_result::lack_stock;
         }
         else
         {
@@ -1828,6 +1834,7 @@ int builtin::character::exchange(lua_State* L, int cost_index, int reward_index,
             }
             else
             {
+                ch.server.stock.release(reserved.value());
                 for (auto slot : spell_slots)
                 {
                     ch.spells.remove(slot);
