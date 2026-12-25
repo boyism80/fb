@@ -171,6 +171,7 @@ namespace MapEditor.ViewModel
                     var document = OpenDocuments.FirstOrDefault(d => d.Id == id);
                     if (document != null)
                     {
+                        document.Source.Warps = _spawns.WarpRows(id);
                         document.WarpDirty = false;
                     }
                 }

@@ -136,7 +136,8 @@ namespace MapEditor.Edit
         private bool _replaying;
 
         public int Id { get; init; }
-        public string Name { get; init; } = "";
+        public string Name { get; set; } = "";
+        public DocumentSource Source { get; init; }
         public ServerMap Map { get; init; }
         public BlockFile Blocks { get; init; }
         public int Width => Map.Width;
@@ -147,6 +148,13 @@ namespace MapEditor.Edit
         public bool MobDirty { get; set; }
         public bool WarpDirty { get; set; }
         public bool Dirty => MapDirty || NpcDirty || MobDirty || WarpDirty;
+        public bool Conflicted { get; set; }
+
+        public DocumentParts DirtyParts => (MapDirty ? DocumentParts.Cells : DocumentParts.None)
+                                         | (NpcDirty ? DocumentParts.Npcs : DocumentParts.None)
+                                         | (MobDirty ? DocumentParts.Mobs : DocumentParts.None)
+                                         | (WarpDirty ? DocumentParts.Warps : DocumentParts.None);
+
         public bool CanUndo => _undo.Count > 0;
 
         /// <summary>
@@ -154,7 +162,7 @@ namespace MapEditor.Edit
         /// </summary>
         public object LastStep => _undo.Count > 0 ? _undo.Peek() : null;
         public bool CanRedo => _redo.Count > 0;
-        public string Title => Dirty ? $"{Id:000000} {Name} *" : $"{Id:000000} {Name}";
+        public string Title => $"{Id:000000} {Name}{(Dirty ? " *" : "")}{(Conflicted ? " (파일 바뀜)" : "")}";
 
         /// <summary>
         /// View of this tab while another tab is active: center in cells (null = never shown) and zoom.
@@ -169,15 +177,94 @@ namespace MapEditor.Edit
         public ObservableCollection<MobSpawn> Mobs { get; private set; } = new ObservableCollection<MobSpawn>();
         public ObservableCollection<WarpEntry> Warps { get; private set; } = new ObservableCollection<WarpEntry>();
 
-        public static MapDocument Open(string mapDirectory, int id, string name)
+        public static MapDocument Open(DocumentSource source, int id, string name)
         {
             return new MapDocument
             {
                 Id = id,
                 Name = name,
-                Map = ServerMap.Read(Path.Combine(mapDirectory, $"{id:000000}.map")),
-                Blocks = BlockFile.Read(Path.Combine(mapDirectory, $"{id:000000}.block")),
+                Source = source,
+                Map = ServerMap.Parse(source.Map),
+                Blocks = BlockFile.Parse(source.Block),
             };
+        }
+
+        public DocumentParts StaleParts(DocumentSource current)
+        {
+            var parts = DocumentParts.None;
+            if (current.Map.AsSpan().SequenceEqual(Source.Map) == false || current.Block.AsSpan().SequenceEqual(Source.Block) == false)
+            {
+                parts |= DocumentParts.Cells;
+            }
+
+            if (current.Npcs != Source.Npcs)
+            {
+                parts |= DocumentParts.Npcs;
+            }
+
+            if (current.Mobs != Source.Mobs)
+            {
+                parts |= DocumentParts.Mobs;
+            }
+
+            if (current.Warps != Source.Warps)
+            {
+                parts |= DocumentParts.Warps;
+            }
+
+            return parts;
+        }
+
+        public void Reload(DocumentSource current, DocumentParts parts, ServerMap map, List<NpcSpawn> npcs, List<MobSpawn> mobs, List<WarpEntry> warps)
+        {
+            using var group = Group();
+            if (parts.HasFlag(DocumentParts.Cells))
+            {
+                var blocks = BlockFile.Parse(current.Block);
+                Apply(Enumerable.Range(0, map.Width * map.Height).Select(i => (i % map.Width, i / map.Width, new CellValue
+                {
+                    Tile = map.Tiles[i],
+                    Object = map.Objects[i],
+                    Block = blocks.Contains(i % map.Width, i / map.Width),
+                })));
+                Source.Map = current.Map;
+                Source.Block = current.Block;
+                MapDirty = false;
+            }
+
+            if (parts.HasFlag(DocumentParts.Npcs))
+            {
+                Refill(Npcs, npcs);
+                Source.Npcs = current.Npcs;
+                NpcDirty = false;
+            }
+
+            if (parts.HasFlag(DocumentParts.Mobs))
+            {
+                Refill(Mobs, mobs);
+                Source.Mobs = current.Mobs;
+                MobDirty = false;
+            }
+
+            if (parts.HasFlag(DocumentParts.Warps))
+            {
+                Refill(Warps, warps);
+                Source.Warps = current.Warps;
+                WarpDirty = false;
+            }
+        }
+
+        private static void Refill<T>(ObservableCollection<T> items, List<T> loaded)
+        {
+            while (items.Count > 0)
+            {
+                items.RemoveAt(items.Count - 1);
+            }
+
+            foreach (var item in loaded)
+            {
+                items.Add(item);
+            }
         }
 
         /// <summary>
@@ -408,8 +495,12 @@ namespace MapEditor.Edit
         /// </summary>
         public void SaveMap(string mapDirectory)
         {
-            WriteAtomic(Path.Combine(mapDirectory, $"{Id:000000}.map"), Map.ToBytes());
-            WriteAtomic(Path.Combine(mapDirectory, $"{Id:000000}.block"), Blocks.ToBytes());
+            var map = Map.ToBytes();
+            var block = Blocks.ToBytes();
+            WriteAtomic(Path.Combine(mapDirectory, $"{Id:000000}.map"), map);
+            Source.Map = map;
+            WriteAtomic(Path.Combine(mapDirectory, $"{Id:000000}.block"), block);
+            Source.Block = block;
             MapDirty = false;
         }
 

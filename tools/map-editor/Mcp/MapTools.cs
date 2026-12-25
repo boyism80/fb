@@ -38,9 +38,10 @@ namespace MapEditor.Mcp
             _editor = editor;
         }
 
-        private Task<T> OnUi<T>(string name, bool write, Func<T> action)
+        private async Task<T> OnUi<T>(string name, bool write, Func<T> action)
         {
-            return Application.Current.Dispatcher.InvokeAsync(() =>
+            await Application.Current.Dispatcher.InvokeAsync(_editor.SyncFiles).Task.Unwrap();
+            return await Application.Current.Dispatcher.InvokeAsync(() =>
             {
                 _editor.McpLog.Insert(0, $"{DateTime.Now:HH:mm:ss} {name}");
                 while (_editor.McpLog.Count > 200)
@@ -542,14 +543,31 @@ namespace MapEditor.Mcp
             return ImageContentBlock.FromBytes(stream.ToArray(), "image/png");
         }
 
-        [McpServerTool(Name = "save"), Description("Save the open map (.map/.block) and changed spawn sheets. Requires write permission.")]
+        [McpServerTool(Name = "save"), Description("Save the open map (.map/.block) and changed spawn sheets. Fails without writing when the map's files " +
+                                                "changed outside the editor since the edits began; reload_map takes the files instead. Requires write permission.")]
         public Task<string> Save()
         {
             return OnUi("save", true, () =>
             {
-                _editor.Save(_editor.Document);
+                if (_editor.Save(RequireDocument(), ask: false) == false)
+                {
+                    throw new InvalidOperationException(_editor.StatusText);
+                }
+
                 return _editor.StatusText;
             });
+        }
+
+        [McpServerTool(Name = "reload_map"), Description("Replace the open map's unsaved edits with what is on disk, as one undo step. Files changed outside the editor " +
+                                                      "are read again by themselves; this is only for a map that also has unsaved edits. Requires write permission.")]
+        public async Task<string> ReloadMap()
+        {
+            await OnUi("reload_map", true, () =>
+            {
+                _editor.ReloadFromFile(RequireDocument());
+                return true;
+            });
+            return await GetMapInfo();
         }
 
         [McpServerTool(Name = "render_region"), Description("PNG of a map rectangle (cells, max 48x48) with tiles, objects and .block cells tinted red. " +

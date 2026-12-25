@@ -28,7 +28,11 @@ namespace MapEditor.Format
 
         public static ServerMap Read(string path)
         {
-            var bytes = File.ReadAllBytes(path);
+            return Parse(File.ReadAllBytes(path));
+        }
+
+        public static ServerMap Parse(byte[] bytes)
+        {
             var width = BinaryPrimitives.ReadUInt16BigEndian(bytes.AsSpan(0));
             var height = BinaryPrimitives.ReadUInt16BigEndian(bytes.AsSpan(2));
             var map = new ServerMap(width, height);

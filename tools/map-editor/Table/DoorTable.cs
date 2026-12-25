@@ -71,6 +71,9 @@ namespace MapEditor.Table
         private readonly string _path;
         private DateTime _written;
 
+        public string Path => _path;
+        public bool Changed => File.Exists(_path) && File.GetLastWriteTimeUtc(_path) != _written;
+
         public ObservableCollection<DoorPair> Pairs { get; } = new ObservableCollection<DoorPair>();
         public ObservableCollection<DoorModel> Doors { get; } = new ObservableCollection<DoorModel>();
 

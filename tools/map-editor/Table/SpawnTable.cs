@@ -1,4 +1,3 @@
-using System.IO;
 using System.Text.RegularExpressions;
 using NPOI.SS.UserModel;
 using NPOI.XSSF.UserModel;
@@ -114,23 +113,19 @@ namespace MapEditor.Table
     /// </summary>
     public class SpawnTable
     {
-        private readonly string _directory;
-        private XSSFWorkbook _npcBook;
-        private XSSFWorkbook _mobBook;
-        private XSSFWorkbook _mapBook;
-        private XSSFWorkbook _stringBook;
-        private readonly Dictionary<string, string> _texts;
+        private TableBook _npcBook;
+        private TableBook _mobBook;
+        private TableBook _mapBook;
+        private TableBook _stringBook;
+        private Dictionary<string, string> _texts;
         private GroupedSheet _npcSheet;
         private GroupedSheet _mobSheet;
         private GroupedSheet _warpSheet;
-        private DateTime _npcWritten;
-        private DateTime _mobWritten;
-        private DateTime _mapWritten;
-        private DateTime _stringWritten;
 
-        public NameTable NpcNames { get; }
-        public NameTable MobNames { get; }
-        public NameTable MapNames { get; }
+        public NameTable NpcNames { get; private set; }
+        public NameTable MobNames { get; private set; }
+        public NameTable MapNames { get; private set; }
+        public int Revision { get; private set; }
 
         public const string NpcFile = "npc.xlsx";
         public const string MobFile = "mob.xlsx";
@@ -139,27 +134,77 @@ namespace MapEditor.Table
         private const string MapNameSheet = "string.model.map";
 
         /// <summary>
-        /// Takes the opened npc/mob/map workbooks of directory; opening them is the slow part, so the caller can do
-        /// it in parallel.
+        /// Takes the opened npc/mob/map workbooks; opening them is the slow part, so the caller can do it in parallel.
         /// </summary>
-        public SpawnTable(string directory, XSSFWorkbook npcBook, XSSFWorkbook mobBook, XSSFWorkbook mapBook, XSSFWorkbook stringBook)
+        public SpawnTable(TableBook npcBook, TableBook mobBook, TableBook mapBook, TableBook stringBook)
         {
-            _directory = directory;
             _npcBook = npcBook;
             _mobBook = mobBook;
             _mapBook = mapBook;
             _stringBook = stringBook;
-            _texts = ReadTexts(stringBook);
-            _npcSheet = new GroupedSheet(_npcBook, "npc_spawn", 4);
-            _mobSheet = new GroupedSheet(_mobBook, "mob_spawn", 7);
-            _warpSheet = new GroupedSheet(_mapBook, "warp", 4);
-            NpcNames = NameTable.Read(_npcBook, new[] { "npc" }, _texts, appearance: true);
-            MobNames = NameTable.Read(_mobBook, new[] { "mob" }, _texts, appearance: true);
-            MapNames = NameTable.Read(_mapBook, Enumerable.Range(0, 26).Select(i => $"map.{i}"), _texts);
-            _npcWritten = File.GetLastWriteTimeUtc(NpcPath);
-            _mobWritten = File.GetLastWriteTimeUtc(MobPath);
-            _mapWritten = File.GetLastWriteTimeUtc(MapPath);
-            _stringWritten = File.GetLastWriteTimeUtc(StringPath);
+            _texts = ReadTexts(stringBook.Workbook);
+            IndexNpc();
+            IndexMob();
+            IndexMap();
+        }
+
+        private void IndexNpc()
+        {
+            _npcSheet = new GroupedSheet(_npcBook.Workbook, "npc_spawn", 4);
+            NpcNames = NameTable.Read(_npcBook.Workbook, new[] { "npc" }, _texts, appearance: true);
+            Revision++;
+        }
+
+        private void IndexMob()
+        {
+            _mobSheet = new GroupedSheet(_mobBook.Workbook, "mob_spawn", 7);
+            MobNames = NameTable.Read(_mobBook.Workbook, new[] { "mob" }, _texts, appearance: true);
+            Revision++;
+        }
+
+        private void IndexMap()
+        {
+            _warpSheet = new GroupedSheet(_mapBook.Workbook, "warp", 4);
+            MapNames = NameTable.Read(_mapBook.Workbook, Enumerable.Range(0, 26).Select(i => $"map.{i}"), _texts);
+            Revision++;
+        }
+
+        public List<string> ChangedPaths()
+        {
+            return new[] { _npcBook, _mobBook, _mapBook, _stringBook }.Where(book => book.Changed).Select(book => book.Path).ToList();
+        }
+
+        public SpawnTable With(IReadOnlyCollection<TableBook> books)
+        {
+            TableBook Newest(TableBook book) => books.FirstOrDefault(b => b.Path == book.Path) ?? book;
+
+            var table = (SpawnTable)MemberwiseClone();
+            table._npcBook = Newest(_npcBook);
+            table._mobBook = Newest(_mobBook);
+            table._mapBook = Newest(_mapBook);
+            table._stringBook = Newest(_stringBook);
+            var texts = table._stringBook != _stringBook;
+            if (texts)
+            {
+                table._texts = ReadTexts(table._stringBook.Workbook);
+            }
+
+            if (texts || table._npcBook != _npcBook)
+            {
+                table.IndexNpc();
+            }
+
+            if (texts || table._mobBook != _mobBook)
+            {
+                table.IndexMob();
+            }
+
+            if (texts || table._mapBook != _mapBook)
+            {
+                table.IndexMap();
+            }
+
+            return table;
         }
 
         private static Dictionary<string, string> ReadTexts(XSSFWorkbook book)
@@ -181,49 +226,45 @@ namespace MapEditor.Table
             return texts;
         }
 
-        private string NpcPath => Path.Combine(_directory, NpcFile);
-        private string MobPath => Path.Combine(_directory, MobFile);
-        private string MapPath => Path.Combine(_directory, MapFile);
-        private string StringPath => Path.Combine(_directory, StringFile);
-
         /// <summary>
         /// Saves write the whole workbook, so one changed on disk since this table read or saved it is opened again
         /// first; otherwise the save would put back old copies of the sheets the editor does not touch.
         /// </summary>
-        private static bool Reopen(string path, ref XSSFWorkbook book, DateTime written)
+        public void ReopenNpc()
         {
-            if (File.GetLastWriteTimeUtc(path) == written)
+            if (_npcBook.Changed)
             {
-                return false;
-            }
-
-            book = XlsxFile.Open(path);
-            return true;
-        }
-
-        private void ReopenNpc()
-        {
-            if (Reopen(NpcPath, ref _npcBook, _npcWritten))
-            {
-                _npcSheet = new GroupedSheet(_npcBook, "npc_spawn", 4);
+                _npcBook = TableBook.Open(_npcBook.Path);
+                IndexNpc();
             }
         }
 
-        private void ReopenMob()
+        public void ReopenMob()
         {
-            if (Reopen(MobPath, ref _mobBook, _mobWritten))
+            if (_mobBook.Changed)
             {
-                _mobSheet = new GroupedSheet(_mobBook, "mob_spawn", 7);
+                _mobBook = TableBook.Open(_mobBook.Path);
+                IndexMob();
             }
         }
 
-        private void ReopenMap()
+        public void ReopenMap()
         {
-            if (Reopen(MapPath, ref _mapBook, _mapWritten))
+            if (_mapBook.Changed)
             {
-                _warpSheet = new GroupedSheet(_mapBook, "warp", 4);
+                _mapBook = TableBook.Open(_mapBook.Path);
+                IndexMap();
             }
         }
+
+        private static string Rows(GroupedSheet sheet, int mapId)
+        {
+            return string.Join("\n", sheet.Read(mapId).Select(row => string.Join("\t", row)));
+        }
+
+        public string NpcRows(int mapId) => Rows(_npcSheet, mapId);
+        public string MobRows(int mapId) => Rows(_mobSheet, mapId);
+        public string WarpRows(int mapId) => Rows(_warpSheet, mapId);
 
         public static (int X, int Y) ParsePoint(string text)
         {
@@ -311,7 +352,7 @@ namespace MapEditor.Table
             var rows = spawns.Select(s => new[] { "", s.Npc.ToString(), $"{s.X}, {s.Y}", s.Direction }).ToList();
             ReopenNpc();
             _npcSheet.Write(mapId, rows);
-            _npcWritten = XlsxFile.Save(_npcBook, NpcPath);
+            _npcBook.Save();
         }
 
         public void SaveMob(int mapId, IEnumerable<MobSpawn> spawns)
@@ -319,7 +360,7 @@ namespace MapEditor.Table
             var rows = spawns.Select(s => new[] { "", $"{s.BeginX}, {s.BeginY}", $"{s.EndX}, {s.EndY}", s.Count.ToString(), s.Mob.ToString(), s.Rezen, s.Condition }).ToList();
             ReopenMob();
             _mobSheet.Write(mapId, rows);
-            _mobWritten = XlsxFile.Save(_mobBook, MobPath);
+            _mobBook.Save();
         }
 
         /// <summary>
@@ -333,14 +374,14 @@ namespace MapEditor.Table
                 throw new InvalidOperationException($"map {id} is already in map.xlsx");
             }
 
-            XlsxFile.EnsureWritable(MapPath);
-            XlsxFile.EnsureWritable(StringPath);
+            XlsxFile.EnsureWritable(_mapBook.Path);
+            XlsxFile.EnsureWritable(_stringBook.Path);
             ReopenMap();
-            var sheet = _mapBook.GetSheet(sheetName) ?? throw new ArgumentException($"sheet {sheetName} not found in map.xlsx");
+            var sheet = _mapBook.Workbook.GetSheet(sheetName) ?? throw new ArgumentException($"sheet {sheetName} not found in map.xlsx");
             IRow source = null;
             for (int i = 0; i < 26 && source == null; i++)
             {
-                var candidate = _mapBook.GetSheet($"map.{i}");
+                var candidate = _mapBook.Workbook.GetSheet($"map.{i}");
                 for (int r = XlsxFile.FirstDataRow; candidate != null && r <= candidate.LastRowNum; r++)
                 {
                     var row = candidate.GetRow(r);
@@ -357,12 +398,16 @@ namespace MapEditor.Table
             }
 
             var key = $"MAP_NAME_{id}";
-            if (File.GetLastWriteTimeUtc(StringPath) != _stringWritten)
+            if (_stringBook.Changed)
             {
-                _stringBook = XlsxFile.Open(StringPath);
+                _stringBook = TableBook.Open(_stringBook.Path);
+                _texts = ReadTexts(_stringBook.Workbook);
+                IndexNpc();
+                IndexMob();
+                IndexMap();
             }
 
-            var strings = _stringBook.GetSheet(MapNameSheet) ?? throw new ArgumentException($"sheet {MapNameSheet} not found in {StringFile}");
+            var strings = _stringBook.Workbook.GetSheet(MapNameSheet) ?? throw new ArgumentException($"sheet {MapNameSheet} not found in {StringFile}");
             IRow text = null;
             for (int r = XlsxFile.FirstDataRow; r <= strings.LastRowNum && text == null; r++)
             {
@@ -375,7 +420,7 @@ namespace MapEditor.Table
             text ??= strings.CreateRow(strings.LastRowNum + 1);
             XlsxFile.SetText(text, 0, key);
             XlsxFile.SetText(text, 1, name);
-            _stringWritten = XlsxFile.Save(_stringBook, StringPath);
+            _stringBook.Save();
             _texts[key] = name;
 
             var nameColumn = XlsxFile.Column(sheet, "name");
@@ -393,14 +438,14 @@ namespace MapEditor.Table
                 };
                 XlsxFile.SetText(target, c, value, source.GetCell(c)?.CellType == CellType.Numeric);
             }
-            _mapWritten = XlsxFile.Save(_mapBook, MapPath);
+            _mapBook.Save();
             MapNames.Add(new NameEntry { Id = id, Name = name });
         }
 
         /// <summary>
         /// map.N sheets present in map.xlsx.
         /// </summary>
-        public List<string> MapSheets => Enumerable.Range(0, 26).Select(i => $"map.{i}").Where(name => _mapBook.GetSheet(name) != null).ToList();
+        public List<string> MapSheets => Enumerable.Range(0, 26).Select(i => $"map.{i}").Where(name => _mapBook.Workbook.GetSheet(name) != null).ToList();
 
         /// <summary>
         /// The map.N sheet holding the map's row; null when the id is not in map.xlsx.
@@ -409,7 +454,7 @@ namespace MapEditor.Table
         {
             foreach (var name in MapSheets)
             {
-                var sheet = _mapBook.GetSheet(name);
+                var sheet = _mapBook.Workbook.GetSheet(name);
                 for (int r = XlsxFile.FirstDataRow; r <= sheet.LastRowNum; r++)
                 {
                     if (XlsxFile.Text(sheet.GetRow(r), 0) == id.ToString())
@@ -428,16 +473,16 @@ namespace MapEditor.Table
         /// </summary>
         public void RemoveMaps(IReadOnlyCollection<int> ids)
         {
-            XlsxFile.EnsureWritable(MapPath);
-            XlsxFile.EnsureWritable(NpcPath);
-            XlsxFile.EnsureWritable(MobPath);
+            XlsxFile.EnsureWritable(_mapBook.Path);
+            XlsxFile.EnsureWritable(_npcBook.Path);
+            XlsxFile.EnsureWritable(_mobBook.Path);
             ReopenMap();
             ReopenNpc();
             ReopenMob();
             var keys = ids.Select(id => id.ToString()).ToHashSet();
             foreach (var name in MapSheets)
             {
-                var sheet = _mapBook.GetSheet(name);
+                var sheet = _mapBook.Workbook.GetSheet(name);
                 for (int r = sheet.LastRowNum; r >= XlsxFile.FirstDataRow; r--)
                 {
                     var row = sheet.GetRow(r);
@@ -459,9 +504,9 @@ namespace MapEditor.Table
                 _mobSheet.Remove(id);
                 _warpSheet.Remove(id);
             }
-            _mapWritten = XlsxFile.Save(_mapBook, MapPath);
-            _npcWritten = XlsxFile.Save(_npcBook, NpcPath);
-            _mobWritten = XlsxFile.Save(_mobBook, MobPath);
+            _mapBook.Save();
+            _npcBook.Save();
+            _mobBook.Save();
             foreach (var id in ids)
             {
                 MapNames.Remove(id);
@@ -486,7 +531,7 @@ namespace MapEditor.Table
                 var rows = list.Select(w => new[] { "", $"{w.X}, {w.Y}", w.Dest, w.Condition }).ToList();
                 _warpSheet.Write(mapId, rows);
             }
-            _mapWritten = XlsxFile.Save(_mapBook, MapPath);
+            _mapBook.Save();
         }
     }
 }

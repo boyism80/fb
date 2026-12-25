@@ -17,13 +17,12 @@ namespace MapEditor.Format
 
         public static BlockFile Read(string path)
         {
-            var file = new BlockFile();
-            if (File.Exists(path) == false)
-            {
-                return file;
-            }
+            return Parse(File.Exists(path) ? File.ReadAllBytes(path) : Array.Empty<byte>());
+        }
 
-            var bytes = File.ReadAllBytes(path);
+        public static BlockFile Parse(byte[] bytes)
+        {
+            var file = new BlockFile();
             if (bytes.Length < 4)
             {
                 return file;

@@ -727,10 +727,10 @@ namespace MapEditor.ViewModel
 
             try
             {
-                var npcTask = LoadStep(SpawnTable.NpcFile, () => XlsxFile.Open(Path.Combine(tables, SpawnTable.NpcFile)));
-                var mobTask = LoadStep(SpawnTable.MobFile, () => XlsxFile.Open(Path.Combine(tables, SpawnTable.MobFile)));
-                var mapTask = LoadStep(SpawnTable.MapFile, () => XlsxFile.Open(Path.Combine(tables, SpawnTable.MapFile)));
-                var stringTask = LoadStep(SpawnTable.StringFile, () => XlsxFile.Open(Path.Combine(tables, SpawnTable.StringFile)));
+                var npcTask = LoadStep(SpawnTable.NpcFile, () => TableBook.Open(Path.Combine(tables, SpawnTable.NpcFile)));
+                var mobTask = LoadStep(SpawnTable.MobFile, () => TableBook.Open(Path.Combine(tables, SpawnTable.MobFile)));
+                var mapTask = LoadStep(SpawnTable.MapFile, () => TableBook.Open(Path.Combine(tables, SpawnTable.MapFile)));
+                var stringTask = LoadStep(SpawnTable.StringFile, () => TableBook.Open(Path.Combine(tables, SpawnTable.StringFile)));
                 var doorTask = LoadStep("door.xlsx", () => DoorTable.Read(Path.Combine(tables, "door.xlsx")));
                 var idsTask = LoadStep("맵 목록", () => Directory.Exists(settings.MapDirectory)
                     ? Directory.EnumerateFiles(settings.MapDirectory, "*.map")
@@ -741,7 +741,7 @@ namespace MapEditor.ViewModel
                     : new List<int>());
                 await Task.WhenAll(npcTask, mobTask, mapTask, stringTask, doorTask, idsTask);
 
-                var spawns = await LoadStep("이름·스폰 시트 정리", () => new SpawnTable(tables, npcTask.Result, mobTask.Result, mapTask.Result, stringTask.Result));
+                var spawns = await LoadStep("이름·스폰 시트 정리", () => new SpawnTable(npcTask.Result, mobTask.Result, mapTask.Result, stringTask.Result));
                 var doors = doorTask.Result;
                 var ids = idsTask.Result;
 
@@ -749,22 +749,7 @@ namespace MapEditor.ViewModel
                 OnPropertyChanged(nameof(NpcChoices));
                 OnPropertyChanged(nameof(MobChoices));
                 OnPropertyChanged(nameof(MapChoices));
-                DoorTable = doors;
-                foreach (var pair in DoorTable.Pairs)
-                {
-                    pair.PropertyChanged += (s, e) => DoorDefinitionsChanged();
-                }
-
-                foreach (var model in DoorTable.Doors)
-                {
-                    model.PropertyChanged += (s, e) => DoorDefinitionsChanged();
-                }
-
-                DoorModelsView = new ListCollectionView(DoorTable.Doors)
-                {
-                    Filter = item => OnlyMapDoors == false || (Document?.Doors.Any(d => d.Model == item) ?? false),
-                };
-
+                UseDoorTable(doors);
                 foreach (var id in ids)
                 {
                     Maps.Add(new MapEntry { Id = id, Name = _spawns.MapNames.Find(id) });
@@ -822,6 +807,11 @@ namespace MapEditor.ViewModel
                     CenterRequested?.Invoke(x, y);
                 }
             }
+            if (_spawns != null)
+            {
+                WatchFiles();
+            }
+
             ScheduleDoorReferences();
         }
 
@@ -1033,12 +1023,9 @@ namespace MapEditor.ViewModel
                 var directory = Settings.MapDirectory;
                 var spawns = _spawns;
                 var (document, npcs, mobs, warps) = await Task.Run(() =>
-                    (MapDocument.Open(directory, entry.Id, entry.Name), spawns.ReadNpc(entry.Id), spawns.ReadMob(entry.Id), spawns.ReadWarp(entry.Id)));
+                    (MapDocument.Open(ReadSource(directory, spawns, entry.Id), entry.Id, entry.Name), spawns.ReadNpc(entry.Id), spawns.ReadMob(entry.Id), spawns.ReadWarp(entry.Id)));
 
-                document.Attach(npcs, mobs, warps);
-                WatchSpawns(document.Npcs);
-                WatchSpawns(document.Mobs);
-                WatchSpawns(document.Warps);
+                AttachSpawns(document, npcs, mobs, warps);
                 OpenDocuments.Insert(Document == null ? OpenDocuments.Count : OpenDocuments.IndexOf(Document) + 1, document);
                 Activate(document);
             }
@@ -1050,6 +1037,14 @@ namespace MapEditor.ViewModel
             {
                 Busy = false;
             }
+        }
+
+        private void AttachSpawns(MapDocument document, List<NpcSpawn> npcs, List<MobSpawn> mobs, List<WarpEntry> warps)
+        {
+            document.Attach(npcs, mobs, warps);
+            WatchSpawns(document.Npcs);
+            WatchSpawns(document.Mobs);
+            WatchSpawns(document.Warps);
         }
 
         /// <summary>
@@ -1262,7 +1257,7 @@ namespace MapEditor.ViewModel
         /// <summary>
         /// Writes the tab's changed parts (.map/.block, spawn sheets); false when writing failed.
         /// </summary>
-        public bool Save(MapDocument document)
+        public bool Save(MapDocument document, bool ask = true)
         {
             if (document == null)
             {
@@ -1272,6 +1267,11 @@ namespace MapEditor.ViewModel
             var success = true;
             try
             {
+                if (ConfirmOverwrite(document, ask) == false)
+                {
+                    return false;
+                }
+
                 var saved = new List<string>();
                 if (document.MapDirty)
                 {
@@ -1285,21 +1285,25 @@ namespace MapEditor.ViewModel
                 if (document.NpcDirty)
                 {
                     _spawns.SaveNpc(document.Id, document.Npcs);
+                    document.Source.Npcs = _spawns.NpcRows(document.Id);
                     document.NpcDirty = false;
                     saved.Add("npc_spawn");
                 }
                 if (document.MobDirty)
                 {
                     _spawns.SaveMob(document.Id, document.Mobs);
+                    document.Source.Mobs = _spawns.MobRows(document.Id);
                     document.MobDirty = false;
                     saved.Add("mob_spawn");
                 }
                 if (document.WarpDirty)
                 {
                     _spawns.SaveWarp(document.Id, document.Warps);
+                    document.Source.Warps = _spawns.WarpRows(document.Id);
                     document.WarpDirty = false;
                     saved.Add("warp");
                 }
+                document.Conflicted = false;
                 StatusText = saved.Count == 0 ? $"{document.Title}: 변경 사항 없음" : $"{document.Title} 저장: {string.Join(", ", saved)}";
             }
             catch (IOException e)
