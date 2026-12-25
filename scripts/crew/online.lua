@@ -1040,7 +1040,7 @@ function M.look(brain, bot, crew)
         if tactics.raze(crew, loss) then
             local mob         = crew.mobs[loss.oid]
             M.felled[me.name] = (M.felled[me.name] or 0) + 1
-            if mob ~= nil and (mob.dealt[me.name] or 0) > 0 then
+            if mob ~= nil and ((mob.dealt or {})[me.name] or 0) > 0 then
                 local kinds      = M.slain[me.name] or {}
                 kinds[loss.id]   = (kinds[loss.id] or 0) + 1
                 M.slain[me.name] = kinds

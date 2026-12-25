@@ -386,6 +386,28 @@ return {
         online.look(brain, mend, crew)
         bench.equal(online.felled.mend, 2, "and none is counted twice")
     end },
+    { "a mob that fell out of sight after it was given up for lagging behind counts as dead but not as its own kill", function()
+        local online           = require("crew.online")
+        local legs             = require("crew.legs")
+        local far              = { oid = 1, id = 1143, x = 17, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
+        local mobs             = { far }
+        local brain, bot, sent = world(mobs)
+        local mend             = bot("mend")
+        local crew             = require("crew.state").new(require("crew.field").new(grids.load(1494)))
+        online.felled.mend     = 0
+        online.slain.mend      = nil
+        local me               = online.look(brain, mend, crew)
+        local mob              = crew.mobs[1]
+        mob.dealt              = { mend = 5 }
+        me.lagged              = { at = crew.now - 2 * mob.period, far = 0 }
+        bench.equal(legs.behind(crew, me), nil, "given up")
+        bench.equal(mob.dealt, nil, "nobody holds it")
+        table.remove(mobs, 1)
+        sent.fallen[1] = { id = 1143, at = 1000 }
+        online.look(brain, mend, crew)
+        bench.equal(online.felled.mend, 1, "it fell")
+        bench.equal(online.slain.mend, nil, "not to its own blows")
+    end },
     { "a traced bot that falls tells whom each near mob aimed at and when it expected the hit at every step it chose", function()
         local online               = require("crew.online")
         local mob                  = { oid = 7, id = 1143, x = 9, y = 22, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
