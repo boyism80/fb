@@ -535,10 +535,10 @@ EXPLORE|미궁무기장인|clear;m=100000;q=243:2;i=신작약주=1,작약주=1|N
 EXPLORE|미궁무기장인|clear;m=100000;q=243:2;i=신작약주=1,작약주=1|NEXT > NEXT > NEXT > L:예 신작약주가 있습니다. > NEXT|신작약주-1 전사방천화극+1|end after: 신작약주를 가지고 있구만... 예전엔 참 좋은 ..
 EXPLORE|미궁무기장인|clear;m=100000;q=243:2;i=신작약주=1,작약주=1|NEXT > NEXT > NEXT > L:예 신작약주가 있습니다. > QUIT|신작약주-1 전사방천화극+1|end after: 신작약주를 가지고 있구만... 예전엔 참 좋은 ..
 TARGET|336|톨루이|4 seeds
-EXPLORE|톨루이|clear;m=100000;q=250:none|NEXT > NEXT > NEXT > NEXT > L:예 > NEXT|money-1000 q250:none>0 연자왕도톨+1|end after: 연자왕도톨 받았습니다.
-EXPLORE|톨루이|clear;m=100000;q=250:none|NEXT > NEXT > NEXT > NEXT > L:예 > QUIT|money-1000 q250:none>0 연자왕도톨+1|end after: 연자왕도톨 받았습니다.
-EXPLORE|톨루이|clear;m=100000;q=250:0|NEXT > NEXT > NEXT > NEXT > L:예 > NEXT|money-1000 연자왕도톨+1|end after: 연자왕도톨 받았습니다.
-EXPLORE|톨루이|clear;m=100000;q=250:0|NEXT > NEXT > NEXT > NEXT > L:예 > QUIT|money-1000 연자왕도톨+1|end after: 연자왕도톨 받았습니다.
+EXPLORE|톨루이|clear;m=100000;q=250:none|NEXT > NEXT > NEXT > NEXT > L:예 > NEXT|money-1000 q250:none>0 <item>+1|end after: <item> 받았습니다.
+EXPLORE|톨루이|clear;m=100000;q=250:none|NEXT > NEXT > NEXT > NEXT > L:예 > QUIT|money-1000 q250:none>0 <item>+1|end after: <item> 받았습니다.
+EXPLORE|톨루이|clear;m=100000;q=250:0|NEXT > NEXT > NEXT > NEXT > L:예 > NEXT|money-1000 <item>+1|end after: <item> 받았습니다.
+EXPLORE|톨루이|clear;m=100000;q=250:0|NEXT > NEXT > NEXT > NEXT > L:예 > QUIT|money-1000 <item>+1|end after: <item> 받았습니다.
 TARGET|352|촌장부인|18 seeds
 EXPLORE|촌장부인|clear;m=100000;q=267:none,269:none;i=벌레쫓는부적=2,벼=1,색비단=1,조=1,콩=1,파김치=1|NEXT > NEXT > L:네. 드릴께요 > NEXT > NEXT > NEXT|q269:none>0! 고사반+1 파김치-1|end after: 매달 아이템을 모으시고 계신가요? 고사반도 ..
 EXPLORE|촌장부인|clear;m=100000;q=267:none,269:none;i=벌레쫓는부적=2,벼=1,색비단=1,조=1,콩=1,파김치=1|NEXT > NEXT > L:네. 드릴께요 > NEXT > NEXT > QUIT|q269:none>0! 고사반+1 파김치-1|end after: 매달 아이템을 모으시고 계신가요? 고사반도 ..
@@ -578,6 +578,8 @@ EXPLORE|도삭산대신선|clear;m=100000;q=236:1;i=신선의책=1|NEXT > NEXT >
 TARGET|369|도삭산신선|9 seeds
 EXPLORE|도삭산신선|clear;m=100000;q=236:1;i=신선의책=1|NEXT > NEXT > NEXT|map:moved|end after: 지금 바로 도삭산 비밀의방으로 보내주겠네.
 TARGET|370|도나영|12 seeds
+EXPLORE|도나영|clear;m=100000;q=236:1;i=도삭산의서=1,도삭산황금봉=1,수정해골=1|NEXT > NEXT > NEXT > NEXT > NEXT > L:네, 가겠습니다.|map:moved 도삭산의서-1 도삭산황금봉-1 수정해골-1|end after: 지금 가시겠어요?
+EXPLORE|도나영|clear;m=100000;q=236:1!;i=도삭산의서=1,도삭산황금봉=1,수정해골=1|NEXT > NEXT > NEXT > NEXT > NEXT > L:네, 가겠습니다.|map:moved 도삭산의서-1 도삭산황금봉-1 수정해골-1|end after: 지금 가시겠어요?
 TARGET|378|비밀|6 seeds
 EXPLORE|비밀|clear;m=100000;q=249:none|NEXT > NEXT > NEXT|q249:none>0|end after: 요술구슬, 좌우막대, 상하막대, 누름막대...이..
 EXPLORE|비밀|clear;m=100000;q=249:none;i=요술놀이구슬=1|NEXT > NEXT > NEXT|q249:none>0|end after: 요술구슬, 좌우막대, 상하막대, 누름막대...이..
@@ -745,6 +747,8 @@ EXPLORE|참원왕|clear;m=100000;q=254:1;i=마른갈대=1,진원비전탕=1,창�
 EXPLORE|참원왕|clear;m=100000;q=254:15|NEXT > NEXT|q254:15>16|end after: 좀 더 수고해서 다른 왕들의 의견을 들어줬으..
 EXPLORE|참원왕|clear;m=100000;q=254:15;i=마른갈대=1,진원비전탕=1,창힐독본=1,횃불=1|NEXT > NEXT|q254:15>16|end after: 좀 더 수고해서 다른 왕들의 의견을 들어줬으..
 TARGET|475|인랑|21 seeds
+EXPLORE|인랑|clear;m=100000;q=265:none,264:1|NEXT > NEXT > NEXT > L:나는 이 섬에 정의와 희망을 세우기 위해 왔다. > NEXT > NEXT > NEXT > NEXT|q265:none>1|end after: 네 자매가 곤경에 처해있던 참이야. 가서 인�..
+EXPLORE|인랑|clear;m=100000;q=265:none,264:1;i=고균의영검=1,영력구슬=1|NEXT > NEXT > NEXT > L:나는 이 섬에 정의와 희망을 세우기 위해 왔다. > NEXT > NEXT > NEXT > NEXT|q265:none>1|end after: 네 자매가 곤경에 처해있던 참이야. 가서 인�..
 TARGET|476|오른이|6 seeds
 TARGET|489|피리부는소년|15 seeds
 TARGET|539|장안성백성|10 seeds

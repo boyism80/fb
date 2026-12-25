@@ -488,6 +488,21 @@ end
 -- Scripts that pick their dialogs with math.random walk different paths on every run, so only
 -- what their paths hand out and the errors they hit are compared.
 local RANDOM_NPCS = { [476] = true }
+local DAILY_SALE_NPCS = { [336] = { last_day = 24, item = "[^%s|]+도톨" } }
+local g_day = nil
+
+local function sale_closed(id)
+    local sale = DAILY_SALE_NPCS[id]
+    return sale ~= nil and g_day > sale.last_day
+end
+
+local function sale_lines(lines, item)
+    local out = {}
+    for _, line in ipairs(lines) do
+        table.insert(out, (line:gsub(item, "<item>")))
+    end
+    return out
+end
 
 local function outcome_lines(lines)
     local seen, outcome = {}, {}
@@ -550,6 +565,9 @@ local function explore_unit(bot, unit)
     if RANDOM_NPCS[unit.id] then
         report = outcome_lines(report)
     end
+    if DAILY_SALE_NPCS[unit.id] ~= nil then
+        report = sale_lines(report, DAILY_SALE_NPCS[unit.id].item)
+    end
     g_report[target] = report
 end
 
@@ -594,6 +612,7 @@ end
 -- expected lines when FB_EXPLORE_UPDATE=1.
 local function verify_report()
     local explored = {}
+    local closed = {}
     local actual = {}
     for _, id in ipairs(g_ids) do
         local target = targets[id]
@@ -602,6 +621,7 @@ local function verify_report()
             return false
         end
         explored[target.name] = true
+        closed[target.name] = sale_closed(id)
         for _, line in ipairs(g_report[target] or {}) do
             table.insert(actual, line)
         end
@@ -622,7 +642,7 @@ local function verify_report()
         local merged = {}
         for _, id in ipairs(ids) do
             local name = targets[id].name
-            if explored[name] then
+            if explored[name] and closed[name] == false then
                 for _, line in ipairs(g_report[targets[id]] or {}) do
                     table.insert(merged, line)
                 end
@@ -644,7 +664,8 @@ local function verify_report()
 
     local remaining = {}
     for _, line in ipairs(stored) do
-        if explored[line_target(line)] then
+        local name = line_target(line)
+        if explored[name] and (closed[name] == false or line:sub(1, 7) == "TARGET|") then
             remaining[line] = (remaining[line] or 0) + 1
         end
     end
@@ -728,6 +749,12 @@ test_suite {
     end,
 
     scenarios = {
+        function(ctx)
+            local pass, text = run(ctx:bot(0), "explorer_day", "day")
+            g_day = tonumber((text or ""):match("CL:PASS:day (%d+)"))
+            return pass and g_day ~= nil
+        end,
+
         { parallel = g_lanes },
 
         function()

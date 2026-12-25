@@ -1709,6 +1709,10 @@ return {
         end
     end,
 
+    explorer_day = function(me, step)
+        report(me, true, step, tostring(datetime().day))
+    end,
+
     verify_achievement_replaced = function(me, step, id)
         id = tonumber(id)
         me:push_achievement(id, 'old', 1, 1)
