@@ -28,6 +28,7 @@ namespace Http.Service
         private readonly CancellationTokenSource _stopping = new();
         private Task _run = Task.CompletedTask;
         private long _dropped;
+        private int _disposed;
 
         public DiscordNotifier(IConfiguration configuration, ILogger<DiscordNotifier> logger)
         {
@@ -249,6 +250,11 @@ namespace Http.Service
 
         public async ValueTask DisposeAsync()
         {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
+
             await StopAsync(CancellationToken.None);
             _stopping.Dispose();
             _http.Dispose();

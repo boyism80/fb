@@ -3,6 +3,7 @@ import glob
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -337,6 +338,7 @@ def watch_docker():
 
 
 def main():
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     if os.environ.get("KUBERNETES_SERVICE_HOST"):
         watch_kubernetes()
         return
