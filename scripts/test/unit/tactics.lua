@@ -529,6 +529,69 @@ return {
         bench.equal(fled(4, nil, { id = 300, dealt = { lead = 1 } }), "peril", "mobs it struck strike back")
         bench.equal(fled(4, nil, { dealt = { mend = 1 } }), nil, "mobs held by a crew mate strike that mate")
     end },
+    { "a member shut in with its mate counts the mob kept from its mate and flees at the blows that would fell it", function()
+        local function scene(hp, mana, change)
+            local crew = bench.crew()
+            local mate = bench.join(crew, "mate", "warrior63pre", 9, 0, { mp = mana })
+            local lead = bench.join(crew, "lead", "warrior63pre", 10, 0, { hp = hp, mp = 30 })
+            mate.stock["동동주"], lead.stock["동동주"] = 500, 500
+            local mobs = {
+                { x = 11, y = 0, dealt = { mate = 2, lead = 1 } },
+                { x = 10, y = 1, dealt = { lead = 2, mate = 1 } },
+                { x = 9, y = 1, dealt = { mate = 2, lead = 1 } },
+                { x = 8, y = 0, dealt = { mate = 1 } },
+                { x = 11, y = 1, dealt = { lead = 1 } },
+            }
+            for id, mob in ipairs(mobs) do
+                if (change or {}).gone ~= id then
+                    bench.mob(crew, id, mob.x, mob.y, { damage = 125, period = 1000, acted = crew.now - 900, hp = 40000, max_hp = 40000, dealt = (change or {}).dealt ~= nil and id == 1 and change.dealt or mob.dealt })
+                end
+            end
+            bench.ready(crew)
+            return crew, lead, crew.fled ~= nil and crew.fled.why or nil
+        end
+        local crew, lead, why = scene(100, 20)
+        bench.equal(tactics.boxed(crew, lead), true, "its mate has no way out either")
+        bench.equal(tactics.menaces(crew, crew.mobs[1], lead), true, "a mob kept from its mate strikes the one in its way")
+        bench.equal(tactics.menaces(crew, crew.mobs[3], lead), false, "a mob out of reach does not")
+        bench.equal(why, "peril", "the next blows would fell it")
+        bench.equal(select(3, scene(1857, 20)), nil, "it stays while it stands the next blows")
+        bench.equal(select(3, scene(1857, 60)), nil, "whatever mana its mate holds")
+        crew, lead, why = scene(100, 20, { gone = 4 })
+        bench.equal(tactics.boxed(crew, lead), false, "its mate can step aside")
+        bench.equal(why, nil, "so it does not flee")
+        crew, lead = scene(100, 20, { dealt = { mate = 1 } })
+        bench.equal(tactics.menaces(crew, crew.mobs[1], lead), false, "a mob it never struck leaves it alone")
+    end },
+    { "a boxed in member holds out only until the first mob beside it falls, and its healers spend the mana they hold", function()
+        local function fled(least, spells, mana)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "lead", "warrior63", 10, 10)
+            local mend = bench.join(crew, "mend", "poet63", 10, 14, { mp = mana })
+            for index = 1, 4 do
+                local hp = index == 1 and least or 1000000
+                bench.mob(crew, index, 10 + ({ 1, -1, 0, 0 })[index], 10 + ({ 0, 0, 1, -1 })[index], { damage = 300, hp = hp, max_hp = 1000000, acted = crew.now - 100 })
+            end
+            mend.spells            = spells or mend.spells
+            crew.harm, crew.fought = 100, 1000
+            crew.toiled, crew.toil = 100, 1000
+            bench.ready(crew)
+            return crew.fled ~= nil and crew.fled.why or nil, crew, lead, mend
+        end
+        bench.equal(fled(1000000, {}, 0), "peril", "none falls before it does")
+        bench.equal(fled(10, {}, 0), nil, "the weakest falls first and opens a way out")
+        local _, crew, _, mend = fled(1000000, nil, 0)
+        local heal             = { hp = 1000, mp = 100 }
+        local plan             = { drink = "동동주" }
+        mend.stock["동동주"]      = 100
+        local dry              = tactics.restores(crew, mend, plan, heal, math.huge, crew.beat * 10)
+        mend.mp                = 500
+        local half             = tactics.restores(crew, mend, plan, heal, math.huge, crew.beat * 10)
+        mend.mp                = 5000
+        bench.equal(dry < half and half < 1000, true, "mana in hand pays for some of the heals")
+        bench.equal(tactics.restores(crew, mend, plan, heal, math.huge, crew.beat * 10), 1000, "enough mana pays for all of them")
+        bench.equal(math.abs(tactics.restores(crew, mend, plan, heal, math.huge, math.huge) - dry) < 0.001, true, "in the long run only drinks and rest count")
+    end },
     { "a heal far weaker than a crew mate's is left out of the orders of a member that pays for its mana", function()
         local crew, lead, mend, more = trio()
         lead.spells = { ["대지의기원"] = true, ["백호참"] = true }

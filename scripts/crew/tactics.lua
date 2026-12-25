@@ -1,3 +1,4 @@
+local balance  = require("crew.data.balance")
 local combat   = require("crew.data.combat")
 local magic    = require("crew.data.spells")
 local supplies = require("crew.data.items")
@@ -2019,11 +2020,58 @@ function M.boxed(crew, member)
     if (member.held or 0) > crew.now then
         return true
     end
-    local map = crew.field
+    local map          = crew.field
+    local shut, joined = { member }, { [member] = true }
+    local index        = 1
+    while shut[index] ~= nil do
+        local body = shut[index]
+        for direction = 1, #field.DX do
+            local tx, _, key = field.walk(map, body.x, body.y, direction)
+            local occupant   = tx ~= nil and crew.taken[key] or nil
+            if tx ~= nil and occupant == nil then
+                return false
+            end
+            if occupant ~= nil and crew.members[occupant.name] == occupant and (occupant.held or 0) <= crew.now and joined[occupant] == nil then
+                joined[occupant] = true
+                shut[#shut + 1]  = occupant
+            end
+        end
+        index = index + 1
+    end
+    return true
+end
+
+function M.restores(crew, healer, order, heal, lack, span)
+    local drink  = order.drink ~= nil and ((healer.stock or {})[order.drink] or 0) > 0 and supplies[order.drink].mp or 0
+    local refill = order.charge ~= nil and healer.max_mp * order.charge.chance or drink
+    local regen  = healer.max_mp * balance.recovery.mp.rate * crew.beat / balance.recovery.mp.every
+    local gain   = refill + regen
+    local stock  = healer.mp / math.max(1, span / crew.beat)
+    return math.min(M.amount(heal.hp, healer), lack) * math.min(1, (gain + stock) / (gain + heal.mp))
+end
+
+function M.menaces(crew, mob, member)
+    if field.beside(mob, member) == false then
+        return false
+    end
+    if M.targets(crew, mob, member) then
+        return true
+    end
+    local dealt  = mob.dealt or {}
+    local mine   = dealt[member.name] or 0
+    local holder = crew.members[M.aggro(crew, mob.oid) or ""]
+    if mine <= 0 or holder == nil or state.present(holder) == false or field.beside(mob, holder) then
+        return false
+    end
+    local apart = abs(mob.x - holder.x) + abs(mob.y - holder.y)
     for direction = 1, #field.DX do
-        local tx, _, key = field.walk(map, member.x, member.y, direction)
-        local occupant   = tx ~= nil and crew.taken[key] or nil
-        if tx ~= nil and (occupant == nil or crew.members[occupant.name] == occupant) then
+        local tx, ty, key = field.walk(crew.field, mob.x, mob.y, direction)
+        if tx ~= nil and crew.taken[key] == nil and abs(tx - holder.x) + abs(ty - holder.y) < apart then
+            return false
+        end
+    end
+    for name, other in pairs(crew.members) do
+        if other ~= member and state.present(other) and field.beside(mob, other) and (dealt[name] or 0) > mine then
             return false
         end
     end
@@ -2044,17 +2092,17 @@ function M.flees(crew, member, order)
     if state.present(member) == false or M.boxed(crew, member) == false then
         return false
     end
-    local now, harm, left, awake = crew.now, 0, 0, 0
-    local till, toll             = now + crew.beat + crew.margin, 0
-    local loaded                 = M.loaded(crew, member, order)
+    local now, harm, weakest, awake = crew.now, 0, math.huge, 0
+    local till, toll                = now + crew.beat + crew.margin, 0
+    local loaded                    = M.loaded(crew, member, order)
     for _, mob in pairs(crew.mobs) do
-        if field.beside(mob, member) and (mob.still or 0) <= now and M.targets(crew, mob, member) then
+        if (mob.still or 0) <= now and M.menaces(crew, mob, member) then
             local blow  = M.bear(crew, member, mob.damage or 0)
             local first = math.max(mob.acted + mob.period, now)
             harm        = harm + blow / mob.period
             toll        = toll + (first <= till and blow * ((till - first) // mob.period + 1) or 0)
             awake       = awake + 1
-            left        = left + math.max(0, mob.hp - (loaded ~= nil and M.harm(crew, mob, loaded.damage, loaded.spell) or 0))
+            weakest     = math.min(weakest, mob.hp - (loaded ~= nil and M.harm(crew, mob, loaded.damage, loaded.spell) or 0))
         end
     end
     local guard, stun, snare, steady = order.guard, order.stun, order.snare, order.steady
@@ -2075,18 +2123,24 @@ function M.flees(crew, member, order)
         end
         return true
     end
-    local relief = 0
-    for _, name in ipairs(crew.menders) do
-        local healer, plan = crew.members[name], crew.orders[name]
-        if healer ~= member and state.present(healer) and (healer.mp >= plan.steady.mp or plan.charge ~= nil) then
-            relief = relief + M.amount(plan.steady.hp, healer) / crew.beat
-        end
-    end
-    local mend = steady ~= nil and M.amount(steady.hp, member) / crew.beat or 0
-    if mend + relief >= harm or (crew.toiled or 0) <= 0 then
+    if (crew.toiled or 0) <= 0 then
         return false
     end
-    return member.hp / (harm - relief) < left / M.plain(crew)
+    local span, relief = math.max(0, weakest) / M.plain(crew), 0
+    for _, name in ipairs(crew.menders) do
+        local healer, plan = crew.members[name], crew.orders[name]
+        if healer ~= member and state.present(healer) then
+            relief = relief + M.restores(crew, healer, plan, plan.steady, math.huge, span) / crew.beat
+        end
+    end
+    local mend = steady ~= nil and M.restores(crew, member, order, steady, math.huge, span) / crew.beat or 0
+    if order.tonic ~= nil and member.max_mp >= order.tonic.mp then
+        mend = math.max(mend, M.restores(crew, member, order, order.tonic, math.huge, span) / crew.beat)
+    end
+    if mend + relief >= harm then
+        return false
+    end
+    return member.hp / (harm - relief) < span
 end
 
 local function ahead(one, other)

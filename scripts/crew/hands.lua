@@ -1,4 +1,3 @@
-local balance  = require("crew.data.balance")
 local combat   = require("crew.data.combat")
 local magic    = require("crew.data.spells")
 local supplies = require("crew.data.items")
@@ -1687,26 +1686,20 @@ local function repays(crew, me, order)
     return heal / me.max_hp > steady.mp / purse
 end
 
-local function restores(crew, healer, order, heal, body)
-    local drink  = order.drink ~= nil and ((healer.stock or {})[order.drink] or 0) > 0 and supplies[order.drink].mp or 0
-    local refill = order.charge ~= nil and healer.max_mp * order.charge.chance or drink
-    local regen  = healer.max_mp * balance.recovery.mp.rate * crew.beat / balance.recovery.mp.every
-    return math.min(tactics.amount(heal.hp, healer), body.max_hp - body.hp) / (1 + heal.mp / (refill + regen))
-end
-
 function M.remedy(crew, me, order)
     local steady, tonic = order.steady, order.tonic
     local small         = { kind = "cast", spell = steady.spell, target = me.name, amount = tactics.amount(steady.hp, me) }
     if tonic == nil or me.max_mp < tonic.mp then
         return small
     end
-    local worth = restores(crew, me, order, tonic, me)
-    if worth <= restores(crew, me, order, steady, me) then
+    local lack  = me.max_hp - me.hp
+    local worth = tactics.restores(crew, me, order, tonic, lack, math.huge)
+    if worth <= tactics.restores(crew, me, order, steady, lack, math.huge) then
         return small
     end
     for _, name in ipairs(crew.menders) do
         local healer, plan = crew.members[name], crew.orders[name]
-        if healer ~= me and state.present(healer) and field.sees(crew.field, healer.x, healer.y, me.x, me.y) and restores(crew, healer, plan, plan.steady, me) >= worth then
+        if healer ~= me and state.present(healer) and field.sees(crew.field, healer.x, healer.y, me.x, me.y) and tactics.restores(crew, healer, plan, plan.steady, lack, math.huge) >= worth then
             return small
         end
     end
