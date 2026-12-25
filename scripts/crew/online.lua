@@ -2044,30 +2044,7 @@ function M.run(brain, bot)
                 end
             end
         elseif name == crew.lead then
-            local jam = traffic.jam(crew)
-            if jam ~= nil then
-                local ours = {}
-                for _, mover in ipairs(jam.movers) do
-                    ours[mover.y * crew.field.width + mover.x] = true
-                end
-                for _, tile in ipairs(brain:occupied(bot) or {}) do
-                    if tile.x ~= nil and ours[tile.y * crew.field.width + tile.x] == nil then
-                        jam.fixed[#jam.fixed + 1] = { x = tile.x, y = tile.y }
-                    end
-                end
-                local spots = {}
-                for _, tile in ipairs(jam.movers) do
-                    spots[#spots + 1] = string.format("%d,%d", tile.x, tile.y)
-                end
-                for _, tile in ipairs(jam.fixed) do
-                    spots[#spots + 1] = string.format("%d,%d", tile.x, tile.y)
-                end
-                local key = table.concat(spots, " ")
-                if M.jammed[name] ~= key then
-                    M.jammed[name] = key
-                    traffic.plan(brain, bot, map, jam.names, jam.movers, jam.fixed, jam.event)
-                end
-            end
+            M.jammed[name] = traffic.loosen(brain, bot, map, crew, M.jammed[name])
         end
         me.planned = follow ~= nil
         if now >= legs_free or (me.boxed == true and legs.boxed(crew, me, order) == false) then

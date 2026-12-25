@@ -1,5 +1,6 @@
 local combat = require("crew.data.combat")
 local field  = require("crew.field")
+local legs   = require("crew.legs")
 local magic  = require("crew.data.spells")
 local state  = require("crew.state")
 
@@ -316,10 +317,64 @@ function M.follow(plan, name, x, y, query)
     return { kind = "step", x = target.x, y = target.y, moved = moved }
 end
 
+local function party(crew, lead, goal)
+    local width  = crew.field.width
+    local ours   = {}
+    local listed = {}
+    for name, member in pairs(crew.members) do
+        if state.present(member) then
+            ours[member.y * width + member.x] = true
+            listed[#listed + 1]               = name
+        end
+    end
+    table.sort(listed)
+    local names, movers = { lead.name }, { { x = lead.x, y = lead.y, gx = goal.x, gy = goal.y, range = 0, priority = 3 } }
+    for _, name in ipairs(listed) do
+        local member = crew.members[name]
+        if name ~= lead.name then
+            names[#names + 1]   = name
+            movers[#movers + 1] = { x = member.x, y = member.y, range = 0, priority = 0 }
+        end
+    end
+    local fixed = {}
+    for key in pairs(crew.taken) do
+        if ours[key] == nil then
+            fixed[#fixed + 1] = { x = key % width, y = key // width }
+        end
+    end
+    return { names = names, movers = movers, fixed = fixed, event = goal }
+end
+
+function M.held(crew, lead)
+    if next(crew.mobs) ~= nil or crew.advance ~= true or crew.settled == nil or state.present(lead) == false or lead.elsewhere ~= nil then
+        return nil
+    end
+    local map  = crew.field
+    local way  = field.onto(map, crew.bound.map)
+    local here = lead.y * map.width + lead.x
+    if way == nil or way.steps[here] == nil or way.doors[here] ~= nil then
+        return nil
+    end
+    for direction = 1, #field.DX do
+        local tx, _, key = field.walk(map, lead.x, lead.y, direction)
+        if tx ~= nil and crew.taken[key] == nil and (way.steps[key] or math.huge) < way.steps[here] then
+            return nil
+        end
+    end
+    if legs.around(crew, lead, way, {}) ~= nil then
+        return nil
+    end
+    local door = legs.door(map, way, here)
+    return door ~= nil and party(crew, lead, door) or nil
+end
+
 function M.jam(crew)
     local lead = crew.lead ~= nil and crew.members[crew.lead] or nil
-    if crew.pocket == nil or lead == nil then
+    if lead == nil then
         return nil
+    end
+    if crew.pocket == nil then
+        return M.held(crew, lead)
     end
     local map   = crew.field
     local width = map.width
@@ -334,7 +389,7 @@ function M.jam(crew)
             end
         end
     end
-    local ours, names, movers = {}, { lead.name }, { { x = lead.x, y = lead.y, range = 0, priority = 3 } }
+    local ours = {}
     for name, member in pairs(crew.members) do
         if state.present(member) then
             ours[member.y * width + member.x] = name
@@ -374,26 +429,40 @@ function M.jam(crew)
     if goal == nil then
         return nil
     end
-    movers[1].gx, movers[1].gy = goal.x, goal.y
-    local listed               = {}
-    for name in pairs(crew.members) do
-        listed[#listed + 1] = name
+    return party(crew, lead, goal)
+end
+
+function M.loosen(brain, bot, map, crew, failed)
+    local jam = M.jam(crew)
+    if jam == nil then
+        return failed
     end
-    table.sort(listed)
-    for _, name in ipairs(listed) do
-        local member = crew.members[name]
-        if name ~= lead.name and state.present(member) then
-            names[#names + 1]   = name
-            movers[#movers + 1] = { x = member.x, y = member.y, range = 0, priority = 0 }
+    local width = crew.field.width
+    local ours  = {}
+    for _, mover in ipairs(jam.movers) do
+        ours[mover.y * width + mover.x] = true
+    end
+    for _, tile in ipairs(brain:occupied(bot) or {}) do
+        if tile.x ~= nil and ours[tile.y * width + tile.x] == nil then
+            jam.fixed[#jam.fixed + 1] = { x = tile.x, y = tile.y }
         end
     end
-    local fixed = {}
-    for key, holder in pairs(crew.taken) do
-        if ours[key] == nil then
-            fixed[#fixed + 1] = { x = key % width, y = key // width }
-        end
+    local spots = {}
+    for _, tile in ipairs(jam.movers) do
+        spots[#spots + 1] = string.format("%d,%d", tile.x, tile.y)
     end
-    return { names = names, movers = movers, fixed = fixed, event = goal }
+    for _, tile in ipairs(jam.fixed) do
+        spots[#spots + 1] = string.format("%d,%d", tile.x, tile.y)
+    end
+    local key = table.concat(spots, " ")
+    if failed == key then
+        return failed
+    end
+    local made = M.plan(brain, bot, map, jam.names, jam.movers, jam.fixed, jam.event)
+    if made and next(crew.mobs) == nil then
+        return nil
+    end
+    return key
 end
 
 return M

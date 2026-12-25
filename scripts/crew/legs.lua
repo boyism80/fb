@@ -466,14 +466,7 @@ function M.advance(crew, me, order)
     return nil, crew.now + crew.pace
 end
 
-function M.aim(crew, me, direction)
-    local map  = crew.field
-    local way  = field.onto(map, crew.bound.map)
-    local here = me.y * map.width + me.x
-    local at   = here
-    if way == nil or way.steps[at] == nil or me.elsewhere ~= nil then
-        return
-    end
+function M.door(map, way, at)
     while way.doors[at] == nil do
         local lower = nil
         for side = 1, 4 do
@@ -483,11 +476,25 @@ function M.aim(crew, me, direction)
             end
         end
         if lower == nil then
-            return
+            return nil
         end
         at = lower
     end
-    me.going = { x = at % map.width, y = at // map.width }
+    return { x = at % map.width, y = at // map.width }
+end
+
+function M.aim(crew, me, direction)
+    local map  = crew.field
+    local way  = field.onto(map, crew.bound.map)
+    local here = me.y * map.width + me.x
+    if way == nil or way.steps[here] == nil or me.elsewhere ~= nil then
+        return
+    end
+    local door = M.door(map, way, here)
+    if door == nil then
+        return
+    end
+    me.going = door
     if direction ~= nil then
         return
     end

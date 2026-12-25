@@ -1,6 +1,9 @@
 local bench   = require("test.bench")
 local traffic = require("crew.traffic")
 
+log = log or function()
+end
+
 local function heals()
     for name, spell in pairs(require("crew.data.spells").spells) do
         if spell.role == "HEAL" and spell.self ~= true then
@@ -16,6 +19,54 @@ local function cover()
         end
     end
 end
+
+local function lane(spots, open)
+    local walls = {}
+    for y = 0, 20 do
+        for x = 0, 20 do
+            local clear = x == 10 or y == 9 and x >= 5 and x <= 10 or open == true and (x == 12 and y >= 2 and y <= 8 or x == 11 and (y == 2 or y == 8))
+            if clear == false then
+                walls[#walls + 1] = { x, y }
+            end
+        end
+    end
+    local crew  = bench.crew(21, 21, walls, { { 10, 0, true, 7 } })
+    crew.onward = { map = 7 }
+    crew.route  = function(map)
+        return map
+    end
+    for _, spot in ipairs(spots) do
+        bench.join(crew, spot[1], spot[2], spot[3], spot[4])
+    end
+    return bench.ready(crew)
+end
+
+local function solver(crew, paths)
+    local brain = { asked = 0, plans = {}, at = crew.now }
+    function brain:occupied()
+        return {}
+    end
+    function brain:untangle()
+        self.asked = self.asked + 1
+        return paths
+    end
+    function brain:warp_at()
+        return false
+    end
+    function brain:observe()
+        return { now = crew.now }
+    end
+    function brain:direct(name, plan)
+        self.plans[name] = plan
+    end
+    return brain, {
+        name = function()
+            return crew.lead
+        end
+    }
+end
+
+local queue = { { "lead", "rogue63", 10, 5 }, { "mend", "poet63", 10, 4 }, { "more", "poet63", 10, 3 } }
 
 local me    = { name = "me", x = 5, y = 5 }
 local event = { x = 5, y = 6, gx = 5, gy = 9 }
@@ -179,5 +230,50 @@ return {
         bench.equal(traffic.follow(plans.a, "a", 1, 1, query).kind, "wait", "a bot of the plan on my next tile is waited for")
         local stop = traffic.follow(plans.b, "b", 2, 1, query)
         bench.equal(stop.kind == "cancel" and stop.why == "stood", true, "another bot took the tile b was to step to")
+    end },
+    { "with no mob on the floor a lead held in a corridor by its own crew plans to reach the tile before the door", function()
+        local crew = lane(queue)
+        bench.equal(crew.lead, "lead", "the striker leads")
+        bench.equal(crew.pocket, nil, "no mob, so not boxed from one")
+        local jam = traffic.jam(crew)
+        bench.equal(jam ~= nil, true, "a plan is asked for")
+        bench.equal(jam.names[1], "lead", "the lead first")
+        bench.equal(jam.movers[1].gx == 10 and jam.movers[1].gy == 1, true, "the tile before the door")
+        bench.equal(#jam.movers, 3, "both healers may move")
+        bench.equal(jam.movers[2].gx, nil, "a healer only makes way")
+    end },
+    { "a lead with a free tile nearer the door, another way round, a mob on the floor or its place before the door makes no such plan", function()
+        local ahead = lane({ { "lead", "rogue63", 10, 3 }, { "mend", "poet63", 10, 4 } })
+        local round = lane(queue, true)
+        local door  = lane({ { "lead", "rogue63", 10, 1 }, { "mend", "poet63", 10, 2 } })
+        for what, crew in pairs({ ["ahead of its healer"] = ahead, ["a way round"] = round, ["before the door"] = door }) do
+            bench.equal(crew.settled ~= nil, true, what .. ", ready to go on")
+            bench.equal(traffic.jam(crew), nil, what)
+        end
+        local crew = lane(queue)
+        bench.mob(crew, 1, 6, 9)
+        bench.ready(crew)
+        bench.equal(traffic.held(crew, crew.members.lead), nil, "a mob on the floor")
+    end },
+    { "a plan called off is made again from the same tiles, and one that could not be made is not asked for again until somebody moves", function()
+        local crew       = lane(queue)
+        local paths      = {
+            { { x = 10, y = 5 }, { x = 10, y = 4 } },
+            { { x = 10, y = 4 }, { x = 10, y = 3 } },
+            { { x = 10, y = 3 }, { x = 10, y = 2 } },
+        }
+        local brain, bot = solver(crew, paths)
+        local failed     = traffic.loosen(brain, bot, 1, crew, nil)
+        bench.equal(brain.plans.lead ~= nil and brain.plans.more ~= nil, true, "planned for all")
+        failed = traffic.loosen(brain, bot, 1, crew, failed)
+        bench.equal(brain.asked, 2, "made again")
+        brain, bot = solver(crew, nil)
+        failed     = traffic.loosen(brain, bot, 1, crew, nil)
+        failed     = traffic.loosen(brain, bot, 1, crew, failed)
+        bench.equal(brain.asked, 1, "asked once")
+        crew.members.more.y = 2
+        bench.ready(crew)
+        failed = traffic.loosen(brain, bot, 1, crew, failed)
+        bench.equal(brain.asked, 2, "asked again once a healer moved")
     end },
 }
