@@ -78,6 +78,11 @@ namespace Web.Protection
             return TakeAsync(context, "profile", ticket, _options.ProfileRequestsPerMinute);
         }
 
+        public Task<bool> TakeLookAsync(HttpContext context, ProfileTicket ticket)
+        {
+            return TakeAsync(context, "look", ticket, _options.ProfileRequestsPerMinute);
+        }
+
         private async Task<bool> TakeAsync(HttpContext context, string kind, CharacterTicket ticket, int limit)
         {
             var allowed = await _quota.TakeAsync($"{kind}:{ticket.World}:{ticket.User}", limit, TimeSpan.FromMinutes(1));

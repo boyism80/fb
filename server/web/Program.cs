@@ -8,8 +8,10 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using System.Net;
 using System.Threading.RateLimiting;
+using Web.Characters;
 using Web.Maps;
 using Web.Protection;
+using Web.Services;
 using Const = Fb.Model.ConstValue;
 
 namespace Web;
@@ -39,6 +41,7 @@ public class Program
         builder.Services.AddSingleton<TicketStore>();
         builder.Services.AddSingleton<PasswordWorker>();
         builder.Services.AddSingleton<MapImages>();
+        builder.Services.AddSingleton<CharacterImages>();
         builder.WebHost.ConfigureKestrel(options => ConfigureKestrel(options, protection));
 
         builder.Services.AddControllers();
@@ -77,6 +80,7 @@ public class Program
         builder.Services.AddSingleton<SessionService>();
         builder.Services.AddSingleton<WriteBackService>();
         builder.Services.AddScoped<DbContext>();
+        builder.Services.AddScoped<ProfileFinder>();
         builder.Services.AddSingleton<BulletinService>();
         builder.Services.AddHostedService<BulletinBackgroundService>();
         builder.Services.AddAmqpListener<ReloadTablesHandler>();

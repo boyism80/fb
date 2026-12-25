@@ -15,6 +15,7 @@
   <ItemGroup>
     <!-- Razor @using cannot reference the escaped C# keyword namespace -->
     <Using Include="fb.protocol.@internal.response" Alias="Response" />
+    <Using Include="Http.Model.CharacterLook" Alias="CharacterLook" />
   </ItemGroup>
 
   <ItemGroup>

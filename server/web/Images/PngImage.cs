@@ -2,12 +2,13 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.IO.Hashing;
 
-namespace Web.Maps
+namespace Web.Images
 {
     public static class PngImage
     {
         private const byte Rgb = 2;
         private const byte Indexed = 3;
+        private const byte Rgba = 6;
         private const byte Up = 2;
         private static readonly byte[] Signature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
@@ -19,6 +20,11 @@ namespace Web.Maps
         public static byte[] EncodeRgb(byte[] pixels, int width, int height)
         {
             return Encode(pixels, width, height, width * 3, Rgb, []);
+        }
+
+        public static byte[] EncodeRgba(byte[] pixels, int width, int height)
+        {
+            return Encode(pixels, width, height, width * 4, Rgba, []);
         }
 
         private static byte[] Encode(byte[] pixels, int width, int height, int stride, byte colorType, byte[] palette)

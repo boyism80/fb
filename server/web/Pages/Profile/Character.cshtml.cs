@@ -6,7 +6,9 @@ using Http.Service;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Web.Characters;
 using Web.Protection;
+using Web.Services;
 using Option = Http.Model.Option;
 
 namespace Web.Pages.Profile
@@ -14,18 +16,20 @@ namespace Web.Pages.Profile
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public class CharacterModel : PageModel
     {
-        private const string TicketCookie = "profile";
-
         private readonly DbContext _dbContext;
         private readonly RedisDistributedLockService _distributedLock;
         private readonly TicketStore _tickets;
+        private readonly ProfileFinder _profiles;
+        private readonly CharacterImages _images;
         private readonly string _locale;
 
-        public CharacterModel(DbContext dbContext, RedisDistributedLockService distributedLock, TicketStore tickets, IConfiguration configuration)
+        public CharacterModel(DbContext dbContext, RedisDistributedLockService distributedLock, TicketStore tickets, ProfileFinder profiles, CharacterImages images, IConfiguration configuration)
         {
             _dbContext = dbContext;
             _distributedLock = distributedLock;
             _tickets = tickets;
+            _profiles = profiles;
+            _images = images;
             _locale = configuration["Locale"] ?? "ko";
         }
 
@@ -36,6 +40,7 @@ namespace Web.Pages.Profile
         public Character Character { get; private set; }
         public bool Own => Character.Id == Ticket.User;
         public bool Visible { get; private set; }
+        public bool Drawn => _images.IsAvailable;
         public string ClassName { get; private set; }
         public string ClanName { get; private set; }
         public string ClanRoleName { get; private set; }
@@ -44,7 +49,7 @@ namespace Web.Pages.Profile
 
         public override async Task OnPageHandlerExecutionAsync(PageHandlerExecutingContext context, PageHandlerExecutionDelegate next)
         {
-            Ticket = await _tickets.FindProfileAsync(HttpContext, Request.Cookies[TicketCookie]);
+            Ticket = await _tickets.FindProfileAsync(HttpContext, Request.Cookies[ProfileTicket.Cookie]);
             if (Ticket == null)
             {
                 context.Result = Page();
@@ -61,22 +66,16 @@ namespace Web.Pages.Profile
 
         public async Task OnGetAsync()
         {
+            var found = await _profiles.FindAsync(Ticket, Name);
+            if (found == null)
+            {
+                return;
+            }
+
             var world = Ticket.World;
-            var id = await _dbContext.Character.GetCharacterId(world, Name);
-            var character = id == null ? null : await _dbContext.Character.Get(world, id.Value);
-            if (character == null)
-            {
-                return;
-            }
-
-            var option = await _dbContext.Option.Get(world, character.Id) ?? new Option { Uid = character.Id };
-            if (character.Id != Ticket.User && option.HiddenTo(character.Role, Ticket.Role))
-            {
-                return;
-            }
-
+            var character = found.Character;
             Character = character;
-            Visible = option.Profile;
+            Visible = found.Option.Profile;
             ClassName = FormatClass(character);
             AchievementCount = (await _dbContext.Achievement.Get(world, character.Id)).Count();
             if (Visible || Own)

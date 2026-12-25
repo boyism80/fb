@@ -12,6 +12,7 @@ FROM --platform=$BUILDPLATFORM alpine:latest
 WORKDIR /fb/data
 COPY --from=data-build /output/json/server ./json/server
 COPY assets/client-art/ /fb/assets/admin-tool/client-art/
+COPY assets/client-art/character-550.pack.gz assets/client-art/character-651.pack.gz assets/client-art/mob-550.pack.gz assets/client-art/mob-651.pack.gz /fb/assets/web/client-art/
 COPY assets/overlay/server/web/ /fb/assets/web/
 COPY assets/overlay/resources/maps/ /fb/assets/web/maps/
 COPY assets/overlay/resources/meta/SObj.tbl /fb/assets/web/

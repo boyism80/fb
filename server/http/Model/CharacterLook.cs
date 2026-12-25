@@ -1,11 +1,10 @@
 using Fb.Model.EnumValue;
-using Http.Model;
 
-namespace AdminTool.Services
+namespace Http.Model
 {
     public sealed record WornLook(uint? Item, ushort Dress, byte Color);
 
-    public sealed class CharacterLook
+    public sealed record CharacterLook
     {
         public byte Gender { get; init; }
         public ushort Hair { get; init; }

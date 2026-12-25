@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using Web.Images;
 
 namespace Web.Maps
 {

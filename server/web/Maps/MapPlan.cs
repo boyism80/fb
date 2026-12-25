@@ -1,5 +1,6 @@
 using Fb.Model;
 using System.Buffers.Binary;
+using Web.Images;
 
 namespace Web.Maps
 {

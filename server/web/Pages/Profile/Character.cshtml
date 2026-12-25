@@ -26,6 +26,10 @@
     else
     {
         <div class="head">
+            @if (Model.Drawn)
+            {
+                <div class="look"><img src="@Url.Action("DrawLook", "Profile", new { name = Model.Character.Name })" alt="" /></div>
+            }
             <div class="title">@Model.Character.Title</div>
             <div class="name">@Model.Character.Name</div>
         </div>
