@@ -42,6 +42,9 @@ function M.model(world, name)
         name = function()
             return name
         end,
+        named = function(_, text)
+            return name == text
+        end,
         type = function()
             return kind
         end,
