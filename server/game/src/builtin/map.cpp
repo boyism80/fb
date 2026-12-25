@@ -1211,13 +1211,14 @@ int builtin::map::builtin_mkitem(lua_State* L)
     }
 
     auto lifetime = lua->toboolean(option, "lifetime", true);
+    auto count    = static_cast<uint16_t>(lua->tointeger(option, "count", 1));
 
     auto item_holder = std::make_shared<std::shared_ptr<fb::game::item>>();
     auto builder     = lua->new_co_builder(map);
     builder.yield    = [=](fb::game::map& map) -> async::task<void> {
         auto& server  = static_cast<fb::game::server&>(lua->executor);
         auto  map_ptr = map.shared_from_this_as<fb::game::map>();
-        auto  item    = model->make(server);
+        auto  item    = model->make(server, count);
         if (co_await item->map(map_ptr, fb::model::point16_t{x, y}, {.ground_lifetime = lifetime}) == false)
             co_return;
 

@@ -74,6 +74,13 @@ function M.place(map_id, time)
     return between(start.x, goal.x), between(start.y, goal.y), route.headings[to]
 end
 
+function M.land(me, map_id, shore)
+    local pier = id2map(map_id)
+    if pier ~= nil then
+        me:map(pier, ROUTES[map_id].landings[shore])
+    end
+end
+
 function M.disembark(me, npc, map_id, greetings)
     local function sailing()
         me:dialog(npc, text('SCRIPT_NPC_195_62AA5BBD'), { prev = false, next = false })
@@ -95,10 +102,7 @@ function M.disembark(me, npc, map_id, greetings)
         return
     end
 
-    local pier = id2map(map_id)
-    if pier ~= nil then
-        me:map(pier, ROUTES[map_id].landings[shore])
-    end
+    M.land(me, map_id, shore)
 end
 
 local function find_boat(map)
