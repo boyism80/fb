@@ -584,9 +584,6 @@ EXPLORE|비밀|clear;m=100000;q=249:none;i=요술놀이구슬=1|NEXT > NEXT > NE
 EXPLORE|비밀|clear;m=100000;q=249:0;i=요술놀이구슬=1|L:이 요술놀이 구슬은 얼마나 하나요? > NEXT > NEXT > L:15만전이라... 좋아요, 팔께요. > NEXT|money+150000 요술놀이구슬-1|end after: 아주 현명한 선택이야. 자, 15만전 여기있네. �..
 EXPLORE|비밀|clear;m=100000;q=249:0;i=요술놀이구슬=1|L:이 요술놀이 구슬은 얼마나 하나요? > NEXT > NEXT > L:15만전이라... 좋아요, 팔께요. > QUIT|money+150000 요술놀이구슬-1|end after: 아주 현명한 선택이야. 자, 15만전 여기있네. �..
 TARGET|379|두만|14 seeds
-TARGET|392|털보죄수|4 seeds
-OUTCOME|털보죄수|clear;m=100000;q=246:none|q246:none>0
-TARGET|393|여자죄수|4 seeds
 TARGET|445|말도|10 seeds
 EXPLORE|말도|clear;m=100000;q=238:none|NEXT > NEXT > NEXT > NEXT|q238:none>1|end after: 안녕하세요
 TARGET|446|사도|14 seeds

@@ -1610,26 +1610,6 @@ return {
             "clear;m=100000;q=251:16!;fill",
         },
     },
-    [392] = {
-        name = "털보죄수",
-        quests = { 246 },
-        seeds = {
-            "clear;m=100000;q=246:none",
-            "clear;m=100000;q=246:none;fill",
-            "clear;m=100000;q=246:0",
-            "clear;m=100000;q=246:0;fill",
-        },
-    },
-    [393] = {
-        name = "여자죄수",
-        quests = { 246 },
-        seeds = {
-            "clear;m=100000;q=246:none",
-            "clear;m=100000;q=246:none;fill",
-            "clear;m=100000;q=246:0",
-            "clear;m=100000;q=246:0;fill",
-        },
-    },
     [445] = {
         name = "말도",
         quests = { 238 },

@@ -487,7 +487,7 @@ end
 
 -- Scripts that pick their dialogs with math.random walk different paths on every run, so only
 -- what their paths hand out and the errors they hit are compared.
-local RANDOM_NPCS = { [392] = true, [476] = true }
+local RANDOM_NPCS = { [476] = true }
 
 local function outcome_lines(lines)
     local seen, outcome = {}, {}

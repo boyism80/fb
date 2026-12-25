@@ -4,7 +4,7 @@ local protocol    = require("integration.protocol")
 local script_step = require("integration.lib.script_step")
 
 local UNTRADEABLE_DROP_ITEM   = "귀신퇴치부적"
-local UNTRADEABLE_DROP_WEAPON = "철또"
+local UNTRADEABLE_DROP_WEAPON = "카네이션"
 
 local MESSAGE_ITEM_FULL                 = text("MESSAGE_ITEM_FULL")
 local MESSAGE_ITEM_DEATH_PENALTY_WARMTH = text("MESSAGE_ITEM_DEATH_PENALTY_WARMTH")
