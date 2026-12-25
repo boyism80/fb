@@ -25,6 +25,8 @@ struct game_bot
     static int builtin_int(lua_State* L);
     static int builtin_exp(lua_State* L);
     static int builtin_gender(lua_State* L);
+    static int builtin_class(lua_State* L);
+    static int builtin_beast(lua_State* L);
     static int builtin_map(lua_State* L);
     static int builtin_client_version(lua_State* L);
     static int builtin_ui_mode(lua_State* L);
@@ -75,8 +77,6 @@ struct game_bot
     static fb::bot::watch::rule rule(lua_State* L, int index);
     static int                  builtin_drop_item(lua_State* L);
     static int                  builtin_drop_money(lua_State* L);
-    static int                  builtin_change_class(lua_State* L);
-    static int                  builtin_change_beast(lua_State* L);
     static int                  builtin_item_condition(lua_State* L);
     static int                  builtin_reverse_item_condition(lua_State* L);
     static int                  builtin_invite_group(lua_State* L);

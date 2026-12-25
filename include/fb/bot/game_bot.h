@@ -324,6 +324,7 @@ public:
     uint8_t                                          nation() const;
     void                                             set_nation(uint8_t value);
     uint8_t                                          divine_beast() const;
+    std::string_view                                 beast_name() const;
     uint64_t                                         ask();
     void                                             told();
     bool                                             answered(uint64_t ticket) const;
@@ -449,6 +450,7 @@ public:
     void                                             rouse();
     std::vector<fb::bot::watch::change>              changes();
     async::task<void>                                change_class(std::string_view class_name, std::chrono::milliseconds timeout);
+    async::task<void>                                change_beast(std::string_view beast_name, std::chrono::milliseconds timeout);
     spawned_monster_task                             spawn_monster(std::string_view monster_name, uint16_t x, uint16_t y, std::chrono::milliseconds timeout);
     async::task<void>                                spawn_monsters_bulk(std::string_view monster_name, uint8_t range, std::chrono::milliseconds timeout);
     spawned_monster_list_task                        spawn_monsters_relative(std::string_view monster_name, const relative_positions_t& relative_positions, std::chrono::milliseconds timeout);

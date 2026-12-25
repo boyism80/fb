@@ -27,14 +27,11 @@ test_suite {
             local promotions = model.promotions()
             for i, promotion in ipairs(promotions) do
                 local bot = ctx:bot(i - 1)
-                bot:change_class(promotion.name)
+                bot:class(promotion.name)
                 bot:chat("/레벨바꾸기 99")
                 counts[promotion.cls] = (counts[promotion.cls] or 0) + 1
                 steps[bot:name()]     = promotion.step
             end
-
-            -- change_class is fire-and-forget (/직업바꾸기 has no waitable class-name response).
-            ctx:sleep(2000)
 
             local matches = function(packet)
                 if packet == nil or packet == false or #packet.users < bot_count then

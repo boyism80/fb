@@ -19,7 +19,6 @@ local SUPPLIER          = { money = 1000, mp = 300 }
 local SELLER            = { spare = "목도" }
 local UNREACHABLE_WATCH = 3000
 local WARMUP            = 3000
-local BEASTS            = { ["주작"] = 0, ["백호"] = 1, ["현무"] = 2, ["청룡"] = 3 }
 local PROFILE_SETTLE    = 2000
 local PROFILE_SYNC      = 10000
 
@@ -46,7 +45,7 @@ local function stage(ctx, index)
     gear.strip(bot, { "WEAPON" })
     bot:clear_inventory()
     bot:clear_all_spells()
-    bot:change_class("전사")
+    bot:class("전사")
     bot:chat("/레벨바꾸기 5")
     bot:chat("/힘바꾸기 10")
     return enter(ctx, index)
@@ -126,7 +125,7 @@ function M.tripper(ctx, index, watch)
     gear.strip(bot, { "WEAPON" })
     bot:clear_inventory()
     bot:clear_all_spells()
-    bot:change_class("주술사")
+    bot:class("주술사")
     bot:chat("/레벨바꾸기 10")
     bot:chat(string.format("/금전 %d", SUPPLIER.money))
     bot = enter(ctx, index)
@@ -192,9 +191,9 @@ local function dress(ctx, index, profile)
     gear.strip(bot, SLOTS)
     bot:clear_inventory()
     bot:clear_all_spells()
-    bot:change_class(profile.class)
+    bot:class(profile.class)
     if profile.beast ~= nil then
-        bot:change_beast(profile.beast, BEASTS[profile.beast])
+        bot:beast(profile.beast)
     end
     bot:chat(string.format("/레벨바꾸기 %d", profile.level))
     if profile.exp ~= nil then
@@ -623,7 +622,7 @@ function M.careers(ctx, count, watch, per)
         gear.strip(bot, SLOTS)
         bot:clear_inventory()
         bot:clear_all_spells()
-        bot:change_class("평민")
+        bot:class("평민")
         bot:chat("/레벨바꾸기 1")
         bot:chat("/경험치 0")
         bot:chat("/힘바꾸기 3")
@@ -701,7 +700,7 @@ function M.tutoring(ctx, watch, money, grown)
     gear.strip(bot, SLOTS)
     bot:clear_inventory()
     bot:clear_all_spells()
-    bot:change_class("평민")
+    bot:class("평민")
     bot:chat("/레벨바꾸기 1")
     bot:chat("/경험치 0")
     bot:chat("/힘바꾸기 3")

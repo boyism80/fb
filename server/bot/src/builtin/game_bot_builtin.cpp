@@ -139,6 +139,8 @@ IMPLEMENT_LUA_EXTENSION(game_bot, "fb.bot")
 {"int",                      builtin::game_bot::builtin_int},
 {"exp",                      builtin::game_bot::builtin_exp},
 {"gender",                   builtin::game_bot::builtin_gender},
+{"class",                    builtin::game_bot::builtin_class},
+{"beast",                    builtin::game_bot::builtin_beast},
 {"map",                      builtin::game_bot::builtin_map},
 {"client_version",           builtin::game_bot::builtin_client_version},
 {"ui_mode",                  builtin::game_bot::builtin_ui_mode},
@@ -187,8 +189,6 @@ IMPLEMENT_LUA_EXTENSION(game_bot, "fb.bot")
 {"changes",                  builtin::game_bot::builtin_changes},
 {"drop_item",                builtin::game_bot::builtin_drop_item},
 {"drop_money",               builtin::game_bot::builtin_drop_money},
-{"change_class",             builtin::game_bot::builtin_change_class},
-{"change_beast",             builtin::game_bot::builtin_change_beast},
 {"item_condition",           builtin::game_bot::builtin_item_condition},
 {"reverse_item_condition",   builtin::game_bot::builtin_reverse_item_condition},
 {"invite_group",             builtin::game_bot::builtin_invite_group},
@@ -282,6 +282,68 @@ int builtin::game_bot::builtin_exp(lua_State* L)
 
     lua->pushinteger(static_cast<lua_Integer>(bot->exp()));
     return 1;
+}
+
+int builtin::game_bot::builtin_class(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
+    if (bot == nullptr)
+        return 0;
+
+    if (lua->argc() == 1)
+    {
+        lua->pushstring(bot->class_name());
+        return 1;
+    }
+
+    auto name    = lua->tostring(2);
+    auto bot_ptr = bot.shared();
+
+    auto builder  = lua->new_co_builder();
+    builder.yield = [bot_ptr, name]() -> async::task<void> {
+        if (bot_ptr == nullptr)
+            co_return;
+        co_await bot_ptr->change_class(name, INTEGRATION_DEFAULT_TIMEOUT);
+    };
+    builder.resume = []() -> async::task<int> {
+        co_return 0;
+    };
+    return builder.run();
+}
+
+int builtin::game_bot::builtin_beast(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(1);
+    if (bot == nullptr)
+        return 0;
+
+    if (lua->argc() == 1)
+    {
+        lua->pushstring(bot->beast_name());
+        return 1;
+    }
+
+    auto name    = lua->tostring(2);
+    auto bot_ptr = bot.shared();
+
+    auto builder  = lua->new_co_builder();
+    builder.yield = [bot_ptr, name]() -> async::task<void> {
+        if (bot_ptr == nullptr)
+            co_return;
+        co_await bot_ptr->change_beast(name, INTEGRATION_DEFAULT_TIMEOUT);
+    };
+    builder.resume = []() -> async::task<int> {
+        co_return 0;
+    };
+    return builder.run();
 }
 
 int builtin::game_bot::builtin_map(lua_State* L)
@@ -2093,48 +2155,6 @@ int builtin::game_bot::builtin_drop_money(lua_State* L)
         if (bot_ptr == nullptr)
             co_return;
         co_await bot_ptr->drop_money(amount, INTEGRATION_DEFAULT_TIMEOUT);
-    };
-    builder.resume = []() -> async::task<int> {
-        co_return 0;
-    };
-    return builder.run();
-}
-
-int builtin::game_bot::builtin_change_beast(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(1);
-    if (bot == nullptr)
-        return 0;
-
-    auto name  = lua->tostring(2);
-    auto beast = require_integer<uint8_t>(L, lua, 3);
-    bot->chat(std::format("/신수바꾸기 {}", name));
-    bot->set_divine_beast(beast);
-    return 0;
-}
-
-int builtin::game_bot::builtin_change_class(lua_State* L)
-{
-    auto lua = fb::lua::get(L);
-    if (lua == nullptr)
-        return 0;
-
-    auto bot = lua->tolocal<fb::bot::game_bot>(1);
-    if (bot == nullptr)
-        return 0;
-
-    auto name    = lua->tostring(2);
-    auto bot_ptr = bot.shared();
-
-    auto builder  = lua->new_co_builder();
-    builder.yield = [bot_ptr, name]() -> async::task<void> {
-        if (bot_ptr == nullptr)
-            co_return;
-        co_await bot_ptr->change_class(name, INTEGRATION_DEFAULT_TIMEOUT);
     };
     builder.resume = []() -> async::task<int> {
         co_return 0;

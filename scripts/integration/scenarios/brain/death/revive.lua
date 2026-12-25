@@ -10,7 +10,7 @@ local function stage(ctx, index, case)
     local bot = ctx:bot(index)
     bot:clear_inventory()
     bot:clear_all_spells()
-    bot:change_class("전사")
+    bot:class("전사")
     for _, name in ipairs(case.spells or {}) do
         bot:learn_spell(name)
     end

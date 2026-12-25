@@ -7,6 +7,7 @@
 #include <fb/encoding.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <charconv>
 #include <chrono>
@@ -36,6 +37,8 @@ using namespace fb::bot;
 
 namespace game_reqs = fb::protocol::game::request;
 namespace game_resp = fb::protocol::game::response;
+
+constexpr auto BEAST_NAMES = std::array<std::string_view, 4>{"주작", "백호", "현무", "청룡"};
 
 game_bot::game_bot(bot_controller<game_bot>& bot_controller, uint32_t id) :
     bot<game_bot>(bot_controller, id)
@@ -420,6 +423,11 @@ void game_bot::set_nation(uint8_t value)
 uint8_t game_bot::divine_beast() const
 {
     return this->_divine_beast;
+}
+
+std::string_view game_bot::beast_name() const
+{
+    return this->_divine_beast < BEAST_NAMES.size() ? BEAST_NAMES[this->_divine_beast] : std::string_view{};
 }
 
 void game_bot::set_divine_beast(uint8_t value)
@@ -1685,10 +1693,49 @@ std::vector<fb::bot::watch::change> game_bot::changes()
 
 async::task<void> game_bot::change_class(std::string_view class_name, std::chrono::milliseconds timeout)
 {
-    auto class_name_str = std::string(class_name);
-    auto command        = std::format("/직업바꾸기 {}", class_name_str);
-    this->chat(command);
-    co_return;
+    constexpr auto RETRY_DELAY = std::chrono::milliseconds{100};
+
+    auto name      = std::string(class_name);
+    auto cls       = CLASS::NONE;
+    auto promotion = uint8_t{0};
+    if (table::promotion->name2class(name, cls, promotion) == false)
+        throw std::runtime_error(std::format("Unknown class {}", name));
+
+    this->chat(std::format("/직업바꾸기 {}", name));
+
+    auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (true)
+    {
+        auto remained = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+        if (remained.count() <= 0 || co_await this->sync(remained) == false)
+            throw std::runtime_error(std::format("Failed to change the class of {} to {}", this->name(), name));
+
+        auto current_cls       = CLASS::NONE;
+        auto current_promotion = uint8_t{0};
+        if (table::promotion->name2class(this->_class_name, current_cls, current_promotion) && current_cls == cls && current_promotion == promotion)
+            co_return;
+
+        co_await this->thread()->sleep(RETRY_DELAY);
+    }
+}
+
+async::task<void> game_bot::change_beast(std::string_view beast_name, std::chrono::milliseconds timeout)
+{
+    auto found = std::ranges::find(BEAST_NAMES, beast_name);
+    if (found == BEAST_NAMES.end())
+        throw std::runtime_error(std::format("Unknown divine beast {}", beast_name));
+
+    auto beast = static_cast<uint8_t>(std::distance(BEAST_NAMES.begin(), found));
+    if (this->_divine_beast == beast)
+        co_return;
+
+    auto command = std::format("/신수바꾸기 {}", *found);
+    std::ignore  = co_await this->request<game_resp::update_internal>(
+        *this->make<game_reqs::chat>(false, command),
+        [beast](auto& resp) -> bool {
+            return ENUM_IN(resp.level, UPDATE_STATE_LEVEL::BASED) && resp.ch_divine_beast == beast;
+        },
+        timeout);
 }
 
 async::task<spawned_monster_info> game_bot::spawn_monster(std::string_view monster_name, uint16_t x, uint16_t y, std::chrono::milliseconds timeout)
