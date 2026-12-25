@@ -1120,6 +1120,27 @@ function M.stands(crew, member, order, left, face, mend, span)
     return M.lasts(crew, member, order, left, face or member.facing, mend, nil, span) == math.huge
 end
 
+local function fueled(crew, member, order)
+    if member.mp >= order.strike.mp or order.drink ~= nil or order.charge ~= nil then
+        return true
+    end
+    for name, plan in pairs(crew.orders) do
+        local other = crew.members[name]
+        if plan.pour ~= nil and plan.drink ~= nil and other ~= nil and other ~= member and state.present(other) then
+            return true
+        end
+    end
+    return false
+end
+
+function M.might(crew, member, order)
+    local bent, strike = crew.bents[member.name], order.strike
+    local able         = strike ~= nil and fueled(crew, member, order) and
+        M.stands(crew, member, order, member.max_hp - math.floor(member.max_hp * strike.cost), nil, M.relief(crew, member), { dire = true })
+    local idle         = able and 0 or bent.burst
+    return bent.power - idle, bent.whole - idle, able
+end
+
 function M.mended(crew, member, order)
     local short = (order.blow or 0) * combat.behind * combat.critical.factor - member.hp
     if short <= 0 then
@@ -1480,8 +1501,8 @@ function M.firepower(crew, member, own, fed, clock)
     local sight = math.max(combat.sight.x, combat.sight.y)
     local full  = { hp = member.max_hp, mp = member.max_mp, max_hp = member.max_hp, max_mp = member.max_mp, weapon = member.weapon }
     local casts = {}
-    local function add(damage, period, reach)
-        casts[#casts + 1] = { damage = M.amount(damage, full), share = crew.beat / math.max(period, crew.beat), reach = math.max(1, reach) }
+    local function add(damage, period, reach, touch)
+        casts[#casts + 1] = { damage = M.amount(damage, full), share = crew.beat / math.max(period, crew.beat), reach = math.max(1, reach), touch = touch }
     end
     local splash = 1
     for name, side in pairs(magic.splashes or {}) do
@@ -1493,12 +1514,15 @@ function M.firepower(crew, member, own, fed, clock)
     local near  = total
     local close = total
     local base  = total
+    local touch = 0
+    local burst = 0
     if own.strike ~= nil then
         add(math.min(member.max_hp * own.strike.cost, fed * crew.beat) * own.strike.rate, crew.beat, 1)
+        casts[#casts].strike = true
     end
     for _, nuke in ipairs(M.casts(member, own)) do
         local reach = (nuke.shape == "cross" and 1) or (nuke.shape == "box" and math.max(nuke.box.x, nuke.box.y)) or sight
-        add(nuke.damage, (M.amount(nuke.delay, full)) * 1000, reach)
+        add(nuke.damage, (M.amount(nuke.delay, full)) * 1000, reach, true)
     end
     for _, blast in ipairs(own.blasts or {}) do
         add(blast.damage, blast.delay, math.max(blast.reach.x, blast.reach.y))
@@ -1512,18 +1536,20 @@ function M.firepower(crew, member, own, fed, clock)
         total       = total + cast.damage / crew.beat * share
         near        = near + cast.damage / crew.beat * share / cast.reach
         close       = close + cast.damage / crew.beat * share * math.max(0, sight - cast.reach) / (sight - 1)
+        touch       = touch + (cast.touch and cast.damage / crew.beat * share * math.max(0, sight - cast.reach) / (sight - 1) or 0)
+        burst       = burst + (cast.strike and cast.damage / crew.beat * share or 0)
         left        = left - share
     end
-    return total, near, close, base
+    return total, near, close, base, touch, burst
 end
 
 function M.bent(crew, member, own, fed, fuel)
-    local total, _, near = M.firepower(crew, member, own, fed, true)
-    local full           = { hp = member.max_hp, mp = member.max_mp, max_hp = member.max_hp, max_mp = member.max_mp }
-    local mend           = own.steady ~= nil and M.amount(own.steady.hp, full) / crew.beat * fuel or 0
-    local whole          = total + mend
-    local stand          = member.max_hp * 1000 / math.max(1, M.soak(1000, member.armor or member.defense or 0))
-    local front          = (member.swing or 0) * (own.cloak ~= nil and own.cloak.rate or 1) * 1000 / crew.swing
+    local total, _, near, _, touch, burst = M.firepower(crew, member, own, fed, true)
+    local full                            = { hp = member.max_hp, mp = member.max_mp, max_hp = member.max_hp, max_mp = member.max_mp }
+    local mend                            = own.steady ~= nil and M.amount(own.steady.hp, full) / crew.beat * fuel or 0
+    local whole                           = total + mend
+    local stand                           = member.max_hp * 1000 / math.max(1, M.soak(1000, member.armor or member.defense or 0))
+    local front                           = (member.swing or 0) * (own.cloak ~= nil and own.cloak.rate or 1) * 1000 / crew.swing
     if own.strike ~= nil then
         front = front + member.max_hp * own.strike.cost * own.strike.rate * 1000 / crew.beat
     end
@@ -1534,6 +1560,10 @@ function M.bent(crew, member, own, fed, fuel)
         stand = stand,
         front = stand * front,
         near = near,
+        power = total,
+        whole = whole,
+        touch = touch,
+        burst = burst,
         free = 0
     }
 end

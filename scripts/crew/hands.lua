@@ -55,6 +55,68 @@ function M.affords(crew, me, order, cost, face)
     return false
 end
 
+local function opening(crew, me, order)
+    local strike, now = order.strike, crew.now
+    if strike == nil or order.bereft == true or (me.vow ~= nil and next(me.vow.spells) ~= nil) or (me.mp < strike.mp and order.drink == nil and order.charge == nil) then
+        return nil
+    end
+    local window          = crew.pace * crew.horizon
+    local at, flows, heal = math.max(now, me.ready[strike.spell] or 0, me.casting or 0), tactics.relief(crew, me), 0
+    for _, flow in ipairs(flows) do
+        heal = heal + flow.hp / flow.every
+    end
+    if heal == 0 and order.steady ~= nil and me.mp >= order.steady.mp then
+        heal = order.steady.hp / crew.beat
+    end
+    if me.mp < strike.mp then
+        at = at + crew.beat
+    end
+    local hp = me.hp
+    if M.affords(crew, me, order, math.floor(hp * strike.cost)) == false then
+        local function body(beats)
+            return math.min(me.max_hp, me.hp + heal * beats * crew.beat)
+        end
+        local function ripe(beats)
+            local level = body(beats)
+            return tactics.stands(crew, me, order, level - math.floor(level * strike.cost), nil, flows, { dire = true })
+        end
+        local low, high = 0, window // crew.beat
+        if heal == 0 or ripe(high) == false then
+            return nil
+        end
+        while high - low > 1 do
+            local middle = (low + high) // 2
+            if ripe(middle) then
+                high = middle
+            else
+                low = middle
+            end
+        end
+        at, hp = math.max(at, now + high * crew.beat), body(high)
+    end
+    return at, heal > 0 and math.min(window, math.max(crew.beat, hp * strike.cost / heal)) or window, tactics.amount(strike.damage, setmetatable({ hp = hp }, { __index = me }))
+end
+
+function M.strokes(crew, me, order, power, near, apart)
+    local now, found = crew.now, {}
+    local function add(kind, at, every, worth)
+        found[#found + 1] = worth > 0 and { kind = kind, at = math.max(0, at - now), every = every, worth = worth } or nil
+    end
+    if near then
+        local cloak = order.cloak
+        add(1, me.swung or 0, crew.swing, power > 0 and (me.swing or 0) * (cloak ~= nil and cloak.rate or 1) / power or crew.swing)
+        if power > 0 then
+            local at, every, damage = opening(crew, me, order)
+            if at ~= nil then
+                add(2, at, every, damage / power)
+            end
+            add(2, me.casting or 0, crew.beat, crew.bents[me.name].touch * crew.beat / power)
+        end
+    end
+    add(3, me.casting or 0, crew.beat, apart * crew.beat)
+    return found
+end
+
 function M.doom(crew, me, order, prey)
     local doom = order.doom
     if doom == nil or order.bereft == true or order.cure <= 0 or (me.ready[doom.spell] or 0) > crew.now or me.mp < doom.mp or

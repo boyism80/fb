@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <fb/bot/crew/activity.h>
 #include <fb/bot/crew/legs.h>
@@ -91,6 +92,30 @@ int legs::builtin_holds(lua_State* L)
     return 2;
 }
 
+std::vector<stroke> legs::strokes(lua_State* L, int index)
+{
+    auto found = std::vector<stroke>{};
+    auto count = static_cast<int>(lua_rawlen(L, index));
+    for (auto order = 1; order <= count; order++)
+    {
+        lua_rawgeti(L, index, order);
+        auto one = stroke{};
+        lua_getfield(L, -1, "kind");
+        one.kind = static_cast<int>(lua_tointeger(L, -1)) - 1;
+        lua_getfield(L, -2, "at");
+        one.at = lua_tonumber(L, -1);
+        lua_getfield(L, -3, "every");
+        one.every = lua_tonumber(L, -1);
+        lua_getfield(L, -4, "worth");
+        one.worth = lua_tonumber(L, -1);
+        lua_pop(L, 5);
+        if (one.kind >= 0 && one.kind < legs::KINDS && one.every > 0)
+            found.push_back(one);
+    }
+
+    return found;
+}
+
 int legs::builtin_plan(lua_State* L)
 {
     auto view    = static_cast<danger*>(lua_touserdata(L, 1));
@@ -123,16 +148,15 @@ int legs::builtin_plan(lua_State* L)
     auto buckets = std::vector<std::vector<int>>(static_cast<size_t>(std::max(most, 0)) + 1);
     auto best    = -1;
     auto top     = 0.0;
-    auto fight   = lua_isnumber(L, 16) != 0;
-    auto swing   = fight ? lua_tonumber(L, 16) : 0.0;
-    auto ready   = fight ? lua_tonumber(L, 17) : 0.0;
-    auto toll    = fight ? lua_tonumber(L, 18) : 0.0;
+    auto fight   = lua_istable(L, 16) != 0;
+    auto toll    = fight ? lua_tonumber(L, 17) : 0.0;
+    auto strokes = fight ? legs::strokes(L, 16) : std::vector<stroke>{};
     auto scores  = std::vector<double>(static_cast<size_t>(side) * side, 0.0);
     auto ties    = std::vector<double>(static_cast<size_t>(side) * side, 0.0);
     auto aim     = -1;
     auto peak    = 0.0;
     auto bond    = 0.0;
-    auto yield   = 0.0;
+    auto yields  = std::array<double, legs::KINDS>{};
     auto paid    = 0.0;
     auto flow    = 0;
     auto dodge   = false;
@@ -216,6 +240,16 @@ int legs::builtin_plan(lua_State* L)
         return static_cast<int>(seen.size()) >= limit;
     };
 
+    auto sides  = std::array<int, 5>{};
+    auto facing = 0.0;
+    auto shut   = fight && lua_toboolean(L, 19) != 0;
+    auto penned = [&](int direction) {
+        if (sides[direction] == 0)
+            sides[direction] = roomy(x + legs::DX[direction - 1], y + legs::DY[direction - 1], x, y) ? 1 : 2;
+
+        return sides[direction] == 2;
+    };
+
     cost[origin] = 0;
     buckets[0].push_back(origin);
     for (auto blows = 0; blows <= most; blows++)
@@ -262,14 +296,27 @@ int legs::builtin_plan(lua_State* L)
             lua_pushnumber(L, blows + rest);
             lua_pushinteger(L, blows);
             lua_pushinteger(L, level);
-            lua_call(L, 8, fight ? 2 : 1);
-            auto worth = lua_tonumber(L, fight ? -2 : -1);
-            auto gain  = fight ? lua_tonumber(L, -1) : 0.0;
-            auto armed = fight && lua_isnil(L, -1) == false;
-            lua_pop(L, fight ? 2 : 1);
+            auto count = fight ? 1 + legs::KINDS : 1;
+            lua_call(L, 8, count);
+            auto worth = lua_tonumber(L, -count);
+            auto gains = std::array<double, legs::KINDS>{};
+            for (auto kind = 0; fight && kind < legs::KINDS; kind++)
+            {
+                gains[kind] = lua_tonumber(L, kind - legs::KINDS);
+            }
+
+            lua_pop(L, count);
+            auto armed = std::any_of(strokes.begin(), strokes.end(), [&](const stroke& one) {
+                return gains[one.kind] > 0;
+            });
 
             auto room  = (spare > cap ? cap : spare) * ground->space(key);
             auto score = (fight ? 0.0 : room) - (blows + rest) * fine * exposed - level + worth;
+            if (cell == origin)
+                facing = blows + rest;
+            else if (shut && blows + rest < facing && leaped[cell] == 0 && penned(first[cell]))
+                score -= (facing - blows - rest) * fine * exposed;
+
             if (fight)
             {
                 scores[cell] = score;
@@ -281,7 +328,7 @@ int legs::builtin_plan(lua_State* L)
                     edge = room;
                 }
 
-                for (auto pass = 0; pass < 2 && armed && swing > 0; pass++)
+                for (auto pass = 0; pass < 2 && armed; pass++)
                 {
                     auto steps = pass == 0 ? level : near[cell];
                     auto owed  = pass == 0 ? blows : dues[cell];
@@ -291,16 +338,38 @@ int legs::builtin_plan(lua_State* L)
 
                     auto start = now + steps * pace;
                     auto close = start + slots * pace;
-                    auto stays = 0;
-                    for (auto at = std::max(start, now + ready); at < close; at += swing)
-                    {
-                        stays++;
-                    }
+                    auto away  = std::vector<uint8_t>(static_cast<size_t>(slots), 0);
+                    auto earn  = [&]() {
+                        auto sum = 0.0;
+                        for (const auto& one : strokes)
+                        {
+                            auto gain = one.worth * gains[one.kind];
+                            auto at   = std::max(start, now + one.at);
+                            while (gain > 0 && at < close)
+                            {
+                                auto slot = static_cast<int>((at - start) / pace);
+                                if (slot >= slots)
+                                    break;
 
-                    if (aim >= 0 && stays * gain - owed * fine * exposed - steps + worth < peak)
+                                if (away[slot] != 0)
+                                {
+                                    at = start + (slot + 1) * pace;
+                                }
+                                else
+                                {
+                                    sum += gain * std::min(1.0, (close - at) / one.every);
+                                    at  += one.every;
+                                }
+                            }
+                        }
+
+                        return sum;
+                    };
+
+                    auto stays = earn();
+                    if (aim >= 0 && stays - owed * fine * exposed - steps + worth < peak)
                         continue;
 
-                    auto away  = std::vector<uint8_t>(static_cast<size_t>(slots), 0);
                     auto taken = 0;
                     auto kept  = 0;
                     auto clear = false;
@@ -342,27 +411,8 @@ int legs::builtin_plan(lua_State* L)
                         }
                     }
 
-                    auto runs = 0;
-                    auto at   = std::max(start, now + ready);
-                    while (at < close)
-                    {
-                        auto slot = static_cast<int>((at - start) / pace);
-                        if (slot >= slots)
-                            break;
-
-                        if (away[slot] != 0)
-                        {
-                            at = start + (slot + 1) * pace;
-                        }
-                        else
-                        {
-                            runs++;
-                            at += swing;
-                        }
-                    }
-
-                    auto stood = stays * gain - taken * fine * toll;
-                    auto fled  = runs * gain - kept * fine * toll;
+                    auto stood = stays - taken * fine * toll;
+                    auto fled  = earn() - kept * fine * toll;
                     auto value = (fled >= stood ? fled : stood) - owed * fine * exposed;
                     auto total = value - steps + worth;
                     auto hurt  = fled >= stood ? kept : taken;
@@ -371,7 +421,7 @@ int legs::builtin_plan(lua_State* L)
                         aim    = cell;
                         peak   = total;
                         bond   = value;
-                        yield  = gain;
+                        yields = gains;
                         paid   = hurt;
                         flow   = fled >= stood ? 2 : 1;
                         dodge  = fled >= stood && away[0] != 0;
@@ -474,14 +524,23 @@ int legs::builtin_plan(lua_State* L)
             }
         }
 
-        best = -1;
+        auto reach = now + levels[aim] * pace;
+        auto close = now + cap;
+        best       = -1;
         for (auto cell = 0; cell < side * side; cell++)
         {
             if (cost[cell] < 0 || apart[cell] < 0 || levels[cell] >= limit)
                 continue;
 
             auto late  = levels[cell] + apart[cell] + (cell == origin ? 1 : 0) - levels[aim];
-            auto after = bond - (late > 0 ? late : 0) * pace / swing * yield;
+            auto after = bond;
+            for (const auto& one : strokes)
+            {
+                auto at = std::max(reach, now + one.at);
+                if (at < close)
+                    after -= std::max(0.0, reach + late * pace - at) / one.every * one.worth * yields[one.kind];
+            }
+
             auto score = scores[cell] + (after > 0 ? after : 0);
             if (best < 0 || score > top || (score == top && ties[cell] > edge))
             {
@@ -504,7 +563,7 @@ int legs::builtin_plan(lua_State* L)
             leaped[aim] = 0;
         }
 
-        if (dodge && aim == origin && lua_toboolean(L, 19) != 0)
+        if (dodge && aim == origin && lua_toboolean(L, 18) != 0)
         {
             auto side_best = -1;
             for (auto direction = 0; direction < 4; direction++)

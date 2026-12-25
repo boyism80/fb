@@ -596,6 +596,22 @@ return {
         end
         assert(legs.run(crew, lead, crew.orders.lead) ~= 2, "backed into the dead end with no strike ready and no blow due")
     end },
+    { "a striker beside a mob stays for a strike it can land, waits apart while the strike cools with weak fists, and stays through with a strong weapon", function()
+        local function step(swing, cools, since)
+            local crew = bench.crew(40, 40)
+            local lead = bench.join(crew, "lead", "warrior4", 20, 20, { swing = swing, facing = 1 })
+            lead.spells = { ["백호참"] = true }
+            bench.join(crew, "mend", "poet4", 20, 24)
+            bench.join(crew, "more", "poet4", 22, 24)
+            bench.mob(crew, 1, 20, 19, { acted = crew.now - since, dealt = { lead = 1 } })
+            bench.ready(crew)
+            lead.ready["백호참"] = crew.now + cools
+            return legs.run(crew, lead, crew.orders.lead)
+        end
+        bench.equal(step(1000, 0, 0), nil, "weak fists, strike ready: stays")
+        assert(step(1000, 2000, 700) ~= nil, "weak fists, strike two seconds off: stood for swings worth nothing")
+        bench.equal(step(1000000, 2000, 700), nil, "strong weapon: stays for its swings")
+    end },
     { "a striker stepping off a blow with an open side and a dead end takes the open side", function()
         local walls = {}
         for x = 0, 20 do

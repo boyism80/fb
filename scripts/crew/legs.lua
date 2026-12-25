@@ -12,6 +12,10 @@ local abs  = math.abs
 local huge = math.huge
 local walk = field.walk
 
+local function raised(more, value, ...)
+    return value + more, ...
+end
+
 local function beside(crew, x, y)
     for _, mob in pairs(crew.mobs) do
         if abs(mob.x - x) + abs(mob.y - y) == 1 then
@@ -141,20 +145,19 @@ function M.plan(crew, view, me, worth, exposed, order, rate, fight)
     if lure ~= nil and (rate ~= nil or lure.blows ~= nil) then
         local width = crew.field.width
         judge       = function(x, y, fine, vaulted, spare, hits, met, level)
-            local value, gain = worth(x, y, fine, vaulted, spare, hits, met, level)
             if y * width + x ~= lure.key then
-                return value, gain
+                return worth(x, y, fine, vaulted, spare, hits, met, level)
             end
             local passing = fight ~= nil and (hits - met) * fine * exposed or 0
-            return value + passing + (rate ~= nil and (fight ~= nil and lure.whole or lure.span) * fine * rate or lure.blows * fine * exposed), gain
+            local more    = passing + (rate ~= nil and (fight ~= nil and lure.whole or lure.span) * fine * rate or lure.blows * fine * exposed)
+            return raised(more, worth(x, y, fine, vaulted, spare, hits, met, level))
         end
     end
     local haven = me.haven
     if haven ~= nil and crew.now - haven.at <= 2 * crew.pace then
         local span, plain = crew.field.width + crew.field.height, judge
         judge             = function(x, y, fine, ...)
-            local value, gain = plain(x, y, fine, ...)
-            return value - fine * (abs(haven.x - x) + abs(haven.y - y)) / span, gain
+            return raised(-fine * (abs(haven.x - x) + abs(haven.y - y)) / span, plain(x, y, fine, ...))
         end
     end
     local drawn = judge
@@ -170,18 +173,14 @@ function M.plan(crew, view, me, worth, exposed, order, rate, fight)
         end
         local lost         = followed(crew, me)
         judge              = function(x, y, fine, vaulted, ...)
-            local value, gain = drawn(x, y, fine, vaulted, ...)
-            if vaulted then
-                return value - lost(x, y, fine), gain
-            end
-            return value, gain
+            return raised(vaulted and -lost(x, y, fine) or 0, drawn(x, y, fine, vaulted, ...))
         end
     end
     local blow                                                 = (crew.orders[me.name] or {}).blow or 0
     local bound                                                = blow > 0 and math.max(0, math.ceil(me.hp / (blow * combat.behind * combat.critical.factor)) - 1) or nil
     local direction, blows, gx, gy, top, leap, far, flow, hold = engine.plan(view.native, crew.field.terrain, crew.taken, me.x, me.y, crew.now, crew.pace,
         math.floor(math.min(danger.margin(crew, me), crew.margin + crew.pace)), crew.horizon, crew.brave,
-        exposed, judge, land, bound, piled(crew, me), fight and fight.swing or nil, fight and fight.ready or nil, fight and fight.toll or nil, fight and fight.leave or nil)
+        exposed, judge, land, bound, piled(crew, me), fight and fight.strokes or nil, fight and fight.toll or nil, fight and fight.leave or nil, fight and fight.shut or nil)
     me.leap                                                    = nil
     me.haven                                                   = gx ~= nil and { x = gx, y = gy, at = crew.now } or nil
     if leap == true and direction ~= nil then
@@ -737,10 +736,10 @@ local function shares(crew, me, order)
     return bent.melee / whole, bent.ranged / whole
 end
 
-local function tolls(crew, me, order)
+local function tolls(crew, me, order, power, able)
     local window        = crew.horizon * crew.pace
     local dent, _, owed = burden(crew, me, order)
-    local spent         = (order.strike == nil or owed == 0) and 0 or (me.swing or 0) > 0 and owed * order.strike.rate * crew.swing / me.swing or window
+    local spent         = (able == false or owed == 0) and 0 or power > 0 and owed * order.strike.rate / power or window
     local mended        = 0
     for _, flow in ipairs(tactics.relief(crew, me)) do
         mended = mended + flow.hp / flow.every
@@ -749,11 +748,11 @@ local function tolls(crew, me, order)
     return tactics.stands(crew, me, order, me.hp) and math.min(1, math.max(dent, tended, spent) / window) or 1
 end
 
-local function reaches(crew, me, order, within, near, apart)
-    local map, window  = crew.field, crew.horizon * crew.pace
+local function reaches(crew, me, order, within, apart, power)
+    local map          = crew.field
     local hands, found = require("crew.hands"), {}
     local bonus, till  = {}, {}
-    local flanks, rate = tactics.flanks(crew, me), (me.swing or 0) / crew.swing
+    local flanks, far  = tactics.flanks(crew, me), {}
     local shift, crowd = huge, {}
     for _, mob in pairs(#flanks > 0 and crew.mobs or {}) do
         for direction = 1, 4 do
@@ -772,7 +771,7 @@ local function reaches(crew, me, order, within, near, apart)
                 for index = 1, math.min((crowd[key] or 0) - 1, #flanks) do
                     extra = extra + flanks[index]
                 end
-                found[key] = near * (1 + extra) + apart
+                found[key], far[key] = 1 + extra, apart and 1 or 0
             end
         end
     end
@@ -780,15 +779,15 @@ local function reaches(crew, me, order, within, near, apart)
     for _, lane in ipairs(leap ~= nil and tactics.lanes(crew, me, leap) or {}) do
         if hands.lands(crew, me, order, leap, lane) then
             local key  = lane.y * map.width + lane.x
-            bonus[key] = (bonus[key] or 0) + (rate > 0 and tactics.amount(leap.damage, me) / rate or 0)
-            found[key] = found[key] or 0
+            bonus[key] = (bonus[key] or 0) + (power > 0 and tactics.amount(leap.damage, me) / power or 0)
+            far[key]   = far[key] or 0
         end
     end
     local lure = M.lure(crew, me)
     if lure ~= nil then
-        found[lure.key] = found[lure.key] or 0
+        far[lure.key] = far[lure.key] or 0
     end
-    if apart > 0 then
+    if apart then
         local reach = order.reach
         local marks = {}
         for _, mob in pairs(crew.mobs) do
@@ -797,24 +796,24 @@ local function reaches(crew, me, order, within, near, apart)
             end
         end
         local flow = field.flow(map, me.x, me.y, crew.horizon)
-        local any  = next(found) ~= nil
-        setmetatable(found, {
+        local any  = next(far) ~= nil
+        setmetatable(far, {
             __index = function(_, key)
                 local gain = 0
                 local x, y = key % map.width, key // map.width
                 for index = 1, flow[key] ~= nil and #marks or 0 do
                     local mob = marks[index]
                     if abs(mob.x - x) <= reach.x and abs(mob.y - y) <= reach.y and field.sees(map, x, y, mob.x, mob.y) then
-                        gain = apart
+                        gain = 1
                         break
                     end
                 end
-                rawset(found, key, gain)
+                rawset(far, key, gain)
                 return gain
             end
         })
         for key in pairs(any == false and #marks > 0 and flow or {}) do
-            any = any or found[key] > 0
+            any = any or far[key] > 0
             if any then
                 break
             end
@@ -822,27 +821,27 @@ local function reaches(crew, me, order, within, near, apart)
         if any == false then
             return nil
         end
-        return found, bonus, till, shift
-    end
-    if next(found) == nil then
+    elseif next(far) == nil then
         return nil
     end
-    return found, bonus, till, shift
+    return { near = found, far = far, bonus = bonus, till = till, shift = shift }
 end
 
-local function rewards(crew, gains, bonus, till, shift, plain, every)
+local function rewards(crew, gains)
     local window = crew.horizon * crew.pace
     return function(key, level, weight)
-        local gain = gains[key]
-        if gain == nil then
-            return 0, nil
-        end
         local due   = crew.now + level * crew.pace
-        local extra = due <= shift and bonus[key] ~= nil and plain * bonus[key] * weight / window or 0
-        if due > (till[key] or huge) then
-            gain = math.min(gain, plain)
+        local scale = weight / window
+        local near  = gains.near[key] or 0
+        local far   = gains.far[key] or 0
+        if due > (gains.till[key] or huge) then
+            near = math.min(near, 1)
         end
-        return extra, gain > 0 and gain * weight * every / window or nil
+        local extra = due <= gains.shift and (gains.bonus[key] or 0) * scale or 0
+        if near == 0 and far == 0 then
+            return extra
+        end
+        return extra, near * scale, near > 0 and scale or 0, far * scale
     end
 end
 
@@ -968,27 +967,26 @@ function M.engage(crew, me, order)
         me.cornered = nil
         return M.roam(crew, me)
     end
-    local gains, bonus, till, shift = nil, nil, nil, nil
-    if order.bereft ~= true and blast == nil then
-        gains, bonus, till, shift = reaches(crew, me, order, within, shares(crew, me, order))
-    end
-    local map, width = crew.field, crew.field.width
-    local here       = me.y * width + me.x
-    local back       = quarry == nil and gains == nil and grave(crew) or nil
+    local near, apart    = shares(crew, me, order)
+    local power, _, able = tactics.might(crew, me, order)
+    local gains          = order.bereft ~= true and blast == nil and reaches(crew, me, order, within, apart > 0, power) or nil
+    local map, width     = crew.field, crew.field.width
+    local here           = me.y * width + me.x
+    local back           = quarry == nil and gains == nil and grave(crew) or nil
     if quarry == nil and gains == nil and crew.anchor ~= nil then
         return M.roam(crew, me)
     end
-    local window      = crew.horizon * crew.pace
-    local near, apart = shares(crew, me, order)
-    local toll        = tolls(crew, me, order)
-    local exposed     = math.max(blast ~= nil and blast.pace > 0 and blast.dent / blast.pace / window or toll, 1 / crew.horizon)
-    local sight       = view
-    local cover       = drawn(crew, me)
-    local way         = crew.onward ~= nil and field.onto(map, crew.onward.map) or nil
-    local corpse      = me.corpse
-    local every       = near * crew.swing + apart * crew.beat
-    local fight       = { swing = every, ready = near * math.max(0, (me.swung or 0) - now), toll = toll, leave = fine == false }
-    local chase       = nil
+    local window  = crew.horizon * crew.pace
+    local toll    = tolls(crew, me, order, power, able)
+    local exposed = math.max(blast ~= nil and blast.pace > 0 and blast.dent / blast.pace / window or toll, 1 / crew.horizon)
+    local sight   = view
+    local cover   = drawn(crew, me)
+    local way     = crew.onward ~= nil and field.onto(map, crew.onward.map) or nil
+    local corpse  = me.corpse
+    local mending = order.bereft ~= true and tactics.backed(crew, me.name) and tactics.mended(crew, me, order) or 0
+    local strokes = gains ~= nil and require("crew.hands").strokes(crew, me, order, power, near > 0, apart) or {}
+    local fight   = { strokes = strokes, toll = toll, leave = fine == false, shut = blast == nil and mending == 0 }
+    local chase   = nil
     if quarry ~= nil then
         chase = me.chase
         if chase == nil or chase.oid ~= quarry.oid or chase.x ~= quarry.x or chase.y ~= quarry.y or chase.map ~= map then
@@ -996,7 +994,6 @@ function M.engage(crew, me, order)
             me.chase = chase
         end
     end
-    local mending     = order.bereft ~= true and tactics.backed(crew, me.name) and tactics.mended(crew, me, order) or 0
     local burst, seek = nil, 0
     local body        = setmetatable({ mp = blast ~= nil and blast.mana or nil }, { __index = me })
     local trail       = blast ~= nil and M.detour(crew, me, blast) or nil
@@ -1026,8 +1023,8 @@ function M.engage(crew, me, order)
         end
         seek = trail ~= nil and leaning or 0
     end
-    local reward = gains ~= nil and rewards(crew, gains, bonus, till, shift, near + apart, every) or function()
-        return 0, nil
+    local reward = gains ~= nil and rewards(crew, gains) or function()
+        return 0
     end
     local poised = hands.armed(crew, me, stances)
     local rate   = #poised > 0 and tactics.pace(crew) or 0
@@ -1142,12 +1139,11 @@ function M.engage(crew, me, order)
         if mending > 0 then
             local due = key == here and (fine and safe or limit - now) or safe + level * crew.pace - danger.margin(crew, me)
             if due < mending then
-                return base, nil
+                return base
             end
-            return base + (hits - met) * weight * exposed, nil
+            return base + (hits - met) * weight * exposed
         end
-        local extra, gain = reward(key, level, weight)
-        return base + extra, gain
+        return raised(base, reward(key, level, weight))
     end
     local toward, braved, gx, gy, _, far, flow, hold = M.plan(crew, sight, me, worth, exposed, order, 1 / window, fight)
     local goal                                       = gx ~= nil and gy * width + gx or here
@@ -1337,16 +1333,15 @@ function M.follow(crew, me, order)
     local near        = order.bereft ~= true and head ~= nil and body == nil and (crew.bents[me.name] or {}).melee or 0
     local fight       = nil
     if near * crew.horizon >= 1 and (tactics.backed(crew, me.name) == false or tactics.mended(crew, me, order) == 0) then
-        local gains, bonus, till, shift = reaches(crew, me, order, nil, near, 0)
-        local worthy                    = order.exposed / math.max(tolls(crew, me, order), 1 / crew.horizon)
-        local plain, reward             = worth, gains ~= nil and rewards(crew, gains, bonus, till, shift, near, crew.swing) or nil
+        local power, whole, able = tactics.might(crew, me, order)
+        local gains              = reaches(crew, me, order, nil, false, whole)
+        local worthy             = order.exposed / math.max(tolls(crew, me, order, power, able), 1 / crew.horizon)
+        local plain, reward      = worth, gains ~= nil and rewards(crew, gains) or nil
         if reward ~= nil then
             local map, cap = crew.field, crew.horizon * crew.pace
-            fight          = { swing = crew.swing, ready = math.max(0, (me.swung or 0) - now), toll = order.exposed, leave = fine == false }
+            fight          = { strokes = require("crew.hands").strokes(crew, me, order, whole, true, 0), toll = order.exposed, leave = fine == false, shut = true }
             worth          = function(x, y, weight, vaulted, safe, hits, met, level)
-                local key         = y * map.width + x
-                local extra, gain = reward(key, level, weight * worthy)
-                return plain(x, y, weight, vaulted, math.min(safe, cap), hits) + extra, gain
+                return raised(plain(x, y, weight, vaulted, math.min(safe, cap), hits), reward(y * map.width + x, level, weight * worthy))
             end
         end
     end

@@ -735,4 +735,27 @@ return {
         yield.spacing, yield.teams[crew.lead] = spacing, nil
         bench.equal((crew.stranded or {})[2], nil, "the mob the lead already chases stays")
     end },
+    { "a striker's firepower leaves out a strike it has no mana for, or could not live through at full health", function()
+        local function might(change, damage)
+            local crew = bench.crew(40, 40)
+            local lead = bench.join(crew, "lead", "warrior4", 20, 20, { swing = 1000 })
+            bench.join(crew, "mend", "poet4", 20, 23)
+            bench.mob(crew, 1, 20, 19, { damage = damage })
+            bench.ready(crew)
+            for key, value in pairs(change) do
+                lead[key] = value
+            end
+            local order           = crew.orders.lead
+            order.drink           = nil
+            crew.orders.mend.pour = nil
+            local power, _, able  = tactics.might(crew, lead, order)
+            return able, power == crew.bents.lead.power
+        end
+        local able, whole = might({}, 1000)
+        bench.equal(able and whole, true, "mana and health to spare: counted")
+        able, whole = might({ mp = 0 }, 1000)
+        bench.equal(able or whole, false, "no mana and nobody to give it: left out")
+        able, whole = might({}, 5000000)
+        bench.equal(able or whole, false, "one blow after it kills: left out")
+    end },
 }
