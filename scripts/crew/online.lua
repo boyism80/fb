@@ -1296,7 +1296,7 @@ function M.door(brain, bot, x, y)
     return best
 end
 
-function M.gathered(brain, bot)
+function M.gathered(brain, bot, handing)
     local plan = M.plans[bot:name()]
     local here = {}
     for _, floor in ipairs(plan ~= nil and plan.floors or {}) do
@@ -1308,16 +1308,16 @@ function M.gathered(brain, bot)
         return false
     end
     for _, entry in ipairs(brain:roster(bot, names(brain:observe(bot).group))) do
-        if entry.name ~= bot:name() and type(entry.profile) == "table" and here[entry.map] ~= true and M.holding(entry.profile, bot:map()) == false then
+        if entry.name ~= bot:name() and type(entry.profile) == "table" and here[entry.map] ~= true and M.holding(entry.profile, bot:map(), handing) == false then
             return false
         end
     end
     return true
 end
 
-function M.holding(profile, gate)
+function M.holding(profile, gate, handing)
     local doing = type(profile.doing) == "table" and profile.doing or {}
-    return doing.gate == gate and (doing.reason == "gate" or doing.task == "CREW")
+    return doing.gate == gate and (doing.reason == "gate" or doing.task == "CREW" or (handing == true and doing.reason == "share"))
 end
 
 function M.settle(brain, bot)

@@ -47,6 +47,7 @@ return {
         bench.equal(deals[1].from, "p", "giver")
         bench.equal(deals[1].to, "w", "taker")
         bench.equal(deals[1].item, "홍주", "the larger sip for the one that uses it")
+        bench.equal(deals[1].spot.map, 1, "where the taker stands")
         local back = share.plan({ member("w", 1200, { "동동주", "홍주" }), member("p", 5000, {}, FELL, CHARGE) })
         bench.equal(back[1].item, "동동주", "a charge wastes anything larger")
         bench.equal(share.due(deals, "w").from, "p", "the taker is part of it")

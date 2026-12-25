@@ -5,6 +5,7 @@ local errand   = require("crew.errand")
 local M = {}
 
 M.taken = {}
+M.reach = 4
 
 function M.sip(name)
     local item = supplies[name]
@@ -97,7 +98,7 @@ function M.plan(team)
             local index   = giver.self.ghost ~= true and giver.corpse == nil and #bottles > 1 and (giver.shared or {})[taker.self.name] ~= place and
                 M.fit(bottles, M.need(taker)) or nil
             if index ~= nil then
-                deals[#deals + 1] = { from = giver.self.name, to = taker.self.name, item = table.remove(bottles, index), lost = place }
+                deals[#deals + 1] = { from = giver.self.name, to = taker.self.name, item = table.remove(bottles, index), lost = place, spot = taker.world }
                 break
             end
         end

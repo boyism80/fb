@@ -1196,8 +1196,13 @@ function acts.mark(brain, bot, order)
 end
 
 function acts.give(brain, bot, order)
-    local post       = require("crew.post")
-    local deal       = require("integration.lib.trade")
+    local post           = require("crew.post")
+    local deal           = require("integration.lib.trade")
+    local reach          = require("crew.share").reach
+    local arrived, event = M.go(brain, bot, { map = order.spot.map, x = order.spot.x, y = order.spot.y, range = reach }, wary(brain, bot, order))
+    if arrived == false and M.yielded[event.type] == true then
+        return "stopped", event.type
+    end
     local ally       = brain:ally(bot, order.to)
     local shared     = brain:recall(bot, "shared") or {}
     local slot       = bot:item_slot(order.item)
@@ -1207,6 +1212,11 @@ function acts.give(brain, bot, order)
     if ally == nil or held == 0 then
         post.share(brain, bot, "shared", shared)
         return "failed", "UNSEEN"
+    end
+    local spot = bot:position()
+    if (ally.x - spot[1]) ^ 2 + (ally.y - spot[2]) ^ 2 > reach ^ 2 then
+        post.share(brain, bot, "shared", shared)
+        return "failed", "FAR"
     end
     brain:remember(bot, "trading", true)
     local sent = deal.request(bot, ally.oid, deal.dialog_oid(ally.oid)) ~= nil and deal.up_item_upload(bot, ally.oid, slot) ~= nil
@@ -1455,7 +1465,7 @@ end
 
 function issuers.share(_, _, decision)
     local deal = decision.deal
-    return { { kind = "give", to = deal.to, item = deal.item, lost = deal.lost, source = "share" } }
+    return { { kind = "give", to = deal.to, item = deal.item, lost = deal.lost, spot = deal.spot, source = "share" } }
 end
 
 function issuers.hand(_, _, decision)

@@ -827,4 +827,59 @@ return {
         bench.equal(fed[443].cost < bare[443].cost, true, "a quicker heal makes the same blow cheaper")
         bench.equal(next(trip.menaces(threatens, { max_hp = 0 }, nil)), nil, "a body that cannot heal at all prices nothing")
     end },
+    { "a bottle is handed over only within the reach of a trade, so the giver walks up to the taker first", function()
+        local path  = "integration.lib.trade"
+        local kept  = package.loaded[path]
+        local cases = {
+            { at = 10, event = "ARRIVED",     state = "done",    asked = 1, tried = "fell" },
+            { at = 10, event = "NO_ROUTE",    state = "failed",  asked = 0, tried = "fell" },
+            { at = 10, event = "INTERRUPTED", state = "stopped", asked = 0 },
+        }
+        for _, case in ipairs(cases) do
+            local brain, bot, sent, bag = town({ { type = case.event } })
+            local asked, memory         = 0, {}
+            local real                  = bot.position
+            bag["동동주"]                  = 2
+            sent.allies                 = { mate = { oid = 3, x = case.at, y = 7 } }
+            function brain:recall(_, key)
+                return memory[key]
+            end
+            function brain:remember(_, key, value)
+                memory[key] = value
+            end
+            function brain:walk(_, destination)
+                sent.walked[#sent.walked + 1] = destination
+                if case.event == "ARRIVED" then
+                    bot.position = function()
+                        return { 6, 7 }
+                    end
+                end
+                return { type = case.event, map = 1, x = real(bot)[1], y = real(bot)[2] }
+            end
+            function bot:item_slot()
+                return 0
+            end
+            package.loaded[path] = {
+                dialog_oid = function() end,
+                type_is = function() end,
+                request = function()
+                    asked = asked + 1
+                    return {}
+                end,
+                up_item_upload = function()
+                    return {}
+                end,
+                lock = function()
+                    bag["동동주"] = 1
+                    return {}
+                end,
+            }
+            local state = trip.acts.give(brain, bot, { to = "mate", item = "동동주", lost = "fell", spot = { map = 1, x = case.at, y = 7 } })
+            package.loaded[path] = kept
+            bench.equal(state, case.state, case.event)
+            bench.equal(asked, case.asked, "asks for the trade after " .. case.event)
+            bench.equal((memory.shared or {}).mate, case.tried, "remembers the try after " .. case.event)
+            bench.equal(sent.walked[1].range, 4, "as near as a trade needs")
+        end
+    end },
 }

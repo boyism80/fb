@@ -960,6 +960,16 @@ return {
         bench.equal(online.gathered(brain, lead), false, "a member on the gate still walking to the door")
         kept.mend = { doing = { gate = 1494, state = "PREPARE", reason = "gate" } }
         bench.equal(online.gathered(brain, lead), true, "a member holding at the gate")
+        for _, doing in ipairs({ { gate = 1494, state = "PREPARE", reason = "share" }, { gate = 1494, state = "PREPARE", task = "TRIP", reason = "share" } }) do
+            kept.mend = { doing = doing }
+            bench.equal(online.gathered(brain, lead), false, "nobody goes in while a bottle changes hands")
+            bench.equal(online.gathered(brain, lead, true), true, "a member that waits for or brings a bottle is here to trade")
+        end
+        kept.more = { doing = { gate = 1494, state = "TRAVEL", task = "TRIP", reason = "muster" } }
+        bench.equal(online.gathered(brain, lead, true), false, "no trade before the last member came")
+        kept.more = nil
+        kept.mend = { doing = { gate = 7, state = "PREPARE", reason = "share" } }
+        bench.equal(online.gathered(brain, lead, true), false, "a trade at another gate")
         kept.mend = { doing = { state = "PREPARE", task = "TRIP", reason = "supply" } }
         bench.equal(online.gathered(brain, lead), false, "a member passing by on its way to a shop")
         kept.mend = nil

@@ -1430,7 +1430,7 @@ local function decided(brain, bot)
         local fresh         = online.gates[owner] == nil
         online.gates[owner] = here
         trip.failed(owner, "accept")
-        local deal  = seen.dialog ~= true and online.gathered(brain, bot) and share.due(trades(mine, mates, here), owner) or nil
+        local deal  = seen.dialog ~= true and online.gathered(brain, bot, true) and share.due(trades(mine, mates, here), owner) or nil
         local giver = share.offer(mates, owner, here, share.taken[owner])
         if giver ~= nil then
             share.taken[owner] = giver.gift.at
