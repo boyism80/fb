@@ -1,3 +1,4 @@
+local resp         = require("integration.response")
 local protocol     = require("integration.protocol")
 local script_step  = require("integration.lib.script_step")
 local quest_dialog = require("integration.lib.quest_dialog")
@@ -9,6 +10,7 @@ local MSG_DOCKED     = text("SCRIPT_NPC_194_1941B835")
 local MSG_BOARDING   = text("SCRIPT_NPC_194_F104C5ED")
 local MSG_DEPARTED   = text("SCRIPT_NPC_194_2F3606D0")
 local TICKET         = "부여-고균도승선권"
+local HOME_PIER      = { map = "부여-고균도선착장", id = 1744, x = 14, y = 30 }
 local CLOCK_WAIT_MS  = 1500
 
 local function fail(message)
@@ -48,6 +50,15 @@ test_suite {
 
             a:chat("/레벨바꾸기 21")
             a:create_item(TICKET, 1)
+            a:request(resp.position,
+                protocol.chat(false, string.format("/맵이동 %s %d %d", HOME_PIER.map, HOME_PIER.x, HOME_PIER.y)),
+                function(p)
+                    return p.abs[1] == HOME_PIER.x and p.abs[2] == HOME_PIER.y
+                end
+            )
+            if a:map() ~= HOME_PIER.id then
+                return fail("could not move to the home pier")
+            end
             ctx:sleep(300)
             if set_clock(ctx, a, "2026-10-22 13:50:00", "sailor_docked_clock", 13) == false then
                 return fail("could not set the clock to 13:50")
