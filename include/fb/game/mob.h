@@ -119,6 +119,8 @@ private:
     void                            detach_owner();
     async::task<void>               drop_items();
     [[nodiscard]] async::task<void> AI(const fb::model::datetime& now);
+    [[nodiscard]] async::task<bool> act(fb::lua::context::guard lua, int argc);
+    [[nodiscard]] async::task<bool> cast_skill();
     static bool                     is_cardinally_adjacent(const fb::model::point16_t& a, const fb::model::point16_t& b);
     static bool                     is_cover_barrier_cell(const fb::model::point16_t& cell, const fb::model::point16_t& cover_center);
     bool                            cover_blocks_move(const fb::game::map& map, const fb::model::point16_t& from, const fb::model::point16_t& to) const;

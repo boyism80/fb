@@ -994,22 +994,8 @@ function M.magic_hit(me, you, damage, opts)
     return M.magic_hit_result.HIT
 end
 
-function M.mob_ready(me, name)
-    local learned = me:spell(name)
-    if learned == nil then
-        me:mkspell(name)
-        return true
-    end
-
-    return learned:delay() == 0
-end
-
-function M.mob_cast(me, you, name)
-    if you == nil or not me:near(you) or not M.mob_ready(me, name) then
-        return
-    end
-
-    me:cast(you, name)
+function M.mob_acts(me)
+    return assert_alive(me) and me:hp() > 0
 end
 
 function M.mob_attack(me, you, spell, opts)

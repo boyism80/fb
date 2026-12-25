@@ -2,48 +2,8 @@
 
 
 local quest = require('lib.quest')
-local spell = require('lib.spell')
 
 return {
-    on_init = function(model)
-        model:idle(0.01, 'on_challenge')
-    end,
-
-    on_challenge = function(me, you)
-        if you == nil or spell.mob_ready(me, '청룡마령참') == false then
-            return
-        end
-
-        me:chat(text('SCRIPT_MOB_1033_50CF9671', id2item(20169):name()))
-        sleep(1000);
-
-        if not assert_alive(me) then
-            return
-        end
-        me:chat(text('SCRIPT_MOB_1033_407D509D'))
-        sleep(1000);
-
-        if not assert_alive(me) then
-            return
-        end
-        me:chat(text('SCRIPT_MOB_1033_C2F8B8F9', id2mob(1095):name()))
-        sleep(1000);
-
-        if not assert_alive(me) then
-            return
-        end
-        me:chat(text('SCRIPT_MOB_1033_2159BAB4'))
-        if assert_alive(you) and me:near(you) then
-            me:cast(you, '청룡마령참')
-        end
-
-        sleep(1000);
-        me:chat(text('SCRIPT_MOB_1033_9DAFC797', id2spell(7013):name()), 0x03)
-
-        sleep(1000);
-    end,
-
-
     on_mob_kill = function(me, mobs)
         if me == nil or mobs == nil or #mobs == 0 then
             return

@@ -62,6 +62,8 @@ local MOVES = {
     { name = "강제이동(우)", dx = 1, dy = 0 },
 }
 
+local AZURE_DAMAGE = 100000000
+
 local function run_step(bot, func, step, ...)
     return script_step.run_script(bot, SCRIPT, func, step, ...)
 end
@@ -499,7 +501,12 @@ end
 local function azure_case()
     return {
         name = "청룡마령참",
-        cast = function(caster, target, slot)
+        pre = function(_, target, state)
+            target:set_max_hp_mp(AZURE_DAMAGE * 2, 5000000)
+            target:set_current_hp_mp(AZURE_DAMAGE * 2, 5000000)
+            state.before_hp = target:hp()
+        end,
+        cast = function(caster, target, slot, state)
             local result = caster:request_on(target,
                 resp.message,
                 protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()),
@@ -513,7 +520,12 @@ local function azure_case()
                     end
                     return true
                 end)
-            return result ~= false and result ~= nil
+            if result == false or result == nil then
+                return false
+            end
+            return lib.wait.state(target, resp.update_internal, function()
+                return target:hp() == state.before_hp - AZURE_DAMAGE
+            end, 1500)
         end,
     }
 end

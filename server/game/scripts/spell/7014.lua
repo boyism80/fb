@@ -11,5 +11,6 @@ return {
             sound  = 8,
             delay  = 4,
         })
+        sleep(1040)
     end,
 }

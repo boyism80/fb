@@ -5,6 +5,7 @@ import struct
 from pathlib import Path
 
 from lua import lua_value, model
+from skills import skills
 
 ROOT = Path(__file__).resolve().parents[2]
 JSON = ROOT / 'server' / 'game' / 'json'
@@ -200,6 +201,7 @@ def bundles():
             rezen = milliseconds(row.get('rezen'))
             if rezen > 0:
                 rezens[row['mob']] = min(rezens.get(row['mob'], rezen), rezen)
+    casts = skills()
     table = {}
     for id in used:
         mob = mobs[str(id)]
@@ -219,6 +221,8 @@ def bundles():
             'drops': drops(table_drops.get(mob.get('drop') or '', {}), items),
             'rezen': rezens.get(id, 0),
         }
+        if id in casts:
+            table[id]['skills'] = casts[id]
     return result, table
 
 

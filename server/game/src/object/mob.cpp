@@ -335,7 +335,6 @@ async::task<void> mob::action(fb::model::datetime now)
     if (hooks != nullptr)
     {
         auto& path = hooks->path;
-        auto  weak = this->weak_from_this();
         for (auto& idle : hooks->idles)
         {
             if (bernoulli(idle.chance) == false)
@@ -351,34 +350,96 @@ async::task<void> mob::action(fb::model::datetime now)
             else
                 lua->pushnil();
 
-            this->_action_busy = true;
-            try
-            {
-                std::ignore = co_await fb::lua::call(std::move(lua), 2);
-            }
-            catch (std::exception& e)
-            {
-                fb::logger::warn(e.what());
-            }
-            catch (...)
-            {
-                fb::logger::warn("unknown error in idle {} {}", model.id, idle.func);
-            }
-
-            auto shared = weak.lock();
-            if (shared == nullptr)
+            if (co_await this->act(std::move(lua), 2) == false)
                 co_return;
 
-            this->_action_busy = false;
-            now                = this->server.now();
-            this->_action_time = now;
-            auto blinded       = ENUM_IN(static_cast<CROWD_CONTROL>(this->cc), CROWD_CONTROL::SIGHT);
-            if (this->alive() == false || this->map() == nullptr || this->paralysis() || blinded)
-                co_return;
+            now = this->_action_time;
         }
     }
 
+    if (co_await this->cast_skill() == false)
+        co_return;
+
+    now = this->_action_time;
     co_await this->AI(now);
+}
+
+async::task<bool> mob::act(fb::lua::context::guard lua, int argc)
+{
+    auto weak          = this->weak_from_this();
+    auto path          = std::string(lua->script_path());
+    this->_action_busy = true;
+    try
+    {
+        std::ignore = co_await fb::lua::call(std::move(lua), argc);
+    }
+    catch (std::exception& e)
+    {
+        fb::logger::warn(e.what());
+    }
+    catch (...)
+    {
+        fb::logger::warn("unknown error in {}", path);
+    }
+
+    auto shared = weak.lock();
+    if (shared == nullptr)
+        co_return false;
+
+    this->_action_busy = false;
+    this->_action_time = this->server.now();
+    auto blinded       = ENUM_IN(static_cast<CROWD_CONTROL>(this->cc), CROWD_CONTROL::SIGHT);
+    co_return this->alive() && this->map() != nullptr && this->paralysis() == false && blinded == false;
+}
+
+async::task<bool> mob::cast_skill()
+{
+    auto target = this->target();
+    auto links  = table::mob_skill.get();
+    auto skills = links->find(this->model().id);
+    if (target == nullptr || skills == nullptr)
+        co_return true;
+
+    auto rest   = 100.0;
+    auto picked = static_cast<const fb::model::mob_skill*>(nullptr);
+    for (auto& skill : *skills)
+    {
+        if (bernoulli(std::min(1.0, skill.chance / rest)))
+        {
+            picked = &skill;
+            break;
+        }
+
+        rest -= skill.chance;
+    }
+
+    if (picked == nullptr)
+        co_return true;
+
+    auto  models  = table::spell;
+    auto& spell   = models[picked->spell];
+    auto  learned = this->spells.find(spell);
+    if (learned == nullptr)
+        this->spells.add(spell);
+    else if (learned->delay() > 0)
+        co_return true;
+
+    auto lua = this->server.lua.open(std::format("scripts/spell/{}.lua", spell.id), "on_cast");
+    if (!lua)
+        co_return true;
+
+    lua->pushobject(this);
+    if (spell.type == SPELL_TYPE::TARGET)
+    {
+        lua->pushobject(target);
+        lua->pushobject(spell);
+        co_return co_await this->act(std::move(lua), 3);
+    }
+    else
+    {
+        lua->pushobject(spell);
+        co_return co_await this->act(std::move(lua), 2);
+    }
 }
 
 script_hooks::ptr mob::strike_hooks() const

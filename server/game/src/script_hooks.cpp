@@ -105,6 +105,26 @@ async::task<void> script_hooks::container::load()
             co_await add(loaded->spells, id, std::format("scripts/spell/{}.lua", id), model);
         }
 
+        auto spells = table::spell;
+        for (auto& [id, rows] : table::mob_skill)
+        {
+            auto total = 0.0;
+            for (auto& row : rows)
+            {
+                auto type = spells[row.spell].type;
+                if (type != SPELL_TYPE::TARGET && type != SPELL_TYPE::NORMAL)
+                    fb::logger::fatal("mob {} has skill {} that needs player input", id, row.spell);
+
+                if (!this->_server.lua.open(std::format("scripts/spell/{}.lua", row.spell), "on_cast"))
+                    fb::logger::fatal("mob {} has skill {} without a cast script", id, row.spell);
+
+                total += row.chance;
+            }
+
+            if (total > 100.0)
+                fb::logger::fatal("mob {} has skills whose chances add up to {}", id, total);
+        }
+
         this->_registry.store(std::move(loaded));
         co_return;
     };

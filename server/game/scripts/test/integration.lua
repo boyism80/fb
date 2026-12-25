@@ -1147,6 +1147,37 @@ return {
         report(me, true, step)
     end,
 
+    mob_skill_spawn = function(me, step, mob_name)
+        local x, y = me:position()
+        local mob = me:map():spawn_mob(mob_name, x + 2, y)
+        if mob == nil then
+            return report(me, false, step, 'cannot spawn ' .. tostring(mob_name))
+        end
+        mob:target(me)
+        report(me, true, step, tostring(mob:oid()))
+    end,
+
+    mob_skill_state = function(me, step, oid, spell_name)
+        local mob = find_mob(me, oid)
+        if mob == nil then
+            return report(me, true, step, 'gone')
+        end
+        if mob:hp() == 0 then
+            return report(me, true, step, 'dead')
+        end
+        local learned = mob:spell(spell_name)
+        report(me, true, step, learned == nil and 'unlearned' or tostring(learned:delay()))
+    end,
+
+    mob_skill_kill = function(me, step, oid)
+        local mob = find_mob(me, oid)
+        if mob == nil then
+            return report(me, false, step, 'mob not found')
+        end
+        me:damage_to(mob, 1000000000, { physical = false })
+        report(me, true, step)
+    end,
+
     verify_cover_move = function(me, step, mob_name)
         local map = me:map()
         if map == nil then
