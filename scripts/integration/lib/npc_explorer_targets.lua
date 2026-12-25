@@ -1430,21 +1430,6 @@ return {
             "clear;m=100000;q=250:0;fill",
         },
     },
-    [339] = {
-        name = "배심원투표도우미",
-        quests = { 247 },
-        seeds = {
-            "clear;m=100000;q=247:none",
-            "clear;m=100000;q=247:none;i=노란비서=1",
-            "clear;m=100000;q=247:none;i=노란비서=1;fill",
-            "clear;m=100000;q=247:0",
-            "clear;m=100000;q=247:0;i=노란비서=1",
-            "clear;m=100000;q=247:0;i=노란비서=1;fill",
-            "clear;m=100000;q=247:1",
-            "clear;m=100000;q=247:1;i=노란비서=1",
-            "clear;m=100000;q=247:1;i=노란비서=1;fill",
-        },
-    },
     [352] = {
         name = "촌장부인",
         quests = { 267, 269 },
@@ -2317,18 +2302,6 @@ return {
             "clear;m=100000;q=248:11;fill",
             "clear;m=100000;q=248:11!",
             "clear;m=100000;q=248:11!;fill",
-        },
-    },
-    [550] = {
-        name = "마동참가신청",
-        quests = { 242 },
-        seeds = {
-            "clear;m=100000;q=242:none",
-            "clear;m=100000;q=242:none;fill",
-            "clear;m=100000;q=242:0",
-            "clear;m=100000;q=242:0;fill",
-            "clear;m=100000;q=242:1",
-            "clear;m=100000;q=242:1;fill",
         },
     },
     [551] = {

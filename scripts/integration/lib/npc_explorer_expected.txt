@@ -539,24 +539,6 @@ EXPLORE|톨루이|clear;m=100000;q=250:none|NEXT > NEXT > NEXT > NEXT > L:예 > 
 EXPLORE|톨루이|clear;m=100000;q=250:none|NEXT > NEXT > NEXT > NEXT > L:예 > QUIT|money-1000 q250:none>0 연자왕도톨+1|end after: 연자왕도톨 받았습니다.
 EXPLORE|톨루이|clear;m=100000;q=250:0|NEXT > NEXT > NEXT > NEXT > L:예 > NEXT|money-1000 연자왕도톨+1|end after: 연자왕도톨 받았습니다.
 EXPLORE|톨루이|clear;m=100000;q=250:0|NEXT > NEXT > NEXT > NEXT > L:예 > QUIT|money-1000 연자왕도톨+1|end after: 연자왕도톨 받았습니다.
-TARGET|339|배심원투표도우미|9 seeds
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:none|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:좌측(왼쪽)의 사람이 잘못했습니다. > NEXT|q247:none>1|end after: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:none|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:좌측(왼쪽)의 사람이 잘못했습니다. > QUIT|q247:none>1|end after: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:none|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:우측(오른쪽)의 사람이 잘못했습니다.|q247:none>1|open: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:none|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:판단할 자신이 없군요. 기권합니다.|q247:none>1|open: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:none;i=노란비서=1|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:좌측(왼쪽)의 사람이 잘못했습니다. > NEXT|q247:none>1|end after: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:none;i=노란비서=1|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:좌측(왼쪽)의 사람이 잘못했습니다. > QUIT|q247:none>1|end after: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:none;i=노란비서=1|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:우측(오른쪽)의 사람이 잘못했습니다.|q247:none>1|open: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:none;i=노란비서=1|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:판단할 자신이 없군요. 기권합니다.|q247:none>1|open: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:0|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:좌측(왼쪽)의 사람이 잘못했습니다. > NEXT|q247:0>1|end after: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:0|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:좌측(왼쪽)의 사람이 잘못했습니다. > QUIT|q247:0>1|end after: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:0|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:우측(오른쪽)의 사람이 잘못했습니다.|q247:0>1|open: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:0|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:판단할 자신이 없군요. 기권합니다.|q247:0>1|open: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:0;i=노란비서=1|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:좌측(왼쪽)의 사람이 잘못했습니다. > NEXT|q247:0>1|end after: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:0;i=노란비서=1|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:좌측(왼쪽)의 사람이 잘못했습니다. > QUIT|q247:0>1|end after: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:0;i=노란비서=1|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:우측(오른쪽)의 사람이 잘못했습니다.|q247:0>1|open: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:0;i=노란비서=1|NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > NEXT > L:예. 동의합니다. > NEXT > NEXT > L:판단할 자신이 없군요. 기권합니다.|q247:0>1|open: 당신의 의견이 반영되었습니다.
-EXPLORE|배심원투표도우미|clear;m=100000;q=247:1;i=노란비서=1|L:예. 지금 귀환하겠습니다. > NEXT|map:moved q247:1>0 노란비서-1|end after: 안녕히 가십시오.
 TARGET|352|촌장부인|18 seeds
 EXPLORE|촌장부인|clear;m=100000;q=267:none,269:none;i=벌레쫓는부적=2,벼=1,색비단=1,조=1,콩=1,파김치=1|NEXT > NEXT > L:네. 드릴께요 > NEXT > NEXT > NEXT|q269:none>0! 고사반+1 파김치-1|end after: 매달 아이템을 모으시고 계신가요? 고사반도 ..
 EXPLORE|촌장부인|clear;m=100000;q=267:none,269:none;i=벌레쫓는부적=2,벼=1,색비단=1,조=1,콩=1,파김치=1|NEXT > NEXT > L:네. 드릴께요 > NEXT > NEXT > QUIT|q269:none>0! 고사반+1 파김치-1|end after: 매달 아이템을 모으시고 계신가요? 고사반도 ..
@@ -813,7 +795,6 @@ EXPLORE|만월늑대인간|clear;m=100000;q=248:7|L:제가 도와드릴 일이�
 EXPLORE|만월늑대인간|clear;m=100000;q=248:8|L:신궁에서 보았던 자 들이로군요...|q248:8>9|end after: 악귀가 되어버린 해골왕, 귀기 서린 유성지, �..
 EXPLORE|만월늑대인간|clear;m=100000;q=248:9|L:알겠습니다. 무엇을 가져오면 될까요?|q248:9>10|end after: 그들을 쓰러뜨리고, 그들의 증표를 가져와 주..
 EXPLORE|만월늑대인간|clear;m=100000;q=248:10|NEXT|q248:10>11|end after: 해골왕의 증표인 [해골왕의뼈], 그리고 유성�..
-TARGET|550|마동참가신청|6 seeds
 TARGET|551|암흑귀인|4 seeds
 TARGET|553|추모NPC|4 seeds
 TARGET|555|률|8 seeds

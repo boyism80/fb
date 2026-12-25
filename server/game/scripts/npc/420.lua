@@ -9,7 +9,6 @@ return {
         end
         local x = 10 + math.random(1, 4)
         local y = 33
-        me:mkitem("십억경보상비", 1)
         me:map(map, x, y)
     end
 }
