@@ -1,11 +1,12 @@
 -- npc: 도삭산주모
 local npc = require('lib.npc')
+local dosak = require('lib.dosak')
 
 return {
     on_click = function(me, npc_obj)
         npc.shop(me, npc_obj, {
             greeting = text('SCRIPT_NPC_91_4F604C01'),
-            menu = {
+            menu = dosak.with_exit(me, {
                 { npc.label_buy(), function(me, ch)
                     return npc.show_sell_menu(me, ch)
                 end },
@@ -24,7 +25,7 @@ return {
                 { text('SCRIPT_NPC_91_971FAD5E'), function(me, ch)
                     return npc.show_return_item_menu(me, ch)
                 end },
-            },
+            }),
         })
     end
 }

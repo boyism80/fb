@@ -76,9 +76,12 @@ return {
             goto NPC_370_0004
         end
 
-        local sel, btn = me:list(npc, text('SCRIPT_NPC_370_F35A497B'), { text('SCRIPT_NPC_370_265CB6FC'), text('SCRIPT_NPC_370_6BB3A793') }, { prev = false })
+        local sel, btn = me:list(npc, text('SCRIPT_NPC_370_F35A497B'), { text('SCRIPT_NPC_370_265CB6FC'), text('SCRIPT_NPC_370_6BB3A793') }, { prev = true })
         if btn == DIALOG_RESULT.QUIT then
             return
+        end
+        if btn == DIALOG_RESULT.PREV then
+            goto NPC_370_0005
         end
         if sel == nil or sel ~= 1 then
             return
@@ -89,19 +92,24 @@ return {
             return
         end
 
-        me:map(map, { 7, 13 }, {
+        if not me:rmitem(required, ITEM_DELETE_TYPE.GIVE) then
+            return
+        end
+
+        local entered = me:map(map, { 30, 46 }, {
             before = {
                 script = 'scripts/npc/370.lua',
                 func = 'on_before_warp',
-                args = { required },
             },
         })
+        if entered ~= true then
+            for name, count in pairs(required) do
+                me:mkitem(name, count)
+            end
+        end
     end,
 
-    on_before_warp = function(me, required)
-        if not me:rmitem(required, ITEM_DELETE_TYPE.GIVE) then
-            return false
-        end
+    on_before_warp = function(me)
         broadcast(text('SCRIPT_NPC_370_5A211CCF', me:name(), text('MAP_NAME_976')), MESSAGE_TYPE.WORLD,
             BROADCAST_TYPE.WORLD)
         me:push_achievement(44, text('SCRIPT_NPC_370_5B5FA93D', text('MAP_NAME_976')), 6, 25)
