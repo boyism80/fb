@@ -440,6 +440,11 @@ namespace Internal.Controllers
             try
             {
                 var target = await FindFollowed(request.World, request.From, request.To);
+                if (await _serverStateService.GetHostConfig(request.World, Protocol.Service.Game, (byte)target.Session.Host) == null)
+                {
+                    throw new LogicException(ErrorCode.ServerNotReady);
+                }
+
                 var response = new Response.AskVisit
                 {
                     Host = request.Host,

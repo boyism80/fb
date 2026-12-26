@@ -1,11 +1,13 @@
 #include <fb/game/character.h>
 
 #include <fb/config.h>
+#include <fb/execution_context.h>
 #include <fb/game/server.h>
 #include <fb/logger.h>
 #include <macro.h>
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <format>
 #include <memory>
@@ -270,19 +272,46 @@ async::task<bool> character::marriage::ask_visit()
     if (fb::config<std::optional<uint32_t>>("world").has_value() == false)
         co_return false;
 
-    this->_asked_at = this->_owner.server.now();
+    auto asked_at   = this->_owner.server.now();
+    auto asked      = false;
+    this->_asked_at = asked_at;
     try
     {
         auto&& resp = co_await this->_owner.server.http.post("internal",
                                                              "/in-game/ask-visit",
                                                              internal_reqs::AskVisit{this->_owner.world(), fb::config<uint8_t>("id"), this->_owner.id, this->_owner.name(), this->_spouse_name});
-        co_return resp.error == static_cast<uint32_t>(ERROR_CODE::NONE);
+        asked       = resp.error == static_cast<uint32_t>(ERROR_CODE::NONE);
     }
     catch (std::exception& e)
     {
         fb::logger::warn("ask visit request failed: {}", e.what());
+    }
+
+    if (asked == false)
+    {
+        if (this->_asked_at == asked_at)
+            this->_asked_at.reset();
+
         co_return false;
     }
+
+    auto thread = this->_owner.thread();
+    if (thread == nullptr)
+        co_return true;
+
+    auto address  = character::container::address(this->_owner.shared_from_this_as<character>());
+    auto detached = async::propagation::scoped_guard{fb::execution_context::detach({})};
+    async::awaitable_then(thread->sleep(std::chrono::milliseconds(VISIT_TIMEOUT_MS)), [address, asked_at, name = this->_spouse_name](auto) mutable {
+        address.post([asked_at, name](character& ch) {
+            if (ch.marriage._asked_at != asked_at)
+                return;
+
+            ch.marriage._asked_at.reset();
+            if (ch.transferred() == false)
+                ch.message(_TEXT(SCRIPT_ITEM_10529_1B9244A5, name));
+        });
+    });
+    co_return true;
 }
 
 async::task<void> character::marriage::answer_visit(uint32_t host, uint32_t uid)
@@ -313,9 +342,10 @@ async::task<void> character::marriage::answer_visit(uint32_t host, uint32_t uid)
 
 async::task<void> character::marriage::visit(fb::protocol::internal::response::AnswerVisit answer)
 {
-    auto asked_at = std::exchange(this->_asked_at, std::nullopt);
-    if (asked_at.has_value() == false || (this->_owner.server.now() - asked_at.value()).total_milliseconds() > VISIT_TIMEOUT_MS)
+    if (this->_asked_at.has_value() == false || (this->_owner.server.now() - this->_asked_at.value()).total_milliseconds() > VISIT_TIMEOUT_MS)
         co_return;
+
+    this->_asked_at.reset();
 
     auto args = std::vector<fb::lua::value>{};
     if (answer.allowed)
