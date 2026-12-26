@@ -12,6 +12,8 @@ template <fb::protocol::CLIENT_VERSION V>
 class miss : public fb::handler::protocol<fb::game::server, game_reqs::miss<V>>
 {
 public:
+    static constexpr bool spectator = true;
+
     miss(fb::game::server& server);
     miss(const miss&)             = delete;
     miss(miss&&)                  = delete;
