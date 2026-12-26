@@ -3,6 +3,10 @@
 #include <fb/config.h>
 #include <fb/logger.h>
 
+#include <lua/lauxlib.h>
+#include <lua/lua.h>
+#include <lua/lualib.h>
+
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -279,8 +283,102 @@ atlas::atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj) :
         }
     }
 
-    fb::logger::info("brain atlas: warp_maps={} spawn_maps={}", this->_warps.size(), this->_spawns.size());
+    this->load_passages();
+    fb::logger::info("brain atlas: warp_maps={} spawn_maps={} passages={}", this->_warps.size(), this->_spawns.size(), this->_passages.size());
     this->areas();
+    this->price_passages();
+}
+
+void atlas::load_passages()
+{
+    auto path  = std::string{"../../scripts/crew/data/passage.lua"};
+    auto state = std::unique_ptr<lua_State, decltype(&lua_close)>(luaL_newstate(), &lua_close);
+    auto L     = state.get();
+    if (std::filesystem::exists(path) == false)
+        path = "scripts/crew/data/passage.lua";
+
+    luaL_openlibs(L);
+    if (luaL_dofile(L, path.c_str()) != LUA_OK || lua_istable(L, -1) == false)
+    {
+        fb::logger::warn("brain atlas: passages {} not loaded", path);
+        return;
+    }
+
+    auto dwelling = table::npc_spawn;
+    for (auto i = lua_Integer{1}; lua_rawgeti(L, -1, i) == LUA_TTABLE; i++)
+    {
+        lua_getfield(L, -1, "map");
+        lua_getfield(L, -2, "npc");
+        lua_getfield(L, -3, "cost");
+        lua_getfield(L, -4, "min_level");
+        lua_getfield(L, -5, "max_level");
+        auto map       = static_cast<uint16_t>(lua_tointeger(L, -5));
+        auto npc       = static_cast<uint32_t>(lua_tointeger(L, -4));
+        auto cost      = static_cast<uint32_t>(lua_tointeger(L, -3));
+        auto min_level = static_cast<uint8_t>(lua_tointeger(L, -2));
+        auto max_level = static_cast<uint8_t>(lua_tointeger(L, -1));
+        auto spawned   = dwelling->find(map);
+        lua_pop(L, 5);
+
+        lua_getfield(L, -1, "to");
+        for (auto j = lua_Integer{1}; lua_rawgeti(L, -1, j) != LUA_TNIL; j++)
+        {
+            auto dest = static_cast<uint16_t>(lua_tointeger(L, -1));
+            lua_pop(L, 1);
+            if (spawned == nullptr)
+                continue;
+
+            for (auto& entry : *spawned)
+            {
+                auto front  = atlas::forward(position{entry.position.x, entry.position.y}, entry.direction);
+                auto ground = this->find_grid(map);
+                if (entry.npc != npc || ground == nullptr || ground->movable(front) == false)
+                    continue;
+
+                auto hop    = warp{map, front, dest, atlas::landing(dest), min_level, max_level};
+                hop.passage = true;
+                hop.toll    = cost;
+                this->_warps[map].push_back(hop);
+                this->_passages.insert(atlas::gate(map, hop.before));
+            }
+        }
+        lua_pop(L, 3);
+    }
+}
+
+void atlas::price_passages()
+{
+    for (auto& [map, hops] : this->_warps)
+    {
+        auto far = std::unordered_map<const warp*, uint32_t>{};
+        for (auto& from : hops)
+        {
+            if (from.passage == false)
+                continue;
+
+            auto steps = this->distances(from.dest, from.after, from.min_level, this->_passages, {}, {}, {}, {});
+            for (auto& to : hops)
+            {
+                if (to.passage == false || to.before != from.before || to.dest == from.dest)
+                    continue;
+
+                auto found = steps.find(to.dest);
+                if (found != steps.end())
+                    far[&to] = std::max(far[&to], found->second);
+            }
+        }
+        for (auto& hop : hops)
+        {
+            auto found = far.find(&hop);
+            if (found != far.end())
+                hop.toll += found->second;
+        }
+    }
+}
+
+const std::unordered_set<uint64_t>& atlas::passages() const
+{
+    return this->_passages;
 }
 
 std::vector<uint16_t> atlas::habitats(const std::unordered_set<std::string>& names) const
@@ -592,6 +690,7 @@ uint64_t atlas::fingerprint() const
             mix(hop.dest);
             mix(hop.after.x);
             mix(hop.after.y);
+            mix(hop.passage ? 1 : 0);
         }
     }
 
@@ -1216,7 +1315,7 @@ atlas::bearing_ptr atlas::chart(const std::vector<aim>& aims) const
         {
             auto& back = this->_area_in[index];
             auto  next = cost + back.steps;
-            if (next >= made->nodes[back.node])
+            if (back.passage || next >= made->nodes[back.node])
                 continue;
 
             made->nodes[back.node]  = next;
@@ -1364,6 +1463,9 @@ const std::vector<bool>& atlas::lanes(uint16_t map) const
 
         for (auto& hop : this->warps(map))
         {
+            if (hop.passage)
+                continue;
+
             for (auto side = size_t{0}; side < sides.size(); side++)
             {
                 auto beside = atlas::forward(hop.before, sides[side]);
@@ -1436,7 +1538,7 @@ std::optional<atlas::plan> atlas::route(uint16_t                            from
     for (auto& way : this->exits(from, at, this->flood(from, at)))
     {
         if (allowed(way.node))
-            relax(way.node, way.steps + 1, UNREACHED);
+            relax(way.node, way.steps + 1 + this->_hops[way.node]->toll, UNREACHED);
     }
 
     while (open.empty() == false)
@@ -1461,7 +1563,7 @@ std::optional<atlas::plan> atlas::route(uint16_t                            from
         for (auto& way : this->_onward[this->_landing[current]])
         {
             if (allowed(way.node))
-                relax(way.node, cost + way.steps + 1, current);
+                relax(way.node, cost + way.steps + 1 + this->_hops[way.node]->toll, current);
         }
     }
     return std::nullopt;
@@ -1609,6 +1711,7 @@ std::optional<atlas::plan> atlas::trail(uint16_t                            from
         if (allowed(hop) == false)
             return;
 
+        cost += hop.toll;
         if (wanted(hop))
         {
             if (finish.has_value() == false || cost < finish->cost)
@@ -1801,7 +1904,7 @@ std::unordered_map<uint16_t, uint32_t> atlas::distances(uint16_t                
 
         for (auto& way : ways)
         {
-            relax(way.node, cost + way.steps + 1 + static_cast<uint32_t>(way.steps * rate(map)));
+            relax(way.node, cost + way.steps + 1 + this->_hops[way.node]->toll + static_cast<uint32_t>(way.steps * rate(map)));
         }
     };
 
@@ -1958,6 +2061,7 @@ std::unordered_map<uint16_t, uint32_t> atlas::tread(uint16_t                    
         if (level < hop.min_level || level > hop.max_level || closed.contains(atlas::gate(hop.map, hop.before)) || shunned.contains(hop.dest))
             return;
 
+        cost += hop.toll;
         if (arrive(hop.dest, cost) && into != UNREACHED)
             relax(into, cost + walked(hop.dest, inward));
     };
@@ -2057,11 +2161,14 @@ atlas::leap_options atlas::leaps(uint16_t                            from,
         return found;
 
     auto scope = std::string{};
-    if (closed.empty())
+    auto shut  = std::all_of(closed.begin(), closed.end(), [this](uint64_t gate) {
+        return this->_passages.contains(gate);
+    });
+    if (shut && (closed.empty() || closed.size() == this->_passages.size()))
     {
         auto sorted = std::vector<uint32_t>(targets.begin(), targets.end());
         std::sort(sorted.begin(), sorted.end());
-        scope = std::to_string(level) + "|" + (goal.has_value() ? std::to_string(goal->x) + "," + std::to_string(goal->y) : "") + "|";
+        scope = std::to_string(level) + "|" + std::to_string(closed.size()) + "|" + (goal.has_value() ? std::to_string(goal->x) + "," + std::to_string(goal->y) : "") + "|";
         for (auto target : sorted)
         {
             scope += std::to_string(target) + ",";
@@ -2576,9 +2683,11 @@ void atlas::build_areas() const
     }
 
     auto crossed = std::vector<std::pair<uint32_t, area_cross>>{};
+    auto backs   = std::vector<std::pair<uint32_t, edge>>{};
     for (auto& cross : crossings)
     {
-        this->_area_leaps[cross.dest].push_back(area_leap{cross.from, cross.steps, cross.after});
+        if (cross.hop->passage == false)
+            this->_area_leaps[cross.dest].push_back(area_leap{cross.from, cross.steps, cross.after});
         auto& falls = land(cross.dest, cross.after);
         if (falls.empty())
             crossed.push_back({
@@ -2588,7 +2697,13 @@ void atlas::build_areas() const
 
         for (auto& [into, inward] : falls)
         {
-            keep(cross.from, into, cross.steps + inward);
+            if (cross.hop->passage)
+                backs.push_back({
+                    into,
+                    edge{cross.from, cross.steps + inward, true}
+                });
+            else
+                keep(cross.from, into, cross.steps + inward);
             crossed.push_back({
                 cross.from,
                 area_cross{cross.hop, cross.steps, into, inward}
@@ -2629,21 +2744,28 @@ void atlas::build_areas() const
         outs = std::move(landed);
     }
 
-    this->_area_in_offsets.assign(this->_areas.size() + 1, 0);
     for (auto& [key, steps] : pairs)
     {
-        this->_area_in_offsets[static_cast<uint32_t>(key) + 1]++;
+        backs.push_back({
+            static_cast<uint32_t>(key),
+            edge{static_cast<uint32_t>(key >> 32), steps}
+        });
+    }
+
+    this->_area_in_offsets.assign(this->_areas.size() + 1, 0);
+    for (auto& [to, back] : backs)
+    {
+        this->_area_in_offsets[to + 1]++;
     }
     for (auto index = size_t{1}; index < this->_area_in_offsets.size(); index++)
     {
         this->_area_in_offsets[index] += this->_area_in_offsets[index - 1];
     }
-    this->_area_in.assign(pairs.size(), edge{});
+    this->_area_in.assign(backs.size(), edge{});
     auto filled = std::vector<uint32_t>(this->_area_in_offsets.begin(), this->_area_in_offsets.end() - 1);
-    for (auto& [key, steps] : pairs)
+    for (auto& [to, back] : backs)
     {
-        auto to                      = static_cast<uint32_t>(key);
-        this->_area_in[filled[to]++] = edge{static_cast<uint32_t>(key >> 32), steps};
+        this->_area_in[filled[to]++] = back;
     }
 }
 
@@ -2768,6 +2890,9 @@ atlas::estimation atlas::estimate(uint16_t from, const position& at, const std::
         };
         for (auto& way : exits)
         {
+            if (way.door->hop->passage)
+                continue;
+
             if (auto direct = chart->inside(way.door->dest, way.door->after); direct.has_value())
                 keep(way.steps + direct->first, direct->second);
 

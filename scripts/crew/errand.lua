@@ -217,6 +217,11 @@ function M.means(known, owned, mp)
     return math.max(fuel, mp) >= (spell.mp or 0)
 end
 
+function M.insured(known, saved)
+    local least = M.guard(known)
+    return recall(known) ~= nil or (least > 0 and saved >= least)
+end
+
 function M.fuel(max_mp, owned)
     local least = nil
     for name, shop in pairs(shops) do

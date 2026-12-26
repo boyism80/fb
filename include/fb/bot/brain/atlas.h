@@ -53,8 +53,9 @@ public:
 
     struct edge
     {
-        uint32_t node  = 0;
-        uint32_t steps = 0;
+        uint32_t node    = 0;
+        uint32_t steps   = 0;
+        bool     passage = false;
     };
 
     struct warp
@@ -68,6 +69,8 @@ public:
         uint16_t world      = NO_WORLD;
         uint16_t world_from = 0;
         uint16_t world_to   = 0;
+        bool     passage    = false;
+        uint32_t toll       = 0;
     };
 
     struct spawn
@@ -262,9 +265,12 @@ private:
     std::unordered_map<uint32_t, std::unordered_set<uint32_t>>               _drops;
     std::unordered_map<uint16_t, size_t>                                     _ranks;
     std::unordered_map<std::string, std::vector<dweller>>                    _dwellers;
+    std::unordered_set<uint64_t>                                             _passages;
 
     atlas(const std::string& maps_path, const fb::sobj_tbl_file& sobj);
 
+    void                                   load_passages();
+    void                                   price_passages();
     uint64_t                               fingerprint() const;
     bool                                   load_gates(const std::string& path, uint64_t fingerprint) const;
     void                                   build_gates() const;
@@ -301,6 +307,7 @@ public:
     const grid*                                             find_grid(uint16_t map) const;
     std::optional<position>                                 extent(uint16_t map) const;
     const std::vector<warp>&                                warps(uint16_t map) const;
+    const std::unordered_set<uint64_t>&                     passages() const;
     bool                                                    warp_at(uint16_t map, const position& at) const;
     bool                                                    lane(uint16_t map, const position& at) const;
     const std::vector<spawn>&                               spawns(uint16_t map) const;

@@ -189,6 +189,7 @@ public:
         int32_t                                      dam       = 0;
         int32_t                                      wit       = 0;
         double                                       sip       = 0;
+        bool                                         passes    = false;
         uint16_t                                     map       = 0;
         uint16_t                                     x         = 0;
         uint16_t                                     y         = 0;

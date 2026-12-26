@@ -193,10 +193,15 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             co_return event{"ARRIVED", map, here};
 
         auto target   = final ? destination.at.value() : plan->hops.front().before;
-        auto range    = final ? destination.range : uint16_t{0};
+        auto passage  = final == false && plan->hops.front().passage;
+        auto range    = final ? destination.range : passage && detour.sight.has_value() ? static_cast<uint16_t>(std::min(detour.sight->x, detour.sight->y) - 1)
+                                                                                        : uint16_t{0};
         auto distance = std::abs(here.x - target.x) + std::abs(here.y - target.y);
         if (final && distance <= range)
             co_return event{"ARRIVED", map, here};
+
+        if (passage && distance <= range)
+            co_return event{"PASSAGE", map, target};
 
         if (checked.has_value() && checked != map)
             co_return event{"HOPPED", map, here};

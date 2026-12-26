@@ -103,11 +103,11 @@ end
 
 local function reach(brain, bot, member, perilous)
     local world = member.world
-    local key   = string.format("%s|%s|%s|%s", tostring(world.map), tostring(brain:region(world.map, world.x, world.y)), tostring(member.self.level),
-        table.concat(perilous or {}, ","))
+    local key   = string.format("%s|%s|%s|%s|%s", tostring(world.map), tostring(brain:region(world.map, world.x, world.y)), tostring(member.self.level),
+        tostring(member.self.passes == true), table.concat(perilous or {}, ","))
     local found = reaches[key]
     if found == nil then
-        found = brain:reach(bot, { perilous = perilous or {}, shunned = {} }, { map = world.map, x = world.x, y = world.y, level = member.self.level })
+        found = brain:reach(bot, { perilous = perilous or {}, shunned = {}, passages = member.self.passes == true }, { map = world.map, x = world.x, y = world.y, level = member.self.level })
         reaches[key] = found
     end
     return found or {}
@@ -332,7 +332,8 @@ trip.dangers = function(brain, bot)
         end
         wary[owner] = { sign = sign, perilous = peril.barred(alone, step, mine.self.means == false and yield.crew({ built[1] }) or nil), menaces = menaces }
     end
-    return { threats = peril.threats(beside, brain:mobs(bot) or {}, step), perilous = wary[owner].perilous, menaces = wary[owner].menaces, shunned = {} }
+    return { threats = peril.threats(beside, brain:mobs(bot) or {}, step), perilous = wary[owner].perilous, menaces = wary[owner].menaces, shunned = {},
+        passages = mine.self.passes == true, reclaims = mine.self.insured == true }
 end
 
 local function glean(brain, bot, seen, spot, keep)
@@ -467,8 +468,8 @@ local function seeking(brain, bot, seen, mine, mates, listed, mode)
     local key       = string.format("%s|%d|%s|%s|%s", plan.name, open, table.concat(barred, "+"), tostring(servicing ~= nil and servicing.at), table.concat(crew, "+"))
     for _, member in ipairs(members) do
         key = key ..
-            string.format("|%s:%d:%d:%d:%d:%d:%.0f:%s:%d", member.name, member.level, member.max_hp, member.max_mp, member.promotion, #member.spells, member.sip,
-                tostring(member.weapon),
+            string.format("|%s:%d:%d:%d:%d:%d:%.0f:%s:%s:%d", member.name, member.level, member.max_hp, member.max_mp, member.promotion, #member.spells, member.sip,
+                tostring(member.weapon), tostring(member.passes),
                 member.defense + member.hit + member.dam)
     end
     if posted[owner] ~= nil and posted[owner].key == key then
@@ -1113,6 +1114,9 @@ local function decided(brain, bot)
     mine.self.means    = errand.means(known, function(name)
         return bot:item_count(name) or 0
     end, seen.mp or 0)
+    mine.self.shut     = trip.shut(brain, bot)
+    mine.self.insured  = mine.self.shut == false and errand.insured(known, tonumber(brain:recall(bot, "bank")) or 0)
+    mine.self.passes   = mine.self.means and mine.self.insured
     local bought       = mine.self.means or (errand.guard(known) > 0 and (seen.money or 0) + (tonumber(brain:recall(bot, "bank")) or 0) >= errand.guard(known))
     mine.self.bare     = exposed(brain, mine)
     mine.self.bite     = errand.bite(seen.max_hp or 0, seen.money or 0, function(name)
@@ -1271,6 +1275,16 @@ local function decided(brain, bot)
         post.share(brain, bot, "course", nil)
     end
     if lead == owner or others == 0 then
+        local aimed = plan or brain:recall(bot, "course")
+        for _, member in ipairs({ mine, table.unpack(mates) }) do
+            if aimed ~= nil and member.self.shut == true and member.world ~= nil and reach(brain, bot, member)[aimed.floors[1]] ~= true then
+                log("debug", string.format("[crew:ground] bot=%s drops %s, the passage is shut to %s", owner, tostring(aimed.name), member.self.name))
+                online.plans[owner], online.chosen[owner] = nil, nil
+                brain:remember(bot, "leg", nil)
+                post.share(brain, bot, "course", nil)
+                aimed, plan = nil, nil
+            end
+        end
         local kept = brain:recall(bot, "course")
         if plan == nil and kept ~= nil then
             plan = { name = kept.name, floors = kept.floors, team = others + 1, gate = kept.gate }

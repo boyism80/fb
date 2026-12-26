@@ -1612,4 +1612,104 @@ function M.rejoined(ctx, names, ground_name, hub, fallen, rounds, watch)
     return raised == rounds
 end
 
+function M.crossing(ctx, names, ground_name, watch, hub, kits, worn)
+    local bundle       = bundle_named(ground_name)
+    local road         = require("crew.data.passage")[1]
+    local returns      = require("crew.data.teleport").returns
+    local facts, start = nil, nil
+    if bundle ~= nil then
+        facts, start = muster(ctx, names, hub, nil, worn ~= true, kits)
+    end
+    if facts == nil then
+        log("fatal", string.format("[brain:crossing] FAILED ground=%s", tostring(ground_name)))
+        return false
+    end
+    local left   = {}
+    local beyond = id2map(road.to[1]):root():id()
+    for index = 2, #bundle.floors do
+        left[bundle.floors[index].map] = 0
+    end
+    local unit  = live.open(ctx, 0, names, 0)
+    local minds = {}
+    local crew  = {}
+    local marks = {}
+    for index = 1, #names do
+        crew[ctx:bot(index - 1):name()] = true
+    end
+    for index = 1, #names do
+        minds[index], marks[index] = brain.new(), {}
+        ctx:bot(index - 1):brain(minds[index], {
+            seed = index,
+            persona = { hunt = 1 },
+            memory = { crew = crew, ground = ground_name, commit = ground_name, solo = ground_name, traced = true, ledger = { since = unit.since } },
+        })
+    end
+    local steps            = { "landed", "walked", "hunted", "returned" }
+    local watched, arrived = 0, 0
+    local deaths           = 0
+    while watched < watch and arrived < #names do
+        arrived = 0
+        for index = 1, #names do
+            local bot, mark = ctx:bot(index - 1), marks[index]
+            local map       = bot:map()
+            local function reach(step, before)
+                if mark[step] == nil and (before == nil or mark[before] ~= nil) then
+                    mark[step] = watched
+                    log("debug", string.format("[brain:crossing] %s %s map=%s at=%.1f bank=%s money=%d scrolls=%d", names[index], step, tostring(map), watched / 1000,
+                        tostring(minds[index]:recall(bot, "bank")), bot:money(), bot:item_count("노란비서")))
+                end
+            end
+            local model = id2map(map)
+            if model ~= nil and model:root() ~= nil and model:root():id() == beyond then
+                reach("landed")
+            end
+            if map == bundle.floors[1].map then
+                reach("walked", "landed")
+                if mark.floor == nil then
+                    mark.floor = watched
+                    minds[index]:remember(bot, "leg", { name = ground_name, map = map, left = left })
+                end
+                for _, activity in ipairs(minds[index]:activities(bot) or {}) do
+                    if activity == "attack" or activity == "swing" or activity == "cast" then
+                        reach("hunted", "walked")
+                    end
+                end
+            end
+            local ok, seen = pcall(function()
+                return minds[index]:observe(bot)
+            end)
+            local ghost    = ok and seen ~= nil and seen.ghost == true
+            if ghost and mark.ghost ~= true then
+                deaths = deaths + 1
+            end
+            mark.ghost = ghost
+            for _, home in ipairs(ok and seen ~= nil and ghost == false and mark.hunted ~= nil and returns[seen.nation] or {}) do
+                if map == home then
+                    reach("returned", "hunted")
+                end
+            end
+            arrived = arrived + (mark.returned ~= nil and 1 or 0)
+        end
+        live.sample(unit, minds)
+        ctx:sleep(250)
+        watched = watched + 250
+    end
+    local passed = arrived == #names
+    local lines  = {}
+    for index, name in ipairs(names) do
+        local times = {}
+        for order, step in ipairs(steps) do
+            times[order] = string.format("%s=%s", step, marks[index][step] ~= nil and string.format("%.1f", marks[index][step] / 1000) or "-")
+        end
+        lines[index] = name .. " " .. table.concat(times, " ")
+    end
+    live.close(unit, minds, passed)
+    for index = 1, #names do
+        expect.release(ctx, index - 1, minds[index], TIMEOUT)
+    end
+    log(passed and "debug" or "fatal", string.format("[brain:crossing] %s ground=%s hub=%s deaths=%d watched=%ds %s", passed and "SUCCESS" or "FAILED", ground_name, tostring(start),
+        deaths, watched // 1000, table.concat(lines, " | ")))
+    return passed
+end
+
 return M

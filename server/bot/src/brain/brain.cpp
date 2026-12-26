@@ -943,6 +943,7 @@ void brain::seek(const std::string& name, const std::vector<std::string>& crew, 
                     entry["dam"]       = member.dam;
                     entry["wit"]       = member.wit;
                     entry["sip"]       = member.sip;
+                    entry["passes"]    = member.passes;
                     entry["map"]       = member.map;
                     entry["x"]         = member.x;
                     entry["y"]         = member.y;
@@ -1301,6 +1302,7 @@ void brain::hear(const Json::Value& message)
             member.dam     = entry["dam"].asInt();
             member.wit     = entry["wit"].asInt();
             member.sip     = entry["sip"].asDouble();
+            member.passes  = entry["passes"].asBool();
             member.map     = static_cast<uint16_t>(entry["map"].asUInt());
             member.x       = static_cast<uint16_t>(entry["x"].asUInt());
             member.y       = static_cast<uint16_t>(entry["y"].asUInt());

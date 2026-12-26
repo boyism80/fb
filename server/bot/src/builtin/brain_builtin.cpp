@@ -635,7 +635,10 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
     auto result = fb::bot::brain::detour{};
     index       = lua_absindex(L, index);
     if (lua_istable(L, index) == false)
+    {
+        result.closed = atlas::get().passages();
         return result;
+    }
 
     for (auto [field, keys] : {
              std::pair{"closed", &result.closed},
@@ -688,6 +691,10 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
         }
         lua_pop(L, 1);
     }
+    lua_pop(L, 1);
+
+    if (lua_getfield(L, index, "passages"); lua_toboolean(L, -1) == 0)
+        result.closed.insert(atlas::get().passages().begin(), atlas::get().passages().end());
     lua_pop(L, 1);
 
     lua_getfield(L, index, "menaces");
@@ -2181,6 +2188,9 @@ int builtin::brain::builtin_seek(lua_State* L)
         member.map     = static_cast<uint16_t>(integer("map"));
         member.x       = static_cast<uint16_t>(integer("x"));
         member.y       = static_cast<uint16_t>(integer("y"));
+        lua_getfield(L, -1, "passes");
+        member.passes = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
         lua_getfield(L, -1, "armed");
         member.armed = lua_toboolean(L, -1) != 0;
         lua_pop(L, 1);
@@ -2313,6 +2323,8 @@ int builtin::brain::builtin_seekers(lua_State* L)
             lua_setfield(L, -2, "int");
             lua_pushnumber(L, member.sip);
             lua_setfield(L, -2, "sip");
+            lua_pushboolean(L, member.passes);
+            lua_setfield(L, -2, "passes");
             lua_pushinteger(L, member.map);
             lua_setfield(L, -2, "map");
             lua_pushinteger(L, member.x);
@@ -3169,7 +3181,7 @@ int builtin::brain::builtin_links(lua_State* L)
     lua_newtable(L);
     for (auto& warp : atlas::get().warps(map))
     {
-        if (warp.world != atlas::NO_WORLD)
+        if (warp.world != atlas::NO_WORLD || warp.passage)
             continue;
 
         lua_pushinteger(L, warp.dest);
@@ -3220,7 +3232,7 @@ int builtin::brain::builtin_grid(lua_State* L)
     auto hop = lua_Integer{1};
     for (auto& warp : world.warps(map))
     {
-        if (warp.world != atlas::NO_WORLD)
+        if (warp.world != atlas::NO_WORLD || warp.passage)
             continue;
 
         lua->new_table();
@@ -3327,7 +3339,7 @@ int builtin::brain::builtin_steps(lua_State* L)
     auto queue   = std::vector<atlas::position>{};
     for (const auto& warp : atlas::get().warps(map))
     {
-        if (warp.before.x < grid->width && warp.before.y < grid->height)
+        if (warp.passage == false && warp.before.x < grid->width && warp.before.y < grid->height)
             warped[static_cast<size_t>(warp.before.y) * grid->width + warp.before.x] = true;
     }
 

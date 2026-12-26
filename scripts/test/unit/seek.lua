@@ -21,7 +21,7 @@ return {
     end },
     { "an advert carries what a ground estimate reads, and a profile rebuilt from it reads the same", function()
         local mine = {
-            self   = { name = "me", class = "WARRIOR", level = 50, promotion = 1, max_hp = 900, max_mp = 100, defense = -20, hit = 7, dam = 9, int = 3, sip = 0.5, money = 7 },
+            self   = { name = "me", class = "WARRIOR", level = 50, promotion = 1, max_hp = 900, max_mp = 100, defense = -20, hit = 7, dam = 9, int = 3, sip = 0.5, passes = true, money = 7 },
             spells = { { name = "strike", slot = 2, cooldown = 9 } },
             buffs  = { "ward" },
             gear   = { { type = "ARMOR", names = { "coat" } }, { type = "WEAPON", names = { "blade", "spare" } } },
@@ -33,6 +33,7 @@ return {
         local found = seek.profile(sent)
         bench.equal(found.self.defense, -20, "defense")
         bench.equal(found.self.sip, 0.5, "sip")
+        bench.equal(found.self.passes, true, "a road by talk it may take")
         bench.equal(found.spells[1].name .. found.spells[1].slot, "strike2", "spell")
         bench.equal(found.buffs[1], "ward", "buff")
         bench.equal(found.gear[1].names[1], "blade", "weapon")

@@ -12,6 +12,7 @@ local field    = require("crew.field")
 local bankers  = require("crew.data.market").bankers
 local menders  = require("crew.data.market").menders
 local magic    = require("crew.data.spells")
+local passages = require("crew.data.passage")
 local traffic  = require("crew.traffic")
 
 local M = {}
@@ -54,6 +55,8 @@ function M.detour(danger)
         braved = {},
         perilous = danger.perilous or {},
         shunned = danger.shunned or {},
+        passages = danger.passages == true,
+        refused = 0,
         threatens = danger.menaces or {},
         menaces = {},
         bounced = {},
@@ -174,6 +177,7 @@ function M.commute(brain, bot, crew)
     for _, learned in ipairs(seen.spells or {}) do
         known[learned.name] = true
     end
+    local mine  = require("crew.post").posted[bot:name()]
     local here  = bot:position()
     local tolls = {}
     local step  = ((seen.pace or {}).step or combat.walk) / 1000
@@ -186,6 +190,7 @@ function M.commute(brain, bot, crew)
             avoid = {},
             perilous = {},
             shunned = {},
+            passages = mine ~= nil and mine.self.passes == true,
             tolls = tolls,
             jumps = M.jumps(known, seen.mp or 0, (seen.max_mp or 0) - (seen.mp or 0), carried(bot), seen.nation,
                 combat.walk, seen.ghost)
@@ -205,13 +210,13 @@ function M.ways(brain, bot, members, perils)
         if self.means == true and self.ghost ~= true then
             jumps[#jumps + 1] = { via = "RANDOM", to = teleport.returns[self.nation], cost = math.ceil(combat.transfer / combat.walk) }
         end
-        local key = { world.map, brain:region(world.map, world.x, world.y), self.level, tostring(self.nation), tostring(self.means), table.concat(perilous, ",") }
+        local key = { world.map, brain:region(world.map, world.x, world.y), self.level, tostring(self.nation), tostring(self.means), tostring(self.passes), table.concat(perilous, ",") }
         for _, jump in ipairs(jumps) do
             key[#key + 1] = jump.spell
         end
         local sign  = table.concat(key, "|")
         found[sign] = found[sign] or
-            brain:distances(bot, { closed = {}, avoid = {}, perilous = perilous, shunned = {}, tolls = {}, jumps = jumps },
+            brain:distances(bot, { closed = {}, avoid = {}, perilous = perilous, shunned = {}, passages = self.passes == true, tolls = {}, jumps = jumps },
                 { map = world.map, x = world.x, y = world.y, level = self.level })
     end
     return found
@@ -259,7 +264,7 @@ function M.vacate(detour, mobs)
 end
 
 local function trial(detour, closed, avoid)
-    return { closed = closed or detour.closed, avoid = avoid or detour.avoid, perilous = detour.perilous, shunned = detour.shunned, bounced = detour.bounced }
+    return { closed = closed or detour.closed, avoid = avoid or detour.avoid, perilous = detour.perilous, shunned = detour.shunned, bounced = detour.bounced, passages = detour.passages }
 end
 
 local function turned(brain, bot, destination, detour, event)
@@ -451,6 +456,47 @@ function M.menaces(threatens, seen, cure)
     return found
 end
 
+local function serviced(brain, bot)
+    local servicing = brain:recall(bot, "servicing")
+    return servicing ~= nil and servicing.at or nil
+end
+
+function M.shut(brain, bot)
+    local kept = brain:recall(bot, "shut")
+    return kept ~= nil and kept.at == serviced(brain, bot)
+end
+
+function M.passage(brain, bot, detour, event)
+    local road = nil
+    for _, entry in ipairs(passages) do
+        road = entry.map == event.map and road == nil and entry or road
+    end
+    local npc = road ~= nil and brain:npc(bot, road.name) or nil
+    if road ~= nil and npc == nil then
+        brain:sync(bot, M.reply)
+        npc = brain:npc(bot, road.name)
+    end
+    local talked = npc ~= nil and brain:talk(bot, M.click(npc.oid), road.answers) or "NO_NPC"
+    if talked == "TRANSFERRED" then
+        return "stop", { type = "TRANSFERRED", map = event.map, x = event.x, y = event.y }
+    end
+    brain:sync(bot, M.reply)
+    local known = bot:map() == event.map
+    for _, map in ipairs(road ~= nil and road.to or {}) do
+        known = known or map == bot:map()
+    end
+    log("debug", string.format("[crew:passage] bot=%s from=%.0f to=%.0f talked=%s known=%s", bot:name(), event.map, bot:map(), tostring(talked), tostring(known)))
+    if bot:map() ~= event.map and known then
+        return "on", event
+    end
+    detour.refused = detour.refused + 1
+    if known == false or detour.refused > 1 then
+        detour.passages = false
+        brain:remember(bot, "shut", { at = serviced(brain, bot) })
+    end
+    return "on", event
+end
+
 function M.go(brain, bot, destination, danger, short, fleeing)
     local detour     = M.detour(danger)
     local since      = brain:observe(bot).now
@@ -509,6 +555,8 @@ function M.go(brain, bot, destination, danger, short, fleeing)
             return false, { type = "UNTANGLED", map = event.map, x = event.x, y = event.y }
         elseif met == true then
             verdict = "on"
+        elseif event.type == "PASSAGE" then
+            verdict, event = M.passage(brain, bot, detour, event)
         elseif event.type == "NO_ROUTE" and #detour.closed > 0 and M.outwait(brain, bot, destination, detour) then
             verdict = "on"
         else
@@ -920,8 +968,11 @@ local function told(brain, bot, dest, task)
     brain:post(bot, last)
 end
 
-function M.wary(found, sale)
+function M.wary(found, sale, reclaim)
     if sale ~= true then
+        if found ~= nil and reclaim == true then
+            return setmetatable({ passages = found.passages == true or found.reclaims == true }, { __index = found })
+        end
         return found
     end
     local shunned = { table.unpack(fields) }
@@ -932,7 +983,7 @@ function M.wary(found, sale)
 end
 
 local function wary(brain, bot, order)
-    return M.wary(order.danger or (M.dangers ~= nil and M.dangers(brain, bot)) or nil, order.sale)
+    return M.wary(order.danger or (M.dangers ~= nil and M.dangers(brain, bot)) or nil, order.sale, order.source == "reclaim")
 end
 
 local acts = {}
