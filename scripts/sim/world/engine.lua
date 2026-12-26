@@ -483,7 +483,7 @@ end
 function World:strongest(mob, adjacent)
     local best, most = nil, 0
     for attacker, record in pairs(mob.damaged) do
-        if self:visible(mob, attacker) and (adjacent == false or self:adjacent(mob, attacker) ~= nil) and (record.damage > most or (record.damage == most and attacker == mob.locked)) then
+        if self:visible(mob, attacker) and (adjacent == false or self:adjacent(mob, attacker) ~= nil) and (record.damage > most or (record.damage == most and best ~= mob.locked and (attacker == mob.locked or (best ~= nil and attacker.oid < best.oid)))) then
             best, most = attacker, record.damage
         end
     end
