@@ -12,6 +12,8 @@ template <fb::protocol::CLIENT_VERSION V>
 class map_update : public fb::handler::protocol<fb::game::server, game_reqs::map_update<V>>
 {
 public:
+    static constexpr bool spectator = true;
+
     map_update(fb::game::server& server);
     map_update(const map_update&)             = delete;
     map_update(map_update&&)                  = delete;

@@ -209,7 +209,7 @@ private:
                             if (this->assert_tps(*socket) && !socket->limiter.update(opcode, handler.duration, handler.limit))
                                 co_return;
 
-                            if (handler.heartbeat == false && this->accepts(*socket) == false)
+                            if (handler.heartbeat == false && this->accepts(*socket, handler.spectator) == false)
                                 co_return;
 
                             [[maybe_unused]]
@@ -590,7 +590,7 @@ protected:
         return true;
     }
 
-    virtual bool accepts(const fb::socket<T>& socket) const
+    virtual bool accepts(const fb::socket<T>& socket, bool spectator) const
     {
         return true;
     }

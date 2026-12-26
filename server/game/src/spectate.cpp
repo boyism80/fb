@@ -75,6 +75,7 @@ async::task<bool> spectate::join(fb::actor::ref<character> spectator, fb::actor:
         if (ch.watching.lock() != nullptr || ch.trade != nullptr)
             return false;
 
+        ch.dialog.cancel("spectate");
         ch.watching = session;
         ch.view     = {};
         ch.refresh_concealment();

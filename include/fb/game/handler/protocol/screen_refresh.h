@@ -12,6 +12,8 @@ template <fb::protocol::CLIENT_VERSION V>
 class screen_refresh : public fb::handler::protocol<fb::game::server, game_reqs::screen_refresh<V>>
 {
 public:
+    static constexpr bool spectator = true;
+
     screen_refresh(fb::game::server& server);
     screen_refresh(const screen_refresh&)             = delete;
     screen_refresh(screen_refresh&&)                  = delete;

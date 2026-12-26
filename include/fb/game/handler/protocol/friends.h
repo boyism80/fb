@@ -12,6 +12,8 @@ template <fb::protocol::CLIENT_VERSION V>
 class friends : public fb::handler::protocol<fb::game::server, game_reqs::friends<V>, 1000, 10, true>
 {
 public:
+    static constexpr bool spectator = true;
+
     friends(fb::game::server& server);
     friends(const friends&)             = delete;
     friends(friends&&)                  = delete;

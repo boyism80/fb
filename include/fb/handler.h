@@ -22,6 +22,7 @@ public:
     static constexpr uint32_t limit          = Limit;
     static constexpr bool     await_dispatch = AwaitDispatch;
     static constexpr bool     heartbeat      = Heartbeat;
+    static constexpr bool     spectator      = false;
 
 protected:
     server_type& server;

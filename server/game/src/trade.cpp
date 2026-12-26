@@ -63,7 +63,7 @@ bool trade::begin(character& me, character& you)
         if (you.trade != nullptr)
             throw std::runtime_error(_TEXT(MESSAGE_TRADE_PARTNER_ALREADY_TRADING, you.name()));
 
-        if (you.dialog.opened())
+        if (you.dialog.opened() || you.watching.lock() != nullptr)
             throw std::runtime_error(_TEXT(MESSAGE_TRADE_PARTNER_BUSY, you.name()));
 
         // The partner is not in sight

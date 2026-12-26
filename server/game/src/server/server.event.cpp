@@ -32,11 +32,14 @@ bool fb::game::server::assert_tps(const fb::socket<fb::game::character>& socket)
     return ch->role() == ROLE::USER;
 }
 
-bool fb::game::server::accepts(const fb::socket<fb::game::character>& socket) const
+bool fb::game::server::accepts(const fb::socket<fb::game::character>& socket, bool spectator) const
 {
     auto ch = socket.data_ptr();
     if (ch == nullptr)
         return true;
+
+    if (spectator == false && ch->watching.lock() != nullptr)
+        return false;
 
     return ch->transferring() == false && ch->transferred() == false;
 }

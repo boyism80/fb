@@ -14,6 +14,8 @@ template <fb::protocol::CLIENT_VERSION V>
 class chat : public fb::handler::protocol<fb::game::server, game_reqs::chat<V>>
 {
 public:
+    static constexpr bool spectator = true;
+
     chat(fb::game::server& server);
     chat(const chat&)             = delete;
     chat(chat&&)                  = delete;

@@ -33,6 +33,9 @@ async::task<bool> chat<V>::handle(fb::socket<character>& session, game_reqs::cha
     if (co_await try_command(ch, weak, request))
         co_return true;
 
+    if (ch->watching.lock() != nullptr)
+        co_return true;
+
     // Re-fetch map after switching in try_command; character may have changed map or disconnected
     map = ch->map();
     if (map == nullptr)

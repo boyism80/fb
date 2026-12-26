@@ -12,6 +12,8 @@ template <fb::protocol::CLIENT_VERSION V>
 class self_info : public fb::handler::protocol<fb::game::server, game_reqs::self_info<V>>
 {
 public:
+    static constexpr bool spectator = true;
+
     self_info(fb::game::server& server);
     self_info(const self_info&)             = delete;
     self_info(self_info&&)                  = delete;

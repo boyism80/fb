@@ -12,6 +12,8 @@ template <fb::protocol::CLIENT_VERSION V>
 class direction : public fb::handler::protocol<fb::game::server, game_reqs::direction<V>>
 {
 public:
+    static constexpr bool spectator = true;
+
     direction(fb::game::server& server);
     direction(const direction&)             = delete;
     direction(direction&&)                  = delete;

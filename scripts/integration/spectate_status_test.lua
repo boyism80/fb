@@ -1,11 +1,17 @@
 local lib = require("integration.lib")
 local protocol = require("integration.protocol")
+local trade = require("integration.lib.trade")
 
 local WAIT_STEPS = 50
 local WAIT_INTERVAL = 100
 local QUIET = 1000
 local KEEP_CLASS = 0xFF
 local MAX_TITLE_LENGTH = 15
+local F1_OID = 0xFFFFFFFF
+local DROP_MONEY = 10
+local ITEM = "도토리"
+local ITEM_COUNT = 5
+local DIALOG_WAIT = 3000
 local CLASS_IDS = { ["전사"] = 1, ["도적"] = 2 }
 
 local TARGET = { class = "전사", level = 60, money = 12345, hp = 5000, mp = 700 }
@@ -58,7 +64,7 @@ end
 
 local function observe(ctx)
     for i = 0, ctx:bot_count() - 1 do
-        seen[i] = { titles = 0, classes = {}, levels = {} }
+        seen[i] = { titles = 0, classes = {}, levels = {}, heard = {}, trades = 0 }
     end
 
     ctx:hook("internal_info", function(_, bot, packet)
@@ -74,6 +80,16 @@ local function observe(ctx)
             entry.cls = packet.cls
         end
     end)
+    ctx:hook("chat", function(_, bot, packet)
+        for _, watcher in ipairs(watchers(ctx)) do
+            if packet.text:find(watcher:name(), 1, true) ~= nil then
+                seen[bot:slot()].heard[watcher:name()] = true
+            end
+        end
+    end)
+    ctx:hook("trade_dialog", function(_, bot)
+        seen[bot:slot()].trades = seen[bot:slot()].trades + 1
+    end)
     ctx:hook("update_internal", function(_, bot, packet)
         if packet.ch_level > 0 then
             local entry = seen[bot:slot()]
@@ -82,7 +98,19 @@ local function observe(ctx)
     end)
 end
 
+local function operate(bot)
+    bot:send(protocol.item_drop_money(DROP_MONEY))
+    bot:send(protocol.item_drop(1, true))
+    bot:send(protocol.chat(false, bot:name()))
+end
+
+local function heard(bot)
+    return seen[0].heard[bot:name()] == true
+end
+
 local function unobserve(ctx)
+    ctx:unhook("chat")
+    ctx:unhook("trade_dialog")
     ctx:unhook("internal_info")
     ctx:unhook("id")
     ctx:unhook("update_internal")
@@ -303,6 +331,59 @@ test_suite({
             return all_show(ctx, "after stop", function(bot)
                 return { money = WATCHER.money, title = "" }
             end)
+        end,
+
+        function(ctx)
+            local target = ctx:bot(0)
+            for _, bot in ipairs(watchers(ctx)) do
+                bot:create_item(ITEM, ITEM_COUNT)
+                if bot:request_dialog(protocol.click(F1_OID), function() return true end, DIALOG_WAIT) == nil then
+                    return fail("blocked: no menu for " .. describe(bot))
+                end
+            end
+
+            if watch_all(ctx) == false then
+                return false
+            end
+
+            for _, bot in ipairs(watchers(ctx)) do
+                operate(bot)
+                target:send(protocol.trade("REQUEST", bot:oid(), {}))
+            end
+            ctx:sleep(QUIET)
+            unwatch_all(ctx)
+            if all_show(ctx, "blocked", function() return { title = "", money = WATCHER.money } end) == false then
+                return false
+            end
+
+            for _, bot in ipairs(watchers(ctx)) do
+                if bot:inventory_size() ~= 1 then
+                    return fail("blocked: item dropped by " .. describe(bot))
+                end
+                if heard(bot) then
+                    return fail("blocked: chat passed for " .. describe(bot))
+                end
+                if seen[bot:slot()].trades > 0 then
+                    return fail("blocked: trade opened with " .. describe(bot))
+                end
+            end
+
+            for _, bot in ipairs(watchers(ctx)) do
+                if trade.request(target, bot:oid(), trade.dialog_oid(bot:oid())) == nil then
+                    return fail("allowed: no trade with " .. describe(bot))
+                end
+                trade.cancel(target, bot:oid(), trade.type_is("close"))
+                operate(bot)
+            end
+            for _, bot in ipairs(watchers(ctx)) do
+                wait_until(ctx, function()
+                    return bot:money() == WATCHER.money - DROP_MONEY and bot:inventory_size() == 0 and heard(bot)
+                end)
+                if bot:money() ~= WATCHER.money - DROP_MONEY or bot:inventory_size() ~= 0 or heard(bot) == false then
+                    return fail(string.format("allowed: %s money=%d items=%d heard=%s", describe(bot), bot:money(), bot:inventory_size(), tostring(heard(bot))))
+                end
+            end
+            return true
         end,
     },
 })

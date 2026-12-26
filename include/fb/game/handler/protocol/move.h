@@ -14,6 +14,8 @@ template <fb::protocol::CLIENT_VERSION V>
 class move : public fb::handler::protocol<fb::game::server, game_reqs::move<V>>
 {
 public:
+    static constexpr bool spectator = true;
+
     move(fb::game::server& server);
     move(const move&)             = delete;
     move(move&&)                  = delete;

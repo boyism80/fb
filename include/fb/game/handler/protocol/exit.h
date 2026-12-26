@@ -14,6 +14,8 @@ template <fb::protocol::CLIENT_VERSION V>
 class exit : public fb::handler::protocol<fb::game::server, game_reqs::exit<V>>
 {
 public:
+    static constexpr bool spectator = true;
+
     exit(fb::game::server& server);
     exit(const exit&)             = delete;
     exit(exit&&)                  = delete;
