@@ -363,7 +363,175 @@ local function walked(crew, me, mob)
     return trail.steps[mob.y * crew.field.width + mob.x] ~= nil
 end
 
-function M.burst(crew, me, order)
+local function hexers(crew)
+    local casters = {}
+    for _, name in ipairs(crew.menders) do
+        local other, plan = crew.members[name], crew.orders[name]
+        if plan.curse ~= nil and plan.curse.gain >= crew.curse and state.present(other) and other.mp >= plan.curse.mp then
+            casters[#casters + 1] = other
+        end
+    end
+    return casters
+end
+
+local function hexer(crew, casters, mob)
+    for turn = 0, #casters - 1 do
+        local caster = casters[(mob.oid + turn) % #casters + 1]
+        if field.sees(crew.field, caster.x, caster.y, mob.x, mob.y) then
+            return caster
+        end
+    end
+    return nil
+end
+
+local function felling(crew, owner, worn, left)
+    local rate = 0
+    for name, member in pairs(crew.members) do
+        local order = crew.orders[name]
+        if state.present(member) and order ~= nil then
+            local body = member == owner and worn or member
+            local full = order.charge ~= nil and setmetatable({ mp = member.max_mp }, { __index = body }) or body
+            local hits = { { damage = member.swing or 0, period = crew.swing, every = crew.swing } }
+            if order.strike ~= nil then
+                hits[#hits + 1] = { damage = tactics.amount(order.strike.damage, body), spell = order.strike.spell, mark = order.strike.mark, period = crew.beat, every = crew.beat }
+            end
+            for _, nuke in ipairs(order.casts or {}) do
+                local cost   = tactics.amount(nuke.mp, full)
+                local refill = order.charge ~= nil and cost / math.max(1, member.max_mp) / order.charge.chance or 0
+                if full.mp >= cost then
+                    hits[#hits + 1] = { damage = tactics.amount(nuke.damage, full), spell = nuke.spell, limit = nuke.limit, period = crew.beat * (1 + refill), every = tactics
+                    .amount(nuke.delay, full) * 1000 }
+                end
+            end
+            local span = math.huge
+            for _, hit in ipairs(hits) do
+                local acts = hit.damage > 0 and 0 or math.huge
+                for _, one in ipairs(acts == 0 and left or {}) do
+                    local harm = (hit.limit == nil or (one.mob.max_hp or one.mob.hp) <= hit.limit) and tactics.harm(crew, one.mob, hit.damage, hit.spell, hit.mark) or 0
+                    acts       = harm > 0 and acts + math.ceil(one.hp / harm) or math.huge
+                end
+                span = math.min(span, acts * hit.period + (acts - 1) * math.max(0, hit.every - hit.period))
+            end
+            rate = rate + 1 / span
+        end
+    end
+    return rate > 0 and 1 / rate or math.huge
+end
+
+local function force(crew, blast, body, swell, mob)
+    return tactics.harm(crew, mob, tactics.amount(magic.spells[blast.spell].damage, body, mob) * swell, blast.spell)
+end
+
+local function chaser(crew, owner, worn, left, span)
+    local each, best = span / #left, span
+    for name, member in pairs(crew.members) do
+        local order = crew.orders[name]
+        local surge = order ~= nil and order.surge or nil
+        for _, blast in ipairs(state.present(member) and order ~= nil and order.blasts or {}) do
+            local body  = member == owner and worn or member
+            local fills = blast.drain == true and order.charge ~= nil and body.mp < member.max_mp
+            local mp    = fills and member.max_mp or body.mp
+            if (member ~= owner or blast.spell ~= crew.blast.spell) and mp >= blast.mp + (surge ~= nil and surge.mp or 0) then
+                local full  = setmetatable({ mp = mp }, { __index = body })
+                local swell = tactics.boost(crew, order, blast, member, { after = math.huge }, 0)
+                local rest  = 0
+                for _, one in ipairs(left) do
+                    local mob  = one.mob
+                    local held = abs(mob.x - member.x) <= blast.reach.x and abs(mob.y - member.y) <= blast.reach.y
+                    rest       = held and force(crew, blast, full, swell, mob) >= one.hp and rest or rest + 1
+                end
+                local wait = math.max(0, (member.ready[blast.spell] or 0) - crew.now, surge ~= nil and (member.ready[surge.spell] or 0) - crew.now or 0)
+                local acts = 1 + (fills and 1 / order.charge.chance or 0) + (surge ~= nil and 1 or 0)
+                best       = math.min(best, wait + acts * crew.beat + (rest > 0 and rest * each or 0))
+            end
+        end
+    end
+    return best
+end
+
+local function swelling(crew, owner, order)
+    local blast = crew.blast
+    if blast.swell == nil or blast.swell.at ~= crew.now then
+        local name, soon = tactics.aide(crew, owner)
+        blast.swell      = { at = crew.now, name = name, after = (soon or math.huge) + crew.beat }
+    end
+    local aide = blast.swell or { after = math.huge }
+    local wait = aide.after < math.huge and tactics.boost(crew, order, blast, owner, aide, aide.after) > tactics.boost(crew, order, blast, owner, aide, 0) and aide.after or 0
+    return tactics.boost(crew, order, blast, owner, aide, wait), wait
+end
+
+function M.rents(crew, mana)
+    local blast   = crew.blast
+    local owner   = blast ~= nil and crew.members[crew.blaster] or nil
+    local casters = owner ~= nil and (crew.curse or 0) > 0 and hexers(crew) or {}
+    if #casters == 0 then
+        return nil
+    end
+    local order       = crew.orders[owner.name]
+    local curse       = crew.orders[casters[1].name].curse.spell
+    local swell, wait = swelling(crew, owner, order)
+    local joins       = false
+    for _, caster in ipairs(casters) do
+        joins = joins or caster == owner
+    end
+    if crew.firing == true and joins == false and wait < crew.beat then
+        return nil
+    end
+    local body       = setmetatable({ mp = mana }, { __index = owner })
+    local left, mobs = {}, {}
+    blast.rented     = blast.rented or {}
+    for oid, mob in pairs(crew.mobs) do
+        if mob.cursed ~= true and blast.rented[oid] == nil and abs(mob.x - owner.x) <= blast.reach.x and abs(mob.y - owner.y) <= blast.reach.y then
+            local bare = force(crew, blast, body, swell, mob)
+            local open = bare < mob.hp and force(crew, blast, body, swell, setmetatable({ cursed = true }, { __index = mob })) or 0
+            if open >= mob.hp and tactics.pending(crew, mob, curse) == false then
+                left[#left + 1] = { mob = mob, hp = mob.hp - bare }
+                mobs[oid]       = mob
+            end
+        end
+    end
+    if #left == 0 then
+        return nil
+    end
+    local spell = magic.spells[blast.spell]
+    local worn  = setmetatable({ hp = math.max(1, owner.hp - tactics.amount(spell.hp_spend or 0, body)), mp = math.max(0, mana - tactics.amount(spell.mp, body)) },
+        { __index = owner })
+    local saved = chaser(crew, owner, worn, left, felling(crew, owner, worn, left)) - #left * crew.beat / #casters
+    if saved <= 0 or saved == math.huge then
+        return nil
+    end
+    local power = 0
+    for name, member in pairs(crew.members) do
+        if state.present(member) and crew.orders[name] ~= nil then
+            power = power + M.earning(crew, member, crew.orders[name])
+        end
+    end
+    local held = joins and crew.firing == true and crew.beat * M.earning(crew, owner, order) or 0
+    return { mobs = mobs, casters = casters, worth = saved / #left * power + held }
+end
+
+function M.rend(crew, me, order, mana)
+    local curse = order.curse
+    if curse == nil or curse.gain < crew.curse or me.mp < curse.mp or tactics.dying(crew, me) then
+        return nil
+    end
+    local rents = M.rents(crew, mana)
+    local pick, mine = nil, false
+    for oid, mob in pairs(rents ~= nil and rents.mobs or {}) do
+        local own = hexer(crew, rents.casters, mob) == me
+        if field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or (own and mine == false) or (own == mine and oid < pick.oid)) then
+            pick, mine = mob, own
+        end
+    end
+    if pick == nil then
+        return nil
+    end
+    crew.blast.rented[pick.oid] = true
+    tactics.casting(crew, me, pick, curse.spell)
+    return { kind = "cast", spell = curse.spell, prey = pick.oid }
+end
+
+function M.burst(crew, me, order, hasty)
     local now         = crew.now
     local blast       = crew.blast
     local surge, draw = order.surge or { mp = 0 }, order.draw
@@ -375,7 +543,12 @@ function M.burst(crew, me, order)
         end
     elseif blast.fire == true and blast.hold ~= true then
         local charge = order.charge
-        if blast.drain == true and M.tops(crew, me, order) then
+        local fills  = blast.drain == true and M.tops(crew, me, order)
+        local spare  = order.curse ~= nil and (fills or me.mp >= need + order.curse.mp)
+        local rent   = hasty ~= true and spare and M.rend(crew, me, order, fills and me.max_mp or me.mp) or nil
+        if rent ~= nil then
+            return rent
+        elseif fills then
             return { kind = "cast", spell = charge.spell }
         elseif primed == false then
             return { kind = "cast", spell = surge.spell }
@@ -1522,13 +1695,9 @@ local function hex(crew, me, lead, curse)
     if curse == nil or lead == nil or lead.dead == true or lead.elsewhere ~= nil or tactics.dying(crew, lead) or curse.gain < crew.curse or me.mp < curse.mp then
         return nil
     end
-    local casters, mine = {}, false
-    for _, name in ipairs(crew.menders) do
-        local other, plan = crew.members[name], crew.orders[name]
-        if plan.curse ~= nil and plan.curse.gain >= crew.curse and state.present(other) and other.mp >= plan.curse.mp then
-            casters[#casters + 1] = other
-            mine                  = mine or other == me
-        end
+    local casters, mine = hexers(crew), false
+    for _, caster in ipairs(casters) do
+        mine = mine or caster == me
     end
     if mine == false then
         return nil
@@ -1539,22 +1708,17 @@ local function hex(crew, me, lead, curse)
         end
     end
     local shot       = nil
+    local rents      = M.rents(crew, crew.blast ~= nil and crew.blast.mana or nil)
     local pick, near = nil, nil
     for _, mob in pairs(crew.mobs) do
         local apart = abs(mob.x - lead.x) + abs(mob.y - lead.y)
         if mob.cursed ~= true and tactics.pending(crew, mob, curse.spell) == false and tactics.hunted(crew, mob) and (pick == nil or apart < near or (apart == near and mob.oid < pick.oid)) then
-            local owner = nil
-            for turn = 0, #casters - 1 do
-                local caster = casters[(mob.oid + turn) % #casters + 1]
-                if owner == nil and field.sees(crew.field, caster.x, caster.y, mob.x, mob.y) then
-                    owner = caster
-                end
-            end
+            local owner = hexer(crew, casters, mob)
             if owner == me and shot == nil then
                 local _, _, late = bolts(crew, me, crew.orders[me.name])
                 shot             = late + M.stake(crew, me, crew.orders[me.name]).delay
             end
-            if owner == me and spared(crew, lead, mob, curse, shot) then
+            if owner == me and (spared(crew, lead, mob, curse, shot) or (rents ~= nil and rents.mobs[mob.oid] ~= nil and rents.worth >= shot)) then
                 pick, near = mob, apart
             end
         end
@@ -2492,7 +2656,7 @@ function M.duty(crew, me, order)
     end
     local act  = fend ~= nil and fend.act or nil
     local mob  = act ~= nil and crew.mobs[act.oid] or nil
-    local shot = act ~= nil and act.kind == "blast" and crew.blast ~= nil and crew.blaster == me.name and M.burst(crew, me, order) or nil
+    local shot = act ~= nil and act.kind == "blast" and crew.blast ~= nil and crew.blaster == me.name and M.burst(crew, me, order, true) or nil
     if shot ~= nil then
         return shot, true
     elseif mob ~= nil and act.kind == "kill" and (me.ready[act.spell] or 0) <= now then

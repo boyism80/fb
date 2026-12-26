@@ -1,4 +1,5 @@
 local bench    = require("test.bench")
+local combat   = require("crew.data.combat")
 local field    = require("crew.field")
 local hands    = require("crew.hands")
 local legs     = require("crew.legs")
@@ -2221,10 +2222,10 @@ return {
             end
         end
         local cases = {
-            { at = { 4, 3 },  lays = true },
-            { at = { 6, 0 },  lays = true },
+            { at = { 4, 3 }, lays = true },
+            { at = { 6, 0 }, lays = true },
             { at = { -5, 5 }, lays = true },
-            { at = { 6, 0 },  lays = false, walls = wall },
+            { at = { 6, 0 }, lays = false, walls = wall },
         }
         for _, case in ipairs(cases) do
             local crew = bench.crew(29, 29, case.walls)
@@ -4276,5 +4277,83 @@ return {
         bench.equal((hands.thirst(crew, me, order) or {}).kind, "drink", "short of a bolt over the kept mana")
         me.stock["동동주"] = 0
         bench.equal(hands.thirst(crew, me, order), nil, "nothing to drink")
+    end },
+    { "before a drain blast the mages share out the curses of the mobs only the curse lets it fell, unless another blast follows at once", function()
+        local function pack(mates, hp)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "lead", "mage4", 10, 10)
+            for index = 1, mates do
+                bench.join(crew, "mate" .. index, "mage4", 10, 10 + index)
+            end
+            for index, at in ipairs({ { 6, 6 }, { 7, 6 }, { 8, 6 }, { 9, 6 } }) do
+                bench.mob(crew, index, at[1], at[2], { damage = 10, hp = hp, max_hp = hp, defense = -70 })
+            end
+            bench.ready(crew)
+            crew.blast   = { spell = "지폭지술", mp = 30, reach = { x = 8, y = 7 }, fire = true, drain = true, mana = lead.max_mp, held = 4 }
+            crew.blaster = "lead"
+            crew.firing  = true
+            for _, member in pairs(crew.members) do
+                warded(crew, member)
+                member.ready["폭류유성"] = crew.now + 200000
+                member.ready["지폭지술"] = member ~= lead and crew.now + 200000 or nil
+            end
+            return crew, lead
+        end
+        local crew, lead = pack(0, 1000000)
+        local order      = crew.orders.lead
+        local rents      = hands.rents(crew, lead.max_mp)
+        bench.equal(rents ~= nil and rents.mobs[1] ~= nil and rents.mobs[4] ~= nil, true, "the four it would leave alive")
+        for _ = 1, 4 do
+            bench.equal(hands.burst(crew, lead, order).spell, "저주", "cursed first")
+        end
+        bench.equal(hands.burst(crew, lead, order).spell ~= "저주", true, "each mob once")
+        crew.now = crew.now + 10 * crew.beat
+        bench.equal(hands.burst(crew, lead, order).spell ~= "저주", true, "a curse that did not take never holds the blast again")
+        crew, lead = pack(0, 1000000)
+        bench.equal(hands.burst(crew, lead, crew.orders.lead, true).spell ~= "저주", true, "fired at once against a blow")
+        crew, lead = pack(0, 500000)
+        bench.equal(hands.rents(crew, lead.max_mp), nil, "mobs it fells bare")
+        crew, lead = pack(0, 5000000)
+        bench.equal(hands.rents(crew, lead.max_mp), nil, "mobs the curse does not let it fell")
+        crew, lead = pack(1, 1000000)
+        local first, second = hands.burst(crew, lead, crew.orders.lead), hands.act(crew, crew.members.mate1, crew.orders.mate1)
+        bench.equal(first.spell, "저주", "the owner's share")
+        bench.equal(second ~= nil and second.spell, "저주", "the mate's share in the same beat")
+        bench.equal(first.prey ~= second.prey, true, "never the same mob")
+        crew, lead = pack(1, 1000000)
+        crew.members.mate1.ready["지폭지술"] = nil
+        bench.equal(hands.rents(crew, lead.max_mp), nil, "the mate's blast fells what is left sooner")
+    end },
+    { "the curses before a strike blast are counted by the same damage, its buffs included", function()
+        local function pack(hp)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+            for index = 1, 3 do
+                bench.join(crew, "mend" .. index, "poet4", 10 + index, 13)
+            end
+            lead.spells["진백호령"] = true
+            for index, at in ipairs({ { 8, 10 }, { 9, 9 }, { 11, 9 }, { 12, 10 } }) do
+                bench.mob(crew, index, at[1], at[2], { damage = 10, hp = hp, max_hp = hp, defense = -70 })
+            end
+            bench.ready(crew)
+            crew.blast   = { spell = "혈겁만파", mp = 600, reach = { x = 6, y = 5 }, physical = true, mana = lead.mp, held = 4 }
+            crew.blaster = "lead"
+            crew.firing  = false
+            for _, blast in ipairs(crew.orders.lead.blasts) do
+                lead.ready[blast.spell] = crew.now + 200000
+            end
+            return crew, lead
+        end
+        local crew, lead = pack(1)
+        local bare       = tactics.harm(crew, crew.mobs[1], lead.hp * 3 // 4, "혈겁만파")
+        crew, lead       = pack(math.floor(bare * 1.2))
+        bench.equal(hands.rents(crew, lead.mp), nil, "its buff fells them bare")
+        crew, lead = pack(math.floor(bare * 1.8))
+        local rents = hands.rents(crew, lead.mp)
+        bench.equal(rents ~= nil and rents.mobs[1] ~= nil, true, "the buff alone falls short, the curse makes up for it")
+        crew.firing = true
+        bench.equal(hands.rents(crew, lead.mp), nil, "no curse lands before a blast that goes at once")
+        crew, lead = pack(bare * 10)
+        bench.equal(hands.rents(crew, lead.mp), nil, "out of reach even cursed")
     end }
 }
