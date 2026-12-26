@@ -79,6 +79,7 @@ struct brain
     static int builtin_cast(lua_State* L);
     static int builtin_face(lua_State* L);
     static int builtin_step(lua_State* L);
+    static int builtin_unlatch(lua_State* L);
     static int builtin_swing(lua_State* L);
     static int builtin_use(lua_State* L);
     static int builtin_jump(lua_State* L);

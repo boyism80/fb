@@ -78,6 +78,12 @@ std::shared_ptr<fb::game::door> door::container::find(const character& ch) const
     return this->at(index);
 }
 
+bool door::container::shut(const fb::model::point16_t& position) const
+{
+    auto found = super::find(this->map.index(position));
+    return found != super::end() && found->second->opened() == false;
+}
+
 door::container::iterator::iterator(const door::container::base_iterator& i, const container& container) :
     door::container::base_iterator(i),
     _container(&container)

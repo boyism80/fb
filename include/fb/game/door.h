@@ -80,6 +80,7 @@ public:
     const_iterator        end() const;
     void                  add(std::shared_ptr<door>& door);
     std::shared_ptr<door> find(const character& ch) const;
+    bool                  shut(const fb::model::point16_t& position) const;
 };
 
 class door::container::iterator : public door::container::base_iterator

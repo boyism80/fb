@@ -397,6 +397,14 @@ const atlas::grid* atlas::find_grid(uint16_t map) const
 
     loaded->blocked    = std::vector<bool>(size, false);
     loaded->collisions = std::vector<uint8_t>(size, 0);
+    loaded->doors      = std::vector<bool>(size, false);
+    auto leaves        = std::unordered_set<uint32_t>{};
+    for (auto& [id, pair] : fb::model::table::door_pair)
+    {
+        leaves.insert(pair.open);
+        leaves.insert(pair.close);
+    }
+
     for (size_t i = 0; i < size; i++)
     {
         auto offset           = 4 + i * 4;
@@ -404,6 +412,7 @@ const atlas::grid* atlas::find_grid(uint16_t map) const
         auto object           = static_cast<uint16_t>((bytes[offset + 2] << 8) | bytes[offset + 3]);
         loaded->blocked[i]    = tile == 0 || this->_sobj.fully_blocked(object);
         loaded->collisions[i] = this->_sobj.collision(object);
+        loaded->doors[i]      = leaves.contains(object);
     }
 
     auto block = std::ifstream(std::format("{}/{:06}.block", this->_maps_path, map), std::ios::binary);

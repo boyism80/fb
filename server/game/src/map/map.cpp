@@ -252,8 +252,7 @@ bool map::movable(const fb::model::point16_t& position, const std::function<bool
     if (this->blocked(position.x, position.y))
         return false;
 
-    auto index = this->index(position);
-    if (this->doors.contains(index) && this->doors.at(index)->opened() == false)
+    if (this->doors.shut(position))
         return false;
 
     if (this->sectors.loaded())
@@ -366,6 +365,9 @@ std::optional<fb::model::point16_t> map::step(const fb::model::point16_t& from, 
 
 const fb::model::warp* map::warpable(const fb::model::point16_t& position) const
 {
+    if (this->doors.shut(position))
+        return nullptr;
+
     auto warps = table::warp;
     if (warps->contains(this->model().id) == false)
         return nullptr;

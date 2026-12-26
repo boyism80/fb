@@ -2141,6 +2141,7 @@ function M.run(brain, bot)
                     at = now,
                     leg = bound ~= nil and crew.gate ~= true and lap.leg(crew.plan, map, brain:recall(bot, "leg"), bound.target or bound.map, now) or nil
                 }
+                brain:unlatch(bot, direction - 1)
                 brain:step(bot, direction - 1)
                 legs_free = now + crew.pace
                 steps     = steps + 1

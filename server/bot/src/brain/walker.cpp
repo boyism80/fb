@@ -87,6 +87,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
     auto  reached   = size_t{0};
     auto  glimpsed  = std::optional<size_t>{};
     auto  straight  = false;
+    auto  refused   = false;
     auto  fallen    = [&bot]() {
         return bot->state() == fb::model::enum_value::STATE::GHOST;
     };
@@ -469,9 +470,15 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             else if (step.first == POSITION)
             {
                 if (hop)
-                    co_return event{"DENIED", map, next};
+                {
+                    if (co_await this->unlatch(bot, directions->at(index)) == false && std::exchange(refused, true))
+                        co_return event{"DENIED", map, next};
+                }
                 else if (corrected.insert(atlas::gate(map, next)).second == false)
+                {
                     co_return event{"BLOCKED", map, next};
+                }
+
                 replan = true;
             }
             else

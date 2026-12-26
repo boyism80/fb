@@ -296,6 +296,7 @@ public:
     map_update() = default;
 
 #ifdef BOT
+    map_update(uint16_t begin_x, uint16_t begin_y, uint8_t width, uint8_t height, uint16_t crc);
     void serialize(fb::stream_writer<big_endian>& writer) const;
 #else
     void deserialize(fb::stream_reader<big_endian>& reader);

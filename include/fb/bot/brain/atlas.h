@@ -35,6 +35,7 @@ public:
         std::vector<bool>     blocked;
         std::vector<uint8_t>  collisions;
         std::vector<uint32_t> regions;
+        std::vector<bool>     doors;
 
         static constexpr uint32_t ANYWHERE = 0;
 

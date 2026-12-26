@@ -23,9 +23,19 @@ void map_update<V>::deserialize(fb::stream_reader<big_endian>& reader)
 }
 #else // bot only
 template <CLIENT_VERSION V>
+map_update<V>::map_update(uint16_t begin_x, uint16_t begin_y, uint8_t width, uint8_t height, uint16_t crc) :
+    begin_x(begin_x),
+    begin_y(begin_y),
+    width(width),
+    height(height),
+    crc(crc)
+{ }
+
+template <CLIENT_VERSION V>
 void map_update<V>::serialize(fb::stream_writer<big_endian>& writer) const
 {
     header::serialize(writer);
+    writer.write<uint8_t>(opcode);
     writer.write<uint16_t>(this->begin_x);
     writer.write<uint16_t>(this->begin_y);
     writer.write<uint8_t>(this->width);

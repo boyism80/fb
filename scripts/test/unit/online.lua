@@ -183,6 +183,9 @@ local function world(mobs, timers, crewing)
     function brain:active()
         return sent.sleeps < 40
     end
+    function brain:unlatch()
+        return false
+    end
     function brain:step(bot, direction)
         local own    = seats[bot.name_]
         own.x, own.y = own.x + ({ [0] = 0, 1, 0, -1 })[direction], own.y + ({ [0] = -1, 0, 1, 0 })[direction]
@@ -293,6 +296,9 @@ local function storied(crossed, floors, idle)
     function brain:remember(who, key, value)
         kept[who.name_]      = kept[who.name_] or {}
         kept[who.name_][key] = value
+    end
+    function brain:unlatch()
+        return false
     end
     function brain:step(who, direction)
         local own  = seats[who.name_]

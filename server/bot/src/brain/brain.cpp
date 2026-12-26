@@ -482,6 +482,41 @@ async::task<bool> brain::synced(std::shared_ptr<game_bot> bot)
     co_return co_await bot->sync(OBSERVE_TIMEOUT);
 }
 
+async::task<bool> brain::unlatch(std::shared_ptr<game_bot> bot, fb::model::enum_value::DIRECTION direction)
+{
+    auto target = atlas::forward(bot->position(), direction);
+    auto grid   = atlas::get().find_grid(bot->map());
+    if (grid == nullptr || target.x >= grid->width || target.y >= grid->height || grid->doors[static_cast<size_t>(target.y) * grid->width + target.x] == false)
+        co_return false;
+
+    auto covers = [target](const game_resp::map_update& response) {
+        return target.x >= response.begin_x && target.x < response.begin_x + response.width && target.y >= response.begin_y && target.y < response.begin_y + response.height;
+    };
+    auto shut = [target](const game_resp::map_update& response) {
+        auto index  = static_cast<size_t>(target.y - response.begin_y) * response.width + (target.x - response.begin_x);
+        auto object = response.tiles.at(index).object;
+        auto pairs  = fb::model::table::door_pair;
+        return std::any_of(pairs->begin(), pairs->end(), [object](const auto& entry) {
+            return entry.second.close == object;
+        });
+    };
+
+    try
+    {
+        auto look = bot->make<game_reqs::map_update>(target.x, target.y, uint8_t{1}, uint8_t{1}, uint16_t{0});
+        if (shut(co_await bot->request<game_resp::map_update>(*look, covers, OBSERVE_TIMEOUT)) == false)
+            co_return false;
+
+        bot->send(*bot->make<game_reqs::direction>(direction));
+        bot->set_direction(direction);
+        co_return shut(co_await bot->request<game_resp::map_update>(*bot->make<game_reqs::door>(), covers, OBSERVE_TIMEOUT)) == false;
+    }
+    catch (const std::exception&)
+    {
+        co_return false;
+    }
+}
+
 async::task<void> brain::enter(std::shared_ptr<game_bot> bot)
 {
     auto pending = true;

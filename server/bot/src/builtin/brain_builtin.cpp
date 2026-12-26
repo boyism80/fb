@@ -104,6 +104,7 @@ IMPLEMENT_LUA_EXTENSION(fb::bot::brain, "fb.bot.brain")
 {"cast",                builtin::brain::builtin_cast},
 {"face",                builtin::brain::builtin_face},
 {"step",                builtin::brain::builtin_step},
+{"unlatch",             builtin::brain::builtin_unlatch},
 {"swing",               builtin::brain::builtin_swing},
 {"use",                 builtin::brain::builtin_use},
 {"jump",                builtin::brain::builtin_jump},
@@ -3585,6 +3586,33 @@ int builtin::brain::builtin_step(lua_State* L)
     brain->act(bot->id, "walk");
     lua->pushboolean(true);
     return 1;
+}
+
+int builtin::brain::builtin_unlatch(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto brain = lua->touserdata<fb::bot::brain>(1);
+    if (brain == nullptr)
+        return 0;
+
+    auto bot = lua->tolocal<fb::bot::game_bot>(2);
+    if (bot == nullptr)
+        return 0;
+
+    auto direction = static_cast<fb::model::enum_value::DIRECTION>(lua_tointeger(L, 3));
+    auto opened    = std::make_shared<bool>(false);
+    auto builder   = lua->new_co_builder();
+    builder.yield  = [brain, bot = bot.shared(), direction, opened]() -> async::task<void> {
+        *opened = co_await brain->unlatch(bot, direction);
+    };
+    builder.resume = [lua, opened]() -> async::task<int> {
+        lua->pushboolean(*opened);
+        co_return 1;
+    };
+    return builder.run();
 }
 
 int builtin::brain::builtin_swing(lua_State* L)
