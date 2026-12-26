@@ -22,7 +22,7 @@ async::task<bool> update_move<V>::handle(fb::socket<character>& session, game_re
 
     auto move_handler = fb::game::handler::protocol::move<V>(this->server);
     auto moved        = co_await move_handler.handle(session, request.direction, request.position, request.walk_queue_slot);
-    if (moved == false)
+    if (moved == false || ch->map() != map)
         co_return true;
 
     if (request.size.width > fb::game::map::MAX_UPDATE_WIDTH || request.size.height > fb::game::map::MAX_UPDATE_HEIGHT)
