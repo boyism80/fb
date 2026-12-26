@@ -32,7 +32,7 @@ end
 local ARROW = { { id = 0, name = "arrow", chance = 0.3, least = 5000, damage = 8000, delay = 4000, shape = "target" } }
 
 local function casting(run)
-    local kind    = hunting.mobs[1024]
+    local kind    = hunting.mobs[1021]
     local kept    = kind.skills
     kind.skills   = ARROW
     local ok, why = pcall(run)
@@ -49,7 +49,7 @@ local function hunt(hp, mp, mobs, change)
     me.hp      = hp
     me.mp      = mp
     for oid, mob in ipairs(mobs) do
-        bench.mob(crew, oid, mob.x, mob.y, { id = 1024, acted = crew.now - (mob.ago or 0), aims = "me", dealt = { me = 1 }, marks = mob.marks })
+        bench.mob(crew, oid, mob.x, mob.y, { id = 1021, acted = crew.now - (mob.ago or 0), aims = "me", dealt = { me = 1 }, marks = mob.marks })
     end
     bench.ready(crew)
     return crew, crew.members.me
@@ -147,7 +147,7 @@ return {
         bench.equal(seen > 0, true, "some mobs cast")
     end },
     { "a mob that casts from afar threatens, and one held still does not", function()
-        local quiet = tactics.menace(hunt(700000, 1000000, { { x = 14, y = 4 } }), { oid = 0, id = 1024, x = 14, y = 4, acted = 0, period = 750 }, { x = 0, y = 0 })
+        local quiet = tactics.menace(hunt(700000, 1000000, { { x = 14, y = 4 } }), { oid = 0, id = 1021, x = 14, y = 4, acted = 0, period = 750 }, { x = 0, y = 0 })
         bench.equal(quiet, 0, "no skill")
         casting(function()
             local crew, me = hunt(700000, 1000000, { { x = 15, y = 5 } })
