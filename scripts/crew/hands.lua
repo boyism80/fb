@@ -168,16 +168,6 @@ function M.swelled(crew, me)
     return false
 end
 
-function M.worn(crew, me)
-    for _, name in ipairs(crew.roster) do
-        local aura = crew.orders[name].aura
-        if aura ~= nil and (me.buffs[aura.worn] or 0) > crew.now then
-            return true
-        end
-    end
-    return false
-end
-
 function M.warden(crew, boon, ward)
     local wardens = {}
     for _, name in ipairs(crew.roster) do
@@ -378,20 +368,17 @@ function M.burst(crew, me, order)
     local surge, draw = order.surge or { mp = 0 }, order.draw
     local primed      = surge.spell == nil or (me.buffs[surge.spell] or 0) > now
     local need        = blast.mp + (primed and 0 or surge.mp)
-    local spends      = surge.spell ~= nil and primed
     if me.mp < need then
         if sober(me, order) == false and order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then
             return { kind = "drink", item = order.drink }
         end
-    elseif blast.fire == true and (spends or blast.hold ~= true) then
-        local covered = M.swelled(crew, me)
-        local swelled = blast.physical ~= true or crew.aural == false or (covered and M.worn(crew, me)) or (spends and covered == false and crew.firer == nil)
-        local charge  = order.charge
+    elseif blast.fire == true and blast.hold ~= true then
+        local charge = order.charge
         if blast.drain == true and M.tops(crew, me, order) then
             return { kind = "cast", spell = charge.spell }
-        elseif swelled and primed == false then
+        elseif primed == false then
             return { kind = "cast", spell = surge.spell }
-        elseif swelled and primed and blast.held > 0 then
+        elseif blast.held > 0 then
             for _, mob in pairs(crew.mobs) do
                 if abs(mob.x - me.x) <= blast.reach.x and abs(mob.y - me.y) <= blast.reach.y then
                     tactics.deal(crew, mob.oid, me, magic.spells[blast.spell].damage)
@@ -2237,7 +2224,7 @@ function M.duty(crew, me, order)
     local aura = order.aura
     local owner = crew.members[crew.blaster or ""] or lead
     if aura ~= nil and lead ~= nil and lead.dead ~= true and me.mp >= aura.mp and
-        ((crew.firing == true and next(crew.mobs) ~= nil and crew.firer == me.name and M.swelled(crew, owner) == false) or
+        ((crew.firing == true and next(crew.mobs) ~= nil and crew.firer == me.name and crew.aided == 0 and M.swelled(crew, owner) == false) or
             (crew.firing ~= true and crew.aura == nil and (lead.pressed or 0) > 0 and crew.auror == me.name)) then
         return { kind = "cast", spell = aura.spell }, true
     end

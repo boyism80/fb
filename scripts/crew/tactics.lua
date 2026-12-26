@@ -2904,9 +2904,17 @@ function M.worthwhile(times, short, each, cost)
     return false
 end
 
+function M.rise(crew, member, harm)
+    local rise = -harm * (1 + combat.critical.chance * (combat.critical.factor - 1)) - (member.storm ~= nil and member.storm.flow or 0)
+    for _, flow in ipairs(M.relief(crew, member)) do
+        rise = rise + flow.hp / flow.every
+    end
+    return rise
+end
+
 function M.waiting(crew, plan, lead, order, harm, held, awaited, loss, mana)
     local now   = crew.now
-    local rise  = math.max(0, (order.cure or 0) - harm)
+    local rise  = M.rise(crew, lead, harm)
     local rings = M.rings(plan.reach)
     local body  = setmetatable({ x = 0, y = 0, hp = lead.hp, mp = mana }, { __index = lead })
     local spot  = { x = 0, y = 0 }
@@ -2920,7 +2928,7 @@ function M.waiting(crew, plan, lead, order, harm, held, awaited, loss, mana)
     for last, entry in ipairs(awaited) do
         local after = entry.after
         if awaited[last + 1] == nil or awaited[last + 1].after > after then
-            body.hp     = math.min(lead.max_hp, lead.hp + rise * after)
+            body.hp     = math.max(1, math.min(lead.max_hp, lead.hp + rise * after))
             local total = 0
             for _, mob in ipairs(held) do
                 spot.x, spot.y = mob.x - lead.x, mob.y - lead.y
@@ -2945,15 +2953,40 @@ function M.waiting(crew, plan, lead, order, harm, held, awaited, loss, mana)
     return best
 end
 
-function M.boost(crew, order, blast)
+function M.aide(crew, body)
+    local best, soon = nil, nil
+    for _, name in ipairs(crew.roster) do
+        local healer, aura = crew.members[name], crew.orders[name].aura
+        local lit          = aura ~= nil and (healer.buffs[aura.spell] or 0) > crew.now
+        local wait         = (aura == nil or lit) and 0 or math.max(0, (healer.ready[aura.spell] or 0) - crew.now)
+        if aura ~= nil and state.present(healer) and (lit or healer.mp >= aura.mp) and (soon == nil or wait < soon) then
+            local steps = (body == nil or (abs(healer.x - body.x) <= aura.reach.x and abs(healer.y - body.y) <= aura.reach.y)) and 0 or nil
+            for key, walked in pairs(steps == nil and field.flow(crew.field, healer.x, healer.y, field.RADIUS, nil, crew.taken) or {}) do
+                local x, y = key % crew.field.width, key // crew.field.width
+                if abs(x - body.x) <= aura.reach.x and abs(y - body.y) <= aura.reach.y and (steps == nil or walked < steps) then
+                    steps = walked
+                end
+            end
+            local after = steps ~= nil and math.max(steps * crew.pace, wait) or nil
+            if after ~= nil and (soon == nil or after < soon) then
+                best, soon = name, after
+            end
+        end
+    end
+    return best, soon
+end
+
+function M.boost(crew, order, blast, lead, aide, after)
     local swell = 0
     for _, name in ipairs(blast.physical == true and crew.roster or {}) do
         local aura = crew.orders[name].aura
-        if aura ~= nil and state.present(crew.members[name]) then
+        if aura ~= nil and ((lead.buffs[aura.worn] or 0) > crew.now + after or (name == aide.name and aide.after <= after)) then
             swell = math.max(swell, aura.skill)
         end
     end
-    return (1000 + swell + (order.surge ~= nil and order.surge.rate or 0)) / 1000
+    local surge = order.surge
+    local lit   = surge ~= nil and lead.buffs[surge.spell] or 0
+    return (1000 + swell + (surge ~= nil and (lit <= crew.now or lit > crew.now + after) and surge.rate or 0)) / 1000
 end
 
 function M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
@@ -2968,13 +3001,19 @@ function M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
     for _, entry in ipairs(awaited) do
         crowd[#crowd + 1] = entry
     end
-    local boost = M.boost(crew, order, plan)
     for _, entry in ipairs(crowd) do
-        entry.rate = boost * M.harm(crew, entry.mob, 1000, plan.spell) / 1000
+        entry.rate = M.harm(crew, entry.mob, 1000, plan.spell) / 1000
         beat       = entry.pace < math.huge and math.min(beat, entry.mob.period) or beat
     end
-    if beat == math.huge then
-        return false
+    local aide = { after = math.huge }
+    if plan.physical == true then
+        local name, soon = M.aide(crew, lead)
+        aide             = { name = name, after = (soon or math.huge) + crew.beat }
+    end
+    local swells  = aide.after < math.huge and M.boost(crew, order, plan, lead, aide, aide.after) > M.boost(crew, order, plan, lead, aide, 0)
+    local moments = { 0, swells and aide.after or nil }
+    for step = 1, beat < math.huge and plan.reach.x + plan.reach.y or 0 do
+        moments[#moments + 1] = step * beat
     end
     local steps                = M.footing(crew, kept, lead)
     local slots, width, height = {}, crew.field.width, crew.field.height
@@ -2987,13 +3026,13 @@ function M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
         end
     end
     table.sort(slots)
-    local rise = math.max(0, (order.cure or 0) - harm)
+    local rise = M.rise(crew, lead, harm)
     local body = setmetatable({ x = 0, y = 0, hp = lead.hp, mp = kept.mana }, { __index = lead })
     local spot = { x = 0, y = 0 }
     local base = nil
-    for step = 0, plan.reach.x + plan.reach.y do
-        local after = step * beat
-        body.hp     = math.min(lead.max_hp, lead.hp + rise * after)
+    for _, after in ipairs(moments) do
+        local boost = M.boost(crew, order, plan, lead, aide, after)
+        body.hp     = math.max(1, math.min(lead.max_hp, lead.hp + rise * after))
         for _, entry in ipairs(crowd) do
             entry.left = math.max(1, entry.steps - math.max(0, crew.now + after - entry.since) // entry.pace)
         end
@@ -3006,11 +3045,11 @@ function M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
         local total = 0
         for index, entry in ipairs(crowd) do
             local dx, dy   = entry.mob.x - lead.x, entry.mob.y - lead.y
-            local left     = step > 0 and math.max(entry.left, slots[index] or entry.steps) or entry.steps
+            local left     = after > 0 and math.max(entry.left, slots[index] or entry.steps) or entry.steps
             local scale    = math.min(1, left / (abs(dx) + abs(dy)))
             spot.x, spot.y = dx * scale, dy * scale
             if abs(spot.x) <= plan.reach.x and abs(spot.y) <= plan.reach.y then
-                total = total + math.min(M.amount(plan.damage, body, spot) * entry.rate, entry.mob.hp)
+                total = total + math.min(M.amount(plan.damage, body, spot) * boost * entry.rate, entry.mob.hp)
             end
         end
         if base == nil then
@@ -3699,14 +3738,7 @@ function M.command(crew)
             crew.auror = name
         end
     end
-    local swell = crew.members[crew.blaster or ""]
-    crew.firer  = nil
-    for _, name in ipairs(crew.keeper ~= nil and { crew.keeper, table.unpack(ready) } or ready) do
-        local healer, aura = crew.members[name], crew.orders[name].aura
-        if crew.firer == nil and (swell == nil or (abs(healer.x - swell.x) <= aura.reach.x and abs(healer.y - swell.y) <= aura.reach.y)) then
-            crew.firer = name
-        end
-    end
+    crew.firer, crew.aided = M.aide(crew, crew.members[crew.blaster or crew.lead or ""])
     local holder = crew.burst ~= nil and crew.members[crew.burst] or nil
     local order  = holder ~= nil and crew.orders[crew.burst] or nil
     if holder == nil or holder.dead == true or order.burst == nil or (holder.ready[order.burst.spell] or 0) > crew.now then
