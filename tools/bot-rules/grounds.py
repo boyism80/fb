@@ -4,6 +4,7 @@ import re
 import struct
 from pathlib import Path
 
+from castle import admits
 from lua import lua_value, model
 from skills import skills
 
@@ -164,9 +165,10 @@ def bundles():
     mobs = model(JSON / 'mob.json')
     maps = model(JSON / 'map.json')
     spawns = json.loads((JSON / 'mob_spawn.json').read_text(encoding='utf-8'))
+    admitted = admits()
     series = {}
     for key, rows in spawns.items():
-        if key not in maps or hunting(maps[key].get('option')) is False:
+        if key not in maps or hunting(maps[key].get('option')) is False or admitted(int(key)) is False:
             continue
         found = floor(key, rows, mobs, maps)
         if found is None:
