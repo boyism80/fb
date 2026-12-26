@@ -425,6 +425,9 @@ login<V>::load(const game_reqs::login<V>& request, const internal_resp::Init& re
     std::ignore = ch->unsettled.settle();
 
     ch->update(UPDATE_STATE_LEVEL::ALL);
+    if (ch->watching.lock() != nullptr)
+        ch->update_internal();
+
     ch->update_option();
     co_return true;
 }

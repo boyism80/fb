@@ -17,10 +17,12 @@ using namespace fb::model::enum_value;
 class id : public fb::protocol::header
 {
 public:
-    static constexpr uint8_t opcode = 0x05;
+    static constexpr uint8_t opcode     = 0x05;
+    static constexpr uint8_t KEEP_CLASS = 0xFF;
 
 #ifndef BOT
     const fb::game::character& ch;
+    const uint8_t              cls;
 #else
     uint32_t oid       = 0;
     uint32_t direction = 0;
@@ -28,7 +30,7 @@ public:
 #endif
 
 #ifndef BOT
-    id(const fb::game::character& ch);
+    id(const fb::game::character& ch, uint8_t cls);
 #else
     id() = default;
 #endif

@@ -79,6 +79,37 @@ struct transfer_option
     std::optional<transfer_follow> follow;
 };
 
+struct character_status
+{
+    static constexpr UPDATE_STATE_LEVEL LEVELS = UPDATE_STATE_LEVEL::BASED | UPDATE_STATE_LEVEL::HP_MP | UPDATE_STATE_LEVEL::EXP_MONEY;
+
+    NATION       nation       = NATION::GOGURYEO;
+    DIVINE_BEAST divine_beast = DIVINE_BEAST::AZURE_DRAGON;
+    CLASS        cls          = CLASS::NONE;
+    uint8_t      promotion    = 0;
+    uint8_t      level        = 0;
+    uint8_t      str          = 0;
+    uint8_t      intelligence = 0;
+    uint8_t      dex          = 0;
+    int16_t      reputation   = 0;
+    uint16_t     evaluation   = 0;
+    uint64_t     hp           = 0;
+    uint64_t     maxhp        = 0;
+    uint64_t     mp           = 0;
+    uint64_t     maxmp        = 0;
+    uint64_t     exp          = 0;
+    uint64_t     money        = 0;
+
+    static character_status from(const character& ch);
+};
+
+struct spectate_view
+{
+    uint64_t               revision = 0;
+    std::optional<CLASS>   cls;
+    std::optional<uint8_t> promotion;
+};
+
 enum class transfer_result : uint8_t
 {
     NOT_STARTED,
@@ -503,6 +534,7 @@ public:
     std::shared_ptr<fb::game::trade>              trade;
     std::shared_ptr<fb::game::spectate>           spectate;
     std::weak_ptr<fb::game::spectate>             watching;
+    spectate_view                                 view;
     fb::game::items                               items;
     fb::game::quests                              quests;
     fb::game::character_collections               collections;
@@ -609,6 +641,8 @@ public:
     bool                                         hidden(const fb::game::object& target) const override final;
     bool                                         hidden(ROLE role) const override final;
     void                                         refresh_concealment();
+    void                                         watch(const fb::game::spectate& session, const character_status& status, uint64_t revision, std::string_view name);
+    void                                         unwatch(const fb::game::spectate& session);
     std::shared_ptr<fb::game::appearance>        appearance() const override;
     bool                                         portrait() const override;
     bool                                         is_first_login() const;
@@ -807,6 +841,7 @@ public:
     virtual void                            on_weather(character& ch, WEATHER_TYPE weather)                                                                                                              = 0;
     virtual void                            on_bright(character& ch, uint8_t value)                                                                                                                      = 0;
     virtual void                            on_update_id(character& ch)                                                                                                                                  = 0;
+    virtual void                            on_watch(character& me, const character_status& status, std::string_view name, bool renewed)                                                                 = 0;
     virtual void                            on_character_init(character& ch)                                                                                                                             = 0;
     virtual void                            on_update_position(character& ch)                                                                                                                            = 0;
     virtual void                            on_move_confirm(character& ch, const fb::model::point16_t& before, const fb::model::point16_t& viewport, uint8_t walk_queue_slot)                            = 0;

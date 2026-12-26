@@ -17,7 +17,9 @@ class spectate : public std::enable_shared_from_this<spectate>
 {
 private:
     character&                             _owner;
+    fb::actor::ref<character>              _address;
     std::vector<fb::actor::ref<character>> _followers;
+    uint64_t                               _revision = 0;
 
 public:
     explicit spectate(character& owner);
@@ -32,6 +34,8 @@ public:
     void                     lead(std::string ip, uint16_t port, uint8_t host);
     async::task<void>        sync();
     void                     sync_direction();
+    void                     show();
+    void                     request();
 };
 
 } // namespace fb::game

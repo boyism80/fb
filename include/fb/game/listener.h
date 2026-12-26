@@ -119,6 +119,7 @@ public:
     void                            on_weather(character& ch, WEATHER_TYPE weather) override final;
     void                            on_bright(character& ch, uint8_t value) override final;
     void                            on_update_id(character& ch) override final;
+    void                            on_watch(character& me, const character_status& status, std::string_view name, bool renewed) override final;
     void                            on_level_up(character& me) override final;
     void                            on_item_remove(character& me, uint8_t index, ITEM_DELETE_TYPE attr) override final;
     void                            on_item_update(character& me, uint8_t index) override final;

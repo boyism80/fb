@@ -9,6 +9,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 
 #ifndef BOT
 #include <fb/game/group.h>
@@ -22,7 +23,15 @@ namespace fb::protocol::game::response {
 #ifndef BOT
 template <CLIENT_VERSION V>
 internal_info<V>::internal_info(fb::game::character& ch) :
-    ch(ch)
+    internal_info(ch, ch.title(), ch.cls(), ch.promotion())
+{ }
+
+template <CLIENT_VERSION V>
+internal_info<V>::internal_info(fb::game::character& ch, std::string title, CLASS cls, uint8_t promotion) :
+    ch(ch),
+    title(std::move(title)),
+    cls(cls),
+    promotion(promotion)
 { }
 #endif
 
@@ -47,7 +56,7 @@ void internal_info<V>::serialize_header(fb::stream_writer<big_endian>& writer) c
         writer.template write<std::string>("");
     }
 
-    writer.template write<std::string>(this->ch.title());
+    writer.template write<std::string>(this->title);
 
     auto& marriage = this->ch.marriage;
     if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
@@ -101,7 +110,7 @@ void internal_info<V>::serialize_header(fb::stream_writer<big_endian>& writer) c
     }
 
     writer.template write<uint32_t>(fb::game::encode_client_amount(remained));
-    writer.template write<std::string>(table::promotion[this->ch.cls()][this->ch.promotion()].name.has_value() ? fb::model::text(*table::promotion[this->ch.cls()][this->ch.promotion()].name) : std::string{});
+    writer.template write<std::string>(table::promotion[this->cls][this->promotion].name.has_value() ? fb::model::text(*table::promotion[this->cls][this->promotion].name) : std::string{});
 }
 
 template <CLIENT_VERSION V>
@@ -198,8 +207,11 @@ void internal_info<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian
 }
 
 template internal_info<CLIENT_VERSION::v550>::internal_info(fb::game::character&);
+template internal_info<CLIENT_VERSION::v550>::internal_info(fb::game::character&, std::string, CLASS, uint8_t);
 template internal_info<CLIENT_VERSION::v565>::internal_info(fb::game::character&);
+template internal_info<CLIENT_VERSION::v565>::internal_info(fb::game::character&, std::string, CLASS, uint8_t);
 template internal_info<CLIENT_VERSION::v651>::internal_info(fb::game::character&);
+template internal_info<CLIENT_VERSION::v651>::internal_info(fb::game::character&, std::string, CLASS, uint8_t);
 template void internal_info<CLIENT_VERSION::v550>::serialize(fb::stream_writer<big_endian>&) const;
 template void internal_info<CLIENT_VERSION::v565>::serialize(fb::stream_writer<big_endian>&) const;
 #else

@@ -1,5 +1,6 @@
 #include <fb/game/spectate.h>
 
+#include <fb/execution_context.h>
 #include <fb/game/character.h>
 #include <fb/game/map.h>
 
@@ -13,7 +14,8 @@
 using namespace fb::game;
 
 spectate::spectate(character& owner) :
-    _owner(owner)
+    _owner(owner),
+    _address(character::container::address(owner.shared_from_this_as<character>()))
 { }
 
 spectate::~spectate()
@@ -74,6 +76,7 @@ async::task<bool> spectate::join(fb::actor::ref<character> spectator, fb::actor:
             return false;
 
         ch.watching = session;
+        ch.view     = {};
         ch.refresh_concealment();
         return true;
     });
@@ -95,8 +98,12 @@ async::task<bool> spectate::join(fb::actor::ref<character> spectator, fb::actor:
     }
 
     std::ignore = co_await owner.call([session = session.value()](character& ch) -> async::task<void> {
+        if (ch.spectate.get() != session.get())
+            co_return;
+
+        co_await session->sync();
         if (ch.spectate.get() == session.get())
-            co_await session->sync();
+            session->show();
     });
     co_return true;
 }
@@ -106,15 +113,10 @@ async::task<void> spectate::leave(fb::actor::ref<character> spectator)
     auto self = this->shared_from_this();
 
     std::ignore = co_await spectator.enter([self](character& ch) {
-        if (ch.watching.lock().get() != self.get())
-            return;
-
-        ch.watching.reset();
-        ch.refresh_concealment();
+        ch.unwatch(*self);
     });
 
-    auto owner_ref = character::container::address(this->_owner.shared_from_this_as<character>());
-    std::ignore    = co_await owner_ref.enter([self, spectator](character& ch) {
+    std::ignore = co_await this->_address.enter([self, spectator](character& ch) {
         if (ch.spectate.get() != self.get())
             return;
 
@@ -132,8 +134,7 @@ async::task<void> spectate::clear()
     auto self      = this->shared_from_this();
     auto followers = std::make_shared<std::vector<fb::actor::ref<character>>>();
 
-    auto owner_ref = character::container::address(this->_owner.shared_from_this_as<character>());
-    std::ignore    = co_await owner_ref.enter([self, followers](character& ch) {
+    std::ignore = co_await this->_address.enter([self, followers](character& ch) {
         if (ch.spectate.get() != self.get())
             return;
 
@@ -144,11 +145,7 @@ async::task<void> spectate::clear()
     for (auto& follower : *followers)
     {
         std::ignore = co_await follower.enter([self](character& ch) {
-            if (ch.watching.lock().get() != self.get())
-                return;
-
-            ch.watching.reset();
-            ch.refresh_concealment();
+            ch.unwatch(*self);
         });
     }
 }
@@ -168,11 +165,7 @@ void spectate::lead(std::string ip, uint16_t port, uint8_t host)
             if (co_await ch.follow.start(FOLLOW_TYPE::SPECTATE, owner->name(), ip, port, host))
                 co_return;
 
-            if (ch.watching.lock().get() != self.get())
-                co_return;
-
-            ch.watching.reset();
-            ch.refresh_concealment();
+            ch.unwatch(*self);
         });
     }
 }
@@ -219,4 +212,25 @@ void spectate::sync_direction()
                 ch.direction(dir);
         });
     }
+}
+
+void spectate::show()
+{
+    auto status   = character_status::from(this->_owner);
+    auto revision = ++this->_revision;
+    auto detached = async::propagation::scoped_guard{fb::execution_context::detach({})};
+    for (auto& follower : this->_followers)
+    {
+        follower.post([self = this->shared_from_this(), status, revision, name = this->_owner.name()](character& ch) {
+            ch.watch(*self, status, revision, name);
+        });
+    }
+}
+
+void spectate::request()
+{
+    this->_address.post([self = this->shared_from_this()](character& ch) {
+        if (ch.spectate.get() == self.get())
+            self->show();
+    });
 }

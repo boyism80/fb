@@ -52,18 +52,18 @@ public:
     uint8_t            unknown_exp_pad    = 0;
     uint32_t           option_bits        = 0;
 #else
-    const fb::game::character& ch;
-    const UPDATE_STATE_LEVEL   level;
-    uint8_t                    unknown_based_5 = 0;
-    int16_t                    reputation      = 0;
-    uint16_t                   evaluation      = 0;
-    uint8_t                    unknown_exp_pad = 0;
+    const fb::game::character&       ch;
+    const fb::game::character_status status;
+    const UPDATE_STATE_LEVEL         level;
+    uint8_t                          unknown_based_5 = 0;
+    uint8_t                          unknown_exp_pad = 0;
 #endif
 
 #ifdef BOT
     update_internal() = default;
 #else
     update_internal(const fb::game::character& ch, UPDATE_STATE_LEVEL level);
+    update_internal(const fb::game::character& ch, const fb::game::character_status& status, UPDATE_STATE_LEVEL level);
 #endif
 
 #ifndef BOT

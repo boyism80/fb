@@ -41,6 +41,26 @@ using namespace fb::game;
 using namespace fb::model;
 namespace internal_reqs = fb::protocol::internal::request;
 
+character_status character_status::from(const character& ch)
+{
+    return {.nation       = ch.nation(),
+            .divine_beast = ch.divine_beast(),
+            .cls          = ch.cls(),
+            .promotion    = ch.promotion(),
+            .level        = ch.level(),
+            .str          = ch.stat.str(),
+            .intelligence = ch.stat.intelligence(),
+            .dex          = ch.stat.dex(),
+            .reputation   = ch.reputation(),
+            .evaluation   = ch.evaluation.score(),
+            .hp           = ch.stat.hp(),
+            .maxhp        = ch.stat.maxhp(),
+            .mp           = ch.stat.mp(),
+            .maxmp        = ch.stat.maxmp(),
+            .exp          = ch.exp(),
+            .money        = ch.money() + ch.items.escrow().money() - std::min(ch.money(), ch.trade != nullptr ? ch.trade->money(ch) : 0)};
+}
+
 character::character(fb::game::server& server, const initial_params& params) :
     stat(*this),
     storage_box(*this),
@@ -1099,6 +1119,8 @@ void character::cls(CLASS value)
     auto old_class = this->_class;
     this->_class   = value;
     this->update_id();
+    if (this->spectate != nullptr)
+        this->spectate->show();
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
@@ -1120,6 +1142,8 @@ void character::promotion(uint8_t value)
 
     auto old_promotion = this->_promotion;
     this->_promotion   = value;
+    if (this->spectate != nullptr)
+        this->spectate->show();
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
@@ -1385,7 +1409,16 @@ void character::update_buff()
 
 void character::update_internal()
 {
-    this->listener.on_update_internal(*this);
+    if (auto session = this->watching.lock(); session != nullptr)
+    {
+        this->view.cls       = std::nullopt;
+        this->view.promotion = std::nullopt;
+        session->request();
+    }
+    else
+    {
+        this->listener.on_update_internal(*this);
+    }
 }
 
 void character::update_time(uint8_t hours, uint8_t minutes)
@@ -1982,6 +2015,8 @@ void character::update(UPDATE_STATE_LEVEL value)
     }
 
     this->listener.on_update(*this, value);
+    if (this->spectate != nullptr && (value & character_status::LEVELS) != UPDATE_STATE_LEVEL::MINIMUM)
+        this->spectate->show();
 }
 
 void character::kill(DESTROY_TYPE destroy_type)
@@ -2559,6 +2594,32 @@ void character::refresh_concealment()
 
         this->update_external(*obj);
     }
+}
+
+void character::watch(const fb::game::spectate& session, const character_status& status, uint64_t revision, std::string_view name)
+{
+    if (this->watching.lock().get() != &session || this->map() == nullptr || revision <= this->view.revision)
+        return;
+
+    auto renewed = this->view.cls != status.cls || this->view.promotion != status.promotion;
+    this->view   = {.revision = revision, .cls = status.cls, .promotion = status.promotion};
+    this->listener.on_watch(*this, status, name, renewed);
+}
+
+void character::unwatch(const fb::game::spectate& session)
+{
+    if (this->watching.lock().get() != &session)
+        return;
+
+    this->watching.reset();
+    this->view = {};
+    this->refresh_concealment();
+    if (this->transferring() && this->map() == nullptr)
+        return;
+
+    this->update_internal();
+    this->update_id();
+    this->update(UPDATE_STATE_LEVEL::ALL);
 }
 
 void character::update_last_afk_time()

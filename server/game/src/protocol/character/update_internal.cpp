@@ -10,10 +10,14 @@ namespace fb::protocol::game::response {
 #ifndef BOT
 template <CLIENT_VERSION V>
 update_internal<V>::update_internal(const fb::game::character& ch, UPDATE_STATE_LEVEL level) :
+    update_internal(ch, fb::game::character_status::from(ch), level)
+{ }
+
+template <CLIENT_VERSION V>
+update_internal<V>::update_internal(const fb::game::character& ch, const fb::game::character_status& status, UPDATE_STATE_LEVEL level) :
     ch(ch),
-    level(level),
-    reputation(ch.reputation()),
-    evaluation(ch.evaluation.score())
+    status(status),
+    level(level)
 { }
 
 template <CLIENT_VERSION V>
@@ -28,22 +32,22 @@ void update_internal<V>::serialize(fb::stream_writer<big_endian>& writer) const
 
     writer.write<uint8_t>(static_cast<uint8_t>(flags));
 
-    auto [encoded_hp, encoded_maxhp] = fb::game::encode_client_pool(this->ch.stat.hp(), this->ch.stat.maxhp());
-    auto [encoded_mp, encoded_maxmp] = fb::game::encode_client_pool(this->ch.stat.mp(), this->ch.stat.maxmp());
+    auto [encoded_hp, encoded_maxhp] = fb::game::encode_client_pool(this->status.hp, this->status.maxhp);
+    auto [encoded_mp, encoded_maxmp] = fb::game::encode_client_pool(this->status.mp, this->status.maxmp);
 
     if (ENUM_IN(this->level, UPDATE_STATE_LEVEL::BASED))
     {
-        writer.write<uint8_t>(static_cast<uint8_t>(this->ch.nation()));
-        writer.write<uint8_t>(static_cast<uint8_t>(this->ch.divine_beast()));
+        writer.write<uint8_t>(static_cast<uint8_t>(this->status.nation));
+        writer.write<uint8_t>(static_cast<uint8_t>(this->status.divine_beast));
         writer.write<uint8_t>(0x00);
-        writer.write<uint8_t>(this->ch.level());
+        writer.write<uint8_t>(this->status.level);
         writer.write<uint32_t>(encoded_maxhp);
         writer.write<uint32_t>(encoded_maxmp);
-        writer.write<uint8_t>(this->ch.stat.str());
-        writer.write<uint8_t>(this->ch.stat.intelligence());
+        writer.write<uint8_t>(this->status.str);
+        writer.write<uint8_t>(this->status.intelligence);
         writer.write<uint8_t>(0x03);
         writer.write<uint8_t>(0x03);
-        writer.write<uint8_t>(this->ch.stat.dex());
+        writer.write<uint8_t>(this->status.dex);
         writer.write<uint8_t>(0x03);
         writer.write<uint32_t>(0x00);
         writer.write<uint8_t>(0x00);
@@ -57,9 +61,8 @@ void update_internal<V>::serialize(fb::stream_writer<big_endian>& writer) const
 
     if (ENUM_IN(this->level, UPDATE_STATE_LEVEL::EXP_MONEY))
     {
-        writer.write<uint32_t>(fb::game::encode_client_amount(this->ch.exp()));
-        writer.write<uint32_t>(fb::game::encode_client_amount(this->ch.money() + this->ch.items.escrow().money() -
-                                                              std::min(this->ch.money(), this->ch.trade != nullptr ? this->ch.trade->money(this->ch) : 0)));
+        writer.write<uint32_t>(fb::game::encode_client_amount(this->status.exp));
+        writer.write<uint32_t>(fb::game::encode_client_amount(this->status.money));
     }
 
     if (ENUM_IN(this->level, UPDATE_STATE_LEVEL::CROWD_CONTROL))
@@ -97,30 +100,30 @@ void update_internal<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endi
 
     writer.write<uint8_t>(static_cast<uint8_t>(flags));
 
-    auto [encoded_hp, encoded_maxhp] = fb::game::encode_client_pool(this->ch.stat.hp(), this->ch.stat.maxhp());
-    auto [encoded_mp, encoded_maxmp] = fb::game::encode_client_pool(this->ch.stat.mp(), this->ch.stat.maxmp());
+    auto [encoded_hp, encoded_maxhp] = fb::game::encode_client_pool(this->status.hp, this->status.maxhp);
+    auto [encoded_mp, encoded_maxmp] = fb::game::encode_client_pool(this->status.mp, this->status.maxmp);
 
     if (ENUM_IN(this->level, UPDATE_STATE_LEVEL::BASED))
     {
-        writer.write<uint16_t>(static_cast<uint16_t>(this->ch.nation()));
-        writer.write<uint8_t>(static_cast<uint8_t>(this->ch.divine_beast()));
+        writer.write<uint16_t>(static_cast<uint16_t>(this->status.nation));
+        writer.write<uint8_t>(static_cast<uint8_t>(this->status.divine_beast));
         writer.write<uint8_t>(this->unknown_based_5);
-        writer.write<uint8_t>(this->ch.level());
+        writer.write<uint8_t>(this->status.level);
         writer.write<uint32_t>(encoded_maxhp);
         writer.write<uint32_t>(encoded_maxmp);
-        writer.write<uint8_t>(this->ch.stat.str());
-        writer.write<uint8_t>(this->ch.stat.intelligence());
+        writer.write<uint8_t>(this->status.str);
+        writer.write<uint8_t>(this->status.intelligence);
         writer.write<uint8_t>(0x00);
         writer.write<uint8_t>(0x00);
-        writer.write<uint8_t>(this->ch.stat.dex());
-        writer.write<uint8_t>(0x00);
-        writer.write<uint8_t>(0x00);
-        writer.write<uint8_t>(0x00);
+        writer.write<uint8_t>(this->status.dex);
         writer.write<uint8_t>(0x00);
         writer.write<uint8_t>(0x00);
         writer.write<uint8_t>(0x00);
-        writer.write<int16_t>(this->reputation);
-        writer.write<uint16_t>(this->evaluation);
+        writer.write<uint8_t>(0x00);
+        writer.write<uint8_t>(0x00);
+        writer.write<uint8_t>(0x00);
+        writer.write<int16_t>(this->status.reputation);
+        writer.write<uint16_t>(this->status.evaluation);
     }
 
     if (ENUM_IN(this->level, UPDATE_STATE_LEVEL::HP_MP))
@@ -131,9 +134,8 @@ void update_internal<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endi
 
     if (ENUM_IN(this->level, UPDATE_STATE_LEVEL::EXP_MONEY))
     {
-        writer.write<uint32_t>(fb::game::encode_client_amount(this->ch.exp()));
-        writer.write<uint32_t>(fb::game::encode_client_amount(this->ch.money() + this->ch.items.escrow().money() -
-                                                              std::min(this->ch.money(), this->ch.trade != nullptr ? this->ch.trade->money(this->ch) : 0)));
+        writer.write<uint32_t>(fb::game::encode_client_amount(this->status.exp));
+        writer.write<uint32_t>(fb::game::encode_client_amount(this->status.money));
         writer.write<uint8_t>(this->unknown_exp_pad);
     }
 
@@ -188,8 +190,11 @@ void update_internal<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endi
 template void update_internal<CLIENT_VERSION::v550>::serialize(fb::stream_writer<big_endian>&) const;
 template void update_internal<CLIENT_VERSION::v565>::serialize(fb::stream_writer<big_endian>&) const;
 template update_internal<CLIENT_VERSION::v550>::update_internal(const fb::game::character&, UPDATE_STATE_LEVEL);
+template update_internal<CLIENT_VERSION::v550>::update_internal(const fb::game::character&, const fb::game::character_status&, UPDATE_STATE_LEVEL);
 template update_internal<CLIENT_VERSION::v565>::update_internal(const fb::game::character&, UPDATE_STATE_LEVEL);
+template update_internal<CLIENT_VERSION::v565>::update_internal(const fb::game::character&, const fb::game::character_status&, UPDATE_STATE_LEVEL);
 template update_internal<CLIENT_VERSION::v651>::update_internal(const fb::game::character&, UPDATE_STATE_LEVEL);
+template update_internal<CLIENT_VERSION::v651>::update_internal(const fb::game::character&, const fb::game::character_status&, UPDATE_STATE_LEVEL);
 #else
 template <CLIENT_VERSION V>
 void update_internal<V>::deserialize(fb::stream_reader<big_endian>& reader)

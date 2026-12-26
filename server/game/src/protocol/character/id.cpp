@@ -5,8 +5,9 @@
 namespace fb::protocol::game::response {
 
 #ifndef BOT
-id::id(const fb::game::character& ch) :
-    ch(ch)
+id::id(const fb::game::character& ch, uint8_t cls) :
+    ch(ch),
+    cls(cls)
 { }
 #endif
 
@@ -18,7 +19,7 @@ void id::serialize(fb::stream_writer<big_endian>& writer) const
     writer.write<uint32_t>(this->ch.oid());
     // Client uses only the low byte of this BE u32 as direction.
     writer.write<uint32_t>(static_cast<uint32_t>(this->ch.direction()));
-    writer.write<uint8_t>(static_cast<uint8_t>(this->ch.cls()));
+    writer.write<uint8_t>(this->cls);
 }
 #else
 void id::deserialize(fb::stream_reader<big_endian>& reader)

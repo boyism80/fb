@@ -5,6 +5,7 @@
 #include <fb/protocol/client_version.h>
 #include <fb/protocol/header.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -28,11 +29,15 @@ private:
 #endif
 
 public:
-    static constexpr uint8_t opcode = 0x39;
+    static constexpr uint8_t opcode                 = 0x39;
+    static constexpr size_t  MAX_SHOWN_TITLE_LENGTH = 15;
     FB_PROTOCOL_VERSION_TAGS(V);
 
 #ifndef BOT
     fb::game::character& ch;
+    const std::string    title;
+    const CLASS          cls;
+    const uint8_t        promotion;
 #else
     struct equipment_data
     {
@@ -68,6 +73,7 @@ public:
 
 #ifndef BOT
     internal_info(fb::game::character& ch);
+    internal_info(fb::game::character& ch, std::string title, CLASS cls, uint8_t promotion);
 #else
     internal_info() = default;
 #endif

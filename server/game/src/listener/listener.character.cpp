@@ -1,3 +1,4 @@
+#include <fb/encoding.h>
 #include <fb/game/protocol/collection.h>
 #include <fb/game/server.h>
 #include <fb/model/model.h>
@@ -139,8 +140,9 @@ void listener_impl::on_update(character& me, UPDATE_STATE_LEVEL level)
         me.send(game_resp::update_cc(me));
     else
     {
+        auto shown = me.watching.lock() != nullptr ? level & UPDATE_STATE_LEVEL::CROWD_CONTROL : level;
         fb::protocol::visit_client_version(me.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
-            me.send(game_resp::update_internal<V>(me, level));
+            me.send(game_resp::update_internal<V>(me, shown));
         });
 
         if (ENUM_IN(level, UPDATE_STATE_LEVEL::HP_MP))
@@ -413,7 +415,31 @@ void listener_impl::on_bright(character& ch, uint8_t value)
 
 void listener_impl::on_update_id(character& ch)
 {
-    ch.send(game_resp::id(ch));
+    ch.send(game_resp::id(ch, ch.watching.lock() != nullptr ? game_resp::id::KEEP_CLASS : static_cast<uint8_t>(ch.cls())));
+}
+
+void listener_impl::on_watch(character& me, const character_status& status, std::string_view name, bool renewed)
+{
+    fb::protocol::visit_client_version(me.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
+        if (renewed)
+        {
+            auto title = _TEXT(MESSAGE_SPECTATE_TITLE, name);
+            while (fb::text_length(title) > game_resp::internal_info<V>::MAX_SHOWN_TITLE_LENGTH)
+            {
+                while ((title.back() & 0xC0) == 0x80)
+                {
+                    title.pop_back();
+                }
+
+                title.pop_back();
+            }
+
+            me.send(game_resp::internal_info<V>(me, std::move(title), status.cls, status.promotion));
+            me.send(game_resp::id(me, static_cast<uint8_t>(status.cls)));
+        }
+
+        me.send(game_resp::update_internal<V>(me, status, character_status::LEVELS));
+    });
 }
 
 void listener_impl::on_ping(character& ch, uint32_t token)
