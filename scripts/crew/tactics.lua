@@ -589,15 +589,24 @@ function M.landing(map)
         landings = {}
         for _, bundle in ipairs(hunting.bundles) do
             for _, floor in ipairs(bundle.floors) do
-                local land = landings[floor.map] or {}
+                local blows, period = {}, math.huge
                 for _, spawn in ipairs(floor.mobs or {}) do
                     local mob = hunting.mobs[spawn.id]
                     if mob ~= nil and (combat.attacks[mob.attack] or combat.attacks.NONE).seeks then
-                        land.damage = math.max(land.damage or 0, rain.blow(mob))
-                        land.period = math.min(land.period or math.huge, mob.speed)
+                        for _ = 1, math.min(spawn.count, #field.DX) do
+                            blows[#blows + 1] = rain.blow(mob)
+                        end
+                        period = math.min(period, mob.speed)
                     end
                 end
-                landings[floor.map] = land.damage ~= nil and land or nil
+                table.sort(blows, function(a, b)
+                    return a > b
+                end)
+                local around = 0
+                for index = 1, math.min(#blows, #field.DX) do
+                    around = around + blows[index]
+                end
+                landings[floor.map] = #blows > 0 and { damage = math.ceil(around / #field.DX), period = period } or nil
             end
         end
     end
@@ -2800,17 +2809,16 @@ function M.march(crew)
     end
     local ready = true
     local close = true
-    local land  = crew.gate == true and M.landing(onward.map) or nil
+    local land  = M.landing(onward.map)
+    local blow  = land ~= nil and land.damage * (1000 + (crew.swell or 0)) // 1000 or 0
+    local tempo = land ~= nil and land.period or nil
     for name, member in pairs(crew.members) do
         if member.elsewhere == nil then
-            local order         = crew.orders[name]
-            local steps         = way.near[member.y * crew.field.width + member.x]
-            local struck, tempo = member.struck or 0, crew.tempo
-            if land ~= nil then
-                struck, tempo = M.bear(crew, member, land.damage), land.period
-            end
-            local alone = tempo ~= nil and struck * #field.DX * (crew.pace * count // tempo + 1) or 0
-            local quell = alone
+            local order  = crew.orders[name]
+            local steps  = way.near[member.y * crew.field.width + member.x]
+            local struck = M.bear(crew, member, blow)
+            local alone  = tempo ~= nil and struck * #field.DX * (crew.pace * count // tempo + 1) or 0
+            local quell  = alone
             if name == crew.lead and tempo ~= nil and order.snare ~= nil and (member.ready[order.snare.spell] or 0) <= crew.now then
                 quell = struck * #field.DX * crew.beat / tempo
             elseif name == crew.lead and tempo ~= nil and order.stun ~= nil then
@@ -2818,7 +2826,7 @@ function M.march(crew)
             end
             local tended   = order.steady ~= nil and name ~= crew.lead
             local foot     = tempo ~= nil and struck * #field.DX * (crew.beat // tempo + 1) or 0
-            local least    = math.min(name == crew.lead and alone or foot, name == crew.lead and quell or foot, member.max_hp - (fill or 0))
+            local least    = math.min(name == crew.lead and alone or foot, name == crew.lead and quell or foot, member.max_hp - (fill or 1))
             local quenched = order.charge == nil or M.parched(member, order.charge, 1) == false or member.dry == true
             if name == crew.lead then
                 crew.brace = alone

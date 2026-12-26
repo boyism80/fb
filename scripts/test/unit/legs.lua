@@ -60,12 +60,12 @@ local function circle(profile, half, mana, change)
     return gap, turns, start
 end
 
-local function onward()
-    local crew  = bench.crew(21, 21, nil, { { 0, 10, false, 7 }, { 20, 10 } })
+local function onward(map)
+    local crew  = bench.crew(21, 21, nil, { { 0, 10, false, map or 7 }, { 20, 10 } })
     local lead  = bench.join(crew, "lead", "warrior4", 10, 10)
     local mend  = bench.join(crew, "mend", "poet4", 12, 10)
     local more  = bench.join(crew, "more", "poet4", 14, 10)
-    crew.onward = { map = 7 }
+    crew.onward = { map = map or 7 }
     crew.route  = function(map)
         return map
     end
@@ -1686,18 +1686,50 @@ return {
         bench.equal(lead.want, nil, "no wait on one that cannot move")
         assert(direction ~= 4, "got " .. tostring(direction))
     end },
-    { "a hurt member holds the crossing", function()
-        local crew, lead, mend, more = onward()
+    { "a hurt member holds the crossing by the next floor's mobs, not by what this floor dealt", function()
+        local crew, lead, mend, more = onward(139)
         lead.x, mend.x, more.x       = 1, 2, 3
-        lead.hp                      = lead.max_hp // 2
-        lead.struck, crew.tempo      = lead.max_hp // 8, 750
+        lead.struck, crew.tempo      = lead.max_hp, 1
+        lead.hp                      = 1
         bench.ready(crew)
+        local land = tactics.landing(139)
+        local held = tactics.bear(crew, lead, land.damage) * 4 * (crew.pace * 3 // land.period + 1)
         bench.equal(crew.advance, true, "advance")
-        bench.equal(crew.brace, lead.struck * 4 * 2, "a blow on every side for as long as the crew takes to follow")
+        bench.equal(crew.brace, held, "a blow on every side for as long as the crew takes to follow")
         bench.equal(legs.run(crew, lead, crew.orders.lead), nil, "holds under what it must stand alone")
-        lead.struck = lead.max_hp // 32
+        lead.hp = held + 1
         bench.ready(crew)
         bench.equal(legs.run(crew, lead, crew.orders.lead), 4, "goes as soon as it can stand that, full or not")
+    end },
+    { "a lone boss on the next floor counts once, not on every side", function()
+        local plain, boss = tactics.landing(1854), tactics.landing(1855)
+        bench.equal(plain.damage, 90, "four cats alike")
+        bench.equal(boss.damage, (1350 + 3 * 90) // 4, "the boss and three cats")
+    end },
+    { "a crew that forgot its fight still knows the health the next floor asks", function()
+        local crew, lead, mend = onward(139)
+        bench.ready(crew)
+        local brace, foothold = crew.brace, mend.foothold
+        lead.struck, mend.struck, crew.tempo = nil, nil, nil
+        bench.ready(crew)
+        assert(brace > 0 and foothold > 0, "asks for health")
+        bench.equal(crew.brace, brace, "the striker's")
+        bench.equal(mend.foothold, foothold, "the healer's")
+    end },
+    { "a striker with no healer goes in once whole even when the next floor asks more than it has", function()
+        local crew  = bench.crew(21, 21, nil, { { 0, 10, false, 1576 }, { 20, 10 } })
+        local lead  = bench.join(crew, "lead", "warrior63", 1, 10)
+        crew.onward = { map = 1576 }
+        crew.route  = function(map)
+            return map
+        end
+        lead.hp     = lead.max_hp - 1
+        bench.ready(crew)
+        assert(crew.brace >= lead.max_hp, "the floor asks more")
+        bench.equal(crew.settled, nil, "waits while hurt")
+        lead.hp = lead.max_hp
+        bench.ready(crew)
+        bench.equal(crew.settled ~= nil, true, "goes in whole")
     end },
     { "a hurt healer does not hold the crossing", function()
         local crew, lead, mend, more = onward()
