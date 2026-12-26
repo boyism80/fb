@@ -31,6 +31,7 @@ local promised   = {}
 local advertised = {}
 local gleaned    = {}
 local bared      = {}
+local dreaded    = {}
 local spawns     = nil
 
 local function weapon(brain, gear)
@@ -49,6 +50,10 @@ local function bodies(brain, team)
         found[index] = body.of(member, wards, weapon(brain, member.gear), member.gear ~= nil)
     end
     return found
+end
+
+local function nigh(mine, other)
+    return other.map == mine.map and other.x ~= nil and math.abs(other.x - mine.x) <= combat.sight.x and math.abs(other.y - mine.y) <= combat.sight.y
 end
 
 local function exposed(brain, member)
@@ -126,6 +131,38 @@ local function lineup(mine, mates)
     return table.concat(names, "+")
 end
 
+local function feared(team, built, index)
+    local mine = team[index]
+    if mine.self.ghost == true then
+        return nil
+    end
+    local here, alone, key = {}, {}, { mine.self.name, tostring(mine.self.means) }
+    for other, member in ipairs(team) do
+        if member.self.ghost ~= true then
+            local beside = other == index or nigh(mine.world, member.world)
+            if beside then
+                here[#here + 1] = built[other]
+            end
+            if other ~= index then
+                alone[#alone + 1] = built[other]
+            end
+            key[#key + 1] = string.format("%s:%.0f:%.0f:%.0f:%.0f:%s", member.self.name or "", built[other].max_hp, built[other].max_mp, built[other].defense, built[other].swing,
+                tostring(beside))
+        end
+    end
+    local sign  = table.concat(key, "|")
+    local found = dreaded[mine.self.name]
+    if found == nil or found.sign ~= sign then
+        local crews = { yield.crew(here) }
+        for order, body in ipairs(alone) do
+            crews[order + 1] = yield.crew({ body })
+        end
+        found                   = { sign = sign, perilous = peril.barred(crews, combat.walk, mine.self.means == false and yield.crew({ built[index] }) or nil) }
+        dreaded[mine.self.name] = found
+    end
+    return found.perilous
+end
+
 local function pick(brain, bot, team, pinned, only)
     local built = bodies(brain, team)
     local crew  = chooser.crew(built)
@@ -172,7 +209,15 @@ local function pick(brain, bot, team, pinned, only)
             taken[map] = rate
         end
     end
-    local barred, risks = {}, {}
+    local barred, risks  = {}, {}
+    local members, fears = {}, {}
+    for index, member in ipairs(team) do
+        if member.self.nation ~= nil then
+            members[#members + 1] = member
+            fears[#members]       = feared(team, built, index)
+        end
+    end
+    local ways = trip.ways(brain, bot, members, fears)
     for _, found in ipairs(hunting.bundles) do
         local floors, risk = {}, 0
         for index, floor in ipairs(found.floors) do
@@ -183,7 +228,7 @@ local function pick(brain, bot, team, pinned, only)
                 risk = deadly[entry.id] and risk + entry.count or risk
             end
         end
-        if #online.musters(brain, { floors = floors }) == 0 then
+        if chooser.opens(ways, online.musters(brain, { floors = floors })) == false then
             barred[found.name] = true
         elseif risk > 0 then
             risks[found.name] = risk
@@ -263,8 +308,7 @@ trip.dangers = function(brain, bot)
     local here, alone, key = {}, {}, {}
     for index, member in ipairs(team) do
         local world  = member.world
-        local beside = index == 1 or
-            (world.map == mine.world.map and world.x ~= nil and math.abs(world.x - mine.world.x) <= combat.sight.x and math.abs(world.y - mine.world.y) <= combat.sight.y)
+        local beside = index == 1 or nigh(mine.world, world)
         if beside then
             here[#here + 1] = built[index]
         end

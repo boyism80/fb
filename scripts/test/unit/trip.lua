@@ -412,6 +412,33 @@ return {
         bench.equal(#trip.jumps({}, 0, 0, { ["노란비서"] = 2 }, 1, 250), 1, "a second one is")
         bench.equal(#trip.jumps({ ["귀환"] = 1 }, 0, 0, { ["노란비서"] = 1 }, 1, 250), 1, "with the return spell the scroll is free to use")
     end },
+    { "a member's ways start where it stands and, with a means of return, at the inns of its nation; two alike are priced once", function()
+        local asked = {}
+        local brain = {}
+        function brain:region()
+            return 1
+        end
+        function brain:distances(_, detour, place)
+            asked[#asked + 1] = { detour = detour, place = place }
+            return { [place.map] = 0 }
+        end
+        local function member(means, level, spells)
+            return { self = { level = level, nation = 1, means = means, mp = 0, max_mp = 100 }, spells = spells, world = { map = 7, x = 1, y = 2 } }
+        end
+        local found = trip.ways(brain, {}, { member(true, 20), member(true, 20), member(false, 20), member(false, 20, { { name = "비영사천문" } }) }, { { 5 }, { 5 }, nil, nil })
+        local count = 0
+        for _ in pairs(found) do
+            count = count + 1
+        end
+        bench.equal(#asked, 3, "the first two are alike")
+        bench.equal(count, 3, "a way each")
+        bench.equal(asked[1].detour.perilous[1], 5, "the mobs it cannot pass")
+        bench.equal(asked[1].place.level, 20, "the doors of its level")
+        bench.equal(#asked[1].detour.jumps, 1, "the return")
+        bench.equal(#asked[1].detour.jumps[1].to > 1, true, "to the inns")
+        bench.equal(#asked[2].detour.jumps, 0, "no means, no return")
+        bench.equal(asked[3].detour.jumps[1].spell, "비영사천문", "the mana comes back before the walk")
+    end },
     { "a jump is taken only when it is shorter than the walk, the shortest first, and never one already spent", function()
         local jumps = { { spell = "비영사천문" }, { item = "노란비서" } }
         local found = { walk = 40, options = { { index = 1, cost = 30, side = 2 }, { index = 2, cost = 22 } } }

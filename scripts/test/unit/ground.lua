@@ -96,6 +96,24 @@ return {
         bench.equal(near.name ~= plain.name, true, "a walk as long as its lap halves it")
         assert(near.rate <= plain.rate, "the near ground paid less without the walk")
     end },
+    { "a ground is open only when every member has a way to one of its gates, and a shut one gives way to the next best", function()
+        local lead, mate = { [-2] = 30, [-3] = 12 }, { [-3] = 90 }
+        bench.equal(ground.opens({ lead }, { -1 }), false, "no way to its only gate")
+        bench.equal(ground.opens({ lead }, {}), false, "no gate at all")
+        bench.equal(ground.opens({ lead }, { -1, -2 }), true, "a way to one of its gates")
+        bench.equal(ground.opens({ lead, mate }, { -1, -2 }), false, "the mate cannot come")
+        bench.equal(ground.opens({ lead, mate }, { -2, -3 }), true, "each reaches a gate")
+        bench.equal(ground.opens({}, { -1 }), true, "nobody's way is known")
+        local crew   = trio()
+        local plain  = ground.choose(crew, everywhere)
+        local barred = {}
+        for _, bundle in ipairs(hunting.bundles) do
+            barred[bundle.name] = ground.opens({ lead, mate }, { bundle.name == plain.name and -2 or -3 }) == false or nil
+        end
+        local other = ground.choose(crew, everywhere, nil, barred)
+        bench.equal(other ~= nil and other.name ~= plain.name, true, "the shut ground is not chosen")
+        assert(other.rate <= plain.rate, "the next best pays no more")
+    end },
     { "a crowded ground is split whole among its crews and weighed against the walk to an empty one", function()
         local crew   = trio()
         local plain  = ground.choose(crew, everywhere)

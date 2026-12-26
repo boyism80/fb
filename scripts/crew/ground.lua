@@ -120,6 +120,19 @@ local function sweep(crew, open, farming, commute, taken)
     return best
 end
 
+function M.opens(ways, gates)
+    for _, way in pairs(ways) do
+        local found = false
+        for _, gate in ipairs(gates) do
+            found = found or way[gate] ~= nil
+        end
+        if found == false then
+            return false
+        end
+    end
+    return #gates > 0
+end
+
 function M.choose(crew, reach, taken, barred, commute)
     M.calls = M.calls + 1
     if crew.lead == nil then

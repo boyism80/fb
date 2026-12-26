@@ -193,6 +193,30 @@ function M.commute(brain, bot, crew)
         { map = bot:map(), x = here[1], y = here[2], level = seen.level })
 end
 
+function M.ways(brain, bot, members, perils)
+    local found = {}
+    for index, member in ipairs(members) do
+        local self, world, known = member.self, member.world, {}
+        for _, learned in ipairs(member.spells or {}) do
+            known[learned.name] = true
+        end
+        local perilous = perils[index] or {}
+        local jumps    = M.jumps(known, self.max_mp or 0, 0, {}, self.nation, combat.walk, self.ghost)
+        if self.means == true and self.ghost ~= true then
+            jumps[#jumps + 1] = { via = "RANDOM", to = teleport.returns[self.nation], cost = math.ceil(combat.transfer / combat.walk) }
+        end
+        local key = { world.map, brain:region(world.map, world.x, world.y), self.level, tostring(self.nation), tostring(self.means), table.concat(perilous, ",") }
+        for _, jump in ipairs(jumps) do
+            key[#key + 1] = jump.spell
+        end
+        local sign  = table.concat(key, "|")
+        found[sign] = found[sign] or
+            brain:distances(bot, { closed = {}, avoid = {}, perilous = perilous, shunned = {}, tolls = {}, jumps = jumps },
+                { map = world.map, x = world.x, y = world.y, level = self.level })
+    end
+    return found
+end
+
 local function leap(brain, bot, destination, detour)
     local seen  = brain:observe(bot)
     local known = {}

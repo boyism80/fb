@@ -75,6 +75,7 @@ function M.build(seen, name, int, place, gear, grouped, memory)
             dam       = stats.dam,
             hit       = stats.hit,
             grouping  = seen.grouping,
+            nation    = seen.nation,
         },
         spells    = seen.spells,
         buffs     = M.worn(seen),
