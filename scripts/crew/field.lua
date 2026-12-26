@@ -148,6 +148,27 @@ function M.standable(field, x, y, reach, sight)
     return counter(field)(x0, y0, x1, y1) / ((x1 - x0 + 1) * (y1 - y0 + 1))
 end
 
+function M.blind(field, x, y)
+    field.blinds = field.blinds or {}
+    local key    = y * field.width + x
+    local found  = field.blinds[key]
+    if found == nil then
+        local x0, x1, y0, y1 = M.screen(field, x, y)
+        local hidden, count  = 0, counter(field)
+        for ty = math.max(0, y - M.SCREEN.height), math.min(field.height - 1, y + M.SCREEN.height) do
+            for tx = math.max(0, x - M.SCREEN.width), math.min(field.width - 1, x + M.SCREEN.width) do
+                if (tx < x0 or tx > x1 or ty < y0 or ty > y1) and field.open[ty * field.width + tx] and M.sees(field, tx, ty, x, y) then
+                    hidden = hidden + 1
+                end
+            end
+        end
+        local beyond      = count(0, 0, field.width - 1, field.height - 1) - count(x0, y0, x1, y1)
+        found             = beyond > 0 and hidden / beyond or 0
+        field.blinds[key] = found
+    end
+    return found
+end
+
 function M.sealing(field, goals, mobs, now, pace, limit)
     local fronts = {}
     for _, mob in ipairs(mobs) do

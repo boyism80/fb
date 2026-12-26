@@ -1,6 +1,9 @@
 local bench   = require("test.bench")
+local combat  = require("crew.data.combat")
+local field   = require("crew.field")
 local hands   = require("crew.hands")
 local hunting = require("crew.data.hunting")
+local legs    = require("crew.legs")
 local rain    = require("crew.rain")
 local tactics = require("crew.tactics")
 local yield   = require("crew.yield")
@@ -37,6 +40,16 @@ local function casting(run)
     kind.skills   = ARROW
     local ok, why = pcall(run)
     kind.skills   = kept
+    if ok == false then
+        error(why, 0)
+    end
+end
+
+local function absent(time, run)
+    local kept     = combat.absence
+    combat.absence = time
+    local ok, why  = pcall(run)
+    combat.absence = kept
     if ok == false then
         error(why, 0)
     end
@@ -175,6 +188,63 @@ return {
             bench.equal(act.spell ~= "현자의기원", true, "attacks at " .. tostring(act.spell))
         end)
     end },
+    { "falling costs the crew's work while it walks back, and only my own while a mate can raise me", function()
+        local crew, me = hunt(400000, 1200000, { { x = 15, y = 5 } })
+        local mine     = hands.earning(crew, me, crew.orders.me)
+        near(hands.ruin(crew, me), mine * combat.absence, "alone")
+        local function paired(change)
+            crew       = bench.crew(21, 21)
+            local own  = bench.join(crew, "me", "mage4", 10, 10)
+            local mate = bench.join(crew, "mate", "poet4", 10, 12)
+            own.hp     = 400000
+            for key, value in pairs(change) do
+                mate[key] = value
+            end
+            bench.mob(crew, 1, 15, 5, { id = 1021, acted = crew.now, aims = "me", dealt = { me = 1 } })
+            bench.ready(crew)
+            return crew.members.me, crew.members.mate
+        end
+        local own = paired({})
+        bench.equal(hands.ruin(crew, own) < hands.earning(crew, own, crew.orders.me) * combat.absence, true, "raised where it falls")
+        local mate
+        own, mate  = paired({ mp = 0, stock = {}, dry = true })
+        local both = hands.earning(crew, own, crew.orders.me) + hands.earning(crew, mate, crew.orders.mate)
+        near(hands.ruin(crew, own), both * combat.absence, "the mate has no mana to raise")
+    end },
+    { "at full hp the charge is worth its risk however dear falling is", function()
+        casting(function()
+            hunting.mobs[1021].skills = { { id = 0, name = "arrow", chance = 0.3, least = 5000, damage = 700000, delay = 4000, shape = "target" } }
+            absent(1000000000000, function()
+                local crew, me = hunt(812500, 1200000, { { x = 15, y = 5 }, { x = 5, y = 5 } })
+                local order    = crew.orders.me
+                local risk     = hands.wake(crew, me, order, me.max_hp, 0)
+                bench.equal(risk > 0, true, "the charge may fell it")
+                near(risk * hands.ruin(crew, me), hands.earning(crew, me, order) * hands.cycle(crew, me, order), "no more than the cycle deals")
+            end)
+        end)
+    end },
+    { "a healer not about to die heals the striker that needs it before itself however dear falling is", function()
+        local kept  = hands.dread
+        hands.dread = function()
+            return 1000000000000
+        end
+        local function healed(hp)
+            local crew                                        = bench.crew(21, 21)
+            bench.join(crew, "striker", "warrior4", 10, 8).hp = hp
+            bench.join(crew, "healer", "poet4", 10, 10).hp    = 500000
+            bench.mob(crew, 1, 15, 5, { id = 1021, acted = crew.now, aims = "striker", dealt = { striker = 1 } })
+            bench.ready(crew)
+            local act = hands.salve(crew, crew.members.healer, crew.orders.healer)
+            return act ~= nil and act.target or nil
+        end
+        local ok, wounded, full = pcall(function()
+            return healed(700000), healed(1400000)
+        end)
+        hands.dread = kept
+        bench.equal(ok, true, tostring(wounded))
+        bench.equal(wounded, "striker", "the striker first")
+        bench.equal(full, "healer", "itself once the striker is full")
+    end },
     { "a charge waits for the skill about to come and is cast at once after it", function()
         casting(function()
             local crew, me = hunt(400000, 40000, { { x = 15, y = 5, ago = 700 } })
@@ -196,6 +266,197 @@ return {
             bench.equal(hands.wake(crew, me, order, me.max_hp, 100), 0, "full hp stands the charge")
             bench.equal(hands.wake(crew, me, order, me.hp, me.max_mp), 0, "mana left, no charge")
         end)
+    end },
+    { "a mob the emptying spell fells casts no more, and one held still counts from when it wakes", function()
+        casting(function()
+            local crew, me = hunt(15000, 1200000, { { x = 15, y = 5 } })
+            local order    = crew.orders.me
+            local whole    = hands.wake(crew, me, order, me.hp, 100)
+            bench.equal(whole > 0, true, "awake")
+            bench.equal(hands.wake(crew, me, order, me.hp, 100, function() return true end), 0, "felled")
+            crew, me = hunt(15000, 1200000, { { x = 15, y = 5, marks = { ["마비"] = 200000 } } })
+            bench.equal(hands.wake(crew, me, crew.orders.me, me.hp, 100), 0, "held past the heals")
+        end)
+    end },
+    { "a mob nobody knows the target of threatens a member even when a mate stands nearer to it", function()
+        casting(function()
+            local crew = bench.crew(21, 21)
+            crew.plan  = { lap = 600 }
+            local me   = bench.join(crew, "me", "mage4", 10, 10)
+            bench.join(crew, "mate", "mage4", 13, 6)
+            me.hp     = 100
+            local mob = bench.mob(crew, 1, 15, 5, { id = 1021, acted = crew.now })
+            bench.ready(crew)
+            mob.aims   = nil
+            me.casters = nil
+            bench.equal(tactics.succumbs(crew, me, 1000, 100, crew.now, false) > 0, true, "unknown")
+            mob.aims   = "mate"
+            me.casters = nil
+            bench.equal(tactics.succumbs(crew, me, 1000, 100, crew.now, false), 0, "it aims at the mate")
+        end)
+    end },
+    { "a death costs what the mage could deal to these mobs, not what its spells overkill", function()
+        casting(function()
+            local crew, me = hunt(15000, 1200000, { { x = 15, y = 5 } })
+            local mob      = crew.mobs[1]
+            local function ruin(life)
+                mob.hp, mob.max_hp  = life, life
+                me.earning, me.ruin = nil, nil
+                return hands.ruin(crew, me)
+            end
+            local small, large = ruin(50000), ruin(500000)
+            bench.equal(small < large, true, "small mobs are worth less")
+            bench.equal(ruin(50000000) > large, true, "large mobs take whole spells")
+        end)
+    end },
+    { "a small spell counts only when it spares the big one a cast", function()
+        casting(function()
+            local crew, me = hunt(400000, 1200000, { { x = 15, y = 5 } })
+            local mob      = crew.mobs[1]
+            local order    = crew.orders.me
+            local needle   = nil
+            for _, nuke in ipairs(order.casts) do
+                needle = nuke.spell == "극진화열참주" and nuke or needle
+            end
+            local function gain(life)
+                mob.hp, mob.max_hp, me.stake = life, math.max(life, 600000), nil
+                me.ready["헬파이어"] = crew.now + 5000
+                return hands.gain(crew, me, needle, mob, hands.stake(crew, me, order))
+            end
+            bench.equal(gain(600000), 0, "one big spell ends it either way")
+            bench.equal(gain(1000) > 0, true, "it ends the mob itself")
+            order.charge = nil
+            bench.equal(gain(600000) > 0, true, "nothing refills the big spell")
+        end)
+    end },
+    { "a recharge counts only when it spares the big spell a cast", function()
+        casting(function()
+            local crew, me = hunt(100, 1000000, { { x = 15, y = 5 } })
+            local mob      = crew.mobs[1]
+            local order    = crew.orders.me
+            local function fills(mp)
+                me.mp, me.stake = mp, nil
+                me.ready["헬파이어"] = crew.now + 5000
+                hands.quench(crew, me, order)
+                return hands.fills(crew, me, order)
+            end
+            bench.equal(fills(999970), false, "a full bar ends the mob in as many casts")
+            bench.equal(fills(300), true, "an empty bar does not")
+        end)
+    end },
+    { "a tile open to unseen casters is worth less to a mage that empties its mana", function()
+        casting(function()
+            local crew, me               = hunt(15000, 1200000, { { x = 15, y = 5 } })
+            local blind                  = field.blind
+            local lurking                = tactics.lurking
+            field.blind                  = function(_, x) return x > 10 and 0.5 or 0 end
+            tactics.lurking              = function() return { { speed = 1000, count = 5, skills = { { shape = "target", chance = 0.5, delay = 1000, least = 100, damage = 20000 } } } } end
+            local whole, done            = pcall(function()
+                local worth = hands.footing(crew, me, crew.orders.me)
+                bench.equal(worth(5, 5), 1, "seen from nowhere")
+                bench.equal(worth(15, 5) < 1, true, "seen from out of sight")
+                crew.orders.me.charge = nil
+                bench.equal(hands.footing(crew, me, crew.orders.me)(15, 5), 1, "no recharge, no risk")
+            end)
+            field.blind, tactics.lurking = blind, lurking
+            assert(whole, done)
+        end)
+    end },
+    { "a mage out of mana scouts on only once it is refilled when the way shows it to unseen casters", function()
+        casting(function()
+            local blind, lurking = field.blind, tactics.lurking
+            tactics.lurking      = function() return { { speed = 1000, count = 5, skills = { { shape = "target", chance = 0.5, delay = 1000, least = 100, damage = 20000 } } } } end
+            local function steps(mp, seen)
+                local crew  = bench.crew(60, 60)
+                local me    = bench.join(crew, "me", "mage4", 30, 30)
+                me.hp       = 15000
+                me.mp       = mp
+                field.blind = seen or function(_, x, y) return (x ~= 30 or y ~= 30) and 0.5 or 0 end
+                bench.ready(crew)
+                local direction = legs.run(crew, me, crew.orders.me)
+                return direction, crew.scouted[crew.goal.index], crew
+            end
+            local whole, done = pcall(function()
+                bench.equal(steps(1200000) ~= nil, true, "mana left: it walks")
+                local direction, scouted = steps(100)
+                bench.equal(direction, nil, "out of mana: it stays hidden")
+                bench.equal(scouted, nil, "and the post is still to be scouted")
+                bench.equal(steps(0) ~= nil, true, "nothing to refill with: it walks")
+                bench.equal(steps(100, function() return 0 end) ~= nil, true, "seen from nowhere: it walks")
+                local away = steps(100, function(_, x, y) return (x ~= 28 or y ~= 30) and 0.5 or 0 end)
+                bench.equal(field.DX[away], -1, "seen where it stands: it steps toward cover")
+            end)
+            field.blind, tactics.lurking = blind, lurking
+            assert(whole, done)
+        end)
+    end },
+    { "a mage stops a mob with its emptying spell only while the refill after it is safe", function()
+        casting(function()
+            local wake = hands.wake
+            local function plan(risk)
+                hands.wake                           = function(_, _, _, hp) return hp > 15000 and risk / 1000 or risk end
+                local crew, me                       = hunt(15000, 1200000, { { x = 12, y = 10 } })
+                local order                          = crew.orders.me
+                crew.mobs[1].hp, crew.mobs[1].max_hp = 1000000, 1000000
+                order.bolts, order.snare             = nil, nil
+                crew.mobs[1].resists                 = { PARALYSIS = 0.7 }
+                local kept                           = {}
+                for _, nuke in ipairs(order.nukes) do
+                    kept[#kept + 1] = nuke.spell == "헬파이어" and nuke or nil
+                end
+                order.nukes = kept
+                local found = tactics.fend(crew, me, order)
+                return found.act ~= nil and found.act.kind or nil
+            end
+            local whole, done = pcall(function()
+                bench.equal(plan(0), "kill", "safe")
+                bench.equal(plan(1) ~= "kill", true, "it would fall")
+            end)
+            hands.wake = wake
+            assert(whole, done)
+        end)
+    end },
+    { "a mage left at one skill from death heals before it casts a spell that fells nothing", function()
+        casting(function()
+            local crew, me = hunt(100, 1000000, { { x = 15, y = 5, ago = 0 } })
+            me.buffs       = { ["무장"] = crew.now + 100000, ["보호"] = crew.now + 100000 }
+            local act      = hands.run(crew, me, crew.orders.me)
+            bench.equal(act.spell, "현자의기원", "the heal comes first")
+        end)
+    end },
+    { "a mage holds the caster that makes the emptying spell too dear, then casts it", function()
+        casting(function()
+            local function first(marks, change)
+                local crew, me = hunt(15000, 1200000, { { x = 15, y = 5 }, { x = 5, y = 15, marks = marks } })
+                crew.powers    = { me = { total = 3000 } }
+                me.buffs       = { ["무장"] = crew.now + 100000, ["보호"] = crew.now + 100000 }
+                local order    = crew.orders.me
+                order.poisons  = nil
+                for _, mob in pairs(crew.mobs) do
+                    mob.hp = 500000
+                end
+                for index = #order.casts, 1, -1 do
+                    if order.casts[index].spell ~= "헬파이어" and order.casts[index].spell ~= "극진화열참주" then
+                        table.remove(order.casts, index)
+                    end
+                end
+                if change ~= nil then
+                    change(crew, me)
+                end
+                local spell = hands.conjure(crew, me, order, 0, 0)
+                return spell ~= nil and spell() or nil
+            end
+            bench.equal(first(nil).spell, "마비", "both awake")
+            bench.equal(first({ ["마비"] = 200000 }).spell, "헬파이어", "the other held")
+            bench.equal(first(nil, function(_, me)
+                me.ready["헬파이어"] = 200000
+            end).spell ~= "마비", true, "the spell is not ready")
+        end)
+    end },
+    { "a mob by the edge sees a member that does not see it, and in the middle of a wide floor none does", function()
+        local crew = bench.crew(60, 60)
+        bench.equal(field.blind(crew.field, 30, 30), 0, "the middle")
+        bench.equal(field.blind(crew.field, 12, 12) > 0, true, "by the edge")
     end },
     { "a ground whose mobs cast costs more, and one whose worst skills fell a member is not taken", function()
         local kind = { hp = 100000, exp = 1, damage = 100, speed = 750, defense = 0, attack = "AGGRESSIVE" }

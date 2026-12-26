@@ -299,10 +299,20 @@ function M.roam(crew, me)
             end
         end
     end
-    if best == nil and waiting == false and anchor == nil then
-        crew.scouted[goal.index] = crew.now
+    if best == nil then
+        if waiting == false and anchor == nil then
+            crew.scouted[goal.index] = crew.now
+        end
+        return nil, crew.now + crew.pace
     end
-    return best, crew.now + crew.pace
+    local order    = crew.orders[me.name]
+    local exposure = require("crew.hands").jeopardy(crew, me, order)
+    local function worth(x, y, weight)
+        local key  = y * map.width + x
+        local late = (flow.steps[key] or map.width * map.height) * crew.pace + (exposure ~= nil and exposure(key) or 0)
+        return -weight * late / (crew.horizon * crew.pace)
+    end
+    return M.plan(crew, danger.view(crew, me.name), me, worth, 1 / crew.horizon, order, nil, { strokes = {}, toll = 1, leave = false, shut = false }), crew.now + crew.pace
 end
 
 local function skirt(crew, me, goal)
@@ -774,6 +784,7 @@ local function reaches(crew, me, order, within, apart, power)
     local hands, found = require("crew.hands"), {}
     local bonus, till  = {}, {}
     local flanks, far  = tactics.flanks(crew, me), {}
+    local footing      = apart and hands.footing(crew, me, order) or nil
     local shift, crowd = huge, {}
     for _, mob in pairs(#flanks > 0 and crew.mobs or {}) do
         for direction = 1, 4 do
@@ -792,7 +803,7 @@ local function reaches(crew, me, order, within, apart, power)
                 for index = 1, math.min((crowd[key] or 0) - 1, #flanks) do
                     extra = extra + flanks[index]
                 end
-                found[key], far[key] = 1 + extra, apart and 1 or 0
+                found[key], far[key] = 1 + extra, apart and footing(key % map.width, key // map.width) or 0
             end
         end
     end
@@ -825,7 +836,7 @@ local function reaches(crew, me, order, within, apart, power)
                 for index = 1, flow[key] ~= nil and #marks or 0 do
                     local mob = marks[index]
                     if abs(mob.x - x) <= reach.x and abs(mob.y - y) <= reach.y and field.sees(map, x, y, mob.x, mob.y) then
-                        gain = 1
+                        gain = footing(x, y)
                         break
                     end
                 end
@@ -1057,10 +1068,11 @@ function M.engage(crew, me, order)
             aimed[key] = math.max(aimed[key] or 0, hits * poise.hit / rate)
         end
     end
-    local rings = burst ~= nil and tactics.rings(burst.reach) or {}
-    local more  = burst ~= nil and pace > 0 and blast.more or 0
-    local unit  = more > 0 and tactics.amount(burst.damage, body, nil) / pace or 0
-    local leave = nil
+    local exposure = blast == nil and hands.jeopardy(crew, me, order) or nil
+    local rings    = burst ~= nil and tactics.rings(burst.reach) or {}
+    local more     = burst ~= nil and pace > 0 and blast.more or 0
+    local unit     = more > 0 and tactics.amount(burst.damage, body, nil) / pace or 0
+    local leave    = nil
     if more > 0 then
         leave = M.sealing(crew, me, blast, way, 2 * window)
     end
@@ -1147,6 +1159,9 @@ function M.engage(crew, me, order)
             gathered, by = pack(x, y)
         end
         local base = cover(x, y, weight) * toll + (gathered + (aimed[key] or 0) - trapped(x, y, level)) * weight / window
+        if exposure ~= nil then
+            base = base - weight * exposure(key) / window
+        end
         if corpse ~= nil then
             base = base - weight * (abs(x - corpse.x) + abs(y - corpse.y)) / (width + map.height)
         elseif trail ~= nil then

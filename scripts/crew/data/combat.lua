@@ -4,6 +4,8 @@ return {
     swing         = 1000 / balance.swing_rate,
     walk          = 250,
     ground        = 180000,
+    absence       = 347000,
+    shades        = 32,
     stride        = 50,
     expiry        = 1000,
     penalty       = { exp = 0.05, durability = 0.01, revive_hp = 50 },

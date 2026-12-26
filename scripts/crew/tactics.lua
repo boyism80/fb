@@ -987,6 +987,18 @@ function M.fend(crew, member, order)
         end
         return count, first
     end
+    local exposed = {}
+    local function exposure(mob)
+        if exposed[mob] == nil then
+            local hands  = require("crew.hands")
+            local power  = hands.earning(crew, member, order)
+            local risk   = hands.wake(crew, member, order, member.hp, 0, function(other)
+                return other == mob
+            end)
+            exposed[mob] = power > 0 and risk * hands.ruin(crew, member) / power or 0
+        end
+        return exposed[mob]
+    end
     local function free(spell)
         return math.max(clock, busy[spell] or member.ready[spell] or 0)
     end
@@ -1004,7 +1016,7 @@ function M.fend(crew, member, order)
                     if cost > 0 and mp >= cost * casts and (casts == 1 or bolt.once == false) then
                         local land       = free(nuke.spell) + casts * beat
                         local dry        = refuel ~= nil and mp - cost * casts < least
-                        local took       = land - clock + (dry and refuel or 0)
+                        local took       = land - clock + (dry and refuel + exposure(mob) or 0)
                         local got, first = spared(threat, land, math.huge)
                         if got / took > rate then
                             best, rate =
@@ -1318,6 +1330,187 @@ function M.falls(crew, member, hp, from, till, spared)
     end
     local share = M.bear(crew, member, storm.swell * 1000000) / 1000000
     return share > 0 and rain.fall(casters, hp / share, from, till) or 0
+end
+
+function M.lurking(crew)
+    local kept = crew.lurkers
+    if kept ~= nil and kept.at == crew.now and kept.rev == crew.rev and kept.map == crew.map then
+        return kept.kinds
+    end
+    local kinds, known = {}, {}
+    local site         = M.standing(crew, crew.map)
+    for _, mob in pairs(site ~= nil and crew.mobs or {}) do
+        known[mob.id or 0] = (known[mob.id or 0] or 0) + 1
+    end
+    for _, entry in ipairs(site ~= nil and site.mobs or {}) do
+        local kind  = hunting.mobs[entry.id]
+        local count = entry.count - (known[entry.id] or 0)
+        if count > 0 and kind ~= nil and kind.skills ~= nil and (combat.attacks[kind.attack] or combat.attacks.NONE).seeks == true then
+            kinds[#kinds + 1] = { speed = kind.speed, skills = kind.skills, count = count }
+        end
+    end
+    crew.lurkers = { at = crew.now, rev = crew.rev, map = crew.map, kinds = kinds }
+    return kinds
+end
+
+function M.eyed(crew, mob, member)
+    if mob.aims == nil and (mob.odds == nil or M.aggro(crew, mob.oid) == nil) then
+        return 1
+    end
+    return M.aimed(crew, mob, member)
+end
+
+function M.armed(crew, member)
+    local list = {}
+    for _, mob in pairs(crew.mobs) do
+        local kind = mob.id ~= nil and hunting.mobs[mob.id] or nil
+        if kind ~= nil and kind.skills ~= nil and mob.aims ~= false then
+            local eyed = M.eyed(crew, mob, member)
+            for _, skill in ipairs(kind.skills) do
+                local odds = rain.reaches(skill) and mob.period / rain.interval(skill, mob.period) * (skill.shape == "around" and 1 or eyed) or 0
+                if odds > 0 then
+                    list[#list + 1] = { mob = mob, acts = math.max(mob.acted + mob.period, crew.now, mob.still or 0), speed = mob.period, odds = odds, damage = skill.damage }
+                end
+            end
+        end
+    end
+    return list
+end
+
+function M.casters(crew, member)
+    local kept = member.casters
+    if kept ~= nil and kept.at == crew.now and kept.rev == crew.rev and kept.x == member.x and kept.y == member.y then
+        return kept.list
+    end
+    local list = {}
+    for _, caster in ipairs(M.armed(crew, member)) do
+        if field.sees(crew.field, caster.mob.x, caster.mob.y, member.x, member.y) then
+            list[#list + 1] = caster
+        end
+    end
+    member.casters = { at = crew.now, rev = crew.rev, x = member.x, y = member.y, list = list }
+    return list
+end
+
+function M.harried(crew, member)
+    return #M.casters(crew, member) > 0 or (#M.lurking(crew) > 0 and field.blind(crew.field, member.x, member.y) > 0)
+end
+
+local function outlasts(crew, member, heal, hp, at, timed, here, close, blind)
+    local swell = (1000 + (crew.swell or 0)) / 1000
+    local share = M.bear(crew, member, swell * 1000000) / 1000000
+    if share <= 0 then
+        return 0
+    end
+    local most = 0
+    for _, caster in ipairs(here) do
+        most = most + caster.damage * share
+    end
+    for _, mob in ipairs(close) do
+        most = most + mob.damage
+    end
+    local present = 0
+    for _, other in pairs(crew.members) do
+        present = state.present(other) and present + 1 or present
+    end
+    local hidden = blind / math.max(1, present)
+    local from   = at
+    local live   = 1
+    for _, kind in ipairs(hidden > 0 and M.lurking(crew) or {}) do
+        for _, skill in ipairs(kind.skills) do
+            most = most + (rain.reaches(skill) and skill.damage * share or 0)
+        end
+    end
+    if hp > most * math.ceil(crew.pace * crew.horizon / crew.beat) then
+        return 0
+    end
+    while from < at + crew.pace * crew.horizon do
+        local till  = from + crew.beat + (from == at and crew.margin or 0)
+        local shots = {}
+        local whole = 0
+        local mean  = 0
+        local function add(odds, damage)
+            if odds > 0 and damage > 0 then
+                shots[#shots + 1] = { odds = math.min(1, odds), damage = damage }
+                whole, mean       = whole + damage, mean + math.min(1, odds) * damage
+            end
+        end
+        for _, caster in ipairs(here) do
+            local still = math.max(from, caster.mob.still or 0)
+            local turns = timed and rain.turns(caster, from, till) or math.max(0, till - still) / caster.speed
+            add(math.min(1, turns) * caster.odds, caster.damage * share)
+        end
+        for _, kind in ipairs(hidden > 0 and M.lurking(crew) or {}) do
+            for _, skill in ipairs(kind.skills) do
+                local odds = rain.reaches(skill) and hidden * (till - from) / rain.interval(skill, kind.speed) or 0
+                add(1 - (1 - math.min(1, odds)) ^ kind.count, skill.damage * share)
+            end
+        end
+        for _, mob in ipairs(close) do
+            add(till > mob.due and math.min(1, (till - math.max(from, mob.due)) / mob.speed) or 0, mob.damage)
+        end
+        live = live * (1 - (whole >= hp and rain.sink(shots, hp) or 0))
+        hp   = math.min(member.max_hp, math.max(1, hp - mean + heal))
+        from = till
+        if live <= 0 or (hp > most and heal >= most) then
+            break
+        end
+    end
+    return 1 - live
+end
+
+function M.succumbs(crew, member, heal, hp, at, timed, spared)
+    local here, close = {}, {}
+    for _, caster in ipairs(M.casters(crew, member)) do
+        if (spared == nil or spared(caster.mob) == false) and M.pending(crew, caster.mob, "마비") == false then
+            here[#here + 1] = caster
+        end
+    end
+    for _, mob in pairs(crew.mobs) do
+        local gap = abs(mob.x - member.x) + abs(mob.y - member.y)
+        if (spared == nil or spared(mob) == false) and mob.aims ~= false and M.eyed(crew, mob, member) > 0 then
+            local due = math.max(mob.acted + mob.period, crew.now, mob.still or 0) + math.max(0, gap - 1) * mob.period
+            if due < at + crew.pace * crew.horizon then
+                close[#close + 1] = { due = due, speed = mob.period, damage = M.bear(crew, member, mob.damage or 0) }
+            end
+        end
+    end
+    return outlasts(crew, member, heal, hp, at, timed, here, close, field.blind(crew.field, member.x, member.y))
+end
+
+function M.shown(crew, member, heal, hp, at)
+    local casters = {}
+    for _, caster in ipairs(M.armed(crew, member)) do
+        if M.pending(crew, caster.mob, "마비") == false then
+            local x0, x1, y0, y1  = field.screen(crew.field, caster.mob.x, caster.mob.y)
+            casters[#casters + 1] = {
+                caster = caster,
+                left   = math.max(x0, caster.mob.x - field.SCREEN.width),
+                right  = math.min(x1, caster.mob.x + field.SCREEN.width),
+                top    = math.max(y0, caster.mob.y - field.SCREEN.height),
+                bottom = math.min(y1, caster.mob.y + field.SCREEN.height),
+            }
+        end
+    end
+    local known, open = {}, {}
+    local function unseen(notch)
+        open[notch] = open[notch] or outlasts(crew, member, heal, hp, at, false, {}, {}, notch / combat.shades)
+        return open[notch]
+    end
+    return function(x, y)
+        local here, marks = {}, {}
+        for index, one in ipairs(casters) do
+            if x >= one.left and x <= one.right and y >= one.top and y <= one.bottom then
+                here[#here + 1], marks[#marks + 1] = one.caster, index
+            end
+        end
+        local kind  = table.concat(marks, ",")
+        local blind = field.blind(crew.field, x, y) * combat.shades
+        local notch = math.floor(blind)
+        local risk  = blind > notch and unseen(notch) + (unseen(notch + 1) - unseen(notch)) * (blind - notch) or unseen(notch)
+        known[kind] = known[kind] or outlasts(crew, member, heal, hp, at, false, here, {}, 0)
+        return 1 - (1 - known[kind]) * (1 - risk)
+    end
 end
 
 function M.weather(crew, member, left, mend, from, till)
@@ -1782,12 +1975,13 @@ function M.casts(member, own)
     return kept, rated
 end
 
-function M.firepower(crew, member, own, fed, clock)
+function M.firepower(crew, member, own, fed, clock, most)
     local sight = math.max(combat.sight.x, combat.sight.y)
     local full  = { hp = member.max_hp, mp = member.max_mp, max_hp = member.max_hp, max_mp = member.max_mp, weapon = member.weapon }
     local casts = {}
     local function add(damage, period, reach, touch)
-        casts[#casts + 1] = { damage = M.amount(damage, full), share = crew.beat / math.max(period, crew.beat), reach = math.max(1, reach), touch = touch }
+        casts[#casts + 1] = { damage = math.min(M.amount(damage, full), most or math.huge), share = crew.beat / math.max(period, crew.beat), reach = math.max(1, reach), touch =
+        touch }
     end
     local splash = 1
     for name, side in pairs(magic.splashes or {}) do
@@ -3855,8 +4049,8 @@ function M.command(crew)
         end
     end
     crew.firer, crew.aided = M.aide(crew, crew.members[crew.blaster or crew.lead or ""])
-    local holder = crew.burst ~= nil and crew.members[crew.burst] or nil
-    local order  = holder ~= nil and crew.orders[crew.burst] or nil
+    local holder           = crew.burst ~= nil and crew.members[crew.burst] or nil
+    local order            = holder ~= nil and crew.orders[crew.burst] or nil
     if holder == nil or holder.dead == true or order.burst == nil or (holder.ready[order.burst.spell] or 0) > crew.now then
         crew.burst = nil
         for _, name in ipairs(crew.roster) do
