@@ -134,6 +134,7 @@ function World:spawn(rezen, x, y)
         max_hp = data.hp,
         defense = data.defense or 0,
         resists = data.resists or {},
+        spell_resists = data.spell_resists or {},
         rezen = rezen,
         acted = self.now,
         damaged = {},

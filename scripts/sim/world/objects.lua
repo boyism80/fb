@@ -423,7 +423,12 @@ function Life:level()
     return self.inner.level or 0
 end
 
-function Life:resist()
+function Life:resist(kind)
+    for name, value in pairs(self.inner.resists or {}) do
+        if self.inner.world.enums.RESIST[name] == kind then
+            return value
+        end
+    end
     return 0
 end
 
@@ -431,8 +436,8 @@ function Life:defense()
     return self.inner.defense or 0
 end
 
-function Life:spell_resist()
-    return 0
+function Life:spell_resist(spell)
+    return (self.inner.spell_resists or {})[spell:name()] or 0
 end
 
 local function buffed(object, field, stat, value)

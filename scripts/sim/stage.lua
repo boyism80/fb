@@ -51,13 +51,22 @@ local function outfit(scene)
         hunting.mobs[id] = kind
         plain[id]        = nil
     end
-    for id, skills in pairs(scene.skills or {}) do
-        local kind = {}
-        for key, value in pairs(hunting.mobs[id]) do
-            kind[key] = value
+    local function altered(id)
+        if plain[id] == nil then
+            local kind = {}
+            for key, value in pairs(hunting.mobs[id]) do
+                kind[key] = value
+            end
+            plain[id], hunting.mobs[id] = hunting.mobs[id], kind
         end
+        return hunting.mobs[id]
+    end
+    for id, skills in pairs(scene.skills or {}) do
+        local kind                          = altered(id)
         kind.skills, kind.hexes, kind.sheds = skills or nil, nil, nil
-        plain[id], hunting.mobs[id]         = hunting.mobs[id], kind
+    end
+    for id, resists in pairs(scene.spell_resists or {}) do
+        altered(id).spell_resists = resists
     end
 end
 
@@ -369,6 +378,8 @@ function Stage:picture()
             defense = mob.data.defense or 0,
             ward = mob.data.ward or 0,
             marks = self:marks(mob),
+            resists = mob.resists,
+            spell_resists = mob.spell_resists,
             cursed = self:cursed(mob)
         } or nil
     end
@@ -442,6 +453,7 @@ function Stage:observe()
         mob.x, mob.y, mob.hp, mob.max_hp, mob.damage, mob.cursed, mob.id = seen.x, seen.y, seen.hp, seen.max_hp, seen.damage, seen.cursed, seen.id
         mob.defense, mob.ward, mob.marks                                 = seen.defense, seen.ward, seen.marks
         mob.face                                                         = seen.face
+        mob.resists, mob.spell_resists                                   = seen.resists, seen.spell_resists
     end
     for oid, mob in pairs(crew.mobs) do
         if picture.mobs[oid] == nil and (picture.alive[oid] == nil or self:watched(mob.x, mob.y) or tactics.sought(crew, oid) == false) then
