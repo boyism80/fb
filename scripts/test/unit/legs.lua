@@ -72,6 +72,41 @@ local function onward()
     return crew, lead, mend, more
 end
 
+local function settle(spots, damage, plain, mate)
+    local crew = bench.crew(21, 21)
+    local me   = bench.join(crew, "me", "mage99", 10, 10)
+    if mate ~= nil then
+        bench.join(crew, "lead", mate, 11, 12)
+        crew.dictated = "lead"
+    end
+    local most = 0
+    for spell in pairs(plain and me.spells or {}) do
+        me.spells[spell] = spell:sub(- #"'첨") ~= "'첨" or nil
+    end
+    for oid, spot in ipairs(spots) do
+        bench.mob(crew, oid, spot[1], spot[2], { damage = damage, hp = 60000, max_hp = 60000, period = 750, acted = crew.now - oid * 250 })
+    end
+    for _ = 1, 24 do
+        local beside = 0
+        crew.now     = crew.now + crew.pace
+        for _, mob in pairs(crew.mobs) do
+            while crew.now >= mob.acted + mob.period do
+                mob.acted = mob.acted + mob.period
+            end
+            beside = beside + (field.beside(mob, me) and 1 or 0)
+        end
+        most    = math.max(most, beside)
+        me.mp   = me.max_mp
+        me.held = 0
+        bench.ready(crew)
+        local direction = legs.run(crew, me, crew.orders.me)
+        if direction ~= nil then
+            me.x, me.y = after(me, direction)
+        end
+    end
+    return most, string.format("%d,%d", me.x, me.y)
+end
+
 return {
     { "a lead whose tiles all cost something for a healer shut in walks toward it, never to the end of its search", function()
         local crew = bench.crew(80, 9)
@@ -2289,5 +2324,47 @@ return {
                 bench.equal(gap, start, profile .. " stays")
             end
         end
+    end },
+    { "a caster with a cross spell walks between mobs it can strike together", function()
+        bench.equal(settle({ { 14, 9 }, { 15, 10 }, { 14, 11 } }, 100), 3, "beside all three")
+        bench.equal(settle({ { 14, 9 }, { 14, 11 } }, 100), 2, "beside both")
+    end },
+    { "a caster with a cross spell takes the same tile as one without it when there is a single mob", function()
+        local beside, spot = settle({ { 15, 10 } }, 100)
+        local _, plain     = settle({ { 15, 10 } }, 100, true)
+        bench.equal(beside, 0, "keeps off the mob")
+        bench.equal(spot, plain, "same tile")
+    end },
+    { "a caster with a cross spell stays out from between mobs whose blows cost more than the spell gains", function()
+        local beside, spot = settle({ { 14, 9 }, { 15, 10 }, { 14, 11 } }, 1000)
+        local _, plain     = settle({ { 14, 9 }, { 15, 10 }, { 14, 11 } }, 1000, true)
+        bench.equal(beside, 0, "keeps off the mobs")
+        bench.equal(spot, plain, "same tile")
+    end },
+    { "a caster that is not the lead takes the tile between the mobs too, whoever leads", function()
+        for _, mate in ipairs({ "mage99", "warrior4" }) do
+            local spots = { { 14, 9 }, { 15, 10 }, { 14, 11 } }
+            bench.equal(settle(spots, 100, nil, mate) >= 2, true, "beside the mobs with " .. mate)
+            bench.equal(settle(spots, 100, true, mate), 0, "off the mobs without a cross spell with " .. mate)
+            bench.equal(settle(spots, 1000, nil, mate), 0, "off the mobs whose blows cost more with " .. mate)
+        end
+    end },
+    { "a cross spell counts a mob on its way by when it lands, and only one that comes for the caster", function()
+        local function worth(gap, aims, damage)
+            local crew = bench.crew(21, 21)
+            local me   = bench.join(crew, "me", "mage99", 10, 10)
+            bench.join(crew, "more", "warrior4", 7, 13)
+            bench.mob(crew, 1, 11, 10, { damage = damage, hp = 60000, max_hp = 60000, aims = "me", dealt = { me = 1 } })
+            if gap ~= nil then
+                bench.mob(crew, 2, 10, 10 + gap, { damage = damage, hp = 60000, max_hp = 60000, aims = aims, dealt = { [aims] = 1 } })
+            end
+            bench.ready(crew)
+            return legs.needles(crew, me, crew.orders.me)(10 * crew.field.width + 10)
+        end
+        local beside, near, far = worth(1, "me", 100), worth(2, "me", 100), worth(3, "me", 100)
+        bench.equal(worth(nil, nil, 100), 0, "one mob alone")
+        bench.equal(beside > near and near > far and far > 0, true, "sooner is worth more " .. beside .. " " .. near .. " " .. far)
+        bench.equal(worth(2, "more", 100), 0, "a mob going for another member")
+        bench.equal(worth(10, "me", 100), 0, "a mob that lands after the window")
     end },
 }
