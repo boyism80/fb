@@ -1208,6 +1208,25 @@ local function ledger(brain, bot, me, action, now)
     end
 end
 
+function M.swaying(order)
+    return order.pile ~= nil and "loot" or "other"
+end
+
+function M.swayed(brain, bot, causes)
+    local asked = brain:recall(bot, "ledger")
+    local since = type(asked) == "table" and asked.since or nil
+    if since == nil then
+        return
+    end
+    local kept = brain:recall(bot, "sways")
+    local same = type(kept) == "table" and kept.since == since
+    local sums = { since = since }
+    for _, cause in ipairs({ "loot", "other" }) do
+        sums[cause] = (same and kept[cause] or 0) + (causes[cause] or 0)
+    end
+    brain:remember(bot, "sways", sums)
+end
+
 local function pledge(crew, me)
     local blast = crew.blaster == me.name and crew.blast or nil
     return blast ~= nil and { spell = blast.spell, since = blast.since, fire = blast.fire == true } or nil
@@ -1842,7 +1861,7 @@ function M.run(brain, bot)
     local tally                         = {}
     local owns                          = M.owns(brain, bot)
     local fall, last                    = {}, nil
-    local paced, sway                   = {}, 0
+    local paced, sway, causes           = {}, 0, {}
     local scenes                        = {}
     local fled                          = nil
     local tasked                        = nil
@@ -2200,8 +2219,15 @@ function M.run(brain, bot)
                     end
                     local swayed = sway
                     sway = (back == key and #paced == 3) and sway + 1 or 0
+                    if sway > 0 then
+                        local cause   = M.swaying(order)
+                        causes        = sway == 1 and {} or causes
+                        causes[cause] = (causes[cause] or 0) + 1
+                    end
                     if sway == 0 and swayed >= 3 then
-                        log("debug", string.format("[crew:swayed] bot=%s times=%.0f at=%.0f,%.0f", name, swayed, me.x, me.y))
+                        log("debug", string.format("[crew:swayed] bot=%s times=%.0f at=%.0f,%.0f loot=%.0f other=%.0f", name, swayed, me.x, me.y, causes.loot or 0,
+                            causes.other or 0))
+                        M.swayed(brain, bot, causes)
                     end
                     if sway == 3 then
                         local sides, others = {}, {}

@@ -1160,7 +1160,7 @@ local function muster(ctx, names, hub, crewing, free, kits)
     return facts, start
 end
 
-function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits, fall, bars)
+function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits, fall, bars, paces)
     local bundle = bundle_named(ground_name)
     if bundle == nil and free ~= true then
         log("fatal", string.format("[brain:forced] unknown ground %s", tostring(ground_name)))
@@ -1316,7 +1316,16 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
         ctx:sleep(1000)
         watched = watched + 1000
     end
-    local passed = engaged and stayed > 0 and fought > 0 and pinned > 0 and left == nil and short == nil and (fall == nil or (grave ~= nil and grave.back ~= nil))
+    local sways = { loot = 0, other = 0 }
+    for index = 1, #names do
+        local kept = minds[index]:recall(ctx:bot(index - 1), "sways")
+        for cause, count in pairs(sways) do
+            sways[cause] = count + (type(kept) == "table" and kept.since == unit.since and kept[cause] or 0)
+        end
+    end
+    local pacing = (sways.loot + sways.other) * 60000 / math.max(1, watched * #names)
+    local steady = paces == nil or pacing <= paces
+    local passed = engaged and stayed > 0 and fought > 0 and pinned > 0 and left == nil and short == nil and steady and (fall == nil or (grave ~= nil and grave.back ~= nil))
     if fall ~= nil then
         log("debug", string.format("[brain:grave] first=%s map=%s fell=%s entered=%s back=%s", tostring(first), tostring(grave ~= nil and grave.map or nil),
             tostring(grave ~= nil and grave.at // 1000 or nil), tostring(grave ~= nil and grave.entered ~= nil and grave.entered // 1000 or nil),
@@ -1326,9 +1335,9 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
     for index = 1, #names do
         expect.release(ctx, index - 1, minds[index], TIMEOUT)
     end
-    log(passed and "debug" or "fatal", string.format("[brain:forced] %s ground=%s hub=%s engaged=%s stayed=%ds fought=%d pinned=%d watched=%ds left=%s short=%s",
+    log(passed and "debug" or "fatal", string.format("[brain:forced] %s ground=%s hub=%s engaged=%s stayed=%ds fought=%d pinned=%d watched=%ds left=%s short=%s pacing=%.1f/%s loot=%d other=%d",
         passed and "SUCCESS" or "FAILED", tostring(chosen), tostring(start), tostring(engaged), stayed, fought, pinned,
-        watched // 1000, tostring(left), tostring(short)))
+        watched // 1000, tostring(left), tostring(short), pacing, tostring(paces), sways.loot, sways.other))
     return passed
 end
 

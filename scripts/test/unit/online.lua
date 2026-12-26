@@ -1123,6 +1123,62 @@ return {
         bench.equal(kept.lead ~= nil and kept.lead.servicing ~= nil and kept.lead.servicing.leave, true, "servicing")
         online.fields[1494], online.plans.lead, online.floors.lead, online.gates.lead, online.carried.lead = nil, nil, nil, nil, nil
     end },
+    { "steps back and forth are summed by cause for the run that watches, and telling the cause leaves the fight as it was", function()
+        local online = require("crew.online")
+        local kept   = {}
+        local brain  = {}
+        function brain:recall(_, key)
+            return kept[key]
+        end
+        function brain:remember(_, key, value)
+            kept[key] = value
+        end
+        online.swayed(brain, {}, { loot = 3 })
+        bench.equal(kept.sways, nil, "nobody watches")
+        kept.ledger = { since = "a" }
+        online.swayed(brain, {}, { loot = 3 })
+        online.swayed(brain, {}, { loot = 4, other = 2 })
+        bench.equal(kept.sways.loot, 7, "loot")
+        bench.equal(kept.sways.other, 2, "the rest")
+        kept.ledger = { since = "b" }
+        online.swayed(brain, {}, { other = 1 })
+        bench.equal(kept.sways.loot, 0, "a new run starts over")
+        bench.equal(kept.sways.other, 1, "a new run starts over")
+
+        local function fight(told)
+            local mobs = {}
+            for index = 1, 24 do
+                mobs[index] = { oid = index, id = 1143, x = 4 + index % 8, y = 9 + index // 8, ratio = 1, hp = 2000000, damage = 1000, speed = 750 }
+            end
+            local legs   = require("crew.legs")
+            local real   = legs.run
+            local causes = {}
+            legs.run     = function(crew, me, order)
+                local direction, wake, pile = real(crew, me, order)
+                if told then
+                    causes[online.swaying(order)] = true
+                end
+                return direction, wake, pile
+            end
+            math.randomseed(7)
+            local mind, bot, sent = world(mobs)
+            online.run(mind, bot("lead"))
+            legs.run     = real
+            local spells = {}
+            for spell, count in pairs(sent.casts) do
+                spells[#spells + 1] = spell .. count
+            end
+            table.sort(spells)
+            return string.format("%d %d %s", sent.steps, sent.swings, table.concat(spells, ",")), causes
+        end
+        local plain        = fight(false)
+        local told, causes = fight(true)
+        bench.equal(told, plain, "the same steps, swings and casts")
+        bench.equal(next(causes) ~= nil, true, "the cause was asked at every step")
+        bench.equal(online.swaying({ sweeps = {}, pile = {} }), "loot", "on the way to a pile")
+        bench.equal(online.swaying({}), "other", "any other step")
+        bench.equal(plain ~= "0 0 ", true, plain)
+    end },
     { "a member whose drink runs out at the gate after an earlier trip starts a new trip instead of reusing the finished one", function()
         local online, brain, member, kept, maps = storied(nil, { 7 })
         local lead                              = member("lead")
