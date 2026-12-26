@@ -134,9 +134,18 @@ public:
         };
 
     private:
+        struct dropped_item
+        {
+            point<uint16_t> position;
+            uint16_t        look;
+            uint8_t         color;
+            std::string     name;
+        };
+
         std::unordered_map<uint32_t, entry> _entries;
         std::unordered_set<uint32_t>        _dead;
         std::unordered_map<uint32_t, entry> _fallen;
+        std::vector<dropped_item>           _dropped;
         uint64_t                            _revision = 0;
 
     public:
@@ -148,6 +157,7 @@ public:
         void                                       hurt(uint32_t oid, uint8_t percent);
         void                                       hide(uint32_t oid);
         void                                       die(uint32_t oid);
+        void                                       drop(const point<uint16_t>& position, uint16_t look, uint8_t color, std::string_view name);
         void                                       clear();
         bool                                       dead(uint32_t oid) const;
         const entry*                               fallen(const point<uint16_t>& position) const;

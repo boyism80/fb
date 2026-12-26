@@ -197,3 +197,27 @@ void herd::felled(uint32_t id, uint32_t oid, int64_t shown, int64_t at)
     here->fallen.push_back(loss{oid, kept->second.seen.kind, at});
     here->mobs.erase(kept);
 }
+
+void herd::littered(uint32_t id, uint32_t oid, litter item)
+{
+    auto lock = std::lock_guard(_mutex);
+    auto here = find(id);
+    if (here != nullptr)
+        here->litters.insert_or_assign(oid, std::move(item));
+}
+
+std::string herd::litter_name(uint32_t id, uint32_t oid, uint16_t x, uint16_t y, uint16_t look, uint8_t color)
+{
+    auto lock = std::lock_guard(_mutex);
+    auto here = find(id);
+    if (here == nullptr)
+        return {};
+
+    auto found = here->litters.find(oid);
+    if (found == here->litters.end())
+        return {};
+
+    auto& item = found->second;
+    auto  same = item.x == x && item.y == y && item.look == look && item.color == color;
+    return same ? item.name : std::string{};
+}

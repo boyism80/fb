@@ -68,6 +68,15 @@ public:
         int64_t  at   = 0;
     };
 
+    struct litter
+    {
+        uint16_t    x     = 0;
+        uint16_t    y     = 0;
+        uint16_t    look  = 0;
+        uint8_t     color = 0;
+        std::string name;
+    };
+
     struct view
     {
         std::vector<mob>      watched;
@@ -84,6 +93,7 @@ private:
         std::unordered_map<uint32_t, mob>     mobs;
         std::vector<loss>                     fallen;
         std::unordered_map<uint32_t, int64_t> buried;
+        std::unordered_map<uint32_t, litter>  litters;
     };
 
 private:
@@ -99,12 +109,14 @@ private:
     static void vacate(uint32_t id);
 
 public:
-    static view attend(uint32_t id, std::vector<std::string> crew, uint16_t map, int64_t now, int64_t stale, const std::vector<sighting>& sights);
-    static void leave(uint32_t id);
-    static void casting(uint32_t id, uint32_t oid, const std::string& spell, int64_t at);
-    static void laid(uint32_t id, uint32_t oid, const std::string& spell, int64_t ends);
-    static void dealt(uint32_t id, uint32_t by, const std::unordered_map<uint32_t, int64_t>& amounts);
-    static void felled(uint32_t id, uint32_t oid, int64_t shown, int64_t at);
+    static view        attend(uint32_t id, std::vector<std::string> crew, uint16_t map, int64_t now, int64_t stale, const std::vector<sighting>& sights);
+    static void        leave(uint32_t id);
+    static void        casting(uint32_t id, uint32_t oid, const std::string& spell, int64_t at);
+    static void        laid(uint32_t id, uint32_t oid, const std::string& spell, int64_t ends);
+    static void        dealt(uint32_t id, uint32_t by, const std::unordered_map<uint32_t, int64_t>& amounts);
+    static void        felled(uint32_t id, uint32_t oid, int64_t shown, int64_t at);
+    static void        littered(uint32_t id, uint32_t oid, litter item);
+    static std::string litter_name(uint32_t id, uint32_t oid, uint16_t x, uint16_t y, uint16_t look, uint8_t color);
 };
 
 } // namespace fb::bot::crew

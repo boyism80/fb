@@ -612,7 +612,7 @@ function M.glean(brain, bot, x, y, keep)
     end
     local had    = {}
     for _, item in ipairs(brain:inventory(bot)) do
-        had[item.name] = (had[item.name] or 0) + item.count
+        had[item.slot] = item.name
     end
     for _ in ipairs(brain:items(bot)) do
         local left = false
@@ -623,14 +623,15 @@ function M.glean(brain, bot, x, y, keep)
             break
         end
     end
-    local after = {}
+    local dropped = false
     for _, item in ipairs(brain:inventory(bot)) do
-        after[item.name] = (after[item.name] or 0) + item.count
-    end
-    for _, item in ipairs(brain:inventory(bot)) do
-        if after[item.name] > (had[item.name] or 0) and wanted({ item.name }) == false then
-            bot:send(require("integration.protocol").item_drop(item.slot, true))
+        if had[item.slot] ~= item.name and wanted({ item.name }) == false then
+            bot:send(require("integration.protocol").item_drop(item.slot + 1, true))
+            dropped = true
         end
+    end
+    if dropped then
+        brain:sync(bot, WEAR_WAIT)
     end
 end
 

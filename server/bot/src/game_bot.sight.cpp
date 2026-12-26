@@ -1,5 +1,6 @@
 #include <fb/bot/game_bot.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <iterator>
 #include <mutex>
@@ -23,7 +24,24 @@ void game_bot::sight::show(uint32_t oid, const point<uint16_t>& position, uint16
     if (look >= ITEM_LOOK || (found != this->_entries.end() && found->second.look >= ITEM_LOOK))
         this->_revision++;
 
-    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::string(name), percent, acted, direction, std::move(effects), shown});
+    auto known = std::string(name);
+    if (look >= ITEM_LOOK && found != this->_entries.end() && found->second.position == position && found->second.look == look)
+    {
+        known = found->second.name;
+    }
+    else if (look >= ITEM_LOOK)
+    {
+        auto dropped = std::find_if(this->_dropped.begin(), this->_dropped.end(), [&](const auto& item) {
+            return item.position == position && item.look == look && item.color == color;
+        });
+        if (dropped != this->_dropped.end())
+        {
+            known = std::move(dropped->name);
+            this->_dropped.erase(dropped);
+        }
+    }
+
+    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::move(known), percent, acted, direction, std::move(effects), shown});
     this->_dead.erase(oid);
 }
 
@@ -98,8 +116,14 @@ void game_bot::sight::die(uint32_t oid)
     this->_dead.insert(oid);
 }
 
+void game_bot::sight::drop(const point<uint16_t>& position, uint16_t look, uint8_t color, std::string_view name)
+{
+    this->_dropped.push_back({position, look, color, std::string(name)});
+}
+
 void game_bot::sight::clear()
 {
+    this->_dropped.clear();
     this->_entries.clear();
     this->_dead.clear();
     this->_fallen.clear();

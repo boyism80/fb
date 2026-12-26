@@ -479,7 +479,14 @@ async::task<void> game_bot_controller::on_update(game_bot& bot, const game_resp:
         bot.sight.show(object.oid, point<uint16_t>(object.x, object.y), object.look, object.color);
         bot.sight.face(object.oid, static_cast<DIRECTION>(object.direction));
         if (object.look < game_bot::sight::ITEM_LOOK)
+        {
             bot.notice("sight", object.oid);
+            continue;
+        }
+
+        auto& name = bot.sight.entries().at(object.oid).name;
+        if (name.empty() == false)
+            fb::bot::crew::herd::littered(bot.id, object.oid, {object.x, object.y, object.look, object.color, name});
     }
 
     co_return;
@@ -495,8 +502,18 @@ async::task<void> game_bot_controller::on_item_update(game_bot& bot, const game_
 
 async::task<void> game_bot_controller::on_item_remove(game_bot& bot, const game_resp::item_remove& response)
 {
+    auto slot = static_cast<uint8_t>(response.index);
+    auto item = bot.get_item(slot);
+    if (response.type == ITEM_DELETE_TYPE::DROP && item.has_value())
+    {
+        auto name  = game_bot::item_stem(item->name);
+        auto model = fb::model::table::item->name2item(name);
+        if (model != nullptr)
+            bot.sight.drop(bot.position(), model->look, model->color, name);
+    }
+
     // Remove the item from the bot's inventory
-    bot.remove_item(static_cast<uint8_t>(response.index));
+    bot.remove_item(slot);
     co_return;
 }
 

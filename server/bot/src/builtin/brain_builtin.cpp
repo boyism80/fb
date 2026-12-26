@@ -1822,7 +1822,10 @@ int builtin::brain::builtin_items(lua_State* L)
         };
         auto fallen = bot->sight.fallen(entry.position);
         auto killed = fallen != nullptr ? atlas.drops(bot->map(), fallen->look, fallen->color) : std::unordered_set<uint32_t>{};
-        auto names  = alike(&killed);
+        auto known  = entry.name;
+        if (known.empty())
+            known = fb::bot::crew::herd::litter_name(bot->id, oid, entry.position.x, entry.position.y, entry.look, entry.color);
+        auto names = known.empty() ? alike(&killed) : std::vector<std::string>{known};
         if (names.empty())
             names = alike(&native);
         if (names.empty())

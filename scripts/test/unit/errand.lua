@@ -390,5 +390,61 @@ return {
         bench.equal(#errand.goods({ { name = "동동주 [200]잔", count = 1 } }, {}, function()
             return nil
         end, {}), 0, "drink is otherwise kept")
+    end },
+    { "gleaning drops only the slot it filled with a worthless item and leaves what was carried", function()
+        local function gleaned(bag, ground)
+            local sent, synced = {}, 0
+            local brain, bot   = {}, {}
+            function brain:inventory()
+                local list = {}
+                for slot = 0, 9 do
+                    if bag[slot] ~= nil then
+                        list[#list + 1] = { slot = slot, name = bag[slot], count = 1 }
+                    end
+                end
+                return list
+            end
+            function brain:items()
+                local list = {}
+                for index, name in ipairs(ground) do
+                    list[index] = { oid = index, x = 8, y = 21, names = { name } }
+                end
+                return list
+            end
+            function brain:active()
+                return true
+            end
+            function brain:sync()
+                synced = synced + 1
+                return true
+            end
+            function brain:loot()
+                local slot = 0
+                while bag[slot] ~= nil do
+                    slot = slot + 1
+                end
+                bag[slot] = table.remove(ground, 1)
+                return true
+            end
+            function bot:send(packet)
+                sent[#sent + 1] = bag[packet.index - 1]
+            end
+            local real                             = package.loaded["integration.protocol"]
+            package.loaded["integration.protocol"] = {
+                item_drop = function(index, all)
+                    return { index = index, all = all }
+                end
+            }
+            local ok, reason                       = pcall(errand.glean, brain, bot, 8, 21, {})
+            package.loaded["integration.protocol"] = real
+            bench.equal(ok, true, tostring(reason))
+            return table.concat(sent, "/"), synced
+        end
+        local sent, synced = gleaned({ [0] = "동동주", [1] = "노란비서", [3] = "귀환비서" }, { "귀환비서", "자호의가죽" })
+        bench.equal(sent, "귀환비서", "one worthless item goes back, not the scrolls beside it nor the one carried")
+        bench.equal(synced, 1, "the drop is answered before the next step")
+        sent, synced = gleaned({ [0] = "동동주" }, { "자호의가죽" })
+        bench.equal(sent, "", "nothing worthless, nothing dropped")
+        bench.equal(synced, 0, "and nothing to wait for")
     end }
 }
