@@ -961,7 +961,8 @@ function World:advance(duration)
                 return left.oid < right.oid
             end)
             for _, mob in ipairs(order) do
-                if mob.dead == false and self.now >= mob.acted + (mob.data.speed or 1000) then
+                local held = mob.paralyzed or ((mob.cc or 0) & self.enums.CROWD_CONTROL.SIGHT) ~= 0
+                if mob.dead == false and not held and self.now >= mob.acted + (mob.data.speed or 1000) then
                     mob.acted = self.now
                     self:act(mob)
                 end

@@ -83,6 +83,7 @@ function M.new(scene)
         queue = {},
         seen = {},
         sighted = {},
+        cadence = {},
         log = {},
         cost = {
             legs = { count = 0, total = 0, worst = 0 },
@@ -438,12 +439,13 @@ function Stage:observe()
         end
         if mob.acted ~= seen.acted then
             local gap = seen.acted - mob.acted
-            if gap > 0 and gap < 2 * seen.speed then
-                mob.period = gap
+            if gap >= seen.speed and gap < (self.cadence[seen.id] or 2 * seen.speed) then
+                self.cadence[seen.id] = gap
             end
             mob.acted = seen.acted
             changed   = true
         end
+        mob.period = self.cadence[seen.id] or seen.speed
         if mob.x ~= seen.x or mob.y ~= seen.y or mob.hp ~= seen.hp then
             changed = true
         end
