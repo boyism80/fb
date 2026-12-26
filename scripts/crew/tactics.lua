@@ -1490,6 +1490,113 @@ local function outlasts(crew, member, heal, hp, at, timed, here, close, blind)
     return 1 - live
 end
 
+function M.threats(crew, member, spared)
+    local list = {}
+    for _, caster in ipairs(M.casters(crew, member)) do
+        if (spared == nil or spared(caster.mob) == false) and M.pending(crew, caster.mob, "마비") == false then
+            list[#list + 1] = { mob = caster.mob, caster = caster, damage = M.bear(crew, member, caster.damage), every = caster.speed }
+        end
+    end
+    for _, mob in pairs(crew.mobs) do
+        local gap = abs(mob.x - member.x) + abs(mob.y - member.y)
+        if (spared == nil or spared(mob) == false) and mob.aims ~= false and (mob.damage or 0) > 0 and M.eyed(crew, mob, member) > 0 then
+            local due = math.max(mob.acted + mob.period, crew.now, mob.still or 0) + math.max(0, gap - 1) * mob.period
+            if due < crew.now + crew.pace * crew.horizon then
+                local back      = member.facing ~= nil and mob.x == member.x - field.DX[member.facing] and mob.y == member.y - field.DY[member.facing]
+                list[#list + 1] = { mob = mob, due = due, damage = M.bear(crew, member, mob.damage) * (back and combat.behind or 1), every = mob.period }
+            end
+        end
+    end
+    table.sort(list, function(a, b)
+        return a.mob.oid < b.mob.oid or (a.mob.oid == b.mob.oid and a.caster == nil and b.caster ~= nil)
+    end)
+    return list
+end
+
+function M.course(crew, member, threats, heal, plan)
+    local window = crew.pace * crew.horizon
+    local from   = crew.now
+    local hp     = member.hp
+    local live   = 1
+    local dealt  = 0
+    local mends  = 0
+    local gone   = {}
+    local function strike()
+        dealt = dealt + 1
+        for mob, casts in pairs(plan.fells) do
+            gone[mob] = casts <= dealt or nil
+        end
+    end
+    local function pass(till)
+        local shots, whole, mean = {}, 0, 0
+        local function add(odds, damage)
+            if odds > 0 then
+                shots[#shots + 1] = { odds = math.min(1, odds), damage = damage }
+                whole, mean       = whole + damage, mean + math.min(1, odds) * damage
+            end
+        end
+        for _, threat in ipairs(threats) do
+            if gone[threat.mob] == nil then
+                if threat.caster ~= nil then
+                    add(math.min(1, rain.turns(threat.caster, from, till)) * threat.caster.odds, threat.damage)
+                else
+                    for _ = math.max(0, math.ceil((from - threat.due) / threat.every)), math.ceil((till - threat.due) / threat.every) - 1 do
+                        add(1 - combat.critical.chance, threat.damage)
+                        add(combat.critical.chance, threat.damage * combat.critical.factor)
+                    end
+                end
+            end
+        end
+        live = live * (1 - (whole >= hp and rain.sink(shots, hp) or 0))
+        hp   = math.max(1, hp - mean)
+        from = till
+        return 1 - live > plan.limit
+    end
+    local function mend()
+        hp = math.min(member.max_hp, hp + heal)
+    end
+    local function owed()
+        local sum = 0
+        for _, threat in ipairs(threats) do
+            sum = sum + (gone[threat.mob] == nil and threat.damage * math.ceil(window / threat.every) or 0)
+        end
+        return hp < math.min(member.max_hp, sum)
+    end
+    for index = 1, plan.lead + plan.heals + plan.rest do
+        if index > plan.lead and index <= plan.lead + plan.heals then
+            mend()
+        else
+            strike()
+        end
+        if pass(from + crew.beat) then
+            return nil
+        end
+    end
+    if plan.charge ~= nil then
+        if plan.wait ~= nil and plan.wait > from then
+            if pass(plan.wait) then
+                return nil
+            end
+        end
+        hp = math.max(math.min(plan.charge.floor, hp), hp - plan.charge.cost)
+        if pass(from + crew.beat + crew.margin) then
+            return nil
+        end
+        for _ = 1, math.ceil(window / crew.beat) do
+            if owed() then
+                mends = mends + 1
+                mend()
+            else
+                strike()
+            end
+            if pass(from + crew.beat) then
+                return nil
+            end
+        end
+    end
+    return 1 - live, mends
+end
+
 function M.succumbs(crew, member, heal, hp, at, timed, spared)
     local here, close = {}, {}
     for _, caster in ipairs(M.casters(crew, member)) do

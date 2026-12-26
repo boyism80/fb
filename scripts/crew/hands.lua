@@ -2428,11 +2428,191 @@ local function awaited(crew, me, order)
     return false
 end
 
+function M.forfeit(crew, me, order, left)
+    for name, other in pairs(crew.members) do
+        if other ~= me and state.present(other) and tactics.raisable(other, crew.orders[name]) then
+            local heal = tactics.amount(order.steady.hp, me)
+            return crew.beat * (1 + math.ceil(math.max(0, left - combat.penalty.revive_hp) / heal)) * M.earning(crew, me, order)
+        end
+    end
+    return M.ruin(crew, me)
+end
+
+function M.volley(crew, me, order)
+    local stake       = M.stake(crew, me, order)
+    local pick, worth = nil, 0
+    for _, nuke in ipairs(order.casts) do
+        local cost = tactics.amount(nuke.mp, me)
+        if cost > 0 and me.mp >= cost and (me.ready[nuke.spell] or 0) <= crew.now and (nuke.every or tactics.amount(nuke.delay, me) * 1000) <= crew.beat then
+            local gain   = 0
+            local damage = nuke.shape == "one" and tactics.amount(nuke.damage, me) or nil
+            for _, mob in pairs(crew.mobs) do
+                if damage == nil or math.min(tactics.harm(crew, mob, damage, nuke.spell), mob.hp) > math.max(gain, worth) then
+                    gain = math.max(gain, M.gain(crew, me, nuke, mob, stake))
+                end
+                if nuke.shape == "cross" then
+                    break
+                end
+            end
+            if gain > worth then
+                pick, worth = nuke, gain
+            end
+        end
+    end
+    local fells, queue = {}, {}
+    for _, mob in pairs(pick ~= nil and crew.mobs or {}) do
+        local harm = tactics.harm(crew, mob, tactics.amount(pick.damage, me, mob), pick.spell)
+        if harm > 0 and tactics.hunted(crew, mob) and field.sees(crew.field, me.x, me.y, mob.x, mob.y) then
+            if pick.shape == "one" or pick.shape == "spot" then
+                queue[#queue + 1] = { mob = mob, casts = math.ceil(mob.hp / harm) }
+            elseif covers(me, pick, mob, mob) then
+                fells[mob] = math.ceil(mob.hp / harm)
+            end
+        end
+    end
+    table.sort(queue, function(a, b)
+        return a.casts < b.casts or (a.casts == b.casts and a.mob.oid < b.mob.oid)
+    end)
+    local spent = 0
+    for _, entry in ipairs(queue) do
+        spent            = spent + entry.casts
+        fells[entry.mob] = spent
+    end
+    return fells, pick ~= nil and tactics.amount(pick.mp, me) or order.steady.mp
+end
+
+function M.places(crew, me, order)
+    local list   = { { body = me, gain = 0 } }
+    local needle = require("crew.legs").needles(crew, me, order)
+    if needle == nil then
+        return list
+    end
+    local width      = crew.field.width
+    local flow       = field.flow(crew.field, me.x, me.y, crew.horizon)
+    local best, pick = 0, nil
+    list[1].gain     = needle(me.y * width + me.x)
+    for _, mob in pairs(crew.mobs) do
+        for _, key in ipairs(field.around(crew.field, mob.x, mob.y)) do
+            local steps = flow[key]
+            local gain  = steps ~= nil and steps > 0 and (crew.taken or {})[key] == nil and needle(key) * (crew.horizon - steps) / crew.horizon or 0
+            if gain > best or (gain == best and pick ~= nil and gain > 0 and key < pick) then
+                best, pick = gain, key
+            end
+        end
+    end
+    if pick ~= nil and best > list[1].gain then
+        list[2] = { body = setmetatable({ x = pick % width, y = pick // width }, { __index = me }), gain = best }
+    end
+    return list
+end
+
+function M.scheme(crew, me, order, final, waits, spared)
+    local steady, charge = order.steady, order.charge
+    if steady == nil or charge == nil or me.mp < steady.mp or me.hp >= me.max_hp or next(crew.mobs) == nil then
+        return nil
+    end
+    local power = M.earning(crew, me, order)
+    if power <= 0 or awaited(crew, me, order) then
+        return nil
+    end
+    local heal, beat = tactics.amount(steady.hp, me), crew.beat
+    local window     = crew.pace * crew.horizon
+    local span       = math.ceil(window / beat)
+    local loss       = M.forfeit(crew, me, order, me.hp) / power
+    local most       = math.min(math.ceil((me.max_hp - me.hp) / heal), (me.mp - charge.mp) // steady.mp)
+    local casts      = nil
+    local function planned(place)
+        local body        = place.body
+        local threats     = place.threats
+        local fells, cost = M.volley(crew, body, order)
+        local spots       = place.gain * window
+        local price       = nil
+        casts             = casts or final and 0 or math.max(0, (me.mp - charge.mp) // cost)
+        local function run(lead, heals, bar)
+            local left    = final and 0 or math.max(0, (me.mp - charge.mp - heals * steady.mp) // cost)
+            local strikes = math.min(left, math.max(0, span - heals))
+            local ahead   = math.min(lead, strikes)
+            if lead > 0 and heals > 0 and ahead == 0 then
+                return math.huge
+            end
+            local best = math.huge
+            for _, wait in ipairs(left == strikes and waits or { false }) do
+                local late        = wait and math.max(0, wait - crew.now - (strikes + heals) * beat) or 0
+                local toll        = late + heals * beat - spots + (price ~= nil and math.max(0, casts - left) * cost * price or 0)
+                local fell, count = tactics.course(crew, body, threats, heal, {
+                    lead = ahead,
+                    heals = heals,
+                    rest = strikes - ahead,
+                    charge = left == strikes and charge or nil,
+                    wait = wait or nil,
+                    fells = fells,
+                    limit = price ~= nil and (math.min(bar, best) - toll) / loss or 1
+                })
+                if fell ~= nil then
+                    price = price or (beat / charge.chance + count * beat) / me.max_mp
+                    best  = math.min(best, toll + count * beat + count * steady.mp * price + fell * loss)
+                end
+            end
+            return best
+        end
+        return run
+    end
+    local runs, best = {}, math.huge
+    local places     = M.places(crew, me, order)
+    local dearest    = steady.mp
+    for _, nuke in ipairs(order.casts) do
+        dearest = math.max(dearest, math.min(tactics.amount(nuke.mp, me), me.mp))
+    end
+    local ample = (me.mp - charge.mp) // dearest > span
+    local calm  = true
+    for _, place in ipairs(places) do
+        place.threats = tactics.threats(crew, place.body, spared)
+        if calm and #place.threats > 0 then
+            local fell, count = nil, nil
+            if final or ample then
+                fell, count = tactics.course(crew, place.body, place.threats, heal,
+                    { lead = final and 0 or span, heals = 0, rest = 0, charge = final and charge or nil, fells = {}, limit = 0 })
+            end
+            calm = fell ~= nil and count == 0
+        end
+    end
+    if calm then
+        return nil
+    end
+    for index, place in ipairs(places) do
+        runs[index] = { run = planned(place), spots = place.gain * window }
+        best        = math.min(best, runs[index].run(math.huge, 0, math.huge))
+    end
+    local first = math.huge
+    for _, entry in ipairs(runs) do
+        for heals = 1, most do
+            local bar = math.min(best, first)
+            if heals * beat - entry.spots >= bar then
+                break
+            end
+            first = math.min(first, entry.run(0, heals, bar))
+        end
+    end
+    if first >= best then
+        return nil
+    end
+    for _, lead in ipairs(final and {} or { math.huge, 1 }) do
+        for heals = 1, most do
+            if heals * beat - runs[1].spots >= first then
+                break
+            elseif runs[1].run(lead, heals, first) <= first then
+                return nil
+            end
+        end
+    end
+    return M.remedy(crew, me, order)
+end
+
 function M.brace(crew, me, order, dry, rate, least)
     local casters, charge = tactics.casters(crew, me), order.charge
     local power           = M.earning(crew, me, order)
     if #casters == 0 or power <= 0 or awaited(crew, me, order) then
-        return true
+        return M.scheme(crew, me, order, true, { crew.now }) or true
     end
     local now, beat = crew.now, crew.beat
     local window    = crew.pace * crew.horizon
@@ -2492,6 +2672,10 @@ function M.brace(crew, me, order, dry, rate, least)
         if value > best then
             best, act = value, { kind = "cast", spell = snare.spell }
         end
+    end
+    local filled = (best > 0 or dry) and act == true and M.scheme(crew, me, order, true, { now }) or nil
+    if filled ~= nil then
+        return filled
     end
     if best <= 0 and dry == false then
         return false
@@ -2714,7 +2898,10 @@ function M.duty(crew, me, order)
             math.min(member.peril, member.verge or member.peril) <= crew.pace * crew.horizon and (member == me or field.sees(crew.field, me.x, me.y, member.x, member.y)))
     end
     local quenched = charge ~= nil and (urgent == false or steady == nil or me.mp < steady.mp) and M.quench(crew, me, order) or nil
-    if quenched ~= nil then
+    local filled = quenched == nil and charge ~= nil and M.scheme(crew, me, order, false, { false }) or nil
+    if filled ~= nil then
+        return filled, true
+    elseif quenched ~= nil then
         return quenched, true
     elseif steady ~= nil and me.mp < steady.mp then
         if sober(me, order) == false and order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then

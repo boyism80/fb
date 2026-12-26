@@ -45,6 +45,17 @@ local function scouted(crew)
     end
 end
 
+local function novice(crew, hp)
+    local growth = require("crew.data.growth").MAGE[44]
+    local me     = bench.join(crew, "me", "mage99", 10, 10, { hp = hp, max_hp = growth.hp, mp = growth.mp, max_mp = growth.mp, spells = {} })
+    for _, entry in ipairs(require("crew.data.learning").MAGE) do
+        if entry.level <= 44 and entry.names[1] ~= "비영사천문" and entry.names[1] ~= "성황령" and entry.names[1] ~= "무장" then
+            me.spells[entry.names[1]] = true
+        end
+    end
+    return me
+end
+
 return {
     { "a lone healer wards itself, since nobody else can", function()
         local crew = bench.crew()
@@ -4495,5 +4506,90 @@ return {
         bench.equal(hands.rents(crew, lead.mp), nil, "no curse lands before a blast that goes at once")
         crew, lead = pack(bare * 10)
         bench.equal(hands.rents(crew, lead.mp), nil, "out of reach even cursed")
-    end }
+    end },
+    { "a low level mage fills its health between spells and never charges down to the floor", function()
+        local function fight(hp, damage)
+            local crew = bench.crew(21, 21)
+            local me   = novice(crew, hp)
+            for oid, spot in ipairs({ { 10, 9 }, { 11, 10 }, { 10, 11 } }) do
+                bench.mob(crew, oid, spot[1], spot[2], { damage = damage, hp = 60000, max_hp = 60000, period = 1000, acted = crew.now - oid * 250, aims = "me", dealt = { me = 1 } })
+            end
+            return crew, me
+        end
+        local crew, me = fight(1788, 60)
+        bench.ready(crew)
+        local least, strikes = math.huge, 0
+        for _ = 1, 40 do
+            crew.now = crew.now + crew.beat
+            for _, mob in pairs(crew.mobs) do
+                while crew.now >= mob.acted + mob.period do
+                    mob.acted = mob.acted + mob.period
+                    me.hp     = math.max(0, me.hp - tactics.bear(crew, me, mob.damage))
+                end
+            end
+            bench.ready(crew)
+            local order = crew.orders.me
+            local act   = hands.run(crew, me, order)
+            if act ~= nil and act.kind == "cast" then
+                if act.spell == order.charge.spell then
+                    me.hp, me.mp = math.max(math.min(order.charge.floor, me.hp), me.hp - order.charge.cost), me.max_mp
+                    least        = math.min(least, me.hp)
+                elseif act.spell == order.steady.spell then
+                    me.hp, me.mp = math.min(me.max_hp, me.hp + tactics.amount(order.steady.hp, me)), me.mp - order.steady.mp
+                else
+                    strikes = strikes + 1
+                    me.mp   = me.mp - 330
+                end
+            end
+        end
+        bench.equal(least < math.huge, true, "it charges")
+        bench.equal(least > 3 * 60 * 1.5, true, "every charge leaves more than the blows about to come: " .. least)
+        bench.equal(strikes > 10, true, "it still fights: " .. strikes)
+    end },
+    { "a mage keeps attacking when no mob can reach it before the charge", function()
+        local crew = bench.crew(21, 21)
+        local me   = novice(crew, 900)
+        bench.mob(crew, 1, 10, 3, { damage = 60, hp = 60000, max_hp = 60000, period = 60000, acted = crew.now, aims = "me", dealt = { me = 1 } })
+        bench.ready(crew)
+        bench.equal(hands.scheme(crew, me, crew.orders.me, false, { false }), nil, "nothing to fear")
+    end },
+    { "a mage out of reach heals first when its health keeps it from striking several mobs together", function()
+        local function chosen(hp, spots, damage)
+            local crew = bench.crew(21, 21)
+            local me   = novice(crew, hp)
+            for oid, spot in ipairs(spots) do
+                bench.mob(crew, oid, spot[1], spot[2], { damage = damage, hp = 60000, max_hp = 60000, period = 1000, acted = crew.now - oid * 250 })
+            end
+            bench.ready(crew)
+            local act = hands.scheme(crew, me, crew.orders.me, false, { false })
+            return act ~= nil and act.spell or nil
+        end
+        local crowd = { { 14, 9 }, { 15, 10 }, { 14, 11 } }
+        bench.equal(chosen(300, crowd, 60), "구름의기원", "several mobs and little health")
+        bench.equal(chosen(1788, crowd, 60), nil, "full health")
+        bench.equal(chosen(300, { { 15, 10 } }, 60), nil, "one mob is no reason to go near")
+        bench.equal(chosen(300, crowd, 150), nil, "nor are blows it cannot keep up with")
+    end },
+    { "a healer whose health is far below the cost of a charge charges without healing first", function()
+        local crew = bench.crew(21, 21)
+        local me   = bench.join(crew, "me", "poet4", 10, 10)
+        bench.join(crew, "pal", "poet4", 10, 13)
+        me.spells["지진"] = true
+        me.hp, me.mp = 300000, 11000
+        bench.mob(crew, 1, 10, 9, { damage = 28310, period = 1000, aims = "me", dealt = { me = 1 } })
+        bench.ready(crew)
+        bench.equal(hands.earning(crew, me, crew.orders.me) > 0, true, "it can attack")
+        bench.equal(hands.scheme(crew, me, crew.orders.me, true, { crew.now }), nil, "healing would be lost to the charge")
+    end },
+    { "a mage with mana for its heals alone casts them instead of a strike planned before them", function()
+        local crew = bench.crew(21, 21)
+        local me   = novice(crew, 770)
+        me.mp      = 284
+        for oid, spot in ipairs({ { 10, 9 }, { 11, 10 } }) do
+            bench.mob(crew, oid, spot[1], spot[2], { damage = 122, hp = 6000, max_hp = 6300, period = 1100, acted = crew.now - oid * 300, aims = "me", dealt = { me = 1 } })
+        end
+        bench.ready(crew)
+        local act = hands.scheme(crew, me, crew.orders.me, false, { false })
+        bench.equal(act ~= nil and act.spell, "구름의기원", "heals")
+    end },
 }
