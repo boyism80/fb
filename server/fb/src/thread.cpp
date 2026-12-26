@@ -19,6 +19,7 @@
 #include <string>
 #include <thread>
 #include <utility>
+#include <vector>
 
 fb::thread::thread(uint8_t index) :
     _index(index),
@@ -115,6 +116,20 @@ void fb::thread::run(const std::function<void()>& fn)
 {
     ++this->_turn;
     fn();
+    this->finish_turn();
+}
+
+void fb::thread::finish_turn()
+{
+    while (this->_deferred.empty() == false)
+    {
+        auto deferred = std::exchange(this->_deferred, {});
+        for (auto& fn : deferred)
+        {
+            fn();
+        }
+    }
+
     execution_context::active(nullptr);
 }
 
@@ -185,6 +200,12 @@ bool fb::thread::resume(std::coroutine_handle<> handle)
     });
 }
 
+void fb::thread::defer(std::function<void()> fn)
+{
+    this->assert_exec();
+    this->_deferred.push_back(std::move(fn));
+}
+
 void fb::thread::on_idle()
 {
     auto now = fb::model::datetime::utc_now();
@@ -234,7 +255,7 @@ void fb::thread::on_idle()
             timer->end_run();
         });
 
-        execution_context::active(nullptr);
+        this->finish_turn();
 
         if (timer->repeat == fb::timer::repeat_type::once)
         {

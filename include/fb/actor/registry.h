@@ -45,6 +45,10 @@ public:
         migration() = default;
         migration(registry& owner, std::shared_ptr<cell> moving, const void* key, fb::thread& destination);
 
+    private:
+        bool hand_over(std::coroutine_handle<> handle);
+
+    public:
         bool await_ready() const;
         bool await_suspend(std::coroutine_handle<> handle);
         void await_resume();

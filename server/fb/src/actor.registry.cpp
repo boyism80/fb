@@ -135,6 +135,20 @@ bool registry::migration::await_ready() const
 
 bool registry::migration::await_suspend(std::coroutine_handle<> handle)
 {
+    auto origin = fb::thread::current();
+    if (origin == nullptr)
+        return this->hand_over(handle);
+
+    origin->defer([this, handle]() {
+        if (this->hand_over(handle) == false)
+            handle.resume();
+    });
+
+    return true;
+}
+
+bool registry::migration::hand_over(std::coroutine_handle<> handle)
+{
     if (this->_cell == nullptr)
         return this->_destination->resume(handle);
 

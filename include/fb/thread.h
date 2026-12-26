@@ -74,6 +74,7 @@ private:
     std::thread                                       _thread;
     std::unordered_set<const void*>                   _ptrs;
     timer_list                                        _timers;
+    std::vector<std::function<void()>>                _deferred;
     std::unique_ptr<void, std::function<void(void*)>> _data;
     // Held across a queue push and the empty-queue wait, so a notify cannot land before the wait starts.
     std::mutex                                          _wake_mutex;
@@ -92,6 +93,7 @@ private:
     void                                 on_thread(uint8_t index);
     void                                 on_idle();
     void                                 run(const std::function<void()>& fn);
+    void                                 finish_turn();
     void                                 assert_exec() const;
     bool                                 try_push(std::function<void()>& fn);
     void                                 push(std::function<void()> fn);
@@ -109,6 +111,7 @@ public:
     void                                                  term(std::chrono::milliseconds value);
     [[nodiscard]] bool                                    post(std::function<void()> fn);
     [[nodiscard]] bool                                    resume(std::coroutine_handle<> handle);
+    void                                                  defer(std::function<void()> fn);
     [[nodiscard]] static fb::thread*                      current();
     [[nodiscard]] uint64_t                                turn() const;
     void                                                  enqueue(handle_func_type<void>&& fn, handle_error_type&& error, std::function<void()>&& callback, async::propagation::token context = {});
