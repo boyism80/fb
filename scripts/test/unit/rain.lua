@@ -188,6 +188,15 @@ return {
             bench.equal(act.spell ~= "현자의기원", true, "attacks at " .. tostring(act.spell))
         end)
     end },
+    { "a member one skill from death heals when the mobs that cast never yield to a paralysis", function()
+        casting(function()
+            local crew, me = hunt(100, 1000000, { { x = 15, y = 5, ago = 700 }, { x = 5, y = 5, ago = 700 } })
+            for _, mob in pairs(crew.mobs) do
+                mob.resists = { PARALYSIS = 1 }
+            end
+            bench.equal((hands.parry(crew, me, crew.orders.me) or {}).spell, "현자의기원", "nothing to hold")
+        end)
+    end },
     { "falling costs the crew's work while it walks back, and only my own while a mate can raise me", function()
         local crew, me = hunt(400000, 1200000, { { x = 15, y = 5 } })
         local mine     = hands.earning(crew, me, crew.orders.me)
@@ -254,6 +263,25 @@ return {
         end)
         local crew, me = hunt(400000, 40000, { { x = 15, y = 5, ago = 700 } })
         bench.equal(hands.brace(crew, me, crew.orders.me, true, 0, 1000), true, "no skill, no wait")
+    end },
+    { "a mage about to charge paralyses only the mobs that yield to it", function()
+        casting(function()
+            local function braced(hp, mobs, resists)
+                local crew, me = hunt(hp, 40000, mobs)
+                for _, mob in pairs(crew.mobs) do
+                    mob.resists = resists
+                end
+                local act = hands.brace(crew, me, crew.orders.me, true, 0, 1000)
+                return type(act) == "table" and act.spell or act
+            end
+            local one = { { x = 11, y = 9, ago = 0 } }
+            local two = { { x = 11, y = 9, ago = 0 }, { x = 12, y = 9, ago = 0 } }
+            bench.equal(braced(200000, one, {}), "마비", "one that yields")
+            bench.equal(braced(200000, one, { PARALYSIS = 1 }), true, "one that never does")
+            bench.equal(braced(20000, one, { PARALYSIS = 0.5 }), false, "half the chance is not worth the turn")
+            bench.equal(braced(200000, two, {}), "만파지독", "two that yield")
+            bench.equal(braced(200000, two, { PARALYSIS = 1 }), false, "two that never do")
+        end)
     end },
     { "a spell that empties the mana is worth less when the charge after it would be cast under skills", function()
         local mobs     = { { x = 15, y = 5 }, { x = 5, y = 5 }, { x = 15, y = 15 }, { x = 5, y = 15 } }

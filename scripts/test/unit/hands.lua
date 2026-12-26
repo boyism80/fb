@@ -3384,6 +3384,78 @@ return {
         crew.mobs[1].casts = nil
         bench.equal(hands.stun(crew, mend, crew.orders.mend), nil, "not twice")
     end },
+    { "a spell grips a mob as likely as it yields to it, and not at all while one of its kind is on it", function()
+        local crew = bench.crew()
+        bench.mob(crew, 1, 10, 9)
+        local mob = crew.mobs[1]
+        for _, case in ipairs({ { nil, 1 }, { { PARALYSIS = 0.25 }, 0.75 }, { { PARALYSIS = 0.5, SPELL = 0.5 }, 0.25 }, { { PARALYSIS = 1 }, 0 }, { { CURSE = 1 }, 1 } }) do
+            mob.resists = case[1]
+            bench.equal(tactics.grips(crew, mob, "마비"), case[2])
+            bench.equal(tactics.grips(crew, mob, "만파지독"), case[2])
+        end
+        mob.resists = nil
+        mob.marks   = { ["만파지독"] = crew.now + 7000 }
+        bench.equal(tactics.grips(crew, mob, "마비"), 0, "held already")
+        bench.equal(tactics.grips(crew, mob, "저주"), 1, "another kind")
+    end },
+    { "a mage paralyses no mob that never yields to it, for a mate, before a blast or on its way", function()
+        local crew = bench.crew()
+        bench.join(crew, "lead", "mage99", 10, 10, { hp = 300, mp = 0 })
+        local mend = bench.join(crew, "mend", "mage99", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = 2000, period = 1000 })
+        crew.mobs[1].resists = { PARALYSIS = 1 }
+        bench.ready(crew)
+        bench.equal(hands.stun(crew, mend, crew.orders.mend), nil, "nothing to hold")
+        bench.mob(crew, 2, 11, 10, { damage = 2000, period = 1000 })
+        bench.ready(crew)
+        bench.equal((hands.stun(crew, mend, crew.orders.mend) or {}).prey, 2, "the one that yields")
+        crew.mobs[2].casts = nil
+        local shots        = { {
+            gain = 10,
+            net = 0,
+            felled = {},
+            toll = function(held)
+                return (held[crew.mobs[1]] and 0 or 6) + (held[crew.mobs[2]] and 0 or 3)
+            end
+        } }
+        bench.equal((hands.subdue(crew, mend, crew.orders.mend, shots, 0, 0) or {}).oid, 2, "only it is held before the shot")
+        crew.mobs[2].resists = { PARALYSIS = 1 }
+        bench.equal(hands.subdue(crew, mend, crew.orders.mend, shots, 0, 0), nil, "none is")
+        for _, resists in ipairs({ {}, { PARALYSIS = 1 } }) do
+            crew       = bench.crew()
+            local lead = bench.join(crew, "lead", "mage4", 10, 10)
+            bench.mob(crew, 1, 10, 9, { damage = 100000, hp = 10000000, max_hp = 10000000 })
+            crew.mobs[1].marks, crew.mobs[1].resists = { ["중독"] = crew.now + 30000, ["노도성황"] = crew.now + 30000 }, resists
+            lead.hp = 100
+            lead.buffs["무장"], lead.buffs["보호"] = crew.now + 100000, crew.now + 100000
+            lead.ready["지폭지술"] = crew.now + 100000
+            lead.ready["폭류유성"] = crew.now + 100000
+            bench.ready(crew)
+            local spell = (hands.act(crew, lead, crew.orders.lead) or {}).spell
+            bench.equal(spell == "마비" or spell == "만파지독", next(resists) == nil, tostring(spell))
+        end
+    end },
+    { "an area paralysis counts and marks only the mobs that yield to it", function()
+        local crew = bench.crew()
+        bench.join(crew, "lead", "warrior4", 5, 5)
+        bench.join(crew, "mid", "poet4", 10, 5)
+        local mage = bench.join(crew, "mage", "mage4", 10, 9)
+        for id, at in ipairs({ { 6, 5 }, { 4, 5 }, { 5, 6 }, { 5, 4 }, { 11, 5 }, { 9, 5 }, { 10, 6 }, { 10, 4 } }) do
+            bench.mob(crew, id, at[1], at[2])
+        end
+        bench.ready(crew)
+        for _, member in pairs(crew.members) do
+            member.peril, member.verge, member.cornered = member == mage and crew.pace * crew.horizon * 2 or crew.beat * 6, nil, nil
+        end
+        for id = 5, 8 do
+            crew.mobs[id].resists = { PARALYSIS = 1 }
+        end
+        bench.equal(hands.snare(crew, mage, crew.orders.mage), nil, "the four that yield are stunned in time")
+        crew.mobs[5].resists, crew.mobs[6].resists, crew.mobs[7].resists = nil, nil, nil
+        bench.equal((hands.snare(crew, mage, crew.orders.mage) or {}).spell, "만파지독", "seven are not")
+        bench.equal(tactics.pending(crew, crew.mobs[5], "마비"), true, "caught")
+        bench.equal(tactics.pending(crew, crew.mobs[8], "마비"), false, "never caught")
+    end },
     { "a mage waits out the server's buff tick before paralysing a mob whose area stun just ran out", function()
         local tick = require("crew.data.combat").buff_tick
         local crew = bench.crew()
@@ -3828,6 +3900,36 @@ return {
         bench.equal(action ~= nil and action.spell, "마비", "paralyse first")
         crew.mobs[1].marks = { ["마비"] = crew.now + 20000 }
         bench.equal(hands.quench(crew, lead, crew.orders.lead).spell, "공력증강", "then charge")
+    end },
+    { "a mage with no guard does not paralyse a mob that never yields to it before it charges", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage99", 10, 10, { mp = 400 })
+        bench.join(crew, "mend", "mage99", 10, 13)
+        bench.mob(crew, 1, 10, 9, { damage = lead.max_hp, hp = 50000, max_hp = 50000 })
+        for _, case in ipairs({ { { PARALYSIS = 1 }, "공력증강" }, { { SPELL = 1 }, "공력증강" }, { { CURSE = 1 }, "마비" } }) do
+            crew.mobs[1].resists, crew.mobs[1].casts = case[1], nil
+            bench.ready(crew)
+            bench.equal(hands.quench(crew, lead, crew.orders.lead).spell, case[2], next(case[1]))
+        end
+        for _, case in ipairs({ { 0.5, 1, "마비" }, { 0.5, 0.5, "공력증강" }, { 0.9, 1, "공력증강" } }) do
+            local mob              = crew.mobs[1]
+            mob.resists, mob.casts = { PARALYSIS = case[1] }, nil
+            mob.acted, mob.period  = crew.now, crew.beat * case[2]
+            lead.mp                = 1000
+            bench.ready(crew)
+            local kept     = tactics.stands
+            tactics.stands = function()
+                return false
+            end
+            local ok, act  = pcall(hands.quench, crew, lead, crew.orders.lead)
+            tactics.stands = kept
+            bench.equal(ok and act ~= nil and act.spell, case[3], case[1] .. " resisted, struck in " .. case[2] .. " turns")
+        end
+        lead.mp = 400
+        crew.mobs[1].resists, crew.mobs[1].casts = { PARALYSIS = 1 }, nil
+        bench.mob(crew, 2, 9, 10, { damage = lead.max_hp, hp = 50000, max_hp = 50000 })
+        bench.ready(crew)
+        bench.equal(hands.quench(crew, lead, crew.orders.lead).prey, 2, "the one that yields")
     end },
     { "a mage with no guard paralyses a mob that walks up and strikes within its charge", function()
         local crew = bench.crew()

@@ -709,6 +709,15 @@ function M.stilled(crew, mob)
     return M.pending(crew, mob, "마비")
 end
 
+function M.yields(mob, name)
+    local resists = mob.resists or {}
+    local chance  = 1 - (resists.SPELL or 0)
+    for _, kind in ipairs((magic.spells[name] or {}).resists or {}) do
+        chance = chance * (1 - (resists[kind] or 0))
+    end
+    return chance
+end
+
 function M.share(crew, healer, plan)
     local share  = combat.duty
     local charge = plan.charge ~= nil and magic.spells[plan.charge.spell] or nil
@@ -763,7 +772,7 @@ function M.relief(crew, member)
                     for _, other in pairs(crew.members) do
                         guarded = guarded or (state.present(other) and field.beside(mob, other) and (M.dying(crew, other) or (other.cornered or 0) > 0))
                     end
-                    if guarded and M.stilled(crew, mob) == false and field.sees(crew.field, healer.x, healer.y, mob.x, mob.y) then
+                    if guarded and M.stilled(crew, mob) == false and M.yields(mob, plan.stun.spell) > 0 and field.sees(crew.field, healer.x, healer.y, mob.x, mob.y) then
                         at = at + beat
                     end
                 end
@@ -803,7 +812,7 @@ function M.sweeping(crew, me, name)
     local spell = magic.spells[name] or {}
     local reach = spell.sight == true and combat.sight or spell.box
     for _, mob in pairs(reach ~= nil and crew.mobs or {}) do
-        if math.abs(mob.x - me.x) <= reach.x and math.abs(mob.y - me.y) <= reach.y and M.hexed(crew, mob, name) == false then
+        if math.abs(mob.x - me.x) <= reach.x and math.abs(mob.y - me.y) <= reach.y and M.grips(crew, mob, name) > 0 then
             M.casting(crew, me, mob, name)
         end
     end
@@ -826,6 +835,10 @@ function M.hexed(crew, mob, name)
         end
     end
     return M.pending(crew, mob, name)
+end
+
+function M.grips(crew, mob, name)
+    return M.hexed(crew, mob, name) and 0 or M.yields(mob, name)
 end
 
 function M.nearest(crew, mob, member, gap)
@@ -920,16 +933,14 @@ function M.fend(crew, member, order)
         if at < ahead and abs(mob.x - member.x) <= combat.sight.x and abs(mob.y - member.y) <= combat.sight.y then
             local first = at < shut and at + math.ceil((shut - at) / mob.period) * mob.period or at
             if first < ahead then
-                local resists         = mob.resists
                 local count           = math.floor((ahead - 1 - first) / mob.period) + 1
                 threats[#threats + 1] = {
                     mob    = mob,
                     first  = first,
                     count  = count,
                     gap    = gap,
-                    pinned = snare ~= nil and M.hexed(crew, mob, snare.spell),
-                    bound  = stun ~= nil and M.hexed(crew, mob, stun.spell),
-                    chance = resists == nil and 1 or (1 - (resists.SPELL or 0)) * (1 - (resists.PARALYSIS or 0)),
+                    pin    = snare ~= nil and M.grips(crew, mob, snare.spell) or 0,
+                    bind   = stun ~= nil and M.grips(crew, mob, stun.spell) or 0,
                 }
                 left                  = left + count
             end
@@ -1044,9 +1055,9 @@ function M.fend(crew, member, order)
             local got, first, aimed = 0, nil, false
             for _, threat in ipairs(threats) do
                 local mob = threat.mob
-                if threat.chance > 0 and threat.pinned == false and abs(mob.x - member.x) <= snare.reach.x and abs(mob.y - member.y) <= snare.reach.y then
+                if threat.pin > 0 and abs(mob.x - member.x) <= snare.reach.x and abs(mob.y - member.y) <= snare.reach.y then
                     local count, due = spared(threat, land, land + snare.time)
-                    got              = got + count * threat.chance
+                    got              = got + count * threat.pin
                     first            = (due ~= nil and (first == nil or due < first)) and due or first
                 end
             end
@@ -1057,8 +1068,8 @@ function M.fend(crew, member, order)
         end
         if stun ~= nil and mp >= stun.mp then
             for _, threat in ipairs(threats) do
-                if threat.chance > 0 and threat.count > 0 and threat.bound == false then
-                    local took       = beat / threat.chance
+                if threat.bind > 0 and threat.count > 0 then
+                    local took       = beat / threat.bind
                     local got, first = spared(threat, clock + took, clock + took + stun.time)
                     if got / took > rate then
                         best, rate =
@@ -1071,7 +1082,7 @@ function M.fend(crew, member, order)
                                 took = took,
                                 first = first,
                                 mp = stun.mp /
-                                    threat.chance
+                                    threat.bind
                             }, got / took
                     end
                 end
@@ -1114,7 +1125,7 @@ function M.fend(crew, member, order)
             local hits = best.threat == threat or
                 (best.kind == "guard") or
                 (best.kind == "blast" and loaded.fells[mob.oid] == true) or
-                (best.kind == "snare" and threat.chance > 0 and threat.pinned == false and abs(mob.x - member.x) <= best.reach.x and abs(mob.y - member.y) <= best.reach.y)
+                (best.kind == "snare" and threat.pin > 0 and abs(mob.x - member.x) <= best.reach.x and abs(mob.y - member.y) <= best.reach.y)
             if hits and threat.count > 0 then
                 local blows = threat.blows
                 if blows == nil then

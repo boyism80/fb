@@ -1818,7 +1818,7 @@ function M.snare(crew, me, order)
         if state.present(member) and (last <= window or (member.cornered or 0) > 0) then
             local held, covered = 0, true
             for _, mob in pairs(crew.mobs) do
-                if field.beside(mob, member) and tactics.hexed(crew, mob, snare.spell) == false then
+                if field.beside(mob, member) and tactics.grips(crew, mob, snare.spell) > 0 then
                     held    = held + 1
                     covered = covered and abs(mob.x - me.x) <= snare.reach.x and abs(mob.y - me.y) <= snare.reach.y
                 end
@@ -1850,7 +1850,7 @@ function M.stun(crew, me, order)
             if state.present(member) and (tactics.dying(crew, member) or (member.cornered or 0) > 0) then
                 for _, mob in pairs(crew.mobs) do
                     local soon = (mob.acted or now) + (mob.period or crew.pace)
-                    if field.beside(mob, member) and tactics.hexed(crew, mob, stun.spell) == false and
+                    if field.beside(mob, member) and tactics.grips(crew, mob, stun.spell) > 0 and
                         field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or soon < due) then
                         pick, due, whom = mob, soon, member
                     end
@@ -2022,7 +2022,7 @@ function M.subdue(crew, me, order, shots, rest, least)
     for _, shot in ipairs(shots) do
         local held, open = {}, {}
         for _, mob in pairs(crew.mobs) do
-            if mob.aims ~= false and shot.felled[mob] == nil and tactics.hexed(crew, mob, stun.spell) == false and
+            if mob.aims ~= false and shot.felled[mob] == nil and tactics.grips(crew, mob, stun.spell) > 0 and
                 field.sees(crew.field, me.x, me.y, mob.x, mob.y) then
                 held[mob]       = true
                 open[#open + 1] = mob
@@ -2465,6 +2465,13 @@ function M.brace(crew, me, order, dry, rate, least)
         local stood = tactics.succumbs(crew, me, heal, me.hp, at, true, spared)
         return gain - charge.chance * math.max(0, fell - stood) * ruin - (at - now) * power
     end
+    local function held(chance, spared)
+        if chance == 0 then
+            return -math.huge
+        end
+        local value = chance * worth(now + beat, spared)
+        return chance < 1 and value + (1 - chance) * worth(now + beat) or value
+    end
     local best, act = worth(now), true
     for _, caster in ipairs(casters) do
         local after = caster.acts + crew.margin
@@ -2478,18 +2485,26 @@ function M.brace(crew, me, order, dry, rate, least)
     local stun, snare = order.stun, order.snare
     if stun ~= nil and me.mp >= stun.mp + charge.mp then
         for _, caster in ipairs(casters) do
-            local mob   = caster.mob
-            local value = tactics.hexed(crew, mob, stun.spell) == false and field.sees(crew.field, me.x, me.y, mob.x, mob.y) and worth(now + beat, function(other)
+            local mob    = caster.mob
+            local chance = field.sees(crew.field, me.x, me.y, mob.x, mob.y) and tactics.grips(crew, mob, stun.spell) or 0
+            local value  = held(chance, function(other)
                 return other == mob
-            end) or -math.huge
+            end)
             if value > best then
                 best, act = value, { kind = "cast", spell = stun.spell, prey = mob.oid }
             end
         end
     end
     if snare ~= nil and me.mp >= snare.mp + charge.mp and ready(crew, me, snare.spell) then
-        local value = worth(now + beat, function(other)
-            return abs(other.x - me.x) <= snare.reach.x and abs(other.y - me.y) <= snare.reach.y and tactics.hexed(crew, other, snare.spell) == false
+        local caught, count, sum = {}, 0, 0
+        for _, other in pairs(crew.mobs) do
+            local chance = abs(other.x - me.x) <= snare.reach.x and abs(other.y - me.y) <= snare.reach.y and tactics.grips(crew, other, snare.spell) or 0
+            if chance > 0 then
+                caught[other], count, sum = true, count + 1, sum + chance
+            end
+        end
+        local value = held(sum / math.max(1, count), function(other)
+            return caught[other] == true
         end)
         if value > best then
             best, act = value, { kind = "cast", spell = snare.spell }
@@ -2518,7 +2533,7 @@ function M.parry(crew, me, order)
     local pick  = nil
     if snare ~= nil and me.mp >= snare.mp and ready(crew, me, snare.spell) then
         local risk = tactics.falls(crew, me, me.hp, now, till, function(mob)
-            return abs(mob.x - me.x) <= snare.reach.x and abs(mob.y - me.y) <= snare.reach.y and tactics.hexed(crew, mob, snare.spell) == false
+            return abs(mob.x - me.x) <= snare.reach.x and abs(mob.y - me.y) <= snare.reach.y and tactics.grips(crew, mob, snare.spell) > 0
         end)
         if risk < least then
             least, pick = risk, snare
@@ -2527,7 +2542,7 @@ function M.parry(crew, me, order)
     local prey = nil
     for _, caster in ipairs(stun ~= nil and me.mp >= stun.mp and me.storm.casters or {}) do
         local mob  = caster.mob
-        local risk = field.sees(crew.field, me.x, me.y, mob.x, mob.y) and tactics.hexed(crew, mob, stun.spell) == false and
+        local risk = field.sees(crew.field, me.x, me.y, mob.x, mob.y) and tactics.grips(crew, mob, stun.spell) > 0 and
             tactics.falls(crew, me, me.hp, now, till, function(other)
                 return other == mob
             end) or least
@@ -2584,7 +2599,8 @@ function M.quench(crew, me, order)
             local acts = math.max((mob.acted or now) + (mob.period or crew.pace), mob.still or 0, now)
             local soon = acts + (gap - 1) * (mob.period or crew.pace)
             local aims = gap == 1 or mob.aims == nil or mob.aims == me.name
-            if aims and soon < till and tactics.hexed(crew, mob, stun.spell) == false and field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or soon < due) then
+            local more = 1 / tactics.grips(crew, mob, stun.spell) - 1
+            if aims and soon < till and now + more * crew.beat <= soon and me.mp >= (1 + more) * stun.mp + charge.mp and field.sees(crew.field, me.x, me.y, mob.x, mob.y) and (pick == nil or soon < due) then
                 pick, due = mob, soon
             end
         end
@@ -2662,7 +2678,7 @@ function M.duty(crew, me, order)
     elseif mob ~= nil and act.kind == "kill" and (me.ready[act.spell] or 0) <= now then
         tactics.deal(crew, mob.oid, me, mob.hp)
         return { kind = "cast", spell = act.spell, prey = mob.oid }, true
-    elseif mob ~= nil and act.kind == "stun" and tactics.hexed(crew, mob, act.spell) == false then
+    elseif mob ~= nil and act.kind == "stun" and tactics.grips(crew, mob, act.spell) > 0 then
         tactics.casting(crew, me, mob, act.spell)
         return { kind = "cast", spell = act.spell, prey = mob.oid }, true
     elseif act ~= nil and act.kind == "snare" and ready(crew, me, act.spell) then
