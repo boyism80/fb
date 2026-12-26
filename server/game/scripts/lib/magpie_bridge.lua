@@ -85,6 +85,7 @@ function M.on_bridge_leave(me)
     if me:isbuff('견우직녀축복') then
         me:var('magpie_blessing_canceled', true)
         me:unbuff('견우직녀축복')
+        me:var('magpie_blessing_canceled', nil)
     end
 end
 

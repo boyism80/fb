@@ -21,7 +21,6 @@ return {
         end
 
         local canceled = me:var('magpie_blessing_canceled')
-        me:var('magpie_blessing_canceled', nil)
         local map = me:map()
         if canceled or map == nil or map:model():id() ~= 10957 or me:hp() == 0 or me:state() == STATE.GHOST then
             return
