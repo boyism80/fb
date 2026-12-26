@@ -1232,6 +1232,31 @@ return {
         crew.mobs[1].aims  = "lead"
         bench.equal(hands.act(crew, lead, crew.orders.lead), nil, "it already aims at the striker: no draw")
     end },
+    { "a lone striker draws no mob that comes at it by itself, and still draws one that would stay or that a mate could take", function()
+        local calm
+        for id, kind in pairs(require("crew.data.hunting").mobs) do
+            local attack = combat.attacks[kind.attack] or combat.attacks.NONE
+            if attack.seeks ~= true and (calm == nil or id < calm) then
+                calm = id
+            end
+        end
+        local function drawn(mates, id)
+            local crew = bench.crew(25, 25)
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+            if mates then
+                bench.join(crew, "mend", "poet4", 10, 13)
+            end
+            lead.spells["백열장"], lead.spells["초혼비무"], lead.spells["쇄혼비무"] = true, nil, nil
+            tactics.assign(crew)
+            bench.mob(crew, 1, 14, 10, { id = id })
+            bench.ready(crew)
+            local action = hands.act(crew, lead, crew.orders.lead)
+            return action ~= nil and action.spell == "백열장"
+        end
+        bench.equal(drawn(false), false, "alone with a mob that comes")
+        bench.equal(drawn(false, calm), true, "alone with a mob that stays")
+        bench.equal(drawn(true), true, "with a mate that could take it")
+    end },
     { "a striker does not draw a mob it sees across a wall when the walk round is longer than a screen", function()
         local walls = {}
         for y = 0, 39 do

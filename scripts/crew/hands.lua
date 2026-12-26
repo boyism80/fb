@@ -564,7 +564,7 @@ function M.burst(crew, me, order, hasty)
         local pick, near = nil, nil
         for _, mob in pairs(crew.mobs) do
             local gap = abs(mob.x - me.x) + abs(mob.y - me.y)
-            if (tactics.lured(crew, mob, me, draw.damage) or next(mob.dealt or {}) == nil) and field.sees(crew.field, me.x, me.y, mob.x, mob.y) and walked(crew, me, mob) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
+            if (tactics.lured(crew, mob, me, draw.damage) or (next(mob.dealt or {}) == nil and tactics.rivaled(crew, me))) and field.sees(crew.field, me.x, me.y, mob.x, mob.y) and walked(crew, me, mob) and (pick == nil or gap < near or (gap == near and mob.oid < pick.oid)) then
                 pick, near = mob, gap
             end
         end

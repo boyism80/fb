@@ -2731,8 +2731,17 @@ function M.taken(crew, mob, me)
     return M.aggro(crew, mob.oid) ~= nil and M.follows(crew, mob, me) == false
 end
 
+function M.rivaled(crew, me)
+    for _, other in pairs(crew.members) do
+        if other ~= me and state.present(other) then
+            return true
+        end
+    end
+    return false
+end
+
 function M.lured(crew, mob, me, damage)
-    if mob.aims == me.name or M.aggro(crew, mob.oid) == me.name then
+    if mob.aims == me.name or M.aggro(crew, mob.oid) == me.name or (M.follows(crew, mob, me) and M.rivaled(crew, me) == false) then
         return false
     end
     local mine = ((mob.dealt or {})[me.name] or 0) + M.amount(damage, me, mob)
