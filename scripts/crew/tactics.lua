@@ -151,9 +151,11 @@ local function kit(member)
                 found.pour = { spell = name }
             elseif spell.role == "REVIVE" then
                 found.raise = { spell = name, mp = number(spell.mp) }
-            elseif spell.role == "CURE" and spell.cure ~= nil then
-                found.cures             = found.cures or {}
-                found.cures[spell.cure] = { spell = name, mp = number(spell.mp) }
+            elseif spell.role == "CURE" and spell.cures ~= nil then
+                found.cures = found.cures or {}
+                for _, ill in ipairs(spell.cures) do
+                    found.cures[ill] = { spell = name, mp = number(spell.mp) }
+                end
             elseif spell.role == "DEBUFF" and (spell.dot or 0) > 0 then
                 found.poisons = found.poisons or {}
                 table.insert(found.poisons,
@@ -591,7 +593,7 @@ function M.landing(map)
                 for _, spawn in ipairs(floor.mobs or {}) do
                     local mob = hunting.mobs[spawn.id]
                     if mob ~= nil and (combat.attacks[mob.attack] or combat.attacks.NONE).seeks then
-                        land.damage = math.max(land.damage or 0, mob.damage)
+                        land.damage = math.max(land.damage or 0, rain.blow(mob))
                         land.period = math.min(land.period or math.huge, mob.speed)
                     end
                 end
@@ -649,8 +651,8 @@ function M.braces(crew, member, blow, reserve)
     for _, mob in pairs(crew.mobs) do
         for _, hex in ipairs((hunting.mobs[mob.id] or {}).hexes or {}) do
             local gain = ((magic.spells[hex.spell] or {}).stats or {}).buff_defense or 0
-            if gain > worse and (member.buffs[hex.spell] or 0) <= crew.now and (hex.shape == "around" or M.aimed(crew, mob, member) > 0) and
-                field.sees(crew.field, mob.x, mob.y, member.x, member.y) then
+            if gain > worse and (member.buffs[hex.spell] or 0) <= crew.now and M.portion(hex, function() return M.aimed(crew, mob, member) end) > 0 and
+                M.within(crew, mob, hex, member.x, member.y) then
                 worse = gain
             end
         end
@@ -860,14 +862,34 @@ function M.aimed(crew, mob, member)
     return M.nearest(crew, mob, member, abs(mob.x - member.x) + abs(mob.y - member.y)) and 1 or 0
 end
 
-function M.pelts(crew, mob, member)
-    local kind = mob.id ~= nil and hunting.mobs[mob.id] or nil
-    if kind == nil or kind.skills == nil or field.sees(crew.field, mob.x, mob.y, member.x, member.y) == false then
-        return 0
+function M.span(crew, mob, skill)
+    if skill.shape == "around" and skill.range ~= nil then
+        return mob.x - skill.range, mob.x + skill.range, mob.y - skill.range, mob.y + skill.range
     end
-    local share = M.aimed(crew, mob, member)
+    local x0, x1, y0, y1 = field.screen(crew.field, mob.x, mob.y)
+    return math.max(x0, mob.x - field.SCREEN.width), math.min(x1, mob.x + field.SCREEN.width), math.max(y0, mob.y - field.SCREEN.height), math.min(y1, mob.y + field.SCREEN.height)
+end
+
+function M.within(crew, mob, skill, x, y)
+    local left, right, top, bottom = M.span(crew, mob, skill)
+    return x >= left and x <= right and y >= top and y <= bottom
+end
+
+function M.portion(skill, aimed)
+    return skill.shape == "around" and 1 or aimed()
+end
+
+function M.pelts(crew, mob, member)
+    local kind  = mob.id ~= nil and hunting.mobs[mob.id] or {}
     local awake = crew.pace * crew.horizon - math.max((mob.still or 0) - crew.now, 0)
-    return awake > 0 and share > 0 and M.bear(crew, member, rain.flow(kind) * awake * share) or 0
+    local flow  = 0
+    for _, skill in ipairs(awake > 0 and kind.skills or {}) do
+        if rain.reaches(skill) and M.within(crew, mob, skill, member.x, member.y) then
+            local share = M.portion(skill, function() return M.aimed(crew, mob, member) end)
+            flow        = flow + share * rain.pour(skill, kind.speed)
+        end
+    end
+    return flow > 0 and M.bear(crew, member, flow * awake) or 0
 end
 
 function M.lands(crew, mob, member, scout)
@@ -1266,11 +1288,10 @@ function M.storm(crew, member, order)
     local casters, shots, flow, tempo = {}, {}, 0, nil
     for _, mob in pairs(crew.mobs) do
         local kind = mob.id ~= nil and hunting.mobs[mob.id] or nil
-        if kind ~= nil and kind.skills ~= nil and mob.aims ~= false and field.sees(crew.field, mob.x, mob.y, member.x, member.y) then
-            local aimed  = M.aimed(crew, mob, member)
+        if kind ~= nil and kind.skills ~= nil and mob.aims ~= false then
             local skills = {}
             for _, skill in ipairs(kind.skills) do
-                local share = skill.shape == "around" and 1 or aimed
+                local share = M.within(crew, mob, skill, member.x, member.y) and M.portion(skill, function() return M.aimed(crew, mob, member) end) or 0
                 if share > 0 then
                     skills[#skills + 1] = share == 1 and skill or setmetatable({ chance = skill.chance * share }, { __index = skill })
                 end
@@ -1376,11 +1397,10 @@ function M.armed(crew, member)
     for _, mob in pairs(crew.mobs) do
         local kind = mob.id ~= nil and hunting.mobs[mob.id] or nil
         if kind ~= nil and kind.skills ~= nil and mob.aims ~= false then
-            local eyed = M.eyed(crew, mob, member)
             for _, skill in ipairs(kind.skills) do
-                local odds = rain.reaches(skill) and mob.period / rain.interval(skill, mob.period) * (skill.shape == "around" and 1 or eyed) or 0
+                local odds = rain.reaches(skill) and mob.period / rain.interval(skill, mob.period) * M.portion(skill, function() return M.eyed(crew, mob, member) end) or 0
                 if odds > 0 then
-                    list[#list + 1] = { mob = mob, acts = math.max(mob.acted + mob.period, crew.now, mob.still or 0), speed = mob.period, odds = odds, damage = skill.damage }
+                    list[#list + 1] = { mob = mob, skill = skill, acts = math.max(mob.acted + mob.period, crew.now, mob.still or 0), speed = mob.period, odds = odds, damage = skill.damage }
                 end
             end
         end
@@ -1395,7 +1415,7 @@ function M.casters(crew, member)
     end
     local list = {}
     for _, caster in ipairs(M.armed(crew, member)) do
-        if field.sees(crew.field, caster.mob.x, caster.mob.y, member.x, member.y) then
+        if M.within(crew, caster.mob, caster.skill, member.x, member.y) then
             list[#list + 1] = caster
         end
     end
@@ -1493,14 +1513,8 @@ function M.shown(crew, member, heal, hp, at)
     local casters = {}
     for _, caster in ipairs(M.armed(crew, member)) do
         if M.pending(crew, caster.mob, "마비") == false then
-            local x0, x1, y0, y1  = field.screen(crew.field, caster.mob.x, caster.mob.y)
-            casters[#casters + 1] = {
-                caster = caster,
-                left   = math.max(x0, caster.mob.x - field.SCREEN.width),
-                right  = math.min(x1, caster.mob.x + field.SCREEN.width),
-                top    = math.max(y0, caster.mob.y - field.SCREEN.height),
-                bottom = math.min(y1, caster.mob.y + field.SCREEN.height),
-            }
+            local left, right, top, bottom = M.span(crew, caster.mob, caster.skill)
+            casters[#casters + 1]          = { caster = caster, left = left, right = right, top = top, bottom = bottom }
         end
     end
     local known, open = {}, {}
@@ -2962,7 +2976,7 @@ function M.forgone(crew, lead, order, site)
         local kind = mob ~= nil and (combat.attacks[mob.attack] or combat.attacks.NONE) or combat.attacks.NONE
         count      = count + entry.count
         if kind.hits == true and (mob.damage or 0) > 0 and (mob.speed or 0) > 0 then
-            intake = intake + entry.count * M.soak(mob.damage, guard) / mob.speed
+            intake = intake + entry.count * M.soak(mob.damage + rain.extra(mob), guard) / mob.speed
         end
         if kind.seeks == true and mob.skills ~= nil then
             flow = flow + entry.count * M.soak(rain.flow(mob) * 1000000, guard) / 1000000

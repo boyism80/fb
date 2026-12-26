@@ -1,5 +1,6 @@
 local combat  = require("crew.data.combat")
 local hunting = require("crew.data.hunting")
+local rain    = require("crew.rain")
 local tactics = require("crew.tactics")
 local yield   = require("crew.yield")
 
@@ -20,7 +21,7 @@ function M.deadly(crew, mob, step)
     local chases = mob.speed ~= nil and mob.speed <= step
     local lethal = false
     for _, body in ipairs(crew.bodies) do
-        lethal = lethal or 2 * tactics.soak(mob.damage or 0, body.member.defense or 0) + yield.burst(mob, body.member.defense or 0) >= body.member.max_hp
+        lethal = lethal or tactics.soak(rain.blow(mob, 2), body.member.defense or 0) + yield.burst(mob, body.member.defense or 0) >= body.member.max_hp
     end
     return (chases or lethal) and yield.beats(crew, mob) == false
 end

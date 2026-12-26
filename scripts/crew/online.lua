@@ -12,6 +12,7 @@ local legs     = require("crew.legs")
 local magic    = require("crew.data.spells")
 local items    = require("crew.data.items")
 local teleport = require("crew.data.teleport")
+local rain     = require("crew.rain")
 local state    = require("crew.state")
 local tactics  = require("crew.tactics")
 local traffic  = require("crew.traffic")
@@ -1001,7 +1002,7 @@ function M.look(brain, bot, crew)
         mob.id                                      = sight.id
         mob.max_hp                                  = sight.max_hp
         mob.hp                                      = sight.hp
-        mob.damage                                  = sight.damage
+        mob.damage                                  = rain.blow(hunting.mobs[sight.id] or sight, 1, sight.damage)
         mob.defense                                 = sight.defense or 0
         mob.resists                                 = sight.resists
         local refused                               = seen.refused_ago ~= nil and now - seen.refused_ago or nil

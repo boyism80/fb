@@ -16,24 +16,29 @@ any = setmetatable({}, {
 local high, waited, hit
 local function record(kind, found)
     assert(hit == nil, 'more than one act')
-    hit = { kind = kind, damage = found.damage, delay = found.delay, wait = waited, shape = found.shape, cures = found.cures, time = found.time }
+    hit = { kind = kind, damage = found.damage, delay = found.delay, wait = waited, shape = found.shape, range = found.range, spell = found.spell, cures = found.cures, time = found.time }
 end
 
 local function attack(shape, opts)
-    record('attack', { damage = opts.damage, delay = opts.delay, shape = shape })
+    record('attack', { damage = opts.damage, delay = opts.delay, shape = shape, range = opts.range })
 end
 
 local lib = setmetatable({
     mob_acts          = function() return true end,
     mob_attack        = function(_, _, _, opts) attack('target', opts) end,
     mob_attack_around = function(_, _, opts) attack('around', opts) end,
+    mob_attack_front  = function(_, _, opts) attack('front', opts) end,
     mob_debuff        = function(_, _, _, opts) record('debuff', { delay = opts.delay, shape = 'target', time = opts.time }) end,
+    mob_debuff_around = function(_, _, opts)
+        record('debuff', { delay = opts.delay, shape = 'around', range = opts.range, time = opts.time, spell = opts.debuff })
+    end,
     mob_cleanse       = function(_, cures) record('cleanse', { cures = cures }) end,
 }, { __index = function(_, key) error('unknown spell helper ' .. key) end })
 
 local env = setmetatable({
     require      = function(name) return name == 'lib.spell' and lib or any end,
     assert_alive = function() return true end,
+    id2spell     = function(id) return id end,
     sleep        = function(value) waited = waited + value end,
     math         = setmetatable({
         random = function(low, up)
@@ -59,6 +64,10 @@ end
 '''
 
 
+def reach(hit):
+    return {'shape': hit['shape'], **({'range': int(hit['range'])} if hit['range'] is not None else {})}
+
+
 def cast(run, id, targeted):
     path = GAME / 'scripts' / 'spell' / f'{id}.lua'
     source = path.read_text(encoding='utf-8')
@@ -66,10 +75,11 @@ def cast(run, id, targeted):
     if hit['kind'] == 'cleanse':
         return 'sheds', [{'cures': [cure['debuff']], 'effect': int(cure['effect']), 'delay': 0} for cure in hit['cures'].values()]
     if hit['kind'] == 'debuff':
-        return 'hexes', [{'delay': int(hit['delay'] * 1000), 'time': int(hit['time'] * 1000), 'shape': hit['shape']}]
+        return 'hexes', [{'delay': int(hit['delay'] * 1000), 'time': int(hit['time'] * 1000), **reach(hit),
+                           **({'debuff': int(hit['spell'])} if hit['spell'] is not None else {})}]
     most, _ = run(source, str(path), targeted, True)
     return 'skills', [{'least': int(hit['damage']), 'damage': int(most['damage']), 'delay': int(hit['delay'] * 1000),
-                       'wait': int(hit['wait']), 'busy': int(busy), 'shape': hit['shape']}]
+                       'wait': int(hit['wait']), 'busy': int(busy), **reach(hit)}]
 
 
 def skills():
@@ -81,7 +91,8 @@ def skills():
         for row in rows:
             spell = spells[str(row['spell'])]
             kind, acts = cast(run, row['spell'], spell['type'] == 'TARGET')
-            named = {'id': row['spell'], 'name': spell['name']} if kind == 'skills' else {'spell': spell['name']} if kind == 'hexes' else {}
+            weakens = [act.pop('debuff', row['spell']) for act in acts]
+            named = {'id': row['spell'], 'name': spell['name']} if kind == 'skills' else {'spell': spells[str(weakens[0])]['name']} if kind == 'hexes' else {}
             found.setdefault(int(mob), {}).setdefault(kind, []).extend(
                 {**named, 'chance': round(row['chance'] / 100, 6), **act} for act in acts)
     return found

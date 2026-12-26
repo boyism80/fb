@@ -8,7 +8,9 @@ return {
         local sound = 63
         local effect = 22
         if spell.cast(me, you, sp, { mp = mp, sound = sound, effect = effect }) then
-            you:unbuff('중독')
+            for _, name in ipairs(spell.poisons) do
+                you:unbuff(name)
+            end
         end
     end,
 

@@ -116,6 +116,52 @@ return {
         bench.equal(act.spell, "활력", "the cure")
         bench.equal(act.target, "mend", "on itself")
     end },
+    { "one cast lifts every poison on a member, so a single healer is told to cure it", function()
+        local crew, lead, mend, more = trio()
+        local kinds                  = magic.spells["해독"].cures
+        bench.mob(crew, 1, 10, 9, { damage = 5000 })
+        bench.equal(#kinds > 1, true, "more than one poison")
+        local sum = 0
+        for _, ill in ipairs(kinds) do
+            lead.buffs[ill] = crew.now + 10000
+            bench.ready(crew)
+            local jobs = ail.jobs(crew)
+            bench.equal(#jobs, 1, "one job with " .. ill)
+            bench.equal(jobs[1].worth > sum, true, "worth more with " .. ill)
+            sum = jobs[1].worth
+        end
+        bench.equal(ail.turn(crew, more), nil, "the other healer is free")
+        local act = ail.cure(crew, mend, crew.orders.mend)
+        bench.equal(act.spell, "해독", "the cure")
+        bench.equal(act.target, "lead", "on the poisoned one")
+        bench.equal(#ail.jobs(crew), 0, "all of them on their way out")
+        local other, sick, _, second = trio()
+        for _, ill in ipairs(kinds) do
+            sick.buffs[ill] = other.now + 10000
+        end
+        bench.ready(other)
+        ail.ease(other, mend.eased.name, mend.eased.ill, mend.eased.ends)
+        bench.equal(ail.cure(other, second, other.orders.more), nil, "a mate that heard of one cure leaves them all")
+    end },
+    { "every poison the cure lifts is known, cured alone and counted in the hp to come", function()
+        for _, ill in ipairs(magic.spells["해독"].cures) do
+            local crew, lead, mend = trio()
+            bench.mob(crew, 1, 10, 9, { damage = 5000 })
+            bench.ready(crew)
+            local reserve  = crew.orders.lead.reserve
+            lead.buffs[ill] = crew.now + 10000
+            bench.ready(crew)
+            bench.equal(crew.orders.lead.reserve > reserve, true, "more hp kept under " .. ill)
+            bench.equal(ail.cure(crew, mend, crew.orders.mend).spell, "해독", "cured of " .. ill)
+        end
+    end },
+    { "a curse and a poison are two cures", function()
+        local crew, lead = trio()
+        bench.mob(crew, 1, 10, 9, { damage = 5000 })
+        lead.buffs["혼마술"], lead.buffs["중독"] = crew.now + 60000, crew.now + 10000
+        bench.ready(crew)
+        bench.equal(#ail.jobs(crew), 2, "one each")
+    end },
     { "a poisoned member counts the poison to come", function()
         local crew, lead = trio()
         bench.mob(crew, 1, 10, 9, { damage = 5000 })

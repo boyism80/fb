@@ -91,8 +91,10 @@ local function body(member, beat)
             found.self = math.max(found.self, pace)
         elseif spell.role == "HEAL" and type(spell.hp) == "function" and value(spell.delay, full) > 0 then
             found.burst = value(spell.hp, full) / value(spell.delay, full)
-        elseif spell.role == "CURE" and spell.cure ~= nil then
-            found.cures[spell.cure] = true
+        elseif spell.role == "CURE" then
+            for _, ill in ipairs(spell.cures or {}) do
+                found.cures[ill] = true
+            end
         elseif spell.role == "DEBUFF" and spell.type == "TARGET" and spell.stats ~= nil and (spell.stats.buff_defense or 0) > 0 then
             found.curse = math.max(found.curse, spell.stats.buff_defense)
         elseif spell.damage ~= nil and (spell.role == "STRIKE" or spell.role == "ATTACK" or spell.role == "AREA") then
@@ -347,32 +349,59 @@ local function mending(crew, taken, supply)
     return near > 0 and taken / supply * near / (near + far) or 0
 end
 
-local function pelted(mob, defense)
+local function pelted(mob, defense, shape)
     if mob.skills == nil or (combat.attacks[mob.attack] or {}).seeks ~= true then
         return 0
     end
-    return tactics.soak(rain.flow(mob) * 1000000, defense) / 1000
+    return tactics.soak(rain.flow(mob, shape) * 1000000, defense) / 1000
 end
 
 local function burst(mob, defense)
     return mob.skills ~= nil and tactics.soak(rain.worst(rain.shots(mob, true)), defense) or 0
 end
 
-local function showers(entries, seen)
+local function grind(mob, defense)
+    return tactics.soak((mob.damage or 0) + rain.extra(mob), defense)
+end
+
+local function showers(entries, seen, density)
     local flow, shots, tempo = 0, {}, nil
+    local wide               = { flow = 0, shots = {} }
     for _, entry in ipairs(entries) do
         local mob = entry.mob
         if mob.skills ~= nil and (combat.attacks[mob.attack] or {}).seeks == true then
-            local count = entry.count * seen
-            flow        = flow + count * rain.flow(mob)
-            tempo       = math.min(tempo or mob.speed, mob.speed)
-            for _ = 1, math.max(1, math.floor(count + 0.5)) do
-                local made = rain.shots(mob, true)
-                table.move(made, 1, #made, #shots + 1, shots)
+            for _, skill in ipairs(mob.skills) do
+                local one   = { speed = mob.speed, skills = { skill } }
+                local made  = rain.shots(one, true)
+                local count = entry.count * (skill.range ~= nil and math.min(1, density * (2 * skill.range + 1) ^ 2) or seen)
+                local pour  = #made > 0 and count * rain.pour(skill, mob.speed) or 0
+                tempo       = #made > 0 and math.min(tempo or mob.speed, mob.speed) or tempo
+                flow        = flow + pour
+                if skill.shape == "around" then
+                    wide.flow = wide.flow + pour
+                end
+                for _ = 1, math.max(1, math.floor(count + 0.5)) do
+                    table.move(made, 1, #made, #shots + 1, shots)
+                    if skill.shape == "around" then
+                        table.move(made, 1, #made, #wide.shots + 1, wide.shots)
+                    end
+                end
             end
         end
     end
-    return flow, shots, tempo
+    return flow, shots, tempo, wide
+end
+
+local function tend(crew, spray)
+    local spare = crew.mend - crew.nursed
+    local part  = spare > 0 and math.min(1, spray / spare) or 0
+    for _, made in ipairs(crew.bodies) do
+        if (made == crew.lead and made.self or made.mend + (made.burst or 0)) > 0 then
+            crew.nursing[made] = (crew.nursing[made] or 0) + (1 - (crew.nursing[made] or 0)) * part
+        end
+    end
+    crew.nursed = crew.nursed + math.max(0, spare) * part
+    return spray <= spare
 end
 
 local function ailments(crew, entries, seen)
@@ -437,7 +466,9 @@ local function facts(floor)
                 if (combat.attacks[mob.attack] or {}).seeks == true and (mob.damage or 0) > 0 then
                     found.hits   = found.hits + entry.count
                     found.period = math.min(found.period or mob.speed, mob.speed)
-                    found.rank   = math.max(found.rank or 0, mob.damage)
+                    found.rank   = math.max(found.rank or 0, rain.blow(mob))
+                    found.pair   = math.max(found.pair or 0, rain.blow(mob, 2))
+                    found.steady = math.max(found.steady or 0, mob.damage + rain.extra(mob))
                 end
             end
         end
@@ -449,31 +480,34 @@ end
 
 local function rated(crew, floor, whole, dared)
     local lead        = crew.lead
-    local found, rank = whole, whole.rank or 0
+    local found       = whole
     if #dared < #whole.mobs then
-        found, rank = { hits = 0, crowd = 0, mobs = dared }, 0
+        found = { hits = 0, crowd = 0, mobs = dared }
         for _, entry in ipairs(dared) do
             found.crowd = found.crowd + entry.count
             if (combat.attacks[entry.mob.attack] or {}).seeks == true and (entry.mob.damage or 0) > 0 then
                 found.hits   = found.hits + entry.count
                 found.period = math.min(found.period or entry.mob.speed, entry.mob.speed)
-                rank         = math.max(rank, entry.mob.damage or 0)
+                found.rank   = math.max(found.rank or 0, rain.blow(entry.mob))
+                found.pair   = math.max(found.pair or 0, rain.blow(entry.mob, 2))
+                found.steady = math.max(found.steady or 0, entry.mob.damage + rain.extra(entry.mob))
             end
         end
     end
-    local harm              = 0
+    local rank              = found.rank or 0
+    local harm, pair        = 0, 0
     crew.blow               = 0
     crew.bonus              = {}
     local sight             = (floor.density or 0) * VIEW / whole.crowd
     local worst, worn, dose = ailments(crew, found.mobs, sight)
-    local function soaked(damage)
-        local defense = lead.member.defense or 0
+    local function soaked(damage, made)
+        local defense = (made or lead).member.defense or 0
         return tactics.soak(damage, defense) * (1 - worn) + (worn > 0 and tactics.soak(damage, defense + worst) * worn or 0)
     end
     if rank > 0 and found.period ~= nil then
         local blow = soaked(rank)
         for _, made in ipairs(crew.bodies) do
-            if 2 * tactics.soak(rank, (made.member.defense or 0) + worst) >= made.member.max_hp then
+            if tactics.soak(found.pair, (made.member.defense or 0) + worst) >= made.member.max_hp then
                 return nil
             end
         end
@@ -482,7 +516,8 @@ local function rated(crew, floor, whole, dared)
             rush = math.max(1, math.min(combat.adjacent, found.hits / found.crowd * (floor.density or 0) * VIEW))
         end
         crew.blow    = blow
-        harm         = blow * 1000 / found.period * (rush + 1) / 2
+        pair         = soaked(found.pair)
+        harm         = soaked(found.steady) * 1000 / found.period * (rush + 1) / 2
         local screen = found.hits / found.crowd * (floor.density or 0) * VIEW
         local melee  = 0
         for _, made in ipairs(crew.bodies) do
@@ -500,8 +535,17 @@ local function rated(crew, floor, whole, dared)
             end
         end
     end
-    local flow, shots, tempo = showers(found.mobs, sight)
-    harm                     = harm + dose + (flow > 0 and soaked(flow * 1000000) / 1000 or 0)
+    local flow, shots, tempo, wide = showers(found.mobs, sight, (floor.density or 0) / whole.crowd)
+    harm                           = harm + dose + (flow > 0 and soaked(flow * 1000000) / 1000 or 0)
+    local spray, thin              = 0, math.huge
+    for _, made in ipairs(wide.flow > 0 and crew.bodies or {}) do
+        if made ~= lead then
+            local pour = soaked(wide.flow * 1000000, made) / 1000
+            spray      = spray + pour
+            thin       = math.min(thin, pour > 0 and made.member.max_hp / pour or math.huge)
+        end
+    end
+    local covered            = spray <= 0 or tend(crew, spray)
     crew.density             = (floor.density or 0) * found.crowd / whole.crowd
     local spacing            = crew.density > 0 and 1 / math.sqrt(crew.density) or math.huge
     local time               = 0
@@ -528,16 +572,16 @@ local function rated(crew, floor, whole, dared)
         local mob         = entry.mob
         local strike      = (combat.attacks[mob.attack] or combat.attacks.NONE).seeks == false and (combat.attacks[mob.attack] or combat.attacks.NONE).hits == true and
             (mob.damage or 0) > 0 and (mob.speed or 0) > 0
-        local blow        = strike and tactics.soak(mob.damage, lead.member.defense or 0) or 0
+        local blow        = strike and tactics.soak(rain.blow(mob), lead.member.defense or 0) or 0
         crew.blow         = math.max(base, blow)
         local kill, spent = nil, nil
-        if 2 * blow < lead.member.max_hp then
-            local burden            = harm + (strike and blow * 1000 / mob.speed or 0)
+        if strike == false or tactics.soak(rain.blow(mob, 2), lead.member.defense or 0) < lead.member.max_hp then
+            local burden            = harm + (strike and grind(mob, lead.member.defense or 0) * 1000 / mob.speed or 0)
             local dps, used, supply = speed(crew, mob, found.crowd, burden)
             local quick             = dps > 0 and mob.hp / dps or math.huge
             local taken             = burden * quick
-            if quick < math.huge and (taken < lead.member.max_hp - crew.blow or burden < supply) then
-                spent = taken + used * quick
+            if quick < math.huge and (taken < lead.member.max_hp - crew.blow or burden < supply) and (covered or quick < thin) then
+                spent = taken + (used + spray) * quick
                 kill  = quick + mending(crew, taken, supply)
             end
         end
@@ -562,8 +606,13 @@ local function rated(crew, floor, whole, dared)
         end
         mobs[#mobs + 1] = { id = entry.mob.id, gain = entry.count * exp / #crew.bodies, farm = farm, money = money / #crew.bodies, rezen = entry.rezen / 1000 }
     end
-    if tempo ~= nil and 2 * base + tactics.soak(rain.worst(shots, time * 1000 / tempo), lead.member.defense or 0) >= lead.member.max_hp then
+    if tempo ~= nil and pair + tactics.soak(rain.worst(shots, time * 1000 / tempo), lead.member.defense or 0) >= lead.member.max_hp then
         return nil
+    end
+    for _, made in ipairs(#wide.shots > 0 and crew.bodies or {}) do
+        if made ~= lead and tactics.soak(rain.worst(wide.shots, time * 1000 / tempo), made.member.defense or 0) >= made.member.max_hp then
+            return nil
+        end
     end
     return { time = time, mobs = mobs, toll = toll, spacing = spacing }
 end
@@ -604,10 +653,10 @@ function M.beats(crew, mob)
         crew.blow   = 0
         if (combat.attacks[mob.attack] or {}).hits == true and (mob.damage or 0) > 0 and (mob.speed or 0) > 0 then
             for _, made in ipairs(crew.bodies) do
-                frail = frail or 2 * tactics.soak(mob.damage, made.member.defense or 0) + burst(mob, made.member.defense or 0) >= made.member.max_hp
+                frail = frail or tactics.soak(rain.blow(mob, 2), made.member.defense or 0) + burst(mob, made.member.defense or 0) >= made.member.max_hp
             end
-            crew.blow = tactics.soak(mob.damage, crew.lead.member.defense or 0)
-            harm      = crew.blow * 1000 / mob.speed + pelted(mob, crew.lead.member.defense or 0)
+            crew.blow = tactics.soak(rain.blow(mob), crew.lead.member.defense or 0)
+            harm      = grind(mob, crew.lead.member.defense or 0) * 1000 / mob.speed + pelted(mob, crew.lead.member.defense or 0)
         end
         crew.density     = 0
         crew.bonus       = {}
@@ -624,14 +673,18 @@ function M.toll(crew, mob, step)
     crew.tolls = crew.tolls or {}
     local found = crew.tolls[mob]
     if found == nil then
-        local blow = tactics.soak(mob.damage, crew.lead.member.defense or 0)
-        local rate = blow * 1000 / mob.speed + pelted(mob, crew.lead.member.defense or 0)
+        local blow  = tactics.soak(rain.blow(mob), crew.lead.member.defense or 0)
+        local rate  = grind(mob, crew.lead.member.defense or 0) * 1000 / mob.speed + pelted(mob, crew.lead.member.defense or 0)
+        local spray = 0
+        for _, made in ipairs(crew.bodies) do
+            spray = spray + (made ~= crew.lead and pelted(mob, made.member.defense or 0, "around") or 0)
+        end
         local harm = blow
         if M.beats(crew, mob) then
             crew.density = 0
             crew.bonus   = {}
             local kill   = pace(crew, mob, 1, rate)
-            harm         = math.max(blow, rate * (kill or 0))
+            harm         = math.max(blow, (rate + spray) * (kill or 0))
         end
         found           = harm / crew.mend / step * (2 * combat.sight.y + 1)
         crew.tolls[mob] = found

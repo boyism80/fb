@@ -10,6 +10,7 @@ local peer     = require("crew.peer")
 local seek     = require("crew.seek")
 local yield    = require("crew.yield")
 local peril    = require("crew.peril")
+local rain     = require("crew.rain")
 local tactics  = require("crew.tactics")
 local share    = require("crew.share")
 local split    = require("crew.split")
@@ -282,7 +283,7 @@ trip.dangers = function(brain, bot)
         for _, id in ipairs(peril.unbeaten(beside)) do
             local mob = hunting.mobs[id]
             if (mob.speed or 0) > 0 then
-                menaces[id] = { hit = tactics.soak(((mob.least or mob.damage or 0) + (mob.damage or 0)) / 2, built[1].defense or 0), period = mob.speed }
+                menaces[id] = { hit = tactics.soak(((mob.least or mob.damage or 0) + (mob.damage or 0)) / 2 + rain.extra(mob), built[1].defense or 0), period = mob.speed }
             end
         end
         wary[owner] = { sign = sign, perilous = peril.barred(alone, step, mine.self.means == false and yield.crew({ built[1] }) or nil), menaces = menaces }

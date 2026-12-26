@@ -4,15 +4,6 @@ local quest = require('lib.quest')
 return {
     on_init = function(model)
         model:die('on_mob_die')
-        model:strike(1.0, 'on_strike')
-    end,
-
-    on_strike = function(me, you)
-        local lines = {
-            text('SCRIPT_MOB_1162_4754CEC8'),
-            text('SCRIPT_MOB_1162_AD44F5D4'),
-        }
-        me:chat(lines[math.random(#lines)], CHAT_TYPE.NORMAL, false)
     end,
 
     on_mob_die = function(me)

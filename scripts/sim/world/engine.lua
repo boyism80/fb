@@ -818,11 +818,11 @@ function World:act(mob)
         mob.locked = nil
     end
     self:forget(mob)
-    local behavior = BEHAVIORS[mob.data.attack or "NONE"] or BEHAVIORS.NONE
-    behavior(self, mob)
     if mob.data.skills ~= nil or mob.data.hexes ~= nil or mob.data.sheds ~= nil then
         self:conjure(mob)
     end
+    local behavior = BEHAVIORS[mob.data.attack or "NONE"] or BEHAVIORS.NONE
+    behavior(self, mob)
 end
 
 local function repertoire(data)
@@ -838,6 +838,24 @@ local function repertoire(data)
         acts[#acts + 1] = { chance = shed.chance, sheds = data.sheds }
     end
     return acts
+end
+
+function World:struck(mob, act)
+    if act.shape == "target" then
+        local target = mob.locked
+        return target ~= nil and target.dead ~= true and self:visible(mob, target) and { target } or {}
+    end
+    local found = {}
+    for character in pairs(self.characters) do
+        local near = math.abs(character.x - mob.x) <= (act.range or 0) and math.abs(character.y - mob.y) <= (act.range or 0)
+        if character.dead ~= true and (act.shape == "around" and near or act.shape == "front" and self:adjacent(mob, character) == mob.facing) then
+            found[#found + 1] = character
+        end
+    end
+    table.sort(found, function(left, right)
+        return left.oid < right.oid
+    end)
+    return found
 end
 
 function World:conjure(mob)
@@ -859,30 +877,20 @@ function World:conjure(mob)
         end
         return
     end
-    local target = mob.locked
-    mob.cooling  = mob.cooling or {}
-    if self.now < (mob.cooling[pick] or 0) or target == nil or target.dead or self:visible(mob, target) == false then
+    mob.cooling = mob.cooling or {}
+    local skill = act.skill or act.hex
+    local hit   = self.now >= (mob.cooling[pick] or 0) and self:struck(mob, skill) or {}
+    if #hit == 0 then
         return
-    end
-    if act.hex ~= nil then
-        mob.cooling[pick]  = self.now + act.hex.delay
-        target.stats.hexed = (target.stats.hexed or 0) + 1
-        spells.cast(self, mob.facade, act.hex.spell, target.facade)
-        return
-    end
-    local skill = act.skill
-    local hit   = skill.shape == "target" and { target } or {}
-    if skill.shape == "around" then
-        for character in pairs(self.characters) do
-            if character.dead ~= true and self:visible(mob, character) then
-                hit[#hit + 1] = character
-            end
-        end
-        table.sort(hit, function(left, right)
-            return left.oid < right.oid
-        end)
     end
     mob.cooling[pick] = self.now + skill.delay
+    if act.hex ~= nil then
+        for _, character in ipairs(hit) do
+            character.stats.hexed = (character.stats.hexed or 0) + 1
+            spells.cast(self, mob.facade, skill.spell, character.facade)
+        end
+        return
+    end
     for _, character in ipairs(hit) do
         character.stats.pelted = (character.stats.pelted or 0) + 1
         self:damage(mob, character, self:random(skill.least, skill.damage), { physical = false })

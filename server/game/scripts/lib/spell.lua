@@ -241,6 +241,8 @@ M.relative_buff_groups = {
     { '용의제일노', '용의제이노', '용의제삼노', '용의제사노', '용의제오노', '용의제육노', '용의제칠노', '용의제팔노', '용의제구노' }
 }
 
+M.poisons = { '중독', '거륵주독', '록란조', '멍석말이' }
+
 M.curse_guard_names = {
     '혼마술',
     '귀염추혼소',
@@ -967,6 +969,10 @@ local function mob_cast(me, spell, opts)
         me:action(opts.action)
     end
 
+    if opts.shout ~= nil then
+        me:chat(opts.shout, CHAT_TYPE.NORMAL, true)
+    end
+
     local learned = me:spell(spell)
     if learned ~= nil then
         learned:delay(opts.delay)
@@ -992,14 +998,31 @@ function M.mob_attack(me, you, spell, opts)
     mob_strike(me, you, spell, opts)
 end
 
-function M.mob_attack_around(me, spell, opts)
+local function mob_strikable(me, you)
+    return you ~= nil and not you:assert(STATE.GHOST) and M.damageable_life(me, you)
+end
+
+local function mob_targets(me, range)
     local targets = {}
-    for _, you in pairs(me:nears(OBJECT_TYPE.CHARACTER, opts.range, opts.range)) do
-        if not you:assert(STATE.GHOST) and M.damageable_life(me, you) then
+    for _, you in pairs(me:nears(OBJECT_TYPE.CHARACTER, range, range)) do
+        if mob_strikable(me, you) then
             table.insert(targets, you)
         end
     end
+    return targets
+end
 
+function M.mob_attack_front(me, spell, opts)
+    local you = me:front(OBJECT_TYPE.CHARACTER)
+    if not mob_strikable(me, you) then
+        return
+    end
+
+    M.mob_attack(me, you, spell, opts)
+end
+
+function M.mob_attack_around(me, spell, opts)
+    local targets = mob_targets(me, opts.range)
     if #targets == 0 then
         return
     end
@@ -1010,8 +1033,7 @@ function M.mob_attack_around(me, spell, opts)
     end
 end
 
-function M.mob_debuff(me, you, spell, opts)
-    mob_cast(me, spell, opts)
+local function mob_weaken(me, you, spell, opts)
     local target = M.debuff_cast(me, you, spell, {
         effect         = opts.effect,
         sound          = opts.sound,
@@ -1020,6 +1042,30 @@ function M.mob_debuff(me, you, spell, opts)
     })
     if target ~= nil then
         target:buff(spell, opts.time, me)
+    end
+end
+
+function M.endured(me, damage)
+    local steps = math.modf((100 - me:defense()) / 10)
+    local percent = -125 + (steps * (2 * 14.75 - (steps - 1) / 2)) / 2
+    local left = (damage - damage * percent / 100) * (1 - me:resist(RESIST.MAGIC)) * 1000 / me:damage_derate()
+    return math.max(0, math.floor(left))
+end
+
+function M.mob_debuff(me, you, spell, opts)
+    mob_cast(me, spell, opts)
+    mob_weaken(me, you, spell, opts)
+end
+
+function M.mob_debuff_around(me, spell, opts)
+    local targets = mob_targets(me, opts.range)
+    if #targets == 0 then
+        return
+    end
+
+    mob_cast(me, spell, opts)
+    for _, you in ipairs(targets) do
+        mob_weaken(me, you, opts.debuff, opts)
     end
 end
 

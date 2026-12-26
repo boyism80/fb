@@ -10,10 +10,42 @@ function M.interval(skill, speed)
     return speed * (math.max(1, math.ceil(skill.delay / speed)) + 1 / skill.chance - 1)
 end
 
-function M.shots(kind, fresh)
+local function fronts(kind)
+    local found = {}
+    for _, skill in ipairs(kind.skills or {}) do
+        if skill.shape == "front" and skill.chance > 0 then
+            found[#found + 1] = skill
+        end
+    end
+    return found
+end
+
+function M.blow(kind, acts, damage)
+    acts       = acts or 1
+    local most = 0
+    for _, skill in ipairs(fronts(kind)) do
+        local casts = (acts - 1) // math.max(1, math.ceil(skill.delay / kind.speed)) + 1
+        most        = math.max(most, casts * skill.damage)
+    end
+    return acts * (damage or kind.damage or 0) + most
+end
+
+function M.pour(skill, speed)
+    return (skill.least + skill.damage) / 2 / M.interval(skill, speed)
+end
+
+function M.extra(kind)
+    local sum = 0
+    for _, skill in ipairs(fronts(kind)) do
+        sum = sum + M.pour(skill, kind.speed) * kind.speed
+    end
+    return sum
+end
+
+function M.shots(kind, fresh, shape)
     local shots = {}
     for _, skill in ipairs(kind.skills or {}) do
-        if reaching[skill.shape] and skill.chance > 0 then
+        if reaching[skill.shape] and skill.chance > 0 and (shape == nil or skill.shape == shape) then
             shots[#shots + 1] = {
                 odds = fresh and skill.chance or kind.speed / M.interval(skill, kind.speed),
                 damage = skill.damage
@@ -23,11 +55,11 @@ function M.shots(kind, fresh)
     return shots
 end
 
-function M.flow(kind)
+function M.flow(kind, shape)
     local sum = 0
     for _, skill in ipairs(kind.skills or {}) do
-        if reaching[skill.shape] and skill.chance > 0 then
-            sum = sum + (skill.least + skill.damage) / 2 / M.interval(skill, kind.speed)
+        if reaching[skill.shape] and skill.chance > 0 and (shape == nil or skill.shape == shape) then
+            sum = sum + M.pour(skill, kind.speed)
         end
     end
     return sum
@@ -91,20 +123,79 @@ function M.turns(caster, from, till)
     return turn <= till and (till - turn) // caster.speed + 1 or 0
 end
 
-function M.sink(shots, hp)
-    local taken, dead = { [0] = 1 }, 0
+local function bundled(shots)
+    local kinds, list = {}, {}
     for _, shot in ipairs(shots) do
-        local after = {}
-        for sum, share in pairs(taken) do
-            local whole = sum + shot.damage
-            after[sum]  = (after[sum] or 0) + share * (1 - shot.odds)
-            if whole >= hp then
-                dead = dead + share * shot.odds
-            else
-                after[whole] = (after[whole] or 0) + share * shot.odds
+        if shot.damage > 0 then
+            local kind = kinds[shot.damage]
+            if kind == nil then
+                kind               = { damage = shot.damage, count = 0, chances = { [0] = 1 } }
+                kinds[shot.damage] = kind
+                list[#list + 1]    = kind
+            end
+            local chances       = kind.chances
+            kind.count          = kind.count + 1
+            chances[kind.count] = 0
+            for hits = kind.count, 1, -1 do
+                chances[hits] = chances[hits] * (1 - shot.odds) + chances[hits - 1] * shot.odds
+            end
+            chances[0] = chances[0] * (1 - shot.odds)
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.count ~= b.count then
+            return a.count > b.count
+        end
+        return a.damage > b.damage
+    end)
+    return list
+end
+
+local function spread(sums, kind, need)
+    local after, seen = {}, {}
+    for _, state in ipairs(sums) do
+        for hits = 0, kind.count do
+            local sum, share = math.min(need, state.sum + hits * kind.damage), state.share * kind.chances[hits]
+            if seen[sum] ~= nil then
+                seen[sum].share = seen[sum].share + share
+            elseif share > 0 then
+                seen[sum]         = { sum = sum, share = share }
+                after[#after + 1] = seen[sum]
             end
         end
-        taken = after
+    end
+    return after
+end
+
+function M.sink(shots, hp)
+    local whole = 0
+    for _, shot in ipairs(shots) do
+        whole = whole + shot.damage
+    end
+    if whole < hp then
+        return 0
+    end
+    local kinds, least = bundled(shots), math.huge
+    for _, kind in ipairs(kinds) do
+        least = math.min(least, kind.damage)
+    end
+    local left, right, need = { { sum = 0, share = 1 } }, { { sum = 0, share = 1 } }, math.max(hp, least)
+    for _, kind in ipairs(kinds) do
+        if #left <= #right then
+            left = spread(left, kind, need)
+        else
+            right = spread(right, kind, need)
+        end
+    end
+    table.sort(left, function(a, b) return a.sum < b.sum end)
+    table.sort(right, function(a, b) return a.sum > b.sum end)
+    local dead, reached, index = 0, 0, 1
+    for _, state in ipairs(left) do
+        while index <= #right and state.sum + right[index].sum >= need do
+            reached = reached + right[index].share
+            index   = index + 1
+        end
+        dead = dead + state.share * reached
     end
     return dead
 end

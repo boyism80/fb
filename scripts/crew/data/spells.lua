@@ -6,6 +6,7 @@ return {
     splashes    = { ["측면공격"] = { rate = 1.0, sides = 2 }, ["후면공격"] = { rate = 1.0, sides = 1 } },
     echoes      = { "분신" },
     spells      = {
+        ["거륵주독"] = { role = "DEBUFF", type = "TARGET", mp = 0, buff_time = 10, dot = 0.024, dot_floor = 1, paralysis = false, blind = false, resists = { "POISON" } },
         ["건곤대나이"] = {
             role = "STRIKE",
             type = "NORMAL",
@@ -57,6 +58,7 @@ return {
         ["누리의힘"] = { role = "BUFF", type = "NORMAL", mp = 30, self = true, others = false, buff_time = 180, boost = { buff_str = 3 }, stats = { buff_str = 3 } },
         ["대력검신"] = { role = "ENCHANT", type = "INPUT", mp = 60, damage = 200 },
         ["대지의기원"] = { role = "HEAL", type = "TARGET", mp = 50, hp = 50, self = false, group = false },
+        ["록란조"] = { role = "DEBUFF", type = "TARGET", mp = 0, buff_time = 10, dot = 0.032, dot_floor = 1, paralysis = false, blind = false, resists = { "POISON" } },
         ["마기지체"] = { role = "BUFF", type = "NORMAL", mp = 160, self = true, others = false, buff_time = 60, delay = 180 },
         ["대지의빛"] = { role = "INSPECT", type = "TARGET", mp = 30 },
         ["대지의힘"] = { role = "BUFF", type = "TARGET", mp = 30, self = false, others = true, buff_time = 5, boost = { buff_str = 3 }, stats = { buff_str = 3 } },
@@ -83,6 +85,7 @@ return {
         ["마비"] = { role = "DEBUFF", effect = 1, type = "TARGET", mp = 80, buff_time = 20, paralysis = true, blind = false, resists = { "PARALYSIS" } },
         ["망각"] = { role = "ESCAPE", type = "TARGET", mp = 60 },
         ["맹수"] = { role = "DISGUISE", type = "INPUT", mp = 30 },
+        ["멍석말이"] = { role = "DEBUFF", type = "TARGET", mp = 0, buff_time = 20, dot = 0.027, dot_floor = 100, paralysis = false, blind = false, resists = { "POISON" } },
         ["무력화"] = { role = "DISPEL", type = "TARGET", mp = 500 },
         ["무영보법"] = { role = "BUFF", type = "NORMAL", mp = 30, self = true, others = false, buff_time = 540, boost = { buff_speed = 1 }, stats = { buff_speed = 1 } },
         ["무형검"] = {
@@ -259,7 +262,7 @@ return {
             hp = function(me) return me.hp * 2 // 3 end,
             damage = function(me) return me.hp * 3 end
         },
-        ["시력회복"] = { role = "CURE", cure = "절망", type = "TARGET", mp = 40 },
+        ["시력회복"] = { role = "CURE", cures = { "절망" }, type = "TARGET", mp = 40 },
         ["신검합일"] = { role = "ENCHANT", type = "INPUT", mp = 60, damage = 50 },
         ["신령의기원"] = { role = "HEAL", type = "TARGET", mp = 1000, hp = 10000, self = false, group = false },
         ["신령지익"] = { role = "BUFF", type = "NORMAL", mp = 390, self = true, others = false, buff_time = 45, delay = 120, aura = "신령지익진", radius = 3 },
@@ -351,7 +354,7 @@ return {
         },
         ["태양의기원"] = { role = "HEAL", type = "TARGET", mp = 240, hp = 1000, self = false, group = false },
         ["태양의희원"] = { role = "HEAL", type = "TARGET", mp = 960, hp = 1000, self = false, group = false },
-        ["퇴마주"] = { role = "CURE", cure = "저주", type = "TARGET", mp = 30 },
+        ["퇴마주"] = { role = "CURE", cures = { "저주" }, type = "TARGET", mp = 30 },
         ["투명"] = { role = "BUFF", type = "NORMAL", mp = 0, self = true, others = false, buff_time = 180 },
         ["파천검무"] = {
             role = "STRIKE",
@@ -368,7 +371,7 @@ return {
         },
         ["파력무참"] = { role = "BUFF", type = "NORMAL", mp = 390, self = true, others = false, buff_time = 45, delay = 120, aura = "파력무참진", radius = 3 },
         ["파력무참진"] = { role = "AURA", type = "NORMAL", mp = 0, boost = { damage_rate = 1000, skill_damage_rate = 1000 } },
-        ["파혼술"] = { role = "CURE", cure = "혼마술", type = "TARGET", mp = 30 },
+        ["파혼술"] = { role = "CURE", cures = { "혼마술" }, type = "TARGET", mp = 30 },
         ["폭류유성"] = {
             role = "AREA",
             type = "NORMAL",
@@ -416,7 +419,7 @@ return {
             end
         },
         ["하늘의기원"] = { role = "HEAL", type = "NORMAL", mp = 120, hp = 200, self = true, group = false },
-        ["해독"] = { role = "CURE", cure = "중독", type = "TARGET", mp = 30 },
+        ["해독"] = { role = "CURE", cures = { "중독", "거륵주독", "록란조", "멍석말이" }, type = "TARGET", mp = 30 },
         ["헬파이어"] = {
             role = "ATTACK",
             type = "TARGET",
@@ -451,7 +454,7 @@ return {
         ["환군마술"] = { role = "BUFF", type = "NORMAL", mp = 300, self = true, others = true, buff_time = 600 },
         ["환기"] = { role = "BUFF", type = "NORMAL", mp = 300, self = true, others = false, buff_time = 20, delay = 100 },
         ["환마술"] = { role = "BUFF", type = "NORMAL", mp = 300, self = true, others = false, buff_time = 300 },
-        ["활력"] = { role = "CURE", cure = "마비", type = "TARGET", mp = 30 },
+        ["활력"] = { role = "CURE", cures = { "마비" }, type = "TARGET", mp = 30 },
         ["현자의기원"] = { role = "HEAL", type = "TARGET", mp = 1000, hp = 5000, self = false, group = false },
         ["호체주술"] = { role = "BUFF", type = "NORMAL", mp = 160, self = true, others = false, buff_time = 60, delay = 195 },
         ["후면공격"] = { role = "BUFF", type = "NORMAL", mp = 90, self = true, others = false, buff_time = 625 },

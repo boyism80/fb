@@ -149,12 +149,34 @@ return {
         near(rain.fall({ mob }, 8000, 0, 1000), 0.3, "one is enough")
         near(rain.fall({ mob, mob }, 8001, 0, 1000), 0.09, "both must land")
     end },
+    { "the odds to sink are the sum of every way the shots can land", function()
+        local kinds = { 3025, 1210, 10891, 1210, 16638, 3025, 1512.5, 10135, 1210, 10891 }
+        local shots, whole = {}, 0
+        for index, damage in ipairs(kinds) do
+            shots[index] = { odds = 0.05 + index * 0.07, damage = damage }
+            whole        = whole + damage
+        end
+        for _, hp in ipairs({ 1, 1210, 1211, 9000, 21000, 33333, whole, whole + 1 }) do
+            local sum = 0
+            for ways = 0, 2 ^ #shots - 1 do
+                local odds, dealt = 1, 0
+                for index, shot in ipairs(shots) do
+                    local lands = ways // 2 ^ (index - 1) % 2 == 1
+                    odds  = odds * (lands and shot.odds or 1 - shot.odds)
+                    dealt = dealt + (lands and shot.damage or 0)
+                end
+                sum = sum + (dealt >= hp and odds or 0)
+            end
+            assert(math.abs(rain.sink(shots, hp) - sum) < 1e-12, "hp " .. hp)
+        end
+    end },
     { "every skill of the hunting data has an interval and a flow", function()
         local seen = 0
         for _, mob in pairs(hunting.mobs) do
             if mob.skills ~= nil then
                 seen = seen + 1
-                bench.equal(rain.flow(mob) > 0 and rain.flow(mob) < math.huge, true, mob.name)
+                local dealt = rain.flow(mob) + rain.extra(mob)
+                bench.equal(dealt > 0 and dealt < math.huge, true, mob.name)
             end
         end
         bench.equal(seen > 0, true, "some mobs cast")

@@ -11,9 +11,11 @@ local M = {}
 
 local curable = {}
 for _, spell in pairs(magic.spells) do
-    local ill = magic.spells[spell.cure]
-    if ill ~= nil and (ill.stats ~= nil or ill.dot ~= nil or ill.paralysis == true or ill.blind == true) then
-        curable[spell.cure] = true
+    for _, name in ipairs(spell.cures or {}) do
+        local ill = magic.spells[name]
+        if ill ~= nil and (ill.stats ~= nil or ill.dot ~= nil or ill.paralysis == true or ill.blind == true) then
+            curable[name] = spell.cures
+        end
     end
 end
 
@@ -22,8 +24,8 @@ function M.recast(crew, member, name)
     for _, mob in pairs(crew.mobs) do
         local kind = hunting.mobs[mob.id] or {}
         for _, hex in ipairs(kind.hexes or {}) do
-            if hex.spell == name and (mob.still or 0) <= crew.now and field.sees(crew.field, mob.x, mob.y, member.x, member.y) then
-                rate = rate + (hex.shape == "around" and 1 or tactics.aimed(crew, mob, member)) / rain.interval(hex, kind.speed)
+            if hex.spell == name and (mob.still or 0) <= crew.now and tactics.within(crew, mob, hex, member.x, member.y) then
+                rate = rate + tactics.portion(hex, function() return tactics.aimed(crew, mob, member) end) / rain.interval(hex, kind.speed)
             end
         end
     end
@@ -90,9 +92,11 @@ local function cost(crew, me, order, cure)
 end
 
 function M.ease(crew, name, ill, ends)
-    local member       = crew.members[name]
-    member.easing      = member.easing or {}
-    member.easing[ill] = math.max(member.easing[ill] or 0, ends)
+    local member  = crew.members[name]
+    member.easing = member.easing or {}
+    for _, lifted in ipairs(curable[ill] or {}) do
+        member.easing[lifted] = math.max(member.easing[lifted] or 0, ends)
+    end
 end
 
 function M.news(me)
@@ -113,13 +117,23 @@ function M.jobs(crew)
     local jobs = {}
     for name, member in pairs(crew.members) do
         local since   = member.ailing or {}
+        local lifted  = {}
         member.ailing = {}
         for ill, ends in pairs(state.present(member) and member.buffs or {}) do
             if curable[ill] and ends > crew.now then
                 member.ailing[ill] = since[ill] or crew.now
                 if ((member.easing or {})[ill] or 0) <= crew.now then
-                    local left      = math.min(ends - crew.now, M.recast(crew, member, ill))
-                    jobs[#jobs + 1] = { name = name, ill = ill, since = member.ailing[ill], left = left, worth = M.worth(crew, member, ill, left) }
+                    local left = math.min(ends - crew.now, M.recast(crew, member, ill))
+                    local job  = lifted[curable[ill]]
+                    if job == nil then
+                        job                  = { name = name, ill = ill, since = member.ailing[ill], left = 0, worth = 0 }
+                        lifted[curable[ill]] = job
+                        jobs[#jobs + 1]      = job
+                    end
+                    job.ill   = ill < job.ill and ill or job.ill
+                    job.since = math.min(job.since, member.ailing[ill])
+                    job.left  = math.max(job.left, left)
+                    job.worth = job.worth + M.worth(crew, member, ill, left)
                 end
             end
         end
@@ -178,13 +192,19 @@ function M.outlasts(crew, me, order, job)
                 after[#after + 1] = { at = flow.by == me.name and flow.at + crew.beat or flow.at, every = flow.every, hp = flow.hp, left = flow.left, by = flow.by }
             end
             local healed = tactics.lasts(crew, other, plan, other.hp + tactics.amount(steady.hp, me), other.facing, after)
-            local ends   = other.buffs[job.ill]
+            local worn   = other.buffs
             if other == target then
-                other.buffs[job.ill] = nil
-                plan                 = setmetatable({ blow = tactics.bear(crew, other, crew.brunt or 0) }, { __index = plan })
+                other.buffs = {}
+                for ill, ends in pairs(worn) do
+                    other.buffs[ill] = ends
+                end
+                for _, ill in ipairs(curable[job.ill]) do
+                    other.buffs[ill] = nil
+                end
+                plan = setmetatable({ blow = tactics.bear(crew, other, crew.brunt or 0) }, { __index = plan })
             end
-            local cured          = tactics.lasts(crew, other, plan, other.hp, other.facing, after)
-            other.buffs[job.ill] = ends
+            local cured = tactics.lasts(crew, other, plan, other.hp, other.facing, after)
+            other.buffs = worn
             if healed > cured then
                 return false
             end

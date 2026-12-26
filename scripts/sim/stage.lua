@@ -8,8 +8,10 @@ local items    = require("crew.data.items")
 local combat   = require("crew.data.combat")
 local magic    = require("crew.data.spells")
 local field    = require("crew.field")
+local rain     = require("crew.rain")
 local state    = require("crew.state")
 local legs     = require("crew.legs")
+local online   = require("crew.online")
 local hands    = require("crew.hands")
 local tactics  = require("crew.tactics")
 
@@ -337,7 +339,7 @@ function Stage:watched(x, y)
         return true
     end
     for _, bot in pairs(self.bots) do
-        if bot.life.dead ~= true and field.sees(self.crew.field, bot.life.x, bot.life.y, x, y) then
+        if bot.left == nil and field.sees(self.crew.field, bot.life.x, bot.life.y, x, y) then
             return true
         end
     end
@@ -350,7 +352,7 @@ function Stage:picture()
         picture.alive[oid] = true
         local shown = self.scene.sight ~= true
         for _, bot in pairs(self.bots) do
-            if shown == false and bot.life.dead ~= true and field.sees(self.crew.field, bot.life.x, bot.life.y, mob.x, mob.y) then
+            if shown == false and bot.left == nil and field.sees(self.crew.field, bot.life.x, bot.life.y, mob.x, mob.y) then
                 shown = true
             end
         end
@@ -363,7 +365,7 @@ function Stage:picture()
             hp = mob.hp,
             speed = mob.data.speed or 1000,
             max_hp = mob.max_hp,
-            damage = mob.data.damage,
+            damage = rain.blow(mob.data),
             defense = mob.data.defense or 0,
             ward = mob.data.ward or 0,
             marks = self:marks(mob),
@@ -600,6 +602,19 @@ function Stage:timed(kind, call, ...)
     return first, second
 end
 
+function Stage:quit(bot)
+    local crew, me = self.crew, bot.member
+    local why      = bot.left == nil and online.yield(crew, me) or nil
+    if why ~= "DEAD" and why ~= "ALONE" then
+        return
+    end
+    bot.left, me.dead, me.away = crew.now, true, true
+    crew.rev                   = crew.rev + 1
+    self.world:remove(bot.life)
+    occupy(crew)
+    self:note("quit", bot.name, why)
+end
+
 function Stage:pulse(bot)
     local crew, now = self.crew, self.crew.now
     local me        = bot.member
@@ -731,6 +746,7 @@ function Stage:run()
             end
         end
         for _, name in ipairs(self.order) do
+            self:quit(self.bots[name])
             self:pulse(self.bots[name])
         end
         self:deliver()

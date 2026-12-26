@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from lua import lua_value, model
+from skills import skills
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / 'server' / 'game' / 'scripts'
@@ -22,6 +23,7 @@ FORMULA = re.compile(r"local\s+(damage|hp|mp)\s*=\s*([^\n]+)")
 RANDOM = re.compile(r"math\.random\((\d+),\s*(\d+)\)")
 BEAST = re.compile(r"index == (\d+) then\s*return (?:'([^']+)'|\"([^\"]+)\")")
 CURE = re.compile(r"you:unbuff\('([^']+)'\)")
+CURES = re.compile(r"ipairs\(spell\.(\w+)\) do\s*you:unbuff\(name\)")
 CAST = re.compile(r"^\s*on_cast\s*=\s*function", re.M)
 BOOST = re.compile(r"me:(\w+)\(me:\1\(\)\s*\+\s*(\d+)\)")
 EXCHANGE = re.compile(r"me:exchange\(\{\s*\['money'\]\s*=\s*(\d+)\s*\},\s*\{\s*\['spell'\]\s*=\s*\{\s*[\"']([^\"']+)[\"']\s*\}\s*\}\)")
@@ -140,6 +142,14 @@ def guilds(beasts):
     return result
 
 
+def cures(text):
+    listed = CURES.search(text)
+    if listed is None:
+        return CURE.findall(text)
+    library = (SCRIPTS / 'lib' / 'spell.lua').read_text(encoding='utf-8')
+    return re.findall(r"'([^']+)'", section(library, f'M.{listed.group(1)} = {{', '}'))
+
+
 def formulas(text):
     result = {}
     for key, expression in FORMULA.findall(text):
@@ -191,7 +201,7 @@ def effect(text, weapons):
         info['delay'] = delay
     if found:
         info['formula'] = found
-    cure = CURE.search(text)
+    lifted = cures(text)
     if CAST.search(text) is None:
         info['role'] = 'NONE'
     elif 'spell.heal(' in text or 'spell.heal_group(' in text:
@@ -236,7 +246,7 @@ def effect(text, weapons):
     elif 'spell.weapon_damage' in text:
         info['role'] = 'ENCHANT'
         info['damage'] = values.get('dam', 0)
-    elif 'spell.debuff_cast' in text:
+    elif 'spell.debuff_cast' in text or 'spell.mob_debuff' in text:
         info['role'] = 'DEBUFF'
         info['buff_time'] = values.get('buff_time', 0)
         info['stats'] = modifiers(text)
@@ -249,9 +259,9 @@ def effect(text, weapons):
             floor = DOT_FLOOR.search(text)
             if floor is not None:
                 info['dot_floor'] = int(floor.group(1))
-    elif cure is not None:
+    elif lifted:
         info['role'] = 'CURE'
-        info['cure'] = cure.group(1)
+        info['cures'] = lifted
     elif 'you:buffs' in text:
         info['role'] = 'DISPEL'
     elif 'spell.disguise' in text:
@@ -375,7 +385,7 @@ def brain_data(catalog):
         info = catalog['spells'][name]
         fields = {key: info[key] for key in ('role', 'type', 'mp', 'damage', 'hp', 'self', 'others', 'group', 'hp_cost',
                                             'hp_floor', 'damage_hp', 'damage_mp', 'drain', 'buff_time', 'boost', 'chance', 'chance_int',
-                                            'excludes', 'trigger', 'surge', 'stats', 'dot', 'dot_floor', 'paralysis', 'blind', 'resists', 'front',
+                                            'excludes', 'trigger', 'surge', 'stats', 'cures', 'dot', 'dot_floor', 'paralysis', 'blind', 'resists', 'front',
                                             'hp_spend', 'limit', 'delay')
                   if key in info and info[key] not in ({}, [])}
         formula = info.get('formula', {})
@@ -400,6 +410,7 @@ def main():
     for guild in classes.values():
         guild['spells'] = sorted(guild['spells'] + taught, key=lambda x: x['level'])
     names = {name for guild in classes.values() for spell in guild['spells'] for name in spell['names']}
+    names |= {hex['spell'] for acts in skills().values() for hex in acts.get('hexes', [])}
     catalog = {'classes': classes, 'spells': spells(names), 'rules': rules()}
     Path(args.output).write_text(json.dumps(catalog, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')
     Path(args.brain).write_text(brain_data(catalog), encoding='utf-8', newline='\n')

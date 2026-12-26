@@ -427,6 +427,10 @@ function Life:resist()
     return 0
 end
 
+function Life:defense()
+    return self.inner.defense or 0
+end
+
 function Life:spell_resist()
     return 0
 end
