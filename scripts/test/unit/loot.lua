@@ -203,6 +203,64 @@ return {
         bench.equal(mend.task, nil, "ended")
         bench.equal(crew.orders.mend.modes[1] ~= "gather", true, "back to its striker")
     end },
+    { "a crew on its way to the next floor walks on to a pile while a mob it leaves alone comes into sight and out", function()
+        local crew  = bench.crew(31, 21, nil, { { 0, 10, false, 7 } })
+        local lead  = bench.join(crew, "lead", "warrior4", 10, 10)
+        crew.onward = { map = 7 }
+        crew.route  = function(map)
+            return map
+        end
+        earning(crew)
+        lead.piles = { pile(1, 16, 10, 40000) }
+        local seen = {}
+        for beat = 1, 12 do
+            crew.mobs[7] = nil
+            if lead.x >= 12 then
+                bench.mob(crew, 7, lead.x + 8, 3, { damage = 1 })
+            end
+            bench.ready(crew)
+            crew.prey, crew.advance, crew.bound = {}, true, crew.onward
+            tactics.orders(crew)
+            if lead.x == 16 and lead.y == 10 then
+                break
+            end
+            local step = legs.run(crew, lead, crew.orders.lead)
+            bench.equal(step ~= nil, true, "a step at beat " .. beat)
+            lead.x, lead.y = lead.x + field.DX[step], lead.y + field.DY[step]
+            local key = lead.x .. "," .. lead.y
+            bench.equal(seen[key], nil, "never back on " .. key)
+            seen[key] = true
+            crew.now  = crew.now + crew.pace
+        end
+        bench.equal(lead.x == 16 and lead.y == 10, true, "on the pile")
+    end },
+    { "a crew walking out for supplies walks on to a pile while a mob it leaves alone comes into sight and out", function()
+        local crew = bench.crew(31, 21, nil, { { 30, 10 } })
+        local lead = bench.join(crew, "lead", "warrior4", 14, 10)
+        lead.short = true
+        earning(crew)
+        lead.piles = { pile(1, 6, 10, 40000) }
+        local seen = {}
+        for beat = 1, 14 do
+            crew.mobs[7] = nil
+            if lead.x <= 11 then
+                bench.mob(crew, 7, lead.x - 8, 3, { damage = 1 })
+            end
+            bench.ready(crew)
+            bench.equal(crew.leaving, "supply", "leaving at beat " .. beat)
+            if lead.x == 6 and lead.y == 10 then
+                break
+            end
+            local step = legs.run(crew, lead, crew.orders.lead)
+            bench.equal(step ~= nil, true, "a step at beat " .. beat)
+            lead.x, lead.y = lead.x + field.DX[step], lead.y + field.DY[step]
+            local key = lead.x .. "," .. lead.y
+            bench.equal(seen[key], nil, "never back on " .. key)
+            seen[key] = true
+            crew.now  = crew.now + crew.pace
+        end
+        bench.equal(lead.x == 6 and lead.y == 10, true, "on the pile")
+    end },
     { "once the striker has stepped through to the next floor nobody left behind walks to a pile, so the striker is alone there as briefly as can be", function()
         local crew, lead, mend = trio()
         mend.piles = { pile(1, 10, 15, 400) }
