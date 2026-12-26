@@ -35,7 +35,7 @@ return {
 
         local house = id2map(10960)
         if house ~= nil then
-            me:map(house, math.random(7, 12), math.random(6, 15))
+            me:map(house, math.random(7, 12), math.random(6, 12))
         end
     end,
 }

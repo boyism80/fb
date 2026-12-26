@@ -6,6 +6,14 @@ local matchmaking = require('lib.matchmaking')
 local grant_storage = require('lib.grant_storage')
 local sky_maze = require('lib.sky_maze')
 
+local GUILLIM = 1763
+local TEMPLE_EXITS = {
+    [151] = { 214, 95 },
+    [152] = { 117, 210 },
+    [153] = { 16, 129 },
+    [154] = { 144, 8 },
+}
+
 return {
     on_f1_event = function(me)
         local npc = id2npc(0)
@@ -63,6 +71,7 @@ return {
     end,
 
     on_map_guillim_temple = function(me)
+        local exit = TEMPLE_EXITS[me:map():model():id()]
         local offers = {
             { take_id = 20080, reward_id = 20076 },
             { take_id = 20081, reward_id = 20247 },
@@ -91,7 +100,7 @@ return {
             end
             if not me:has_items(take_model:name(), 1, { locale = locale() }) then
                 me:dialog(nil, text('SCRIPT_SERVER_9EC3B333'), { prev = false, next = false })
-                me:map(id2map(1763), 0, 0)
+                me:map(id2map(GUILLIM), exit)
                 return
             end
 
@@ -103,7 +112,7 @@ return {
             )
             if code == enum.exchange_result.LACK_COST then
                 me:dialog(nil, text('SCRIPT_SERVER_9EC3B333'), { prev = false, next = false })
-                me:map(id2map(1763), 0, 0)
+                me:map(id2map(GUILLIM), exit)
                 return
             end
             if code ~= enum.exchange_result.OK then
