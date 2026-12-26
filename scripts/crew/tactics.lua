@@ -4253,7 +4253,7 @@ function M.gain(crew, member, order)
             local back = way.steps[pile.y * width + pile.x]
             return back ~= nil and value - toll * (walk + back - home) * crew.pace or nil, walk
         end
-        if fetch(pile) == nil or M.strays(crew, member, pile) then
+        if fetch(pile) == nil or M.strays(crew, member, pile, member.task) then
             return nil
         end
         local spent = value - toll * M.idle(crew, member, pile) * crew.pace
@@ -4284,7 +4284,7 @@ function M.depart(crew, member, pile, fetch)
     return cost ~= nil and (cost == 0 or member.hp > crew.orders[member.name].blow)
 end
 
-function M.strays(crew, member, pile)
+function M.strays(crew, member, pile, task)
     if pile.own == true then
         return false
     end
@@ -4294,7 +4294,7 @@ function M.strays(crew, member, pile)
         crew.trails[pile.oid] = trail
     end
     local width = crew.field.width
-    if (trail.steps[member.y * width + member.x] or math.huge) > combat.sight.x + combat.sight.y then
+    if (task == nil or task.oid ~= pile.oid) and (trail.steps[member.y * width + member.x] or math.huge) > combat.sight.x + combat.sight.y then
         return true
     end
     local far = function(mate)
@@ -4338,7 +4338,7 @@ function M.pursue(crew, member, order, pile, fetch)
     for _, mob in pairs(crew.mobs) do
         foes = foes + (M.hunted(crew, mob) and 1 or 0)
     end
-    if foes > 0 and M.strays(crew, member, pile) then
+    if foes > 0 and M.strays(crew, member, pile, task) then
         return nil
     end
     local balked = member.balked

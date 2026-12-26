@@ -229,6 +229,22 @@ return {
             bench.equal(crew.orders.lead.modes[1], "gather", "still on its way at " .. x)
         end
     end },
+    { "a walk to a pile begun within a screen's steps is kept when a step round a mob makes it one longer, and none is begun from there", function()
+        local crew = bench.crew(40, 21)
+        local lead = bench.join(crew, "lead", "warrior4", 10, 12)
+        bench.join(crew, "mend", "poet4", 12, 10)
+        bench.mob(crew, 7, 18, 12)
+        lead.piles = { pile(1, 17, 4, 1000000) }
+        earning(crew)
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid or nil, 1, "begun at 15 steps")
+        lead.y = 13
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.pile ~= nil and crew.orders.lead.pile.oid or nil, 1, "kept at 16 steps")
+        lead.task = nil
+        bench.ready(crew)
+        bench.equal(crew.orders.lead.pile, nil, "not begun at 16 steps")
+    end },
     { "a member other than the striker walks only to piles in the striker's sight", function()
         local crew, _, mend = trio()
         mend.piles          = { pile(1, 10, 19) }
