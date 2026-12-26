@@ -2195,21 +2195,34 @@ return {
         bench.ready(crew)
         bench.equal(crew.blast.trail.oid ~= 3, true, "let go once it follows")
     end },
-    { "a warrior walks on for a cone only by the mobs that follow it, not by those its mates hold", function()
-        local crew, lead = trio()
-        crew.map = 1825
-        lead.ready["포효검황"], lead.ready["어검술"] = crew.now + 1000000, crew.now + 1000000
-        for id = 1, 18 do
-            bench.mob(crew, id, 10 + (id - 1) % 9 - 4, 3 + (id - 1) // 9, { damage = 100, dealt = { mend = 1 } })
+    { "a warrior whose cone is ready steps as it does while the cone cools down, whatever follows it", function()
+        local function walk(cooling)
+            local crew  = bench.crew(41, 21, nil, { { 0, 10, false, 7 } })
+            local lead  = bench.join(crew, "lead", "warrior4", 30, 10)
+            crew.map    = 1825
+            crew.onward = { map = 7 }
+            crew.route  = function(map)
+                return map
+            end
+            bench.join(crew, "mend", "poet4", 31, 10)
+            for spell in pairs(lead.spells) do
+                lead.ready[spell] = crew.now + 1000000
+            end
+            if cooling == false then
+                lead.ready["극'백호참"] = nil
+            end
+            for id = 1, 14 do
+                bench.mob(crew, id, 23 + (id - 1) % 7, 13 + (id - 1) // 7, { damage = 100, dealt = { lead = 1 } })
+            end
+            crew.harm, crew.fought = 1000, 10000
+            bench.ready(crew)
+            local poise = hands.poised(crew, lead, crew.orders.lead)[1]
+            bench.equal(poise ~= nil, cooling == false, "the cone is ready")
+            bench.equal(cooling or (poise.lean > 0 and poise.lean < 1), true, "more mobs than its tiles, not enough to resolve")
+            local step = require("crew.legs").engage(crew, lead, crew.orders.lead)
+            return step
         end
-        crew.harm, crew.fought = 1000000, 10000
-        bench.ready(crew)
-        bench.equal(hands.leaning(crew, lead, hands.poised(crew, lead, crew.orders.lead)), 0, "held by a mate")
-        for _, mob in pairs(crew.mobs) do
-            mob.dealt = { lead = 1 }
-        end
-        bench.ready(crew)
-        bench.equal(hands.leaning(crew, lead, hands.poised(crew, lead, crew.orders.lead)) > 0, true, "following it")
+        bench.equal(walk(false), walk(true), "no walk for more mobs")
     end },
     { "a blast that fades with distance is held while mobs in reach close in, and one that does not is not", function()
         for _, case in ipairs({ { "포효검황", { { 17, 9 }, { 17, 10 }, { 17, 11 } }, true }, { "포효검황", { { 11, 10 }, { 10, 9 }, { 9, 10 } }, false }, { "혈겁만파", { { 15, 9 }, { 15, 10 }, { 15, 11 } }, false } }) do

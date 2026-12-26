@@ -1042,21 +1042,6 @@ function M.engage(crew, me, order)
     end
     local hands   = require("crew.hands")
     local stances = blast == nil and hands.poised(crew, me, order) or {}
-    local leaning = hands.leaning(crew, me, stances)
-    if trail == nil and leaning > 0 then
-        local post = way == nil and tactics.patrol(crew, me) or nil
-        if post ~= nil then
-            local scout = me.scout
-            if scout == nil or scout.index ~= post.index or scout.map ~= map then
-                scout    = { index = post.index, map = map, steps = field.flow(map, post.x, post.y) }
-                me.scout = scout
-            end
-            trail = scout
-        else
-            trail = way
-        end
-        seek = trail ~= nil and leaning or 0
-    end
     local reward = gains ~= nil and rewards(crew, gains) or function()
         return 0
     end

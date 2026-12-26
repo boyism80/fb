@@ -726,11 +726,10 @@ function M.poised(crew, me, order)
         trail      = { x = me.x, y = me.y, field = crew.field, steps = field.flow(crew.field, me.x, me.y, combat.sight.x + combat.sight.y) }
         me.strides = trail
     end
-    local around, led = {}, 0
+    local around = {}
     for _, mob in pairs(crew.mobs) do
         if abs(mob.x - me.x) <= combat.sight.x and abs(mob.y - me.y) <= combat.sight.y and trail.steps[mob.y * crew.field.width + mob.x] ~= nil then
             around[#around + 1] = mob
-            led                 = led + (tactics.follows(crew, mob, me) and 1 or 0)
         end
     end
     for _, sweep in ipairs(order.sweeps) do
@@ -764,7 +763,6 @@ function M.poised(crew, me, order)
                 hit   = hit,
                 armed = (enough or rate <= 0) and me.mp >= sweep.mp,
                 lean  = math.min(1, math.max(0, (#around - #sweep.cone) / #sweep.cone)),
-                draw  = math.min(1, math.max(0, (led - #sweep.cone) / #sweep.cone)),
                 crowd = #around,
                 mobs  = around,
                 fed   = rate,
@@ -782,21 +780,6 @@ function M.armed(crew, me, stances)
         end
     end
     return found
-end
-
-function M.leaning(crew, me, stances)
-    local vow, rate, most = me.vow, tactics.pace(crew), 0
-    if rate <= 0 or crew.map == nil then
-        return 0
-    end
-    local site  = require("crew.yield").site(crew.map) or {}
-    local strip = combat.sight.x + combat.sight.y + 1
-    for _, poise in ipairs(stances) do
-        if poise.draw > 0 and (vow == nil or vow.map ~= crew.map or vow.spells[poise.sweep.spell] == nil) then
-            most = math.max(most, poise.draw * (site.density or 0) * strip * poise.hit / rate)
-        end
-    end
-    return most
 end
 
 function M.wasted(crew, me, order, poise)
