@@ -375,11 +375,12 @@ async::task<transfer_result> character::transfer(fb::game::map& map, const fb::m
     auto old_map = this->_map;
     auto ip      = std::string();
     auto port    = uint16_t{0};
+    auto host    = uint8_t{0};
     try
     {
         auto   world = this->world();
         auto&& resp =
-            co_await this->server.http.post("internal", "/in-game/transfer", internal_reqs::Transfer{world, internal::Service::Game, map.model().host, this->name(), false});
+            co_await this->server.http.post("internal", "/in-game/transfer", internal_reqs::Transfer{world, internal::Service::Game, static_cast<uint8_t>(map.model().region), this->name(), false});
 
         // Another move may have run while waiting; that move stands and this transfer is dropped.
         if (this->_map != old_map)
@@ -405,6 +406,7 @@ async::task<transfer_result> character::transfer(fb::game::map& map, const fb::m
 
         ip   = resp.ip;
         port = resp.port;
+        host = resp.id;
     }
     catch (std::exception& e)
     {
@@ -417,11 +419,11 @@ async::task<transfer_result> character::transfer(fb::game::map& map, const fb::m
         co_return transfer_result::FAILED;
     }
 
-    co_return co_await this->transfer(map, position, std::move(ip), port, option, std::move(before));
+    co_return co_await this->transfer(map, position, std::move(ip), port, host, option, std::move(before));
 }
 
 async::task<transfer_result>
-character::transfer(fb::game::map& map, const fb::model::point16_t& position, std::string ip, uint16_t port, const transfer_option& option, map_callback before)
+character::transfer(fb::game::map& map, const fb::model::point16_t& position, std::string ip, uint16_t port, uint8_t host, const transfer_option& option, map_callback before)
 {
     if (this->begin_transfer() == false)
         co_return transfer_result::NOT_STARTED;
@@ -456,7 +458,7 @@ character::transfer(fb::game::map& map, const fb::model::point16_t& position, st
             if (released.success == false || this->hand_off() == false)
                 throw std::runtime_error(_TEXT(MESSAGE_NOT_READY_GAME_SERVER));
 
-            co_await this->listener.on_transfer(*this, map, position, ip, port, option);
+            co_await this->listener.on_transfer(*this, map, position, ip, port, host, option);
         }
     }
     catch (std::exception& e)

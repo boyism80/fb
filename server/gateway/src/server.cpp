@@ -146,7 +146,7 @@ async::task<void> server::update_status()
         std::ignore = co_await this->http.post(
             "internal",
             "/server/heartbeat",
-            internal_reqs::Heartbeat{std::nullopt, internal::Service::Gateway, this->id(), this->name(), fb::config<std::string_view>("ip"), fb::config<uint16_t>("port"), 0});
+            internal_reqs::Heartbeat{std::nullopt, internal::Service::Gateway, this->id(), this->name(), fb::config<std::string_view>("ip"), fb::config<uint16_t>("port"), 0, std::nullopt});
     }
     catch (const std::exception& e)
     {

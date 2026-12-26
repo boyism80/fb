@@ -4785,6 +4785,7 @@ public struct Heartbeat : IFlatbufferObject
   public byte[] GetIpArray() { return __p.__vector_as_array<byte>(12); }
   public ushort Port { get { int o = __p.__offset(14); return o != 0 ? __p.bb.GetUshort(o + __p.bb_pos) : (ushort)0; } }
   public uint Online { get { int o = __p.__offset(16); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+  public nullable.nullable_uint? Region { get { int o = __p.__offset(18); return o != 0 ? (nullable.nullable_uint?)(new nullable.nullable_uint()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
 
   public static Offset<fb.protocol.@internal.request.raw.Heartbeat> CreateHeartbeat(FlatBufferBuilder builder,
       Offset<nullable.nullable_uint> worldOffset = default(Offset<nullable.nullable_uint>),
@@ -4793,8 +4794,10 @@ public struct Heartbeat : IFlatbufferObject
       StringOffset nameOffset = default(StringOffset),
       StringOffset ipOffset = default(StringOffset),
       ushort port = 0,
-      uint online = 0) {
-    builder.StartTable(7);
+      uint online = 0,
+      Offset<nullable.nullable_uint> regionOffset = default(Offset<nullable.nullable_uint>)) {
+    builder.StartTable(8);
+    Heartbeat.AddRegion(builder, regionOffset);
     Heartbeat.AddOnline(builder, online);
     Heartbeat.AddIp(builder, ipOffset);
     Heartbeat.AddName(builder, nameOffset);
@@ -4805,7 +4808,7 @@ public struct Heartbeat : IFlatbufferObject
     return Heartbeat.EndHeartbeat(builder);
   }
 
-  public static void StartHeartbeat(FlatBufferBuilder builder) { builder.StartTable(7); }
+  public static void StartHeartbeat(FlatBufferBuilder builder) { builder.StartTable(8); }
   public static void AddWorld(FlatBufferBuilder builder, Offset<nullable.nullable_uint> worldOffset) { builder.AddOffset(0, worldOffset.Value, 0); }
   public static void AddService(FlatBufferBuilder builder, fb.protocol.@internal.raw.Service service) { builder.AddSbyte(1, (sbyte)service, 0); }
   public static void AddId(FlatBufferBuilder builder, byte id) { builder.AddByte(2, id, 0); }
@@ -4813,6 +4816,7 @@ public struct Heartbeat : IFlatbufferObject
   public static void AddIp(FlatBufferBuilder builder, StringOffset ipOffset) { builder.AddOffset(4, ipOffset.Value, 0); }
   public static void AddPort(FlatBufferBuilder builder, ushort port) { builder.AddUshort(5, port, 0); }
   public static void AddOnline(FlatBufferBuilder builder, uint online) { builder.AddUint(6, online, 0); }
+  public static void AddRegion(FlatBufferBuilder builder, Offset<nullable.nullable_uint> regionOffset) { builder.AddOffset(7, regionOffset.Value, 0); }
   public static Offset<fb.protocol.@internal.request.raw.Heartbeat> EndHeartbeat(FlatBufferBuilder builder) {
     int o = builder.EndTable();
     return new Offset<fb.protocol.@internal.request.raw.Heartbeat>(o);
@@ -4832,6 +4836,7 @@ static public class HeartbeatVerify
       && verifier.VerifyString(tablePos, 12 /*Ip*/, false)
       && verifier.VerifyField(tablePos, 14 /*Port*/, 2 /*ushort*/, 2, false)
       && verifier.VerifyField(tablePos, 16 /*Online*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyTable(tablePos, 18 /*Region*/, nullable.nullable_uintVerify.Verify, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }
@@ -7086,7 +7091,7 @@ public struct Transfer : IFlatbufferObject
 
   public uint World { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
   public fb.protocol.@internal.raw.Service Service { get { int o = __p.__offset(6); return o != 0 ? (fb.protocol.@internal.raw.Service)__p.bb.GetSbyte(o + __p.bb_pos) : fb.protocol.@internal.raw.Service.Gateway; } }
-  public byte Id { get { int o = __p.__offset(8); return o != 0 ? __p.bb.Get(o + __p.bb_pos) : (byte)0; } }
+  public byte Region { get { int o = __p.__offset(8); return o != 0 ? __p.bb.Get(o + __p.bb_pos) : (byte)0; } }
   public string Name { get { int o = __p.__offset(10); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
 #if ENABLE_SPAN_T
   public Span<byte> GetNameBytes() { return __p.__vector_as_span<byte>(10, 1); }
@@ -7099,14 +7104,14 @@ public struct Transfer : IFlatbufferObject
   public static Offset<fb.protocol.@internal.request.raw.Transfer> CreateTransfer(FlatBufferBuilder builder,
       uint world = 0,
       fb.protocol.@internal.raw.Service service = fb.protocol.@internal.raw.Service.Gateway,
-      byte id = 0,
+      byte region = 0,
       StringOffset nameOffset = default(StringOffset),
       bool force_shutdown = false) {
     builder.StartTable(5);
     Transfer.AddName(builder, nameOffset);
     Transfer.AddWorld(builder, world);
     Transfer.AddForceShutdown(builder, force_shutdown);
-    Transfer.AddId(builder, id);
+    Transfer.AddRegion(builder, region);
     Transfer.AddService(builder, service);
     return Transfer.EndTransfer(builder);
   }
@@ -7114,7 +7119,7 @@ public struct Transfer : IFlatbufferObject
   public static void StartTransfer(FlatBufferBuilder builder) { builder.StartTable(5); }
   public static void AddWorld(FlatBufferBuilder builder, uint world) { builder.AddUint(0, world, 0); }
   public static void AddService(FlatBufferBuilder builder, fb.protocol.@internal.raw.Service service) { builder.AddSbyte(1, (sbyte)service, 0); }
-  public static void AddId(FlatBufferBuilder builder, byte id) { builder.AddByte(2, id, 0); }
+  public static void AddRegion(FlatBufferBuilder builder, byte region) { builder.AddByte(2, region, 0); }
   public static void AddName(FlatBufferBuilder builder, StringOffset nameOffset) { builder.AddOffset(3, nameOffset.Value, 0); }
   public static void AddForceShutdown(FlatBufferBuilder builder, bool forceShutdown) { builder.AddBool(4, forceShutdown, false); }
   public static Offset<fb.protocol.@internal.request.raw.Transfer> EndTransfer(FlatBufferBuilder builder) {
@@ -7131,7 +7136,7 @@ static public class TransferVerify
     return verifier.VerifyTableStart(tablePos)
       && verifier.VerifyField(tablePos, 4 /*World*/, 4 /*uint*/, 4, false)
       && verifier.VerifyField(tablePos, 6 /*Service*/, 1 /*fb.protocol.@internal.raw.Service*/, 1, false)
-      && verifier.VerifyField(tablePos, 8 /*Id*/, 1 /*byte*/, 1, false)
+      && verifier.VerifyField(tablePos, 8 /*Region*/, 1 /*byte*/, 1, false)
       && verifier.VerifyString(tablePos, 10 /*Name*/, false)
       && verifier.VerifyField(tablePos, 12 /*ForceShutdown*/, 1 /*bool*/, 1, false)
       && verifier.VerifyTableEnd(tablePos);
@@ -11461,6 +11466,7 @@ public struct Transfer : IFlatbufferObject
   public ArraySegment<byte>? GetMaintenanceEndTimeBytes() { return __p.__vector_as_arraysegment(16); }
 #endif
   public byte[] GetMaintenanceEndTimeArray() { return __p.__vector_as_array<byte>(16); }
+  public byte Id { get { int o = __p.__offset(18); return o != 0 ? __p.bb.Get(o + __p.bb_pos) : (byte)0; } }
 
   public static Offset<fb.protocol.@internal.response.raw.Transfer> CreateTransfer(FlatBufferBuilder builder,
       uint error = 0,
@@ -11469,8 +11475,9 @@ public struct Transfer : IFlatbufferObject
       StringOffset ban_reasonOffset = default(StringOffset),
       StringOffset ban_expire_dateOffset = default(StringOffset),
       StringOffset maintenance_messageOffset = default(StringOffset),
-      StringOffset maintenance_end_timeOffset = default(StringOffset)) {
-    builder.StartTable(7);
+      StringOffset maintenance_end_timeOffset = default(StringOffset),
+      byte id = 0) {
+    builder.StartTable(8);
     Transfer.AddMaintenanceEndTime(builder, maintenance_end_timeOffset);
     Transfer.AddMaintenanceMessage(builder, maintenance_messageOffset);
     Transfer.AddBanExpireDate(builder, ban_expire_dateOffset);
@@ -11478,10 +11485,11 @@ public struct Transfer : IFlatbufferObject
     Transfer.AddIp(builder, ipOffset);
     Transfer.AddError(builder, error);
     Transfer.AddPort(builder, port);
+    Transfer.AddId(builder, id);
     return Transfer.EndTransfer(builder);
   }
 
-  public static void StartTransfer(FlatBufferBuilder builder) { builder.StartTable(7); }
+  public static void StartTransfer(FlatBufferBuilder builder) { builder.StartTable(8); }
   public static void AddError(FlatBufferBuilder builder, uint error) { builder.AddUint(0, error, 0); }
   public static void AddIp(FlatBufferBuilder builder, StringOffset ipOffset) { builder.AddOffset(1, ipOffset.Value, 0); }
   public static void AddPort(FlatBufferBuilder builder, ushort port) { builder.AddUshort(2, port, 0); }
@@ -11489,6 +11497,7 @@ public struct Transfer : IFlatbufferObject
   public static void AddBanExpireDate(FlatBufferBuilder builder, StringOffset banExpireDateOffset) { builder.AddOffset(4, banExpireDateOffset.Value, 0); }
   public static void AddMaintenanceMessage(FlatBufferBuilder builder, StringOffset maintenanceMessageOffset) { builder.AddOffset(5, maintenanceMessageOffset.Value, 0); }
   public static void AddMaintenanceEndTime(FlatBufferBuilder builder, StringOffset maintenanceEndTimeOffset) { builder.AddOffset(6, maintenanceEndTimeOffset.Value, 0); }
+  public static void AddId(FlatBufferBuilder builder, byte id) { builder.AddByte(7, id, 0); }
   public static Offset<fb.protocol.@internal.response.raw.Transfer> EndTransfer(FlatBufferBuilder builder) {
     int o = builder.EndTable();
     return new Offset<fb.protocol.@internal.response.raw.Transfer>(o);
@@ -11508,6 +11517,7 @@ static public class TransferVerify
       && verifier.VerifyString(tablePos, 12 /*BanExpireDate*/, false)
       && verifier.VerifyString(tablePos, 14 /*MaintenanceMessage*/, false)
       && verifier.VerifyString(tablePos, 16 /*MaintenanceEndTime*/, false)
+      && verifier.VerifyField(tablePos, 18 /*Id*/, 1 /*byte*/, 1, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }

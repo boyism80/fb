@@ -167,7 +167,7 @@ namespace Internal.Controllers
                     }
                 }
 
-                var config = await _serverStateService.GetHostConfig(world, request.Service, request.Id);
+                var config = await _serverStateService.FindRegionServer(world, request.Service, request.Region);
                 if (config == null)
                 {
                     throw new LogicException(ErrorCode.ServerNotReady);
@@ -199,7 +199,8 @@ namespace Internal.Controllers
                 return new Response.Transfer
                 {
                     Ip = config.IP,
-                    Port = config.Port
+                    Port = config.Port,
+                    Id = config.Id
                 };
             }
             catch (LogicException e)

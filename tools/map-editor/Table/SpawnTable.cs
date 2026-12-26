@@ -132,6 +132,7 @@ namespace MapEditor.Table
         public const string MapFile = "map.xlsx";
         public const string StringFile = "string.xlsx";
         private const string MapNameSheet = "string.model.map";
+        private const string MapSheetPrefix = "map.";
 
         /// <summary>
         /// Takes the opened npc/mob/map workbooks; opening them is the slow part, so the caller can do it in parallel.
@@ -165,7 +166,7 @@ namespace MapEditor.Table
         private void IndexMap()
         {
             _warpSheet = new GroupedSheet(_mapBook.Workbook, "warp", 4);
-            MapNames = NameTable.Read(_mapBook.Workbook, Enumerable.Range(0, 26).Select(i => $"map.{i}"), _texts);
+            MapNames = NameTable.Read(_mapBook.Workbook, MapSheets, _texts);
             Revision++;
         }
 
@@ -364,7 +365,7 @@ namespace MapEditor.Table
         }
 
         /// <summary>
-        /// Appends a map row to the map.N sheet and saves map.xlsx. Server settings (bgm, effect, host, option, ...)
+        /// Appends a map row to the map.{region} sheet and saves map.xlsx. Server settings (bgm, effect, option, ...)
         /// are copied from the template map's row; root is the new map itself.
         /// </summary>
         public void AddMap(int id, string name, string sheetName, int template)
@@ -379,10 +380,9 @@ namespace MapEditor.Table
             ReopenMap();
             var sheet = _mapBook.Workbook.GetSheet(sheetName) ?? throw new ArgumentException($"sheet {sheetName} not found in map.xlsx");
             IRow source = null;
-            for (int i = 0; i < 26 && source == null; i++)
+            foreach (var candidate in MapSheets.Select(_mapBook.Workbook.GetSheet))
             {
-                var candidate = _mapBook.Workbook.GetSheet($"map.{i}");
-                for (int r = XlsxFile.FirstDataRow; candidate != null && r <= candidate.LastRowNum; r++)
+                for (int r = XlsxFile.FirstDataRow; source == null && r <= candidate.LastRowNum; r++)
                 {
                     var row = candidate.GetRow(r);
                     if (XlsxFile.Text(row, 0) == template.ToString())
@@ -425,6 +425,7 @@ namespace MapEditor.Table
 
             var nameColumn = XlsxFile.Column(sheet, "name");
             var rootColumn = XlsxFile.Column(sheet, "root");
+            var regionColumn = XlsxFile.Column(sheet, "region");
             var target = sheet.CreateRow(sheet.LastRowNum + 1);
             for (int c = 0; c < source.LastCellNum; c++)
             {
@@ -434,6 +435,7 @@ namespace MapEditor.Table
                     _ when c == nameColumn => key,
                     _ when c == nameColumn + 1 => name,
                     _ when c == rootColumn => id.ToString(),
+                    _ when c == regionColumn => sheetName[MapSheetPrefix.Length..],
                     _ => XlsxFile.Text(source, c),
                 };
                 XlsxFile.SetText(target, c, value, source.GetCell(c)?.CellType == CellType.Numeric);
@@ -443,12 +445,12 @@ namespace MapEditor.Table
         }
 
         /// <summary>
-        /// map.N sheets present in map.xlsx.
+        /// map.{region} sheets present in map.xlsx.
         /// </summary>
-        public List<string> MapSheets => Enumerable.Range(0, 26).Select(i => $"map.{i}").Where(name => _mapBook.Workbook.GetSheet(name) != null).ToList();
+        public List<string> MapSheets => Enumerable.Range(0, _mapBook.Workbook.NumberOfSheets).Select(_mapBook.Workbook.GetSheetName).Where(name => name.StartsWith(MapSheetPrefix)).ToList();
 
         /// <summary>
-        /// The map.N sheet holding the map's row; null when the id is not in map.xlsx.
+        /// The map.{region} sheet holding the map's row; null when the id is not in map.xlsx.
         /// </summary>
         public string MapSheet(int id)
         {
@@ -467,7 +469,7 @@ namespace MapEditor.Table
         }
 
         /// <summary>
-        /// Removes the maps' rows from map.N and their npc_spawn, mob_spawn and warp groups, then saves the three
+        /// Removes the maps' rows from map.{region} and their npc_spawn, mob_spawn and warp groups, then saves the three
         /// workbooks. Warps of other maps that lead to them are left alone. Nothing changes when a workbook is open
         /// in another program.
         /// </summary>

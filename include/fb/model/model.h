@@ -2153,6 +2153,78 @@ inline const char* enum_tostring<MAP_OPTION>(MAP_OPTION k)
     return i->second;
 }
 
+enum class MAP_REGION : int
+{
+    KOGURYO = 0x00, 
+    KOGURYO_INNER = 0x01, 
+    KOGURYO_OUTER = 0x02, 
+    BUYEO = 0x03, 
+    BUYEO_INNER = 0x04, 
+    BUYEO_OUTER = 0x05, 
+    NEW_CASTLE = 0x06, 
+    POLAR = 0x07, 
+    HEAVEN = 0x08, 
+    CHINA_NORTH = 0x09, 
+    CHINA_SOUTH = 0x0A, 
+    ISLAND = 0x0B, 
+    EVENT = 0x0C
+}; // end of enum 'MAP_REGION'
+
+template <>
+inline MAP_REGION enum_parse<MAP_REGION>(std::string_view k)
+{
+    static const std::unordered_map<std::string, MAP_REGION> enums
+    {
+        { "KOGURYO", MAP_REGION::KOGURYO }, 
+        { "KOGURYO_INNER", MAP_REGION::KOGURYO_INNER }, 
+        { "KOGURYO_OUTER", MAP_REGION::KOGURYO_OUTER }, 
+        { "BUYEO", MAP_REGION::BUYEO }, 
+        { "BUYEO_INNER", MAP_REGION::BUYEO_INNER }, 
+        { "BUYEO_OUTER", MAP_REGION::BUYEO_OUTER }, 
+        { "NEW_CASTLE", MAP_REGION::NEW_CASTLE }, 
+        { "POLAR", MAP_REGION::POLAR }, 
+        { "HEAVEN", MAP_REGION::HEAVEN }, 
+        { "CHINA_NORTH", MAP_REGION::CHINA_NORTH }, 
+        { "CHINA_SOUTH", MAP_REGION::CHINA_SOUTH }, 
+        { "ISLAND", MAP_REGION::ISLAND }, 
+        { "EVENT", MAP_REGION::EVENT }
+    };
+
+    auto k_str = std::string(k);
+    auto i = enums.find(k_str);
+    if (i == enums.end())
+        throw std::runtime_error(std::format("{} is not a valid type in {}", k_str, "MAP_REGION"));
+
+    return i->second;
+}
+
+template <>
+inline const char* enum_tostring<MAP_REGION>(MAP_REGION k)
+{
+    static const std::unordered_map<MAP_REGION, const char*> enums
+    {
+        { MAP_REGION::KOGURYO, "KOGURYO" }, 
+        { MAP_REGION::KOGURYO_INNER, "KOGURYO_INNER" }, 
+        { MAP_REGION::KOGURYO_OUTER, "KOGURYO_OUTER" }, 
+        { MAP_REGION::BUYEO, "BUYEO" }, 
+        { MAP_REGION::BUYEO_INNER, "BUYEO_INNER" }, 
+        { MAP_REGION::BUYEO_OUTER, "BUYEO_OUTER" }, 
+        { MAP_REGION::NEW_CASTLE, "NEW_CASTLE" }, 
+        { MAP_REGION::POLAR, "POLAR" }, 
+        { MAP_REGION::HEAVEN, "HEAVEN" }, 
+        { MAP_REGION::CHINA_NORTH, "CHINA_NORTH" }, 
+        { MAP_REGION::CHINA_SOUTH, "CHINA_SOUTH" }, 
+        { MAP_REGION::ISLAND, "ISLAND" }, 
+        { MAP_REGION::EVENT, "EVENT" }
+    };
+
+    auto i = enums.find(k);
+    if (i == enums.end())
+        throw std::runtime_error(std::format("{} is not a valid value in {}", static_cast<uint32_t>(k), "MAP_REGION"));
+
+    return i->second;
+}
+
 enum class MATCH_TYPE : int
 {
     MATCH_1 = 1, 
@@ -4120,6 +4192,39 @@ inline void enum_map<fb::model::enum_value::MAP_OPTION>(lua_State* lua)
 }
 
 template <>
+inline void enum_map<fb::model::enum_value::MAP_REGION>(lua_State* lua)
+{
+    lua_newtable(lua);
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::KOGURYO));
+    lua_setfield(lua, -2, "KOGURYO");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::KOGURYO_INNER));
+    lua_setfield(lua, -2, "KOGURYO_INNER");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::KOGURYO_OUTER));
+    lua_setfield(lua, -2, "KOGURYO_OUTER");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::BUYEO));
+    lua_setfield(lua, -2, "BUYEO");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::BUYEO_INNER));
+    lua_setfield(lua, -2, "BUYEO_INNER");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::BUYEO_OUTER));
+    lua_setfield(lua, -2, "BUYEO_OUTER");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::NEW_CASTLE));
+    lua_setfield(lua, -2, "NEW_CASTLE");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::POLAR));
+    lua_setfield(lua, -2, "POLAR");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::HEAVEN));
+    lua_setfield(lua, -2, "HEAVEN");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::CHINA_NORTH));
+    lua_setfield(lua, -2, "CHINA_NORTH");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::CHINA_SOUTH));
+    lua_setfield(lua, -2, "CHINA_SOUTH");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::ISLAND));
+    lua_setfield(lua, -2, "ISLAND");
+    lua_pushinteger(lua, static_cast<lua_Integer>(fb::model::enum_value::MAP_REGION::EVENT));
+    lua_setfield(lua, -2, "EVENT");
+    lua_setglobal(lua, "MAP_REGION");
+}
+
+template <>
 inline void enum_map<fb::model::enum_value::MATCH_TYPE>(lua_State* lua)
 {
     lua_newtable(lua);
@@ -4509,6 +4614,7 @@ inline static void map_enum(lua_State* lua)
     enum_map<fb::model::enum_value::MAIL_BUTTON_ENABLE>(lua);
     enum_map<fb::model::enum_value::MAP_EFFECT_TYPE>(lua);
     enum_map<fb::model::enum_value::MAP_OPTION>(lua);
+    enum_map<fb::model::enum_value::MAP_REGION>(lua);
     enum_map<fb::model::enum_value::MATCH_TYPE>(lua);
     enum_map<fb::model::enum_value::MESSAGE_TYPE>(lua);
     enum_map<fb::model::enum_value::MOB_ATTACK_TYPE>(lua);
@@ -6267,7 +6373,7 @@ public:
     const uint32_t root;
     const uint16_t bgm;
     const fb::model::enum_value::MAP_EFFECT_TYPE effect;
-    const uint8_t host;
+    const fb::model::enum_value::MAP_REGION region;
     const fb::model::enum_value::MAP_OPTION option;
     const std::map<fb::model::enum_value::CARDINAL_DIRECTION, fb::model::dsl> cardinal;
     const std::map<fb::model::enum_value::CARDINAL_DIRECTION, uint32_t> revive;
@@ -6292,7 +6398,7 @@ DECLARE_MAP_CONSTRUCTOR
         root(fb::model::build<uint32_t>(json["root"])),
         bgm(fb::model::build<uint16_t>(json["bgm"])),
         effect(fb::model::build<fb::model::enum_value::MAP_EFFECT_TYPE>(json["effect"])),
-        host(fb::model::build<uint8_t>(json["host"])),
+        region(fb::model::build<fb::model::enum_value::MAP_REGION>(json["region"])),
         option(fb::model::build<fb::model::enum_value::MAP_OPTION>(json["option"])),
         cardinal(fb::model::build<std::map<fb::model::enum_value::CARDINAL_DIRECTION, fb::model::dsl>>(json["cardinal"])),
         revive(fb::model::build<std::map<fb::model::enum_value::CARDINAL_DIRECTION, uint32_t>>(json["revive"])),

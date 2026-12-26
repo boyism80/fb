@@ -40,6 +40,7 @@ table Transfer {
   ban_expire_date: string?;
   maintenance_message: string?;
   maintenance_end_time: string?; // ISO 8601 format
+  id: ubyte;
 }
 
 table MatchTransfer {

@@ -32,6 +32,10 @@ namespace Http.Service
             public ushort Port { get; set; }
 
             public uint Online { get; set; }
+
+            public uint? Region { get; set; }
+
+            public bool Serves(uint region) => Region.HasValue == false || Region == region;
         }
 
         public async Task<List<ServerInfo>> GetRunningServers()
@@ -102,7 +106,8 @@ namespace Http.Service
                             Name = config.Name,
                             IP = config.IP,
                             Port = config.Port,
-                            Online = config.Online
+                            Online = config.Online,
+                            Region = config.Region
                         });
                     }
                 }
@@ -126,7 +131,7 @@ namespace Http.Service
             return servers.Count > 0;
         }
 
-        public async Task<bool> UpdateHeartbeat(uint? world, Protocol.Service service, byte id, string name, string ip, ushort port, uint online)
+        public async Task<bool> UpdateHeartbeat(uint? world, Protocol.Service service, byte id, string name, string ip, ushort port, uint online, uint? region)
         {
             try
             {
@@ -141,7 +146,8 @@ namespace Http.Service
                     Name = name,
                     IP = ip,
                     Port = port,
-                    Online = online
+                    Online = online,
+                    Region = region
                 };
                 var key = new HeartBeatKey { World = world, Service = service, Id = id };
                 var json = JsonConvert.SerializeObject(config);
@@ -169,6 +175,12 @@ namespace Http.Service
             return await redis.Connection.JsonGetAsync<HostConfig>(key.Key);
         }
 
+        public async Task<ServerInfo> FindRegionServer(uint world, Protocol.Service service, uint region)
+        {
+            var servers = await GetRunningServers();
+            return servers.FirstOrDefault(s => s.World == world && s.Service == service.ToString() && s.Serves(region));
+        }
+
         public async Task<List<ServerInfo>> ListLiveCrossServers()
         {
             var servers = await GetRunningServers();
@@ -190,6 +202,9 @@ namespace Http.Service
 
             [JsonProperty("Online")]
             public uint Online { get; set; }
+
+            [JsonProperty("Region")]
+            public uint? Region { get; set; }
         }
     }
 }

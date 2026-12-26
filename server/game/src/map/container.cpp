@@ -34,14 +34,14 @@ using namespace fb::game;
 using table         = fb::model::table;
 namespace game_resp = fb::protocol::game::response;
 
-map::container::container(fb::game::server& server, uint32_t host) :
+map::container::container(fb::game::server& server, const std::optional<MAP_REGION>& region) :
     _update_cache(
         [](const fb::game::map::cache_bytes& cache_bytes) -> uint64_t {
             return cache_bytes.hash;
         },
         1024),
     server(server),
-    host(host)
+    region(region)
 { }
 
 map::container::~container()
@@ -52,6 +52,11 @@ bool map::container::contains(uint32_t id) const
     return this->_maps.read([&](const registry& registry) {
         return registry.contains(id);
     });
+}
+
+bool map::container::serves(MAP_REGION region) const
+{
+    return this->region.has_value() == false || this->region == region;
 }
 
 std::shared_ptr<fb::game::map> map::container::find(uint32_t id) const
@@ -225,7 +230,7 @@ bool map::container::load_block(uint32_t id, std::vector<fb::model::point16_t>& 
 
 void map::container::load(const fb::model::map& model)
 {
-    auto active    = !fb::config<std::optional<uint32_t>>("world") || (model.host == this->host);
+    auto active    = this->serves(model.region);
     auto lazy_load = fb::config<bool>("lazy_load_maps", false);
     auto binary    = std::vector<char>();
     auto blocks    = std::vector<fb::model::point16_t>();

@@ -179,10 +179,10 @@ private:
     mutable std::shared_mutex                                               _update_cache_mutex;
 
 public:
-    fb::game::server& server;
-    const uint32_t    host;
+    fb::game::server&                                      server;
+    const std::optional<fb::model::enum_value::MAP_REGION> region;
 
-    container(fb::game::server& server, uint32_t host);
+    container(fb::game::server& server, const std::optional<fb::model::enum_value::MAP_REGION>& region);
     ~container();
 
 private:
@@ -204,6 +204,7 @@ private:
 
 public:
     bool                              contains(uint32_t id) const;
+    bool                              serves(fb::model::enum_value::MAP_REGION region) const;
     std::shared_ptr<fb::game::map>    find(uint32_t id) const;
     std::shared_ptr<fb::game::map>    find(const std::shared_ptr<fb::game::map>& source, uint32_t slot) const;
     std::shared_ptr<fb::game::map>    operator[] (uint32_t id) const;

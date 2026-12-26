@@ -49,7 +49,7 @@
             <TextBox x:Name="TemplateBox" TextChanged="OnTemplateChanged" />
         </DockPanel>
         <TextBlock Grid.Row="5" Grid.Column="1" x:Name="TemplateName" Foreground="{StaticResource SemiTextBrush}" Margin="0 0 0 4"
-                   Text="bgm, effect, host, option 등 map.xlsx 설정을 이 맵에서 복사합니다." TextWrapping="Wrap" MaxWidth="320" HorizontalAlignment="Left" />
+                   Text="bgm, effect, option 등 map.xlsx 설정을 이 맵에서 복사합니다." TextWrapping="Wrap" MaxWidth="320" HorizontalAlignment="Left" />
 
         <TextBlock Grid.Row="6" Text="map.xlsx 시트" VerticalAlignment="Center" Margin="0 4 10 4" />
         <ComboBox Grid.Row="6" Grid.Column="1" x:Name="SheetBox" Margin="0 4" />

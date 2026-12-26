@@ -800,6 +800,10 @@ jobs:
         run: node node-ports.js
         working-directory: infra/pulumi
 
+      - name: Check map regions
+        run: node regions.js
+        working-directory: infra/pulumi
+
       - name: Check image pull token
         run: node registry.js
         working-directory: infra/pulumi

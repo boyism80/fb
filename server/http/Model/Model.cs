@@ -758,6 +758,37 @@ namespace Fb.Model.EnumValue
     }
 
     [JsonConverter(typeof(StringEnumConverter))]
+    public enum MapRegion : int
+    {
+        [EnumMember(Value = "KOGURYO")]
+        Koguryo = 0x00, 
+        [EnumMember(Value = "KOGURYO_INNER")]
+        KoguryoInner = 0x01, 
+        [EnumMember(Value = "KOGURYO_OUTER")]
+        KoguryoOuter = 0x02, 
+        [EnumMember(Value = "BUYEO")]
+        Buyeo = 0x03, 
+        [EnumMember(Value = "BUYEO_INNER")]
+        BuyeoInner = 0x04, 
+        [EnumMember(Value = "BUYEO_OUTER")]
+        BuyeoOuter = 0x05, 
+        [EnumMember(Value = "NEW_CASTLE")]
+        NewCastle = 0x06, 
+        [EnumMember(Value = "POLAR")]
+        Polar = 0x07, 
+        [EnumMember(Value = "HEAVEN")]
+        Heaven = 0x08, 
+        [EnumMember(Value = "CHINA_NORTH")]
+        ChinaNorth = 0x09, 
+        [EnumMember(Value = "CHINA_SOUTH")]
+        ChinaSouth = 0x0a, 
+        [EnumMember(Value = "ISLAND")]
+        Island = 0x0b, 
+        [EnumMember(Value = "EVENT")]
+        Event = 0x0c
+    }
+
+    [JsonConverter(typeof(StringEnumConverter))]
     public enum MatchType : int
     {
         [EnumMember(Value = "MATCH_1")]
@@ -1362,8 +1393,8 @@ namespace Fb.Model
         public ushort Bgm { get; set; }
         [JsonProperty("effect")]
         public Fb.Model.EnumValue.MapEffectType Effect { get; set; }
-        [JsonProperty("host")]
-        public byte Host { get; set; }
+        [JsonProperty("region")]
+        public Fb.Model.EnumValue.MapRegion Region { get; set; }
         [JsonProperty("option")]
         public Fb.Model.EnumValue.MapOption Option { get; set; }
         [JsonProperty("cardinal")]

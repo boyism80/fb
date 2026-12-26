@@ -87,7 +87,7 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
 
         auto&& resp3 = co_await this->server.http.post("internal",
                                                        "/in-game/transfer",
-                                                       internal_reqs::Transfer{world, fb::protocol::internal::Service ::Game, table::map[map].host, name, true});
+                                                       internal_reqs::Transfer{world, fb::protocol::internal::Service ::Game, static_cast<uint8_t>(table::map[map].region), name, true});
 
         switch (static_cast<ERROR_CODE>(resp3.error))
         {
@@ -114,7 +114,7 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
         auto log_data              = Json::Value();
         log_data["account_name"]   = name;
         log_data["uid"]            = static_cast<Json::Int64>(uid);
-        log_data["game_server_id"] = static_cast<Json::Int64>(table::map[map].host);
+        log_data["game_server_id"] = static_cast<Json::Int64>(resp3.id);
         log_data["map"]            = static_cast<Json::Int64>(map);
         log_data["ip"]             = resp3.ip;
         log_data["port"]           = static_cast<Json::Int64>(resp3.port);
@@ -135,7 +135,7 @@ async::task<bool> login<V>::handle(fb::socket<fb::login::session>& session, logi
         if (flags == 0x04)
             writer.write<uint8_t>(static_cast<uint8_t>(session_data->ui_mode));
 
-        co_await this->server.transfer(session, resp3.ip, resp3.port, internal::Service::Login, world, table::map[map].host, parameter);
+        co_await this->server.transfer(session, resp3.ip, resp3.port, internal::Service::Login, world, resp3.id, parameter);
         co_return true;
     }
     catch (login_exception& e)

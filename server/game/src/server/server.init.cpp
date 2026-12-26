@@ -20,6 +20,7 @@
 #include <initializer_list>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -441,9 +442,24 @@ async::task<void> fb::game::server::init_script()
     co_await builder.dispatch();
 }
 
+static std::optional<MAP_REGION> configured_region()
+{
+    if (fb::config<std::optional<uint32_t>>("world").has_value() == false)
+        return std::nullopt;
+
+    if (fb::config_root().isMember("region") == false)
+        throw std::runtime_error("The game server config has no 'region': set a MAP_REGION name, or null to serve every map");
+
+    auto name = fb::config<std::optional<std::string>>("region");
+    if (name.has_value() == false)
+        return std::nullopt;
+
+    return fb::model::enum_value::enum_parse<MAP_REGION>(name.value());
+}
+
 fb::game::server::server(boost::asio::io_context& io_context, uint16_t port) :
     fb::acceptor<character>(io_context, "GAME", port, fb::config<uint32_t>("http:max_concurrent", 128)),
-    maps(*this, fb::config<uint32_t>("id")),
+    maps(*this, configured_region()),
     listener(*this),
     characters(*this),
     clans(*this),

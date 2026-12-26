@@ -51,11 +51,11 @@ namespace MapEditor.Mcp
         }
 
         [McpServerTool(Name = "create_map"), Description("Create a new map: {id}.map filled with one tile, an empty {id}.block and a map.xlsx row on 'sheet' " +
-                                                      "whose server settings (bgm, effect, host, option, revive, ...) are copied from the template map; then open it. " +
+                                                      "whose server settings (bgm, effect, option, revive, ...) are copied from the template map; then open it. " +
                                                       "Use an unused id (list_maps; ids above 53151 are free). Requires write permission.")]
         public async Task<string> CreateMap(int id, string name, int width, int height, int tile,
                                             [Description("existing map id whose map.xlsx settings are copied")] int template,
-                                            [Description("map.xlsx sheet, map.0 .. map.25")] string sheet = "map.0")
+                                            [Description("map.xlsx sheet, map.<region>; empty uses the template map's sheet")] string sheet = "")
         {
             var task = await OnUi("create_map", true, () =>
             {
@@ -80,7 +80,7 @@ namespace MapEditor.Mcp
                     throw new ArgumentException($"tile must be 0..{assets.TileCount - 1}");
                 }
 
-                return _editor.CreateMap(id, name, width, height, tile, sheet, template);
+                return _editor.CreateMap(id, name, width, height, tile, sheet == "" ? _editor.MapSheet(template) : sheet, template);
             });
             await task;
             return await GetMapInfo();

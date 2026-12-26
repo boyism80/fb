@@ -151,7 +151,7 @@ void listener_impl::on_update(character& me, UPDATE_STATE_LEVEL level)
     }
 }
 
-async::task<void> listener_impl::on_transfer(character& me, map& map, const fb::model::point16_t& position, std::string_view ip, uint16_t port, const transfer_option& option)
+async::task<void> listener_impl::on_transfer(character& me, map& map, const fb::model::point16_t& position, std::string_view ip, uint16_t port, uint8_t host, const transfer_option& option)
 {
     me.ping_state().enabled = false;
 
@@ -190,7 +190,7 @@ async::task<void> listener_impl::on_transfer(character& me, map& map, const fb::
 
     auto socket_ptr = me.socket_ptr();
     if (socket_ptr != nullptr)
-        co_await this->server.transfer(*socket_ptr, ip, port, internal::Service::Game, me.world(), option.host.value_or(map.model().host), stream);
+        co_await this->server.transfer(*socket_ptr, ip, port, internal::Service::Game, me.world(), host, stream);
 
     constexpr auto transferred_socket_lifetime = std::chrono::seconds(10);
 

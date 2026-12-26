@@ -25,7 +25,7 @@ table Logout {
 table Transfer {
   world: uint;
   service: fb.protocol.internal.Service;
-  id: ubyte;
+  region: ubyte;
   name: string?;
   force_shutdown: bool;
 }
@@ -391,6 +391,7 @@ table Heartbeat {
   ip: string;
   port: ushort;
   online: uint;
+  region: uint?;
 }
 
 table SetExpMultiplier {

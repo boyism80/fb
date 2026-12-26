@@ -75,7 +75,6 @@ struct transfer_match
 struct transfer_option
 {
     std::optional<transfer_match> match;
-    std::optional<uint8_t>        host;
 };
 
 enum class transfer_result : uint8_t
@@ -596,7 +595,7 @@ public:
     bool                                         complete_login();
     bool                                         abort_login();
     [[nodiscard]] async::task<transfer_result>   transfer(fb::game::map& map, const fb::model::point16_t& position, const transfer_option& option = {}, map_callback before = {});
-    [[nodiscard]] async::task<transfer_result>   transfer(fb::game::map& map, const fb::model::point16_t& position, std::string ip, uint16_t port, const transfer_option& option = {}, map_callback before = {});
+    [[nodiscard]] async::task<transfer_result>   transfer(fb::game::map& map, const fb::model::point16_t& position, std::string ip, uint16_t port, uint8_t host, const transfer_option& option = {}, map_callback before = {});
     bool                                         transferring() const;
     bool                                         transferred() const;
     ROLE                                         role() const;
@@ -791,7 +790,7 @@ public:
     virtual void                            on_screen_refresh(character& ch)                                                                                                                             = 0;
     virtual void                            on_level_up(character& me)                                                                                                                                   = 0;
     virtual void                            on_update(character& me, UPDATE_STATE_LEVEL level = UPDATE_STATE_LEVEL::EXP_MONEY | UPDATE_STATE_LEVEL::CROWD_CONTROL)                                       = 0;
-    [[nodiscard]] virtual async::task<void> on_transfer(character& me, fb::game::map& map, const fb::model::point16_t& position, std::string_view ip, uint16_t port, const transfer_option& option = {}) = 0;
+    [[nodiscard]] virtual async::task<void> on_transfer(character& me, fb::game::map& map, const fb::model::point16_t& position, std::string_view ip, uint16_t port, uint8_t host, const transfer_option& option = {}) = 0;
     virtual void                            on_ping(character& ch, uint32_t token)                                                                                                                       = 0;
     virtual void                            on_save(character& ch)                                                                                                                                       = 0;
     virtual void                            on_bulk_update(character& ch, const std::vector<object*>& objects)                                                                                           = 0;

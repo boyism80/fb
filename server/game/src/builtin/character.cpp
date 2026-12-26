@@ -4840,11 +4840,13 @@ int builtin::character::builtin_transfer_to(lua_State* L)
     if (lua->is_table(5) == false)
         throw std::runtime_error("transfer_to requires a destination table");
 
+    if (lua->is_number(4) == false)
+        throw std::runtime_error("transfer_to requires a host id");
+
     auto map      = std::shared_ptr<fb::game::map>{};
     auto position = fb::model::point16_t{};
     auto option   = fb::game::transfer_option{};
-    if (lua->is_number(4))
-        option.host = static_cast<uint8_t>(lua->tointeger(4));
+    auto host     = static_cast<uint8_t>(lua->tointeger(4));
 
     lua_getfield(*lua, 5, "match_id");
     lua_getfield(*lua, 5, "match_type");
@@ -4949,7 +4951,7 @@ int builtin::character::builtin_transfer_to(lua_State* L)
     auto started  = std::make_shared<bool>(false);
     auto builder  = lua->new_co_builder(ch);
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
-        *started = co_await ch.transfer(*map, position, ip_str, port, option) == fb::game::transfer_result::STARTED;
+        *started = co_await ch.transfer(*map, position, ip_str, port, host, option) == fb::game::transfer_result::STARTED;
         co_return;
     };
 

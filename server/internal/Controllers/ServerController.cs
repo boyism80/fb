@@ -32,7 +32,8 @@ namespace Internal.Controllers
                     request.Name,
                     request.Ip,
                     request.Port,
-                    request.Online);
+                    request.Online,
+                    request.Region);
 
                 return new Response.Heartbeat
                 {

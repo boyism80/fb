@@ -55,13 +55,12 @@ fb::generator<fb::game::script_work> fb::game::script_loader::on_ready()
             scripts.push_back(path);
     }
 
-    auto host       = fb::config<uint8_t>("id");
     auto warp_table = table::warp;
     for (auto& [k, v] : warp_table)
     {
         auto  map_table2 = table::map;
         auto& map        = map_table2[k];
-        if (map.host != host)
+        if (this->_server.maps.serves(map.region) == false)
             continue;
 
         for (auto& warp : v)

@@ -5110,7 +5110,7 @@ struct Transfer FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
     VT_WORLD = 4,
     VT_SERVICE = 6,
-    VT_ID = 8,
+    VT_REGION = 8,
     VT_NAME = 10,
     VT_FORCE_SHUTDOWN = 12
   };
@@ -5120,8 +5120,8 @@ struct Transfer FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   fb::protocol::internal::raw::Service service() const {
     return static_cast<fb::protocol::internal::raw::Service>(GetField<int8_t>(VT_SERVICE, 0));
   }
-  uint8_t id() const {
-    return GetField<uint8_t>(VT_ID, 0);
+  uint8_t region() const {
+    return GetField<uint8_t>(VT_REGION, 0);
   }
   const ::flatbuffers::String *name() const {
     return GetPointer<const ::flatbuffers::String *>(VT_NAME);
@@ -5133,7 +5133,7 @@ struct Transfer FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     return VerifyTableStart(verifier) &&
            VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
            VerifyField<int8_t>(verifier, VT_SERVICE, 1) &&
-           VerifyField<uint8_t>(verifier, VT_ID, 1) &&
+           VerifyField<uint8_t>(verifier, VT_REGION, 1) &&
            VerifyOffset(verifier, VT_NAME) &&
            verifier.VerifyString(name()) &&
            VerifyField<uint8_t>(verifier, VT_FORCE_SHUTDOWN, 1) &&
@@ -5151,8 +5151,8 @@ struct TransferBuilder {
   void add_service(fb::protocol::internal::raw::Service service) {
     fbb_.AddElement<int8_t>(Transfer::VT_SERVICE, static_cast<int8_t>(service), 0);
   }
-  void add_id(uint8_t id) {
-    fbb_.AddElement<uint8_t>(Transfer::VT_ID, id, 0);
+  void add_region(uint8_t region) {
+    fbb_.AddElement<uint8_t>(Transfer::VT_REGION, region, 0);
   }
   void add_name(::flatbuffers::Offset<::flatbuffers::String> name) {
     fbb_.AddOffset(Transfer::VT_NAME, name);
@@ -5175,14 +5175,14 @@ inline ::flatbuffers::Offset<Transfer> CreateTransfer(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint32_t world = 0,
     fb::protocol::internal::raw::Service service = fb::protocol::internal::raw::Service_Gateway,
-    uint8_t id = 0,
+    uint8_t region = 0,
     ::flatbuffers::Offset<::flatbuffers::String> name = 0,
     bool force_shutdown = false) {
   TransferBuilder builder_(_fbb);
   builder_.add_name(name);
   builder_.add_world(world);
   builder_.add_force_shutdown(force_shutdown);
-  builder_.add_id(id);
+  builder_.add_region(region);
   builder_.add_service(service);
   return builder_.Finish();
 }
@@ -5191,7 +5191,7 @@ inline ::flatbuffers::Offset<Transfer> CreateTransferDirect(
     ::flatbuffers::FlatBufferBuilder &_fbb,
     uint32_t world = 0,
     fb::protocol::internal::raw::Service service = fb::protocol::internal::raw::Service_Gateway,
-    uint8_t id = 0,
+    uint8_t region = 0,
     const char *name = nullptr,
     bool force_shutdown = false) {
   auto name__ = name ? _fbb.CreateString(name) : 0;
@@ -5199,7 +5199,7 @@ inline ::flatbuffers::Offset<Transfer> CreateTransferDirect(
       _fbb,
       world,
       service,
-      id,
+      region,
       name__,
       force_shutdown);
 }
@@ -9291,7 +9291,8 @@ struct Heartbeat FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_NAME = 10,
     VT_IP = 12,
     VT_PORT = 14,
-    VT_ONLINE = 16
+    VT_ONLINE = 16,
+    VT_REGION = 18
   };
   const nullable::nullable_uint *world() const {
     return GetPointer<const nullable::nullable_uint *>(VT_WORLD);
@@ -9314,6 +9315,9 @@ struct Heartbeat FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   uint32_t online() const {
     return GetField<uint32_t>(VT_ONLINE, 0);
   }
+  const nullable::nullable_uint *region() const {
+    return GetPointer<const nullable::nullable_uint *>(VT_REGION);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyOffset(verifier, VT_WORLD) &&
@@ -9326,6 +9330,8 @@ struct Heartbeat FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyString(ip()) &&
            VerifyField<uint16_t>(verifier, VT_PORT, 2) &&
            VerifyField<uint32_t>(verifier, VT_ONLINE, 4) &&
+           VerifyOffset(verifier, VT_REGION) &&
+           verifier.VerifyTable(region()) &&
            verifier.EndTable();
   }
 };
@@ -9355,6 +9361,9 @@ struct HeartbeatBuilder {
   void add_online(uint32_t online) {
     fbb_.AddElement<uint32_t>(Heartbeat::VT_ONLINE, online, 0);
   }
+  void add_region(::flatbuffers::Offset<nullable::nullable_uint> region) {
+    fbb_.AddOffset(Heartbeat::VT_REGION, region);
+  }
   explicit HeartbeatBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -9374,8 +9383,10 @@ inline ::flatbuffers::Offset<Heartbeat> CreateHeartbeat(
     ::flatbuffers::Offset<::flatbuffers::String> name = 0,
     ::flatbuffers::Offset<::flatbuffers::String> ip = 0,
     uint16_t port = 0,
-    uint32_t online = 0) {
+    uint32_t online = 0,
+    ::flatbuffers::Offset<nullable::nullable_uint> region = 0) {
   HeartbeatBuilder builder_(_fbb);
+  builder_.add_region(region);
   builder_.add_online(online);
   builder_.add_ip(ip);
   builder_.add_name(name);
@@ -9394,7 +9405,8 @@ inline ::flatbuffers::Offset<Heartbeat> CreateHeartbeatDirect(
     const char *name = nullptr,
     const char *ip = nullptr,
     uint16_t port = 0,
-    uint32_t online = 0) {
+    uint32_t online = 0,
+    ::flatbuffers::Offset<nullable::nullable_uint> region = 0) {
   auto name__ = name ? _fbb.CreateString(name) : 0;
   auto ip__ = ip ? _fbb.CreateString(ip) : 0;
   return fb::protocol::internal::request::raw::CreateHeartbeat(
@@ -9405,7 +9417,8 @@ inline ::flatbuffers::Offset<Heartbeat> CreateHeartbeatDirect(
       name__,
       ip__,
       port,
-      online);
+      online,
+      region);
 }
 
 struct SetExpMultiplier FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
@@ -10975,7 +10988,8 @@ struct Transfer FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_BAN_REASON = 10,
     VT_BAN_EXPIRE_DATE = 12,
     VT_MAINTENANCE_MESSAGE = 14,
-    VT_MAINTENANCE_END_TIME = 16
+    VT_MAINTENANCE_END_TIME = 16,
+    VT_ID = 18
   };
   uint32_t error() const {
     return GetField<uint32_t>(VT_ERROR, 0);
@@ -10998,6 +11012,9 @@ struct Transfer FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *maintenance_end_time() const {
     return GetPointer<const ::flatbuffers::String *>(VT_MAINTENANCE_END_TIME);
   }
+  uint8_t id() const {
+    return GetField<uint8_t>(VT_ID, 0);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint32_t>(verifier, VT_ERROR, 4) &&
@@ -11012,6 +11029,7 @@ struct Transfer FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyString(maintenance_message()) &&
            VerifyOffset(verifier, VT_MAINTENANCE_END_TIME) &&
            verifier.VerifyString(maintenance_end_time()) &&
+           VerifyField<uint8_t>(verifier, VT_ID, 1) &&
            verifier.EndTable();
   }
 };
@@ -11041,6 +11059,9 @@ struct TransferBuilder {
   void add_maintenance_end_time(::flatbuffers::Offset<::flatbuffers::String> maintenance_end_time) {
     fbb_.AddOffset(Transfer::VT_MAINTENANCE_END_TIME, maintenance_end_time);
   }
+  void add_id(uint8_t id) {
+    fbb_.AddElement<uint8_t>(Transfer::VT_ID, id, 0);
+  }
   explicit TransferBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -11060,7 +11081,8 @@ inline ::flatbuffers::Offset<Transfer> CreateTransfer(
     ::flatbuffers::Offset<::flatbuffers::String> ban_reason = 0,
     ::flatbuffers::Offset<::flatbuffers::String> ban_expire_date = 0,
     ::flatbuffers::Offset<::flatbuffers::String> maintenance_message = 0,
-    ::flatbuffers::Offset<::flatbuffers::String> maintenance_end_time = 0) {
+    ::flatbuffers::Offset<::flatbuffers::String> maintenance_end_time = 0,
+    uint8_t id = 0) {
   TransferBuilder builder_(_fbb);
   builder_.add_maintenance_end_time(maintenance_end_time);
   builder_.add_maintenance_message(maintenance_message);
@@ -11069,6 +11091,7 @@ inline ::flatbuffers::Offset<Transfer> CreateTransfer(
   builder_.add_ip(ip);
   builder_.add_error(error);
   builder_.add_port(port);
+  builder_.add_id(id);
   return builder_.Finish();
 }
 
@@ -11080,7 +11103,8 @@ inline ::flatbuffers::Offset<Transfer> CreateTransferDirect(
     const char *ban_reason = nullptr,
     const char *ban_expire_date = nullptr,
     const char *maintenance_message = nullptr,
-    const char *maintenance_end_time = nullptr) {
+    const char *maintenance_end_time = nullptr,
+    uint8_t id = 0) {
   auto ip__ = ip ? _fbb.CreateString(ip) : 0;
   auto ban_reason__ = ban_reason ? _fbb.CreateString(ban_reason) : 0;
   auto ban_expire_date__ = ban_expire_date ? _fbb.CreateString(ban_expire_date) : 0;
@@ -11094,7 +11118,8 @@ inline ::flatbuffers::Offset<Transfer> CreateTransferDirect(
       ban_reason__,
       ban_expire_date__,
       maintenance_message__,
-      maintenance_end_time__);
+      maintenance_end_time__,
+      id);
 }
 
 struct MatchTransfer FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {

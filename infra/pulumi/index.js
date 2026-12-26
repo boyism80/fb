@@ -16,6 +16,7 @@ const web = require('./web')
 const matchmaking = require('./matchmaking')
 const crashWatch = require('./crash-watch')
 const nodePorts = require('./node-ports')
+const regions = require('./regions')
 const registry = require('./registry')
 const fs = require('fs');
 const path = require('path')
@@ -31,6 +32,7 @@ const content = fs.readFileSync(filePath, 'utf-8')
 const conf = JSON.parse(content)
 conf.host = new pulumi.Config().require('host')
 nodePorts.check(conf)
+regions.check(conf)
 
 // Filter out worlds with deploy === false
 if (conf.worlds) {

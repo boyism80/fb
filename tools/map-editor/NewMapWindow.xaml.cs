@@ -110,7 +110,7 @@ namespace MapEditor
             }
 
             var entry = int.TryParse(TemplateBox.Text, out var id) ? _editor.MapChoices.FirstOrDefault(m => m.Id == id) : null;
-            TemplateName.Text = entry == null ? "map.xlsx에 없는 맵입니다." : $"{entry.Name}: bgm, effect, host, option 등 map.xlsx 설정을 복사합니다.";
+            TemplateName.Text = entry == null ? "map.xlsx에 없는 맵입니다." : $"{entry.Name}: bgm, effect, option 등 map.xlsx 설정을 복사합니다.";
             var sheet = entry == null ? null : _editor.MapSheet(entry.Id);
             if (sheet != null)
             {

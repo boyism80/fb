@@ -432,6 +432,10 @@ async::task<void> fb::game::server::update_status()
     try
     {
         auto world  = fb::config<std::optional<uint32_t>>("world");
+        auto region = std::optional<uint32_t>{};
+        if (this->maps.region.has_value())
+            region = static_cast<uint32_t>(this->maps.region.value());
+
         std::ignore = co_await this->http.post("internal",
                                                "/server/heartbeat",
                                                internal_reqs::Heartbeat{world,
@@ -440,7 +444,8 @@ async::task<void> fb::game::server::update_status()
                                                                         this->name(),
                                                                         fb::config<std::string_view>("ip"),
                                                                         fb::config<uint16_t>("port"),
-                                                                        static_cast<uint32_t>(this->characters.size())});
+                                                                        static_cast<uint32_t>(this->characters.size()),
+                                                                        region});
     }
     catch (const std::exception& e)
     {
