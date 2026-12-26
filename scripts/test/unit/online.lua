@@ -14,7 +14,7 @@ local function world(mobs, timers, crewing)
         for slot, spell in ipairs(base.spells) do
             known[slot] = { slot = slot, name = spell }
         end
-        seats[name] = { name = name, x = x, y = y, hp = base.hp, max_hp = base.hp, mp = base.mp, max_mp = base.mp, spells = known, oid = 100 + #known + x }
+        seats[name] = { name = name, profile = profile, x = x, y = y, hp = base.hp, max_hp = base.hp, mp = base.mp, max_mp = base.mp, spells = known, oid = 100 + #known + x }
     end
     seat("lead", "warrior4", 9, 20)
     seat("mend", "poet4", 9, 23)
@@ -41,6 +41,9 @@ local function world(mobs, timers, crewing)
             mp = own.mp,
             max_mp = own.max_mp,
             ghost = own.dead == true,
+            level = 99,
+            class = profiles[own.profile].class,
+            promotion = 4,
             facing = 0,
             defense = 0,
             buffs = timers.names,
@@ -206,8 +209,8 @@ local function world(mobs, timers, crewing)
         sent.casts[spell] = (sent.casts[spell] or 0) + 1
         sent.aimed[spell] = oid
     end
-    function brain:post()
-        sent.posts = sent.posts + 1
+    function brain:post(_, told)
+        sent.posts, sent.told = sent.posts + 1, told
     end
     local function bot(name)
         local it = { name_ = name }
@@ -711,6 +714,8 @@ return {
         online.floors.lead         = nil
         assert(online.ready(brain, lead) == true, "not ready")
         assert(sent.posts > 0, "did not announce itself")
+        local told = { self = sent.told.self }
+        bench.equal(#require("crew.peer").strangers(told, { told }), 0, "a mate can weigh the announced profile")
         local x, y = at.lead.x, at.lead.y
         online.run(brain, lead)
         assert(sent.steps > 0 and (at.lead.x ~= x or at.lead.y ~= y), "lead did not roam")
