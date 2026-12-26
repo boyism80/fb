@@ -118,7 +118,7 @@ return {
         bench.equal(ground.choose(ground.crew({ member("warrior4") }), everywhere), nil, "alone")
     end },
     { "a second healer and a learned strike each raise what a ground pays", function()
-        local bundle = named("흉노족2-")
+        local bundle = named("장안성신전")
         local three  = ground.worth(bundle, trio()).rate
         local two    = ground.worth(bundle, ground.crew({ member("warrior4"), member("poet4") })).rate
         local plain  = ground.worth(bundle, ground.crew({ member("warrior4", 1, { "극'백호참", "백호참" }), member("poet4"), member("poet4") }))
@@ -187,6 +187,41 @@ return {
         local short, ample = pair(heals, small), pair(heals, large)
         assert(short > ample * 1.5, string.format("%.0fs with short heals, %.0fs with enough", short, ample))
         bench.equal(pair({}, small), nil, "with no heal it never stays beside a mob")
+    end },
+    { "a ground whose mobs lay a curse costs more hp, most for a crew that cannot lift it", function()
+        local floor = named("흉노족5-").floors[1]
+        local laid  = {}
+        for _, entry in ipairs(floor.mobs) do
+            laid[entry.id] = hunting.mobs[entry.id].hexes or false
+        end
+        local function toll(cure, hexes)
+            for id in pairs(laid) do
+                hunting.mobs[id].hexes = hexes
+            end
+            local function healer()
+                local spells = { ["봉황의기원"] = true, ["공력증강"] = true }
+                if cure ~= nil then
+                    spells[cure] = true
+                end
+                return { max_hp = 750000, max_mp = 1000000, defense = -72, int = 99, spells = spells, sip = supplies["동동주"].mp }
+            end
+            local lead  = { max_hp = 1400000, max_mp = 1516, defense = -85, swing = 1000, spells = { ["백호참"] = true }, sip = 0 }
+            local found = yield.floor(ground.crew({ lead, healer(), healer() }), floor)
+            return found ~= nil and found.toll or math.huge
+        end
+        local hexes   = { { spell = "혼마술", chance = 0.19, delay = 30000, time = 60000, shape = "target" } }
+        local ok, why = pcall(function()
+            local plain, cured, cursed = toll("파혼술", nil), toll("파혼술", hexes), toll(nil, hexes)
+            bench.equal(plain < cured, true, string.format("%.0f without the curse, %.0f with it", plain, cured))
+            bench.equal(cured < cursed, true, string.format("%.0f lifted, %.0f borne", cured, cursed))
+            bench.equal(toll("파혼술", nil), plain, "back when the curse is gone")
+        end)
+        for id, known in pairs(laid) do
+            hunting.mobs[id].hexes = known or nil
+        end
+        if ok == false then
+            error(why, 0)
+        end
     end },
     { "a lone swinger counts the time to heal back what each kill costs", function()
         local spells = {}

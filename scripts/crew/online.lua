@@ -16,6 +16,7 @@ local state    = require("crew.state")
 local tactics  = require("crew.tactics")
 local traffic  = require("crew.traffic")
 local activity = require("crew.activity")
+local ail      = require("crew.ail")
 
 local M = {}
 
@@ -312,6 +313,10 @@ local function mate(crew, entry, now, map)
     wear(member, now, profile.buffs, profile.buff_left, profile.now or now)
     for spell, left in pairs(type(profile.waits) == "table" and profile.waits or {}) do
         member.ready[spell] = (profile.now or now) + left
+    end
+    local eased = type(profile.eased) == "table" and profile.eased or nil
+    if eased ~= nil and crew.members[eased.name] ~= nil then
+        ail.ease(crew, eased.name, eased.ill, eased.ends)
     end
 end
 
@@ -1025,9 +1030,14 @@ function M.look(brain, bot, crew)
                     mob.casts[name] = { at = hex.at }
                 end
             end
+            local shed = ends ~= nil and tactics.sheds(mob, name, hex.at, sight.effects) or nil
+            if shed ~= nil then
+                ends = shed
+                brain:laid(bot, oid, name, ends)
+            end
             if ends ~= nil then
                 mob.marks[name] = ends
-                mob.cursed      = mob.cursed or spell.stats ~= nil
+                mob.cursed      = mob.cursed or (spell.stats ~= nil and shed == nil)
             end
         end
         for by, amount in pairs(sight.dealt) do
@@ -1233,6 +1243,7 @@ local function announce(brain, bot, crew, me, seen, now)
         pouring = me.pouring == true,
         corpse = me.lost,
         want = me.want,
+        eased = me.eased,
         going = me.going ~= nil and { map = bot:map(), x = me.going.x, y = me.going.y } or nil,
         boxed = me.boxed == true,
         waits = waits(me, now),
@@ -1704,6 +1715,7 @@ local function publish(brain, bot, crew, me, seen, now)
     last.short                 = me.short
     last.corpse                = me.lost
     last.want                  = me.want
+    last.eased                 = me.eased
     last.urge                  = crew.lead == me.name and crew.urge == true
     last.go                    = crew.go == true
     last.lead                  = crew.lead
@@ -1808,7 +1820,7 @@ function M.run(brain, bot)
     end
     M.parted[name]                      = nil
     local legs_free, hands_free, posted = 0, 0, 0
-    local told                          = nil
+    local told, heard                   = nil, nil
     local noted, spent, wakes           = notes[name] or 0, 0, 0
     local quiet                         = nil
     local steps, acts, brawls           = 0, 0, 0
@@ -2276,7 +2288,7 @@ function M.run(brain, bot)
                 tally[label]    = (tally[label] or 0) + 1
                 fall[#fall + 1] = { at = now, text = string.format("t=%.0f act=%s", now - began, label) }
             else
-                hands_free = me.held or now + crew.pace
+                hands_free = me.held ~= nil and math.min(me.held, math.max(now + crew.pace, me.casting or 0)) or now + crew.pace
             end
             me.held = nil
         else
@@ -2326,8 +2338,9 @@ function M.run(brain, bot)
                     recount(tally)))
             tally = {}
         end
-        if now - posted >= crew.pace * 2 or still or me.want ~= told then
-            posted, told = now, me.want
+        local news = ail.news(me)
+        if now - posted >= crew.pace * 2 or still or me.want ~= told or news ~= heard then
+            posted, told, heard = now, me.want, news
             publish(brain, bot, crew, me, seen, now)
         end
         if still then

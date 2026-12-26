@@ -151,6 +151,9 @@ local function kit(member)
                 found.pour = { spell = name }
             elseif spell.role == "REVIVE" then
                 found.raise = { spell = name, mp = number(spell.mp) }
+            elseif spell.role == "CURE" and spell.cure ~= nil then
+                found.cures             = found.cures or {}
+                found.cures[spell.cure] = { spell = name, mp = number(spell.mp) }
             elseif spell.role == "DEBUFF" and (spell.dot or 0) > 0 then
                 found.poisons = found.poisons or {}
                 table.insert(found.poisons,
@@ -513,8 +516,59 @@ function M.dying(crew, member)
     return math.min(member.peril or math.huge, member.verge or math.huge) <= crew.pace * crew.horizon
 end
 
-function M.bear(crew, member, damage)
-    local defense = member.armor or member.defense or 0
+local curses, poisons = {}, {}
+for name, spell in pairs(magic.spells) do
+    local worse = spell.role == "DEBUFF" and (spell.stats or {}).buff_defense or 0
+    if worse > 0 then
+        curses[#curses + 1] = { name = name, worse = worse, delay = spell.delay }
+    elseif spell.role == "DEBUFF" and spell.dot ~= nil then
+        poisons[#poisons + 1] = { name = name, spell = spell, delay = spell.delay }
+    end
+end
+
+local function ailing(crew, member, ill)
+    local ends = member.buffs[ill.name]
+    return ends ~= nil and ends > crew.now and (ill.delay == nil or (member.spells or {})[ill.name] == nil)
+end
+
+function M.bared(crew, member)
+    local worse = 0
+    for index = 1, #curses do
+        local curse = curses[index]
+        if ailing(crew, member, curse) then
+            worse = worse + curse.worse
+        end
+    end
+    return worse
+end
+
+function M.ache(crew, member, spell)
+    return M.bear(crew, member, math.min(member.max_hp * spell.dot // 1, spell.dot_cap or math.huge))
+end
+
+function M.venom(crew, member, left, mend)
+    local found = nil
+    for _, poison in ipairs(poisons) do
+        if ailing(crew, member, poison) then
+            local spell = poison.spell
+            local ends  = member.buffs[poison.name]
+            local tick  = combat.buff_tick
+            local hp    = M.ache(crew, member, spell)
+            local ticks = math.ceil((ends - crew.now) / tick)
+            if mend == nil then
+                ticks = math.min(ticks, math.max(0, left - (spell.dot_floor or 0)) // math.max(hp, 1))
+            end
+            if ticks > 0 and hp > 0 then
+                found             = found or {}
+                found[#found + 1] = { at = crew.now + (ends - crew.now) % tick, every = tick, hp = -hp, left = ticks // 1 }
+            end
+        end
+    end
+    return found
+end
+
+function M.bear(crew, member, damage, shift)
+    local defense = (member.armor or member.defense or 0) + M.bared(crew, member) + (shift or 0)
     local derate  = 1000
     local ahead   = crew.now + crew.pace * crew.horizon
     for spell, boon in pairs(crew.boons) do
@@ -588,6 +642,62 @@ function M.hold(crew, member, plan)
         return 0
     end
     return beset and need or nil
+end
+
+function M.braces(crew, member, blow, reserve)
+    local worse = 0
+    for _, mob in pairs(crew.mobs) do
+        for _, hex in ipairs((hunting.mobs[mob.id] or {}).hexes or {}) do
+            local gain = ((magic.spells[hex.spell] or {}).stats or {}).buff_defense or 0
+            if gain > worse and (member.buffs[hex.spell] or 0) <= crew.now and (hex.shape == "around" or M.aimed(crew, mob, member) > 0) and
+                field.sees(crew.field, mob.x, mob.y, member.x, member.y) then
+                worse = gain
+            end
+        end
+    end
+    local need = worse > 0 and reserve // 2 + M.bear(crew, member, blow, worse) or reserve
+    for _, flow in ipairs(M.venom(crew, member, member.hp) or {}) do
+        need = need - math.min(flow.left, crew.pace * crew.horizon // flow.every) * flow.hp
+    end
+    return need
+end
+
+function M.sheds(mob, name, at, effects)
+    for _, shed in ipairs((hunting.mobs[mob.id] or {}).sheds or {}) do
+        for _, ill in ipairs(shed.cures) do
+            local shown = ill == name and effects[shed.effect] or nil
+            if shown ~= nil and shown > at then
+                return shown
+            end
+        end
+    end
+    return nil
+end
+
+function M.keeps(crew, mob, name)
+    local kind, rate = hunting.mobs[mob.id] or {}, 0
+    for _, shed in ipairs(kind.sheds or {}) do
+        for _, ill in ipairs(shed.cures) do
+            rate = rate + (ill == name and 1 / rain.interval(shed, kind.speed) or 0)
+        end
+    end
+    return rate > 0 and 1 / rate or math.huge
+end
+
+function M.outlives(crew, lead, mob, name)
+    local keeps, pace = M.keeps(crew, mob, name), M.plain(crew)
+    if keeps == math.huge or pace <= 0 then
+        return mob.hp
+    end
+    local apart, ahead = abs(mob.x - lead.x) + abs(mob.y - lead.y), 0
+    for _, other in pairs(crew.mobs) do
+        local near = abs(other.x - lead.x) + abs(other.y - lead.y)
+        if M.hunted(crew, other) and (near < apart or (near == apart and other.oid < mob.oid)) then
+            ahead = ahead + other.hp
+        end
+    end
+    local span = pace * keeps
+    return span * (math.exp(-ahead / span) - math.exp(-(ahead + mob.hp) / span))
 end
 
 function M.stilled(crew, mob)
@@ -1174,6 +1284,7 @@ function M.storm(crew, member, order)
         casters = casters,
         lap = lap,
         swell = swell,
+        raw = flow * swell,
         flow = M.bear(crew, member, flow * swell * 1000000) / 1000000,
         burst = M.bear(crew, member, rain.worst(shots, lap ~= nil and lap / tempo or nil) * swell),
         first = first,
@@ -1240,16 +1351,19 @@ function M.weather(crew, member, left, mend, from, till)
 end
 
 function M.lasts(crew, member, order, left, face, mend, apart, span)
-    if member.storm == nil then
+    local venom = M.venom(crew, member, left, mend)
+    if member.storm == nil and venom == nil then
         return M.withstands(crew, member, order, left, face, mend, mend, apart, span)
+    elseif member.storm == nil then
+        return M.withstands(crew, member, order, left, face, mend, table.move(mend or {}, 1, #(mend or {}), #venom + 1, venom), apart, span)
     end
     local now                      = crew.now
     local from                     = span ~= nil and span.from or now
     local till                     = span ~= nil and span.till or now + crew.pace * crew.horizon
     local worst, loss, heals, ends = M.weather(crew, member, left, mend, from, till)
-    local flows                    = {}
-    for index, flow in ipairs(mend or {}) do
-        flows[index] = flow
+    local flows                    = venom or {}
+    for _, flow in ipairs(mend or {}) do
+        flows[#flows + 1] = flow
     end
     flows[#flows + 1]              = loss > 0 and { at = heals, every = crew.beat, hp = -loss * crew.beat } or nil
     local held                     = left > worst and left - worst or left
@@ -1861,6 +1975,7 @@ function M.assign(crew)
             blasts = own.blasts,
             raise = own.raise,
             curse = own.curse,
+            cures = own.cures,
             hush = own.hush,
             seize = own.seize,
             poisons = own.poisons,
@@ -3565,8 +3680,9 @@ function M.measure(crew)
     for name, member in pairs(crew.members) do
         local order   = crew.orders[name] or {}
         local reserve = 2 * M.bear(crew, member, blow)
-        order.reserve = reserve
         order.blow    = reserve // 2
+        order.reserve = M.braces(crew, member, blow, reserve)
+        reserve       = order.reserve
         member.struck = math.max(member.struck or 0, order.blow)
         local mend    = 0
         local most    = 0

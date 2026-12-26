@@ -1,6 +1,7 @@
 local combat   = require("crew.data.combat")
 local magic    = require("crew.data.spells")
 local supplies = require("crew.data.items")
+local ail      = require("crew.ail")
 local danger   = require("crew.danger")
 local field    = require("crew.field")
 local tactics  = require("crew.tactics")
@@ -1447,10 +1448,11 @@ local function bolts(crew, me, order)
     return best, rate, late
 end
 
-local function spared(crew, mob, curse, shot)
+local function spared(crew, lead, mob, curse, shot)
     local bare = blow(crew, mob)
     local open = blow(crew, mob, { defense = curse.gain })
-    return open > 0 and (bare <= 0 or math.ceil(mob.hp / bare) > math.ceil(mob.hp / open)) and mob.hp * (1 - bare / open) >= shot
+    local kept = tactics.outlives(crew, lead, mob, curse.spell)
+    return open > 0 and (bare <= 0 or math.ceil(mob.hp / bare) > math.ceil(mob.hp / open)) and kept * (1 - bare / open) >= shot
 end
 
 local function hex(crew, me, lead, curse)
@@ -1487,9 +1489,9 @@ local function hex(crew, me, lead, curse)
             end
             if owner == me and shot == nil then
                 local _, _, late = bolts(crew, me, crew.orders[me.name])
-                shot             = late
+                shot             = late + M.stake(crew, me, crew.orders[me.name]).delay
             end
-            if owner == me and spared(crew, mob, curse, shot) then
+            if owner == me and spared(crew, lead, mob, curse, shot) then
                 pick, near = mob, apart
             end
         end
@@ -2173,9 +2175,14 @@ function M.duty(crew, me, order)
         return raised, true
     end
     local fend  = me.fend
-    local parry = (fend == nil or fend.act == nil or fend.slack >= crew.beat) and M.parry(crew, me, order) or nil
+    local loose = fend == nil or fend.act == nil or fend.slack >= crew.beat
+    local parry = loose and M.parry(crew, me, order) or nil
     if parry ~= nil then
         return parry, true
+    end
+    local cured = loose and ail.cure(crew, me, order) or nil
+    if cured ~= nil then
+        return cured, true
     end
     local act  = fend ~= nil and fend.act or nil
     local mob  = act ~= nil and crew.mobs[act.oid] or nil
@@ -2196,6 +2203,10 @@ function M.duty(crew, me, order)
     local stunned = M.snare(crew, me, order) or M.stun(crew, me, order)
     if stunned ~= nil then
         return stunned, true
+    end
+    cured = ail.cure(crew, me, order)
+    if cured ~= nil then
+        return cured, true
     end
     local hold = steady ~= nil and tactics.hold(crew, me, order) or nil
     if hold ~= nil and me.hp < math.min(hold, me.max_hp) and me.mp >= steady.mp and repays(crew, me, order) and (tactics.cornered(crew, me) or (crew.blast ~= nil and crew.blaster == me.name)) then

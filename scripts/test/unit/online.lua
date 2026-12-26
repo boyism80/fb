@@ -137,7 +137,7 @@ local function world(mobs, timers, crewing)
         end
     end
     function brain:laid(_, oid, spell, ends)
-        kept(oid).hexes[spell] = { laid = true, ends = ends }
+        kept(oid).hexes[spell] = { laid = true, at = (kept(oid).hexes[spell] or { at = 0 }).at, ends = ends }
     end
     function brain:dealt(who, amounts)
         for oid, amount in pairs(amounts) do

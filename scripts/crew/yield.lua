@@ -65,6 +65,7 @@ local function body(member, beat)
         swing = member.swing or 0,
         mend = 0,
         self = 0,
+        cures = {},
         bite = (member.bite or 0) / beat
     }
     local list  = known(member)
@@ -90,6 +91,8 @@ local function body(member, beat)
             found.self = math.max(found.self, pace)
         elseif spell.role == "HEAL" and type(spell.hp) == "function" and value(spell.delay, full) > 0 then
             found.burst = value(spell.hp, full) / value(spell.delay, full)
+        elseif spell.role == "CURE" and spell.cure ~= nil then
+            found.cures[spell.cure] = true
         elseif spell.role == "DEBUFF" and spell.type == "TARGET" and spell.stats ~= nil and (spell.stats.buff_defense or 0) > 0 then
             found.curse = math.max(found.curse, spell.stats.buff_defense)
         elseif spell.damage ~= nil and (spell.role == "STRIKE" or spell.role == "ATTACK" or spell.role == "AREA") then
@@ -248,6 +251,13 @@ local function pace(crew, mob, crowd, harm)
     return best, toll
 end
 
+local function gives(crew, made)
+    if made == crew.lead then
+        return 0
+    end
+    return (made.mend + (made.burst or 0)) * (1 - ((crew.nursing or {})[made] or 0))
+end
+
 local function struck(crew, mob, heal)
     local best, used, left = 0, 0, {}
     for _, made in ipairs(crew.bodies) do
@@ -288,6 +298,7 @@ local function rates(crew, mob, crowd)
                 end
             end
         end
+        made.attack = made.attack * (1 - ((crew.nursing or {})[made] or 0))
         made.hits = dealt(made.swing, mob, crew.curse) / crew.swing * (1 + ((crew.bonus or {})[made] or 0))
         local cloak = made.cloak
         if cloak ~= nil then
@@ -298,18 +309,17 @@ end
 
 local function speed(crew, mob, crowd, burden)
     rates(crew, mob, crowd)
-    local base, near, heal = 0, 0, crew.mend
+    local base, near, heal = 0, 0, crew.mend - (crew.nursed or 0)
     for _, made in ipairs(crew.bodies) do
-        local gives = made == crew.lead and 0 or made.mend + (made.burst or 0)
-        if gives <= 0 then
+        if gives(crew, made) <= 0 then
             base = base + made.attack
         end
     end
     for _, made in ipairs(crew.bodies) do
-        local gives = made == crew.lead and 0 or made.mend + (made.burst or 0)
-        if gives > 0 then
-            local others = heal - gives
-            local with   = struck(crew, mob, others + gives)
+        local mends = gives(crew, made)
+        if mends > 0 then
+            local others = heal - mends
+            local with   = struck(crew, mob, others + mends)
             local bare   = struck(crew, mob, others)
             if with - bare < made.attack then
                 heal = others
@@ -365,6 +375,51 @@ local function showers(entries, seen)
     return flow, shots, tempo
 end
 
+local function ailments(crew, entries, seen)
+    local laid = {}
+    for _, entry in ipairs(entries) do
+        local mob = entry.mob
+        if mob.hexes ~= nil and (combat.attacks[mob.attack] or {}).seeks == true then
+            for _, hex in ipairs(mob.hexes) do
+                local known     = laid[hex.spell] or { rate = 0, time = 0 }
+                known.rate      = known.rate + entry.count * seen * 1000 / rain.interval(hex, mob.speed)
+                known.time      = math.max(known.time, hex.time / 1000)
+                laid[hex.spell] = known
+            end
+        end
+    end
+    local lead           = crew.lead
+    local worst, worse   = 0, 0
+    local dose           = 0
+    local nursing, spent = {}, 0
+    for name, ill in pairs(laid) do
+        local spell   = magic.spells[name]
+        local nurses  = {}
+        local harmful = spell.dot ~= nil or (spell.stats ~= nil and (spell.stats.buff_defense or 0) > 0)
+        for _, made in ipairs(harmful and crew.bodies or {}) do
+            nurses[#nurses + 1] = made.cures[name] and made or nil
+        end
+        local held = #nurses > 0 and math.min(crew.beat, ill.time) or ill.time
+        local worn = held * ill.rate / (1 + held * ill.rate)
+        for _, made in ipairs(nurses) do
+            nursing[made] = math.min(1, (nursing[made] or 0) + worn / #nurses)
+        end
+        if spell.stats ~= nil then
+            worse = worse + (spell.stats.buff_defense or 0) * worn
+            worst = math.max(worst, spell.stats.buff_defense or 0)
+        end
+        if spell.dot ~= nil then
+            local tick = math.min(lead.member.max_hp * spell.dot, spell.dot_cap or math.huge)
+            dose       = dose + tactics.soak(tick, lead.member.defense or 0) * worn * 1000 / combat.buff_tick
+        end
+    end
+    for made, share in pairs(nursing) do
+        spent = spent + share * (made == lead and made.self or made.mend + (made.burst or 0))
+    end
+    crew.nursing, crew.nursed = nursing, math.min(spent, crew.mend)
+    return worst, worst > 0 and math.min(1, worse / worst) or 0, dose
+end
+
 local floors = setmetatable({}, { __mode = "k" })
 
 local function facts(floor)
@@ -406,13 +461,19 @@ local function rated(crew, floor, whole, dared)
             end
         end
     end
-    local harm = 0
-    crew.blow  = 0
-    crew.bonus = {}
+    local harm              = 0
+    crew.blow               = 0
+    crew.bonus              = {}
+    local sight             = (floor.density or 0) * VIEW / whole.crowd
+    local worst, worn, dose = ailments(crew, found.mobs, sight)
+    local function soaked(damage)
+        local defense = lead.member.defense or 0
+        return tactics.soak(damage, defense) * (1 - worn) + (worn > 0 and tactics.soak(damage, defense + worst) * worn or 0)
+    end
     if rank > 0 and found.period ~= nil then
-        local blow = tactics.soak(rank, lead.member.defense or 0)
+        local blow = soaked(rank)
         for _, made in ipairs(crew.bodies) do
-            if 2 * tactics.soak(rank, made.member.defense or 0) >= made.member.max_hp then
+            if 2 * tactics.soak(rank, (made.member.defense or 0) + worst) >= made.member.max_hp then
                 return nil
             end
         end
@@ -439,8 +500,8 @@ local function rated(crew, floor, whole, dared)
             end
         end
     end
-    local flow, shots, tempo = showers(found.mobs, (floor.density or 0) * VIEW / whole.crowd)
-    harm                     = harm + (flow > 0 and tactics.soak(flow * 1000000, lead.member.defense or 0) / 1000 or 0)
+    local flow, shots, tempo = showers(found.mobs, sight)
+    harm                     = harm + dose + (flow > 0 and soaked(flow * 1000000) / 1000 or 0)
     crew.density             = (floor.density or 0) * found.crowd / whole.crowd
     local spacing            = crew.density > 0 and 1 / math.sqrt(crew.density) or math.huge
     local time               = 0
@@ -519,7 +580,8 @@ local function weigh(crew, floor)
         end
     end
     while #dared > 0 do
-        local found, shunned = rated(crew, floor, whole, dared)
+        local found, shunned      = rated(crew, floor, whole, dared)
+        crew.nursing, crew.nursed = nil, nil
         if found ~= nil or shunned == nil then
             return found
         end

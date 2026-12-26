@@ -407,6 +407,9 @@ function World:shut(object, x, y)
 end
 
 function World:move(object, direction)
+    if object.paralyzed then
+        return false
+    end
     local allowed, x, y = self.map:passable(object.x, object.y, direction, object)
     if allowed ~= true or self:shut(object, x, y) then
         return false
@@ -817,26 +820,58 @@ function World:act(mob)
     self:forget(mob)
     local behavior = BEHAVIORS[mob.data.attack or "NONE"] or BEHAVIORS.NONE
     behavior(self, mob)
-    if mob.data.skills ~= nil then
+    if mob.data.skills ~= nil or mob.data.hexes ~= nil or mob.data.sheds ~= nil then
         self:conjure(mob)
     end
 end
 
-function World:conjure(mob)
-    local roll, pick = self:random(1, 10000) / 10000, nil
-    for index, skill in ipairs(mob.data.skills) do
-        if pick == nil and roll <= skill.chance then
-            pick = index
-        end
-        roll = roll - skill.chance
+local function repertoire(data)
+    local acts = {}
+    for _, skill in ipairs(data.skills or {}) do
+        acts[#acts + 1] = { chance = skill.chance, skill = skill }
     end
-    local skill  = pick ~= nil and mob.data.skills[pick] or nil
-    local target = mob.locked
-    mob.cooling  = mob.cooling or {}
-    if skill == nil or self.now < (mob.cooling[pick] or 0) or target == nil or target.dead or self:visible(mob, target) == false then
+    for _, hex in ipairs(data.hexes or {}) do
+        acts[#acts + 1] = { chance = hex.chance, hex = hex }
+    end
+    local shed = (data.sheds or {})[1]
+    if shed ~= nil then
+        acts[#acts + 1] = { chance = shed.chance, sheds = data.sheds }
+    end
+    return acts
+end
+
+function World:conjure(mob)
+    local roll, pick, act = self:random(1, 10000) / 10000, nil, nil
+    for index, one in ipairs(repertoire(mob.data)) do
+        if pick == nil and roll <= one.chance then
+            pick, act = index, one
+        end
+        roll = roll - one.chance
+    end
+    if act == nil then
         return
     end
-    local hit = skill.shape == "target" and { target } or {}
+    if act.sheds ~= nil then
+        for _, shed in ipairs(act.sheds) do
+            for _, name in ipairs(shed.cures) do
+                self:unbuff(mob, name)
+            end
+        end
+        return
+    end
+    local target = mob.locked
+    mob.cooling  = mob.cooling or {}
+    if self.now < (mob.cooling[pick] or 0) or target == nil or target.dead or self:visible(mob, target) == false then
+        return
+    end
+    if act.hex ~= nil then
+        mob.cooling[pick]  = self.now + act.hex.delay
+        target.stats.hexed = (target.stats.hexed or 0) + 1
+        spells.cast(self, mob.facade, act.hex.spell, target.facade)
+        return
+    end
+    local skill = act.skill
+    local hit   = skill.shape == "target" and { target } or {}
     if skill.shape == "around" then
         for character in pairs(self.characters) do
             if character.dead ~= true and self:visible(mob, character) then

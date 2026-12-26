@@ -159,7 +159,7 @@ void herd::laid(uint32_t id, uint32_t oid, const std::string& spell, int64_t end
 
     auto kept = here->mobs.find(oid);
     if (kept != here->mobs.end())
-        kept->second.hexes.insert_or_assign(spell, hex{true, 0, ends});
+        kept->second.hexes.insert_or_assign(spell, hex{true, kept->second.hexes[spell].at, ends});
 }
 
 void herd::dealt(uint32_t id, uint32_t by, const std::unordered_map<uint32_t, int64_t>& amounts)

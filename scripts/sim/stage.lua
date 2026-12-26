@@ -45,13 +45,17 @@ function M.shut(grid, exits)
 end
 
 local function outfit(scene)
-    for id, skills in pairs(plain) do
-        hunting.mobs[id].skills = skills or nil
-        plain[id]               = nil
+    for id, kind in pairs(plain) do
+        hunting.mobs[id] = kind
+        plain[id]        = nil
     end
     for id, skills in pairs(scene.skills or {}) do
-        plain[id]               = hunting.mobs[id].skills or false
-        hunting.mobs[id].skills = skills
+        local kind = {}
+        for key, value in pairs(hunting.mobs[id]) do
+            kind[key] = value
+        end
+        kind.skills, kind.hexes, kind.sheds = skills or nil, nil, nil
+        plain[id], hunting.mobs[id]         = hunting.mobs[id], kind
     end
 end
 

@@ -43,7 +43,7 @@ function M.worn(seen)
     local mine = {}
     for _, learned in ipairs(seen.spells or NONE) do
         local data         = magic.spells[learned.name]
-        mine[learned.name] = data == nil or data.role == "BUFF"
+        mine[learned.name] = data == nil or data.role == "BUFF" or (data.role == "DEBUFF" and data.delay == nil)
     end
     local result = {}
     for _, name in ipairs(seen.buffs or NONE) do

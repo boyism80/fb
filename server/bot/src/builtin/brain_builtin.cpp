@@ -2785,11 +2785,16 @@ int builtin::brain::builtin_herd(lua_State* L)
         for (auto& [spell, hex] : mob.hexes)
         {
             lua_pushlstring(L, spell.data(), spell.size());
-            lua_createtable(L, 0, 2);
+            lua_createtable(L, 0, 3);
             lua_pushboolean(L, hex.laid);
             lua_setfield(L, -2, "laid");
-            lua_pushinteger(L, hex.laid ? hex.ends : hex.at);
-            lua_setfield(L, -2, hex.laid ? "ends" : "at");
+            lua_pushinteger(L, hex.at);
+            lua_setfield(L, -2, "at");
+            if (hex.laid)
+            {
+                lua_pushinteger(L, hex.ends);
+                lua_setfield(L, -2, "ends");
+            }
             lua_settable(L, -3);
         }
         lua_setfield(L, -2, "hexes");
