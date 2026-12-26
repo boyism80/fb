@@ -67,6 +67,7 @@ IMPLEMENT_LUA_EXTENSION(fb::game::life, "fb.game.life")
 {"base_resist",          builtin::life::builtin_base_resist},
 {"buff_resist",          builtin::life::builtin_buff_resist},
 {"resist",               builtin::life::builtin_resist},
+{"spell_resist",         builtin::life::builtin_spell_resist},
 {"base_dam",             builtin::life::builtin_base_dam},
 {"buff_dam",             builtin::life::builtin_buff_dam},
 {"dam",                  builtin::life::builtin_dam},
@@ -2305,6 +2306,35 @@ int builtin::life::builtin_resist(lua_State* L)
     auto builder  = lua->new_co_builder(obj);
     builder.yield = [=](fb::game::life& obj) -> async::task<void> {
         *value = obj.stat.resist(type);
+        co_return;
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        lua->pushnumber(*value);
+        co_return 1;
+    };
+
+    return builder.run();
+}
+
+int builtin::life::builtin_spell_resist(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto obj = lua->toref<fb::game::life>(1);
+    if (obj.expired())
+        return 0;
+
+    auto model = lua->touserdata<fb::model::spell>(2);
+    if (model == nullptr)
+        return 0;
+
+    auto value    = std::make_shared<float>();
+    auto builder  = lua->new_co_builder(obj);
+    builder.yield = [=](fb::game::life& obj) -> async::task<void> {
+        *value = obj.stat.spell_resist(*model);
         co_return;
     };
 

@@ -20,6 +20,27 @@ local function run(bot, func, step, ...)
     return lib.script_step.run_script(bot, SCRIPT, func, step, ...)
 end
 
+local CASTS = 10
+local SPELLS = { "마비", "만파지독", "저주" }
+
+local function spells_land(bot, mob)
+    for _, name in ipairs(SPELLS) do
+        local step = "landed_" .. name
+        local pass, reply = run(bot, "count_spell_landed", step, mob, name, CASTS)
+        local landed, resist = (reply or ""):match(step .. " (%d+) ([%d%.]+)")
+        landed, resist = tonumber(landed), tonumber(resist)
+        if pass ~= true or landed == nil then
+            return false, string.format("%s on %s: %s", name, mob, tostring(reply))
+        end
+
+        log("info", string.format("Resist Test: %s on %s landed %d/%d, spell_resist %.2f", name, mob, landed, CASTS, resist))
+        if resist ~= 0 or landed ~= CASTS then
+            return false, string.format("%s on %s landed %d, spell_resist %.2f", name, mob, landed, resist)
+        end
+    end
+    return true
+end
+
 test_suite {
     name      = "Resist Test",
     bot_count = 1,
@@ -226,6 +247,20 @@ test_suite {
             end
 
             progress(bot, "SCENARIO H PASSED")
+            return true
+        end,
+
+        function(ctx)
+            local bot = ctx:bot(0)
+            progress(bot, "SCENARIO I: debuffs land without spell resist")
+
+            local ok, reason = spells_land(bot, "다람쥐")
+            if ok == false then
+                progress(bot, "FAILED: " .. reason)
+                return false
+            end
+
+            progress(bot, "SCENARIO I PASSED")
             return true
         end,
     },

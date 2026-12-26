@@ -427,6 +427,10 @@ function Life:resist()
     return 0
 end
 
+function Life:spell_resist()
+    return 0
+end
+
 local function buffed(object, field, stat, value)
     local inner = object.inner
     inner.buffed = inner.buffed or {}

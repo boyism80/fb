@@ -55,6 +55,7 @@ struct life
     static int builtin_base_resist(lua_State* L);
     static int builtin_buff_resist(lua_State* L);
     static int builtin_resist(lua_State* L);
+    static int builtin_spell_resist(lua_State* L);
     static int builtin_base_dam(lua_State* L);
     static int builtin_buff_dam(lua_State* L);
     static int builtin_dam(lua_State* L);

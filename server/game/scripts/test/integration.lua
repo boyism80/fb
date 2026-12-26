@@ -553,6 +553,34 @@ return {
         report(me, true, step)
     end,
 
+    count_spell_landed = function(me, step, mob_name, spell_name, count)
+        local sp = name2spell(spell_name)
+        if sp == nil or me:mkspell(spell_name) == nil and me:spell(spell_name) == nil then
+            return report(me, false, step, 'cannot learn ' .. tostring(spell_name))
+        end
+
+        local x, y   = me:position()
+        local resist = 0
+        local landed = 0
+        for _ = 1, tonumber(count) do
+            local mob = me:spawn_mob(mob_name, x, y + 1, { owned = false })
+            if mob == nil then
+                return report(me, false, step, 'cannot spawn ' .. tostring(mob_name))
+            end
+
+            resist = mob:spell_resist(sp)
+            me:mp(me:maxmp())
+            me:spell(spell_name):delay(0)
+            me:cast(mob, spell_name)
+            if mob:isbuff(spell_name) then
+                landed = landed + 1
+            end
+            mob:destroy()
+        end
+        me:spell(spell_name):delay(0)
+        report(me, true, step, string.format('%d %.2f', landed, resist))
+    end,
+
     verify_buff_refused = function(me, step)
         local x, y   = me:position()
         local target = me:spawn_mob('다람쥐', x, y, { owned = false })

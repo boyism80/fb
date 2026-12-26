@@ -32,6 +32,21 @@ function M.resisted(you, resist_type)
     return M.boolean_random(r)
 end
 
+function M.debuff_resisted(you, spell, resists)
+    if M.resisted(you, RESIST.SPELL) or M.boolean_random(you:spell_resist(spell) or 0) then
+        return true
+    end
+    if type(resists) ~= 'table' then
+        resists = { resists }
+    end
+    for _, resist_type in ipairs(resists) do
+        if M.resisted(you, resist_type) then
+            return true
+        end
+    end
+    return false
+end
+
 -- Forced position change; respects MOVE resist. Returns false if resisted.
 function M.force_position(you, x, y)
     if M.resisted(you, RESIST.MOVE) then
@@ -716,19 +731,8 @@ function M.debuff_cast(me, you, spell, opts)
         end
     end
 
-    if M.resisted(target, RESIST.SPELL) then
+    if M.debuff_resisted(target, spell, opts.resist) then
         return nil
-    end
-    if opts.resist ~= nil then
-        local resists = opts.resist
-        if type(resists) ~= 'table' then
-            resists = { resists }
-        end
-        for _, resist_type in ipairs(resists) do
-            if M.resisted(target, resist_type) then
-                return nil
-            end
-        end
     end
 
     if not execute_mob_spell_hit(me, target, spell) then
@@ -768,10 +772,6 @@ function M.area_debuff_cast(me, spell, opts)
     else
         near_lives = me:nears(OBJECT_TYPE.LIFE)
     end
-    local resists = opts.resist
-    if resists ~= nil and type(resists) ~= 'table' then
-        resists = { resists }
-    end
     local targets = {}
     for _, you in pairs(near_lives) do
         if you ~= me and M.damageable_life(me, you)
@@ -792,18 +792,6 @@ function M.area_debuff_cast(me, spell, opts)
     end
     me:action(ACTION.CAST_SPELL, DURATION.SPELL, 1)
 
-    local function resisted_extra(target)
-        if resists == nil then
-            return false
-        end
-        for _, resist_type in ipairs(resists) do
-            if M.resisted(target, resist_type) then
-                return true
-            end
-        end
-        return false
-    end
-
     local hits = {}
     local reflected_me = false
     for _, you in ipairs(targets) do
@@ -811,8 +799,7 @@ function M.area_debuff_cast(me, spell, opts)
             if not reflected_me
                 and not me:isbuff(table.unpack(relative))
                 and not M.curse_guarded(me, spell)
-                and not M.resisted(me, RESIST.SPELL)
-                and not resisted_extra(me)
+                and not M.debuff_resisted(me, spell, opts.resist)
                 and execute_mob_spell_hit(me, me, spell) then
                 if opts.effect ~= nil then
                     me:effect(opts.effect)
@@ -826,8 +813,7 @@ function M.area_debuff_cast(me, spell, opts)
             if you:is(OBJECT_TYPE.CHARACTER) and me:is(OBJECT_TYPE.CHARACTER) then
                 M.message_curse_applied(you, me, spell)
             end
-            if not M.resisted(you, RESIST.SPELL)
-                and not resisted_extra(you)
+            if not M.debuff_resisted(you, spell, opts.resist)
                 and execute_mob_spell_hit(me, you, spell) then
                 if opts.effect ~= nil then
                     you:effect(opts.effect)

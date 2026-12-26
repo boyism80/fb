@@ -86,6 +86,7 @@ public:
     virtual float    buff_resist(RESIST type) const;
     virtual void     buff_resist(RESIST type, float value);
     virtual float    resist(RESIST type) const;
+    virtual float    spell_resist(const fb::model::spell& spell) const;
     virtual int64_t  buff_hp() const;
     virtual void     buff_hp(int64_t value);
     virtual int64_t  buff_mp() const;
@@ -216,6 +217,7 @@ public:
     uint8_t  base_hit() const override final;
     uint64_t base_regenerative() const override final;
     float    base_resist(RESIST type) const override final;
+    float    spell_resist(const fb::model::spell& spell) const override final;
     uint64_t hp() const override final;
     uint64_t maxhp() const override final;
 };

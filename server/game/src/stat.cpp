@@ -236,6 +236,11 @@ float fb::game::stat::resist(RESIST type) const
     return value;
 }
 
+float fb::game::stat::spell_resist(const fb::model::spell& spell) const
+{
+    return 0.0f;
+}
+
 uint64_t fb::game::stat::hp() const
 {
     return this->_hp;
@@ -898,6 +903,16 @@ float mob_stat::base_resist(RESIST type) const
     auto& model = this->owner.model();
     auto  i     = model.resist.find(type);
     if (i == model.resist.end())
+        return 0.0f;
+
+    return i->second;
+}
+
+float mob_stat::spell_resist(const fb::model::spell& spell) const
+{
+    auto& model = this->owner.model();
+    auto  i     = model.spell_resist.find(spell.id);
+    if (i == model.spell_resist.end())
         return 0.0f;
 
     return i->second;
