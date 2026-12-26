@@ -157,8 +157,8 @@ return {
                 return
             end
 
-            local map_ids = { 15205, 15206 }
-            local map = id2map(map_ids[math.random(1, 2)])
+            local map_ids = { 33010, 33011, 33012, 33013, 33014 }
+            local map = id2map(map_ids[math.random(1, #map_ids)])
             if map == nil then
                 me:dialog(npc, text('MESSAGE_ASSET_INVALID_MAP_NAME'), { prev = false, next = false })
                 return

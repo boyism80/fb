@@ -4,7 +4,7 @@ local server = require('lib.server')
 
 return {
     on_activated = function(me, item)
-        local maps = { '신부여성주막', '신부여서쪽주막', '신부여서쪽주막2' }
+        local maps = { '신부여북서주막', '신부여북동주막', '신부여서주막', '신부여동주막', '신부여남서주막' }
 
         math.randomseed(seed())
         local i = math.random(1, #maps)
