@@ -2736,6 +2736,44 @@ return {
         action = hands.act(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.target, "lead", "the striker first with nothing coming")
     end },
+    { "a boss on the striker leaves a healer with health to spare healing the striker, and one on the healer does not", function()
+        local function healed(aimed, hp)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+            local mend = bench.join(crew, "mend", "poet4", 10, 14)
+            warded(crew, lead)
+            warded(crew, mend)
+            bench.mob(crew, 1, 10, 9, { dealt = { lead = 1 } })
+            bench.mob(crew, 2, 10, aimed == "lead" and 11 or 15, { dealt = { [aimed] = 1 }, aims = aimed, damage = 3000000 })
+            lead.hp = lead.max_hp - 300000
+            mend.hp = hp or mend.max_hp * 9 // 10
+            bench.ready(crew)
+            local action = hands.act(crew, mend, crew.orders.mend)
+            return action ~= nil and action.target, crew.orders.mend.reserve
+        end
+        local target, far = healed("lead")
+        bench.equal(target, "lead", "the striker holding the boss")
+        local _, near = healed("mend")
+        assert(far < near, "minimum with the boss on the striker " .. far .. " on the healer " .. near)
+        assert(healed("mend", near - 1) ~= "lead", "saves itself when the boss beside it kills in one blow")
+    end },
+    { "a boss in sight that is on the striker changes nothing of how long a pressed healer stands", function()
+        local function verge(boss)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+            local mend = bench.join(crew, "mend", "poet4", 10, 16)
+            warded(crew, lead)
+            warded(crew, mend)
+            bench.mob(crew, 1, 10, 17, { dealt = { mend = 1 }, damage = 300000 })
+            if boss then
+                bench.mob(crew, 2, 10, 9, { dealt = { lead = 1 }, damage = 3000000 })
+            end
+            mend.hp = 60000
+            bench.ready(crew)
+            return mend.verge
+        end
+        bench.equal(verge(true), verge(false), "how long it stands")
+    end },
     { "a healer tops itself up for a coming mob less the farther it is, and never to what a mob beside it takes", function()
         local function owed(gap, hp)
             local crew = bench.crew(21, 30)

@@ -265,6 +265,58 @@ return {
         action = hands.act(crew, mend, crew.orders.mend)
         bench.equal(action ~= nil and action.spell, "공력증강", "charges")
     end },
+    { "a healer at its hp floor heals a wounded striker before it tops up its mana, and tops up once nobody waits or a heal is out of reach", function()
+        local crew, lead, mend = trio()
+        mend.stock["동동주"] = 1
+        bench.ready(crew)
+        local order = crew.orders.mend
+        local heal  = order.steady.hp
+        local floor = order.charge.floor
+        local function chosen(hp, mp)
+            lead.hp, mend.hp, mend.mp, mend.bottled = hp, floor, mp, nil
+            warded(crew)
+            tactics.review(crew)
+            local action = hands.act(crew, mend, crew.orders.mend)
+            return action ~= nil and action.spell
+        end
+        bench.equal(chosen(lead.max_hp - 2 * heal, mend.max_mp * 9 // 10), order.steady.spell, "heals the striker")
+        bench.equal(chosen(lead.max_hp, mend.max_mp * 9 // 10), order.charge.spell, "nobody waits")
+        bench.equal(chosen(lead.max_hp - 2 * heal, order.steady.mp - 1), order.charge.spell, "no mana for a heal")
+    end },
+    { "a healer one far skill would fell heals itself once although the mob is nearer the striker, then heals the striker", function()
+        local crew, lead, mend = trio()
+        local mob = bench.mob(crew, 1, 10, 4, { id = 1144 })
+        bench.ready(crew)
+        local order = crew.orders.mend
+        local function chosen(hp, id)
+            lead.hp, mend.hp, mob.id = lead.max_hp - 2 * order.steady.hp, hp, id
+            warded(crew)
+            tactics.review(crew)
+            local action = hands.act(crew, mend, crew.orders.mend)
+            return action ~= nil and action.spell == order.steady.spell and action.target or nil
+        end
+        bench.equal(chosen(order.charge.floor, 1144), mend.name, "a skill can reach it")
+        bench.equal(chosen(order.charge.floor + order.steady.hp, 1144), lead.name, "it outlasts the skill")
+        bench.equal(chosen(order.charge.floor, nil), lead.name, "no skill to fear")
+    end },
+    { "a healer the striker waits on pours only when the drinks it saves are worth the heals it gives up", function()
+        local crew, lead, mend = trio()
+        mend.stock["동동주"] = 1
+        bench.ready(crew)
+        local order = crew.orders.mend
+        lead.hp     = lead.max_hp - 2 * order.steady.hp
+        mend.hp     = order.charge.floor
+        mend.mp     = mend.max_mp // 2
+        warded(crew)
+        tactics.review(crew)
+        lead.mp                      = 0
+        crew.powers[lead.name].total = 1e12
+        bench.equal(hands.pours(crew, mend, order), lead.name, "a striker whose turns are dear")
+        crew.powers[lead.name].total = 0
+        bench.equal(hands.pours(crew, mend, order), nil, "a striker whose turns are cheap")
+        lead.hp = lead.max_hp
+        bench.equal(hands.pours(crew, mend, order), lead.name, "nobody waits for a heal")
+    end },
     { "a healer with no drink to start its charge again does not pour", function()
         local crew, lead, mend = trio()
         bench.ready(crew)

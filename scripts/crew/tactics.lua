@@ -655,6 +655,31 @@ function M.hold(crew, member, plan)
     return beset and need or nil
 end
 
+function M.peak(crew, member)
+    local near, far, fatal = 0, 0, nil
+    local foes             = {}
+    local swell            = 1000 + (crew.swell or 0)
+    local ahead            = crew.now + crew.pace * crew.horizon
+    for oid, mob in pairs(crew.mobs) do
+        local gap = abs(mob.x - member.x) + abs(mob.y - member.y)
+        if (mob.damage or 0) > 0 and (gap == 1 or mob.aims == member.name or (mob.aims == nil and M.nearest(crew, mob, member, gap))) then
+            local at   = math.max(mob.acted + mob.period, crew.now, mob.still or 0) + (gap - 1) * mob.period
+            local blow = mob.damage * swell // 1000
+            far        = math.max(far, blow)
+            foes[oid]  = mob
+            if at < ahead then
+                near  = math.max(near, blow)
+                fatal = M.bear(crew, member, blow) >= member.hp and math.min(fatal or at, at) or fatal
+            end
+        end
+    end
+    return near, far, fatal, foes
+end
+
+function M.felt(crew, member, order, blow, foes)
+    return setmetatable({ blow = M.bear(crew, member, blow), pressing = M.pressing(crew, foes) }, { __index = order, __newindex = order })
+end
+
 function M.braces(crew, member, blow, reserve)
     local worse = 0
     for _, mob in pairs(crew.mobs) do
@@ -666,7 +691,7 @@ function M.braces(crew, member, blow, reserve)
             end
         end
     end
-    local need = worse > 0 and reserve // 2 + M.bear(crew, member, blow, worse) or reserve
+    local need = worse > 0 and reserve - M.bear(crew, member, blow) + M.bear(crew, member, blow, worse) or reserve
     for _, flow in ipairs(M.venom(crew, member, member.hp) or {}) do
         need = need - math.min(flow.left, crew.pace * crew.horizon // flow.every) * flow.hp
     end
@@ -788,7 +813,7 @@ function M.relief(crew, member)
                     end
                 end
             end
-            local parched = plan.charge ~= nil and M.parched(healer, plan.charge, M.urge(crew, healer, plan.charge))
+            local parched = plan.charge ~= nil and M.parched(healer, plan.charge, M.urge(crew, healer, plan.charge), M.displaced(crew, healer, plan))
             if healer.bottled ~= nil or parched or healer.mp < plan.steady.mp * (crew.pace * crew.horizon // beat) then
                 local charge = plan.charge ~= nil and magic.spells[plan.charge.spell] or nil
                 if charge == nil and healer.mp < plan.steady.mp then
@@ -979,6 +1004,7 @@ function M.fend(crew, member, order)
     end
     local result = { need = 0, slack = math.huge, spare = math.huge }
     local soak   = member.storm ~= nil and M.drench(crew, member, now, math.min(member.storm.first, ahead)) or 0
+    soak         = math.max(soak, member.pelted or 0)
     result.need  = soak
     if left == 0 then
         return result
@@ -1281,7 +1307,7 @@ function M.due(crew, member, order, pressed)
     return { by = contact, hp = need }
 end
 
-function M.pressing(crew)
+function M.pressing(crew, mobs)
     local slots, spots = {}, {}
     for _, other in pairs(crew.members) do
         if state.present(other) then
@@ -1290,7 +1316,7 @@ function M.pressing(crew)
             slots[other]      = #spots // 2
         end
     end
-    return { native = engine.press(crew.mobs, spots), slots = slots }
+    return { native = engine.press(mobs or crew.mobs, spots), slots = slots }
 end
 
 function M.storm(crew, member, order)
@@ -1344,6 +1370,29 @@ function M.storm(crew, member, order)
         cure = cure,
         seen = {}
     }
+end
+
+function M.pelting(crew, member)
+    local shots, tempo = {}, nil
+    for _, mob in pairs(crew.mobs) do
+        local kind = mob.id ~= nil and hunting.mobs[mob.id] or nil
+        if kind ~= nil and kind.skills ~= nil and mob.aims ~= false and math.max((mob.still or 0) - crew.now, 0) < kind.speed then
+            local skills = {}
+            for _, skill in ipairs(kind.skills) do
+                local share = M.within(crew, mob, skill, member.x, member.y) and M.portion(skill, function()
+                    return math.max(M.aimed(crew, mob, member), M.eyed(crew, mob, member) * ((mob.odds or {})[member.name] or 1))
+                end) or 0
+                if share > 0 then
+                    skills[#skills + 1] = setmetatable({ chance = skill.chance * share }, { __index = skill })
+                    tempo               = math.min(tempo or kind.speed, kind.speed)
+                end
+            end
+            local fresh = rain.shots({ speed = kind.speed, skills = skills }, true)
+            table.move(fresh, 1, #fresh, #shots + 1, shots)
+        end
+    end
+    local lap = crew.plan ~= nil and crew.plan.lap ~= nil and crew.plan.lap * 1000 or nil
+    return tempo ~= nil and M.bear(crew, member, rain.worst(shots, lap ~= nil and lap / tempo or nil) * (1000 + (crew.swell or 0)) / 1000) or 0
 end
 
 function M.drench(crew, member, from, till)
@@ -1724,7 +1773,7 @@ function M.withstands(crew, member, order, left, face, mend, flows, apart, span)
             walks = walks | (1 << (step - 1))
         end
     end
-    local pressing = crew.pressing or M.pressing(crew)
+    local pressing = order.pressing or crew.pressing or M.pressing(crew)
     return engine.lasts(pressing.native, member.name, member.x, member.y, pressing.slots[member] or 0, now, span ~= nil and span.ahead or now + window,
         span ~= nil and span.till or now + window, span ~= nil and span.from or now, back, width, walks, first, left, member.max_hp,
         (crew.harm or 0) / math.max(crew.fought or 0, crew.pace), order.blow * (1 + combat.critical.chance * (combat.critical.factor - 1)),
@@ -2077,10 +2126,34 @@ function M.refill(crew, member, charge, rate)
     return gain * charge.chance
 end
 
-function M.parched(member, charge, urge)
+function M.displaced(crew, me, order, best)
+    local steady = order.steady
+    if steady == nil or me.mp < steady.mp then
+        return 0
+    end
+    local heal          = M.amount(steady.hp, me)
+    local wanted, hands = 0, 0
+    for name, member in pairs(crew.members) do
+        local plan = crew.orders[name]
+        if member ~= me and state.present(member) and member.hp < member.max_hp and field.sees(crew.field, me.x, me.y, member.x, member.y) then
+            local casts = (member.max_hp - member.hp) // heal
+            if math.min(member.peril or math.huge, member.verge or math.huge) <= crew.pace * crew.horizon then
+                wanted = wanted + math.max(1, casts)
+            elseif plan ~= nil and plan.strike ~= nil and heal * plan.strike.rate > (best or 0) then
+                wanted = wanted + casts
+            end
+        end
+    end
+    for _, name in ipairs(crew.menders) do
+        hands = hands + (state.present(crew.members[name]) and 1 or 0)
+    end
+    return math.min(1, wanted / math.max(1, hands))
+end
+
+function M.parched(member, charge, urge, forgone)
     local top  = member.max_mp or 0
     local toll = math.max(0, math.min(charge.cost, member.hp) - charge.floor)
-    return top > 0 and (top - member.mp) * urge * member.hp > toll * top
+    return top > 0 and (top - member.mp) * urge * member.hp > (toll + (forgone or 0) * member.hp) * top
 end
 
 function M.refills(crew, member, order)
@@ -4022,14 +4095,16 @@ function M.measure(crew)
     crew.brunt = blow
     for name, member in pairs(crew.members) do
         local order   = crew.orders[name] or {}
-        local reserve = 2 * M.bear(crew, member, blow)
-        order.blow    = reserve // 2
-        order.reserve = M.braces(crew, member, blow, reserve)
-        reserve       = order.reserve
-        member.struck = math.max(member.struck or 0, order.blow)
-        local mend    = 0
-        local most    = 0
-        local living  = 0
+        local near, far, fatal, foes = M.peak(crew, member)
+        local pair                   = 2 * M.bear(crew, member, blow)
+        order.blow                   = pair // 2
+        order.reserve                = M.braces(crew, member, near, M.bear(crew, member, near) * combat.critical.factor)
+        pair                         = M.braces(crew, member, blow, pair)
+        local reserve                = order.reserve
+        member.struck                = math.max(member.struck or 0, order.blow)
+        local mend                   = 0
+        local most                   = 0
+        local living                 = 0
         for _, other in ipairs(crew.menders) do
             local healer, plan = crew.members[other], crew.orders[other]
             if other ~= name and healer.elsewhere == nil and healer.dead ~= true then
@@ -4055,6 +4130,12 @@ function M.measure(crew)
             order.cure    = math.max(0, mend - member.storm.flow)
             order.mend    = math.max(0, order.mend - member.storm.flow)
         end
+        member.pelted = 0
+        if order.strike == nil and order.steady ~= nil then
+            member.pelted = M.pelting(crew, member)
+            order.reserve = math.max(order.reserve, reserve + member.pelted)
+        end
+        local felt     = M.felt(crew, member, order, far, foes)
         local window   = crew.pace * crew.horizon
         local last     = window
         local shield   = order.guard ~= nil and math.max((member.buffs[order.guard.spell] or 0) - crew.now, 0) or 0
@@ -4063,7 +4144,7 @@ function M.measure(crew)
         member.verge   = nil
         member.owed    = nil
         if pressed > 0 then
-            local lasting = M.lasts(crew, member, order, member.hp, member.facing)
+            local lasting = M.lasts(crew, member, felt, member.hp, member.facing)
             last          = shield + lasting
             member.verge  = last
             local strike  = order.strike
@@ -4075,7 +4156,7 @@ function M.measure(crew)
             end
         end
         if pressed == 0 then
-            member.owed = M.owed(crew, member, order, shield)
+            member.owed = M.owed(crew, member, felt, shield)
             if member.owed ~= nil then
                 last         = member.owed.by - crew.now
                 member.verge = last
@@ -4087,8 +4168,8 @@ function M.measure(crew)
             end
         end
         local wards = order.steady ~= nil or order.guard ~= nil
-        member.fend = wards and next(crew.mobs) ~= nil and M.fend(crew, member, order) or nil
-        member.due  = wards and M.due(crew, member, order, pressed) or nil
+        member.fend = wards and next(crew.mobs) ~= nil and M.fend(crew, member, felt) or nil
+        member.due  = wards and M.due(crew, member, felt, pressed) or nil
         local fend  = member.fend
         local safe  = fend ~= nil and member.hp > fend.need
         if fend ~= nil and member.due ~= nil and fend.need < member.due.hp then
@@ -4106,9 +4187,9 @@ function M.measure(crew)
         if safe then
             member.owed, member.verge = nil, nil
         end
-        local spent = safe == false and member.hp <= order.blow and shield == 0
-        if spent and awake > 0 then
-            member.peril = 0
+        local spent = safe == false and fatal ~= nil and shield == 0
+        if spent then
+            member.peril = awake > 0 and 0 or math.min(last, fatal - crew.now) * (1 - crew.bents[name].melee)
         elseif safe == false and last < window then
             member.peril = last
         elseif safe == false and wards and member.hp <= order.reserve then
@@ -4118,11 +4199,8 @@ function M.measure(crew)
         else
             member.peril = window + 2 + member.hp / member.max_hp
         end
-        if spent and pressed == 0 then
-            member.peril = member.peril * (1 - crew.bents[name].melee)
-        end
         if order.strike ~= nil then
-            order.strike.floor = 2 * reserve
+            order.strike.floor = 2 * pair
         end
         order.brawl = nil
         local alone = M.backed(crew, name) == false and order.steady ~= nil and member.mp >= order.steady.mp
