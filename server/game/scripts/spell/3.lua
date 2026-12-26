@@ -9,7 +9,13 @@ return {
         end
         local ch = name2ch(name, me)
         if ch == nil then
-            return me:message(text('SCRIPT_SPELL_3_6D1053FA', name))
+            if spell.reachable(me, name) and spell.cast(me, nil, nil, { mp = 30, default_action = false }) then
+                if me:follow(name) ~= true then
+                    me:mp_up(30)
+                    me:message(text('SCRIPT_SPELL_3_60277390'))
+                end
+            end
+            return
         end
         if ch:role() > me:role() or (ch:role() == me:role() and ch:level() > me:level()) then
             return me:message(text('MESSAGE_SPELL_DISABLED_AREA'))

@@ -4,7 +4,9 @@
 #include <fb/game/map.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -144,6 +146,30 @@ async::task<void> spectate::clear()
         std::ignore = co_await follower.enter([self](character& ch) {
             if (ch.watching.lock().get() != self.get())
                 return;
+
+            ch.watching.reset();
+            ch.refresh_concealment();
+        });
+    }
+}
+
+void spectate::lead(std::string ip, uint16_t port, uint8_t host)
+{
+    auto self       = this->shared_from_this();
+    auto owner      = this->_owner.shared_from_this_as<character>();
+    auto followers  = std::exchange(this->_followers, {});
+    owner->spectate = nullptr;
+    for (auto& follower : followers)
+    {
+        follower.post([self, owner, ip, port, host](character& ch) -> async::task<void> {
+            if (ch.watching.lock().get() != self.get())
+                co_return;
+
+            if (co_await ch.follow.start(FOLLOW_TYPE::SPECTATE, owner->name(), ip, port, host))
+                co_return;
+
+            if (ch.watching.lock().get() != self.get())
+                co_return;
 
             ch.watching.reset();
             ch.refresh_concealment();

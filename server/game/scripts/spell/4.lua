@@ -19,7 +19,19 @@ return {
         local direction = me:direction()
         local ch = name2ch(name, me)
         if ch == nil then
-            me:message(text('SCRIPT_SPELL_3_6D1053FA', name))
+            if map:instance() then
+                me:message(text('SCRIPT_SPELL_4_D005BEB8'))
+            elseif spell.reachable(me, name) and spell.cast(me, nil, nil, { mp = 30 }) then
+                if me:summon(name) == true then
+                    me:action(ACTION.CAST_SPELL, DURATION.SPELL)
+                    me:sound(36)
+                    me:effect(3)
+                    spell.message_learned(me, sp)
+                else
+                    me:mp_up(30)
+                    me:message(text('SCRIPT_SPELL_4_6810FD16'))
+                end
+            end
             return
         end
         if ch:role() > me:role() or (ch:role() == me:role() and ch:level() > me:level()) then

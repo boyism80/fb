@@ -333,6 +333,18 @@ struct UpdateWhisperBlockBuilder;
 struct IssueProfileTicket;
 struct IssueProfileTicketBuilder;
 
+struct Locate;
+struct LocateBuilder;
+
+struct Summon;
+struct SummonBuilder;
+
+struct AskVisit;
+struct AskVisitBuilder;
+
+struct AnswerVisit;
+struct AnswerVisitBuilder;
+
 }  // namespace raw
 }  // namespace request
 
@@ -533,6 +545,18 @@ struct UpdateWhisperBlockBuilder;
 
 struct IssueProfileTicket;
 struct IssueProfileTicketBuilder;
+
+struct Locate;
+struct LocateBuilder;
+
+struct Summon;
+struct SummonBuilder;
+
+struct AskVisit;
+struct AskVisitBuilder;
+
+struct AnswerVisit;
+struct AnswerVisitBuilder;
 
 }  // namespace raw
 }  // namespace response
@@ -10691,6 +10715,384 @@ inline ::flatbuffers::Offset<IssueProfileTicket> CreateIssueProfileTicket(
   return builder_.Finish();
 }
 
+struct Locate FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LocateBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_WORLD = 4,
+    VT_FROM = 6,
+    VT_TO = 8
+  };
+  uint32_t world() const {
+    return GetField<uint32_t>(VT_WORLD, 0);
+  }
+  const ::flatbuffers::String *from() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_FROM);
+  }
+  const ::flatbuffers::String *to() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TO);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
+           VerifyOffset(verifier, VT_FROM) &&
+           verifier.VerifyString(from()) &&
+           VerifyOffset(verifier, VT_TO) &&
+           verifier.VerifyString(to()) &&
+           verifier.EndTable();
+  }
+};
+
+struct LocateBuilder {
+  typedef Locate Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_world(uint32_t world) {
+    fbb_.AddElement<uint32_t>(Locate::VT_WORLD, world, 0);
+  }
+  void add_from(::flatbuffers::Offset<::flatbuffers::String> from) {
+    fbb_.AddOffset(Locate::VT_FROM, from);
+  }
+  void add_to(::flatbuffers::Offset<::flatbuffers::String> to) {
+    fbb_.AddOffset(Locate::VT_TO, to);
+  }
+  explicit LocateBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Locate> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Locate>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Locate> CreateLocate(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> from = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> to = 0) {
+  LocateBuilder builder_(_fbb);
+  builder_.add_to(to);
+  builder_.add_from(from);
+  builder_.add_world(world);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<Locate> CreateLocateDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    const char *from = nullptr,
+    const char *to = nullptr) {
+  auto from__ = from ? _fbb.CreateString(from) : 0;
+  auto to__ = to ? _fbb.CreateString(to) : 0;
+  return fb::protocol::internal::request::raw::CreateLocate(
+      _fbb,
+      world,
+      from__,
+      to__);
+}
+
+struct Summon FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef SummonBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_WORLD = 4,
+    VT_FROM = 6,
+    VT_TO = 8,
+    VT_MAP = 10
+  };
+  uint32_t world() const {
+    return GetField<uint32_t>(VT_WORLD, 0);
+  }
+  const ::flatbuffers::String *from() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_FROM);
+  }
+  const ::flatbuffers::String *to() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TO);
+  }
+  uint32_t map() const {
+    return GetField<uint32_t>(VT_MAP, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
+           VerifyOffset(verifier, VT_FROM) &&
+           verifier.VerifyString(from()) &&
+           VerifyOffset(verifier, VT_TO) &&
+           verifier.VerifyString(to()) &&
+           VerifyField<uint32_t>(verifier, VT_MAP, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct SummonBuilder {
+  typedef Summon Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_world(uint32_t world) {
+    fbb_.AddElement<uint32_t>(Summon::VT_WORLD, world, 0);
+  }
+  void add_from(::flatbuffers::Offset<::flatbuffers::String> from) {
+    fbb_.AddOffset(Summon::VT_FROM, from);
+  }
+  void add_to(::flatbuffers::Offset<::flatbuffers::String> to) {
+    fbb_.AddOffset(Summon::VT_TO, to);
+  }
+  void add_map(uint32_t map) {
+    fbb_.AddElement<uint32_t>(Summon::VT_MAP, map, 0);
+  }
+  explicit SummonBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Summon> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Summon>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Summon> CreateSummon(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> from = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> to = 0,
+    uint32_t map = 0) {
+  SummonBuilder builder_(_fbb);
+  builder_.add_map(map);
+  builder_.add_to(to);
+  builder_.add_from(from);
+  builder_.add_world(world);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<Summon> CreateSummonDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    const char *from = nullptr,
+    const char *to = nullptr,
+    uint32_t map = 0) {
+  auto from__ = from ? _fbb.CreateString(from) : 0;
+  auto to__ = to ? _fbb.CreateString(to) : 0;
+  return fb::protocol::internal::request::raw::CreateSummon(
+      _fbb,
+      world,
+      from__,
+      to__,
+      map);
+}
+
+struct AskVisit FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef AskVisitBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_WORLD = 4,
+    VT_HOST = 6,
+    VT_UID = 8,
+    VT_FROM = 10,
+    VT_TO = 12
+  };
+  uint32_t world() const {
+    return GetField<uint32_t>(VT_WORLD, 0);
+  }
+  uint32_t host() const {
+    return GetField<uint32_t>(VT_HOST, 0);
+  }
+  uint32_t uid() const {
+    return GetField<uint32_t>(VT_UID, 0);
+  }
+  const ::flatbuffers::String *from() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_FROM);
+  }
+  const ::flatbuffers::String *to() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TO);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
+           VerifyField<uint32_t>(verifier, VT_HOST, 4) &&
+           VerifyField<uint32_t>(verifier, VT_UID, 4) &&
+           VerifyOffset(verifier, VT_FROM) &&
+           verifier.VerifyString(from()) &&
+           VerifyOffset(verifier, VT_TO) &&
+           verifier.VerifyString(to()) &&
+           verifier.EndTable();
+  }
+};
+
+struct AskVisitBuilder {
+  typedef AskVisit Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_world(uint32_t world) {
+    fbb_.AddElement<uint32_t>(AskVisit::VT_WORLD, world, 0);
+  }
+  void add_host(uint32_t host) {
+    fbb_.AddElement<uint32_t>(AskVisit::VT_HOST, host, 0);
+  }
+  void add_uid(uint32_t uid) {
+    fbb_.AddElement<uint32_t>(AskVisit::VT_UID, uid, 0);
+  }
+  void add_from(::flatbuffers::Offset<::flatbuffers::String> from) {
+    fbb_.AddOffset(AskVisit::VT_FROM, from);
+  }
+  void add_to(::flatbuffers::Offset<::flatbuffers::String> to) {
+    fbb_.AddOffset(AskVisit::VT_TO, to);
+  }
+  explicit AskVisitBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<AskVisit> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<AskVisit>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<AskVisit> CreateAskVisit(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    uint32_t host = 0,
+    uint32_t uid = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> from = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> to = 0) {
+  AskVisitBuilder builder_(_fbb);
+  builder_.add_to(to);
+  builder_.add_from(from);
+  builder_.add_uid(uid);
+  builder_.add_host(host);
+  builder_.add_world(world);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<AskVisit> CreateAskVisitDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    uint32_t host = 0,
+    uint32_t uid = 0,
+    const char *from = nullptr,
+    const char *to = nullptr) {
+  auto from__ = from ? _fbb.CreateString(from) : 0;
+  auto to__ = to ? _fbb.CreateString(to) : 0;
+  return fb::protocol::internal::request::raw::CreateAskVisit(
+      _fbb,
+      world,
+      host,
+      uid,
+      from__,
+      to__);
+}
+
+struct AnswerVisit FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef AnswerVisitBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_WORLD = 4,
+    VT_HOST = 6,
+    VT_UID = 8,
+    VT_ALLOWED = 10,
+    VT_MAP = 12,
+    VT_X = 14,
+    VT_Y = 16,
+    VT_DIRECTION = 18
+  };
+  uint32_t world() const {
+    return GetField<uint32_t>(VT_WORLD, 0);
+  }
+  uint32_t host() const {
+    return GetField<uint32_t>(VT_HOST, 0);
+  }
+  uint32_t uid() const {
+    return GetField<uint32_t>(VT_UID, 0);
+  }
+  bool allowed() const {
+    return GetField<uint8_t>(VT_ALLOWED, 0) != 0;
+  }
+  uint32_t map() const {
+    return GetField<uint32_t>(VT_MAP, 0);
+  }
+  uint16_t x() const {
+    return GetField<uint16_t>(VT_X, 0);
+  }
+  uint16_t y() const {
+    return GetField<uint16_t>(VT_Y, 0);
+  }
+  uint8_t direction() const {
+    return GetField<uint8_t>(VT_DIRECTION, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
+           VerifyField<uint32_t>(verifier, VT_HOST, 4) &&
+           VerifyField<uint32_t>(verifier, VT_UID, 4) &&
+           VerifyField<uint8_t>(verifier, VT_ALLOWED, 1) &&
+           VerifyField<uint32_t>(verifier, VT_MAP, 4) &&
+           VerifyField<uint16_t>(verifier, VT_X, 2) &&
+           VerifyField<uint16_t>(verifier, VT_Y, 2) &&
+           VerifyField<uint8_t>(verifier, VT_DIRECTION, 1) &&
+           verifier.EndTable();
+  }
+};
+
+struct AnswerVisitBuilder {
+  typedef AnswerVisit Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_world(uint32_t world) {
+    fbb_.AddElement<uint32_t>(AnswerVisit::VT_WORLD, world, 0);
+  }
+  void add_host(uint32_t host) {
+    fbb_.AddElement<uint32_t>(AnswerVisit::VT_HOST, host, 0);
+  }
+  void add_uid(uint32_t uid) {
+    fbb_.AddElement<uint32_t>(AnswerVisit::VT_UID, uid, 0);
+  }
+  void add_allowed(bool allowed) {
+    fbb_.AddElement<uint8_t>(AnswerVisit::VT_ALLOWED, static_cast<uint8_t>(allowed), 0);
+  }
+  void add_map(uint32_t map) {
+    fbb_.AddElement<uint32_t>(AnswerVisit::VT_MAP, map, 0);
+  }
+  void add_x(uint16_t x) {
+    fbb_.AddElement<uint16_t>(AnswerVisit::VT_X, x, 0);
+  }
+  void add_y(uint16_t y) {
+    fbb_.AddElement<uint16_t>(AnswerVisit::VT_Y, y, 0);
+  }
+  void add_direction(uint8_t direction) {
+    fbb_.AddElement<uint8_t>(AnswerVisit::VT_DIRECTION, direction, 0);
+  }
+  explicit AnswerVisitBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<AnswerVisit> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<AnswerVisit>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<AnswerVisit> CreateAnswerVisit(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    uint32_t host = 0,
+    uint32_t uid = 0,
+    bool allowed = false,
+    uint32_t map = 0,
+    uint16_t x = 0,
+    uint16_t y = 0,
+    uint8_t direction = 0) {
+  AnswerVisitBuilder builder_(_fbb);
+  builder_.add_map(map);
+  builder_.add_uid(uid);
+  builder_.add_host(host);
+  builder_.add_world(world);
+  builder_.add_y(y);
+  builder_.add_x(x);
+  builder_.add_direction(direction);
+  builder_.add_allowed(allowed);
+  return builder_.Finish();
+}
+
 }  // namespace raw
 }  // namespace request
 
@@ -15605,6 +16007,394 @@ inline ::flatbuffers::Offset<IssueProfileTicket> CreateIssueProfileTicketDirect(
   return fb::protocol::internal::response::raw::CreateIssueProfileTicket(
       _fbb,
       ticket__);
+}
+
+struct Locate FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef LocateBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ERROR = 4,
+    VT_IP = 6,
+    VT_PORT = 8,
+    VT_ID = 10,
+    VT_ROLE = 12,
+    VT_LEVEL = 14
+  };
+  uint32_t error() const {
+    return GetField<uint32_t>(VT_ERROR, 0);
+  }
+  const ::flatbuffers::String *ip() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_IP);
+  }
+  uint16_t port() const {
+    return GetField<uint16_t>(VT_PORT, 0);
+  }
+  uint8_t id() const {
+    return GetField<uint8_t>(VT_ID, 0);
+  }
+  uint8_t role() const {
+    return GetField<uint8_t>(VT_ROLE, 0);
+  }
+  uint32_t level() const {
+    return GetField<uint32_t>(VT_LEVEL, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_ERROR, 4) &&
+           VerifyOffset(verifier, VT_IP) &&
+           verifier.VerifyString(ip()) &&
+           VerifyField<uint16_t>(verifier, VT_PORT, 2) &&
+           VerifyField<uint8_t>(verifier, VT_ID, 1) &&
+           VerifyField<uint8_t>(verifier, VT_ROLE, 1) &&
+           VerifyField<uint32_t>(verifier, VT_LEVEL, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct LocateBuilder {
+  typedef Locate Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_error(uint32_t error) {
+    fbb_.AddElement<uint32_t>(Locate::VT_ERROR, error, 0);
+  }
+  void add_ip(::flatbuffers::Offset<::flatbuffers::String> ip) {
+    fbb_.AddOffset(Locate::VT_IP, ip);
+  }
+  void add_port(uint16_t port) {
+    fbb_.AddElement<uint16_t>(Locate::VT_PORT, port, 0);
+  }
+  void add_id(uint8_t id) {
+    fbb_.AddElement<uint8_t>(Locate::VT_ID, id, 0);
+  }
+  void add_role(uint8_t role) {
+    fbb_.AddElement<uint8_t>(Locate::VT_ROLE, role, 0);
+  }
+  void add_level(uint32_t level) {
+    fbb_.AddElement<uint32_t>(Locate::VT_LEVEL, level, 0);
+  }
+  explicit LocateBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Locate> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Locate>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Locate> CreateLocate(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t error = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> ip = 0,
+    uint16_t port = 0,
+    uint8_t id = 0,
+    uint8_t role = 0,
+    uint32_t level = 0) {
+  LocateBuilder builder_(_fbb);
+  builder_.add_level(level);
+  builder_.add_ip(ip);
+  builder_.add_error(error);
+  builder_.add_port(port);
+  builder_.add_role(role);
+  builder_.add_id(id);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<Locate> CreateLocateDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t error = 0,
+    const char *ip = nullptr,
+    uint16_t port = 0,
+    uint8_t id = 0,
+    uint8_t role = 0,
+    uint32_t level = 0) {
+  auto ip__ = ip ? _fbb.CreateString(ip) : 0;
+  return fb::protocol::internal::response::raw::CreateLocate(
+      _fbb,
+      error,
+      ip__,
+      port,
+      id,
+      role,
+      level);
+}
+
+struct Summon FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef SummonBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ERROR = 4,
+    VT_FROM = 6,
+    VT_TO = 8,
+    VT_MAP = 10
+  };
+  uint32_t error() const {
+    return GetField<uint32_t>(VT_ERROR, 0);
+  }
+  const ::flatbuffers::String *from() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_FROM);
+  }
+  const ::flatbuffers::String *to() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TO);
+  }
+  uint32_t map() const {
+    return GetField<uint32_t>(VT_MAP, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_ERROR, 4) &&
+           VerifyOffset(verifier, VT_FROM) &&
+           verifier.VerifyString(from()) &&
+           VerifyOffset(verifier, VT_TO) &&
+           verifier.VerifyString(to()) &&
+           VerifyField<uint32_t>(verifier, VT_MAP, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct SummonBuilder {
+  typedef Summon Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_error(uint32_t error) {
+    fbb_.AddElement<uint32_t>(Summon::VT_ERROR, error, 0);
+  }
+  void add_from(::flatbuffers::Offset<::flatbuffers::String> from) {
+    fbb_.AddOffset(Summon::VT_FROM, from);
+  }
+  void add_to(::flatbuffers::Offset<::flatbuffers::String> to) {
+    fbb_.AddOffset(Summon::VT_TO, to);
+  }
+  void add_map(uint32_t map) {
+    fbb_.AddElement<uint32_t>(Summon::VT_MAP, map, 0);
+  }
+  explicit SummonBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Summon> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Summon>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Summon> CreateSummon(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t error = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> from = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> to = 0,
+    uint32_t map = 0) {
+  SummonBuilder builder_(_fbb);
+  builder_.add_map(map);
+  builder_.add_to(to);
+  builder_.add_from(from);
+  builder_.add_error(error);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<Summon> CreateSummonDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t error = 0,
+    const char *from = nullptr,
+    const char *to = nullptr,
+    uint32_t map = 0) {
+  auto from__ = from ? _fbb.CreateString(from) : 0;
+  auto to__ = to ? _fbb.CreateString(to) : 0;
+  return fb::protocol::internal::response::raw::CreateSummon(
+      _fbb,
+      error,
+      from__,
+      to__,
+      map);
+}
+
+struct AskVisit FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef AskVisitBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ERROR = 4,
+    VT_HOST = 6,
+    VT_UID = 8,
+    VT_TO = 10
+  };
+  uint32_t error() const {
+    return GetField<uint32_t>(VT_ERROR, 0);
+  }
+  uint32_t host() const {
+    return GetField<uint32_t>(VT_HOST, 0);
+  }
+  uint32_t uid() const {
+    return GetField<uint32_t>(VT_UID, 0);
+  }
+  const ::flatbuffers::String *to() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_TO);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_ERROR, 4) &&
+           VerifyField<uint32_t>(verifier, VT_HOST, 4) &&
+           VerifyField<uint32_t>(verifier, VT_UID, 4) &&
+           VerifyOffset(verifier, VT_TO) &&
+           verifier.VerifyString(to()) &&
+           verifier.EndTable();
+  }
+};
+
+struct AskVisitBuilder {
+  typedef AskVisit Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_error(uint32_t error) {
+    fbb_.AddElement<uint32_t>(AskVisit::VT_ERROR, error, 0);
+  }
+  void add_host(uint32_t host) {
+    fbb_.AddElement<uint32_t>(AskVisit::VT_HOST, host, 0);
+  }
+  void add_uid(uint32_t uid) {
+    fbb_.AddElement<uint32_t>(AskVisit::VT_UID, uid, 0);
+  }
+  void add_to(::flatbuffers::Offset<::flatbuffers::String> to) {
+    fbb_.AddOffset(AskVisit::VT_TO, to);
+  }
+  explicit AskVisitBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<AskVisit> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<AskVisit>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<AskVisit> CreateAskVisit(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t error = 0,
+    uint32_t host = 0,
+    uint32_t uid = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> to = 0) {
+  AskVisitBuilder builder_(_fbb);
+  builder_.add_to(to);
+  builder_.add_uid(uid);
+  builder_.add_host(host);
+  builder_.add_error(error);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<AskVisit> CreateAskVisitDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t error = 0,
+    uint32_t host = 0,
+    uint32_t uid = 0,
+    const char *to = nullptr) {
+  auto to__ = to ? _fbb.CreateString(to) : 0;
+  return fb::protocol::internal::response::raw::CreateAskVisit(
+      _fbb,
+      error,
+      host,
+      uid,
+      to__);
+}
+
+struct AnswerVisit FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef AnswerVisitBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ERROR = 4,
+    VT_UID = 6,
+    VT_ALLOWED = 8,
+    VT_MAP = 10,
+    VT_X = 12,
+    VT_Y = 14,
+    VT_DIRECTION = 16
+  };
+  uint32_t error() const {
+    return GetField<uint32_t>(VT_ERROR, 0);
+  }
+  uint32_t uid() const {
+    return GetField<uint32_t>(VT_UID, 0);
+  }
+  bool allowed() const {
+    return GetField<uint8_t>(VT_ALLOWED, 0) != 0;
+  }
+  uint32_t map() const {
+    return GetField<uint32_t>(VT_MAP, 0);
+  }
+  uint16_t x() const {
+    return GetField<uint16_t>(VT_X, 0);
+  }
+  uint16_t y() const {
+    return GetField<uint16_t>(VT_Y, 0);
+  }
+  uint8_t direction() const {
+    return GetField<uint8_t>(VT_DIRECTION, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_ERROR, 4) &&
+           VerifyField<uint32_t>(verifier, VT_UID, 4) &&
+           VerifyField<uint8_t>(verifier, VT_ALLOWED, 1) &&
+           VerifyField<uint32_t>(verifier, VT_MAP, 4) &&
+           VerifyField<uint16_t>(verifier, VT_X, 2) &&
+           VerifyField<uint16_t>(verifier, VT_Y, 2) &&
+           VerifyField<uint8_t>(verifier, VT_DIRECTION, 1) &&
+           verifier.EndTable();
+  }
+};
+
+struct AnswerVisitBuilder {
+  typedef AnswerVisit Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_error(uint32_t error) {
+    fbb_.AddElement<uint32_t>(AnswerVisit::VT_ERROR, error, 0);
+  }
+  void add_uid(uint32_t uid) {
+    fbb_.AddElement<uint32_t>(AnswerVisit::VT_UID, uid, 0);
+  }
+  void add_allowed(bool allowed) {
+    fbb_.AddElement<uint8_t>(AnswerVisit::VT_ALLOWED, static_cast<uint8_t>(allowed), 0);
+  }
+  void add_map(uint32_t map) {
+    fbb_.AddElement<uint32_t>(AnswerVisit::VT_MAP, map, 0);
+  }
+  void add_x(uint16_t x) {
+    fbb_.AddElement<uint16_t>(AnswerVisit::VT_X, x, 0);
+  }
+  void add_y(uint16_t y) {
+    fbb_.AddElement<uint16_t>(AnswerVisit::VT_Y, y, 0);
+  }
+  void add_direction(uint8_t direction) {
+    fbb_.AddElement<uint8_t>(AnswerVisit::VT_DIRECTION, direction, 0);
+  }
+  explicit AnswerVisitBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<AnswerVisit> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<AnswerVisit>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<AnswerVisit> CreateAnswerVisit(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t error = 0,
+    uint32_t uid = 0,
+    bool allowed = false,
+    uint32_t map = 0,
+    uint16_t x = 0,
+    uint16_t y = 0,
+    uint8_t direction = 0) {
+  AnswerVisitBuilder builder_(_fbb);
+  builder_.add_map(map);
+  builder_.add_uid(uid);
+  builder_.add_error(error);
+  builder_.add_y(y);
+  builder_.add_x(x);
+  builder_.add_direction(direction);
+  builder_.add_allowed(allowed);
+  return builder_.Finish();
 }
 
 }  // namespace raw

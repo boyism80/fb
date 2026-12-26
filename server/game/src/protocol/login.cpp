@@ -18,6 +18,53 @@ login<V>::login(const fb::stream& params)
 #endif
 
 template <CLIENT_VERSION V>
+void login<V>::write_parameter(fb::stream_writer<big_endian>& writer) const
+{
+    writer.write<uint32_t>(this->id);
+    writer.write<std::string, uint8_t>(this->name);
+
+    auto flags = TRANSFER_PARAM::NONE;
+    if (this->transfer.has_value())
+        flags |= TRANSFER_PARAM::MAP;
+
+    if (this->match.has_value() && this->match->id != 0)
+        flags |= TRANSFER_PARAM::MATCH;
+
+    if (this->client_version == CLIENT_VERSION::v651 && this->ui_mode == CLIENT_UI_MODE::NEW)
+        flags |= TRANSFER_PARAM::UI_MODE;
+
+    if (this->follow.has_value())
+        flags |= TRANSFER_PARAM::FOLLOW;
+
+    writer.write<uint8_t>(static_cast<uint8_t>(flags));
+    if (ENUM_IN(flags, TRANSFER_PARAM::MAP))
+    {
+        writer.write<uint32_t>(this->transfer.value().world);
+        writer.write<uint16_t>(static_cast<uint16_t>(this->transfer.value().map));
+        writer.write<uint16_t>(this->transfer.value().position.x);
+        writer.write<uint16_t>(this->transfer.value().position.y);
+    }
+
+    if (ENUM_IN(flags, TRANSFER_PARAM::MATCH))
+    {
+        writer.write<uint64_t>(this->match->id);
+        writer.write<uint32_t>(this->match->type);
+        writer.write<uint32_t>(this->match->team);
+        writer.write<uint32_t>(this->match->expected);
+        writer.write<uint32_t>(this->match->team_count);
+    }
+
+    if (ENUM_IN(flags, TRANSFER_PARAM::UI_MODE))
+        writer.write<uint8_t>(static_cast<uint8_t>(this->ui_mode));
+
+    if (ENUM_IN(flags, TRANSFER_PARAM::FOLLOW))
+    {
+        writer.write<uint8_t>(static_cast<uint8_t>(this->follow->type));
+        writer.write<std::string, uint8_t>(this->follow->name);
+    }
+}
+
+template <CLIENT_VERSION V>
 void login<V>::serialize(fb::stream_writer<big_endian>& writer) const
 {
     header::serialize(writer);
@@ -35,39 +82,7 @@ void login<V>::serialize(fb::stream_writer<big_endian>& writer) const
         writer.write((void*)this->enc_key, this->key_size);
         writer.write<uint8_t>(static_cast<uint8_t>(this->from));
         writer.write<uint16_t>(static_cast<uint16_t>(this->client_version));
-        writer.write<uint32_t>(this->id);
-        writer.write<std::string, uint8_t>(this->name);
-
-        auto flags = TRANSFER_PARAM::NONE;
-        if (this->transfer.has_value())
-            flags |= TRANSFER_PARAM::MAP;
-
-        if (this->match.has_value() && this->match->id != 0)
-            flags |= TRANSFER_PARAM::MATCH;
-
-        if (this->client_version == CLIENT_VERSION::v651 && this->ui_mode == CLIENT_UI_MODE::NEW)
-            flags |= TRANSFER_PARAM::UI_MODE;
-
-        writer.write<uint8_t>(static_cast<uint8_t>(flags));
-        if (ENUM_IN(flags, TRANSFER_PARAM::MAP))
-        {
-            writer.write<uint32_t>(this->transfer.value().world);
-            writer.write<uint16_t>(this->transfer.value().map);
-            writer.write<uint16_t>(this->transfer.value().position.x);
-            writer.write<uint16_t>(this->transfer.value().position.y);
-        }
-
-        if (ENUM_IN(flags, TRANSFER_PARAM::MATCH))
-        {
-            writer.write<uint64_t>(this->match->id);
-            writer.write<uint32_t>(this->match->type);
-            writer.write<uint32_t>(this->match->team);
-            writer.write<uint32_t>(this->match->expected);
-            writer.write<uint32_t>(this->match->team_count);
-        }
-
-        if (ENUM_IN(flags, TRANSFER_PARAM::UI_MODE))
-            writer.write<uint8_t>(static_cast<uint8_t>(this->ui_mode));
+        this->write_parameter(writer);
     }
 }
 
@@ -121,6 +136,16 @@ void login<V>::deserialize(fb::stream_reader<big_endian>& reader)
         this->ui_mode = static_cast<CLIENT_UI_MODE>(reader.read<uint8_t>());
     else
         this->ui_mode = CLIENT_UI_MODE::OLD;
+
+    if (ENUM_IN(flags, TRANSFER_PARAM::FOLLOW))
+    {
+        auto type = reader.read<uint8_t>();
+        if (type > static_cast<uint8_t>(fb::game::FOLLOW_TYPE::RETURN))
+            throw std::runtime_error("invalid follow type in login transfer");
+
+        auto name    = reader.read<std::string, uint8_t>();
+        this->follow = fb::game::transfer_follow{.type = static_cast<fb::game::FOLLOW_TYPE>(type), .name = std::move(name)};
+    }
 
     auto ticket   = ticket_param{};
     ticket.expire = reader.read<uint32_t>();

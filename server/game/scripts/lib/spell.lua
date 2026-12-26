@@ -184,6 +184,24 @@ function M.divine_beast_area_spell(divine_beast, index)
     end
 end
 
+function M.reachable(me, name)
+    local other = me:locate(name)
+    if other == nil then
+        me:message(text('SCRIPT_SPELL_3_6D1053FA', name))
+        return false
+    end
+    if me:role() < ROLE.ADMIN then
+        me:message(text('SCRIPT_LIB_SPELL_OTHER_REGION', name))
+        return false
+    end
+    if other.role > me:role() or (other.role == me:role() and other.level > me:level()) then
+        me:message(text('MESSAGE_SPELL_DISABLED_AREA'))
+        return false
+    end
+
+    return true
+end
+
 function M.teleportable(caster, mover, map)
     if map == nil then
         return false

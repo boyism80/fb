@@ -1,6 +1,8 @@
 #ifndef FB_GAME_HANDLER_H
 #define FB_GAME_HANDLER_H
 
+#include <fb/game/handler/amqp/answer_visit.h>
+#include <fb/game/handler/amqp/ask_visit.h>
 #include <fb/game/handler/amqp/ban.h>
 #include <fb/game/handler/amqp/broadcast.h>
 #include <fb/game/handler/amqp/broadcast_clan.h>
@@ -24,6 +26,7 @@
 #include <fb/game/handler/amqp/set_drop_rate_multiplier.h>
 #include <fb/game/handler/amqp/set_exp_multiplier.h>
 #include <fb/game/handler/amqp/shutdown.h>
+#include <fb/game/handler/amqp/summon.h>
 #include <fb/game/handler/amqp/updated_castle.h>
 #include <fb/game/handler/amqp/updated_clan.h>
 #include <fb/game/handler/amqp/updated_group.h>

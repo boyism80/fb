@@ -492,8 +492,11 @@ private:
         });
     }
 
-    static uint16_t transfer_client_version(fb::socket<T>& socket)
+    static uint16_t transfer_client_version(fb::socket<T>& socket, std::optional<fb::protocol::CLIENT_VERSION> version = std::nullopt)
     {
+        if (version.has_value())
+            return static_cast<uint16_t>(version.value());
+
         auto data = socket.data_ptr();
         if (data == nullptr)
             return static_cast<uint16_t>(fb::protocol::CLIENT_VERSION::v550);
@@ -536,7 +539,7 @@ public:
     }
 
     [[nodiscard]] async::task<void>
-    transfer(fb::socket<T>& socket, uint32_t ip, uint16_t port, fb::protocol::internal::Service from, uint32_t world, uint8_t host, const fb::stream& parameter)
+    transfer(fb::socket<T>& socket, uint32_t ip, uint16_t port, fb::protocol::internal::Service from, uint32_t world, uint8_t host, const fb::stream& parameter, std::optional<fb::protocol::CLIENT_VERSION> version = std::nullopt)
     {
         auto& encryption = socket.encryption();
         auto  header     = fb::stream();
@@ -546,7 +549,7 @@ public:
             writer.write<uint8_t>(fb::encryption::KEY_SIZE);
             writer.write(encryption.iv(), fb::encryption::KEY_SIZE);
             writer.write<uint8_t>(static_cast<uint8_t>(from));
-            writer.write<uint16_t>(transfer_client_version(socket));
+            writer.write<uint16_t>(transfer_client_version(socket, version));
             writer.write<fb::stream>(parameter);
             writer.write<uint32_t>(fb::transfer_ticket::now() + fb::transfer_ticket::TTL_SECONDS);
             writer.write<uint64_t>(fb::transfer_ticket::make_nonce());
@@ -576,9 +579,9 @@ public:
     }
 
     [[nodiscard]] async::task<void>
-    transfer(fb::socket<T>& socket, std::string_view ip, uint16_t port, fb::protocol::internal::Service from, uint32_t world, uint8_t host, const fb::stream& parameter)
+    transfer(fb::socket<T>& socket, std::string_view ip, uint16_t port, fb::protocol::internal::Service from, uint32_t world, uint8_t host, const fb::stream& parameter, std::optional<fb::protocol::CLIENT_VERSION> version = std::nullopt)
     {
-        co_await this->transfer(socket, inet_addr(this->ipv4(ip).c_str()), port, from, world, host, parameter);
+        co_await this->transfer(socket, inet_addr(this->ipv4(ip).c_str()), port, from, world, host, parameter, version);
     }
 
 protected:

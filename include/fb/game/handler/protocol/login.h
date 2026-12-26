@@ -23,6 +23,8 @@ class login : public fb::handler::protocol<fb::game::server, game_reqs::login<V>
 private:
     static constexpr uint32_t LOGIN_RETRY_COUNT    = 10;
     static constexpr auto     LOGIN_RETRY_INTERVAL = std::chrono::milliseconds(500);
+    static constexpr auto     FOLLOW_TIMEOUT       = std::chrono::seconds(10);
+    static constexpr auto     FOLLOW_INTERVAL      = std::chrono::milliseconds(500);
 
 public:
     login(fb::game::server& server);
@@ -39,6 +41,10 @@ private:
     async::task<bool>     load(const game_reqs::login<V>& request, const internal_resp::Init& resp, ch_ptr_t ch, std::shared_ptr<fb::game::map> target_map, fb::model::point16_t where);
     std::string           elapsed_message(std::string_view dt);
     async::task<bool>     assert_login(const game_reqs::login<V>& request);
+    async::task<void>     redirect(fb::socket<character>& session, const game_reqs::login<V>& request, std::string ip, uint16_t port, uint8_t host);
+    async::task<bool>     follow(fb::socket<character>& session, game_reqs::login<V>& request);
+    async::task<bool>     go_home(fb::socket<character>& session, game_reqs::login<V>& request);
+    async::task<void>     arrive(character& ch, fb::game::transfer_follow follow);
 
 public:
     async::task<bool> handle(fb::socket<character>& session, game_reqs::login<V>& request) override;

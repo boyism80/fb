@@ -1323,6 +1323,54 @@ namespace Google.FlatBuffers
                 builder.Build(value.Role),
                 builder.Build(value.UiMode));
         }
+        public static Offset<fb.protocol.@internal.request.raw.Locate> Build(this FlatBufferBuilder builder, fb.protocol.@internal.request.Locate value)
+        {
+            if (value == null)
+                return default;
+
+            return fb.protocol.@internal.request.raw.Locate.CreateLocate(builder,
+                builder.Build(value.World),
+                builder.Build(value.From),
+                builder.Build(value.To));
+        }
+        public static Offset<fb.protocol.@internal.request.raw.Summon> Build(this FlatBufferBuilder builder, fb.protocol.@internal.request.Summon value)
+        {
+            if (value == null)
+                return default;
+
+            return fb.protocol.@internal.request.raw.Summon.CreateSummon(builder,
+                builder.Build(value.World),
+                builder.Build(value.From),
+                builder.Build(value.To),
+                builder.Build(value.Map));
+        }
+        public static Offset<fb.protocol.@internal.request.raw.AskVisit> Build(this FlatBufferBuilder builder, fb.protocol.@internal.request.AskVisit value)
+        {
+            if (value == null)
+                return default;
+
+            return fb.protocol.@internal.request.raw.AskVisit.CreateAskVisit(builder,
+                builder.Build(value.World),
+                builder.Build(value.Host),
+                builder.Build(value.Uid),
+                builder.Build(value.From),
+                builder.Build(value.To));
+        }
+        public static Offset<fb.protocol.@internal.request.raw.AnswerVisit> Build(this FlatBufferBuilder builder, fb.protocol.@internal.request.AnswerVisit value)
+        {
+            if (value == null)
+                return default;
+
+            return fb.protocol.@internal.request.raw.AnswerVisit.CreateAnswerVisit(builder,
+                builder.Build(value.World),
+                builder.Build(value.Host),
+                builder.Build(value.Uid),
+                builder.Build(value.Allowed),
+                builder.Build(value.Map),
+                builder.Build(value.X),
+                builder.Build(value.Y),
+                builder.Build(value.Direction));
+        }
         public static Offset<fb.protocol.@internal.response.raw.Shutdown> Build(this FlatBufferBuilder builder, fb.protocol.@internal.response.Shutdown value)
         {
             if (value == null)
@@ -1997,6 +2045,55 @@ namespace Google.FlatBuffers
 
             return fb.protocol.@internal.response.raw.IssueProfileTicket.CreateIssueProfileTicket(builder,
                 builder.Build(value.Ticket));
+        }
+        public static Offset<fb.protocol.@internal.response.raw.Locate> Build(this FlatBufferBuilder builder, fb.protocol.@internal.response.Locate value)
+        {
+            if (value == null)
+                return default;
+
+            return fb.protocol.@internal.response.raw.Locate.CreateLocate(builder,
+                builder.Build(value.Error),
+                builder.Build(value.Ip),
+                builder.Build(value.Port),
+                builder.Build(value.Id),
+                builder.Build(value.Role),
+                builder.Build(value.Level));
+        }
+        public static Offset<fb.protocol.@internal.response.raw.Summon> Build(this FlatBufferBuilder builder, fb.protocol.@internal.response.Summon value)
+        {
+            if (value == null)
+                return default;
+
+            return fb.protocol.@internal.response.raw.Summon.CreateSummon(builder,
+                builder.Build(value.Error),
+                builder.Build(value.From),
+                builder.Build(value.To),
+                builder.Build(value.Map));
+        }
+        public static Offset<fb.protocol.@internal.response.raw.AskVisit> Build(this FlatBufferBuilder builder, fb.protocol.@internal.response.AskVisit value)
+        {
+            if (value == null)
+                return default;
+
+            return fb.protocol.@internal.response.raw.AskVisit.CreateAskVisit(builder,
+                builder.Build(value.Error),
+                builder.Build(value.Host),
+                builder.Build(value.Uid),
+                builder.Build(value.To));
+        }
+        public static Offset<fb.protocol.@internal.response.raw.AnswerVisit> Build(this FlatBufferBuilder builder, fb.protocol.@internal.response.AnswerVisit value)
+        {
+            if (value == null)
+                return default;
+
+            return fb.protocol.@internal.response.raw.AnswerVisit.CreateAnswerVisit(builder,
+                builder.Build(value.Error),
+                builder.Build(value.Uid),
+                builder.Build(value.Allowed),
+                builder.Build(value.Map),
+                builder.Build(value.X),
+                builder.Build(value.Y),
+                builder.Build(value.Direction));
         }
         public static Offset<fb.protocol.marketplace.raw.Item> Build(this FlatBufferBuilder builder, fb.protocol.marketplace.Item value)
         {
@@ -4220,7 +4317,11 @@ namespace fb.protocol.@internal.request
         Marry,
         Divorce,
         UpdateWhisperBlock,
-        IssueProfileTicket
+        IssueProfileTicket,
+        Locate,
+        Summon,
+        AskVisit,
+        AnswerVisit
     }
 
 
@@ -7072,6 +7173,182 @@ namespace fb.protocol.@internal.request
             return new IssueProfileTicket(bytes);
         }
     }
+    public class Locate : IFlatBufferEx
+    {
+        public int ProtocolType => (int)FlatBufferProtocolType.Locate;
+        public uint World { get; set; } = 0;
+        public string From { get; set; } = string.Empty;
+        public string To { get; set; } = string.Empty;
+
+        public Locate()
+        { }
+
+        public Locate(fb.protocol.@internal.request.raw.Locate raw)
+        {
+            World = raw.World;
+            From = raw.From;
+            To = raw.To;
+        }
+
+        public Locate(byte[] bytes) : this(fb.protocol.@internal.request.raw.Locate.GetRootAsLocate(new ByteBuffer(bytes)))
+        { }
+
+        public byte[] Serialize()
+        {
+            var builder = FlatBufferBuilderPool.Get();
+            try
+            {
+                var offset = builder.Build(this);
+                builder.Finish(offset.Value);
+                return builder.SizedByteArray();
+            }
+            finally
+            {
+                FlatBufferBuilderPool.Return(builder);
+            }
+        }
+
+        public static Locate Deserialize(byte[] bytes)
+        {
+            return new Locate(bytes);
+        }
+    }
+    public class Summon : IFlatBufferEx
+    {
+        public int ProtocolType => (int)FlatBufferProtocolType.Summon;
+        public uint World { get; set; } = 0;
+        public string From { get; set; } = string.Empty;
+        public string To { get; set; } = string.Empty;
+        public uint Map { get; set; } = 0;
+
+        public Summon()
+        { }
+
+        public Summon(fb.protocol.@internal.request.raw.Summon raw)
+        {
+            World = raw.World;
+            From = raw.From;
+            To = raw.To;
+            Map = raw.Map;
+        }
+
+        public Summon(byte[] bytes) : this(fb.protocol.@internal.request.raw.Summon.GetRootAsSummon(new ByteBuffer(bytes)))
+        { }
+
+        public byte[] Serialize()
+        {
+            var builder = FlatBufferBuilderPool.Get();
+            try
+            {
+                var offset = builder.Build(this);
+                builder.Finish(offset.Value);
+                return builder.SizedByteArray();
+            }
+            finally
+            {
+                FlatBufferBuilderPool.Return(builder);
+            }
+        }
+
+        public static Summon Deserialize(byte[] bytes)
+        {
+            return new Summon(bytes);
+        }
+    }
+    public class AskVisit : IFlatBufferEx
+    {
+        public int ProtocolType => (int)FlatBufferProtocolType.AskVisit;
+        public uint World { get; set; } = 0;
+        public uint Host { get; set; } = 0;
+        public uint Uid { get; set; } = 0;
+        public string From { get; set; } = string.Empty;
+        public string To { get; set; } = string.Empty;
+
+        public AskVisit()
+        { }
+
+        public AskVisit(fb.protocol.@internal.request.raw.AskVisit raw)
+        {
+            World = raw.World;
+            Host = raw.Host;
+            Uid = raw.Uid;
+            From = raw.From;
+            To = raw.To;
+        }
+
+        public AskVisit(byte[] bytes) : this(fb.protocol.@internal.request.raw.AskVisit.GetRootAsAskVisit(new ByteBuffer(bytes)))
+        { }
+
+        public byte[] Serialize()
+        {
+            var builder = FlatBufferBuilderPool.Get();
+            try
+            {
+                var offset = builder.Build(this);
+                builder.Finish(offset.Value);
+                return builder.SizedByteArray();
+            }
+            finally
+            {
+                FlatBufferBuilderPool.Return(builder);
+            }
+        }
+
+        public static AskVisit Deserialize(byte[] bytes)
+        {
+            return new AskVisit(bytes);
+        }
+    }
+    public class AnswerVisit : IFlatBufferEx
+    {
+        public int ProtocolType => (int)FlatBufferProtocolType.AnswerVisit;
+        public uint World { get; set; } = 0;
+        public uint Host { get; set; } = 0;
+        public uint Uid { get; set; } = 0;
+        public bool Allowed { get; set; } = false;
+        public uint Map { get; set; } = 0;
+        public ushort X { get; set; } = 0;
+        public ushort Y { get; set; } = 0;
+        public byte Direction { get; set; } = 0;
+
+        public AnswerVisit()
+        { }
+
+        public AnswerVisit(fb.protocol.@internal.request.raw.AnswerVisit raw)
+        {
+            World = raw.World;
+            Host = raw.Host;
+            Uid = raw.Uid;
+            Allowed = raw.Allowed;
+            Map = raw.Map;
+            X = raw.X;
+            Y = raw.Y;
+            Direction = raw.Direction;
+        }
+
+        public AnswerVisit(byte[] bytes) : this(fb.protocol.@internal.request.raw.AnswerVisit.GetRootAsAnswerVisit(new ByteBuffer(bytes)))
+        { }
+
+        public byte[] Serialize()
+        {
+            var builder = FlatBufferBuilderPool.Get();
+            try
+            {
+                var offset = builder.Build(this);
+                builder.Finish(offset.Value);
+                return builder.SizedByteArray();
+            }
+            finally
+            {
+                FlatBufferBuilderPool.Return(builder);
+            }
+        }
+
+        public static AnswerVisit Deserialize(byte[] bytes)
+        {
+            return new AnswerVisit(bytes);
+        }
+    }
 
     public static class FlatBufferProtocolRouter
     {
@@ -7146,6 +7423,10 @@ namespace fb.protocol.@internal.request
                 FlatBufferProtocolType.Divorce => typeof(fb.protocol.@internal.request.Divorce),
                 FlatBufferProtocolType.UpdateWhisperBlock => typeof(fb.protocol.@internal.request.UpdateWhisperBlock),
                 FlatBufferProtocolType.IssueProfileTicket => typeof(fb.protocol.@internal.request.IssueProfileTicket),
+                FlatBufferProtocolType.Locate => typeof(fb.protocol.@internal.request.Locate),
+                FlatBufferProtocolType.Summon => typeof(fb.protocol.@internal.request.Summon),
+                FlatBufferProtocolType.AskVisit => typeof(fb.protocol.@internal.request.AskVisit),
+                FlatBufferProtocolType.AnswerVisit => typeof(fb.protocol.@internal.request.AnswerVisit),
                 _ => throw new ArgumentException(),
             };
         }
@@ -7219,7 +7500,11 @@ namespace fb.protocol.@internal.response
         CheckBan,
         UpdatedMarriage,
         UpdateWhisperBlock,
-        IssueProfileTicket
+        IssueProfileTicket,
+        Locate,
+        Summon,
+        AskVisit,
+        AnswerVisit
     }
 
 
@@ -9867,6 +10152,184 @@ namespace fb.protocol.@internal.response
             return new IssueProfileTicket(bytes);
         }
     }
+    public class Locate : IFlatBufferEx
+    {
+        public int ProtocolType => (int)FlatBufferProtocolType.Locate;
+        public uint Error { get; set; } = 0;
+        public string Ip { get; set; } = string.Empty;
+        public ushort Port { get; set; } = 0;
+        public byte Id { get; set; } = 0;
+        public byte Role { get; set; } = 0;
+        public uint Level { get; set; } = 0;
+
+        public Locate()
+        { }
+
+        public Locate(fb.protocol.@internal.response.raw.Locate raw)
+        {
+            Error = raw.Error;
+            Ip = raw.Ip;
+            Port = raw.Port;
+            Id = raw.Id;
+            Role = raw.Role;
+            Level = raw.Level;
+        }
+
+        public Locate(byte[] bytes) : this(fb.protocol.@internal.response.raw.Locate.GetRootAsLocate(new ByteBuffer(bytes)))
+        { }
+
+        public byte[] Serialize()
+        {
+            var builder = FlatBufferBuilderPool.Get();
+            try
+            {
+                var offset = builder.Build(this);
+                builder.Finish(offset.Value);
+                return builder.SizedByteArray();
+            }
+            finally
+            {
+                FlatBufferBuilderPool.Return(builder);
+            }
+        }
+
+        public static Locate Deserialize(byte[] bytes)
+        {
+            return new Locate(bytes);
+        }
+    }
+    public class Summon : IFlatBufferEx
+    {
+        public int ProtocolType => (int)FlatBufferProtocolType.Summon;
+        public uint Error { get; set; } = 0;
+        public string From { get; set; } = string.Empty;
+        public string To { get; set; } = string.Empty;
+        public uint Map { get; set; } = 0;
+
+        public Summon()
+        { }
+
+        public Summon(fb.protocol.@internal.response.raw.Summon raw)
+        {
+            Error = raw.Error;
+            From = raw.From;
+            To = raw.To;
+            Map = raw.Map;
+        }
+
+        public Summon(byte[] bytes) : this(fb.protocol.@internal.response.raw.Summon.GetRootAsSummon(new ByteBuffer(bytes)))
+        { }
+
+        public byte[] Serialize()
+        {
+            var builder = FlatBufferBuilderPool.Get();
+            try
+            {
+                var offset = builder.Build(this);
+                builder.Finish(offset.Value);
+                return builder.SizedByteArray();
+            }
+            finally
+            {
+                FlatBufferBuilderPool.Return(builder);
+            }
+        }
+
+        public static Summon Deserialize(byte[] bytes)
+        {
+            return new Summon(bytes);
+        }
+    }
+    public class AskVisit : IFlatBufferEx
+    {
+        public int ProtocolType => (int)FlatBufferProtocolType.AskVisit;
+        public uint Error { get; set; } = 0;
+        public uint Host { get; set; } = 0;
+        public uint Uid { get; set; } = 0;
+        public string To { get; set; } = string.Empty;
+
+        public AskVisit()
+        { }
+
+        public AskVisit(fb.protocol.@internal.response.raw.AskVisit raw)
+        {
+            Error = raw.Error;
+            Host = raw.Host;
+            Uid = raw.Uid;
+            To = raw.To;
+        }
+
+        public AskVisit(byte[] bytes) : this(fb.protocol.@internal.response.raw.AskVisit.GetRootAsAskVisit(new ByteBuffer(bytes)))
+        { }
+
+        public byte[] Serialize()
+        {
+            var builder = FlatBufferBuilderPool.Get();
+            try
+            {
+                var offset = builder.Build(this);
+                builder.Finish(offset.Value);
+                return builder.SizedByteArray();
+            }
+            finally
+            {
+                FlatBufferBuilderPool.Return(builder);
+            }
+        }
+
+        public static AskVisit Deserialize(byte[] bytes)
+        {
+            return new AskVisit(bytes);
+        }
+    }
+    public class AnswerVisit : IFlatBufferEx
+    {
+        public int ProtocolType => (int)FlatBufferProtocolType.AnswerVisit;
+        public uint Error { get; set; } = 0;
+        public uint Uid { get; set; } = 0;
+        public bool Allowed { get; set; } = false;
+        public uint Map { get; set; } = 0;
+        public ushort X { get; set; } = 0;
+        public ushort Y { get; set; } = 0;
+        public byte Direction { get; set; } = 0;
+
+        public AnswerVisit()
+        { }
+
+        public AnswerVisit(fb.protocol.@internal.response.raw.AnswerVisit raw)
+        {
+            Error = raw.Error;
+            Uid = raw.Uid;
+            Allowed = raw.Allowed;
+            Map = raw.Map;
+            X = raw.X;
+            Y = raw.Y;
+            Direction = raw.Direction;
+        }
+
+        public AnswerVisit(byte[] bytes) : this(fb.protocol.@internal.response.raw.AnswerVisit.GetRootAsAnswerVisit(new ByteBuffer(bytes)))
+        { }
+
+        public byte[] Serialize()
+        {
+            var builder = FlatBufferBuilderPool.Get();
+            try
+            {
+                var offset = builder.Build(this);
+                builder.Finish(offset.Value);
+                return builder.SizedByteArray();
+            }
+            finally
+            {
+                FlatBufferBuilderPool.Return(builder);
+            }
+        }
+
+        public static AnswerVisit Deserialize(byte[] bytes)
+        {
+            return new AnswerVisit(bytes);
+        }
+    }
 
     public static class FlatBufferProtocolRouter
     {
@@ -9939,6 +10402,10 @@ namespace fb.protocol.@internal.response
                 FlatBufferProtocolType.UpdatedMarriage => typeof(fb.protocol.@internal.response.UpdatedMarriage),
                 FlatBufferProtocolType.UpdateWhisperBlock => typeof(fb.protocol.@internal.response.UpdateWhisperBlock),
                 FlatBufferProtocolType.IssueProfileTicket => typeof(fb.protocol.@internal.response.IssueProfileTicket),
+                FlatBufferProtocolType.Locate => typeof(fb.protocol.@internal.response.Locate),
+                FlatBufferProtocolType.Summon => typeof(fb.protocol.@internal.response.Summon),
+                FlatBufferProtocolType.AskVisit => typeof(fb.protocol.@internal.response.AskVisit),
+                FlatBufferProtocolType.AnswerVisit => typeof(fb.protocol.@internal.response.AnswerVisit),
                 _ => throw new ArgumentException(),
             };
         }

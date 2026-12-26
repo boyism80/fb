@@ -437,3 +437,36 @@ table UpdateWhisperBlock {
 table IssueProfileTicket {
   ticket: string;
 }
+
+table Locate {
+  error: uint;
+  ip: string;
+  port: ushort;
+  id: ubyte;
+  role: ubyte;
+  level: uint;
+}
+
+table Summon {
+  error: uint;
+  from: string;
+  to: string;
+  map: uint;
+}
+
+table AskVisit {
+  error: uint;
+  host: uint;
+  uid: uint;
+  to: string;
+}
+
+table AnswerVisit {
+  error: uint;
+  uid: uint;
+  allowed: bool;
+  map: uint;
+  x: ushort;
+  y: ushort;
+  direction: ubyte;
+}

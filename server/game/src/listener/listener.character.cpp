@@ -157,36 +157,24 @@ async::task<void> listener_impl::on_transfer(character& me, map& map, const fb::
 
     auto stream = fb::stream();
     auto writer = fb::stream_writer<big_endian>(stream);
-    writer.write<uint32_t>(me.id);
-    writer.write<std::string>(me.name());
+    auto params = game_reqs::login<fb::protocol::CLIENT_VERSION::v550>{};
 
-    auto flags = game_reqs::TRANSFER_PARAM::MAP;
-    if (option.match.has_value() && option.match->id != 0)
-        flags |= game_reqs::TRANSFER_PARAM::MATCH;
-
-    if (me.client_version == fb::protocol::CLIENT_VERSION::v651 && me.ui_mode == fb::protocol::CLIENT_UI_MODE::NEW)
-        flags |= game_reqs::TRANSFER_PARAM::UI_MODE;
-
-    writer.write<uint8_t>(static_cast<uint8_t>(flags));
-    if (ENUM_IN(flags, game_reqs::TRANSFER_PARAM::MAP))
+    params.id             = me.id;
+    params.name           = me.name();
+    params.client_version = me.client_version;
+    params.ui_mode        = me.ui_mode;
+    params.transfer       = decltype(params)::transfer_param{.world = me.world(), .map = map.model().id, .position = position};
+    params.follow         = option.follow;
+    if (option.match.has_value())
     {
-        writer.write<uint32_t>(me.world());
-        writer.write<uint16_t>(map.model().id);
-        writer.write<uint16_t>(position.x);
-        writer.write<uint16_t>(position.y);
+        params.match = decltype(params)::match_param{.id         = option.match->id,
+                                                     .type       = option.match->type,
+                                                     .team       = option.match->team,
+                                                     .expected   = option.match->expected,
+                                                     .team_count = option.match->team_count};
     }
 
-    if (ENUM_IN(flags, game_reqs::TRANSFER_PARAM::MATCH))
-    {
-        writer.write<uint64_t>(option.match->id);
-        writer.write<uint32_t>(option.match->type);
-        writer.write<uint32_t>(option.match->team);
-        writer.write<uint32_t>(option.match->expected);
-        writer.write<uint32_t>(option.match->team_count);
-    }
-
-    if (ENUM_IN(flags, game_reqs::TRANSFER_PARAM::UI_MODE))
-        writer.write<uint8_t>(static_cast<uint8_t>(me.ui_mode));
+    params.write_parameter(writer);
 
     auto socket_ptr = me.socket_ptr();
     if (socket_ptr != nullptr)

@@ -56,6 +56,7 @@ character::character(fb::game::server& server, const initial_params& params) :
     whisper_block(*this),
     bow(*this),
     home(*this),
+    follow(*this),
     matchmaker(*this),
     life(server,
          table::life[0],
@@ -430,6 +431,7 @@ character::transfer(fb::game::map& map, const fb::model::point16_t& position, st
 
     auto result = transfer_result::STARTED;
     auto pinned = false;
+    auto led    = option.match.has_value() == false && fb::config<std::optional<uint32_t>>("world").has_value();
     try
     {
         if (before && co_await before() == false)
@@ -444,13 +446,13 @@ character::transfer(fb::game::map& map, const fb::model::point16_t& position, st
                 pinned = this->home.pin();
 
             this->dialog.cancel("transfer");
-            if (this->spectate != nullptr)
+            if (this->spectate != nullptr && led == false)
                 co_await this->spectate->clear();
 
+            std::ignore = co_await this->map(nullptr);
             if (auto watching = this->watching.lock(); watching != nullptr)
                 co_await watching->leave(character::container::address(this->shared_from_this_as<character>()));
 
-            std::ignore = co_await this->map(nullptr);
             if (co_await this->server.save(*this) == false)
                 throw std::runtime_error(_TEXT(MESSAGE_NOT_READY_GAME_SERVER));
 
@@ -459,6 +461,8 @@ character::transfer(fb::game::map& map, const fb::model::point16_t& position, st
                 throw std::runtime_error(_TEXT(MESSAGE_NOT_READY_GAME_SERVER));
 
             co_await this->listener.on_transfer(*this, map, position, ip, port, host, option);
+            if (this->spectate != nullptr)
+                this->spectate->lead(ip, port, host);
         }
     }
     catch (std::exception& e)
@@ -477,6 +481,9 @@ character::transfer(fb::game::map& map, const fb::model::point16_t& position, st
         this->cancel_transfer(_TEXT(MESSAGE_NOT_READY_GAME_SERVER));
         result = transfer_result::FAILED;
     }
+
+    if (result == transfer_result::FAILED && this->spectate != nullptr)
+        co_await this->spectate->clear();
 
     co_return result;
 }

@@ -148,6 +148,10 @@ IMPLEMENT_LUA_EXTENSION(character, "fb.game.character")
 {"active",                       builtin::character::builtin_active},
 {"super_hide",                   builtin::character::builtin_super_hide},
 {"spectate",                     builtin::character::builtin_spectate},
+{"locate",                       builtin::character::builtin_locate},
+{"follow",                       builtin::character::builtin_follow},
+{"summon",                       builtin::character::builtin_summon},
+{"ask_visit",                    builtin::character::builtin_ask_visit},
 {"trading",                      builtin::character::builtin_trading},
 {"natural_recovery",             builtin::character::builtin_natural_recovery},
 {"divine_beast",                 builtin::character::builtin_divine_beast},
@@ -5923,6 +5927,23 @@ int builtin::character::builtin_spectate(lua_State* L)
         return builder.run();
     }
 
+    if (lua->is_string(2))
+    {
+        auto name     = std::string(lua->tostring(2));
+        auto result   = std::make_shared<bool>(false);
+        auto builder  = lua->new_co_builder(ch);
+        builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+            *result = co_await ch.follow.start(fb::game::FOLLOW_TYPE::SPECTATE, name);
+        };
+
+        builder.resume = [=]() -> async::task<int> {
+            lua->pushboolean(*result);
+            co_return 1;
+        };
+
+        return builder.run();
+    }
+
     auto target = lua->toref<fb::game::character>(2);
     if (target.expired())
         return 0;
@@ -5934,6 +5955,125 @@ int builtin::character::builtin_spectate(lua_State* L)
             co_await watching->leave(fb::game::character::container::address(ch.shared_from_this_as<fb::game::character>()));
 
         *result = co_await spectate::join(fb::game::character::container::address(ch.shared_from_this_as<fb::game::character>()), target);
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        lua->pushboolean(*result);
+        co_return 1;
+    };
+
+    return builder.run();
+}
+
+int builtin::character::builtin_locate(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto ch = lua->toref<fb::game::character>(1);
+    if (ch.expired())
+        return 0;
+
+    struct location
+    {
+        uint8_t  role  = 0;
+        uint32_t level = 0;
+    };
+
+    auto name     = std::string(lua->tostring(2));
+    auto result   = std::make_shared<std::optional<location>>();
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        auto found = co_await ch.follow.locate(name);
+        if (found.has_value())
+            *result = location{found->role, found->level};
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        if (result->has_value() == false)
+        {
+            lua->pushnil();
+            co_return 1;
+        }
+
+        lua->new_table();
+        lua_pushstring(*lua, "role");
+        lua->pushinteger((*result)->role);
+        lua_settable(*lua, -3);
+        lua_pushstring(*lua, "level");
+        lua->pushinteger((*result)->level);
+        lua_settable(*lua, -3);
+        co_return 1;
+    };
+
+    return builder.run();
+}
+
+int builtin::character::builtin_follow(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto ch = lua->toref<fb::game::character>(1);
+    if (ch.expired())
+        return 0;
+
+    auto name     = std::string(lua->tostring(2));
+    auto result   = std::make_shared<bool>(false);
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        *result = co_await ch.follow.start(fb::game::FOLLOW_TYPE::APPEAR, name);
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        lua->pushboolean(*result);
+        co_return 1;
+    };
+
+    return builder.run();
+}
+
+int builtin::character::builtin_summon(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto ch = lua->toref<fb::game::character>(1);
+    if (ch.expired())
+        return 0;
+
+    auto name     = std::string(lua->tostring(2));
+    auto result   = std::make_shared<bool>(false);
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        *result = co_await ch.follow.summon(name);
+    };
+
+    builder.resume = [=]() -> async::task<int> {
+        lua->pushboolean(*result);
+        co_return 1;
+    };
+
+    return builder.run();
+}
+
+int builtin::character::builtin_ask_visit(lua_State* L)
+{
+    auto lua = fb::lua::get(L);
+    if (lua == nullptr)
+        return 0;
+
+    auto ch = lua->toref<fb::game::character>(1);
+    if (ch.expired())
+        return 0;
+
+    auto result   = std::make_shared<bool>(false);
+    auto builder  = lua->new_co_builder(ch);
+    builder.yield = [=](fb::game::character& ch) -> async::task<void> {
+        *result = co_await ch.marriage.ask_visit();
     };
 
     builder.resume = [=]() -> async::task<int> {

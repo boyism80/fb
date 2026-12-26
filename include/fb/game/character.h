@@ -6,6 +6,7 @@
 #include <fb/game/bulletin.h>
 #include <fb/game/collection.h>
 #include <fb/game/dialog.h>
+#include <fb/game/follow.h>
 #include <fb/game/life.h>
 #include <fb/game/mail_box.h>
 #include <fb/game/marketplace.h>
@@ -74,7 +75,8 @@ struct transfer_match
 
 struct transfer_option
 {
-    std::optional<transfer_match> match;
+    std::optional<transfer_match>  match;
+    std::optional<transfer_follow> follow;
 };
 
 enum class transfer_result : uint8_t
@@ -196,12 +198,15 @@ public:
     class marriage
     {
     private:
+        static constexpr auto VISIT_TIMEOUT_MS = 10 * 1000;
+
         character&                                    _owner;
         std::optional<uint32_t>                       _spouse_id = std::nullopt;
         std::string                                   _spouse_name;
         fb::model::datetime                           _remarriage_after;
         uint32_t                                      _divorce_count = 0;
         const std::shared_ptr<fb::async_shared_mutex> _write_lock    = std::make_shared<fb::async_shared_mutex>();
+        std::optional<fb::model::datetime>            _asked_at;
 
     public:
         explicit marriage(character& owner);
@@ -218,6 +223,9 @@ public:
         [[nodiscard]] async::task<std::optional<std::string>> marry(std::shared_ptr<character> target);
         [[nodiscard]] async::task<std::optional<std::string>> divorce();
         void                                                  restore(const fb::protocol::internal::Marriage& row);
+        [[nodiscard]] async::task<bool>                       ask_visit();
+        [[nodiscard]] async::task<void>                       answer_visit(uint32_t host, uint32_t uid);
+        [[nodiscard]] async::task<void>                       visit(fb::protocol::internal::response::AnswerVisit answer);
     };
 
     class friends
@@ -313,6 +321,20 @@ public:
         bool                            savable() const;
         void                            to_protocol(fb::protocol::internal::Character& dto) const;
         [[nodiscard]] async::task<bool> recall();
+    };
+
+    class follow
+    {
+    private:
+        character& _owner;
+
+    public:
+        explicit follow(character& owner);
+
+        [[nodiscard]] async::task<std::optional<fb::protocol::internal::response::Locate>> locate(std::string name);
+        [[nodiscard]] async::task<bool>                                                    start(FOLLOW_TYPE type, std::string name);
+        [[nodiscard]] async::task<bool>                                                    start(FOLLOW_TYPE type, std::string name, std::string ip, uint16_t port, uint8_t host);
+        [[nodiscard]] async::task<bool>                                                    summon(std::string name);
     };
 
     class companions
@@ -499,6 +521,7 @@ public:
     class whisper_block                           whisper_block;
     class bow                                     bow;
     class home                                    home;
+    class follow                                  follow;
     fb::game::matchmaker                          matchmaker;
     std::unordered_map<std::string, Json::Value>  vars;
     class dialog                                  dialog;

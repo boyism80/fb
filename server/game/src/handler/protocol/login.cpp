@@ -105,6 +105,13 @@ async::task<std::shared_ptr<character>> login<V>::init(const game_reqs::login<V>
         co_return nullptr;
     }
 
+    auto operates = request.follow.has_value() && (request.follow->type == FOLLOW_TYPE::APPEAR || request.follow->type == FOLLOW_TYPE::SPECTATE);
+    if (operates && static_cast<ROLE>(resp.character.role) < ROLE::ADMIN)
+    {
+        fb::logger::warn("Character {} login refused: only an operator can follow {}", resp.character.name, request.follow->name);
+        co_return nullptr;
+    }
+
     auto map        = request.transfer.has_value() ? request.transfer->map : resp.character.map;
     auto position_x = resp.character.position.x;
     auto position_y = resp.character.position.y;
@@ -304,12 +311,15 @@ login<V>::load(const game_reqs::login<V>& request, const internal_resp::Init& re
             ch->clan.id(clan->id());
     }
 
+    if (request.follow.has_value() && request.follow->type == FOLLOW_TYPE::SPECTATE)
+        std::ignore = co_await spectate::join(character::container::address(ch), this->server.characters.address(request.follow->name));
+
     auto closed_match = request.match.has_value() && request.match->id != 0 && ch->matchmaker.session() == nullptr;
     if (ch->map() == nullptr && closed_match == false)
     {
         auto entry    = target_map;
         auto position = std::make_optional(where);
-        if (entry->model().instance_rule == fb::model::enum_value::INSTANCE_RULE_TYPE::GROUP && ch->group.id().has_value() == false)
+        if (entry->is_instance() == false && entry->model().instance_rule == fb::model::enum_value::INSTANCE_RULE_TYPE::GROUP && ch->group.id().has_value() == false)
         {
             entry    = this->server.maps.find(0);
             position = std::nullopt;
@@ -466,6 +476,150 @@ async::task<bool> login<V>::assert_login(const game_reqs::login<V>& request)
 }
 
 template <fb::protocol::CLIENT_VERSION V>
+async::task<void> login<V>::redirect(fb::socket<character>& session, const game_reqs::login<V>& request, std::string ip, uint16_t port, uint8_t host)
+{
+    auto stream = fb::stream();
+    auto writer = fb::stream_writer<big_endian>(stream);
+    request.write_parameter(writer);
+    co_await this->server.transfer(session, ip, port, internal::Service::Game, this->world(request), host, stream, request.client_version);
+}
+
+template <fb::protocol::CLIENT_VERSION V>
+async::task<bool> login<V>::follow(fb::socket<character>& session, game_reqs::login<V>& request)
+{
+    auto type = request.follow->type;
+    auto name = request.follow->name;
+    if (type == FOLLOW_TYPE::RETURN)
+        co_return true;
+
+    auto thread = this->server.threads.current();
+    if (thread == nullptr || request.transfer.has_value() == false)
+    {
+        fb::logger::fatal("Character {} cannot follow {}", request.name, name);
+        session.close();
+        co_return false;
+    }
+
+    auto deadline = std::chrono::steady_clock::now() + (type == FOLLOW_TYPE::SUMMON ? std::chrono::seconds(0) : FOLLOW_TIMEOUT);
+    while (session.disconnected() == false)
+    {
+        auto found = co_await this->server.characters.address(name).call([type](character& target) -> std::optional<std::pair<uint32_t, fb::model::point16_t>> {
+            auto map = target.map();
+            if (map == nullptr || target.transferring() || target.transferred())
+                return std::nullopt;
+
+            auto position = target.position();
+            if (type != FOLLOW_TYPE::SPECTATE)
+            {
+                for (auto direction : {DIRECTION::TOP, DIRECTION::RIGHT, DIRECTION::BOTTOM, DIRECTION::LEFT})
+                {
+                    auto side = map->step(position, direction);
+                    if (side.has_value() && map->movable(target, side.value()))
+                    {
+                        position = side.value();
+                        break;
+                    }
+                }
+            }
+
+            return std::make_pair(map->id, position);
+        });
+
+        if (found.has_value() && found->has_value())
+        {
+            request.transfer->map      = found.value()->first;
+            request.transfer->position = found.value()->second;
+            co_return true;
+        }
+
+        try
+        {
+            auto&& resp = co_await this->server.http.post("internal", "/in-game/locate", internal_reqs::Locate{this->world(request), request.name, name});
+            if (static_cast<ERROR_CODE>(resp.error) == ERROR_CODE::NONE && resp.id != fb::config<uint8_t>("id"))
+            {
+                co_await this->redirect(session, request, resp.ip, resp.port, resp.id);
+                co_return false;
+            }
+        }
+        catch (std::exception& e)
+        {
+            fb::logger::warn("Character {} could not locate {}: {}", request.name, name, e.what());
+        }
+
+        co_await thread->switching();
+        if (std::chrono::steady_clock::now() >= deadline)
+            co_return co_await this->go_home(session, request);
+
+        co_await thread->sleep(FOLLOW_INTERVAL);
+    }
+
+    co_return false;
+}
+
+template <fb::protocol::CLIENT_VERSION V>
+async::task<bool> login<V>::go_home(fb::socket<character>& session, game_reqs::login<V>& request)
+{
+    request.follow->type = FOLLOW_TYPE::RETURN;
+
+    auto home = this->server.maps.find(request.transfer->map);
+    if (home != nullptr && home->active)
+        co_return true;
+
+    try
+    {
+        if (home == nullptr)
+            throw std::runtime_error(std::format("map {} does not exist", request.transfer->map));
+
+        auto   region = static_cast<uint8_t>(home->model().region);
+        auto&& resp =
+            co_await this->server.http.post("internal", "/in-game/transfer", internal_reqs::Transfer{this->world(request), internal::Service::Game, region, request.name, false});
+        if (static_cast<ERROR_CODE>(resp.error) != ERROR_CODE::NONE)
+            throw std::runtime_error(std::format("error {}", resp.error));
+
+        co_await this->redirect(session, request, resp.ip, resp.port, resp.id);
+    }
+    catch (std::exception& e)
+    {
+        fb::logger::warn("Character {} could not return after following {}: {}", request.name, request.follow->name, e.what());
+        session.close();
+    }
+
+    co_return false;
+}
+
+template <fb::protocol::CLIENT_VERSION V>
+async::task<void> login<V>::arrive(character& ch, fb::game::transfer_follow follow)
+{
+    auto func = std::string();
+    switch (follow.type)
+    {
+    case FOLLOW_TYPE::APPEAR:
+        func = "on_appear";
+        break;
+
+    case FOLLOW_TYPE::SPECTATE:
+        func = "on_spectate";
+        break;
+
+    case FOLLOW_TYPE::RETURN:
+        func = "on_return";
+        break;
+
+    default:
+        co_return;
+    }
+
+    auto lua = this->server.lua.open("scripts/follow.lua", func);
+    if (!lua)
+        co_return;
+
+    lua->pushobject(ch);
+    lua->pushstring(follow.name);
+    lua->pushboolean(ch.watching.lock() != nullptr);
+    fb::lua::run_async(std::move(lua), 3);
+}
+
+template <fb::protocol::CLIENT_VERSION V>
 std::string login<V>::elapsed_message(std::string_view dt)
 {
     auto elapsed = this->server.now() - fb::model::datetime(dt);
@@ -561,6 +715,9 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
 
     auto pending = pending_login{this->server, request.name};
 
+    if (request.follow.has_value() && co_await this->follow(session, request) == false)
+        co_return true;
+
     if (co_await this->assert_login(request) == false)
         co_return false;
 
@@ -617,6 +774,13 @@ async::task<bool> login<V>::handle(fb::socket<character>& session, game_reqs::lo
 
         this->server.log.write("login", log_data);
     });
+
+    if (request.follow.has_value())
+    {
+        session.actor().post([this, follow = request.follow.value()](character& entered) {
+            return this->arrive(entered, follow);
+        });
+    }
 
     auto match_id = request.match.has_value() ? request.match->id : uint64_t{0};
     session.actor().post([match_id](character& entered) -> async::task<void> {

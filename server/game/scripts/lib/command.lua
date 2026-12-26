@@ -97,7 +97,11 @@ M.functions = {
 
             local you = name2ch(name)
             if you == nil then
-                me:message(text('SCRIPT_LIB_COMMAND_EC198EE7', name))
+                if me:locate(name) == nil then
+                    me:message(text('SCRIPT_LIB_COMMAND_EC198EE7', name))
+                elseif me:spectate(name) ~= true then
+                    me:message(text('SCRIPT_LIB_COMMAND_FF1E1ADE'))
+                end
                 return true
             end
 

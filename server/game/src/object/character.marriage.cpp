@@ -1,5 +1,6 @@
 #include <fb/game/character.h>
 
+#include <fb/config.h>
 #include <fb/game/server.h>
 #include <fb/logger.h>
 #include <macro.h>
@@ -10,6 +11,8 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 using namespace fb::game;
 
@@ -260,6 +263,70 @@ void character::marriage::restore(const fb::protocol::internal::Marriage& row)
     this->_remarriage_after = row.remarriage_after.empty() ? this->_owner.server.now() : fb::model::datetime(row.remarriage_after);
     this->_divorce_count    = row.divorce_count;
     this->_owner.update_internal();
+}
+
+async::task<bool> character::marriage::ask_visit()
+{
+    if (fb::config<std::optional<uint32_t>>("world").has_value() == false)
+        co_return false;
+
+    this->_asked_at = this->_owner.server.now();
+    try
+    {
+        auto&& resp = co_await this->_owner.server.http.post("internal",
+                                                             "/in-game/ask-visit",
+                                                             internal_reqs::AskVisit{this->_owner.world(), fb::config<uint8_t>("id"), this->_owner.id, this->_owner.name(), this->_spouse_name});
+        co_return resp.error == static_cast<uint32_t>(ERROR_CODE::NONE);
+    }
+    catch (std::exception& e)
+    {
+        fb::logger::warn("ask visit request failed: {}", e.what());
+        co_return false;
+    }
+}
+
+async::task<void> character::marriage::answer_visit(uint32_t host, uint32_t uid)
+{
+    if (this->_spouse_id != uid)
+        co_return;
+
+    auto answer  = internal_reqs::AnswerVisit{this->_owner.world(), host, uid, false, 0, 0, 0, 0};
+    auto results = co_await this->_owner.script("scripts/item/10529.lua", "on_ask", {});
+    if (results.has_value() && results->size() == 4)
+    {
+        answer.allowed   = true;
+        answer.map       = static_cast<uint32_t>(results->at(0).integer());
+        answer.x         = static_cast<uint16_t>(results->at(1).integer());
+        answer.y         = static_cast<uint16_t>(results->at(2).integer());
+        answer.direction = static_cast<uint8_t>(results->at(3).integer());
+    }
+
+    try
+    {
+        std::ignore = co_await this->_owner.server.http.post("internal", "/in-game/answer-visit", answer);
+    }
+    catch (std::exception& e)
+    {
+        fb::logger::warn("answer visit request failed: {}", e.what());
+    }
+}
+
+async::task<void> character::marriage::visit(fb::protocol::internal::response::AnswerVisit answer)
+{
+    auto asked_at = std::exchange(this->_asked_at, std::nullopt);
+    if (asked_at.has_value() == false || (this->_owner.server.now() - asked_at.value()).total_milliseconds() > VISIT_TIMEOUT_MS)
+        co_return;
+
+    auto args = std::vector<fb::lua::value>{};
+    if (answer.allowed)
+    {
+        args.push_back(fb::lua::value::of(static_cast<lua_Number>(answer.map)));
+        args.push_back(fb::lua::value::of(static_cast<lua_Number>(answer.x)));
+        args.push_back(fb::lua::value::of(static_cast<lua_Number>(answer.y)));
+        args.push_back(fb::lua::value::of(static_cast<lua_Number>(answer.direction)));
+    }
+
+    std::ignore = co_await this->_owner.script("scripts/item/10529.lua", "on_answer", std::move(args));
 }
 
 async::task<std::array<std::shared_ptr<fb::async_shared_mutex>, 2>> character::marriage::lock(character& spouse)

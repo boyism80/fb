@@ -141,6 +141,10 @@ namespace fb::protocol::internal::request
     class Divorce;
     class UpdateWhisperBlock;
     class IssueProfileTicket;
+    class Locate;
+    class Summon;
+    class AskVisit;
+    class AnswerVisit;
 } // end of namespace fb::protocol::internal::request
 namespace fb::protocol::internal::response
 {
@@ -209,6 +213,10 @@ namespace fb::protocol::internal::response
     class UpdatedMarriage;
     class UpdateWhisperBlock;
     class IssueProfileTicket;
+    class Locate;
+    class Summon;
+    class AskVisit;
+    class AnswerVisit;
 } // end of namespace fb::protocol::internal::response
 namespace fb::protocol::marketplace
 {
@@ -459,6 +467,10 @@ template <> struct FlatBufferOffset<fb::protocol::internal::request::Marry> { ty
 template <> struct FlatBufferOffset<fb::protocol::internal::request::Divorce> { typedef flatbuffers::Offset<fb::protocol::internal::request::raw::Divorce> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::request::UpdateWhisperBlock> { typedef flatbuffers::Offset<fb::protocol::internal::request::raw::UpdateWhisperBlock> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::request::IssueProfileTicket> { typedef flatbuffers::Offset<fb::protocol::internal::request::raw::IssueProfileTicket> type; };
+template <> struct FlatBufferOffset<fb::protocol::internal::request::Locate> { typedef flatbuffers::Offset<fb::protocol::internal::request::raw::Locate> type; };
+template <> struct FlatBufferOffset<fb::protocol::internal::request::Summon> { typedef flatbuffers::Offset<fb::protocol::internal::request::raw::Summon> type; };
+template <> struct FlatBufferOffset<fb::protocol::internal::request::AskVisit> { typedef flatbuffers::Offset<fb::protocol::internal::request::raw::AskVisit> type; };
+template <> struct FlatBufferOffset<fb::protocol::internal::request::AnswerVisit> { typedef flatbuffers::Offset<fb::protocol::internal::request::raw::AnswerVisit> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::response::Shutdown> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::Shutdown> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::response::KickOut> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::KickOut> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::response::Login> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::Login> type; };
@@ -524,6 +536,10 @@ template <> struct FlatBufferOffset<fb::protocol::internal::response::CheckBan> 
 template <> struct FlatBufferOffset<fb::protocol::internal::response::UpdatedMarriage> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::UpdatedMarriage> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::response::UpdateWhisperBlock> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::UpdateWhisperBlock> type; };
 template <> struct FlatBufferOffset<fb::protocol::internal::response::IssueProfileTicket> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::IssueProfileTicket> type; };
+template <> struct FlatBufferOffset<fb::protocol::internal::response::Locate> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::Locate> type; };
+template <> struct FlatBufferOffset<fb::protocol::internal::response::Summon> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::Summon> type; };
+template <> struct FlatBufferOffset<fb::protocol::internal::response::AskVisit> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::AskVisit> type; };
+template <> struct FlatBufferOffset<fb::protocol::internal::response::AnswerVisit> { typedef flatbuffers::Offset<fb::protocol::internal::response::raw::AnswerVisit> type; };
 template <> struct FlatBufferOffset<fb::protocol::marketplace::Item> { typedef flatbuffers::Offset<fb::protocol::marketplace::raw::Item> type; };
 template <> struct FlatBufferOffset<fb::protocol::marketplace::PurchaseInfo> { typedef flatbuffers::Offset<fb::protocol::marketplace::raw::PurchaseInfo> type; };
 template <> struct FlatBufferOffset<fb::protocol::marketplace::Listing> { typedef flatbuffers::Offset<fb::protocol::marketplace::raw::Listing> type; };
@@ -774,6 +790,14 @@ flatbuffers::Offset<fb::protocol::internal::request::raw::UpdateWhisperBlock> bu
 template <>
 flatbuffers::Offset<fb::protocol::internal::request::raw::IssueProfileTicket> build<fb::protocol::internal::request::IssueProfileTicket>(FlatBufferBuilder& builder, const fb::protocol::internal::request::IssueProfileTicket& value);
 template <>
+flatbuffers::Offset<fb::protocol::internal::request::raw::Locate> build<fb::protocol::internal::request::Locate>(FlatBufferBuilder& builder, const fb::protocol::internal::request::Locate& value);
+template <>
+flatbuffers::Offset<fb::protocol::internal::request::raw::Summon> build<fb::protocol::internal::request::Summon>(FlatBufferBuilder& builder, const fb::protocol::internal::request::Summon& value);
+template <>
+flatbuffers::Offset<fb::protocol::internal::request::raw::AskVisit> build<fb::protocol::internal::request::AskVisit>(FlatBufferBuilder& builder, const fb::protocol::internal::request::AskVisit& value);
+template <>
+flatbuffers::Offset<fb::protocol::internal::request::raw::AnswerVisit> build<fb::protocol::internal::request::AnswerVisit>(FlatBufferBuilder& builder, const fb::protocol::internal::request::AnswerVisit& value);
+template <>
 flatbuffers::Offset<fb::protocol::internal::response::raw::Shutdown> build<fb::protocol::internal::response::Shutdown>(FlatBufferBuilder& builder, const fb::protocol::internal::response::Shutdown& value);
 template <>
 flatbuffers::Offset<fb::protocol::internal::response::raw::KickOut> build<fb::protocol::internal::response::KickOut>(FlatBufferBuilder& builder, const fb::protocol::internal::response::KickOut& value);
@@ -903,6 +927,14 @@ template <>
 flatbuffers::Offset<fb::protocol::internal::response::raw::UpdateWhisperBlock> build<fb::protocol::internal::response::UpdateWhisperBlock>(FlatBufferBuilder& builder, const fb::protocol::internal::response::UpdateWhisperBlock& value);
 template <>
 flatbuffers::Offset<fb::protocol::internal::response::raw::IssueProfileTicket> build<fb::protocol::internal::response::IssueProfileTicket>(FlatBufferBuilder& builder, const fb::protocol::internal::response::IssueProfileTicket& value);
+template <>
+flatbuffers::Offset<fb::protocol::internal::response::raw::Locate> build<fb::protocol::internal::response::Locate>(FlatBufferBuilder& builder, const fb::protocol::internal::response::Locate& value);
+template <>
+flatbuffers::Offset<fb::protocol::internal::response::raw::Summon> build<fb::protocol::internal::response::Summon>(FlatBufferBuilder& builder, const fb::protocol::internal::response::Summon& value);
+template <>
+flatbuffers::Offset<fb::protocol::internal::response::raw::AskVisit> build<fb::protocol::internal::response::AskVisit>(FlatBufferBuilder& builder, const fb::protocol::internal::response::AskVisit& value);
+template <>
+flatbuffers::Offset<fb::protocol::internal::response::raw::AnswerVisit> build<fb::protocol::internal::response::AnswerVisit>(FlatBufferBuilder& builder, const fb::protocol::internal::response::AnswerVisit& value);
 template <>
 flatbuffers::Offset<fb::protocol::marketplace::raw::Item> build<fb::protocol::marketplace::Item>(FlatBufferBuilder& builder, const fb::protocol::marketplace::Item& value);
 template <>
@@ -2544,6 +2576,10 @@ enum class FlatBufferProtocolType
     Divorce,
     UpdateWhisperBlock,
     IssueProfileTicket,
+    Locate,
+    Summon,
+    AskVisit,
+    AnswerVisit,
 };
 
 class Shutdown
@@ -5377,6 +5413,178 @@ public:
         return IssueProfileTicket(*raw);
     }
 };
+class Locate
+{
+public:
+    static inline fb::protocol::internal::request::FlatBufferProtocolType FlatBufferProtocolType = fb::protocol::internal::request::FlatBufferProtocolType::Locate;
+
+public:
+    uint32_t world = 0;
+    std::string from;
+    std::string to;
+
+public:
+    Locate() = default;
+
+    Locate(const Locate& x)
+        : world(x.world), from(x.from), to(x.to)
+    { }
+
+    Locate(uint32_t world, std::string_view from, std::string_view to)
+        : world(world), from(std::string(from)), to(std::string(to))
+    { }
+
+    Locate(const fb::protocol::internal::request::raw::Locate& raw)
+        : world(raw.world()), from(flatbuffers::option::decode(raw.from()->c_str())), to(flatbuffers::option::decode(raw.to()->c_str()))
+    { }
+
+public:
+    std::vector<uint8_t> Serialize() const
+    {
+        auto builder = flatbuffers::FlatBufferBuilder();
+        builder.Finish(build<fb::protocol::internal::request::Locate>(builder, *this));
+        auto buffer = std::vector<uint8_t>(builder.GetSize());
+        std::memcpy(buffer.data(), builder.GetBufferPointer(), builder.GetSize());
+        return buffer;
+    }
+
+    static Locate Deserialize(const uint8_t* bytes)
+    {
+        auto raw = flatbuffers::GetRoot<fb::protocol::internal::request::raw::Locate>(bytes);
+        return Locate(*raw);
+    }
+};
+class Summon
+{
+public:
+    static inline fb::protocol::internal::request::FlatBufferProtocolType FlatBufferProtocolType = fb::protocol::internal::request::FlatBufferProtocolType::Summon;
+
+public:
+    uint32_t world = 0;
+    std::string from;
+    std::string to;
+    uint32_t map = 0;
+
+public:
+    Summon() = default;
+
+    Summon(const Summon& x)
+        : world(x.world), from(x.from), to(x.to), map(x.map)
+    { }
+
+    Summon(uint32_t world, std::string_view from, std::string_view to, uint32_t map)
+        : world(world), from(std::string(from)), to(std::string(to)), map(map)
+    { }
+
+    Summon(const fb::protocol::internal::request::raw::Summon& raw)
+        : world(raw.world()), from(flatbuffers::option::decode(raw.from()->c_str())), to(flatbuffers::option::decode(raw.to()->c_str())), map(raw.map())
+    { }
+
+public:
+    std::vector<uint8_t> Serialize() const
+    {
+        auto builder = flatbuffers::FlatBufferBuilder();
+        builder.Finish(build<fb::protocol::internal::request::Summon>(builder, *this));
+        auto buffer = std::vector<uint8_t>(builder.GetSize());
+        std::memcpy(buffer.data(), builder.GetBufferPointer(), builder.GetSize());
+        return buffer;
+    }
+
+    static Summon Deserialize(const uint8_t* bytes)
+    {
+        auto raw = flatbuffers::GetRoot<fb::protocol::internal::request::raw::Summon>(bytes);
+        return Summon(*raw);
+    }
+};
+class AskVisit
+{
+public:
+    static inline fb::protocol::internal::request::FlatBufferProtocolType FlatBufferProtocolType = fb::protocol::internal::request::FlatBufferProtocolType::AskVisit;
+
+public:
+    uint32_t world = 0;
+    uint32_t host = 0;
+    uint32_t uid = 0;
+    std::string from;
+    std::string to;
+
+public:
+    AskVisit() = default;
+
+    AskVisit(const AskVisit& x)
+        : world(x.world), host(x.host), uid(x.uid), from(x.from), to(x.to)
+    { }
+
+    AskVisit(uint32_t world, uint32_t host, uint32_t uid, std::string_view from, std::string_view to)
+        : world(world), host(host), uid(uid), from(std::string(from)), to(std::string(to))
+    { }
+
+    AskVisit(const fb::protocol::internal::request::raw::AskVisit& raw)
+        : world(raw.world()), host(raw.host()), uid(raw.uid()), from(flatbuffers::option::decode(raw.from()->c_str())), to(flatbuffers::option::decode(raw.to()->c_str()))
+    { }
+
+public:
+    std::vector<uint8_t> Serialize() const
+    {
+        auto builder = flatbuffers::FlatBufferBuilder();
+        builder.Finish(build<fb::protocol::internal::request::AskVisit>(builder, *this));
+        auto buffer = std::vector<uint8_t>(builder.GetSize());
+        std::memcpy(buffer.data(), builder.GetBufferPointer(), builder.GetSize());
+        return buffer;
+    }
+
+    static AskVisit Deserialize(const uint8_t* bytes)
+    {
+        auto raw = flatbuffers::GetRoot<fb::protocol::internal::request::raw::AskVisit>(bytes);
+        return AskVisit(*raw);
+    }
+};
+class AnswerVisit
+{
+public:
+    static inline fb::protocol::internal::request::FlatBufferProtocolType FlatBufferProtocolType = fb::protocol::internal::request::FlatBufferProtocolType::AnswerVisit;
+
+public:
+    uint32_t world = 0;
+    uint32_t host = 0;
+    uint32_t uid = 0;
+    bool allowed = false;
+    uint32_t map = 0;
+    uint16_t x = 0;
+    uint16_t y = 0;
+    uint8_t direction = 0;
+
+public:
+    AnswerVisit() = default;
+
+    AnswerVisit(const AnswerVisit& x)
+        : world(x.world), host(x.host), uid(x.uid), allowed(x.allowed), map(x.map), x(x.x), y(x.y), direction(x.direction)
+    { }
+
+    AnswerVisit(uint32_t world, uint32_t host, uint32_t uid, bool allowed, uint32_t map, uint16_t x, uint16_t y, uint8_t direction)
+        : world(world), host(host), uid(uid), allowed(allowed), map(map), x(x), y(y), direction(direction)
+    { }
+
+    AnswerVisit(const fb::protocol::internal::request::raw::AnswerVisit& raw)
+        : world(raw.world()), host(raw.host()), uid(raw.uid()), allowed(raw.allowed()), map(raw.map()), x(raw.x()), y(raw.y()), direction(raw.direction())
+    { }
+
+public:
+    std::vector<uint8_t> Serialize() const
+    {
+        auto builder = flatbuffers::FlatBufferBuilder();
+        builder.Finish(build<fb::protocol::internal::request::AnswerVisit>(builder, *this));
+        auto buffer = std::vector<uint8_t>(builder.GetSize());
+        std::memcpy(buffer.data(), builder.GetBufferPointer(), builder.GetSize());
+        return buffer;
+    }
+
+    static AnswerVisit Deserialize(const uint8_t* bytes)
+    {
+        auto raw = flatbuffers::GetRoot<fb::protocol::internal::request::raw::AnswerVisit>(bytes);
+        return AnswerVisit(*raw);
+    }
+};
 
 } // end of namespace fb::protocol::internal::request
 
@@ -5449,6 +5657,10 @@ enum class FlatBufferProtocolType
     UpdatedMarriage,
     UpdateWhisperBlock,
     IssueProfileTicket,
+    Locate,
+    Summon,
+    AskVisit,
+    AnswerVisit,
 };
 
 class Shutdown
@@ -8118,6 +8330,179 @@ public:
     {
         auto raw = flatbuffers::GetRoot<fb::protocol::internal::response::raw::IssueProfileTicket>(bytes);
         return IssueProfileTicket(*raw);
+    }
+};
+class Locate
+{
+public:
+    static inline fb::protocol::internal::response::FlatBufferProtocolType FlatBufferProtocolType = fb::protocol::internal::response::FlatBufferProtocolType::Locate;
+
+public:
+    uint32_t error = 0;
+    std::string ip;
+    uint16_t port = 0;
+    uint8_t id = 0;
+    uint8_t role = 0;
+    uint32_t level = 0;
+
+public:
+    Locate() = default;
+
+    Locate(const Locate& x)
+        : error(x.error), ip(x.ip), port(x.port), id(x.id), role(x.role), level(x.level)
+    { }
+
+    Locate(uint32_t error, std::string_view ip, uint16_t port, uint8_t id, uint8_t role, uint32_t level)
+        : error(error), ip(std::string(ip)), port(port), id(id), role(role), level(level)
+    { }
+
+    Locate(const fb::protocol::internal::response::raw::Locate& raw)
+        : error(raw.error()), ip(flatbuffers::option::decode(raw.ip()->c_str())), port(raw.port()), id(raw.id()), role(raw.role()), level(raw.level())
+    { }
+
+public:
+    std::vector<uint8_t> Serialize() const
+    {
+        auto builder = flatbuffers::FlatBufferBuilder();
+        builder.Finish(build<fb::protocol::internal::response::Locate>(builder, *this));
+        auto buffer = std::vector<uint8_t>(builder.GetSize());
+        std::memcpy(buffer.data(), builder.GetBufferPointer(), builder.GetSize());
+        return buffer;
+    }
+
+    static Locate Deserialize(const uint8_t* bytes)
+    {
+        auto raw = flatbuffers::GetRoot<fb::protocol::internal::response::raw::Locate>(bytes);
+        return Locate(*raw);
+    }
+};
+class Summon
+{
+public:
+    static inline fb::protocol::internal::response::FlatBufferProtocolType FlatBufferProtocolType = fb::protocol::internal::response::FlatBufferProtocolType::Summon;
+
+public:
+    uint32_t error = 0;
+    std::string from;
+    std::string to;
+    uint32_t map = 0;
+
+public:
+    Summon() = default;
+
+    Summon(const Summon& x)
+        : error(x.error), from(x.from), to(x.to), map(x.map)
+    { }
+
+    Summon(uint32_t error, std::string_view from, std::string_view to, uint32_t map)
+        : error(error), from(std::string(from)), to(std::string(to)), map(map)
+    { }
+
+    Summon(const fb::protocol::internal::response::raw::Summon& raw)
+        : error(raw.error()), from(flatbuffers::option::decode(raw.from()->c_str())), to(flatbuffers::option::decode(raw.to()->c_str())), map(raw.map())
+    { }
+
+public:
+    std::vector<uint8_t> Serialize() const
+    {
+        auto builder = flatbuffers::FlatBufferBuilder();
+        builder.Finish(build<fb::protocol::internal::response::Summon>(builder, *this));
+        auto buffer = std::vector<uint8_t>(builder.GetSize());
+        std::memcpy(buffer.data(), builder.GetBufferPointer(), builder.GetSize());
+        return buffer;
+    }
+
+    static Summon Deserialize(const uint8_t* bytes)
+    {
+        auto raw = flatbuffers::GetRoot<fb::protocol::internal::response::raw::Summon>(bytes);
+        return Summon(*raw);
+    }
+};
+class AskVisit
+{
+public:
+    static inline fb::protocol::internal::response::FlatBufferProtocolType FlatBufferProtocolType = fb::protocol::internal::response::FlatBufferProtocolType::AskVisit;
+
+public:
+    uint32_t error = 0;
+    uint32_t host = 0;
+    uint32_t uid = 0;
+    std::string to;
+
+public:
+    AskVisit() = default;
+
+    AskVisit(const AskVisit& x)
+        : error(x.error), host(x.host), uid(x.uid), to(x.to)
+    { }
+
+    AskVisit(uint32_t error, uint32_t host, uint32_t uid, std::string_view to)
+        : error(error), host(host), uid(uid), to(std::string(to))
+    { }
+
+    AskVisit(const fb::protocol::internal::response::raw::AskVisit& raw)
+        : error(raw.error()), host(raw.host()), uid(raw.uid()), to(flatbuffers::option::decode(raw.to()->c_str()))
+    { }
+
+public:
+    std::vector<uint8_t> Serialize() const
+    {
+        auto builder = flatbuffers::FlatBufferBuilder();
+        builder.Finish(build<fb::protocol::internal::response::AskVisit>(builder, *this));
+        auto buffer = std::vector<uint8_t>(builder.GetSize());
+        std::memcpy(buffer.data(), builder.GetBufferPointer(), builder.GetSize());
+        return buffer;
+    }
+
+    static AskVisit Deserialize(const uint8_t* bytes)
+    {
+        auto raw = flatbuffers::GetRoot<fb::protocol::internal::response::raw::AskVisit>(bytes);
+        return AskVisit(*raw);
+    }
+};
+class AnswerVisit
+{
+public:
+    static inline fb::protocol::internal::response::FlatBufferProtocolType FlatBufferProtocolType = fb::protocol::internal::response::FlatBufferProtocolType::AnswerVisit;
+
+public:
+    uint32_t error = 0;
+    uint32_t uid = 0;
+    bool allowed = false;
+    uint32_t map = 0;
+    uint16_t x = 0;
+    uint16_t y = 0;
+    uint8_t direction = 0;
+
+public:
+    AnswerVisit() = default;
+
+    AnswerVisit(const AnswerVisit& x)
+        : error(x.error), uid(x.uid), allowed(x.allowed), map(x.map), x(x.x), y(x.y), direction(x.direction)
+    { }
+
+    AnswerVisit(uint32_t error, uint32_t uid, bool allowed, uint32_t map, uint16_t x, uint16_t y, uint8_t direction)
+        : error(error), uid(uid), allowed(allowed), map(map), x(x), y(y), direction(direction)
+    { }
+
+    AnswerVisit(const fb::protocol::internal::response::raw::AnswerVisit& raw)
+        : error(raw.error()), uid(raw.uid()), allowed(raw.allowed()), map(raw.map()), x(raw.x()), y(raw.y()), direction(raw.direction())
+    { }
+
+public:
+    std::vector<uint8_t> Serialize() const
+    {
+        auto builder = flatbuffers::FlatBufferBuilder();
+        builder.Finish(build<fb::protocol::internal::response::AnswerVisit>(builder, *this));
+        auto buffer = std::vector<uint8_t>(builder.GetSize());
+        std::memcpy(buffer.data(), builder.GetBufferPointer(), builder.GetSize());
+        return buffer;
+    }
+
+    static AnswerVisit Deserialize(const uint8_t* bytes)
+    {
+        auto raw = flatbuffers::GetRoot<fb::protocol::internal::response::raw::AnswerVisit>(bytes);
+        return AnswerVisit(*raw);
     }
 };
 
@@ -10859,6 +11244,46 @@ flatbuffers::Offset<fb::protocol::internal::request::raw::IssueProfileTicket> bu
             flatbuffers::build<uint8_t>(builder, value.ui_mode));
 }
 template <>
+flatbuffers::Offset<fb::protocol::internal::request::raw::Locate> build<fb::protocol::internal::request::Locate>(FlatBufferBuilder& builder, const fb::protocol::internal::request::Locate& value)
+{
+    return fb::protocol::internal::request::raw::CreateLocate(builder,
+            flatbuffers::build<uint32_t>(builder, value.world),
+            flatbuffers::build<std::string>(builder, value.from),
+            flatbuffers::build<std::string>(builder, value.to));
+}
+template <>
+flatbuffers::Offset<fb::protocol::internal::request::raw::Summon> build<fb::protocol::internal::request::Summon>(FlatBufferBuilder& builder, const fb::protocol::internal::request::Summon& value)
+{
+    return fb::protocol::internal::request::raw::CreateSummon(builder,
+            flatbuffers::build<uint32_t>(builder, value.world),
+            flatbuffers::build<std::string>(builder, value.from),
+            flatbuffers::build<std::string>(builder, value.to),
+            flatbuffers::build<uint32_t>(builder, value.map));
+}
+template <>
+flatbuffers::Offset<fb::protocol::internal::request::raw::AskVisit> build<fb::protocol::internal::request::AskVisit>(FlatBufferBuilder& builder, const fb::protocol::internal::request::AskVisit& value)
+{
+    return fb::protocol::internal::request::raw::CreateAskVisit(builder,
+            flatbuffers::build<uint32_t>(builder, value.world),
+            flatbuffers::build<uint32_t>(builder, value.host),
+            flatbuffers::build<uint32_t>(builder, value.uid),
+            flatbuffers::build<std::string>(builder, value.from),
+            flatbuffers::build<std::string>(builder, value.to));
+}
+template <>
+flatbuffers::Offset<fb::protocol::internal::request::raw::AnswerVisit> build<fb::protocol::internal::request::AnswerVisit>(FlatBufferBuilder& builder, const fb::protocol::internal::request::AnswerVisit& value)
+{
+    return fb::protocol::internal::request::raw::CreateAnswerVisit(builder,
+            flatbuffers::build<uint32_t>(builder, value.world),
+            flatbuffers::build<uint32_t>(builder, value.host),
+            flatbuffers::build<uint32_t>(builder, value.uid),
+            flatbuffers::build<bool>(builder, value.allowed),
+            flatbuffers::build<uint32_t>(builder, value.map),
+            flatbuffers::build<uint16_t>(builder, value.x),
+            flatbuffers::build<uint16_t>(builder, value.y),
+            flatbuffers::build<uint8_t>(builder, value.direction));
+}
+template <>
 flatbuffers::Offset<fb::protocol::internal::response::raw::Shutdown> build<fb::protocol::internal::response::Shutdown>(FlatBufferBuilder& builder, const fb::protocol::internal::response::Shutdown& value)
 {
     return fb::protocol::internal::response::raw::CreateShutdown(builder);
@@ -11399,6 +11824,47 @@ flatbuffers::Offset<fb::protocol::internal::response::raw::IssueProfileTicket> b
 {
     return fb::protocol::internal::response::raw::CreateIssueProfileTicket(builder,
             flatbuffers::build<std::string>(builder, value.ticket));
+}
+template <>
+flatbuffers::Offset<fb::protocol::internal::response::raw::Locate> build<fb::protocol::internal::response::Locate>(FlatBufferBuilder& builder, const fb::protocol::internal::response::Locate& value)
+{
+    return fb::protocol::internal::response::raw::CreateLocate(builder,
+            flatbuffers::build<uint32_t>(builder, value.error),
+            flatbuffers::build<std::string>(builder, value.ip),
+            flatbuffers::build<uint16_t>(builder, value.port),
+            flatbuffers::build<uint8_t>(builder, value.id),
+            flatbuffers::build<uint8_t>(builder, value.role),
+            flatbuffers::build<uint32_t>(builder, value.level));
+}
+template <>
+flatbuffers::Offset<fb::protocol::internal::response::raw::Summon> build<fb::protocol::internal::response::Summon>(FlatBufferBuilder& builder, const fb::protocol::internal::response::Summon& value)
+{
+    return fb::protocol::internal::response::raw::CreateSummon(builder,
+            flatbuffers::build<uint32_t>(builder, value.error),
+            flatbuffers::build<std::string>(builder, value.from),
+            flatbuffers::build<std::string>(builder, value.to),
+            flatbuffers::build<uint32_t>(builder, value.map));
+}
+template <>
+flatbuffers::Offset<fb::protocol::internal::response::raw::AskVisit> build<fb::protocol::internal::response::AskVisit>(FlatBufferBuilder& builder, const fb::protocol::internal::response::AskVisit& value)
+{
+    return fb::protocol::internal::response::raw::CreateAskVisit(builder,
+            flatbuffers::build<uint32_t>(builder, value.error),
+            flatbuffers::build<uint32_t>(builder, value.host),
+            flatbuffers::build<uint32_t>(builder, value.uid),
+            flatbuffers::build<std::string>(builder, value.to));
+}
+template <>
+flatbuffers::Offset<fb::protocol::internal::response::raw::AnswerVisit> build<fb::protocol::internal::response::AnswerVisit>(FlatBufferBuilder& builder, const fb::protocol::internal::response::AnswerVisit& value)
+{
+    return fb::protocol::internal::response::raw::CreateAnswerVisit(builder,
+            flatbuffers::build<uint32_t>(builder, value.error),
+            flatbuffers::build<uint32_t>(builder, value.uid),
+            flatbuffers::build<bool>(builder, value.allowed),
+            flatbuffers::build<uint32_t>(builder, value.map),
+            flatbuffers::build<uint16_t>(builder, value.x),
+            flatbuffers::build<uint16_t>(builder, value.y),
+            flatbuffers::build<uint8_t>(builder, value.direction));
 }
 template <>
 flatbuffers::Offset<fb::protocol::marketplace::raw::Item> build<fb::protocol::marketplace::Item>(FlatBufferBuilder& builder, const fb::protocol::marketplace::Item& value)

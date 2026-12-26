@@ -504,3 +504,35 @@ table IssueProfileTicket {
   role: ubyte;
   ui_mode: ubyte;
 }
+
+table Locate {
+  world: uint;
+  from: string;
+  to: string;
+}
+
+table Summon {
+  world: uint;
+  from: string;
+  to: string;
+  map: uint;
+}
+
+table AskVisit {
+  world: uint;
+  host: uint;
+  uid: uint;
+  from: string;
+  to: string;
+}
+
+table AnswerVisit {
+  world: uint;
+  host: uint;
+  uid: uint;
+  allowed: bool;
+  map: uint;
+  x: ushort;
+  y: ushort;
+  direction: ubyte;
+}

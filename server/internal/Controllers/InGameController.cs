@@ -334,6 +334,154 @@ namespace Internal.Controllers
             }
         }
 
+        private async Task<(Session Session, Character Character, Character Sender)> FindFollowed(uint world, string from, string to)
+        {
+            var targetRef = await _dbContext.Character.GetCharacterRef(to) ??
+                throw new LogicException(ErrorCode.Offline);
+            var session = await _sessionService.Get(world, targetRef.Name);
+            if (targetRef.World != world || session == null || session.World != world)
+            {
+                throw new LogicException(ErrorCode.Offline);
+            }
+
+            var senderId = await _dbContext.Character.GetCharacterId(world, from) ??
+                throw new LogicException(ErrorCode.NotFoundCharacter);
+            var sender = await _dbContext.Character.Get(world, senderId) ??
+                throw new LogicException(ErrorCode.NotFoundCharacter);
+            var character = await _dbContext.Character.Get(world, session.Uid) ??
+                throw new LogicException(ErrorCode.NotFoundCharacter);
+            var option = await _dbContext.Option.Get(world, session.Uid) ??
+                throw new LogicException(ErrorCode.NotFoundOption);
+            if (option.HiddenTo(character.Role, sender.Role))
+            {
+                throw new LogicException(ErrorCode.Offline);
+            }
+
+            return (session, character, sender);
+        }
+
+        [HttpPost("locate")]
+        public async Task<Response.Locate> Locate(Request.Locate request)
+        {
+            try
+            {
+                var target = await FindFollowed(request.World, request.From, request.To);
+                var server = await _serverStateService.GetHostConfig(request.World, Protocol.Service.Game, (byte)target.Session.Host) ??
+                    throw new LogicException(ErrorCode.ServerNotReady);
+
+                return new Response.Locate
+                {
+                    Ip = server.IP,
+                    Port = server.Port,
+                    Id = (byte)target.Session.Host,
+                    Role = (byte)target.Character.Role,
+                    Level = target.Character.Level
+                };
+            }
+            catch (LogicException e)
+            {
+                return new Response.Locate
+                {
+                    Error = (uint)e.Error
+                };
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e.Message);
+                return new Response.Locate
+                {
+                    Error = (uint)ErrorCode.Unhandled
+                };
+            }
+        }
+
+        [HttpPost("summon")]
+        public async Task<Response.Summon> Summon(Request.Summon request)
+        {
+            try
+            {
+                var target = await FindFollowed(request.World, request.From, request.To);
+                var outranked = target.Character.Role > target.Sender.Role ||
+                    (target.Character.Role == target.Sender.Role && target.Character.Level > target.Sender.Level);
+                if (target.Sender.Role < Role.Admin || outranked)
+                {
+                    throw new LogicException(ErrorCode.Offline);
+                }
+
+                var response = new Response.Summon
+                {
+                    From = target.Sender.Name,
+                    To = target.Character.Name,
+                    Map = request.Map
+                };
+                await _rabbitMqService.PublishAsync(response, AmqpRoute.Exchange, AmqpRoute.Unicast(target.Session));
+                return response;
+            }
+            catch (LogicException e)
+            {
+                return new Response.Summon
+                {
+                    Error = (uint)e.Error
+                };
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e.Message);
+                return new Response.Summon
+                {
+                    Error = (uint)ErrorCode.Unhandled
+                };
+            }
+        }
+
+        [HttpPost("ask-visit")]
+        public async Task<Response.AskVisit> AskVisit(Request.AskVisit request)
+        {
+            try
+            {
+                var target = await FindFollowed(request.World, request.From, request.To);
+                var response = new Response.AskVisit
+                {
+                    Host = request.Host,
+                    Uid = request.Uid,
+                    To = target.Character.Name
+                };
+                await _rabbitMqService.PublishAsync(response, AmqpRoute.Exchange, AmqpRoute.Unicast(target.Session));
+                return response;
+            }
+            catch (LogicException e)
+            {
+                return new Response.AskVisit
+                {
+                    Error = (uint)e.Error
+                };
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e.Message);
+                return new Response.AskVisit
+                {
+                    Error = (uint)ErrorCode.Unhandled
+                };
+            }
+        }
+
+        [HttpPost("answer-visit")]
+        public async Task<Response.AnswerVisit> AnswerVisit(Request.AnswerVisit request)
+        {
+            var response = new Response.AnswerVisit
+            {
+                Uid = request.Uid,
+                Allowed = request.Allowed,
+                Map = request.Map,
+                X = request.X,
+                Y = request.Y,
+                Direction = request.Direction
+            };
+            await _rabbitMqService.PublishAsync(response, AmqpRoute.Exchange, AmqpRoute.Unicast(request.World, request.Host));
+            return response;
+        }
+
         [HttpPost("whisper-block")]
         public async Task<Response.UpdateWhisperBlock> UpdateWhisperBlock(Request.UpdateWhisperBlock request)
         {

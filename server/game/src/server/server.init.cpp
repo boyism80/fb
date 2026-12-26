@@ -348,6 +348,9 @@ void fb::game::server::init_amqp_handlers()
 
     this->handler.amqp.bind<fb::game::handler::amqp::kick_out>(game);
     this->handler.amqp.bind<fb::game::handler::amqp::whisper>(game);
+    this->handler.amqp.bind<fb::game::handler::amqp::summon>(game);
+    this->handler.amqp.bind<fb::game::handler::amqp::ask_visit>(game);
+    this->handler.amqp.bind<fb::game::handler::amqp::answer_visit>(game);
     this->handler.amqp.bind<fb::game::handler::amqp::friend_relation>(game);
     this->handler.amqp.bind<fb::game::handler::amqp::friend_message>(game);
     this->handler.amqp.bind<fb::game::handler::amqp::shutdown>("fb.global");
