@@ -751,7 +751,7 @@ function M.yields(mob, name)
     for _, kind in ipairs((magic.spells[name] or {}).resists or {}) do
         chance = chance * (1 - (resists[kind] or 0))
     end
-    return chance
+    return chance * (1 - ((mob.spell_resists or {})[name] or 0))
 end
 
 function M.share(crew, healer, plan)

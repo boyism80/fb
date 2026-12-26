@@ -1005,6 +1005,7 @@ function M.look(brain, bot, crew)
         mob.damage                                  = rain.blow(hunting.mobs[sight.id] or sight, 1, sight.damage)
         mob.defense                                 = sight.defense or 0
         mob.resists                                 = sight.resists
+        mob.spell_resists                           = sight.spell_resists
         local refused                               = seen.refused_ago ~= nil and now - seen.refused_ago or nil
         local last                                  = M.last[me.name]
         mob.cursed, mob.marks, mob.casts, mob.dealt = false, {}, {}, {}

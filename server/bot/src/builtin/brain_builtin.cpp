@@ -3166,6 +3166,19 @@ void builtin::brain::push_mob(lua_State* L, const fb::model::mob& model)
         lua->settable(-3);
     }
     lua->settable(-3);
+    lua->pushstring("spell_resists");
+    lua->new_table();
+    for (auto& [id, value] : model.spell_resist)
+    {
+        auto spell = fb::model::table::spell->find(id);
+        if (spell == nullptr)
+            continue;
+
+        lua->pushstring(fb::model::text(spell->name));
+        lua_pushnumber(L, value);
+        lua->settable(-3);
+    }
+    lua->settable(-3);
     lua->pushstring("attack");
     lua->pushstring(fb::model::enum_value::enum_tostring(model.attack_type));
     lua->settable(-3);
