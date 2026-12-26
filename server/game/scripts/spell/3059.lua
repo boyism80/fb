@@ -16,6 +16,10 @@ return {
         local sound = 68
         local effect = 14
         local buff_time = 30
+        if me:is(OBJECT_TYPE.MOB) then
+            spell.mob_debuff(me, you, sp, { time = 15, delay = 60, sound = sound, effect = effect, resist = RESIST.POISON })
+            return
+        end
         local target = spell.debuff_cast(me, you, sp, { mp = mp, sound = sound, effect = effect, resist = RESIST.POISON })
         if target then
             target:buff(sp, buff_time, me)

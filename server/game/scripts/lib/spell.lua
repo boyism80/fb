@@ -1024,6 +1024,29 @@ function M.mob_attack_around(me, spell, opts)
     end
 end
 
+function M.mob_debuff(me, you, spell, opts)
+    mob_cast(me, spell, opts)
+    local target = M.debuff_cast(me, you, spell, {
+        effect         = opts.effect,
+        sound          = opts.sound,
+        resist         = opts.resist,
+        default_action = false,
+    })
+    if target ~= nil then
+        target:buff(spell, opts.time, me)
+    end
+end
+
+function M.mob_cleanse(you, cures)
+    for _, cure in ipairs(cures) do
+        if you:isbuff(cure.debuff) then
+            you:unbuff(cure.debuff)
+            you:effect(cure.effect)
+            you:sound(cure.sound)
+        end
+    end
+end
+
 function M.damage(me, you, spell, opts)
     opts = opts or {}
 

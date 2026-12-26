@@ -20,6 +20,7 @@ local function scene(label, count, options)
             { profile = "poet4", name = "poet4b", x = 10, y = 22, stock = { ["동동주"] = 50 } },
         },
         mobs = mobs(count),
+        skills = { [1144] = false },
         expect = {
             { "warrior4.dead", "==", 0 },
             { "poet4.dead", "==", 0 },

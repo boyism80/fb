@@ -221,8 +221,7 @@ def bundles():
             'drops': drops(table_drops.get(mob.get('drop') or '', {}), items),
             'rezen': rezens.get(id, 0),
         }
-        if id in casts:
-            table[id]['skills'] = casts[id]
+        table[id].update(casts.get(id, {}))
     return result, table
 
 

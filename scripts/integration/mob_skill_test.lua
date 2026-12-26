@@ -23,7 +23,21 @@ local SKILLS = {
     { mob = "상어장군", spell = "괴력선참" },
     { mob = "해파리장군", spell = "천귀살상" },
     { mob = PRINCE, spell = ROAR },
+    { mob = "흉노평민", spell = "영격참" },
+    { mob = "흉노전사", spell = "진격참" },
+    { mob = "흉노무사", spell = "무성운파" },
 }
+
+local HEXER = "흉노평민"
+local HEXES = {
+    { spell = "혼마술", time = 60000 },
+    { spell = "중독", time = 15000 },
+    { spell = "절망", time = 10000 },
+}
+local CURSE = "저주"
+local CURSE_TIME = 600
+local LONG_PATIENCE = 600000
+local EXPIRY = 5000
 
 local function fail(message)
     log("fatal", "Mob skill test: " .. message)
@@ -41,6 +55,18 @@ end
 local function spawn(bot, mob)
     bot:set_max_hp_mp(HP, HP)
     return step(bot, "mob_skill_spawn", mob)
+end
+
+local function wait_worn(ctx, bot, oid, buff, worn, patience)
+    local waited = 0
+    while waited < patience do
+        if step(bot, "mob_skill_worn", oid, buff) == worn then
+            return waited
+        end
+        ctx:sleep(POLL)
+        waited = waited + POLL
+    end
+    return nil
 end
 
 local function wait_state(ctx, bot, oid, spell, matched)
@@ -151,6 +177,37 @@ test_suite({
                 end
             end
             return true
+        end,
+
+        function(ctx)
+            local bot = ctx:bot(0)
+            for _, hex in ipairs(HEXES) do
+                local oid = spawn(bot, HEXER)
+                if oid == nil or wait_worn(ctx, bot, "me", hex.spell, "on", LONG_PATIENCE) == nil then
+                    return fail(HEXER .. " did not lay " .. hex.spell)
+                end
+                if step(bot, "destroy_mob", oid) == nil then
+                    return fail("cannot remove " .. HEXER)
+                end
+                if wait_worn(ctx, bot, "me", hex.spell, "off", hex.time + EXPIRY) == nil then
+                    return fail(hex.spell .. " outlasted its time")
+                end
+            end
+            return true
+        end,
+
+        function(ctx)
+            local bot = ctx:bot(0)
+            local oid = spawn(bot, HEXER)
+            if oid == nil or step(bot, "mob_skill_lay", oid, CURSE, CURSE_TIME) == nil then
+                return fail("cannot curse " .. HEXER)
+            end
+            local waited = wait_worn(ctx, bot, oid, CURSE, "off", LONG_PATIENCE)
+            if waited == nil then
+                return fail(HEXER .. " did not shed " .. CURSE)
+            end
+            log("info", string.format("Mob skill test: shed after %d ms", waited))
+            return step(bot, "destroy_mob", oid) ~= nil or fail("cannot remove " .. HEXER)
         end,
 
         kill_case("none", "gone"),

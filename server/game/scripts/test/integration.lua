@@ -1219,6 +1219,23 @@ return {
         report(me, true, step, learned == nil and 'unlearned' or tostring(learned:delay()))
     end,
 
+    mob_skill_worn = function(me, step, oid, buff)
+        local body = oid == 'me' and me or find_mob(me, oid)
+        if body == nil then
+            return report(me, false, step, 'mob not found')
+        end
+        report(me, true, step, body:isbuff(buff) and 'on' or 'off')
+    end,
+
+    mob_skill_lay = function(me, step, oid, buff, seconds)
+        local mob = find_mob(me, oid)
+        if mob == nil then
+            return report(me, false, step, 'mob not found')
+        end
+        mob:buff(buff, tonumber(seconds), me)
+        report(me, mob:isbuff(buff), step)
+    end,
+
     mob_skill_kill = function(me, step, oid)
         local mob = find_mob(me, oid)
         if mob == nil then
