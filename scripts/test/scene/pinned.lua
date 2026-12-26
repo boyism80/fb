@@ -33,6 +33,7 @@ return {
         stagger = true,
         latency = 50,
         drop = { warrior4 = 8000 },
+        skills = { [1447] = false },
         crew = { { profile = "warrior4", x = 23, y = 18, stock = { ["동동주"] = 200 } }, poet("poet4", 23, 18), poet("poet4b", 23, 18), poet("poet4c", 23, 18), poet("poet4d", 23, 18) },
         mobs = {
             { 1447, 22, 18 }, { 1447, 24, 18 }, { 1447, 23, 17 }, { 1447, 23, 19 }, { 1447, 22, 19 }, { 1447, 23, 16 },

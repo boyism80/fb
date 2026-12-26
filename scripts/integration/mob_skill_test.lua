@@ -26,13 +26,16 @@ local SKILLS = {
     { mob = "흉노평민", spell = "영격참" },
     { mob = "흉노전사", spell = "진격참" },
     { mob = "흉노무사", spell = "무성운파" },
+    { mob = "설인", spell = "눈회오리" },
 }
 
 local HEXER = "흉노평민"
 local HEXES = {
-    { spell = "혼마술", time = 60000 },
-    { spell = "중독", time = 15000 },
-    { spell = "절망", time = 10000 },
+    { mob = "흉노평민", spell = "혼마술", time = 60000 },
+    { mob = "흉노평민", spell = "중독", time = 15000 },
+    { mob = "흉노평민", spell = "절망", time = 10000 },
+    { mob = "설인", spell = "마비", time = 5000 },
+    { mob = "설원지배자", spell = "마비", time = 5000 },
 }
 local CURSE = "저주"
 local CURSE_TIME = 600
@@ -182,12 +185,12 @@ test_suite({
         function(ctx)
             local bot = ctx:bot(0)
             for _, hex in ipairs(HEXES) do
-                local oid = spawn(bot, HEXER)
+                local oid = spawn(bot, hex.mob)
                 if oid == nil or wait_worn(ctx, bot, "me", hex.spell, "on", LONG_PATIENCE) == nil then
-                    return fail(HEXER .. " did not lay " .. hex.spell)
+                    return fail(hex.mob .. " did not lay " .. hex.spell)
                 end
                 if step(bot, "destroy_mob", oid) == nil then
-                    return fail("cannot remove " .. HEXER)
+                    return fail("cannot remove " .. hex.mob)
                 end
                 if wait_worn(ctx, bot, "me", hex.spell, "off", hex.time + EXPIRY) == nil then
                     return fail(hex.spell .. " outlasted its time")
