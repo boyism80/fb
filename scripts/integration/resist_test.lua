@@ -21,7 +21,20 @@ local function run(bot, func, step, ...)
 end
 
 local CASTS = 10
-local SPELLS = { "마비", "만파지독", "저주" }
+local SPELLS = { "마비", "만파지독", "저주", "절망" }
+local RESISTS = {
+    ["다람쥐"] = {},
+    ["선비평민"] = { ["마비"] = 1, ["절망"] = 1 },
+    ["선비검객"] = { ["마비"] = 1, ["절망"] = 1 },
+    ["선비대도독"] = {},
+    ["흉노평민"] = { ["마비"] = 1 },
+    ["흉노전사"] = { ["마비"] = 1 },
+    ["흉노무사"] = { ["마비"] = 1 },
+    ["도삭산선비평민"] = { ["마비"] = 1 },
+    ["도삭산선비검객"] = { ["마비"] = 1 },
+    ["도삭산흉노전사"] = { ["마비"] = 1 },
+    ["도삭산흉노무사"] = { ["마비"] = 1 },
+}
 
 local function spells_land(bot, mob)
     for _, name in ipairs(SPELLS) do
@@ -34,7 +47,8 @@ local function spells_land(bot, mob)
         end
 
         log("info", string.format("Resist Test: %s on %s landed %d/%d, spell_resist %.2f", name, mob, landed, CASTS, resist))
-        if resist ~= 0 or landed ~= CASTS then
+        local expected = RESISTS[mob][name] or 0
+        if resist ~= expected or landed ~= CASTS * (1 - expected) then
             return false, string.format("%s on %s landed %d, spell_resist %.2f", name, mob, landed, resist)
         end
     end
@@ -252,12 +266,14 @@ test_suite {
 
         function(ctx)
             local bot = ctx:bot(0)
-            progress(bot, "SCENARIO I: debuffs land without spell resist")
+            progress(bot, "SCENARIO I: each debuff lands unless the mob resists that spell")
 
-            local ok, reason = spells_land(bot, "다람쥐")
-            if ok == false then
-                progress(bot, "FAILED: " .. reason)
-                return false
+            for mob in pairs(RESISTS) do
+                local ok, reason = spells_land(bot, mob)
+                if ok == false then
+                    progress(bot, "FAILED: " .. reason)
+                    return false
+                end
             end
 
             progress(bot, "SCENARIO I PASSED")
