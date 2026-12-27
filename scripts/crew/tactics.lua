@@ -3570,6 +3570,17 @@ function M.boost(crew, order, blast, lead, aide, after)
     return (1000 + swell + (surge ~= nil and (lit <= crew.now or lit > crew.now + after) and surge.rate or 0)) / 1000
 end
 
+function M.dented(crew, plan, lead, order, harm, packed, kept)
+    local mended = lead.hp + M.rise(crew, lead, harm) * kept.ahead
+    local whole  = setmetatable({ hp = math.max(0, math.min(lead.max_hp, mended)), mp = kept.mana }, { __index = lead })
+    local struck = setmetatable({ hp = math.max(0, math.min(lead.max_hp, mended - order.blow)), mp = kept.mana }, { __index = lead })
+    local dent   = 0
+    for _, mob in ipairs(packed) do
+        dent = dent + math.min(M.amount(plan.damage, whole, mob), mob.hp) - math.min(M.amount(plan.damage, struck, mob), mob.hp)
+    end
+    return dent
+end
+
 function M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
     local crowd, beat = {}, math.huge
     for _, mob in ipairs(packed) do
@@ -3582,7 +3593,9 @@ function M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
     for _, entry in ipairs(awaited) do
         crowd[#crowd + 1] = entry
     end
+    local own = {}
     for _, entry in ipairs(crowd) do
+        own[entry.mob.y * crew.field.width + entry.mob.x] = true
         entry.rate = M.harm(crew, entry.mob, 1000, plan.spell) / 1000
         beat       = entry.pace < math.huge and math.min(beat, entry.mob.period) or beat
     end
@@ -3601,7 +3614,7 @@ function M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
     for y = math.max(0, lead.y - plan.reach.y), math.min(height - 1, lead.y + plan.reach.y) do
         for x = math.max(0, lead.x - plan.reach.x), math.min(width - 1, lead.x + plan.reach.x) do
             local key = y * width + x
-            if (x ~= lead.x or y ~= lead.y) and steps[key] ~= nil and crew.taken[key] == nil then
+            if (x ~= lead.x or y ~= lead.y) and steps[key] ~= nil and (crew.taken[key] == nil or own[key]) then
                 slots[#slots + 1] = steps[key]
             end
         end
@@ -3844,9 +3857,7 @@ function M.blast(crew)
     local body      = setmetatable({ x = lead.x, y = lead.y, mp = kept.mana }, { __index = lead })
     local top       = setmetatable({ x = lead.x, y = lead.y, hp = lead.max_hp, mp = kept.mana }, { __index = lead })
     local lost      = 0
-    local struck    = setmetatable({ x = lead.x, y = lead.y, hp = math.max(0, lead.hp - order.blow), mp = kept.mana }, { __index = lead })
     local value     = 0
-    local dent      = 0
     local harm      = 0
     local stray     = nil
     local strays    = 0
@@ -3880,7 +3891,6 @@ function M.blast(crew)
         if abs(dx) <= plan.reach.x and abs(dy) <= plan.reach.y then
             held  = held + 1
             value = value + math.min(M.amount(plan.damage, body, mob), mob.hp)
-            dent  = dent + math.min(M.amount(plan.damage, body, mob), mob.hp) - math.min(M.amount(plan.damage, struck, mob), mob.hp)
             lost  = lost + math.min(M.amount(plan.damage, top, mob), mob.hp) - math.min(M.amount(plan.damage, body, mob), mob.hp)
         end
     end
@@ -4083,7 +4093,7 @@ function M.blast(crew)
     kept.hold   = fire == true and spent == false and owner == (crew.self or owner) and M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
     kept.stride = stride
     kept.coming = coming
-    kept.dent   = dent
+    kept.dent   = M.dented(crew, plan, lead, order, harm, packed, kept)
     pcall(function()
         local said = string.format(
             "held=%d met=%d goal=%d ratio=%.2f value=%.0f wait=%s seek=%s fresh=%.3f fire=%s hold=%s onward=%s boxed=%s far=%.1f pace=%.0f lost=%.0f more=%.0f nigh=%.0f later=%.1f",

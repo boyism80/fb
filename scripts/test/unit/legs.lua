@@ -1207,6 +1207,36 @@ return {
             bench.equal(out, case[2], case[1] .. " more to meet, ended at " .. lead.x .. "," .. lead.y)
         end
     end },
+    { "a striker gathering for a blast that fades with distance steps where the mobs can close in, not back to the wall", function()
+        local crew  = bench.crew(29, 29)
+        local lead  = bench.join(crew, "lead", "warrior4", 3, 14)
+        local mend  = bench.join(crew, "mend", "poet4", 9, 14)
+        crew.map    = 1330
+        local yield = require("crew.yield")
+        yield.ground(1330)
+        yield.grounds[1330] = {}
+        crew.ratios         = { [1330] = 0.1 }
+        for _, member in ipairs({ lead, mend }) do
+            member.buffs["보호"], member.buffs["무장"] = crew.now + 100000, crew.now + 100000
+        end
+        lead.ready["극'백호참"], lead.ready["어검술"] = crew.now + 1000000, crew.now + 1000000
+        lead.spells["혈겁만파"], lead.spells["포효검황"] = nil, true
+        lead.spells["진백호령"], mend.spells["파력무참"] = true, true
+        crew.scouted = {}
+        for index in ipairs(require("crew.field").posts(crew.field)) do
+            crew.scouted[index] = crew.now + 1
+        end
+        for row = 0, 5 do
+            for column = 5, 6 do
+                bench.mob(crew, 4 * row + 2 * (column - 5) + 1, column, 11 - row, { damage = 1, hp = 1e8, max_hp = 1e8, dealt = { lead = 1 } })
+                bench.mob(crew, 4 * row + 2 * (column - 5) + 2, column, 17 + row, { damage = 1, hp = 1e8, max_hp = 1e8, dealt = { lead = 1 } })
+            end
+        end
+        bench.ready(crew)
+        bench.equal(crew.blast ~= nil and crew.blast.spell, "포효검황", "a blast is planned")
+        bench.equal(crew.blast.fire, false, "still gathering")
+        bench.equal(legs.engage(crew, lead, crew.orders.lead) == 4, false, "keeps off the wall")
+    end },
     { "the way a blast is gathered along keeps off the walls when the open ground is as short", function()
         local crew  = bench.crew(21, 21)
         local steps = field.airy(crew.field, { 20 * 21 + 10 })

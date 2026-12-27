@@ -1209,7 +1209,6 @@ function M.engage(crew, me, order)
         end
     end
     local exposure = blast == nil and hands.jeopardy(crew, me, order) or nil
-    local rings    = burst ~= nil and tactics.rings(burst.reach) or {}
     local more     = burst ~= nil and pace > 0 and blast.more or 0
     local unit     = more > 0 and tactics.amount(burst.damage, body, nil) / pace or 0
     local leave    = nil
@@ -1247,6 +1246,7 @@ function M.engage(crew, me, order)
             wakes  = (bound[oid] == true or towed) and rest or nil,
             still  = rest > 0 or towed,
             period = mob.period,
+            steps  = window // mob.period,
             x0     = x0,
             x1     = x1,
             y0     = y0,
@@ -1255,37 +1255,16 @@ function M.engage(crew, me, order)
     end
     local cost  = blast ~= nil and blast.cost or 0
     local ahead = blast ~= nil and blast.ahead or 0
+    table.sort(herd, function(a, b)
+        local near, far = abs(a.x - me.x) + abs(a.y - me.y), abs(b.x - me.x) + abs(b.y - me.y)
+        if near ~= far then
+            return near < far
+        end
+        return a.y * width + a.x < b.y * width + b.x
+    end)
+    local crowd = burst ~= nil and engine.pack(map.terrain, crew.taken, herd, reach.x, reach.y, here, cost, ahead) or nil
     local function pack(x, y)
-        local total, count = 0, 0
-        local dues, gains  = {}, {}
-        local rx, ry       = reach.x, reach.y
-        for index = 1, #herd do
-            local mob    = herd[index]
-            local dx, dy = mob.x - x, mob.y - y
-            local ox, oy = (dx < 0 and -dx or dx) - rx, (dy < 0 and -dy or dy) - ry
-            if ox <= 0 and oy <= 0 then
-                local ring = mob.bound and rings[count + 1] or nil
-                if ring ~= nil then
-                    count, dx, dy = count + 1, ring.dx, ring.dy
-                end
-                local amount = deals(dx, dy)
-                total        = total + (amount < mob.hp and amount or mob.hp)
-            elseif mob.wakes ~= nil and (mob.still or (x >= mob.x0 and x <= mob.x1 and y >= mob.y0 and y <= mob.y1)) then
-                local due    = math.max(0, mob.wakes + ((ox > 0 and ox or 0) + (oy > 0 and oy or 0)) * mob.period - ahead)
-                local amount = deals(dx < -rx and -rx or dx > rx and rx or dx, dy < -ry and -ry or dy > ry and ry or dy)
-                local at     = #dues + 1
-                while at > 1 and dues[at - 1] > due do
-                    dues[at], gains[at] = dues[at - 1], gains[at - 1]
-                    at                  = at - 1
-                end
-                dues[at], gains[at] = due, amount < mob.hp and amount or mob.hp
-            end
-        end
-        local held = total
-        for index = 1, #dues do
-            held  = held + gains[index]
-            total = math.max(total, held - cost * dues[index])
-        end
+        local total, count = engine.weigh(crowd, x, y, deals)
         return pace > 0 and total / pace or window, count
     end
     local followers = burst ~= nil and trail ~= nil and M.closing(crew, me, trail.steps) == false and select(2, pack(me.x, me.y)) or 0

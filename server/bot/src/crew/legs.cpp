@@ -624,6 +624,205 @@ int legs::builtin_plan(lua_State* L)
     return 9;
 }
 
+pack::pack(const terrain& ground, const offset& reach, int here, double cost, double ahead) :
+    _width(ground.width),
+    _height(ground.height),
+    _here(here),
+    _reach(reach),
+    _cost(cost),
+    _ahead(ahead),
+    _shut(ground.open.size()),
+    _taken(ground.open.size()),
+    _held(ground.open.size()),
+    _left(ground.open.size()),
+    _amounts(static_cast<size_t>(2 * reach.dx + 1) * (2 * reach.dy + 1), std::numeric_limits<double>::quiet_NaN())
+{
+    for (auto key = size_t{0}; key < ground.open.size(); key++)
+    {
+        this->_shut[key] = ground.open[key] == 0 ? 1 : 0;
+    }
+
+    for (auto dy = -reach.dy; dy <= reach.dy; dy++)
+    {
+        for (auto dx = -reach.dx; dx <= reach.dx; dx++)
+        {
+            if (dx != 0 || dy != 0)
+                this->_rings.push_back({dx, dy});
+        }
+    }
+
+    std::stable_sort(this->_rings.begin(), this->_rings.end(), [](const offset& left, const offset& right) {
+        return std::abs(left.dx) + std::abs(left.dy) < std::abs(right.dx) + std::abs(right.dy);
+    });
+}
+
+const std::vector<pack::offset>& pack::slots(int dx, int dy, int steps)
+{
+    auto& spans = this->_slots[steps];
+    if (spans.empty())
+        spans.resize(this->_amounts.size());
+
+    auto& found = spans[static_cast<size_t>(dy + this->_reach.dy) * (2 * this->_reach.dx + 1) + dx + this->_reach.dx];
+    if (found.empty())
+    {
+        for (auto& ring : this->_rings)
+        {
+            if (std::abs(ring.dx - dx) + std::abs(ring.dy - dy) <= steps)
+                found.push_back(ring);
+        }
+        found.push_back({dx, dy});
+    }
+
+    return found;
+}
+
+pack::offset pack::settle(const mob& mob, int x, int y)
+{
+    auto& slots                                                    = this->slots(mob.x - x, mob.y - y, mob.steps);
+    auto  own                                                      = slots.back();
+    this->_left[static_cast<size_t>(mob.y) * this->_width + mob.x] = this->_turn;
+    for (auto index = size_t{0}; index + 1 < slots.size(); index++)
+    {
+        auto tx = x + slots[index].dx;
+        auto ty = y + slots[index].dy;
+        if (tx < 0 || ty < 0 || tx >= this->_width || ty >= this->_height)
+            continue;
+
+        auto key = static_cast<size_t>(ty) * this->_width + tx;
+        if (this->_shut[key] != 0 || this->_held[key] == this->_turn || (this->_taken[key] != 0 && this->_left[key] != this->_turn))
+            continue;
+
+        this->_held[key] = this->_turn;
+        return slots[index];
+    }
+
+    this->_held[static_cast<size_t>(mob.y) * this->_width + mob.x] = this->_turn;
+    return own;
+}
+
+double pack::amount(lua_State* L, int dx, int dy)
+{
+    auto& found = this->_amounts[static_cast<size_t>(dy + this->_reach.dy) * (2 * this->_reach.dx + 1) + dx + this->_reach.dx];
+    if (std::isnan(found))
+    {
+        lua_pushvalue(L, 4);
+        lua_pushinteger(L, dx);
+        lua_pushinteger(L, dy);
+        lua_call(L, 2, 1);
+        found = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+    }
+
+    return found;
+}
+
+int pack::builtin_pack(lua_State* L)
+{
+    auto ground  = static_cast<terrain*>(luaL_checkudata(L, 1, terrain::METATABLE));
+    auto reach   = offset{static_cast<int>(lua_tointeger(L, 4)), static_cast<int>(lua_tointeger(L, 5))};
+    auto created = new (lua_newuserdata(L, sizeof(pack))) pack(*ground, reach, static_cast<int>(lua_tointeger(L, 6)), lua_tonumber(L, 7), lua_tonumber(L, 8));
+    auto view    = lua_gettop(L);
+    luaL_setmetatable(L, pack::METATABLE);
+
+    lua_pushnil(L);
+    while (lua_next(L, 2) != 0)
+    {
+        created->_taken[static_cast<size_t>(lua_tointeger(L, -2))] = 1;
+        lua_pop(L, 1);
+    }
+
+    auto number = [L](const char* name) {
+        lua_getfield(L, -1, name);
+        auto found = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        return found;
+    };
+    auto count = static_cast<int>(lua_rawlen(L, 3));
+    for (auto index = 1; index <= count; index++)
+    {
+        lua_rawgeti(L, 3, index);
+        auto found   = mob{};
+        found.x      = static_cast<int>(number("x"));
+        found.y      = static_cast<int>(number("y"));
+        found.steps  = static_cast<int>(number("steps"));
+        found.hp     = number("hp");
+        found.period = number("period");
+        found.left   = static_cast<int>(number("x0"));
+        found.right  = static_cast<int>(number("x1"));
+        found.top    = static_cast<int>(number("y0"));
+        found.bottom = static_cast<int>(number("y1"));
+        lua_getfield(L, -1, "wakes");
+        found.comes = lua_isnil(L, -1) == false;
+        found.wakes = lua_tonumber(L, -1);
+        lua_getfield(L, -2, "bound");
+        found.bound = lua_toboolean(L, -1) != 0;
+        lua_getfield(L, -3, "still");
+        found.still = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 4);
+        created->_mobs.push_back(found);
+    }
+
+    lua_settop(L, view);
+    return 1;
+}
+
+int pack::builtin_pack_gc(lua_State* L)
+{
+    static_cast<pack*>(luaL_checkudata(L, 1, pack::METATABLE))->~pack();
+    return 0;
+}
+
+int pack::builtin_weigh(lua_State* L)
+{
+    auto self  = static_cast<pack*>(lua_touserdata(L, 1));
+    auto x     = static_cast<int>(lua_tointeger(L, 2));
+    auto y     = static_cast<int>(lua_tointeger(L, 3));
+    auto reach = self->_reach;
+    auto total = 0.0;
+    auto count = 0;
+    self->_turn++;
+    self->_dues.clear();
+    self->_held[static_cast<size_t>(y) * self->_width + x] = self->_turn;
+    self->_left[self->_here]                               = self->_turn;
+    for (auto& mob : self->_mobs)
+    {
+        auto dx   = mob.x - x;
+        auto dy   = mob.y - y;
+        auto over = offset{std::max(0, std::abs(dx) - reach.dx), std::max(0, std::abs(dy) - reach.dy)};
+        if (over.dx == 0 && over.dy == 0)
+        {
+            auto at = offset{dx, dy};
+            if (mob.bound)
+            {
+                count++;
+                at = self->settle(mob, x, y);
+            }
+            total += std::min(self->amount(L, at.dx, at.dy), mob.hp);
+        }
+        else if (mob.comes && (mob.still || (x >= mob.left && x <= mob.right && y >= mob.top && y <= mob.bottom)))
+        {
+            auto at   = std::max(0.0, mob.wakes + (over.dx + over.dy) * mob.period - self->_ahead);
+            auto gain = std::min(self->amount(L, std::clamp(dx, -reach.dx, reach.dx), std::clamp(dy, -reach.dy, reach.dy)), mob.hp);
+            self->_dues.push_back({at, gain});
+        }
+    }
+
+    std::stable_sort(self->_dues.begin(), self->_dues.end(), [](const due& left, const due& right) {
+        return left.at < right.at;
+    });
+
+    auto held = total;
+    for (auto& due : self->_dues)
+    {
+        held  += due.gain;
+        total  = std::max(total, held - self->_cost * due.at);
+    }
+
+    lua_pushnumber(L, total);
+    lua_pushinteger(L, count);
+    return 2;
+}
+
 int engine::builtin_open(lua_State* L)
 {
     luaL_newmetatable(L, terrain::METATABLE);
@@ -638,6 +837,11 @@ int engine::builtin_open(lua_State* L)
 
     luaL_newmetatable(L, press::METATABLE);
     lua_pushcfunction(L, press::builtin_press_gc);
+    lua_setfield(L, -2, "__gc");
+    lua_pop(L, 1);
+
+    luaL_newmetatable(L, pack::METATABLE);
+    lua_pushcfunction(L, pack::builtin_pack_gc);
     lua_setfield(L, -2, "__gc");
     lua_pop(L, 1);
 
@@ -679,6 +883,10 @@ int engine::builtin_open(lua_State* L)
     lua_setfield(L, -2, "holds");
     lua_pushcfunction(L, legs::builtin_plan);
     lua_setfield(L, -2, "plan");
+    lua_pushcfunction(L, pack::builtin_pack);
+    lua_setfield(L, -2, "pack");
+    lua_pushcfunction(L, pack::builtin_weigh);
+    lua_setfield(L, -2, "weigh");
     lua_pushcfunction(L, press::builtin_press);
     lua_setfield(L, -2, "press");
     lua_pushcfunction(L, press::builtin_lasts);

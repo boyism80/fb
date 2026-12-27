@@ -2484,6 +2484,61 @@ return {
             bench.equal(crew.blast.hold, worn == false, tostring(worn) .. ": waits only for a swell it does not have")
         end
     end },
+    { "a firing striker still waits while the mobs behind the ones beside it can close in", function()
+        for _, case in ipairs({ { rows = 1, waits = true }, { rows = -1, waits = false } }) do
+            local crew = bench.crew(29, 29)
+            local lead = bench.join(crew, "lead", "warrior4", 14, 14)
+            local mend = bench.join(crew, "mend", "poet4", 14, 20)
+            local yield = require("crew.yield")
+            crew.map = 1330
+            yield.ground(crew.map)
+            yield.grounds[crew.map] = {}
+            crew.ratios = { [crew.map] = 0.1 }
+            lead.spells["혈겁만파"], lead.spells["포효검황"] = nil, true
+            lead.ready["극'백호참"], lead.ready["어검술"] = crew.now + 1000000, crew.now + 1000000
+            for _, member in ipairs({ lead, mend }) do
+                warded(crew, member)
+            end
+            lead.spells["진백호령"], mend.spells["파력무참"] = true, true
+            scouted(crew)
+            local tiles = { { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } }
+            for side = 1, -1, -2 do
+                for row = -case.rows, case.rows do
+                    tiles[#tiles + 1] = { 2 * side, row }
+                end
+            end
+            for id, tile in ipairs(tiles) do
+                bench.mob(crew, id, lead.x + tile[1], lead.y + tile[2], { damage = 100, hp = 100000000, max_hp = 100000000, dealt = { lead = 1 }, cursed = true })
+            end
+            bench.ready(crew)
+            crew.now = crew.blast.grew + crew.blast.stride
+            mend.ready["파력무참"], mend.buffs["파력무참"] = crew.now + 110000, crew.now + 35000
+            lead.buffs["파력무참진"] = crew.now + 2000
+            bench.ready(crew)
+            bench.equal(crew.blast.fire, true, case.rows .. ": decided")
+            bench.equal(crew.blast.hold, case.waits, case.rows .. ": waits only while they can come closer")
+        end
+    end },
+    { "a blow taken while gathering costs a blast only the health its healers cannot give back before it is cast", function()
+        local crew = bench.crew(29, 29)
+        local lead = bench.join(crew, "lead", "warrior4", 14, 14)
+        local mend = bench.join(crew, "mend", "poet4", 14, 13)
+        roaring(crew, lead)
+        crew.ratios = { [crew.map] = 0.5 }
+        for _, member in ipairs({ lead, mend }) do
+            warded(crew, member)
+        end
+        lead.spells["진백호령"], mend.spells["파력무참"] = true, true
+        local packed = {}
+        for id = 1, 3 do
+            packed[id] = bench.mob(crew, id, 16, 12 + id, { damage = 100000, hp = 100000000, max_hp = 100000000, dealt = { lead = 1 }, cursed = true })
+        end
+        bench.ready(crew)
+        bench.equal(crew.blast.seek, true, "still gathering")
+        bench.equal(crew.blast.dent, 0, "healed back in time")
+        local order = crew.orders.lead
+        bench.equal(tactics.dented(crew, order.blasts[1], lead, order, 0, packed, { ahead = 0, mana = lead.mp }) > 0, true, "no time left to heal")
+    end },
     { "a firing striker waits for its health only when it really climbs", function()
         for _, case in ipairs({ { share = 0.1, waits = true }, { share = 0.7, waits = false } }) do
             local crew, lead, mend, more = trio()
