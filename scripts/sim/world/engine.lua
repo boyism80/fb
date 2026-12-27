@@ -408,7 +408,7 @@ function World:shut(object, x, y)
 end
 
 function World:move(object, direction)
-    if object.paralyzed then
+    if object.paralyzed or (object.data ~= nil and self:blinded(object)) then
         return false
     end
     local allowed, x, y = self.map:passable(object.x, object.y, direction, object)
@@ -811,15 +811,19 @@ function World:hook(object, path, name, ...)
     return script[name](object.facade, ...)
 end
 
+function World:blinded(mob)
+    return (mob.cc or 0) & self.enums.CROWD_CONTROL.SIGHT ~= 0
+end
+
 function World:act(mob)
-    if mob.paralyzed or ((mob.cc or 0) & self.enums.CROWD_CONTROL.SIGHT) ~= 0 then
+    if mob.paralyzed then
         return
     end
     if mob.locked ~= nil and self:visible(mob, mob.locked) == false then
         mob.locked = nil
     end
     self:forget(mob)
-    if mob.data.skills ~= nil or mob.data.hexes ~= nil or mob.data.sheds ~= nil then
+    if self:blinded(mob) == false and (mob.data.skills ~= nil or mob.data.hexes ~= nil or mob.data.sheds ~= nil) then
         self:conjure(mob)
     end
     local behavior = BEHAVIORS[mob.data.attack or "NONE"] or BEHAVIORS.NONE
@@ -965,8 +969,7 @@ function World:advance(duration)
                 return left.oid < right.oid
             end)
             for _, mob in ipairs(order) do
-                local held = mob.paralyzed or ((mob.cc or 0) & self.enums.CROWD_CONTROL.SIGHT) ~= 0
-                if mob.dead == false and not held and self.now >= mob.acted + (mob.data.speed or 1000) then
+                if mob.dead == false and not mob.paralyzed and self.now >= mob.acted + (mob.data.speed or 1000) then
                     mob.acted = self.now
                     self:act(mob)
                 end
