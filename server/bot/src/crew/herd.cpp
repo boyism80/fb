@@ -146,7 +146,7 @@ void herd::casting(uint32_t id, uint32_t oid, const std::string& spell, int64_t 
         return;
 
     auto found = kept->second.hexes.find(spell);
-    if (found == kept->second.hexes.end() || found->second.laid == false)
+    if (found == kept->second.hexes.end() || found->second.laid == false || found->second.ends <= at)
         kept->second.hexes.insert_or_assign(spell, hex{false, at, 0});
 }
 
@@ -158,8 +158,12 @@ void herd::laid(uint32_t id, uint32_t oid, const std::string& spell, int64_t end
         return;
 
     auto kept = here->mobs.find(oid);
-    if (kept != here->mobs.end())
-        kept->second.hexes.insert_or_assign(spell, hex{true, kept->second.hexes[spell].at, ends});
+    if (kept == here->mobs.end())
+        return;
+
+    auto& known = kept->second.hexes[spell];
+    if (ends > known.at)
+        known = hex{true, known.at, ends};
 }
 
 void herd::dealt(uint32_t id, uint32_t by, const std::unordered_map<uint32_t, int64_t>& amounts)

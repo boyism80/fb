@@ -535,6 +535,30 @@ return {
         bench.equal(hex(), nil, "worn off")
         online.floors.mend = nil
     end },
+    { "a cleanse that one bot saw later than the curse laid after it does not clear that curse, one that shows after the curse does", function()
+        local online           = require("crew.online")
+        local shed             = require("crew.data.hunting").mobs[1143].sheds[1]
+        local name             = shed.cures[1]
+        local shown            = require("crew.data.spells").spells[name].effect
+        local mob              = { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
+        local brain, bot, sent = world({ mob }, { names = {}, left = {} })
+        local mend             = bot("mend")
+        local function clock()
+            return brain:observe(mend).now
+        end
+        online.floors.mend     = { [1494] = true }
+        assert(online.ready(brain, mend) == true)
+        brain:casting(mend, 1, name, clock())
+        local cast  = clock()
+        mob.effects = { [shed.effect] = cast + 30, [shown] = cast + 80 }
+        mend:sleep(100)
+        online.ready(brain, mend)
+        bench.equal(sent.herd[1].hexes[name].ends > clock(), true, "cleansed before the curse showed")
+        mob.effects = { [shed.effect] = cast + 90, [shown] = cast + 80 }
+        online.ready(brain, mend)
+        bench.equal(sent.herd[1].hexes[name].ends, cast + 90, "cleansed after it showed")
+        online.floors.mend = nil
+    end },
     { "a cooldown runs from the cast the server confirmed, a buff packet starts none", function()
         local online           = require("crew.online")
         local timers           = { names = { "만파지독" }, left = { ["만파지독"] = 7000 } }

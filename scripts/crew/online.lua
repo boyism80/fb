@@ -1032,7 +1032,7 @@ function M.look(brain, bot, crew)
                     mob.casts[name] = { at = hex.at }
                 end
             end
-            local shed = ends ~= nil and tactics.sheds(mob, name, hex.at, sight.effects) or nil
+            local shed = ends ~= nil and tactics.sheds(mob, name, math.max(hex.at, effect or hex.at), sight.effects) or nil
             if shed ~= nil then
                 ends = shed
                 brain:laid(bot, oid, name, ends)
