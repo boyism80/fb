@@ -13,6 +13,12 @@
 #include <string_view>
 #include <vector>
 
+namespace fb::protocol::game::response {
+
+class spell_buff;
+
+}
+
 namespace fb::game {
 
 class server;
@@ -64,6 +70,8 @@ private:
     void send_non_character_external(fb::game::object& me);
     void send_non_character_external(const std::vector<fb::game::object*>& objects, fb::game::character& you);
     void send_equipment_on(character& me, const item& item, EQUIPMENT_PARTS parts);
+    void send_portrait(character& me);
+    void send_buff(object& me, const fb::protocol::game::response::spell_buff& response);
 
 public:
     void                            on_create(fb::game::object& me) override final;
@@ -119,7 +127,8 @@ public:
     void                            on_weather(character& ch, WEATHER_TYPE weather) override final;
     void                            on_bright(character& ch, uint8_t value) override final;
     void                            on_update_id(character& ch) override final;
-    void                            on_watch(character& me, const character_status& status, std::string_view name, bool renewed) override final;
+    void                            on_watch(character& me, const spectate_view& before, const character_status& status, std::string_view name) override final;
+    void                            on_unwatch(character& me, const spectate_view& before) override final;
     void                            on_level_up(character& me) override final;
     void                            on_item_remove(character& me, uint8_t index, ITEM_DELETE_TYPE attr) override final;
     void                            on_item_update(character& me, uint8_t index) override final;

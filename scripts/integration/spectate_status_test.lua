@@ -1,6 +1,7 @@
 local lib = require("integration.lib")
 local protocol = require("integration.protocol")
 local trade = require("integration.lib.trade")
+local option = require("integration.lib.option")
 
 local WAIT_STEPS = 50
 local WAIT_INTERVAL = 100
@@ -12,6 +13,15 @@ local DROP_MONEY = 10
 local ITEM = "도토리"
 local ITEM_COUNT = 5
 local DIALOG_WAIT = 3000
+local BLIND_SPELL = "절망"
+local SIGHT = 0x02
+local SHOE_BUFF = "자동투명"
+local SHOE = "투명구두"
+local WEAPON = "목도"
+local OUT_OF_SIGHT = 0xFFFF
+local BUFF_SLACK = 5
+local BEAST_IDS = { ["주작"] = 0, ["백호"] = 1, ["현무"] = 2, ["청룡"] = 3 }
+local NO_WEAPON = 0xFFFF
 local CLASS_IDS = { ["전사"] = 1, ["도적"] = 2 }
 
 local TARGET = { class = "전사", level = 60, money = 12345, hp = 5000, mp = 700 }
@@ -64,7 +74,7 @@ end
 
 local function observe(ctx)
     for i = 0, ctx:bot_count() - 1 do
-        seen[i] = { titles = 0, classes = {}, levels = {}, heard = {}, trades = 0 }
+        seen[i] = { titles = 0, classes = {}, levels = {}, heard = {}, trades = 0, buffs = {}, worn = {}, front = false, reopened = false }
     end
 
     ctx:hook("internal_info", function(_, bot, packet)
@@ -72,6 +82,29 @@ local function observe(ctx)
         entry.title = packet.title
         entry.class_name = packet.class_name
         entry.titles = entry.titles + 1
+        entry.front = entry.front or entry.reopened
+        entry.reopened = false
+    end)
+    ctx:hook("ui_screen", function(_, bot)
+        seen[bot:slot()].reopened = true
+    end)
+    ctx:hook("spell_buff", function(_, bot, packet)
+        seen[bot:slot()].buffs[packet.name] = packet.duration > 0 and packet.duration or nil
+    end)
+    ctx:hook("show", function(_, bot, packet)
+        local entry = seen[bot:slot()]
+        if packet.x == OUT_OF_SIGHT and packet.y == OUT_OF_SIGHT then
+            if packet.oid == bot:oid() then
+                entry.portrait = packet
+            end
+        elseif packet.oid == ctx:bot(0):oid() then
+            entry.worn = packet
+        end
+    end)
+    ctx:hook("update_external", function(_, bot, packet)
+        if packet.oid == ctx:bot(0):oid() then
+            seen[bot:slot()].worn = packet
+        end
     end)
     ctx:hook("id", function(_, bot, packet)
         local entry = seen[bot:slot()]
@@ -93,6 +126,8 @@ local function observe(ctx)
     ctx:hook("update_internal", function(_, bot, packet)
         if packet.ch_level > 0 then
             local entry = seen[bot:slot()]
+            entry.front = entry.front and entry.beast == packet.ch_divine_beast
+            entry.beast = packet.ch_divine_beast
             entry.levels[#entry.levels + 1] = packet.ch_level
         end
     end)
@@ -112,6 +147,10 @@ local function unobserve(ctx)
     ctx:unhook("chat")
     ctx:unhook("trade_dialog")
     ctx:unhook("internal_info")
+    ctx:unhook("spell_buff")
+    ctx:unhook("ui_screen")
+    ctx:unhook("show")
+    ctx:unhook("update_external")
     ctx:unhook("id")
     ctx:unhook("update_internal")
 end
@@ -127,6 +166,8 @@ local function mismatch(bot, expected)
         hp = bot:hp(),
         base_hp = bot:base_hp(),
         base_mp = bot:base_mp(),
+        front = entry.front,
+        beast = entry.beast,
     }
     for key, value in pairs(expected) do
         if shown[key] ~= value then
@@ -162,6 +203,8 @@ local function shows_target(ctx, step)
             hp = target:hp(),
             base_hp = target:base_hp(),
             base_mp = target:base_mp(),
+            front = true,
+            beast = seen[0].beast,
         }
     end)
 end
@@ -171,6 +214,57 @@ local function watch_all(ctx)
         bot:chat("/관전 " .. ctx:bot(0):name())
     end
     return shows_target(ctx, "start")
+end
+
+local function blind(bot)
+    return (bot:crowd_control() & SIGHT) ~= 0
+end
+
+local function sight_is(ctx, step, bots, expected)
+    for _, bot in ipairs(bots) do
+        if wait_until(ctx, function() return blind(bot) == expected end) == false then
+            return fail(string.format("%s: %s blind=%s", step, describe(bot), tostring(blind(bot))))
+        end
+    end
+    return true
+end
+
+local function blind_target(ctx, step, slot)
+    local target = ctx:bot(0)
+    target:send(protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()))
+    return sight_is(ctx, step .. " target", { target }, true) and sight_is(ctx, step, watchers(ctx), true)
+end
+
+local function portrait_is(ctx, step)
+    for _, bot in ipairs(watchers(ctx)) do
+        local entry = seen[bot:slot()]
+        local function same()
+            local worn = entry.worn
+            local portrait = entry.portrait
+            return portrait ~= nil
+                and portrait.state == "NORMAL"
+                and portrait.look == worn.look
+                and portrait.weapon_dress == worn.weapon_dress
+        end
+        if wait_until(ctx, same) == false then
+            local portrait = entry.portrait or {}
+            return fail(string.format("%s: %s portrait state=%s look=%s weapon=%s, on the map look=%s weapon=%s", step, describe(bot), tostring(portrait.state), tostring(portrait.look), tostring(portrait.weapon_dress), tostring(entry.worn.look), tostring(entry.worn.weapon_dress)))
+        end
+    end
+    return true
+end
+
+local function buff_is(ctx, step, bots, name, expected)
+    for _, bot in ipairs(bots) do
+        local buffs = seen[bot:slot()].buffs
+        if wait_until(ctx, function() return (buffs[name] ~= nil) == expected end) == false then
+            return fail(string.format("%s: %s %s=%s", step, describe(bot), name, tostring(buffs[name])))
+        end
+        if expected and math.abs(buffs[name] - seen[0].buffs[name]) > BUFF_SLACK then
+            return fail(string.format("%s: %s %s lasts %d, target %d", step, describe(bot), name, buffs[name], seen[0].buffs[name]))
+        end
+    end
+    return true
 end
 
 local function unwatch_all(ctx)
@@ -187,6 +281,9 @@ test_suite({
         lib.formation.arrange_in_line(ctx)
         for _, bot in ipairs(watchers(ctx)) do
             setup(bot, WATCHER)
+        end
+        if option.disable_pk_protect(ctx:bot(0)) == false then
+            return fail("target keeps pk protection")
         end
     end,
 
@@ -228,7 +325,20 @@ test_suite({
             end
 
             target:class("도적")
-            return shows_target(ctx, "class")
+            if shows_target(ctx, "class") == false then
+                return false
+            end
+
+            for _, name in ipairs({ "현무", "주작" }) do
+                target:chat("/신수바꾸기 " .. name)
+                if wait_until(ctx, function() return seen[0].beast == BEAST_IDS[name] end) == false then
+                    return fail("target keeps its divine beast")
+                end
+                if shows_target(ctx, name) == false then
+                    return false
+                end
+            end
+            return true
         end,
 
         function(ctx)
@@ -313,6 +423,7 @@ test_suite({
             unwatch_all(ctx)
             local restored = all_show(ctx, "stop", function(bot)
                 return {
+                    front = true,
                     title = "",
                     class_name = WATCHER.class,
                     cls = CLASS_IDS[WATCHER.class],
@@ -382,6 +493,113 @@ test_suite({
                 if bot:money() ~= WATCHER.money - DROP_MONEY or bot:inventory_size() ~= 0 or heard(bot) == false then
                     return fail(string.format("allowed: %s money=%d items=%d heard=%s", describe(bot), bot:money(), bot:inventory_size(), tostring(heard(bot))))
                 end
+            end
+            return true
+        end,
+
+        function(ctx)
+            local target = ctx:bot(0)
+            local slot = target:learn_spell(BLIND_SPELL)
+            if watch_all(ctx) == false or sight_is(ctx, "sight before", watchers(ctx), false) == false then
+                return false
+            end
+
+            if blind_target(ctx, "blind", slot) == false then
+                return false
+            end
+
+            for _, bot in ipairs(watchers(ctx)) do
+                bot:chat("/레벨바꾸기 " .. WATCHER.level)
+            end
+            ctx:sleep(QUIET)
+            if sight_is(ctx, "blind after own update", watchers(ctx), true) == false then
+                return false
+            end
+
+            target:remove_buffs()
+            if sight_is(ctx, "sight back", watchers(ctx), false) == false then
+                return false
+            end
+
+            if blind_target(ctx, "blind again", slot) == false then
+                return false
+            end
+
+            unwatch_all(ctx)
+            local restored = sight_is(ctx, "sight after stop", watchers(ctx), false)
+            target:remove_buffs()
+            return restored
+        end,
+
+        function(ctx)
+            local target = ctx:bot(0)
+            target:clear_inventory()
+            target:create_item(WEAPON, 1)
+            target:item_condition(WEAPON)
+            target:set_current_hp_mp(TARGET.hp, TARGET.mp)
+            target:send(protocol.item_active(0))
+            if wait_until(ctx, function() return (seen[0].worn.weapon_dress or NO_WEAPON) ~= NO_WEAPON end) == false then
+                return fail("portrait: target did not wear " .. WEAPON)
+            end
+
+            if watch_all(ctx) == false or portrait_is(ctx, "portrait") == false then
+                return false
+            end
+
+            for _, bot in ipairs(watchers(ctx)) do
+                seen[bot:slot()].portrait = nil
+            end
+            target:unequip("WEAPON")
+            if wait_until(ctx, function() return seen[0].worn.weapon_dress == NO_WEAPON end) == false then
+                return fail("portrait: target still wears " .. WEAPON)
+            end
+            return portrait_is(ctx, "portrait after change")
+        end,
+
+        function(ctx)
+            local target = ctx:bot(0)
+            local slot = target:learn_spell(BLIND_SPELL)
+            local others = watchers(ctx)
+            for _, bot in ipairs(others) do
+                bot:remove_buffs()
+                bot:clear_inventory()
+                bot:create_item(SHOE, 1)
+                bot:item_condition(SHOE)
+                bot:send(protocol.item_active(0))
+                if wait_until(ctx, function() return seen[bot:slot()].buffs[SHOE_BUFF] ~= nil end) == false then
+                    return fail("buffs: no own buff for " .. describe(bot))
+                end
+            end
+
+            target:send(protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()))
+            if buff_is(ctx, "buffs target", { target }, BLIND_SPELL, true) == false or watch_all(ctx) == false then
+                return false
+            end
+            if buff_is(ctx, "buffs start", others, BLIND_SPELL, true) == false or buff_is(ctx, "own buffs hidden", others, SHOE_BUFF, false) == false then
+                return false
+            end
+
+            target:remove_buffs()
+            if buff_is(ctx, "buffs gone", others, BLIND_SPELL, false) == false then
+                return false
+            end
+
+            target:send(protocol.spell_cast("TARGET", slot, "", target:oid(), target:position()))
+            if buff_is(ctx, "buffs again", others, BLIND_SPELL, true) == false then
+                return false
+            end
+
+            unwatch_all(ctx)
+            local hidden = buff_is(ctx, "buffs after stop", others, BLIND_SPELL, false)
+            target:remove_buffs()
+            if hidden == false then
+                return false
+            end
+            for _, bot in ipairs(others) do
+                if wait_until(ctx, function() return seen[bot:slot()].buffs[SHOE_BUFF] ~= nil end) == false then
+                    return fail("own buffs back: missing for " .. describe(bot))
+                end
+                bot:remove_buffs()
             end
             return true
         end,

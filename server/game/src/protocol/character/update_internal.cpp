@@ -69,7 +69,7 @@ void update_internal<V>::serialize(fb::stream_writer<big_endian>& writer) const
     {
         writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::DIRECTION_RANDOM) ? 2 : this->ch.cc.contains(CROWD_CONTROL::DIRECTION) ? 1
                                                                                                                                          : 0);
-        writer.write<bool>(this->ch.cc.contains(CROWD_CONTROL::SIGHT));
+        writer.write<bool>(this->ch.blind());
         writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::HEAR_SHOUT) ? 2 : this->ch.cc.contains(CROWD_CONTROL::HEAR) ? 1
                                                                                                                               : 0);
         writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::CHAT_SHOUT) ? 2 : this->ch.cc.contains(CROWD_CONTROL::CHAT) ? 1
@@ -143,7 +143,7 @@ void update_internal<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endi
     {
         writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::DIRECTION_RANDOM) ? 2 : this->ch.cc.contains(CROWD_CONTROL::DIRECTION) ? 1
                                                                                                                                          : 0);
-        writer.write<bool>(this->ch.cc.contains(CROWD_CONTROL::SIGHT));
+        writer.write<bool>(this->ch.blind());
         writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::HEAR_SHOUT) ? 2 : this->ch.cc.contains(CROWD_CONTROL::HEAR) ? 1
                                                                                                                               : 0);
         writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::CHAT_SHOUT) ? 2 : this->ch.cc.contains(CROWD_CONTROL::CHAT) ? 1

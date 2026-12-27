@@ -418,10 +418,22 @@ void listener_impl::on_update_id(character& ch)
     ch.send(game_resp::id(ch, ch.watching.lock() != nullptr ? game_resp::id::KEEP_CLASS : static_cast<uint8_t>(ch.cls())));
 }
 
-void listener_impl::on_watch(character& me, const character_status& status, std::string_view name, bool renewed)
+void listener_impl::on_watch(character& me, const spectate_view& before, const character_status& status, std::string_view name)
 {
     fb::protocol::visit_client_version(me.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
-        if (renewed)
+        me.send(game_resp::update_internal<V>(me, status, UPDATE_STATE_LEVEL::ALL));
+        if (before.cls != status.cls)
+            me.send(game_resp::id(me, static_cast<uint8_t>(status.cls)));
+
+        for (auto& buff : before.buffs)
+        {
+            if (std::ranges::find(status.buffs, buff.name, &shown_buff::name) == status.buffs.end())
+                me.send(game_resp::spell_buff(buff.name, fb::model::timespan{}));
+        }
+
+        auto& profile    = *me.view.profile;
+        auto  introduced = before.profile == nullptr || before.profile->shown != profile.shown;
+        if (introduced)
         {
             auto title = _TEXT(MESSAGE_SPECTATE_TITLE, name);
             while (fb::text_length(title) > game_resp::internal_info<V>::MAX_SHOWN_TITLE_LENGTH)
@@ -434,11 +446,43 @@ void listener_impl::on_watch(character& me, const character_status& status, std:
                 title.pop_back();
             }
 
-            me.send(game_resp::internal_info<V>(me, std::move(title), status.cls, status.promotion));
-            me.send(game_resp::id(me, static_cast<uint8_t>(status.cls)));
+            auto renamed  = profile;
+            renamed.title = std::move(title);
+            me.send(game_resp::ui_screen(game_resp::UI_SCREEN::INVENTORY));
+            me.send(game_resp::internal_info<V>(renamed));
         }
 
-        me.send(game_resp::update_internal<V>(me, status, character_status::LEVELS));
+        if (introduced || before.profile->appearance != profile.appearance)
+            this->send_portrait(me);
+
+        auto now = this->server.now();
+        for (auto& buff : status.buffs)
+        {
+            auto known = introduced == false && std::ranges::find(before.buffs, buff) != before.buffs.end();
+            if (known == false && buff.end > now)
+                me.send(game_resp::spell_buff(buff.name, buff.end - now));
+        }
+    });
+}
+
+void listener_impl::on_unwatch(character& me, const spectate_view& before)
+{
+    for (auto& buff : before.buffs)
+    {
+        me.send(game_resp::spell_buff(buff.name, fb::model::timespan{}));
+    }
+
+    me.send(game_resp::ui_screen(game_resp::UI_SCREEN::INVENTORY));
+}
+
+void listener_impl::send_portrait(character& me)
+{
+    constexpr auto OUT_OF_SIGHT = uint16_t{0xFFFF};
+    if (me.watching.lock() == nullptr || me.view.profile == nullptr)
+        return;
+
+    fb::protocol::visit_client_version(me.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
+        me.send(game_resp::show<V>(me.oid(), fb::model::point16_t{OUT_OF_SIGHT, OUT_OF_SIGHT}, me.direction(), HEAD_MARKER::NONE, me.name(), character_appearance<V>(me.view.profile->appearance), me.ui_mode));
     });
 }
 

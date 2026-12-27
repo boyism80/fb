@@ -12,14 +12,17 @@
 namespace fb::game {
 
 class character;
+struct character_profile;
 
 class spectate : public std::enable_shared_from_this<spectate>
 {
 private:
-    character&                             _owner;
-    fb::actor::ref<character>              _address;
-    std::vector<fb::actor::ref<character>> _followers;
-    uint64_t                               _revision = 0;
+    character&                               _owner;
+    fb::actor::ref<character>                _address;
+    std::vector<fb::actor::ref<character>>   _followers;
+    std::shared_ptr<const character_profile> _profile;
+    bool                                     _introducing = false;
+    uint64_t                                 _revision    = 0;
 
 public:
     explicit spectate(character& owner);
@@ -35,6 +38,7 @@ public:
     async::task<void>        sync();
     void                     sync_direction();
     void                     show();
+    void                     introduce();
     void                     request();
 };
 

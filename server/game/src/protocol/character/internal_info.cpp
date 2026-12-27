@@ -22,16 +22,13 @@ namespace fb::protocol::game::response {
 
 #ifndef BOT
 template <CLIENT_VERSION V>
-internal_info<V>::internal_info(fb::game::character& ch) :
-    internal_info(ch, ch.title(), ch.cls(), ch.promotion())
+internal_info<V>::internal_info(const fb::game::character& ch) :
+    internal_info(fb::game::character_profile::from(ch))
 { }
 
 template <CLIENT_VERSION V>
-internal_info<V>::internal_info(fb::game::character& ch, std::string title, CLASS cls, uint8_t promotion) :
-    ch(ch),
-    title(std::move(title)),
-    cls(cls),
-    promotion(promotion)
+internal_info<V>::internal_info(fb::game::character_profile profile) :
+    profile(std::move(profile))
 { }
 #endif
 
@@ -39,84 +36,32 @@ internal_info<V>::internal_info(fb::game::character& ch, std::string title, CLAS
 template <CLIENT_VERSION V>
 void internal_info<V>::serialize_header(fb::stream_writer<big_endian>& writer) const
 {
-    writer.template write<int8_t>(this->ch.stat.defense());
-    writer.template write<int8_t>(this->ch.stat.dam());
-    writer.template write<int8_t>(this->ch.stat.hit());
+    auto& shown = this->profile.shown;
+    writer.template write<int8_t>(this->profile.defense);
+    writer.template write<int8_t>(this->profile.dam);
+    writer.template write<int8_t>(this->profile.hit);
+    writer.template write<std::string>(shown.clan_name);
+    writer.template write<std::string>(shown.clan_title);
+    writer.template write<std::string>(this->profile.title);
 
-    auto& clan_id = this->ch.clan.id();
-    if (clan_id.has_value())
-    {
-        auto guard = this->ch.server.clans.enter_read(clan_id.value());
-        writer.template write<std::string>(guard.value()->name());
-        writer.template write<std::string>(guard.value()->title().value_or(""));
-    }
-    else
-    {
-        writer.template write<std::string>("");
-        writer.template write<std::string>("");
-    }
-
-    writer.template write<std::string>(this->title);
-
-    auto& marriage = this->ch.marriage;
     if constexpr (V == fb::protocol::CLIENT_VERSION::v651)
-    {
-        if (marriage.spouse_id().has_value())
-            writer.template write<std::string>(_TEXT(MESSAGE_SPOUSE_PREFIX) + marriage.spouse_name());
-        else
-            writer.template write<std::string>("");
-    }
+        writer.template write<std::string>(shown.spouse);
+    else if (shown.spouse.empty())
+        writer.template write<std::string>(this->profile.group);
     else
-    {
-        auto sstream = std::stringstream();
-        if (marriage.spouse_id().has_value())
-            sstream << _TEXT(MESSAGE_SPOUSE_PREFIX) << marriage.spouse_name() << std::endl;
+        writer.template write<std::string>(shown.spouse + "\n" + this->profile.group);
 
-        auto& group_id = this->ch.group.id();
-        auto  shown    = false;
-        if (group_id.has_value())
-        {
-            auto guard = this->ch.server.groups.try_enter_read(group_id.value());
-            if (guard.has_value() && guard->value() != nullptr)
-            {
-                auto& group = guard->value();
-                sstream << _TEXT(MESSAGE_GROUP_MEMBERS_HEADER) << std::endl
-                        << "  * " << group->master() << std::endl;
-                auto master_name = group->master();
-                for (auto& member : group->members())
-                {
-                    if (member != master_name)
-                        sstream << "    " << member << std::endl;
-                }
+    writer.template write<uint8_t>(shown.groupable);
+    writer.template write<uint32_t>(fb::game::encode_client_amount(this->profile.remaining_exp));
 
-                shown = true;
-            }
-        }
-
-        if (shown == false)
-            sstream << _TEXT(MESSAGE_GROUP_NONE);
-
-        writer.template write<std::string>(sstream.str());
-    }
-
-    writer.template write<uint8_t>(this->ch.options.enabled(OPTION::GROUP));
-
-    auto cls      = this->ch.cls();
-    auto level    = this->ch.level();
-    auto remained = uint64_t{0};
-    if (table::ability->contains(cls) && table::ability[cls].contains(level) && table::ability[cls].contains(static_cast<uint8_t>(level + 1)))
-    {
-        remained = table::ability->stacked_exp(cls, level) - this->ch.exp();
-    }
-
-    writer.template write<uint32_t>(fb::game::encode_client_amount(remained));
-    writer.template write<std::string>(table::promotion[this->cls][this->promotion].name.has_value() ? fb::model::text(*table::promotion[this->cls][this->promotion].name) : std::string{});
+    auto& name = table::promotion[shown.cls][shown.promotion].name;
+    writer.template write<std::string>(name.has_value() ? fb::model::text(*name) : std::string{});
 }
 
 template <CLIENT_VERSION V>
-void internal_info<V>::serialize_equipment_v651(fb::stream_writer<big_endian>& writer, const equipment_ptr& eq) const
+void internal_info<V>::serialize_equipment_v651(fb::stream_writer<big_endian>& writer, const worn& eq) const
 {
-    if (eq == nullptr)
+    if (eq.has_value() == false)
     {
         writer.template write<uint16_t>(0); // empty look = 0
         writer.template write<uint8_t>(0);
@@ -126,11 +71,24 @@ void internal_info<V>::serialize_equipment_v651(fb::stream_writer<big_endian>& w
     }
     else
     {
-        writer.template write<uint16_t>(eq->look());
-        writer.template write<uint8_t>(eq->color());
-        writer.template write<std::string>(eq->name());
+        writer.template write<uint16_t>(eq->look);
+        writer.template write<uint8_t>(eq->color);
+        writer.template write<std::string>(eq->name);
         writer.template write<std::string>("");
         writer.template write<uint32_t>(0);
+    }
+}
+
+template <CLIENT_VERSION V>
+void internal_info<V>::serialize_marks(fb::stream_writer<big_endian>& writer) const
+{
+    auto& marks = this->profile.shown.marks;
+    writer.template write<uint8_t>(static_cast<uint8_t>(marks.size()));
+    for (auto& mark : marks)
+    {
+        writer.template write<uint8_t>(mark.icon);
+        writer.template write<uint8_t>(mark.color);
+        writer.template write<std::string>(mark.text);
     }
 }
 
@@ -141,37 +99,25 @@ void internal_info<V>::serialize(fb::stream_writer<big_endian>& writer) const
     writer.template write<uint8_t>(opcode);
     this->serialize_header(writer);
 
-    auto equipments = std::array<std::shared_ptr<fb::game::equipment>, 5>{this->ch.items.helmet(),
-                                                                          this->ch.items.ring(EQUIPMENT_POSITION::LEFT),
-                                                                          this->ch.items.ring(EQUIPMENT_POSITION::RIGHT),
-                                                                          this->ch.items.auxiliary(EQUIPMENT_POSITION::LEFT),
-                                                                          this->ch.items.auxiliary(EQUIPMENT_POSITION::RIGHT)};
-    for (auto& eq : equipments)
+    auto& shown = this->profile.shown;
+    for (auto eq : {&shown.helmet, &shown.left_ring, &shown.right_ring, &shown.left_auxiliary, &shown.right_auxiliary})
     {
-        if (eq == nullptr)
+        if (eq->has_value() == false)
         {
             writer.template write<uint16_t>(0xFFFF);
             writer.template write<uint8_t>(0x00);
         }
         else
         {
-            writer.template write<uint16_t>(eq->look());
-            writer.template write<uint8_t>(eq->color());
+            writer.template write<uint16_t>(eq->value().look);
+            writer.template write<uint8_t>(eq->value().color);
         }
     }
 
     writer.template write<uint8_t>(0x00);
-    writer.template write<uint8_t>(this->ch.options.enabled(OPTION::TRADE));
-    writer.template write<uint8_t>(this->ch.options.enabled(OPTION::PK_PROTECT));
-
-    writer.template write<uint8_t>((uint8_t)this->ch.achievements.size());
-    for (auto& [_, achievement] : this->ch.achievements)
-    {
-        writer.template write<uint8_t>(achievement->icon);
-        writer.template write<uint8_t>(achievement->color);
-        writer.template write<std::string>(achievement->text);
-    }
-
+    writer.template write<uint8_t>(shown.tradable);
+    writer.template write<uint8_t>(shown.pk_protected);
+    this->serialize_marks(writer);
     writer.template write<uint8_t>(0x00);
 }
 
@@ -183,35 +129,29 @@ void internal_info<CLIENT_VERSION::v651>::serialize(fb::stream_writer<big_endian
     this->serialize_header(writer);
 
     // parts 1,2,3,4,7,8,20,21,22
-    serialize_equipment_v651(writer, this->ch.items.weapon());
-    serialize_equipment_v651(writer, this->ch.items.armor());
-    serialize_equipment_v651(writer, this->ch.items.shield());
-    serialize_equipment_v651(writer, this->ch.items.helmet());
-    serialize_equipment_v651(writer, this->ch.items.ring(EQUIPMENT_POSITION::LEFT));
-    serialize_equipment_v651(writer, this->ch.items.ring(EQUIPMENT_POSITION::RIGHT));
-    serialize_equipment_v651(writer, this->ch.items.auxiliary(EQUIPMENT_POSITION::LEFT));
-    serialize_equipment_v651(writer, this->ch.items.auxiliary(EQUIPMENT_POSITION::RIGHT));
-    serialize_equipment_v651(writer, nullptr); // parts 22 unknown
+    auto& shown = this->profile.shown;
+    serialize_equipment_v651(writer, shown.weapon);
+    serialize_equipment_v651(writer, shown.armor);
+    serialize_equipment_v651(writer, shown.shield);
+    serialize_equipment_v651(writer, shown.helmet);
+    serialize_equipment_v651(writer, shown.left_ring);
+    serialize_equipment_v651(writer, shown.right_ring);
+    serialize_equipment_v651(writer, shown.left_auxiliary);
+    serialize_equipment_v651(writer, shown.right_auxiliary);
+    serialize_equipment_v651(writer, std::nullopt); // parts 22 unknown
 
     // no fixed 0x00
-    writer.template write<uint8_t>(this->ch.options.enabled(OPTION::TRADE));
-    writer.template write<uint8_t>(this->ch.options.enabled(OPTION::PK_PROTECT));
-
-    writer.template write<uint8_t>((uint8_t)this->ch.achievements.size());
-    for (auto& [_, achievement] : this->ch.achievements)
-    {
-        writer.template write<uint8_t>(achievement->icon);
-        writer.template write<uint8_t>(achievement->color);
-        writer.template write<std::string>(achievement->text);
-    }
+    writer.template write<uint8_t>(shown.tradable);
+    writer.template write<uint8_t>(shown.pk_protected);
+    this->serialize_marks(writer);
 }
 
-template internal_info<CLIENT_VERSION::v550>::internal_info(fb::game::character&);
-template internal_info<CLIENT_VERSION::v550>::internal_info(fb::game::character&, std::string, CLASS, uint8_t);
-template internal_info<CLIENT_VERSION::v565>::internal_info(fb::game::character&);
-template internal_info<CLIENT_VERSION::v565>::internal_info(fb::game::character&, std::string, CLASS, uint8_t);
-template internal_info<CLIENT_VERSION::v651>::internal_info(fb::game::character&);
-template internal_info<CLIENT_VERSION::v651>::internal_info(fb::game::character&, std::string, CLASS, uint8_t);
+template internal_info<CLIENT_VERSION::v550>::internal_info(const fb::game::character&);
+template internal_info<CLIENT_VERSION::v550>::internal_info(fb::game::character_profile);
+template internal_info<CLIENT_VERSION::v565>::internal_info(const fb::game::character&);
+template internal_info<CLIENT_VERSION::v565>::internal_info(fb::game::character_profile);
+template internal_info<CLIENT_VERSION::v651>::internal_info(const fb::game::character&);
+template internal_info<CLIENT_VERSION::v651>::internal_info(fb::game::character_profile);
 template void internal_info<CLIENT_VERSION::v550>::serialize(fb::stream_writer<big_endian>&) const;
 template void internal_info<CLIENT_VERSION::v565>::serialize(fb::stream_writer<big_endian>&) const;
 #else

@@ -312,6 +312,11 @@ fb::model::timespan buff::remaining() const
     return this->_duration - elapsed;
 }
 
+bool buff::leaving() const
+{
+    return this->_leaving;
+}
+
 void buff::remaining(const fb::model::timespan& value)
 {
     auto elapsed    = this->server.now() - this->start;

@@ -5,8 +5,8 @@
 namespace fb::protocol::game::response {
 
 #ifndef BOT
-update_cc::update_cc(const fb::game::life& value) :
-    life(value)
+update_cc::update_cc(const fb::game::character& value) :
+    ch(value)
 { }
 #endif
 
@@ -15,13 +15,13 @@ void update_cc::serialize(fb::stream_writer<big_endian>& writer) const
 {
     header::serialize(writer);
     writer.write<uint8_t>(opcode);
-    writer.write<uint8_t>(this->life.cc.contains(CROWD_CONTROL::DIRECTION_RANDOM) ? 2 : this->life.cc.contains(CROWD_CONTROL::DIRECTION) ? 1
-                                                                                                                                         : 0);
-    writer.write<bool>(this->life.cc.contains(CROWD_CONTROL::SIGHT));
-    writer.write<uint8_t>(this->life.cc.contains(CROWD_CONTROL::HEAR_SHOUT) ? 2 : this->life.cc.contains(CROWD_CONTROL::HEAR) ? 1
-                                                                                                                              : 0);
-    writer.write<uint8_t>(this->life.cc.contains(CROWD_CONTROL::CHAT_SHOUT) ? 2 : this->life.cc.contains(CROWD_CONTROL::CHAT) ? 1
-                                                                                                                              : 0);
+    writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::DIRECTION_RANDOM) ? 2 : this->ch.cc.contains(CROWD_CONTROL::DIRECTION) ? 1
+                                                                                                                                     : 0);
+    writer.write<bool>(this->ch.blind());
+    writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::HEAR_SHOUT) ? 2 : this->ch.cc.contains(CROWD_CONTROL::HEAR) ? 1
+                                                                                                                          : 0);
+    writer.write<uint8_t>(this->ch.cc.contains(CROWD_CONTROL::CHAT_SHOUT) ? 2 : this->ch.cc.contains(CROWD_CONTROL::CHAT) ? 1
+                                                                                                                          : 0);
 }
 #else
 void update_cc::deserialize(fb::stream_reader<big_endian>& reader)

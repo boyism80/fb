@@ -7,7 +7,7 @@
 #include <cstdint>
 
 #ifndef BOT
-#include <fb/game/life.h>
+#include <fb/game/character.h>
 #endif
 
 namespace fb::protocol::game::response {
@@ -20,13 +20,13 @@ public:
     static constexpr uint8_t opcode = 0x24;
 
 #ifndef BOT
-    const fb::game::life& life;
+    const fb::game::character& ch;
 #else
     CROWD_CONTROL cc = CROWD_CONTROL::NONE;
 #endif
 
 #ifndef BOT
-    explicit update_cc(const fb::game::life& value);
+    explicit update_cc(const fb::game::character& value);
 #else
     update_cc() = default;
 #endif

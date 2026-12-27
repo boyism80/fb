@@ -275,6 +275,8 @@ void listener_impl::on_show(object& me)
             fb::protocol::visit_client_version(you->client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
                 you->send(game_resp::show<Ver>(static_cast<character&>(me), *you));
             });
+            if (&*you == &me)
+                this->send_portrait(*you);
         }
     }
     else
@@ -294,6 +296,8 @@ void listener_impl::on_show(object& me, object& you)
         fb::protocol::visit_client_version(ch.client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
             ch.send(game_resp::show<Ver>(static_cast<character&>(me), ch));
         });
+        if (&ch == &me)
+            this->send_portrait(ch);
     }
     else
     {
@@ -336,6 +340,8 @@ void listener_impl::on_update_external(object& me)
             fb::protocol::visit_client_version(you->client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
                 you->send(game_resp::update_external<Ver>(static_cast<character&>(me), *you));
             });
+            if (&*you == &me)
+                this->send_portrait(*you);
         }
     }
     else
@@ -358,6 +364,8 @@ void listener_impl::on_update_external(object& me, object& you)
         fb::protocol::visit_client_version(ch.client_version, [&]<fb::protocol::CLIENT_VERSION Ver> {
             ch.send(game_resp::update_external<Ver>(static_cast<character&>(me), ch));
         });
+        if (&ch == &me)
+            this->send_portrait(ch);
     }
     else
     {
@@ -406,12 +414,28 @@ void listener_impl::on_move(object& me, const fb::model::point16_t& before)
 
 void listener_impl::on_buff(object& me, buff& buff)
 {
-    me.send(game_resp::spell_buff(buff));
+    this->send_buff(me, game_resp::spell_buff(buff));
+}
+
+void listener_impl::send_buff(object& me, const game_resp::spell_buff& response)
+{
+    if (me.is(OBJECT_TYPE::CHARACTER) == false)
+    {
+        me.send(response);
+        return;
+    }
+
+    auto& ch = static_cast<character&>(me);
+    if (ch.watching.lock() == nullptr)
+        ch.send(response);
+
+    if (ch.spectate != nullptr)
+        ch.spectate->show();
 }
 
 void listener_impl::on_unbuff(object& me, buff& buff)
 {
-    me.send(game_resp::spell_buff(fb::model::text(buff.model().name), fb::model::timespan{}));
+    this->send_buff(me, game_resp::spell_buff(fb::model::text(buff.model().name), fb::model::timespan{}));
 }
 
 void listener_impl::on_sound(object& me, SOUND sound, const sound_options& options)

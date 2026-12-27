@@ -118,6 +118,7 @@ public:
     const fb::model::spell&    model() const;
     const fb::model::timespan& duration() const;
     fb::model::timespan        remaining() const;
+    bool                       leaving() const;
     const strike_effect&       strike() const;
     void                       strike(const strike_effect& value);
 };

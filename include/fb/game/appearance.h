@@ -33,6 +33,8 @@ protected:
 public:
     virtual ~appearance() = default;
 
+    bool operator== (const appearance&) const = default;
+
     virtual void serialize(fb::stream_writer<big_endian>& writer) const = 0;
     virtual void to_lua(fb::lua::context* lua) const                    = 0;
 };
@@ -131,6 +133,8 @@ public:
     { }
 
     ~character_appearance() = default;
+
+    bool operator== (const character_appearance&) const = default;
 
     static character_appearance from(const character& ch);
     void                        serialize(fb::stream_writer<big_endian>& writer) const override;

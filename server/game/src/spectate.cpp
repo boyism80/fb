@@ -77,7 +77,7 @@ async::task<bool> spectate::join(fb::actor::ref<character> spectator, fb::actor:
 
         ch.dialog.cancel("spectate");
         ch.watching = session;
-        ch.view     = {};
+        ch.view     = {.buffs = shown_buff::from(ch.buffs)};
         ch.refresh_concealment();
         return true;
     });
@@ -104,7 +104,7 @@ async::task<bool> spectate::join(fb::actor::ref<character> spectator, fb::actor:
 
         co_await session->sync();
         if (ch.spectate.get() == session.get())
-            session->show();
+            session->introduce();
     });
     co_return true;
 }
@@ -215,15 +215,35 @@ void spectate::sync_direction()
     }
 }
 
+void spectate::introduce()
+{
+    if (this->_introducing)
+        return;
+
+    this->_introducing = true;
+    auto detached      = async::propagation::scoped_guard{fb::execution_context::detach({})};
+    this->_address.post([self = this->shared_from_this()](character& ch) {
+        self->_introducing = false;
+        if (ch.spectate.get() != self.get())
+            return;
+
+        self->_profile = std::make_shared<const character_profile>(character_profile::from(ch));
+        self->show();
+    });
+}
+
 void spectate::show()
 {
+    if (this->_profile == nullptr)
+        return;
+
     auto status   = character_status::from(this->_owner);
     auto revision = ++this->_revision;
     auto detached = async::propagation::scoped_guard{fb::execution_context::detach({})};
     for (auto& follower : this->_followers)
     {
-        follower.post([self = this->shared_from_this(), status, revision, name = this->_owner.name()](character& ch) {
-            ch.watch(*self, status, revision, name);
+        follower.post([self = this->shared_from_this(), status, profile = this->_profile, revision, name = this->_owner.name()](character& ch) {
+            ch.watch(*self, status, profile, revision, name);
         });
     }
 }
@@ -232,6 +252,6 @@ void spectate::request()
 {
     this->_address.post([self = this->shared_from_this()](character& ch) {
         if (ch.spectate.get() == self.get())
-            self->show();
+            self->introduce();
     });
 }

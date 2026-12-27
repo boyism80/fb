@@ -46,7 +46,6 @@ character_status character_status::from(const character& ch)
     return {.nation       = ch.nation(),
             .divine_beast = ch.divine_beast(),
             .cls          = ch.cls(),
-            .promotion    = ch.promotion(),
             .level        = ch.level(),
             .str          = ch.stat.str(),
             .intelligence = ch.stat.intelligence(),
@@ -58,7 +57,120 @@ character_status character_status::from(const character& ch)
             .mp           = ch.stat.mp(),
             .maxmp        = ch.stat.maxmp(),
             .exp          = ch.exp(),
-            .money        = ch.money() + ch.items.escrow().money() - std::min(ch.money(), ch.trade != nullptr ? ch.trade->money(ch) : 0)};
+            .money        = ch.money() + ch.items.escrow().money() - std::min(ch.money(), ch.trade != nullptr ? ch.trade->money(ch) : 0),
+            .blind        = ch.cc.contains(CROWD_CONTROL::SIGHT),
+            .buffs        = shown_buff::from(ch.buffs)};
+}
+
+std::vector<shown_buff> shown_buff::from(const fb::game::buffs& buffs)
+{
+    auto result = std::vector<shown_buff>{};
+    for (auto& [_, buff] : buffs)
+    {
+        if (buff->leaving() == false && buff->remaining() > std::chrono::milliseconds::zero())
+            result.push_back({.name = fb::model::text(buff->model().name), .end = buff->start + buff->duration()});
+    }
+
+    return result;
+}
+
+static std::optional<character_profile::worn> worn_from(const auto& equipment)
+{
+    if (equipment == nullptr)
+        return std::nullopt;
+
+    return character_profile::worn{.look = equipment->look(), .color = equipment->color(), .name = equipment->name()};
+}
+
+static std::string group_text(const character& ch)
+{
+    auto& id = ch.group.id();
+    if (id.has_value() == false)
+        return _TEXT(MESSAGE_GROUP_NONE);
+
+    auto guard = ch.server.groups.try_enter_read(id.value());
+    if (guard.has_value() == false || guard->value() == nullptr)
+        return _TEXT(MESSAGE_GROUP_NONE);
+
+    auto& group       = guard->value();
+    auto  master_name = group->master();
+    auto  sstream     = std::stringstream();
+    sstream << _TEXT(MESSAGE_GROUP_MEMBERS_HEADER) << std::endl
+            << "  * " << master_name << std::endl;
+    for (auto& member : group->members())
+    {
+        if (member != master_name)
+            sstream << "    " << member << std::endl;
+    }
+
+    return sstream.str();
+}
+
+static character_profile::appearance_t portrait_from(const character& ch)
+{
+    auto appearance = character_profile::appearance_t{};
+    if (ch.mimicry().has_value())
+        appearance = ch.mimicry().value();
+    else
+        appearance = character_profile::appearance_t::from(ch);
+
+    auto state = appearance.state.value_or(ch.state());
+    if (state == STATE::CLOACK || state == STATE::ADV_CLOACK)
+        state = STATE::HALF_CLOACK;
+
+    appearance.state = state;
+    appearance.speed = ch.stat.speed();
+    appearance.face  = ch.face();
+    return appearance;
+}
+
+character_profile character_profile::from(const character& ch)
+{
+    auto cls    = ch.cls();
+    auto level  = ch.level();
+    auto result = character_profile{
+        .shown      = {.divine_beast    = ch.divine_beast(),
+                       .cls             = cls,
+                       .promotion       = ch.promotion(),
+                       .weapon          = worn_from(ch.items.weapon()),
+                       .armor           = worn_from(ch.items.armor()),
+                       .shield          = worn_from(ch.items.shield()),
+                       .helmet          = worn_from(ch.items.helmet()),
+                       .left_ring       = worn_from(ch.items.ring(EQUIPMENT_POSITION::LEFT)),
+                       .right_ring      = worn_from(ch.items.ring(EQUIPMENT_POSITION::RIGHT)),
+                       .left_auxiliary  = worn_from(ch.items.auxiliary(EQUIPMENT_POSITION::LEFT)),
+                       .right_auxiliary = worn_from(ch.items.auxiliary(EQUIPMENT_POSITION::RIGHT)),
+                       .groupable       = ch.options.enabled(OPTION::GROUP),
+                       .tradable        = ch.options.enabled(OPTION::TRADE),
+                       .pk_protected    = ch.options.enabled(OPTION::PK_PROTECT)},
+        .appearance = portrait_from(ch),
+        .title      = ch.title(),
+        .group      = group_text(ch),
+        .defense    = ch.stat.defense(),
+        .dam        = ch.stat.dam(),
+        .hit        = ch.stat.hit(),
+    };
+
+    if (auto& clan_id = ch.clan.id(); clan_id.has_value())
+    {
+        auto guard              = ch.server.clans.enter_read(clan_id.value());
+        result.shown.clan_name  = guard.value()->name();
+        result.shown.clan_title = guard.value()->title().value_or("");
+    }
+
+    if (ch.marriage.spouse_id().has_value())
+        result.shown.spouse = _TEXT(MESSAGE_SPOUSE_PREFIX) + ch.marriage.spouse_name();
+
+    for (auto& [_, achievement] : ch.achievements)
+    {
+        result.shown.marks.push_back({.icon = achievement->icon, .color = static_cast<uint8_t>(achievement->color), .text = achievement->text});
+    }
+
+    auto& ability = fb::model::table::ability;
+    if (ability->contains(cls) && ability[cls].contains(level) && ability[cls].contains(static_cast<uint8_t>(level + 1)))
+        result.remaining_exp = ability->stacked_exp(cls, level) - ch.exp();
+
+    return result;
 }
 
 character::character(fb::game::server& server, const initial_params& params) :
@@ -902,6 +1014,7 @@ bool character::divine_beast(DIVINE_BEAST value)
 
     this->_divine_beast = value;
     this->update(UPDATE_STATE_LEVEL::BASED);
+    this->introduce();
     return true;
 }
 
@@ -1119,8 +1232,7 @@ void character::cls(CLASS value)
     auto old_class = this->_class;
     this->_class   = value;
     this->update_id();
-    if (this->spectate != nullptr)
-        this->spectate->show();
+    this->introduce();
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
@@ -1142,8 +1254,7 @@ void character::promotion(uint8_t value)
 
     auto old_promotion = this->_promotion;
     this->_promotion   = value;
-    if (this->spectate != nullptr)
-        this->spectate->show();
+    this->introduce();
 
     auto log_data              = Json::Value();
     log_data["character_id"]   = static_cast<Json::Int64>(this->id);
@@ -1404,6 +1515,9 @@ void character::stop_bgm(uint16_t bgm_id)
 
 void character::update_buff()
 {
+    if (this->watching.lock() != nullptr)
+        return;
+
     this->listener.on_update_buff(*this, this->buffs);
 }
 
@@ -1411,8 +1525,8 @@ void character::update_internal()
 {
     if (auto session = this->watching.lock(); session != nullptr)
     {
-        this->view.cls       = std::nullopt;
-        this->view.promotion = std::nullopt;
+        this->view.cls     = std::nullopt;
+        this->view.profile = nullptr;
         session->request();
     }
     else
@@ -2015,7 +2129,7 @@ void character::update(UPDATE_STATE_LEVEL value)
     }
 
     this->listener.on_update(*this, value);
-    if (this->spectate != nullptr && (value & character_status::LEVELS) != UPDATE_STATE_LEVEL::MINIMUM)
+    if (this->spectate != nullptr && (value & UPDATE_STATE_LEVEL::ALL) != UPDATE_STATE_LEVEL::MINIMUM)
         this->spectate->show();
 }
 
@@ -2596,14 +2710,39 @@ void character::refresh_concealment()
     }
 }
 
-void character::watch(const fb::game::spectate& session, const character_status& status, uint64_t revision, std::string_view name)
+void character::show()
+{
+    object::show();
+    this->introduce();
+}
+
+void character::update_external()
+{
+    object::update_external();
+    this->introduce();
+}
+
+void character::introduce()
+{
+    if (this->spectate != nullptr)
+        this->spectate->introduce();
+}
+
+void character::watch(const fb::game::spectate& session, const character_status& status, const std::shared_ptr<const character_profile>& profile, uint64_t revision, std::string_view name)
 {
     if (this->watching.lock().get() != &session || this->map() == nullptr || revision <= this->view.revision)
         return;
 
-    auto renewed = this->view.cls != status.cls || this->view.promotion != status.promotion;
-    this->view   = {.revision = revision, .cls = status.cls, .promotion = status.promotion};
-    this->listener.on_watch(*this, status, name, renewed);
+    auto before = std::exchange(this->view, {.revision = revision, .cls = status.cls, .profile = profile, .buffs = status.buffs, .blind = status.blind});
+    this->listener.on_watch(*this, before, status, name);
+}
+
+bool character::blind() const
+{
+    if (this->watching.lock() != nullptr)
+        return this->view.blind;
+
+    return this->cc.contains(CROWD_CONTROL::SIGHT);
 }
 
 void character::unwatch(const fb::game::spectate& session)
@@ -2612,14 +2751,16 @@ void character::unwatch(const fb::game::spectate& session)
         return;
 
     this->watching.reset();
-    this->view = {};
+    auto before = std::exchange(this->view, {});
     this->refresh_concealment();
     if (this->transferring() && this->map() == nullptr)
         return;
 
-    this->update_internal();
-    this->update_id();
     this->update(UPDATE_STATE_LEVEL::ALL);
+    this->update_id();
+    this->listener.on_unwatch(*this, before);
+    this->update_internal();
+    this->update_buff();
 }
 
 void character::update_last_afk_time()

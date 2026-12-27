@@ -25,7 +25,7 @@ class internal_info : public fb::protocol::header
 #ifndef BOT
 
 private:
-    using equipment_ptr = std::shared_ptr<fb::game::equipment>;
+    using worn = std::optional<fb::game::character_profile::worn>;
 #endif
 
 public:
@@ -34,10 +34,7 @@ public:
     FB_PROTOCOL_VERSION_TAGS(V);
 
 #ifndef BOT
-    fb::game::character& ch;
-    const std::string    title;
-    const CLASS          cls;
-    const uint8_t        promotion;
+    const fb::game::character_profile profile;
 #else
     struct equipment_data
     {
@@ -72,8 +69,8 @@ public:
 #endif
 
 #ifndef BOT
-    internal_info(fb::game::character& ch);
-    internal_info(fb::game::character& ch, std::string title, CLASS cls, uint8_t promotion);
+    internal_info(const fb::game::character& ch);
+    internal_info(fb::game::character_profile profile);
 #else
     internal_info() = default;
 #endif
@@ -88,7 +85,8 @@ public:
 
 private:
     void serialize_header(fb::stream_writer<big_endian>& writer) const;
-    void serialize_equipment_v651(fb::stream_writer<big_endian>& writer, const equipment_ptr& eq) const;
+    void serialize_equipment_v651(fb::stream_writer<big_endian>& writer, const worn& eq) const;
+    void serialize_marks(fb::stream_writer<big_endian>& writer) const;
 #endif
 };
 
