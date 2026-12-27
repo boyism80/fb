@@ -166,6 +166,9 @@ int legs::builtin_plan(lua_State* L)
     auto near    = std::vector<int>(static_cast<size_t>(side) * side, -1);
     auto dues    = std::vector<int>(static_cast<size_t>(side) * side, 0);
     auto heads   = std::vector<int>(static_cast<size_t>(side) * side, 0);
+    auto prior   = std::vector<int>(static_cast<size_t>(side) * side, -1);
+    auto behind  = std::vector<int>(static_cast<size_t>(side) * side, -1);
+    auto pause   = 0.0;
     auto direct  = false;
     if (fight)
     {
@@ -210,6 +213,7 @@ int legs::builtin_plan(lua_State* L)
                 near[to]  = level + 1;
                 dues[to]  = total;
                 heads[to] = cell == origin ? direction + 1 : heads[cell];
+                prior[to] = cell;
             }
         }
     }
@@ -338,101 +342,132 @@ int legs::builtin_plan(lua_State* L)
                     if (slots <= 0 || (pass == 1 && (steps < 0 || steps >= level || owed > most)))
                         continue;
 
-                    auto start = now + steps * pace;
-                    auto close = start + slots * pace;
-                    auto away  = std::vector<uint8_t>(static_cast<size_t>(slots), 0);
-                    auto earn  = [&]() {
-                        auto sum = 0.0;
-                        for (const auto& one : strokes)
+                    auto turns = std::vector<std::pair<double, int>>{
+                        {0.0, owed}
+                    };
+                    auto last = pass == 0 ? behind[cell] : prior[cell];
+                    if (owed > 0 && last >= 0)
+                    {
+                        auto px     = x + last % side - limit;
+                        auto py     = y + last / side - limit;
+                        auto arrive = now + (steps - 1) * pace;
+                        auto leave  = arrive;
+                        auto due    = view->due(cx, cy, leave);
+                        while (leave < now + cap && due < leave + pace + slack)
                         {
-                            auto gain = one.worth * gains[one.kind];
-                            auto at   = std::max(start, now + one.at);
-                            auto due  = at;
-                            while (gain > 0 && at < close)
-                            {
-                                auto slot = static_cast<int>((at - start) / pace);
-                                if (slot >= slots)
-                                    break;
+                            leave = due + slack + 1;
+                            due   = view->due(cx, cy, leave);
+                        }
 
-                                if (away[slot] != 0)
+                        auto from = arrive + (last == origin ? 0 : slack);
+                        auto hits = (pass == 0 ? cost[last] : dues[last]) + (leave > from ? view->blows(px, py, from, leave) : 0);
+                        if (hits < owed)
+                            turns.emplace_back(leave - arrive, hits);
+                    }
+
+                    for (const auto& [wait, owed] : turns)
+                    {
+                        auto start = now + steps * pace;
+                        auto ready = start + wait;
+                        auto close = start + slots * pace;
+                        auto away  = std::vector<uint8_t>(static_cast<size_t>(slots), 0);
+                        auto earn  = [&]() {
+                            auto sum = 0.0;
+                            for (const auto& one : strokes)
+                            {
+                                auto gain = one.worth * gains[one.kind];
+                                auto due  = std::max(start, now + one.at);
+                                auto at   = std::max(ready, due);
+                                while (gain > 0 && at < close)
                                 {
-                                    at = start + (slot + 1) * pace;
+                                    auto slot = static_cast<int>((at - start) / pace);
+                                    if (slot >= slots)
+                                        break;
+
+                                    if (away[slot] != 0)
+                                    {
+                                        at = start + (slot + 1) * pace;
+                                    }
+                                    else
+                                    {
+                                        sum += gain * (std::min(one.every, close - at) + std::min(one.spare, at - due)) / one.every;
+                                        at  += one.every;
+                                        due  = at;
+                                    }
                                 }
-                                else
-                                {
-                                    sum += gain * (std::min(one.every, close - at) + std::min(one.spare, at - due)) / one.every;
-                                    at  += one.every;
-                                    due  = at;
-                                }
+
+                                if (due < close)
+                                    sum += gain * std::min(one.spare, close - due) / one.every;
                             }
 
-                            if (due < close)
-                                sum += gain * std::min(one.spare, close - due) / one.every;
-                        }
+                            return sum;
+                        };
 
-                        return sum;
-                    };
-
-                    auto stays = earn();
-                    if (aim >= 0 && stays - owed * fine * exposed - steps + worth < peak)
-                        continue;
-
-                    auto taken = 0;
-                    auto kept  = 0;
-                    auto clear = false;
-                    auto first = view->at(cx, cy);
-                    auto quiet = first >= close;
-                    for (auto direction = 0; direction < 4 && quiet == false && clear == false; direction++)
-                    {
-                        if ((ground->sides[key] & legs::SIDES[direction]) == 0)
+                        auto stays = earn();
+                        if (aim >= 0 && stays - owed * fine * exposed - steps - wait / pace + worth < peak)
                             continue;
 
-                        auto nx = cx + legs::DX[direction];
-                        auto ny = cy + legs::DY[direction];
-                        lua_rawgeti(L, 3, ny * ground->width + nx);
-                        auto vacant = lua_isnil(L, -1) || (nx == x && ny == y);
-                        lua_pop(L, 1);
-                        if (vacant && view->blows(nx, ny, now, first + pace) == 0 && roomy(nx, ny, cx, cy))
-                            clear = true;
-                    }
-
-                    for (auto slot = 0; slot < slots && quiet == false; slot++)
-                    {
-                        auto from = start + slot * pace + (slot == 0 && steps > 0 ? slack : 0);
-                        auto hits = view->blows(cx, cy, from, start + (slot + 1) * pace);
-                        if (hits == 0)
-                            continue;
-
-                        taken      += hits;
-                        auto early  = slack > 0 && view->blows(cx, cy, from, from + slack) > 0;
-                        auto free   = clear || (slot == 0 && cell != origin);
-                        if (free == false)
+                        auto taken = 0;
+                        auto kept  = 0;
+                        auto clear = false;
+                        auto first = view->at(cx, cy);
+                        auto quiet = first >= close;
+                        for (auto direction = 0; direction < 4 && quiet == false && clear == false; direction++)
                         {
-                            kept += hits;
-                        }
-                        else
-                        {
-                            away[slot] = 1;
-                            if (early && slot > 0)
-                                away[slot - 1] = 1;
-                        }
-                    }
+                            if ((ground->sides[key] & legs::SIDES[direction]) == 0)
+                                continue;
 
-                    auto stood = stays - taken * fine * toll;
-                    auto fled  = earn() - kept * fine * toll;
-                    auto value = (fled >= stood ? fled : stood) - owed * fine * exposed;
-                    auto total = value - steps + worth;
-                    auto hurt  = fled >= stood ? kept : taken;
-                    if (aim < 0 || total > peak || (total == peak && hurt < paid))
-                    {
-                        aim    = cell;
-                        peak   = total;
-                        bond   = value;
-                        yields = gains;
-                        paid   = hurt;
-                        flow   = fled >= stood ? 2 : 1;
-                        dodge  = fled >= stood && away[0] != 0;
-                        direct = pass == 1;
+                            auto nx = cx + legs::DX[direction];
+                            auto ny = cy + legs::DY[direction];
+                            lua_rawgeti(L, 3, ny * ground->width + nx);
+                            auto vacant = lua_isnil(L, -1) || (nx == x && ny == y);
+                            lua_pop(L, 1);
+                            if (vacant && view->blows(nx, ny, now, first + pace) == 0 && roomy(nx, ny, cx, cy))
+                                clear = true;
+                        }
+
+                        for (auto slot = 0; slot < slots && quiet == false; slot++)
+                        {
+                            auto from = start + slot * pace + (slot == 0 && steps > 0 ? slack : 0);
+                            if (wait > 0)
+                                from = std::max(from, ready);
+
+                            auto hits = view->blows(cx, cy, from, start + (slot + 1) * pace);
+                            if (hits == 0)
+                                continue;
+
+                            taken      += hits;
+                            auto early  = slack > 0 && view->blows(cx, cy, from, from + slack) > 0;
+                            auto free   = clear || (slot == 0 && cell != origin);
+                            if (free == false)
+                            {
+                                kept += hits;
+                            }
+                            else
+                            {
+                                away[slot] = 1;
+                                if (early && slot > 0)
+                                    away[slot - 1] = 1;
+                            }
+                        }
+
+                        auto stood = stays - taken * fine * toll;
+                        auto fled  = earn() - kept * fine * toll;
+                        auto value = (fled >= stood ? fled : stood) - owed * fine * exposed;
+                        auto total = value - steps - wait / pace + worth;
+                        auto hurt  = fled >= stood ? kept : taken;
+                        if (aim < 0 || total > peak || (total == peak && hurt < paid))
+                        {
+                            aim    = cell;
+                            peak   = total;
+                            bond   = value;
+                            yields = gains;
+                            paid   = hurt;
+                            flow   = fled >= stood ? 2 : 1;
+                            dodge  = fled >= stood && away[0] != 0;
+                            direct = pass == 1;
+                            pause  = wait;
+                        }
                     }
                 }
             }
@@ -496,6 +531,7 @@ int legs::builtin_plan(lua_State* L)
 
                 cost[to]    = total;
                 levels[to]  = level + 1;
+                behind[to]  = cell;
                 first[to]   = cell == origin ? direction + 1 : first[cell];
                 leaped[to]  = cell == origin ? static_cast<uint8_t>(leap) : leaped[cell];
                 vaulted[to] = static_cast<uint8_t>(leap || vaulted[cell] != 0);
@@ -531,7 +567,7 @@ int legs::builtin_plan(lua_State* L)
             }
         }
 
-        auto reach = now + levels[aim] * pace;
+        auto reach = now + levels[aim] * pace + pause;
         auto close = now + cap;
         best       = -1;
         for (auto cell = 0; cell < side * side; cell++)
@@ -539,7 +575,7 @@ int legs::builtin_plan(lua_State* L)
             if (cost[cell] < 0 || apart[cell] < 0 || levels[cell] >= limit)
                 continue;
 
-            auto late  = levels[cell] + apart[cell] + (cell == origin ? 1 : 0) - levels[aim];
+            auto late  = levels[cell] + apart[cell] + (cell == origin ? 1 : 0) - levels[aim] - pause / pace;
             auto after = bond;
             for (const auto& one : strokes)
             {
@@ -591,7 +627,7 @@ int legs::builtin_plan(lua_State* L)
             if (side_best >= 0)
                 best = side_best;
         }
-        else if (dodge && levels[aim] == 1)
+        else if (levels[aim] == 1 && (dodge || pause > 0))
         {
             hold = true;
         }
@@ -621,7 +657,8 @@ int legs::builtin_plan(lua_State* L)
     lua_pushinteger(L, levels[best]);
     lua_pushinteger(L, flow);
     lua_pushboolean(L, hold);
-    return 9;
+    lua_pushnumber(L, now + (pause > 0 ? std::min(pause, pace) : pace));
+    return 10;
 }
 
 pack::pack(const terrain& ground, const offset& reach, int here, double cost, double ahead) :

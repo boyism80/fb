@@ -100,6 +100,8 @@ public:
     void   guess();
     void   spread(const terrain& terrain);
     double at(int x, int y) const;
+    double due(const mob& mob, int x, int y, double from) const;
+    double due(int x, int y, double from) const;
     int    blows(int x, int y, double from, double to) const;
     int    threat(int x, int y, int within) const;
     double rest(int x, int y, double spare, double arrive, double cap, int faces) const;

@@ -178,16 +178,16 @@ function M.plan(crew, view, me, worth, exposed, order, rate, fight)
     end
     local blow                                                 = (crew.orders[me.name] or {}).blow or 0
     local bound                                                = blow > 0 and math.max(0, math.ceil(me.hp / (blow * combat.behind * combat.critical.factor)) - 1) or nil
-    local direction, blows, gx, gy, top, leap, far, flow, hold = engine.plan(view.native, crew.field.terrain, crew.taken, me.x, me.y, crew.now, crew.pace,
+    local direction, blows, gx, gy, top, leap, far, flow, hold, wake = engine.plan(view.native, crew.field.terrain, crew.taken, me.x, me.y, crew.now, crew.pace,
         math.floor(math.min(danger.margin(crew, me), crew.margin + crew.pace)), crew.horizon, crew.brave,
         exposed, judge, land, bound, piled(crew, me), fight and fight.strokes or nil, fight and fight.toll or nil, fight and fight.leave or nil, fight and fight.shut or nil)
     me.leap                                                    = nil
     me.haven                                                   = gx ~= nil and { x = gx, y = gy, at = crew.now } or nil
     if leap == true and direction ~= nil then
         me.leap = { x = me.x, y = me.y, face = direction, at = crew.now }
-        return nil, blows, gx, gy, top, far, flow, hold
+        return nil, blows, gx, gy, top, far, flow, hold, wake
     end
-    return direction, blows, gx, gy, top, far, flow, hold
+    return direction, blows, gx, gy, top, far, flow, hold, wake
 end
 
 function M.pinned(crew, member)
@@ -1323,7 +1323,7 @@ function M.engage(crew, me, order)
         end
         return raised(base, reward(key, level, weight))
     end
-    local toward, braved, gx, gy, _, far, flow, hold = M.plan(crew, sight, me, worth, exposed, order, 1 / window, fight)
+    local toward, braved, gx, gy, _, far, flow, hold, wake = M.plan(crew, sight, me, worth, exposed, order, 1 / window, fight)
     local goal                                       = gx ~= nil and gy * width + gx or here
     if blast ~= nil then
         local stands = trail ~= nil and M.nearing(blast, here, goal) == false
@@ -1363,7 +1363,7 @@ function M.engage(crew, me, order)
     if aimed and hold ~= true and goal == here and limit > now then
         return nil, limit
     end
-    return nil, now + crew.pace
+    return nil, hold == true and wake or now + crew.pace
 end
 
 local function plugs(crew, x, y)

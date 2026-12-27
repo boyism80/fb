@@ -2284,6 +2284,21 @@ return {
         x, y = step(1000000)
         bench.equal(x == 10 and y == 11, true, "sound: closes in")
     end },
+    { "a healed striker that just swung lets the blow due on the tile beside the mob pass before it steps in, and steps in when no blow is due", function()
+        local function step(due)
+            local crew = bench.crew(30, 30)
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10, { swing = 342 })
+            bench.join(crew, "mend", "poet4", 10, 7)
+            lead.spells = {}
+            bench.mob(crew, 1, 10, 12, { damage = 11000, hp = 5000000, max_hp = 5000000, period = 800, acted = crew.now + due - 800, dealt = { lead = 1 } })
+            bench.ready(crew)
+            lead.engaged = crew.now
+            lead.swung   = crew.now + crew.swing
+            return legs.run(crew, lead, crew.orders.lead)
+        end
+        bench.equal(step(200), nil, "a blow about to land: stays off")
+        bench.equal(step(700), 3, "time for a swing: steps in")
+    end },
     { "a striker with no way out and no blow due does not back deeper in, whether the mob at the mouth dies within the lookahead or not", function()
         local function scene(hp)
             local walls = {}

@@ -357,30 +357,43 @@ double danger::at(int x, int y) const
     return soonest;
 }
 
+double danger::due(const mob& mob, int x, int y, double from) const
+{
+    auto gap = std::abs(mob.x - x) + std::abs(mob.y - y);
+    if (gap == 1 && mob.strikes(x, y) == false)
+        return std::numeric_limits<double>::infinity();
+
+    if (gap > 1)
+    {
+        gap = this->steps(mob, x, y);
+        if (gap == danger::UNREACHED)
+            return std::numeric_limits<double>::infinity();
+    }
+
+    auto first = mob.next + (gap > 1 ? gap - 1 : 0) * mob.period;
+    if (first < from)
+        first += std::floor((from - first + mob.period - 1) / mob.period) * mob.period;
+
+    return first;
+}
+
+double danger::due(int x, int y, double from) const
+{
+    auto soonest = std::numeric_limits<double>::infinity();
+    for (const auto& mob : this->_mobs)
+    {
+        soonest = std::min(soonest, this->due(mob, x, y, from));
+    }
+
+    return soonest;
+}
+
 int danger::blows(int x, int y, double from, double to) const
 {
     auto count = 0;
     for (const auto& mob : this->_mobs)
     {
-        auto gap = std::abs(mob.x - x) + std::abs(mob.y - y);
-        if (gap == 1 && mob.strikes(x, y) == false)
-            continue;
-
-        if (gap > 1)
-        {
-            gap = this->steps(mob, x, y);
-            if (gap == danger::UNREACHED)
-                continue;
-        }
-
-        auto first = mob.next + (gap > 1 ? gap - 1 : 0) * mob.period;
-        if (first >= to)
-            continue;
-
-        if (first < from)
-            first += std::floor((from - first + mob.period - 1) / mob.period) * mob.period;
-
-        if (first < to)
+        if (this->due(mob, x, y, from) < to)
             count++;
     }
 
