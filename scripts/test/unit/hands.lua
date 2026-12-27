@@ -4539,7 +4539,7 @@ return {
     end },
     { "a striker leaves its own small heal to the healers mending it, and mends itself once none do", function()
         local crew = bench.crew(40, 40)
-        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10, { max_hp = 700000 })
         local mend = bench.join(crew, "mend", "poet4", 10, 13)
         lead.spells["하늘의기원"] = true
         lead.hp, lead.struck = lead.max_hp // 5, lead.max_hp // 60
@@ -4551,6 +4551,32 @@ return {
         bench.ready(crew)
         action = hands.run(crew, lead, crew.orders.lead)
         bench.equal(action ~= nil and action.spell, "하늘의기원", "alone, it mends itself")
+    end },
+    { "with no mob in sight a striker heals itself only when that beats its own rest and the healers beside it", function()
+        local function pick(body, healer)
+            local crew = bench.crew(40, 40)
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10, body)
+            lead.spells = { ["하늘의기원"] = true, ["백열장"] = true }
+            lead.struck = 548
+            if healer ~= nil then
+                local mend = bench.join(crew, "mend", "poet4", 10, 13, healer)
+                if healer.spells ~= nil then
+                    mend.spells = healer.spells
+                end
+            end
+            bench.ready(crew)
+            assert(crew.orders.lead.balm ~= nil, "the self heal is known")
+            local action = hands.run(crew, lead, crew.orders.lead)
+            return action ~= nil and action.spell or nil
+        end
+        local large = { max_hp = 1402400, hp = 1000000, max_mp = 3916, mp = 3916 }
+        local mid   = { max_hp = 700000, hp = 500000, max_mp = 3916, mp = 3916 }
+        local small = { max_hp = 4769, hp = 2000, max_mp = 994, mp = 500 }
+        bench.equal(pick(large, {}) == "하늘의기원", false, "a drop in a large body beside a healer")
+        bench.equal(pick(large) == "하늘의기원", false, "a drop in a large body alone")
+        bench.equal(pick(mid, {}) == "하늘의기원", false, "the healer mends far more")
+        bench.equal(pick(mid, { mp = 0 }), "하늘의기원", "the healer has no mana")
+        bench.equal(pick(small), "하늘의기원", "a small body alone")
     end },
     { "a striker nobody mends better fills itself with the larger heal and keeps the small one for a scratch", function()
         local function pair(mate, change, other)

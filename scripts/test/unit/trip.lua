@@ -288,6 +288,10 @@ return {
         bench.equal((trip.salve(seen, none) or {}).spell, "천공의기원", "a heal worth the stop")
         seen.max_hp, seen.hp = 1400000, 1000000
         bench.equal(trip.salve(seen, none), nil, "a drop in a large body")
+        seen.pace, seen.spells = { step = 5 }, { { name = "하늘의기원", slot = 5 } }
+        bench.equal(trip.salve(seen, none), nil, "a server that answers a step at once does not shorten the walk")
+        seen.max_hp, seen.hp = 4000, 1000
+        bench.equal((trip.salve(seen, none) or {}).spell, "하늘의기원", "a small body still mends")
     end },
     { "arrival ends a walk and a hop goes on", function()
         local detour = trip.detour()

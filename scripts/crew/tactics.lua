@@ -776,6 +776,10 @@ function M.share(crew, healer, plan)
     return share
 end
 
+function M.regained(max_hp, span)
+    return max_hp * balance.recovery.hp.rate / balance.recovery.hp.every * span
+end
+
 function M.relief(crew, member)
     local now   = crew.now
     local beat  = crew.beat

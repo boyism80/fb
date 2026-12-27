@@ -12,6 +12,7 @@ local field    = require("crew.field")
 local bankers  = require("crew.data.market").bankers
 local menders  = require("crew.data.market").menders
 local magic    = require("crew.data.spells")
+local tactics  = require("crew.tactics")
 local passages = require("crew.data.passage")
 local road     = require("crew.road")
 local traffic  = require("crew.traffic")
@@ -420,8 +421,8 @@ function M.salve(seen, owned)
         return nil
     end
     local best  = nil
-    local cycle = ((seen.pace or {}).step or combat.walk) + M.pace
-    local least = seen.max_hp * balance.recovery.hp.rate / balance.recovery.hp.every * cycle
+    local cycle = math.max((seen.pace or {}).step or combat.walk, M.pace) + M.pace
+    local least = tactics.regained(seen.max_hp, cycle)
     for _, learned in ipairs(seen.spells or {}) do
         local spell = magic.spells[learned.name]
         local mp    = spell ~= nil and (type(spell.mp) == "function" and spell.mp(seen) or spell.mp) or nil

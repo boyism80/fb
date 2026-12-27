@@ -3110,13 +3110,15 @@ function M.run(crew, me, order)
             return { kind = "drink", item = bite.item }
         end
     end
-    local balm = me.dead ~= true and order.balm or nil
-    if balm ~= nil and (order.cure or 0) > 0 and tactics.amount(balm.hp, me) / crew.beat / order.cure * me.max_hp <= (me.struck or 0) then
+    local balm   = me.dead ~= true and order.balm or nil
+    local salved = balm ~= nil and tactics.amount(balm.hp, me) or 0
+    local cured  = (order.cure or 0) * crew.beat
+    if salved <= tactics.regained(me.max_hp, crew.beat) or (cured > 0 and salved / cured * me.max_hp <= (me.struck or 0)) then
         balm = nil
     end
     if balm ~= nil and me.hp < me.max_hp and (me.casting or 0) <= crew.now then
         local left = math.min(me.peril or math.huge, me.verge or math.huge)
-        if left <= crew.pace * crew.horizon or (next(crew.mobs) == nil and me.max_hp - me.hp >= tactics.amount(balm.hp, me)) then
+        if left <= crew.pace * crew.horizon or (next(crew.mobs) == nil and salved > cured and me.max_hp - me.hp >= salved) then
             if me.mp >= balm.mp then
                 return { kind = "cast", spell = balm.spell }
             elseif order.charge == nil and order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then
