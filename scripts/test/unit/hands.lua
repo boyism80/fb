@@ -3283,6 +3283,55 @@ return {
         bench.ready(crew)
         bench.equal(hands.act(crew, mend, crew.orders.mend).spell, "공력증강", "spell")
     end },
+    { "a way out weighed on the mobs as they stand is not hit by the ones that would come", function()
+        local breach = require("crew.breach")
+        local function trial(still)
+            local crew = bench.crew(40, 40)
+            local lead = bench.join(crew, "lead", "warrior4", 20, 20)
+            roaring(crew, lead)
+            for id = 1, 8 do
+                bench.mob(crew, id, 21 + id, 22, { damage = 100000, period = 250 })
+            end
+            bench.ready(crew)
+            local goals = { crew.field.width * 20 + 30 }
+            local trail = { goals = goals, still = still, steps = require("crew.field").airy(crew.field, goals) }
+            return breach.trial(breach.scene(crew, lead, crew.orders.lead, trail), function() return 0 end, 60000), lead
+        end
+        local apart, lead = trial(true)
+        bench.equal(apart.hp, lead.hp, "stands away from the path")
+        bench.equal(trial(false).hp < lead.hp, true, "comes up to the path")
+    end },
+    { "a warrior resolved on a cone but walled in strikes its way to a tile that hits enough mobs, and holds its hp when no tile does", function()
+        local function scene(crowd)
+            local crew, lead = trio()
+            crew.map = 1825
+            lead.ready["포효검황"], lead.ready["어검술"] = crew.now + 1000000, crew.now + 1000000
+            lead.vow = { map = crew.map, spells = { ["극'백호참"] = crew.now }, leans = {} }
+            local count = 0
+            for _, tile in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+                count = count + 1
+                bench.mob(crew, count, lead.x + tile[1], lead.y + tile[2], { damage = 100, hp = 1000000, max_hp = 1000000 })
+            end
+            for _, tile in ipairs(crowd) do
+                count = count + 1
+                bench.mob(crew, count, tile[1], tile[2], { damage = 100 })
+            end
+            bench.ready(crew)
+            lead.hp = lead.max_hp * 3 // 4
+            return crew, lead, hands.cleave(crew, lead, crew.orders.lead)
+        end
+        local crowd = {}
+        for y = 2, 5 do
+            for x = 7, 13 do
+                crowd[#crowd + 1] = { x, y }
+            end
+        end
+        local crew, lead, prey = scene(crowd)
+        bench.equal(crew.mobs[prey] ~= nil and prey <= 4, true, "one of those around it")
+        bench.equal((hands.act(crew, lead, crew.orders.lead) or {}).oid, prey, "is struck")
+        local _, _, none = scene({ { 1, 1 }, { 1, 19 }, { 19, 1 }, { 19, 19 } })
+        bench.equal(none, nil, "no tile strikes enough of them")
+    end },
     { "a warrior resolves on a cone when twice its tiles in mobs are on screen, holds its hp strikes while short of hp and fires it at full hp on the face that strikes most", function()
         local crew, lead = trio()
         crew.map = 1825

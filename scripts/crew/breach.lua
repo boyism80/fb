@@ -58,6 +58,7 @@ function M.scene(crew, lead, order, trail)
         width = width,
         steps = trail.steps,
         goals = {},
+        still = trail.still == true,
         start = lead.y * width + lead.x,
         hp = lead.hp,
         most = lead.max_hp,
@@ -242,7 +243,7 @@ function M.trial(scene, roll, limit)
                 local ax, ay = abs(dx), abs(dy)
                 if ax + ay == 1 then
                     hp = hp - mob.damage
-                elseif ax <= scene.sight.x and ay <= scene.sight.y then
+                elseif scene.still == false and ax <= scene.sight.x and ay <= scene.sight.y then
                     local level   = dx ~= 0 and (dx > 0 and 2 or 4) or nil
                     local plumb   = dy ~= 0 and (dy > 0 and 3 or 1) or nil
                     local lead    = ax >= ay and level or plumb
@@ -301,6 +302,9 @@ function M.worth(scene, trial, view)
     end
     for index, after in pairs(moves and view.led or {}) do
         times[#times + 1] = view.fetched[index] == nil and math.max(after + delay, trial.after) or nil
+    end
+    for _, after in ipairs(moves and view.freed or {}) do
+        times[#times + 1] = trial.after + after
     end
     table.sort(times)
     for count = 1, math.min(#times, view.room) do

@@ -4339,7 +4339,7 @@ function M.blast(crew)
     local gains  = each <= 0 or (M.pays(times, held, kept.peak, need, each, cost) and
         (held == 0 or M.goes(crew, kept, lead, tows, dues, walk, need, each, cost) > M.reckon(M.stays(brought, held), need, each, cost)))
     kept.bides   = false
-    kept.breach  = pledge == nil and kept.fire ~= true and kept.closed ~= nil and pays and M.breach(crew, kept, lead, order, {
+    local view   = {
         held = held,
         each = each,
         cost = cost,
@@ -4349,7 +4349,8 @@ function M.blast(crew)
         sure = sure,
         fetched = M.fetched(tasks),
         led = dues
-    }) or nil
+    }
+    kept.breach  = pledge == nil and kept.fire ~= true and kept.closed ~= nil and pays and M.breach(crew, kept, lead, order, view) or nil
     shut         = shut and kept.breach == nil
     local seek   = ground and pays and gains and (kept.boxed == nil or kept.breach ~= nil or now - kept.boxed < stride)
     kept.more    = ground and (held == 0 and math.max(0, math.min(kept.goal, ahead)) or M.surplus(fresh, 0, 1, cost / each)) or 0
@@ -4454,14 +4455,29 @@ function M.blast(crew)
     end
 end
 
+function M.weighed(crew, lead, order, trail, view, mark)
+    local found = require("crew.breach").weigh(crew, lead, order, trail, view)
+    found.mark  = mark
+    found.at    = crew.now
+    found.life  = (crew.mobs[found.oid] or {}).hp
+    found.view  = view
+    return found
+end
+
+function M.presses(crew, found, view, stay)
+    local mob = found.oid ~= nil and crew.mobs[found.oid] or nil
+    if mob == nil then
+        return nil
+    end
+    local done = math.max(0, found.life - mob.hp) / math.max(1, found.life)
+    local lag  = (crew.now - found.at) / math.max(crew.beat, found.cut) - done
+    return found.worth - view.cost * found.after * math.max(0, lag - 1) > stay and found.oid or nil
+end
+
 function M.breach(crew, kept, lead, order, view)
-    local breach = require("crew.breach")
-    local mark   = M.besieged(crew, lead) .. " " .. tostring(kept.trail.oid or kept.post)
+    local mark = M.besieged(crew, lead) .. " " .. tostring(kept.trail.oid or kept.post)
     if kept.weighed == nil or kept.weighed.mark ~= mark then
-        kept.weighed      = breach.weigh(crew, lead, order, kept.trail, view)
-        kept.weighed.mark = mark
-        kept.weighed.at   = crew.now
-        kept.weighed.life = (crew.mobs[kept.weighed.oid] or {}).hp
+        kept.weighed = M.weighed(crew, lead, order, kept.trail, view, mark)
         pcall(function()
             local found = kept.weighed
             log("debug",
@@ -4471,14 +4487,8 @@ function M.breach(crew, kept, lead, order, view)
         end)
     end
     local found = kept.weighed
-    kept.bides  = breach.stay(found.scene, lead.hp, view) > view.held * view.each
-    local mob   = found.oid ~= nil and crew.mobs[found.oid] or nil
-    if mob == nil then
-        return nil
-    end
-    local done = math.max(0, found.life - mob.hp) / math.max(1, found.life)
-    local lag  = (crew.now - found.at) / math.max(crew.beat, found.cut) - done
-    return found.worth - view.cost * found.after * math.max(0, lag - 1) > found.stay and found.oid or nil
+    kept.bides  = require("crew.breach").stay(found.scene, lead.hp, view) > view.held * view.each
+    return M.presses(crew, found, view, found.stay)
 end
 
 function M.told(crew, told, lead)

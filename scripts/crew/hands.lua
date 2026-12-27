@@ -1134,9 +1134,69 @@ function M.spread(crew, me, mark)
     return setmetatable({ wide = pick, aim = face, rear = false }, { __index = mark })
 end
 
-function M.breach(crew, me, mark)
-    local blast = crew.blast
-    local mob   = blast ~= nil and crew.blaster == me.name and blast.breach ~= nil and crew.mobs[blast.breach] or nil
+function M.cleave(crew, me, order)
+    local kept, best = me.vow ~= nil and me.vow.map == crew.map and me.vow or nil, nil
+    if kept == nil or next(kept.spells) == nil or order.strike == nil or order.bereft == true or tactics.boxed(crew, me) == false then
+        return nil
+    end
+    local mark = tactics.besieged(crew, me)
+    if kept.cleave == nil or kept.cleave.mark ~= mark then
+        for _, poise in ipairs(M.poised(crew, me, order)) do
+            local sweep, spots, levels = poise.sweep, {}, {}
+            if kept.spells[sweep.spell] ~= nil and me.mp >= sweep.mp and #poise.mobs > 0 then
+                for key, hits in pairs(tactics.angles(crew, sweep, poise.need)) do
+                    if crew.taken[key] == nil then
+                        spots[key]   = hits
+                        levels[hits] = true
+                    end
+                end
+            end
+            local each = 0
+            for _, mob in ipairs(poise.mobs) do
+                each = each + math.min(tactics.harm(crew, mob, poise.hit, sweep.spell), mob.hp) / #poise.mobs
+            end
+            local here = tactics.angle(crew, sweep, me.x, me.y)
+            local scale = tactics.scaled(crew, sweep.damage, me)
+            local drop = #sweep.cone * (combat.sweep.start - combat.sweep.floor) / sweep.delay
+            local wait = here ~= nil and here.hits >= #sweep.cone * combat.sweep.floor and math.max(0, poise.need - here.hits) / drop or nil
+            local sure = {}
+            for _ = 1, wait ~= nil and here.hits or 0 do
+                sure[#sure + 1] = wait
+            end
+            for level in pairs(levels) do
+                local goals, freed = {}, {}
+                for key, hits in pairs(spots) do
+                    goals[#goals + 1] = hits >= level and key or nil
+                end
+                for index = 1, level do
+                    freed[index] = 0
+                end
+                local view = { held = 0, each = each, cost = level * each / sweep.delay, scale = scale, far = 0, room = level, sure = sure, fetched = {}, led = {}, freed = freed }
+                local plan = tactics.weighed(crew, me, order, { goals = goals, still = true, steps = field.airy(crew.field, goals) }, view, mark)
+                best       = (best == nil or plan.worth - plan.stay > best.worth - best.stay) and plan or best
+            end
+        end
+        kept.cleave = best or { mark = mark }
+        if best ~= nil then
+            pcall(function()
+                log("debug",
+                    string.format("[crew:cleave] bot=%s at=%.0f,%.0f worth=%.0f stay=%.0f room=%d tries=%d after=%.0f hp=%.2f prey=%s", me.name, me.x, me.y, best.worth, best.stay,
+                        best.view.room, best.count, best.after or 0, best.hp or 0, tostring(best.oid)))
+            end)
+        end
+    end
+    return kept.cleave.view ~= nil and tactics.presses(crew, kept.cleave, kept.cleave.view, kept.cleave.stay) or nil
+end
+
+function M.breach(crew, me, order, mark)
+    local blast = crew.blast ~= nil and crew.blaster == me.name and crew.blast or nil
+    local prey  = nil
+    if blast ~= nil then
+        prey = blast.breach
+    else
+        prey = M.cleave(crew, me, order)
+    end
+    local mob = prey ~= nil and crew.mobs[prey] or nil
     if mob == nil or field.beside(mob, me) == false then
         return mark
     end
@@ -1145,7 +1205,7 @@ function M.breach(crew, me, mark)
 end
 
 function M.act(crew, me, order)
-    local mark = M.breach(crew, me, M.mark(crew, me, order))
+    local mark = M.breach(crew, me, order, M.mark(crew, me, order))
     local action, yields
     if (me.casting or 0) <= crew.now then
         action, yields = M.cast(crew, me, order, mark)
