@@ -1120,7 +1120,18 @@ function M.gathering(ctx, names, floor, ground, watch, town)
     return passed
 end
 
-local function muster(ctx, names, hub, crewing, free, kits)
+local function refill(ctx, facts, floors)
+    for _, floor in ipairs(floors) do
+        if place_map(ctx, 0, facts, floor.map) then
+            ctx:bot(0):chat("/리스폰")
+            ctx:sleep(200)
+        else
+            log("debug", string.format("[brain:refill] skipped %s", tostring(floor.map)))
+        end
+    end
+end
+
+local function muster(ctx, names, hub, floors, crewing, free, kits)
     local start = hub
     if start == nil then
         local model = name2map("고균도")
@@ -1148,9 +1159,9 @@ local function muster(ctx, names, hub, crewing, free, kits)
             return nil
         end
     end
-    ctx:bot(0):chat("/리스폰 1")
     local probe = brain.new()
     local facts = bind(probe, ctx:bot(0))
+    refill(ctx, facts, floors)
     for index = 1, #names do
         if place_map(ctx, index - 1, facts, start) == false then
             log("fatal", string.format("[brain:forced] FAILED place on hub %s", tostring(start)))
@@ -1166,7 +1177,7 @@ function M.forced_hunt(ctx, names, ground_name, watch, hub, crewing, free, kits,
         log("fatal", string.format("[brain:forced] unknown ground %s", tostring(ground_name)))
         return false
     end
-    local facts, start = muster(ctx, names, hub, crewing, free, kits)
+    local facts, start = muster(ctx, names, hub, bundle ~= nil and bundle.floors or {}, crewing, free, kits)
     if facts == nil then
         return false
     end
@@ -1477,7 +1488,7 @@ end
 
 function M.volleys(ctx, names, ground_name, watch, hub, blasts, first)
     local bundle = bundle_named(ground_name)
-    if bundle == nil or muster(ctx, names, hub) == nil then
+    if bundle == nil or muster(ctx, names, hub, {}) == nil then
         log("fatal", string.format("[brain:volley] FAILED ground=%s", tostring(ground_name)))
         return false
     end
@@ -1546,7 +1557,7 @@ end
 
 function M.rejoined(ctx, names, ground_name, hub, fallen, rounds, watch)
     local bundle = bundle_named(ground_name)
-    if bundle == nil or muster(ctx, names, hub) == nil or stage(ctx, #names) == nil then
+    if bundle == nil or muster(ctx, names, hub, bundle.floors) == nil or stage(ctx, #names) == nil then
         log("fatal", string.format("[brain:rejoin] FAILED ground=%s", tostring(ground_name)))
         return false
     end
@@ -1618,7 +1629,7 @@ function M.crossing(ctx, names, ground_name, watch, hub, kits, worn)
     local returns      = require("crew.data.teleport").returns
     local facts, start = nil, nil
     if bundle ~= nil then
-        facts, start = muster(ctx, names, hub, nil, worn ~= true, kits)
+        facts, start = muster(ctx, names, hub, bundle.floors, nil, worn ~= true, kits)
     end
     if facts == nil then
         log("fatal", string.format("[brain:crossing] FAILED ground=%s", tostring(ground_name)))

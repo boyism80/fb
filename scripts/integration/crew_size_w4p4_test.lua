@@ -12,8 +12,6 @@ test_suite {
         {
             parallel = {
                 [0] = { function(ctx)
-                    ctx:bot(0):chat("/리스폰 1")
-                    ctx:sleep(3000)
                     return cases.forced_hunt(ctx, { "warrior4", "poet4", "poet4b", "poet4", "poet4b" }, "흉노족4-", WATCH, 1489)
                 end },
             },
