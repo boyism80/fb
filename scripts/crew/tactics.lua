@@ -2849,9 +2849,15 @@ function M.helpless(crew, name)
     for _, id in ipairs(member.bare) do
         deadly[id] = true
     end
+    local floors = { crew.map }
+    if crew.onward ~= nil and M.fetching(crew) == false and (crew.gate == true or M.swept(crew)) then
+        floors[2] = crew.onward.map
+    end
     local exposed = false
-    for _, entry in ipairs(spawns[crew.map] or {}) do
-        exposed = exposed or deadly[entry.id] == true
+    for _, floor in ipairs(floors) do
+        for _, entry in ipairs(spawns[floor] or {}) do
+            exposed = exposed or deadly[entry.id] == true
+        end
     end
     return exposed
 end

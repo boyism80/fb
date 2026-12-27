@@ -957,6 +957,43 @@ return {
         mage.mp = 49
         bench.equal(tactics.helpless(crew, "mage"), true, "a charge it cannot cast does not")
     end },
+    { "a member that cannot fight the next floor bare turns back before the door, not behind it", function()
+        local crew = bench.crew()
+        local mage = bench.join(crew, "mage", "mage4", 11, 10)
+        bench.ready(crew)
+        crew.orders.mage.charge = nil
+        mage.dry, mage.bare     = true, { 301 }
+        mage.scrolls            = { ["노란비서"] = 1 }
+        crew.map, crew.onward   = 0, { map = 856, target = 856 }
+        crew.gate               = true
+        bench.equal(tactics.helpless(crew, "mage"), true, "at the gate of a floor it cannot fight")
+        tactics.service(crew)
+        bench.equal(crew.leaving, "supply", "goes to refill")
+        tactics.march(crew)
+        bench.equal(crew.advance, false, "does not walk in")
+        crew.onward = { map = 2399, target = 2399 }
+        bench.equal(tactics.helpless(crew, "mage"), false, "a floor it beats bare is entered")
+        crew.onward = { map = 856, target = 856 }
+        mage.dry    = false
+        bench.equal(tactics.helpless(crew, "mage"), false, "a drink left walks in")
+        mage.dry    = true
+        crew.graves = { [856] = true }
+        bench.equal(tactics.helpless(crew, "mage"), false, "a corpse in there is still fetched")
+        crew.graves, crew.gate = nil, nil
+        crew.scouted           = {}
+        local swept            = tactics.swept
+        tactics.swept          = function()
+            return false
+        end
+        local early            = tactics.helpless(crew, "mage")
+        tactics.swept          = function()
+            return true
+        end
+        local late             = tactics.helpless(crew, "mage")
+        tactics.swept          = swept
+        bench.equal(early, false, "the floor it can fight is hunted to the end")
+        bench.equal(late, true, "then it turns back instead of moving on")
+    end },
     { "a floor counts as swept again only once every post is seen after the last mob whose place is lost", function()
         local crew   = bench.crew(21, 21)
         crew.entered = 100
