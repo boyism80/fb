@@ -466,6 +466,25 @@ return {
         bench.ready(crew)
         bench.equal(crew.leaving, nil, "a new floor starts over")
     end },
+    { "a crew does not leave for supplies over a mate whose bag emptied as it fell, before its death is told", function()
+        local crew   = bench.crew(21, 21, nil, { { 0, 10, false }, { 20, 10 } })
+        local lead   = bench.join(crew, "lead", "warrior4", 10, 10)
+        bench.join(crew, "mend", "poet4", 10, 13)
+        crew.entered = crew.now - 1000
+        local whole  = lead.hp
+        lead.hp, lead.short = 0, true
+        bench.ready(crew)
+        bench.equal(crew.leaving, nil, "no hp left, not yet told dead")
+        lead.dead = true
+        bench.ready(crew)
+        bench.equal(crew.leaving, nil, "dead")
+        lead.dead, lead.hp, lead.short = false, whole, nil
+        bench.ready(crew)
+        bench.equal(crew.leaving, nil, "raised with its things back")
+        lead.short = true
+        bench.ready(crew)
+        bench.equal(crew.leaving, "supply", "raised without them")
+    end },
     { "a crew with a mate out of supplies walks out instead of on to the next floor", function()
         local crew = bench.crew(21, 21, nil, { { 0, 10, false, 7 }, { 20, 10 } })
         bench.join(crew, "lead", "warrior4", 10, 10)

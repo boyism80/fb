@@ -2789,7 +2789,7 @@ local function wanted(crew)
         why = "lap"
     end
     for name, member in pairs(crew.members) do
-        if member.out ~= true and (member.dead == true or (kept == nil and (member.elsewhere ~= nil or (member.pressed or 0) > 0))) then
+        if member.out ~= true and (member.dead == true or member.hp <= 0 or (kept == nil and (member.elsewhere ~= nil or (member.pressed or 0) > 0))) then
             return nil, true
         end
         if member.short == true or (count == 1 and member.stuffed ~= nil and M.hauls(crew, member)) or (member.out ~= true and M.helpless(crew, name)) then
